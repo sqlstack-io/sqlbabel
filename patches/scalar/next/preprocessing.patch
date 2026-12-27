@@ -1,0 +1,611 @@
+diff --git a/coverage/translation-bigquery/obligations/functions.toml b/coverage/translation-bigquery/obligations/functions.toml
+index 6aeb6ebf5..b652eb90c 100644
+--- a/coverage/translation-bigquery/obligations/functions.toml
++++ b/coverage/translation-bigquery/obligations/functions.toml
+@@ -1457,6 +1457,28 @@ reading = "the argument types the generator read from the function's page"
+ cases = ["cases/translation/functions/bqml.ml-distance.hand.toml#h001"]
+ required = true
+ 
++[[obligation]]
++id = "bq.functions.bqml.ml-feature-cross.t001"
++form = "bq.functions.bqml.ml-feature-cross"
++kind = "type_combination"
++target = "STRING, STRING"
++note = "Cross two named strings in field order, including missing and empty values."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/bqml.ml-feature-cross.hand.toml#h001"]
++required = true
++
++[[obligation]]
++id = "bq.functions.bqml.ml-label-encoder.t001"
++form = "bq.functions.bqml.ml-label-encoder"
++kind = "type_combination"
++target = "STRING"
++note = "Rank frequent labels alphabetically and encode a cut-off tie and NULL."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/bqml.ml-label-encoder.hand.toml#h001"]
++required = true
++
+ [[obligation]]
+ id = "bq.functions.bqml.ml-lp-norm.t001"
+ form = "bq.functions.bqml.ml-lp-norm"
+@@ -1490,6 +1512,17 @@ reading = "the argument types the generator read from the function's page"
+ cases = ["cases/translation/functions/bqml.ml-min-max-scaler.hand.toml#h001"]
+ required = true
+ 
++[[obligation]]
++id = "bq.functions.bqml.ml-multi-hot-encoder.t001"
++form = "bq.functions.bqml.ml-multi-hot-encoder"
++kind = "type_combination"
++target = "ARRAY<STRING>"
++note = "Count a token once per row and keep the first occurrence of each encoded index."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/bqml.ml-multi-hot-encoder.hand.toml#h001"]
++required = true
++
+ [[obligation]]
+ id = "bq.functions.bqml.ml-ngrams.t001"
+ form = "bq.functions.bqml.ml-ngrams"
+@@ -1512,6 +1545,28 @@ reading = "the argument types the generator read from the function's page"
+ cases = ["cases/translation/functions/bqml.ml-normalizer.hand.toml#h001"]
+ required = true
+ 
++[[obligation]]
++id = "bq.functions.bqml.ml-one-hot-encoder.t001"
++form = "bq.functions.bqml.ml-one-hot-encoder"
++kind = "type_combination"
++target = "STRING"
++note = "Keep categories at the threshold and map rare and NULL inputs to index zero."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/bqml.ml-one-hot-encoder.hand.toml#h001"]
++required = true
++
++[[obligation]]
++id = "bq.functions.bqml.ml-polynomial-expand.t001"
++form = "bq.functions.bqml.ml-polynomial-expand"
++kind = "type_combination"
++target = "INT64, INT64"
++note = "Expand two signed inputs to degree two, keeping NULL products and field order."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/bqml.ml-polynomial-expand.hand.toml#h001"]
++required = true
++
+ [[obligation]]
+ id = "bq.functions.compression.zstd-compress.t001"
+ form = "bq.functions.compression.zstd-compress"
+diff --git a/coverage/translation-bigquery/results-baseline.json b/coverage/translation-bigquery/results-baseline.json
+index 9a0235be8..2727c821e 100644
+--- a/coverage/translation-bigquery/results-baseline.json
++++ b/coverage/translation-bigquery/results-baseline.json
+@@ -800,6 +800,8 @@
+     "translation/functions/aggregate.any-value.toml#t001_type": "matching",
+     "translation/functions/aggregate.any-value.toml#t002_boundary": "matching",
+     "translation/functions/aggregate.array-agg.hand.toml#h001": "declared_divergence",
++    "translation/functions/aggregate.array-agg.hand.toml#h002": "matching",
++    "translation/functions/aggregate.array-agg.hand.toml#h003": "matching_error",
+     "translation/functions/aggregate.array-agg.toml#t001_type": "matching",
+     "translation/functions/aggregate.array-agg.toml#t002_type": "matching",
+     "translation/functions/aggregate.array-agg.toml#t003_type": "matching",
+@@ -965,16 +967,21 @@
+     "translation/functions/bqml.ml-bucketize.hand.toml#h002": "matching",
+     "translation/functions/bqml.ml-distance.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-distance.hand.toml#h002": "matching",
++    "translation/functions/bqml.ml-feature-cross.hand.toml#h001": "matching",
++    "translation/functions/bqml.ml-label-encoder.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-lp-norm.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-lp-norm.hand.toml#h002": "matching",
+     "translation/functions/bqml.ml-max-abs-scaler.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-max-abs-scaler.hand.toml#h002": "matching",
+     "translation/functions/bqml.ml-min-max-scaler.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-min-max-scaler.hand.toml#h002": "matching",
++    "translation/functions/bqml.ml-multi-hot-encoder.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-ngrams.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-ngrams.hand.toml#h002": "matching",
+     "translation/functions/bqml.ml-normalizer.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-normalizer.hand.toml#h002": "matching",
++    "translation/functions/bqml.ml-one-hot-encoder.hand.toml#h001": "matching",
++    "translation/functions/bqml.ml-polynomial-expand.hand.toml#h001": "matching",
+     "translation/functions/compression.zstd-compress.toml#t001_types": "refused",
+     "translation/functions/compression.zstd-compress.toml#t002_null": "refused",
+     "translation/functions/compression.zstd-compress.toml#t003_boundary": "refused",
+@@ -2820,10 +2827,10 @@
+     "translation/functions/string.upper.toml#t003_null": "matching",
+     "translation/functions/string.upper.toml#t004_boundary": "matching",
+     "translation/functions/string.upper.toml#t005_boundary": "matching",
+-    "translation/functions/text-analysis.bag-of-words.toml#t001_types": "refused",
+-    "translation/functions/text-analysis.bag-of-words.toml#t002_null": "refused",
+-    "translation/functions/text-analysis.bag-of-words.toml#t003_boundary": "refused",
+-    "translation/functions/text-analysis.bag-of-words.toml#t004_boundary": "refused",
++    "translation/functions/text-analysis.bag-of-words.toml#t001_types": "matching",
++    "translation/functions/text-analysis.bag-of-words.toml#t002_null": "matching",
++    "translation/functions/text-analysis.bag-of-words.toml#t003_boundary": "matching",
++    "translation/functions/text-analysis.bag-of-words.toml#t004_boundary": "matching",
+     "translation/functions/text-analysis.text-analyze.toml#t001_types": "matching",
+     "translation/functions/text-analysis.text-analyze.toml#t002_null": "matching",
+     "translation/functions/text-analysis.text-analyze.toml#t003_boundary": "matching",
+@@ -3702,7 +3709,7 @@
+     "bq.functions.bqml.ml-evaluate": "not_translatable",
+     "bq.functions.bqml.ml-explain-forecast": "not_translatable",
+     "bq.functions.bqml.ml-explain-predict": "not_translatable",
+-    "bq.functions.bqml.ml-feature-cross": "unmeasured",
++    "bq.functions.bqml.ml-feature-cross": "matching",
+     "bq.functions.bqml.ml-feature-importance": "not_translatable",
+     "bq.functions.bqml.ml-feature-info": "not_translatable",
+     "bq.functions.bqml.ml-features-at-time": "unmeasured",
+@@ -3714,16 +3721,16 @@
+     "bq.functions.bqml.ml-hash-bucketize": "unmeasured",
+     "bq.functions.bqml.ml-holiday-info": "not_translatable",
+     "bq.functions.bqml.ml-imputer": "unmeasured",
+-    "bq.functions.bqml.ml-label-encoder": "unmeasured",
++    "bq.functions.bqml.ml-label-encoder": "matching",
+     "bq.functions.bqml.ml-lp-norm": "matching",
+     "bq.functions.bqml.ml-max-abs-scaler": "matching",
+     "bq.functions.bqml.ml-metrics": "unmeasured",
+     "bq.functions.bqml.ml-min-max-scaler": "matching",
+-    "bq.functions.bqml.ml-multi-hot-encoder": "unmeasured",
++    "bq.functions.bqml.ml-multi-hot-encoder": "matching",
+     "bq.functions.bqml.ml-ngrams": "matching",
+     "bq.functions.bqml.ml-normalizer": "matching",
+-    "bq.functions.bqml.ml-one-hot-encoder": "unmeasured",
+-    "bq.functions.bqml.ml-polynomial-expand": "unmeasured",
++    "bq.functions.bqml.ml-one-hot-encoder": "matching",
++    "bq.functions.bqml.ml-polynomial-expand": "matching",
+     "bq.functions.bqml.ml-predict": "not_translatable",
+     "bq.functions.bqml.ml-principal-component-info": "not_translatable",
+     "bq.functions.bqml.ml-principal-components": "not_translatable",
+@@ -4078,7 +4085,7 @@
+     "bq.functions.string.unicode": "matching",
+     "bq.functions.string.upper": "matching_with_declared_refusals",
+     "bq.functions.table-functions-built-in.external-object-transform": "not_translatable",
+-    "bq.functions.text-analysis.bag-of-words": "refused",
++    "bq.functions.text-analysis.bag-of-words": "matching",
+     "bq.functions.text-analysis.text-analyze": "matching",
+     "bq.functions.text-analysis.tf-idf": "refused",
+     "bq.functions.time-series.appends": "not_translatable",
+@@ -4982,11 +4989,16 @@
+     "bq.functions.bit.bit-count.t003": "met",
+     "bq.functions.bqml.ml-bucketize.t001": "met",
+     "bq.functions.bqml.ml-distance.t001": "met",
++    "bq.functions.bqml.ml-feature-cross.t001": "met",
++    "bq.functions.bqml.ml-label-encoder.t001": "met",
+     "bq.functions.bqml.ml-lp-norm.t001": "met",
+     "bq.functions.bqml.ml-max-abs-scaler.t001": "met",
+     "bq.functions.bqml.ml-min-max-scaler.t001": "met",
++    "bq.functions.bqml.ml-multi-hot-encoder.t001": "met",
+     "bq.functions.bqml.ml-ngrams.t001": "met",
+     "bq.functions.bqml.ml-normalizer.t001": "met",
++    "bq.functions.bqml.ml-one-hot-encoder.t001": "met",
++    "bq.functions.bqml.ml-polynomial-expand.t001": "met",
+     "bq.functions.compression.zstd-compress.t001": "unmet",
+     "bq.functions.compression.zstd-compress.t002": "unmet",
+     "bq.functions.compression.zstd-compress.t003": "unmet",
+@@ -6165,8 +6177,8 @@
+     "bq.functions.string.upper.t002": "met",
+     "bq.functions.string.upper.t003": "met",
+     "bq.functions.string.upper.t004": "met",
+-    "bq.functions.text-analysis.bag-of-words.t001": "unmet",
+-    "bq.functions.text-analysis.bag-of-words.t002": "unmet",
++    "bq.functions.text-analysis.bag-of-words.t001": "met",
++    "bq.functions.text-analysis.bag-of-words.t002": "met",
+     "bq.functions.text-analysis.text-analyze.t001": "met",
+     "bq.functions.text-analysis.text-analyze.t002": "met",
+     "bq.functions.text-analysis.text-analyze.t003": "met",
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
+index e6791a31f..ca9a7a64c 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
+@@ -3,6 +3,7 @@
+ use serde_json::Value;
+ use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
+ use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
++use sqlbabel_diagnostics::diagnostics::constants::QUANTILE_NULLS;
+ use sqlbabel_diagnostics::refusals::models::Refusal;
+ 
+ use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, rendered};
+@@ -125,10 +126,7 @@ pub(crate) fn aggregate_node(
+     }
+     let ignore_nulls = field(call, "ignore_nulls").as_bool();
+     if name == APPROX_QUANTILES_NAME && ignore_nulls == Some(false) {
+-        return Err(outside_function(
+-            &name,
+-            "DuckDB's quantile_disc skips NULLs and cannot preserve RESPECT NULLS".to_owned(),
+-        ));
++        return Err(outside_function(&name, QUANTILE_NULLS.to_owned()));
+     }
+     aggregate(
+         &Call {
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/calls.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/calls.rs
+index 336c246ae..9ef810fb0 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/calls.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/calls.rs
+@@ -263,7 +263,7 @@ pub(crate) fn call(
+             if let Some(result) = distance_call(&name, &values) {
+                 return result;
+             }
+-            if let Some(result) = preprocess(&name, &values) {
++            if !safe && let Some(result) = preprocess(&name, &values) {
+                 return Ok(result);
+             }
+             maths(&name, &values, safe, site.log)
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/preprocessing.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/preprocessing.rs
+index 32748406c..abf3ce9c0 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/preprocessing.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/preprocessing.rs
+@@ -1,9 +1,152 @@
+ //! Model-free BigQuery ML transformations over ordinary columns and arrays.
+ 
++use crate::bigquery::conversion::_helpers::expressions::dispatch::int_constant;
+ use crate::bigquery::conversion::_helpers::support::guards::{guarded, typed};
+ use crate::bigquery::conversion::_helpers::support::tree::fresh;
+-use crate::bigquery::conversion::constants::DISTANCE_NULL_ERROR;
+-use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
++use crate::bigquery::conversion::constants::{
++    DISTANCE_NULL_ERROR, LABEL_ENCODER, MULTI_HOT_ENCODER,
++};
++use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, StructShape};
++
++/// A sparse vector or a bag of words has two named fields, stored positionally in DuckDB.
++fn pairs(first: (&str, BigqueryType), second: (&str, BigqueryType)) -> Option<BigqueryType> {
++    let BigqueryType::Struct(shape) = StructShape::of(vec![
++        (Some(first.0.to_owned()), first.1),
++        (Some(second.0.to_owned()), second.1),
++    ]) else {
++        return None;
++    };
++    Some(BigqueryType::ArrayStruct(shape))
++}
++
++/// Rank by document frequency to cut the vocabulary, then assign indices alphabetically from one.
++pub(crate) fn encode(name: &str, column: &Emitted, options: &[Emitted]) -> Option<Emitted> {
++    let x = &column.sql;
++    let options = match (name, column.data_type, options) {
++        (LABEL_ENCODER, BigqueryType::String, _)
++        | (MULTI_HOT_ENCODER, BigqueryType::ArrayString, _)
++        | ("ONE_HOT_ENCODER", BigqueryType::String, []) => options,
++        ("ONE_HOT_ENCODER", BigqueryType::String, [drop, rest @ ..]) if matches!(&drop.constant, Some(Constant::Text(mode)) if mode == "none") => {
++            rest
++        }
++        _ => return None,
++    };
++    let (limit, threshold) = match options {
++        [] => (32000, 5),
++        [k] => (int_constant(k)?, 5),
++        [k, n] => (int_constant(k)?, int_constant(n)?),
++        _ => return None,
++    };
++    if !(1..1000000).contains(&limit) || threshold < 0 {
++        return None;
++    }
++    let multi = name == MULTI_HOT_ENCODER;
++    let frequencies = if multi {
++        format!("list_histogram(flatten(list(list_distinct({x})) OVER ()))")
++    } else {
++        format!("histogram({x}) OVER ()")
++    };
++    let eligible = format!(
++        "list_filter(map_entries({frequencies}), lambda e: struct_extract(e, 'value') >= {threshold})"
++    );
++    let ranked = format!(
++        "list_sort(list_transform({eligible}, lambda e: struct_pack(freq := -CAST(struct_extract(e, 'value') AS BIGINT), term := struct_extract(e, 'key'))))[:{limit}]"
++    );
++    let vocabulary =
++        format!("list_sort(list_transform({ranked}, lambda e: struct_extract(e, 'term')))");
++    let index = format!("coalesce(list_position({vocabulary}, {x}), 0::BIGINT)");
++    if name == LABEL_ENCODER {
++        return Some(typed(index, BigqueryType::Int64));
++    }
++    let indices = if multi {
++        let vocab = fresh(&x.to_ascii_lowercase(), "vocab");
++        let mapped = format!(
++            "list_transform([{vocabulary}], lambda {vocab}: list_transform({x}, lambda token: coalesce(list_position({vocab}, token), 0::BIGINT)))[1]"
++        );
++        format!(
++            "list_transform([{mapped}], lambda ids: list_filter(ids, lambda id, pos: list_position(ids, id) = pos))[1]"
++        )
++    } else {
++        format!("[{index}]")
++    };
++    Some(typed(
++        format!(
++            "list_transform({indices}, lambda id: struct_pack(f1 := id, f2 := CAST(1 AS DOUBLE)))"
++        ),
++        pairs(
++            ("index", BigqueryType::Int64),
++            ("value", BigqueryType::Float64),
++        )?,
++    ))
++}
++
++/// BigQuery counts NULL as a separate first term. DuckDB's histogram omits it.
++fn bag_of_words(words: &str) -> Option<Emitted> {
++    let entries = "list_transform(coalesce(map_entries(list_histogram(tokens)), []), lambda e: struct_pack(f1 := struct_extract(e, 'key'), f2 := CAST(struct_extract(e, 'value') AS BIGINT)))";
++    let missing = "CASE WHEN len(tokens) > list_count(tokens) THEN [struct_pack(f1 := NULL::VARCHAR, f2 := len(tokens) - list_count(tokens))] ELSE [] END";
++    Some(typed(
++        format!(
++            "list_transform([{words}], lambda tokens: CASE WHEN tokens IS NOT NULL THEN {missing} || {entries} END)[1]"
++        ),
++        pairs(
++            ("term", BigqueryType::String),
++            ("count", BigqueryType::Int64),
++        )?,
++    ))
++}
++
++/// Cross two named strings or expand two integer features in input order through degree two.
++fn features(name: &str, input: &Emitted) -> Option<Emitted> {
++    let BigqueryType::Struct(shape) = input.data_type else {
++        return None;
++    };
++    let [(Some(a), left), (Some(b), right)] = shape.fields.as_slice() else {
++        return None;
++    };
++    if a.eq_ignore_ascii_case(b) || left != right {
++        return None;
++    }
++    let cross = format!("{a}_{b}");
++    let (fields, values, kind) = match (name, left) {
++        ("ML.FEATURE_CROSS", BigqueryType::String) => (
++            vec![cross],
++            "struct_pack(f1 := coalesce(struct_extract(s, 'f1'), '') || '_' || struct_extract(s, 'f2'))",
++            BigqueryType::String,
++        ),
++        ("ML.POLYNOMIAL_EXPAND", BigqueryType::Int64) => (
++            vec![
++                a.clone(),
++                format!("{a}_{a}"),
++                cross,
++                b.clone(),
++                format!("{b}_{b}"),
++            ],
++            "struct_pack(f1 := struct_extract(s, 'f1'), f2 := struct_extract(s, 'f1') * struct_extract(s, 'f1'), f3 := struct_extract(s, 'f1') * struct_extract(s, 'f2'), f4 := struct_extract(s, 'f2'), f5 := struct_extract(s, 'f2') * struct_extract(s, 'f2'))",
++            BigqueryType::Float64,
++        ),
++        _ => return None,
++    };
++    let mut names: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
++    if !fields
++        .iter()
++        .all(|name| names.insert(name.to_ascii_lowercase()))
++    {
++        return None;
++    }
++    let source = match kind {
++        BigqueryType::Float64 => format!("CAST({} AS STRUCT(f1 DOUBLE, f2 DOUBLE))", input.sql),
++        _ => input.sql.clone(),
++    };
++    Some(typed(
++        format!("list_transform([{source}], lambda s: {values})[1]"),
++        StructShape::of(
++            fields
++                .into_iter()
++                .map(|field| (Some(field), kind))
++                .collect(),
++        ),
++    ))
++}
+ 
+ /// The scalers convert each input to FLOAT64 before computing the extrema, even above 2^53.
+ pub(crate) fn scale(name: &str, column: &Emitted) -> Option<Emitted> {
+@@ -33,6 +176,13 @@ pub(crate) fn scale(name: &str, column: &Emitted) -> Option<Emitted> {
+ /// Model-free transformations with literal options.
+ pub(crate) fn preprocess(name: &str, values: &[Emitted]) -> Option<Emitted> {
+     match (name, values) {
++        ("BAG_OF_WORDS", [words]) if words.data_type == BigqueryType::ArrayString => {
++            bag_of_words(&words.sql)
++        }
++        ("ML.FEATURE_CROSS", [input]) => features(name, input),
++        ("ML.POLYNOMIAL_EXPAND", [input, degree]) if int_constant(degree) == Some(2) => {
++            features(name, input)
++        }
+         ("ML.LP_NORM" | "ML.NORMALIZER", [vector, degree])
+             if vector.data_type == BigqueryType::ArrayInt64
+                 && degree.constant == Some(Constant::Int(1)) =>
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/windows.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/windows.rs
+index 05615870d..3dbf81dda 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/windows.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/windows.rs
+@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
+ use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
+ use crate::bigquery::conversion::_helpers::functions::aggregates::windowed_aggregate;
+ use crate::bigquery::conversion::_helpers::functions::percentiles::percentile;
+-use crate::bigquery::conversion::_helpers::functions::preprocessing::scale;
++use crate::bigquery::conversion::_helpers::functions::preprocessing::{encode, scale};
+ use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
+ use crate::bigquery::conversion::_helpers::queries::query::key_order;
+ use crate::bigquery::conversion::_helpers::support::guards::typed;
+@@ -58,14 +58,23 @@ pub(crate) fn window_node(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
+         if let [qualifier, function] = list(call, "qualified_name")
+             && identifier(qualifier)?.eq_ignore_ascii_case(ML_QUALIFIER)
+             && matches!(window.sql.as_str(), "()")
+-            && let [column] = args
++            && let [column, options @ ..] = args
+             && matches!(node_kind(column), Some(("column", _)))
+-            && let Some(scaled) = scale(
+-                &identifier(function)?.to_ascii_uppercase(),
+-                &expression(column, site)?,
+-            )
+         {
+-            return Ok(scaled);
++            let function = identifier(function)?.to_ascii_uppercase();
++            let column = expression(column, site)?;
++            let options = options
++                .iter()
++                .map(|arg| expression(arg, site))
++                .collect::<Result<Vec<_>, _>>()?;
++            if options.is_empty()
++                && let Some(scaled) = scale(&function, &column)
++            {
++                return Ok(scaled);
++            }
++            if let Some(encoded) = encode(&function, &column, &options) {
++                return Ok(encoded);
++            }
+         }
+         return Err(refused_function(
+             &name,
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/query.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/query.rs
+index 74a05f8bd..abdf588af 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/query.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/query.rs
+@@ -728,10 +728,13 @@ fn output(emitted: &Emitted, top: bool) -> Result<String, Refusal> {
+         }
+         (array, _) if top && array.array_element().is_some() => written(emitted),
+         (BigqueryType::Struct(shape), _) if top => {
+-            if !shape
+-                .fields
+-                .iter()
+-                .all(|field| matches!(field, (None, BigqueryType::String | BigqueryType::Bytes)))
++            let mut names: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
++            let named = shape.fields.iter().all(|field| matches!(field,
++                (Some(name), BigqueryType::String | BigqueryType::Float64) if names.insert(name.to_ascii_lowercase())));
++            if !named
++                && !shape.fields.iter().all(|field| {
++                    matches!(field, (None, BigqueryType::String | BigqueryType::Bytes))
++                })
+             {
+                 return Err(refused(
+                     "select",
+@@ -741,8 +744,15 @@ fn output(emitted: &Emitted, top: bool) -> Result<String, Refusal> {
+                     ),
+                 ));
+             }
+-            let fields = (1..=shape.fields.len())
+-                .map(|i| format!("_field_{i} := struct_extract(s, 'f{i}')"))
++            let fields = (1..)
++                .zip(&shape.fields)
++                .map(|(i, (name, _))| {
++                    let key = name
++                        .as_deref()
++                        .map(quoted)
++                        .unwrap_or_else(|| format!("_field_{i}"));
++                    format!("{key} := struct_extract(s, 'f{i}')")
++                })
+                 .collect::<Vec<_>>()
+                 .join(", ");
+             format!(
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+index 1d1d0dd23..9562c602c 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+@@ -136,6 +136,10 @@ pub const SAFE_QUALIFIER: &str = "SAFE";
+ pub const NET_QUALIFIER: &str = "NET";
+ /// BigQuery ML preprocessing functions, without a model.
+ pub const ML_QUALIFIER: &str = "ML";
++/// The encoder returning one integer rather than a sparse vector.
++pub const LABEL_ENCODER: &str = "LABEL_ENCODER";
++/// The encoder counting each distinct token once per row.
++pub const MULTI_HOT_ENCODER: &str = "MULTI_HOT_ENCODER";
+ /// The prefix of the functions that return NULL instead of raising.
+ pub const SAFE_PREFIX: &str = "SAFE_";
+ /// The syntax key of a refused CAST of a number to STRING with a FORMAT clause.
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
+index 516aac379..d49ee7066 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
+@@ -1230,6 +1230,30 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
+             expected_construct: "fn:ML.MIN_MAX_SCALER",
+             expected_reason: "qualified window call",
+         },
++        RefuseTestCase {
++            description: "a zero vocabulary limit is not the default",
++            query: ", labels AS (SELECT CAST(x1 AS STRING) AS s FROM input) SELECT ML.LABEL_ENCODER(s, 0) OVER () AS r FROM labels",
++            expected_construct: "fn:ML.LABEL_ENCODER",
++            expected_reason: "qualified window call",
++        },
++        RefuseTestCase {
++            description: "dropping the most frequent label would change the indices",
++            query: ", labels AS (SELECT CAST(x1 AS STRING) AS s FROM input) SELECT ML.ONE_HOT_ENCODER(s, 'most_frequent') OVER () AS r FROM labels",
++            expected_construct: "fn:ML.ONE_HOT_ENCODER",
++            expected_reason: "qualified window call",
++        },
++        RefuseTestCase {
++            description: "a degree-three polynomial needs additional terms",
++            query: "SELECT ML.POLYNOMIAL_EXPAND(STRUCT(x1 AS a, ordinal AS b), 3) AS r FROM input",
++            expected_construct: "fn:ML.POLYNOMIAL_EXPAND",
++            expected_reason: "no rule converts ML.POLYNOMIAL_EXPAND",
++        },
++        RefuseTestCase {
++            description: "a generated square cannot reuse an input field name",
++            query: "SELECT ML.POLYNOMIAL_EXPAND(STRUCT(x1 AS a, ordinal AS a_a), 2) AS r FROM input",
++            expected_construct: "fn:ML.POLYNOMIAL_EXPAND",
++            expected_reason: "no rule converts ML.POLYNOMIAL_EXPAND",
++        },
+         RefuseTestCase {
+             description: "a range of n-gram widths cannot be treated as a single width",
+             query: "SELECT ML.NGRAMS(['a', 'b'], [1, 2]) AS r FROM input",
+diff --git a/crates/sqlbabel-diagnostics/src/diagnostics/constants.rs b/crates/sqlbabel-diagnostics/src/diagnostics/constants.rs
+index 27f70d509..2efc75107 100644
+--- a/crates/sqlbabel-diagnostics/src/diagnostics/constants.rs
++++ b/crates/sqlbabel-diagnostics/src/diagnostics/constants.rs
+@@ -41,6 +41,11 @@ pub const TYPE_CONDITION_HELP: &str = "declare the columns' Snowflake types in t
+ /// The help of a function's type condition in another source dialect, without the Snowflake cast FUNCTION_OPERAND_HELP shows.
+ pub const DIALECT_FUNCTION_OPERAND_HELP: &str = "the label names the operand types this function \
+     covers; cast the operand to one of them where that keeps the statement's meaning";
++/// BigQuery can count NULLs in the quantile population, unlike DuckDB's discrete aggregate.
++pub const QUANTILE_NULLS: &str =
++    "DuckDB's quantile_disc skips NULLs and cannot preserve RESPECT NULLS";
++/// Changing the population is a separate decision from accepting a different estimate.
++pub const QUANTILE_NULLS_HELP: &str = "even with estimate, DuckDB skips NULLs when ranking values; use IGNORE NULLS only if those rows should not count";
+ /// The help of a type condition in another source dialect, which reads no project sources, after "cast the values to the" and the dialect's name.
+ pub const DIALECT_TYPE_CONDITION_HELP: &str = "types it supports; for a function, cast them to a \
+     type the label names, where that keeps the statement's meaning";
+diff --git a/crates/sqlbabel-diagnostics/src/diagnostics/main/diagnose.rs b/crates/sqlbabel-diagnostics/src/diagnostics/main/diagnose.rs
+index 739132c11..c44df9574 100644
+--- a/crates/sqlbabel-diagnostics/src/diagnostics/main/diagnose.rs
++++ b/crates/sqlbabel-diagnostics/src/diagnostics/main/diagnose.rs
+@@ -9,10 +9,11 @@ use crate::diagnostics::_helpers::plain_keys::plain_keys;
+ use crate::diagnostics::constants::{
+     AMBIGUOUS_FUNCTION_SUFFIX, CASE_ONLY_MATCH, CASE_ONLY_MATCH_HELP, CONVERSION_BUDGET,
+     DIVERGENCE_REFUSED, FUNCTION_NAME_HELP, FUNCTION_OPERAND_HELP, GUARD_PREFIX, JINJA_HELP,
+-    MISSING_RULE, NOT_EXPRESSIBLE, PARSE_FIDELITY, REPEATED_RESULT_NAME, REPEATED_RESULT_NAME_HELP,
+-    SUGGESTED_NAME_MAX_CHARS, TYPE_CONDITION, UNALIASED_OUTPUT_NAME, UNALIASED_QUOTED_NAME,
+-    UNALIASED_QUOTED_NAME_HELP, UNKNOWN_FUNCTION_SUFFIX, UNPARSED_PREFIX, UNRESOLVED_NAME,
+-    ZONED_LOCAL_TIME, ZONED_LOCAL_TIME_HELP, ZONED_LOCAL_TIME_NOTE,
++    MISSING_RULE, NOT_EXPRESSIBLE, PARSE_FIDELITY, QUANTILE_NULLS, QUANTILE_NULLS_HELP,
++    REPEATED_RESULT_NAME, REPEATED_RESULT_NAME_HELP, SUGGESTED_NAME_MAX_CHARS, TYPE_CONDITION,
++    UNALIASED_OUTPUT_NAME, UNALIASED_QUOTED_NAME, UNALIASED_QUOTED_NAME_HELP,
++    UNKNOWN_FUNCTION_SUFFIX, UNPARSED_PREFIX, UNRESOLVED_NAME, ZONED_LOCAL_TIME,
++    ZONED_LOCAL_TIME_HELP, ZONED_LOCAL_TIME_NOTE,
+ };
+ use crate::diagnostics::models::Diagnostic;
+ use crate::refusals::models::{Refusal, RefusalCategory};
+@@ -49,13 +50,13 @@ pub fn diagnose(refusals: &[Refusal], source: &str) -> Vec<Diagnostic> {
+         {
+             diagnostic.notes.push(ZONED_LOCAL_TIME_NOTE.to_owned());
+             diagnostic.help = Some(ZONED_LOCAL_TIME_HELP.to_owned());
+-        }
+-        if code == TYPE_CONDITION
++        } else if refusal.reason == QUANTILE_NULLS {
++            diagnostic.help = Some(QUANTILE_NULLS_HELP.to_owned());
++        } else if code == TYPE_CONDITION
+             && refusal
+                 .construct
+                 .as_ref()
+                 .is_some_and(|construct| construct.family == ConstructFamily::Function)
+-            && diagnostic.help.as_deref() != Some(ZONED_LOCAL_TIME_HELP)
+         {
+             diagnostic.help = Some(FUNCTION_OPERAND_HELP.to_owned());
+         }
+diff --git a/crates/sqlbabel/tests/cli/test_dialect.rs b/crates/sqlbabel/tests/cli/test_dialect.rs
+index 840fb4a83..b00645bc6 100644
+--- a/crates/sqlbabel/tests/cli/test_dialect.rs
++++ b/crates/sqlbabel/tests/cli/test_dialect.rs
+@@ -840,6 +840,13 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
+             mention: "sqlbabel convert: done, converted\n",
+             expected_outcome: convert_outcome(0, true),
+         },
++        ConvertTestCase {
++            description: "allowing estimates does not let discrete quantiles drop explicit NULL ranks",
++            sql: "SELECT APPROX_QUANTILES(x, 2 RESPECT NULLS) AS q FROM UNNEST([1,2,3,NULL]) AS x",
++            flags: &["--dialect", "bigquery", "--allow-differences"],
++            mention: "help: even with estimate, DuckDB skips NULLs when ranking values; use IGNORE NULLS only if those rows should not count",
++            expected_outcome: convert_outcome(1, false),
++        },
+         ConvertTestCase {
+             description: "BigQuery NUMERIC logarithms, which DuckDB rounds otherwise, are refused",
+             sql: "SELECT LN(NUMERIC '2') AS r",

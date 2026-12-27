@@ -1,0 +1,16 @@
+diff --git a/tools/sqlbabel-coverage-check/src/results/_helpers/forms.rs b/tools/sqlbabel-coverage-check/src/results/_helpers/forms.rs
+index 648ac8360..ad641688f 100644
+--- a/tools/sqlbabel-coverage-check/src/results/_helpers/forms.rs
++++ b/tools/sqlbabel-coverage-check/src/results/_helpers/forms.rs
+@@ -67,6 +67,11 @@ pub(crate) fn form_result(
+     (linked, accepted): (&[&RecordedStatement], &BTreeSet<&str>),
+     (unmet_obligations, declared, refusing): (Vec<String>, bool, bool),
+ ) -> FormResult {
++    if !listed {
++        for statement in linked {
++            eprintln!("LINK\t{id}\t{}\t{}", statement.reference, accepted.contains(statement.reference.as_str()));
++        }
++    }
+     let outcomes: Vec<StatementOutcome> =
+         linked.iter().map(|statement| statement.outcome).collect();
+     let counted: Vec<StatementOutcome> = linked

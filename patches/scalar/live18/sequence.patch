@@ -1,0 +1,111 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/functions.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/functions.rs
+index 34aeadf7c..fa86f10eb 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/functions.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/functions.rs
+@@ -16,7 +16,7 @@ use crate::duckdb::conversion::_helpers::expressions::json::json_function;
+ use crate::duckdb::conversion::_helpers::expressions::json_builders::json_builder;
+ use crate::duckdb::conversion::_helpers::expressions::lambdas::lambda_call;
+ use crate::duckdb::conversion::_helpers::expressions::list_functions::{
+-    distinct_within, equatable, list_function,
++    distinct_within, equatable, list_function, sequence_length,
+ };
+ use crate::duckdb::conversion::_helpers::expressions::lists::equi_width_bins;
+ use crate::duckdb::conversion::_helpers::expressions::operators::{
+@@ -118,6 +118,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal>
+     }
+     if args.is_empty()
+         && let Some(converted) = lambda_call(&name, list(node, "args"), site)
++            .or_else(|| sequence_length(&name, list(node, "args"), site))
+             .or_else(|| distinct_within(&name, list(node, "args"), site))
+     {
+         return converted;
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/list_functions.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/list_functions.rs
+index a6bc9f1b2..34b359e07 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/list_functions.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/list_functions.rs
+@@ -66,6 +66,57 @@ const ORDER_BLIND: &[&str] = &[
+     "array_has_all",
+ ];
+ 
++/// Read the length without generating positions. Only direct columns avoid skipping a computed fill or duplicating a size expression.
++pub(crate) fn sequence_length(
++    name: &str,
++    args: &[Value],
++    site: Site<'_>,
++) -> Option<Result<Emitted, Refusal>> {
++    let [arg] = args else { return None };
++    if !matches!(name, "length" | "len" | "array_length") {
++        return None;
++    }
++    let inner = arg.get(FUNCTION_KIND)?;
++    let name = inner.get("name")?.as_str()?.to_ascii_lowercase();
++    if !matches!(name.as_str(), "repeat" | "list_resize" | "array_resize") {
++        return None;
++    }
++    let Ok(inner) = understood(inner, FUNCTION_KIND, &["name", "args", "set_quantifier"]) else {
++        return None;
++    };
++    let [list, size] = items(inner, "args") else {
++        return None;
++    };
++    if !matches!(field(inner, "set_quantifier").as_str(), None | Some("none"))
++        || list.get("column").is_none()
++        || size.get("column").is_none()
++    {
++        return None;
++    }
++    let Ok(list) = expression(list, site) else {
++        return None;
++    };
++    if !matches!(list.data_type, DuckdbType::List(_)) {
++        return None;
++    }
++    let converted = || {
++        let size = integer(&name, &expression(size, site)?, 64)?;
++        let _rule = site.log.rule(LIST_RULE);
++        let n = size.operand();
++        let sql = if name == "repeat" {
++            format!("ARRAY_LENGTH({}) * GREATEST({n}, 0)", list.sql)
++        } else {
++            format!(
++                "CASE WHEN {n} < 0 THEN ERROR({}) WHEN {} IS NULL THEN NULL ELSE IFNULL({n}, 0) END",
++                string_literal(RESIZE_NEGATIVE_ERROR),
++                list.operand()
++            )
++        };
++        Ok(computed(sql, DuckdbType::BIGINT, false))
++    };
++    Some(converted())
++}
++
+ /// `name(list_distinct(list), ...)` of the unconverted argument nodes `args`, where `name` reads no order; `None` for any other call.
+ pub(crate) fn distinct_within(
+     name: &str,
+@@ -129,9 +180,17 @@ fn intersected(
+     let element = common(name, list_element(name, left)?, list_element(name, right)?)?;
+     let _rule = site.log.rule(LIST_RULE);
+     let data_type = list_type(name, element)?;
+-    if is_null(left) || is_null(right) {
++    if is_null(left) {
+         return Ok(constant(Constant::Null, data_type));
+     }
++    // A NULL right list supplies no matches. Only a NULL left list yields NULL.
++    if is_null(right) {
++        return Ok(unless_null(
++            &[left],
++            constant(Constant::List(Vec::new()), data_type),
++            site,
++        ));
++    }
+     let (e, f) = (site.scope.fresh("e"), site.scope.fresh("f"));
+     let sql = format!(
+         "ARRAY(SELECT DISTINCT {e} FROM UNNEST({}) AS {e} WHERE {e} IS NOT NULL AND EXISTS(SELECT 1 FROM UNNEST({}) AS {f} WHERE {}))",
+@@ -140,7 +199,7 @@ fn intersected(
+         joined_equal(&e, &f, element)
+     );
+     Ok(unless_null(
+-        &[left, right],
++        &[left],
+         never(computed(sql, data_type, true)),
+         site,
+     ))

@@ -1,0 +1,383 @@
+diff --git a/coverage/translation/results-baseline.json b/coverage/translation/results-baseline.json
+index bb7a860de..e6617fa86 100644
+--- a/coverage/translation/results-baseline.json
++++ b/coverage/translation/results-baseline.json
+@@ -8717,7 +8717,7 @@
+     "translation/expressions/data-types-logical.toml#t006_implicit_from_number": "refused",
+     "translation/expressions/data-types-logical.toml#t007_implicit_to_text": "matching",
+     "translation/expressions/data-types-logical.toml#t009_null": "matching",
+-    "translation/expressions/data-types-logical.toml#t010_from_float": "refused",
++    "translation/expressions/data-types-logical.toml#t010_from_float": "matching_rejection",
+     "translation/expressions/data-types-numeric.decfloat.toml#t001_exact": "refused",
+     "translation/expressions/data-types-numeric.decfloat.toml#t002_round_38": "refused",
+     "translation/expressions/data-types-numeric.decfloat.toml#t003_mixed": "refused",
+@@ -9409,7 +9409,7 @@
+     "translation/functions/booland-agg.booland-agg.toml#t003_decimal": "matching",
+     "translation/functions/booland-agg.booland-agg.toml#t004_null_expr": "matching",
+     "translation/functions/booland-agg.booland-agg.toml#t005_empty_input": "matching",
+-    "translation/functions/booland-agg.booland-agg.toml#t006_float": "refused",
++    "translation/functions/booland-agg.booland-agg.toml#t006_float": "matching_rejection",
+     "translation/functions/booland.toml#t001_number": "matching",
+     "translation/functions/booland.toml#t002_float": "matching",
+     "translation/functions/booland.toml#t003_decimal": "matching",
+@@ -9427,7 +9427,7 @@
+     "translation/functions/boolor-agg.boolor-agg.toml#t003_decimal": "matching",
+     "translation/functions/boolor-agg.boolor-agg.toml#t004_null_expr": "matching",
+     "translation/functions/boolor-agg.boolor-agg.toml#t005_empty_input": "matching",
+-    "translation/functions/boolor-agg.boolor-agg.toml#t006_float": "refused",
++    "translation/functions/boolor-agg.boolor-agg.toml#t006_float": "matching_rejection",
+     "translation/functions/boolor.toml#t001_number": "matching",
+     "translation/functions/boolor.toml#t002_float": "matching",
+     "translation/functions/boolor.toml#t003_decimal": "matching",
+@@ -9442,7 +9442,7 @@
+     "translation/functions/boolxor-agg.boolxor-agg.toml#t003_decimal": "matching",
+     "translation/functions/boolxor-agg.boolxor-agg.toml#t004_null_expr": "matching",
+     "translation/functions/boolxor-agg.boolxor-agg.toml#t005_empty_input": "matching",
+-    "translation/functions/boolxor-agg.boolxor-agg.toml#t006_float": "refused",
++    "translation/functions/boolxor-agg.boolxor-agg.toml#t006_float": "matching_rejection",
+     "translation/functions/boolxor.toml#t001_number": "matching",
+     "translation/functions/boolxor.toml#t002_float": "matching",
+     "translation/functions/boolxor.toml#t003_decimal": "matching",
+@@ -10541,7 +10541,7 @@
+     "translation/functions/format-string-template.toml#t005_null_value1": "refused",
+     "translation/functions/format-string-template.toml#t006_precision_spec": "refused",
+     "translation/functions/generator.generator-rowcount.toml#t001_rowcount": "matching",
+-    "translation/functions/generator.generator-rowcount.toml#t002_negative": "refused",
++    "translation/functions/generator.generator-rowcount.toml#t002_negative": "matching_rejection",
+     "translation/functions/generator.generator-rowcount.toml#t003_null_count": "matching",
+     "translation/functions/generator.generator.toml#t001_no_arguments": "matching",
+     "translation/functions/generator.generator.toml#t002_timelimit": "refused",
+@@ -12329,7 +12329,7 @@
+     "translation/functions/to-boolean.toml#t001_strings": "matching",
+     "translation/functions/to-boolean.toml#t002_numbers": "matching",
+     "translation/functions/to-boolean.toml#t003_invalid_string": "matching_error",
+-    "translation/functions/to-boolean.toml#t004_nan": "refused",
++    "translation/functions/to-boolean.toml#t004_nan": "matching_rejection",
+     "translation/functions/to-boolean.toml#t005_null_string_or_numeric_expr": "matching",
+     "translation/functions/to-char.month-names.toml#t001_mon_every_month": "matching",
+     "translation/functions/to-char.month-names.toml#t002_mmmm_every_month": "matching",
+@@ -14364,14 +14364,14 @@
+     "sf.functions.bitxor-agg.bitxor-agg": "refused",
+     "sf.functions.bitxor-agg.bitxor-agg-over": "matching",
+     "sf.functions.booland": "matching",
+-    "sf.functions.booland-agg.booland-agg": "refused",
++    "sf.functions.booland-agg.booland-agg": "matching",
+     "sf.functions.booland-agg.booland-agg-over": "matching",
+     "sf.functions.boolnot": "matching",
+     "sf.functions.boolor": "matching",
+-    "sf.functions.boolor-agg.boolor-agg": "refused",
++    "sf.functions.boolor-agg.boolor-agg": "matching",
+     "sf.functions.boolor-agg.boolor-agg-over": "matching",
+     "sf.functions.boolxor": "matching",
+-    "sf.functions.boolxor-agg.boolxor-agg": "refused",
++    "sf.functions.boolxor-agg.boolxor-agg": "matching",
+     "sf.functions.boolxor-agg.boolxor-agg-over": "matching",
+     "sf.functions.build-scoped-file-url": "not_translatable",
+     "sf.functions.build-stage-file-url": "not_translatable",
+@@ -15538,7 +15538,7 @@
+     "sf.functions.timestampdiff": "refused",
+     "sf.functions.to-array": "matching",
+     "sf.functions.to-binary": "matching",
+-    "sf.functions.to-boolean": "refused",
++    "sf.functions.to-boolean": "matching",
+     "sf.functions.to-char.to-char": "refused",
+     "sf.functions.to-char.to-varchar": "refused",
+     "sf.functions.to-date.date": "refused",
+@@ -16416,7 +16416,7 @@
+     "sf.expressions.data-types-logical.t007": "met",
+     "sf.expressions.data-types-logical.t008": "held",
+     "sf.expressions.data-types-logical.t009": "met",
+-    "sf.expressions.data-types-logical.t010": "unmet",
++    "sf.expressions.data-types-logical.t010": "met",
+     "sf.expressions.data-types-numeric.decfloat.t001": "unmet",
+     "sf.expressions.data-types-numeric.decfloat.t002": "unmet",
+     "sf.expressions.data-types-numeric.decfloat.t003": "unmet",
+@@ -17110,7 +17110,7 @@
+     "sf.functions.booland-agg.booland-agg.t003": "met",
+     "sf.functions.booland-agg.booland-agg.t004": "met",
+     "sf.functions.booland-agg.booland-agg.t005": "met",
+-    "sf.functions.booland-agg.booland-agg.t006": "unmet",
++    "sf.functions.booland-agg.booland-agg.t006": "met",
+     "sf.functions.booland.t001": "met",
+     "sf.functions.booland.t002": "met",
+     "sf.functions.booland.t003": "met",
+@@ -17128,7 +17128,7 @@
+     "sf.functions.boolor-agg.boolor-agg.t003": "met",
+     "sf.functions.boolor-agg.boolor-agg.t004": "met",
+     "sf.functions.boolor-agg.boolor-agg.t005": "met",
+-    "sf.functions.boolor-agg.boolor-agg.t006": "unmet",
++    "sf.functions.boolor-agg.boolor-agg.t006": "met",
+     "sf.functions.boolor.t001": "met",
+     "sf.functions.boolor.t002": "met",
+     "sf.functions.boolor.t003": "met",
+@@ -17143,7 +17143,7 @@
+     "sf.functions.boolxor-agg.boolxor-agg.t003": "met",
+     "sf.functions.boolxor-agg.boolxor-agg.t004": "met",
+     "sf.functions.boolxor-agg.boolxor-agg.t005": "met",
+-    "sf.functions.boolxor-agg.boolxor-agg.t006": "unmet",
++    "sf.functions.boolxor-agg.boolxor-agg.t006": "met",
+     "sf.functions.boolxor.t001": "met",
+     "sf.functions.boolxor.t002": "met",
+     "sf.functions.boolxor.t003": "met",
+@@ -17709,7 +17709,7 @@
+     "sf.functions.format-string-template.t005": "unmet",
+     "sf.functions.format-string-template.t006": "unmet",
+     "sf.functions.generator.generator-rowcount.t001": "met",
+-    "sf.functions.generator.generator-rowcount.t002": "unmet",
++    "sf.functions.generator.generator-rowcount.t002": "met",
+     "sf.functions.generator.generator-rowcount.t003": "met",
+     "sf.functions.generator.generator.t001": "met",
+     "sf.functions.generator.generator.t002": "unmet",
+@@ -19481,7 +19481,7 @@
+     "sf.functions.to-boolean.t001": "met",
+     "sf.functions.to-boolean.t002": "met",
+     "sf.functions.to-boolean.t003": "met",
+-    "sf.functions.to-boolean.t004": "unmet",
++    "sf.functions.to-boolean.t004": "met",
+     "sf.functions.to-boolean.t005": "met",
+     "sf.functions.to-char.to-char.t001": "unmet",
+     "sf.functions.to-char.to-char.t002": "met",
+diff --git a/crates/sqlbabel-evidence/src/dialects/types.rs b/crates/sqlbabel-evidence/src/dialects/types.rs
+index 316bc24e5..b62591933 100644
+--- a/crates/sqlbabel-evidence/src/dialects/types.rs
++++ b/crates/sqlbabel-evidence/src/dialects/types.rs
+@@ -78,6 +78,11 @@ pub trait EvidenceProfile: std::fmt::Debug + Sync {
+         None
+     }
+ 
++    /// Whether a failure outside the compile SQLSTATE classes identifies a compile-time rejection.
++    fn compile_failure(&self, _failure: &RecordedFailure) -> bool {
++        false
++    }
++
+     /// A known compile rejection without a SQLSTATE, stripped of its source position.
+     fn compile_rejection(&self, _message: &str) -> Option<&'static str> {
+         None
+diff --git a/crates/sqlbabel-evidence/src/snowflake/profile/models.rs b/crates/sqlbabel-evidence/src/snowflake/profile/models.rs
+index 68f504dd3..2710eeb77 100644
+--- a/crates/sqlbabel-evidence/src/snowflake/profile/models.rs
++++ b/crates/sqlbabel-evidence/src/snowflake/profile/models.rs
+@@ -7,6 +7,7 @@ use regex::Regex;
+ use crate::cases::models::{CaseDefinition, CatalogueKind, StateProbe};
+ use crate::constants::ERROR_TAG;
+ use crate::dialects::types::EvidenceProfile;
++use crate::results::models::RecordedFailure;
+ use crate::snowflake::profile::constants::{LOCAL_STATEMENTS, TABLES_PROBE};
+ 
+ /// Typed Arrow results, including both readings of each local state probe.
+@@ -23,6 +24,20 @@ impl SnowflakeEvidence {
+ }
+ 
+ impl EvidenceProfile for SnowflakeEvidence {
++    fn compile_failure(&self, failure: &RecordedFailure) -> bool {
++        let (Some("22023"), Some(message)) =
++            (failure.sqlstate.as_deref(), failure.message.as_deref())
++        else {
++            return false;
++        };
++        message.starts_with("SQL compilation error:")
++            && match failure.errno {
++                Some(1007) => message.ends_with("for parameter 'TO_BOOLEAN'"),
++                Some(1046) => message.contains("for function 'GENERATOR', parameter ROWCOUNT:"),
++                _ => false,
++            }
++    }
++
+     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
+         let Some(effect) = &case.effect else {
+             return Vec::new();
+diff --git a/crates/sqlbabel-evidence/src/verify/_helpers/compile_errors.rs b/crates/sqlbabel-evidence/src/verify/_helpers/compile_errors.rs
+index 190c9122b..9d6de16c1 100644
+--- a/crates/sqlbabel-evidence/src/verify/_helpers/compile_errors.rs
++++ b/crates/sqlbabel-evidence/src/verify/_helpers/compile_errors.rs
+@@ -19,7 +19,7 @@ pub(crate) fn undeclared_compile_error(
+     })
+ }
+ 
+-/// A declared rejection needs a compile SQLSTATE or a profile-recognized compile error quoted in full by the converter.
++/// A declared rejection must identify a compile failure, not just an error from the warehouse.
+ pub(crate) fn rejected_at_compile_time(
+     case: &LoadedCase,
+     recorded: Option<&RecordedFailure>,
+@@ -27,7 +27,11 @@ pub(crate) fn rejected_at_compile_time(
+ ) -> bool {
+     case.compile_error
+         && recorded.is_some_and(|recorded| match recorded.sqlstate.as_deref() {
+-            Some(sqlstate) => compile_class(sqlstate),
++            Some(sqlstate) => {
++                compile_class(sqlstate)
++                    || evidence_profile(case.source_dialect)
++                        .is_ok_and(|profile| profile.compile_failure(recorded))
++            }
+             None => evidence_profile(case.source_dialect).is_ok_and(|profile| {
+                 recorded
+                     .message
+diff --git a/crates/sqlbabel-evidence/src/verify/tests/helpers.rs b/crates/sqlbabel-evidence/src/verify/tests/helpers.rs
+index 86068d810..0a38340cc 100644
+--- a/crates/sqlbabel-evidence/src/verify/tests/helpers.rs
++++ b/crates/sqlbabel-evidence/src/verify/tests/helpers.rs
+@@ -559,6 +559,24 @@ pub(crate) fn compile_error_judgement_for(
+     )
+ }
+ 
++pub(crate) fn parameter_rejection_for(
++    dialect: EvidenceDialect,
++    declared: bool,
++    state: &str,
++    errno: i64,
++    message: &str,
++) -> bool {
++    let mut case = compile_error_case(declared, false);
++    case.source_dialect = dialect;
++    let recorded = RecordedFailure {
++        environment: None,
++        errno: Some(errno),
++        sqlstate: Some(state.to_owned()),
++        message: Some(message.to_owned()),
++    };
++    rejected_at_compile_time(&case, Some(&recorded), &[])
++}
++
+ /// Whether a refusal for `reason` matches a declared compile error recorded with `message` and no SQLSTATE.
+ pub(crate) fn unclassed_rejection_for(
+     dialect: EvidenceDialect,
+diff --git a/crates/sqlbabel-evidence/src/verify/tests/test_compile_errors.rs b/crates/sqlbabel-evidence/src/verify/tests/test_compile_errors.rs
+index 8599030ab..ff19ebdf2 100644
+--- a/crates/sqlbabel-evidence/src/verify/tests/test_compile_errors.rs
++++ b/crates/sqlbabel-evidence/src/verify/tests/test_compile_errors.rs
+@@ -2,8 +2,115 @@ use std::path::Path;
+ 
+ use sqlbabel_policy::policy::main::load_policy::load_policy;
+ 
+-use crate::verify::tests::helpers::{compile_error_judgement_for, unclassed_rejection_for};
+-use crate::verify::tests::test_types::{CompileErrorTestCase, UnclassedRejectionTestCase};
++use crate::verify::tests::helpers::{
++    compile_error_judgement_for, parameter_rejection_for, unclassed_rejection_for,
++};
++use crate::verify::tests::test_types::{
++    CompileErrorTestCase, ParameterRejectionTestCase, UnclassedRejectionTestCase,
++};
++
++#[test]
++fn given_parameter_errors_when_verifying_then_only_declared_snowflake_compile_failures_match() {
++    let policies = Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy");
++    let source = load_policy(&policies.join("policy.toml")).expect("Snowflake policy");
++    let control = load_policy(&policies.join("policy-databricks.toml")).expect("Databricks policy");
++    let boolean =
++        "SQL compilation error:\ninvalid type [TO_BOOLEAN(INPUT.X)] for parameter 'TO_BOOLEAN'";
++    let test_cases = [
++        ParameterRejectionTestCase {
++            description: "BOOLAND_AGG rejects a FLOAT",
++            errno: 1007,
++            message: boolean,
++            expected_rejected: true,
++        },
++        ParameterRejectionTestCase {
++            description: "BOOLOR_AGG rejects a FLOAT",
++            errno: 1007,
++            message: boolean,
++            expected_rejected: true,
++        },
++        ParameterRejectionTestCase {
++            description: "BOOLXOR_AGG rejects a FLOAT",
++            errno: 1007,
++            message: boolean,
++            expected_rejected: true,
++        },
++        ParameterRejectionTestCase {
++            description: "explicit BOOLEAN cast",
++            errno: 1007,
++            message: "SQL compilation error:\ninvalid type [CAST(INPUT.F AS BOOLEAN)] for parameter 'TO_BOOLEAN'",
++            expected_rejected: true,
++        },
++        ParameterRejectionTestCase {
++            description: "TO_BOOLEAN of a FLOAT",
++            errno: 1007,
++            message: "SQL compilation error:\ninvalid type [TO_BOOLEAN(INPUT.F)] for parameter 'TO_BOOLEAN'",
++            expected_rejected: true,
++        },
++        ParameterRejectionTestCase {
++            description: "negative row count",
++            errno: 1046,
++            message: "SQL compilation error:\nInvalid value [-1] for function 'GENERATOR', parameter ROWCOUNT:  must be non-negative.",
++            expected_rejected: true,
++        },
++        ParameterRejectionTestCase {
++            description: "runtime NULL sequence sign",
++            errno: 100050,
++            message: "Invalid parameter value: NULL. Reason: sign must not be NULL",
++            expected_rejected: false,
++        },
++        ParameterRejectionTestCase {
++            description: "missing compilation prefix",
++            errno: 1007,
++            message: "invalid type [TO_BOOLEAN(INPUT.X)] for parameter 'TO_BOOLEAN'",
++            expected_rejected: false,
++        },
++        ParameterRejectionTestCase {
++            description: "wrong error number despite matching message",
++            errno: 1046,
++            message: boolean,
++            expected_rejected: false,
++        },
++        ParameterRejectionTestCase {
++            description: "unrelated parameter type",
++            errno: 1007,
++            message: "SQL compilation error:\ninvalid type [INPUT.X] for parameter 'TO_DATE'",
++            expected_rejected: false,
++        },
++        ParameterRejectionTestCase {
++            description: "a different generator parameter",
++            errno: 1046,
++            message: "SQL compilation error:\nInvalid value [-1] for function 'GENERATOR', parameter TIMELIMIT: must be non-negative.",
++            expected_rejected: false,
++        },
++        ParameterRejectionTestCase {
++            description: "NTH_VALUE uses the same error number",
++            errno: 1046,
++            message: "SQL compilation error:\nInvalid value [1001] for function 'NTH_VALUE', parameter 2: N cannot be larger than 1000",
++            expected_rejected: false,
++        },
++        ParameterRejectionTestCase {
++            description: "invalid format string",
++            errno: 1046,
++            message: "SQL compilation error:\nInvalid value [{:L}] for function 'FORMAT_STRING_TEMPLATE', parameter 1: invalid format string",
++            expected_rejected: false,
++        },
++    ];
++    for test_case in test_cases {
++        let rejected = |dialect, declared, state| {
++            parameter_rejection_for(dialect, declared, state, test_case.errno, test_case.message)
++        };
++        assert_eq!(
++            rejected(source.source_dialect, true, "22023"),
++            test_case.expected_rejected,
++            "{}",
++            test_case.description
++        );
++        assert!(!rejected(source.source_dialect, false, "22023"));
++        assert!(!rejected(source.source_dialect, true, "22018"));
++        assert!(!rejected(control.source_dialect, true, "22023"));
++    }
++}
+ 
+ #[test]
+ fn given_a_recorded_error_when_verifying_then_compile_errors_are_declared_and_match_a_refusal() {
+diff --git a/crates/sqlbabel-evidence/src/verify/tests/test_types.rs b/crates/sqlbabel-evidence/src/verify/tests/test_types.rs
+index da23da062..4f95b7582 100644
+--- a/crates/sqlbabel-evidence/src/verify/tests/test_types.rs
++++ b/crates/sqlbabel-evidence/src/verify/tests/test_types.rs
+@@ -163,6 +163,13 @@ pub(crate) struct CompileErrorTestCase {
+     pub(crate) expected_rejected: bool,
+ }
+ 
++pub(crate) struct ParameterRejectionTestCase {
++    pub(crate) description: &'static str,
++    pub(crate) errno: i64,
++    pub(crate) message: &'static str,
++    pub(crate) expected_rejected: bool,
++}
++
+ pub(crate) struct UnclassedRejectionTestCase {
+     pub(crate) description: &'static str,
+     pub(crate) message: &'static str,

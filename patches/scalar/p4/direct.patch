@@ -1,0 +1,594 @@
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
+index 0867dd90d..17df24a51 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
+@@ -108,7 +108,8 @@ fn given_estimate_when_converting_then_each_sketch_has_an_explicit_substitute()
+         );
+         assert!(analyze(&query).is_err(), "{}", test_case.description);
+     }
+-    let query = "SELECT APPROX_QUANTILES(x, 2 RESPECT NULLS) AS r FROM UNNEST([NULL, NULL, 1, 2]) AS x";
++    let query =
++        "SELECT APPROX_QUANTILES(x, 2 RESPECT NULLS) AS r FROM UNNEST([NULL, NULL, 1, 2]) AS x";
+     let refusal = with_aggregate_options(options, || analyze(query)).unwrap_err();
+     assert!(refusal.reason.contains("RESPECT NULLS"));
+ }
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs
+index df245c2fd..8b481c39b 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs
+@@ -23,12 +23,13 @@ use crate::duckdb::conversion::constants::{
+     ARRAY_AGG_ANY_ORDER, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE,
+     AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT,
+     EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FLOAT_SUM_ANY_ORDER, FUNCTION_KIND,
+-    INT64_RAISE_DIVERGENCE, JAVASCRIPT_RULE, JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, LISTAGG_ANY_ORDER,
+-    MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR, MODE_TIES_DIVERGENCE,
+-    NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE, QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR,
+-    RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION, RESERVOIR_SIZE,
+-    ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, STATISTIC_ROUNDING, STATISTICS,
+-    SUM_ORDER_ERROR, UNCOMPENSATED_SUM, WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
++    INT64_RAISE_DIVERGENCE, JAVASCRIPT_RULE, JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION,
++    LISTAGG_ANY_ORDER, MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR,
++    MEDIAN_ZERO_SIGN_ERROR, MODE_TIES_DIVERGENCE, NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE,
++    QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR,
++    RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE,
++    ROW_ORDER_ERROR, STATISTIC_ROUNDING, STATISTICS, SUM_ORDER_ERROR, UNCOMPENSATED_SUM,
++    WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
+ };
+ use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
+ use sqlbabel_blocks::floats::constants::{EXACT_DOUBLE_INTEGER, FLOAT_SUM_ORDER};
+@@ -299,20 +300,31 @@ fn aggregated(
+     }
+     if site.options.statistic_rounding && !modifiers.distinct && modifiers.over.is_empty() {
+         let helper = match (name.as_str(), args.as_slice()) {
+-            ("entropy", [x]) if x.data_type == DuckdbType::Varchar || x.data_type.integer_range().is_some() => {
++            ("entropy", [x])
++                if x.data_type == DuckdbType::Varchar || x.data_type.integer_range().is_some() =>
++            {
+                 let value = filtered(x, &modifiers);
+-                Some(format!("sqlbabel_entropy(ARRAY_AGG(CAST({value} AS STRING) IGNORE NULLS))"))
++                Some(format!(
++                    "sqlbabel_entropy(ARRAY_AGG(CAST({value} AS STRING) IGNORE NULLS))"
++                ))
+             }
+             ("product" | "kurtosis" | "kurtosis_pop" | "skewness" | "mad", [x])
+-                if x.data_type == DuckdbType::Double || x.data_type.integer_range().is_some() => {
++                if x.data_type == DuckdbType::Double || x.data_type.integer_range().is_some() =>
++            {
+                 let value = filtered(&doubled(&name, x)?, &modifiers);
+-                Some(format!("sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), '{name}', 0.5)"))
++                Some(format!(
++                    "sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), '{name}', 0.5)"
++                ))
+             }
+             ("quantile_cont", [x, q])
+                 if (x.data_type == DuckdbType::Double || x.data_type.integer_range().is_some())
+-                    && fraction(q).is_some_and(|ratio| ratio != HALF) => {
++                    && fraction(q).is_some_and(|ratio| ratio != HALF) =>
++            {
+                 let value = filtered(&doubled(&name, x)?, &modifiers);
+-                Some(format!("sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), 'quantile_cont', {})", doubled(&name, q)?.sql))
++                Some(format!(
++                    "sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), 'quantile_cont', {})",
++                    doubled(&name, q)?.sql
++                ))
+             }
+             _ => None,
+         };
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/javascript.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/javascript.rs
+index 5229dd178..24594429f 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/javascript.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/javascript.rs
+@@ -7,12 +7,16 @@ use crate::duckdb::conversion::_helpers::expressions::text::arity;
+ use crate::duckdb::conversion::_helpers::support::guards::doubled;
+ use crate::duckdb::conversion::_helpers::support::scope::Site;
+ use crate::duckdb::conversion::_helpers::support::tree::outside_function;
+-use crate::duckdb::conversion::constants::{BIGINT_BITS, JAVASCRIPT_RULE, UINT_BITS};
++use crate::duckdb::conversion::constants::{
++    BIGINT_BITS, INT64_RAISE_DIVERGENCE, JAVASCRIPT_RULE, UINT_BITS,
++};
+ use crate::duckdb::conversion::models::{DuckdbType, Emitted};
+ 
+ /// What a function's arguments must be for its JavaScript port to take them.
+ #[derive(Clone, Copy)]
+ enum Arguments {
++    /// Two INTEGER operands for a HUGEINT binomial coefficient.
++    Binomial,
+     /// Two integers DuckDB binds to the function's BIGINT overload.
+     Integers,
+     /// Two texts.
+@@ -32,6 +36,7 @@ pub(crate) fn javascript_function(
+     site: Site<'_>,
+ ) -> Option<Result<Emitted, Refusal>> {
+     let (helper, arguments, result) = match name {
++        "binom" => ("sqlbabel_binom", Arguments::Binomial, DuckdbType::Hugeint),
+         "gcd" | "greatest_common_divisor" => {
+             ("sqlbabel_gcd", Arguments::Integers, DuckdbType::BIGINT)
+         }
+@@ -79,6 +84,15 @@ fn called(
+     let mut written: Vec<String> = Vec::with_capacity(3);
+     for (position, argument) in args.iter().enumerate() {
+         let wanted = match (arguments, position) {
++            (Arguments::Binomial, 0 | 1) => {
++                argument.data_type == DuckdbType::Null
++                    || argument
++                        .data_type
++                        .integer_range()
++                        .is_some_and(|(low, high)| {
++                            low >= i128::from(i32::MIN) && high <= i128::from(i32::MAX)
++                        })
++            }
+             (Arguments::Integers, 0 | 1) => binds_bigint(argument.data_type),
+             (Arguments::Texts | Arguments::TextsAndCutoff, 0 | 1) => {
+                 matches!(argument.data_type, DuckdbType::Varchar | DuckdbType::Null)
+@@ -114,6 +128,9 @@ fn called(
+         _ => return Err(arity(name, args.len())),
+     }
+     let _rule = site.log.rule(JAVASCRIPT_RULE);
++    if matches!(arguments, Arguments::Binomial) {
++        site.log.divergence(INT64_RAISE_DIVERGENCE, name);
++    }
+     Ok(computed(
+         format!("{helper}({})", written.join(", ")),
+         result,
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/operators.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/operators.rs
+index f1c121fe2..729bfac26 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/operators.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/operators.rs
+@@ -19,7 +19,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
+ };
+ use crate::duckdb::conversion::constants::{
+     ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DECIMAL_PRODUCT_OVERFLOW_ERROR, DOUBLE_ZERO,
+-    INT64_DECIMAL_WIDTH, INTEGER_OVERFLOW_ERROR, LOGIC_RULE, NUMERIC_INTEGER_DIGITS,
++    INT64_DECIMAL_WIDTH, INTEGER_OVERFLOW_ERROR, JAVASCRIPT_RULE, LOGIC_RULE,
++    NUMERIC_INTEGER_DIGITS,
+ };
+ use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
+ 
+@@ -207,14 +208,15 @@ pub(crate) fn apply(
+             ))
+         }
+         (_, DuckdbType::Double) => {
++            let (left, right) = (doubled(kind, &left)?, doubled(kind, &right)?);
+             if operator == Arithmetic::Modulo {
+-                return Err(outside(
+-                    kind,
+-                    "BigQuery's MOD takes no FLOAT64, and no other function returns DuckDB's fmod"
+-                        .to_owned(),
++                let _rule = site.log.rule(JAVASCRIPT_RULE);
++                return Ok(computed(
++                    format!("sqlbabel_remainder({}, {})", left.sql, right.sql),
++                    DuckdbType::Double,
++                    true,
+                 ));
+             }
+-            let (left, right) = (doubled(kind, &left)?, doubled(kind, &right)?);
+             let known = known_double(&left).zip(known_double(&right));
+             let value = known.map(|(a, b)| match operator {
+                 Arithmetic::Add => a + b,
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/direct.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/direct.rs
+new file mode 100644
+index 000000000..be1cadc8e
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/direct.rs
+@@ -0,0 +1,138 @@
++//! Results whose representation or rounding must never feed another operation.
++
++use serde_json::Value;
++use sqlbabel_diagnostics::refusals::models::Refusal;
++
++use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
++use crate::duckdb::conversion::_helpers::expressions::operators::computed;
++use crate::duckdb::conversion::_helpers::support::guards::doubled;
++use crate::duckdb::conversion::_helpers::support::scope::Site;
++use crate::duckdb::conversion::_helpers::support::tree::{
++    Payload, field, flag, identifier, list, node_kind, outside, understood,
++};
++use crate::duckdb::conversion::constants::{CAST_RULE, MATH_RULE, TEXT_RAISE_DIVERGENCE};
++use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
++
++/// Only a named, outermost result may use these rules. Sort by unrelated input columns only.
++pub(crate) fn direct_result(
++    select: &Payload,
++    item: &Value,
++    column: usize,
++    site: Site<'_>,
++) -> Result<Option<(String, Emitted)>, Refusal> {
++    let Some(("alias", alias)) = node_kind(item) else {
++        return Ok(None);
++    };
++    let Some((kind, value)) = node_kind(&alias["this"]) else {
++        return Ok(None);
++    };
++    let (difference, construct, result) = match kind {
++        "function"
++            if value["name"].as_str().is_some_and(|name| {
++                name.eq_ignore_ascii_case("cbrt") || name.eq_ignore_ascii_case("log2")
++            }) =>
++        {
++            let call = understood(
++                value,
++                kind,
++                &["name", "args", "set_quantifier", "qualified_name"],
++            )?;
++            let [arg] = list(call, "args") else {
++                return Ok(None);
++            };
++            if !list(call, "qualified_name").is_empty()
++                || !matches!(field(call, "set_quantifier").as_str(), None | Some("none"))
++            {
++                return Ok(None);
++            }
++            let _rule = site.log.rule(MATH_RULE);
++            let name = value["name"]
++                .as_str()
++                .unwrap_or_default()
++                .to_ascii_lowercase();
++            let x = doubled(&name, &expression(arg, site)?)?;
++            let (construct, body) = if name == "log2" {
++                (
++                    "log2",
++                    "CASE WHEN IS_NAN(x) OR x < 0 THEN CAST('NaN' AS FLOAT64) WHEN x = 0 THEN CAST('-inf' AS FLOAT64) WHEN IS_INF(x) THEN x ELSE LOG(x, 2) END",
++                )
++            } else {
++                ("cbrt", "IF(IS_NAN(x) OR IS_INF(x) OR x = 0, x, CBRT(x))")
++            };
++            (
++                "math_last_digits",
++                construct,
++                computed(
++                    format!("WITH(x AS {}, {body})", x.sql),
++                    DuckdbType::Double,
++                    true,
++                ),
++            )
++        }
++        "literal" if value["literal_type"] == "bit_string" => {
++            let literal = understood(value, kind, &["literal_type", "value"])?;
++            let bits = field(literal, "value").as_str().unwrap_or_default();
++            if bits.is_empty() || !bits.bytes().all(|b| matches!(b, b'0' | b'1')) {
++                return Ok(None);
++            }
++            (
++                "bit_as_text",
++                "literal",
++                constant(Constant::Text(bits.to_owned()), DuckdbType::Varchar),
++            )
++        }
++        "cast"
++            if value["to"]["data_type"] == "time"
++                && value["to"]["timezone"] == true
++                && value["to"]["precision"].is_null() =>
++        {
++            let cast = understood(value, kind, &["this", "to"])?;
++            let x = expression(field(cast, "this"), site)?;
++            if !matches!(x.data_type, DuckdbType::Varchar | DuckdbType::Null) {
++                return Ok(None);
++            }
++            let _rule = site.log.rule(CAST_RULE);
++            site.log.divergence(TEXT_RAISE_DIVERGENCE, "cast");
++            let sql = format!(
++                r"WITH(t AS CAST({} AS STRING),
++                z AS REGEXP_EXTRACT(t, r'([+-].*)$'),
++                IF(t IS NULL, NULL, IF(REGEXP_CONTAINS(t, r'^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]+)?[+-](0[0-9]|1[0-5])(:[0-5][0-9])?$'),
++                CONCAT(LEFT(t, 8), RTRIM(RTRIM(IFNULL(REGEXP_EXTRACT(t, r'(\.[0-9]{{1,6}})'), ''), '0'), '.'),
++                IF(z IN ('-00', '-00:00'), '+00', REGEXP_REPLACE(z, r':00$', ''))),
++                ERROR('Expected HH:MM:SS with a numeric offset'))))",
++                x.sql
++            );
++            (
++                "time_with_offset_as_text",
++                "cast",
++                computed(sql, DuckdbType::Varchar, true),
++            )
++        }
++        _ => return Ok(None),
++    };
++    let alias = understood(alias, "alias", &["this", "alias"])?;
++    let name = identifier(field(alias, "alias"))?;
++    let ordered = field(select, "order_by").as_object().is_some_and(|order| {
++        !field(order, "all").is_null()
++            || list(order, "expressions").iter().any(|key| {
++                identifier(&key["this"]["column"]["name"])
++                    .map_or(true, |key| key.eq_ignore_ascii_case(&name))
++            })
++    });
++    if ordered
++        || flag(select, "distinct")
++        || !list(select, "distinct_on").is_empty()
++        || !field(select, "group_by").is_null()
++    {
++        return Err(outside(
++            kind,
++            format!(
++                "{difference} requires a direct result without grouping, DISTINCT or ordering by that result"
++            ),
++        ));
++    }
++    let mark = site.log.divergence_mark();
++    site.log.divergence(difference, construct);
++    site.log.column_divergences(mark..mark + 1, column);
++    Ok(Some((name, result)))
++}
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/mod.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/mod.rs
+index 8ed0ab70b..1dcc8700d 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/mod.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/mod.rs
+@@ -1,4 +1,5 @@
+ pub(crate) mod columns;
++pub(crate) mod direct;
+ pub(crate) mod nested_lists;
+ pub(crate) mod ordered_mode;
+ pub(crate) mod pivots;
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/query.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/query.rs
+index 52844dcb2..42c8a6a9b 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/query.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/query.rs
+@@ -16,6 +16,7 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
+ use crate::duckdb::conversion::_helpers::expressions::lists::returned;
+ use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+ use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
++use crate::duckdb::conversion::_helpers::queries::direct::direct_result;
+ use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
+ use crate::duckdb::conversion::_helpers::queries::ordered_mode::ordered_mode;
+ use crate::duckdb::conversion::_helpers::queries::relations::{
+@@ -41,7 +42,11 @@ pub(crate) fn statement(
+     options: DuckdbOptions,
+ ) -> Result<(String, Columns), Refusal> {
+     let normalized = normalized_lists(node).or_else(|| ordered_mode(node));
+-    let (sql, columns) = query(normalized.as_ref().unwrap_or(node), log, options, None)?;
++    let node = normalized.as_ref().unwrap_or(node);
++    let (sql, columns) = match node_kind(node) {
++        Some(("select", payload)) => select(payload, log, options, None, !options.view)?,
++        _ => query(node, log, options, None)?,
++    };
+     if let Some((name, _)) = columns.iter().find(|(name, _)| name.contains(['(', ')'])) {
+         return Err(outside(
+             "alias",
+@@ -59,7 +64,7 @@ pub(crate) fn query(
+     fixture: Option<&Scope>,
+ ) -> Result<(String, Columns), Refusal> {
+     match node_kind(node) {
+-        Some(("select", payload)) => select(payload, log, options, fixture),
++        Some(("select", payload)) => select(payload, log, options, fixture, false),
+         Some((kind @ ("union" | "except" | "intersect"), _))
+             if fixture.is_some_and(|fixture| !fixture.names.is_empty()) =>
+         {
+@@ -96,6 +101,7 @@ fn select(
+     log: &ProvenanceLog,
+     options: DuckdbOptions,
+     inherited: Option<&Scope>,
++    final_output: bool,
+ ) -> Result<(String, Columns), Refusal> {
+     let select = understood(
+         payload,
+@@ -134,7 +140,7 @@ fn select(
+         options,
+         aggregates: true,
+     };
+-    let (outputs, keyed, unnested) = projection(select, payload, site)?;
++    let (outputs, keyed, unnested) = projection(select, payload, site, final_output)?;
+     if outputs.is_empty() {
+         return Err(refused("select", "the query projects nothing".to_owned()));
+     }
+@@ -550,7 +556,12 @@ type Projection = (
+ );
+ 
+ /// The select list's results with whether `GROUP BY ALL` keys each, `*` read as every column, and a select-list unnest's alias and `FROM` item.
+-fn projection(select: &Payload, payload: &Value, site: Site<'_>) -> Result<Projection, Refusal> {
++fn projection(
++    select: &Payload,
++    payload: &Value,
++    site: Site<'_>,
++    final_output: bool,
++) -> Result<Projection, Refusal> {
+     let scope = site.scope;
+     let mut lateral = Scope {
+         lateral: true,
+@@ -584,6 +595,12 @@ fn projection(select: &Payload, payload: &Value, site: Site<'_>) -> Result<Proje
+             scope: &lateral,
+             ..site
+         };
++        if final_output && let Some(result) = direct_result(select, item, outputs.len(), site)? {
++            // Do not expose the approximation or text representation as a lateral alias.
++            outputs.push(result);
++            keyed.push(None);
++            continue;
++        }
+         let (name, value) = match unnest_item(item) {
+             Some(found) => {
+                 let (name, value, from) = unnest_output(found, site, listed)?;
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+index 10b0c454c..b1b12e967 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+@@ -732,6 +732,8 @@ pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
+     ("sqlbabel_json_each", JSON_EACH_HELPER),
+     ("sqlbabel_json_tree", JSON_TREE_HELPER),
+     ("sqlbabel_json_transform", JSON_TRANSFORM_HELPER),
++    ("sqlbabel_binom", BINOM_HELPER),
++    ("sqlbabel_remainder", REMAINDER_HELPER),
+     ("sqlbabel_gcd", GCD_HELPER),
+     ("sqlbabel_lcm", LCM_HELPER),
+     ("sqlbabel_damerau_levenshtein", DAMERAU_LEVENSHTEIN_HELPER),
+@@ -881,6 +883,24 @@ pub const JAVASCRIPT_VIEW_REFUSAL: &str = "BigQuery views cannot call temporary
+ /// Why an effect statement needing a temporary function is refused.
+ pub const JAVASCRIPT_EFFECT_REFUSAL: &str =
+     "no rule defines the temporary JavaScript function this statement needs within a script";
++/// DuckDB's DOUBLE % uses a truncating remainder, unlike its floor-based fmod function.
++const REMAINDER_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_remainder(x FLOAT64, y FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
++return x === null || y === null ? null : x % y;
++""""#;
++/// By symmetry each intermediate coefficient grows, so an overflow cannot be undone by a later division.
++const BINOM_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_binom(x INT64, y INT64) RETURNS INT64 LANGUAGE js AS r"""
++if (x === null || y === null) return null;
++const n = BigInt(x), k = BigInt(y);
++if (n < 0n || k < 0n) throw new Error('Out of Range Error: binom with negative input is undefined');
++if (k > n) return 0n;
++const limit = k < n-k ? k : n-k;
++let result = 1n;
++for (let i = 1n; i <= limit; ++i) {
++  result = result * (n - i + 1n) / i;
++  if (result >= 2n ** 63n) throw new Error('Integer Overflow in binom');
++}
++return result;
++""""#;
+ /// DuckDB's gcd over BIGINT: Euclid's algorithm with C's truncating remainder, and abs raising for the minimum.
+ const GCD_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_gcd(x INT64, y INT64) RETURNS INT64 LANGUAGE js AS r"""
+ if (x === null || y === null) return null;
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs
+index b9d955320..4a315b2df 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs
+@@ -1267,6 +1267,12 @@ fn given_gamma_when_converted_then_only_direct_result_columns_rely_on_rounding()
+ fn given_a_function_bigquery_computes_only_in_javascript_when_converted_then_setup_defines_each_helper_called_once()
+  {
+     let test_cases = [
++        JavascriptTestCase {
++            description: "binomial coefficients use integer arithmetic and floating remainders truncate the quotient",
++            query: "SELECT binom(i, 2) AS r, d % i AS s FROM input",
++            expected_sql: "SELECT sqlbabel_binom(i, 2) AS r, sqlbabel_remainder(d, CAST(i AS FLOAT64)) AS s FROM input",
++            expected_helpers: &["sqlbabel_binom", "sqlbabel_remainder"],
++        },
+         JavascriptTestCase {
+             description: "JSON edits keep the original member order and pass a BIGINT as text",
+             query: r#"SELECT json_set(CAST('{"a":1,"a":2}' AS JSON), '$.a', b) AS r, json_pretty(CAST('{}' AS JSON)) AS s FROM input"#,
+diff --git a/crates/sqlbabel-policy/policy-duckdb.toml b/crates/sqlbabel-policy/policy-duckdb.toml
+index 12a5d725e..9dc229416 100644
+--- a/crates/sqlbabel-policy/policy-duckdb.toml
++++ b/crates/sqlbabel-policy/policy-duckdb.toml
+@@ -159,6 +159,28 @@ snowflake = "JSON"
+ duckdb = "VARCHAR"
+ reason = "Compared by BigQuery's canonical text of JSON: no spaces, object keys sorted, numbers as BigQuery writes them and JSON null apart from SQL NULL, which the conversion writes."
+ 
++[divergences.math_last_digits]
++constructs = ["fn:CBRT", "fn:LOG2"]
++replay = "warn"
++default = "allow"
++failure = "value"
++float64_ulps = 16
++reason = "Only direct CBRT and LOG2 results may differ by up to 16 units in the last place. The conversion handles zero, negative logarithm arguments, infinities and NaN separately."
++
++[divergences.bit_as_text]
++constructs = ["node:literal"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "BigQuery returns a BIT literal as text, preserving leading zeros. Only direct results can use this representation."
++
++[divergences.time_with_offset_as_text]
++constructs = ["node:cast"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "BigQuery returns a time with its numeric offset as text. Only direct results can use this representation."
++
+ [divergences.gamma_rounding]
+ constructs = ["fn:GAMMA", "fn:LGAMMA"]
+ replay = "warn"
+@@ -196,12 +218,12 @@ reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a ti
+ native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Bad BIGNUMERIC value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
+ 
+ [divergences.int64_raise]
+-constructs = ["fn:factorial", "fn:!", "fn:parse_formatted_bytes", "fn:md5_number_upper", "fn:md5_number_lower", "node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg", "fn:range", "fn:generate_series"]
++constructs = ["fn:binom", "fn:factorial", "fn:!", "fn:parse_formatted_bytes", "fn:md5_number_upper", "fn:md5_number_lower", "node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg", "fn:range", "fn:generate_series"]
+ replay = "warn"
+ default = "allow"
+ failure = "loud"
+ reason = "BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's UBIGINT or HUGEINT holds the value. Every value within INT64 is the same. The failure is loud, never a wrong value."
+-native_errors = ["Integer Overflow*", "int64 overflow*", "int64 out of range*"]
++native_errors = ["Error: Integer Overflow in binom*", "Integer Overflow*", "int64 overflow*", "int64 out of range*"]
+ 
+ [divergences.size_raise]
+ constructs = ["fn:repeat", "fn:lpad", "fn:rpad"]
+diff --git a/crates/sqlbabel-policy/src/duckdb/constants.rs b/crates/sqlbabel-policy/src/duckdb/constants.rs
+index f3dfc22c6..bc2b03764 100644
+--- a/crates/sqlbabel-policy/src/duckdb/constants.rs
++++ b/crates/sqlbabel-policy/src/duckdb/constants.rs
+@@ -8,6 +8,39 @@ pub const POLICY_TEXT: &str = include_str!("../../policy-duckdb.toml");
+ 
+ /// One entry per `[divergences.<name>]` of `policy-duckdb.toml`, in its order.
+ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
++    KnownDifference {
++        name: "math_last_digits",
++        title: "Cube roots and base-two logarithms can round differently",
++        differs: "BigQuery can round CBRT and LOG2 differently from DuckDB.",
++        details: Some(
++            "Only direct result columns qualify. Recorded comparisons allow up to 16 units in the last place on those columns alone.",
++        ),
++        fine_when: "You display a rounded result well away from a rounding boundary.",
++        wrong_when: "You need the exact DOUBLE value.",
++        failure: DivergenceFailure::Value,
++    },
++    KnownDifference {
++        name: "bit_as_text",
++        title: "Bit strings come back as text",
++        differs: "The result column for a BIT literal comes back as text, including leading zeros.",
++        details: Some(
++            "Only direct output qualifies. You cannot compare, combine, join, group or sort by this result.",
++        ),
++        fine_when: "You display the sequence of zeros and ones.",
++        wrong_when: "Your application expects a BIT column.",
++        failure: DivergenceFailure::Value,
++    },
++    KnownDifference {
++        name: "time_with_offset_as_text",
++        title: "Times with offsets come back as text",
++        differs: "The TIMETZ column comes back as text with its numeric offset, such as 12:34:56+02.",
++        details: Some(
++            "Only direct output qualifies. You cannot compare, combine, join, group or sort by this result. Use HH:MM:SS with optional fractional seconds and a signed HH or HH:MM offset. Other formats raise an error.",
++        ),
++        fine_when: "You display the local time and offset together.",
++        wrong_when: "Your application expects a time value or compares instants.",
++        failure: DivergenceFailure::Value,
++    },
+     KnownDifference {
+         name: "gamma_rounding",
+         title: "Gamma and log gamma can differ in the last bits",
+diff --git a/website/src/content/docs/docs/known-differences.mdx b/website/src/content/docs/docs/known-differences.mdx
+index 9d2beba25..03583049f 100644
+--- a/website/src/content/docs/docs/known-differences.mdx
++++ b/website/src/content/docs/docs/known-differences.mdx
+@@ -368,6 +368,9 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
+ 
+ | Known difference | Name | Default | Fails with |
+ |------------------|------|---------|------------|
++| [Cube roots and base-two logarithms can round differently](#math_last_digits) | `math_last_digits` | allowed | a different value |
++| [Bit strings come back as text](#bit_as_text) | `bit_as_text` | refused | a different value |
++| [Times with offsets come back as text](#time_with_offset_as_text) | `time_with_offset_as_text` | refused | a different value |
+ | [Gamma and log gamma can differ in the last bits](#gamma_rounding) | `gamma_rounding` | allowed | a different value |
+ | [BigQuery raises where DuckDB returns an infinity or NaN](#float_raise) | `float_raise` | allowed | an error |
+ | [DECIMAL sums raise past NUMERIC's 29 digits](#numeric_range_raise) | `numeric_range_raise` | allowed | an error |
+@@ -411,6 +414,33 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
+ | [JSON aggregates can raise when row order affects the result](#row_order_raise) | `row_order_raise` | allowed | an error |
+ | [reservoir_quantile raises past its sample size](#reservoir_raise) | `reservoir_raise` | allowed | an error |
+ 
++### `math_last_digits`
++
++**Cube roots and base-two logarithms can round differently.** Allowed by default.
++
++- **What differs:** BigQuery can round CBRT and LOG2 differently from DuckDB.
++- **Fine when:** You display a rounded result well away from a rounding boundary.
++- **Wrong when:** You need the exact DOUBLE value.
++- **Details:** Only direct result columns qualify. Recorded comparisons allow up to 16 units in the last place on those columns alone.
++
++### `bit_as_text`
++
++**Bit strings come back as text.** Refused by default.
++
++- **What differs:** The result column for a BIT literal comes back as text, including leading zeros.
++- **Fine when:** You display the sequence of zeros and ones.
++- **Wrong when:** Your application expects a BIT column.
++- **Details:** Only direct output qualifies. You cannot compare, combine, join, group or sort by this result.
++
++### `time_with_offset_as_text`
++
++**Times with offsets come back as text.** Refused by default.
++
++- **What differs:** The TIMETZ column comes back as text with its numeric offset, such as 12:34:56+02.
++- **Fine when:** You display the local time and offset together.
++- **Wrong when:** Your application expects a time value or compares instants.
++- **Details:** Only direct output qualifies. You cannot compare, combine, join, group or sort by this result. Use HH:MM:SS with optional fractional seconds and a signed HH or HH:MM offset. Other formats raise an error.
++
+ ### `gamma_rounding`
+ 
+ **Gamma and log gamma can differ in the last bits.** Allowed by default.

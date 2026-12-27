@@ -1,0 +1,592 @@
+diff --git a/coverage/sql-size/baseline.json b/coverage/sql-size/baseline.json
+index ea0f466b0..c86e9832b 100644
+--- a/coverage/sql-size/baseline.json
++++ b/coverage/sql-size/baseline.json
+@@ -10377,6 +10377,16 @@
+     "translation/functions/regr-count.x-over.toml#t002_empty_over": 983,
+     "translation/functions/regr-count.x-over.toml#t003_null_y": 626,
+     "translation/functions/regr-count.x-over.toml#t004_null_partition_key": 674,
++    "translation/functions/regr-intercept.regr-intercept.toml#t001_pairs": 4789,
++    "translation/functions/regr-intercept.regr-intercept.toml#t002_float": 3694,
++    "translation/functions/regr-intercept.regr-intercept.toml#t003_constant_x": 4222,
++    "translation/functions/regr-intercept.regr-intercept.toml#t004_null_y": 4135,
++    "translation/functions/regr-intercept.regr-intercept.toml#t005_null_x": 4301,
++    "translation/functions/regr-intercept.regr-intercept.toml#t006_empty_input": 4088,
++    "translation/functions/regr-intercept.x-over.toml#t001_partition": 5586,
++    "translation/functions/regr-intercept.x-over.toml#t002_empty_over": 4962,
++    "translation/functions/regr-intercept.x-over.toml#t003_null_y": 5205,
++    "translation/functions/regr-intercept.x-over.toml#t004_null_partition_key": 5253,
+     "translation/functions/regr-r2.regr-r2.toml#t001_pairs": 6829,
+     "translation/functions/regr-r2.regr-r2.toml#t002_float": 5318,
+     "translation/functions/regr-r2.regr-r2.toml#t003_constant_x": 6262,
+@@ -10388,6 +10398,43 @@
+     "translation/functions/regr-r2.x-over.toml#t002_empty_over": 7106,
+     "translation/functions/regr-r2.x-over.toml#t003_null_y": 7661,
+     "translation/functions/regr-r2.x-over.toml#t004_null_partition_key": 7709,
++    "translation/functions/regr-slope.regr-slope.toml#t001_pairs": 4265,
++    "translation/functions/regr-slope.regr-slope.toml#t002_float": 3250,
++    "translation/functions/regr-slope.regr-slope.toml#t003_constant_x": 3698,
++    "translation/functions/regr-slope.regr-slope.toml#t004_null_y": 3611,
++    "translation/functions/regr-slope.regr-slope.toml#t005_null_x": 3777,
++    "translation/functions/regr-slope.regr-slope.toml#t006_empty_input": 3564,
++    "translation/functions/regr-slope.x-over.toml#t001_partition": 4934,
++    "translation/functions/regr-slope.x-over.toml#t002_empty_over": 4406,
++    "translation/functions/regr-slope.x-over.toml#t003_null_y": 4553,
++    "translation/functions/regr-slope.x-over.toml#t004_null_partition_key": 4601,
++    "translation/functions/regr-sxx.regr-sxx.toml#t001_pairs": 2852,
++    "translation/functions/regr-sxx.regr-sxx.toml#t002_float": 2029,
++    "translation/functions/regr-sxx.regr-sxx.toml#t003_null_y": 2198,
++    "translation/functions/regr-sxx.regr-sxx.toml#t004_null_x": 2364,
++    "translation/functions/regr-sxx.regr-sxx.toml#t005_empty_input": 2151,
++    "translation/functions/regr-sxx.x-over.toml#t001_partition": 3201,
++    "translation/functions/regr-sxx.x-over.toml#t002_empty_over": 2913,
++    "translation/functions/regr-sxx.x-over.toml#t003_null_y": 2820,
++    "translation/functions/regr-sxx.x-over.toml#t004_null_partition_key": 2868,
++    "translation/functions/regr-sxy.regr-sxy.toml#t001_pairs": 2852,
++    "translation/functions/regr-sxy.regr-sxy.toml#t002_float": 1997,
++    "translation/functions/regr-sxy.regr-sxy.toml#t003_null_y": 2198,
++    "translation/functions/regr-sxy.regr-sxy.toml#t004_null_x": 2364,
++    "translation/functions/regr-sxy.regr-sxy.toml#t005_empty_input": 2151,
++    "translation/functions/regr-sxy.x-over.toml#t001_partition": 3201,
++    "translation/functions/regr-sxy.x-over.toml#t002_empty_over": 2913,
++    "translation/functions/regr-sxy.x-over.toml#t003_null_y": 2820,
++    "translation/functions/regr-sxy.x-over.toml#t004_null_partition_key": 2868,
++    "translation/functions/regr-syy.regr-syy.toml#t001_pairs": 2852,
++    "translation/functions/regr-syy.regr-syy.toml#t002_float": 1965,
++    "translation/functions/regr-syy.regr-syy.toml#t003_null_y": 2198,
++    "translation/functions/regr-syy.regr-syy.toml#t004_null_x": 2364,
++    "translation/functions/regr-syy.regr-syy.toml#t005_empty_input": 2151,
++    "translation/functions/regr-syy.x.toml#t001_partition": 3201,
++    "translation/functions/regr-syy.x.toml#t002_empty_over": 2913,
++    "translation/functions/regr-syy.x.toml#t003_null_y": 2820,
++    "translation/functions/regr-syy.x.toml#t004_null_partition_key": 2868,
+     "translation/functions/regr-valx.toml#t001_number": 373,
+     "translation/functions/regr-valx.toml#t002_float": 265,
+     "translation/functions/regr-valx.toml#t003_null_y": 303,
+diff --git a/coverage/translation/results-baseline.json b/coverage/translation/results-baseline.json
+index feabf6d36..a3ec7a2ee 100644
+--- a/coverage/translation/results-baseline.json
++++ b/coverage/translation/results-baseline.json
+@@ -11536,16 +11536,16 @@
+     "translation/functions/regr-count.x-over.toml#t002_empty_over": "matching",
+     "translation/functions/regr-count.x-over.toml#t003_null_y": "matching",
+     "translation/functions/regr-count.x-over.toml#t004_null_partition_key": "matching",
+-    "translation/functions/regr-intercept.regr-intercept.toml#t001_pairs": "refused",
+-    "translation/functions/regr-intercept.regr-intercept.toml#t002_float": "refused",
+-    "translation/functions/regr-intercept.regr-intercept.toml#t003_constant_x": "refused",
+-    "translation/functions/regr-intercept.regr-intercept.toml#t004_null_y": "refused",
+-    "translation/functions/regr-intercept.regr-intercept.toml#t005_null_x": "refused",
+-    "translation/functions/regr-intercept.regr-intercept.toml#t006_empty_input": "refused",
+-    "translation/functions/regr-intercept.x-over.toml#t001_partition": "refused",
+-    "translation/functions/regr-intercept.x-over.toml#t002_empty_over": "refused",
+-    "translation/functions/regr-intercept.x-over.toml#t003_null_y": "refused",
+-    "translation/functions/regr-intercept.x-over.toml#t004_null_partition_key": "refused",
++    "translation/functions/regr-intercept.regr-intercept.toml#t001_pairs": "matching",
++    "translation/functions/regr-intercept.regr-intercept.toml#t002_float": "matching",
++    "translation/functions/regr-intercept.regr-intercept.toml#t003_constant_x": "matching",
++    "translation/functions/regr-intercept.regr-intercept.toml#t004_null_y": "matching",
++    "translation/functions/regr-intercept.regr-intercept.toml#t005_null_x": "matching",
++    "translation/functions/regr-intercept.regr-intercept.toml#t006_empty_input": "matching",
++    "translation/functions/regr-intercept.x-over.toml#t001_partition": "matching",
++    "translation/functions/regr-intercept.x-over.toml#t002_empty_over": "matching",
++    "translation/functions/regr-intercept.x-over.toml#t003_null_y": "matching",
++    "translation/functions/regr-intercept.x-over.toml#t004_null_partition_key": "matching",
+     "translation/functions/regr-r2.regr-r2.toml#t001_pairs": "matching",
+     "translation/functions/regr-r2.regr-r2.toml#t002_float": "matching",
+     "translation/functions/regr-r2.regr-r2.toml#t003_constant_x": "matching",
+@@ -11557,43 +11557,43 @@
+     "translation/functions/regr-r2.x-over.toml#t002_empty_over": "matching",
+     "translation/functions/regr-r2.x-over.toml#t003_null_y": "matching",
+     "translation/functions/regr-r2.x-over.toml#t004_null_partition_key": "matching",
+-    "translation/functions/regr-slope.regr-slope.toml#t001_pairs": "refused",
+-    "translation/functions/regr-slope.regr-slope.toml#t002_float": "refused",
+-    "translation/functions/regr-slope.regr-slope.toml#t003_constant_x": "refused",
+-    "translation/functions/regr-slope.regr-slope.toml#t004_null_y": "refused",
+-    "translation/functions/regr-slope.regr-slope.toml#t005_null_x": "refused",
+-    "translation/functions/regr-slope.regr-slope.toml#t006_empty_input": "refused",
+-    "translation/functions/regr-slope.x-over.toml#t001_partition": "refused",
+-    "translation/functions/regr-slope.x-over.toml#t002_empty_over": "refused",
+-    "translation/functions/regr-slope.x-over.toml#t003_null_y": "refused",
+-    "translation/functions/regr-slope.x-over.toml#t004_null_partition_key": "refused",
+-    "translation/functions/regr-sxx.regr-sxx.toml#t001_pairs": "refused",
+-    "translation/functions/regr-sxx.regr-sxx.toml#t002_float": "refused",
+-    "translation/functions/regr-sxx.regr-sxx.toml#t003_null_y": "refused",
+-    "translation/functions/regr-sxx.regr-sxx.toml#t004_null_x": "refused",
+-    "translation/functions/regr-sxx.regr-sxx.toml#t005_empty_input": "refused",
+-    "translation/functions/regr-sxx.x-over.toml#t001_partition": "refused",
+-    "translation/functions/regr-sxx.x-over.toml#t002_empty_over": "refused",
+-    "translation/functions/regr-sxx.x-over.toml#t003_null_y": "refused",
+-    "translation/functions/regr-sxx.x-over.toml#t004_null_partition_key": "refused",
+-    "translation/functions/regr-sxy.regr-sxy.toml#t001_pairs": "refused",
+-    "translation/functions/regr-sxy.regr-sxy.toml#t002_float": "refused",
+-    "translation/functions/regr-sxy.regr-sxy.toml#t003_null_y": "refused",
+-    "translation/functions/regr-sxy.regr-sxy.toml#t004_null_x": "refused",
+-    "translation/functions/regr-sxy.regr-sxy.toml#t005_empty_input": "refused",
+-    "translation/functions/regr-sxy.x-over.toml#t001_partition": "refused",
+-    "translation/functions/regr-sxy.x-over.toml#t002_empty_over": "refused",
+-    "translation/functions/regr-sxy.x-over.toml#t003_null_y": "refused",
+-    "translation/functions/regr-sxy.x-over.toml#t004_null_partition_key": "refused",
+-    "translation/functions/regr-syy.regr-syy.toml#t001_pairs": "refused",
+-    "translation/functions/regr-syy.regr-syy.toml#t002_float": "refused",
+-    "translation/functions/regr-syy.regr-syy.toml#t003_null_y": "refused",
+-    "translation/functions/regr-syy.regr-syy.toml#t004_null_x": "refused",
+-    "translation/functions/regr-syy.regr-syy.toml#t005_empty_input": "refused",
+-    "translation/functions/regr-syy.x.toml#t001_partition": "refused",
+-    "translation/functions/regr-syy.x.toml#t002_empty_over": "refused",
+-    "translation/functions/regr-syy.x.toml#t003_null_y": "refused",
+-    "translation/functions/regr-syy.x.toml#t004_null_partition_key": "refused",
++    "translation/functions/regr-slope.regr-slope.toml#t001_pairs": "matching",
++    "translation/functions/regr-slope.regr-slope.toml#t002_float": "matching",
++    "translation/functions/regr-slope.regr-slope.toml#t003_constant_x": "matching",
++    "translation/functions/regr-slope.regr-slope.toml#t004_null_y": "matching",
++    "translation/functions/regr-slope.regr-slope.toml#t005_null_x": "matching",
++    "translation/functions/regr-slope.regr-slope.toml#t006_empty_input": "matching",
++    "translation/functions/regr-slope.x-over.toml#t001_partition": "matching",
++    "translation/functions/regr-slope.x-over.toml#t002_empty_over": "matching",
++    "translation/functions/regr-slope.x-over.toml#t003_null_y": "matching",
++    "translation/functions/regr-slope.x-over.toml#t004_null_partition_key": "matching",
++    "translation/functions/regr-sxx.regr-sxx.toml#t001_pairs": "matching",
++    "translation/functions/regr-sxx.regr-sxx.toml#t002_float": "matching",
++    "translation/functions/regr-sxx.regr-sxx.toml#t003_null_y": "matching",
++    "translation/functions/regr-sxx.regr-sxx.toml#t004_null_x": "matching",
++    "translation/functions/regr-sxx.regr-sxx.toml#t005_empty_input": "matching",
++    "translation/functions/regr-sxx.x-over.toml#t001_partition": "matching",
++    "translation/functions/regr-sxx.x-over.toml#t002_empty_over": "matching",
++    "translation/functions/regr-sxx.x-over.toml#t003_null_y": "matching",
++    "translation/functions/regr-sxx.x-over.toml#t004_null_partition_key": "matching",
++    "translation/functions/regr-sxy.regr-sxy.toml#t001_pairs": "matching",
++    "translation/functions/regr-sxy.regr-sxy.toml#t002_float": "matching",
++    "translation/functions/regr-sxy.regr-sxy.toml#t003_null_y": "matching",
++    "translation/functions/regr-sxy.regr-sxy.toml#t004_null_x": "matching",
++    "translation/functions/regr-sxy.regr-sxy.toml#t005_empty_input": "matching",
++    "translation/functions/regr-sxy.x-over.toml#t001_partition": "matching",
++    "translation/functions/regr-sxy.x-over.toml#t002_empty_over": "matching",
++    "translation/functions/regr-sxy.x-over.toml#t003_null_y": "matching",
++    "translation/functions/regr-sxy.x-over.toml#t004_null_partition_key": "matching",
++    "translation/functions/regr-syy.regr-syy.toml#t001_pairs": "matching",
++    "translation/functions/regr-syy.regr-syy.toml#t002_float": "matching",
++    "translation/functions/regr-syy.regr-syy.toml#t003_null_y": "matching",
++    "translation/functions/regr-syy.regr-syy.toml#t004_null_x": "matching",
++    "translation/functions/regr-syy.regr-syy.toml#t005_empty_input": "matching",
++    "translation/functions/regr-syy.x.toml#t001_partition": "matching",
++    "translation/functions/regr-syy.x.toml#t002_empty_over": "matching",
++    "translation/functions/regr-syy.x.toml#t003_null_y": "matching",
++    "translation/functions/regr-syy.x.toml#t004_null_partition_key": "matching",
+     "translation/functions/regr-valx.toml#t001_number": "matching",
+     "translation/functions/regr-valx.toml#t002_float": "matching",
+     "translation/functions/regr-valx.toml#t003_null_y": "matching",
+@@ -15043,18 +15043,18 @@
+     "sf.functions.regr-avgy.x-over": "matching",
+     "sf.functions.regr-count.regr-count": "matching",
+     "sf.functions.regr-count.x-over": "matching",
+-    "sf.functions.regr-intercept.regr-intercept": "refused",
+-    "sf.functions.regr-intercept.x-over": "refused",
++    "sf.functions.regr-intercept.regr-intercept": "matching",
++    "sf.functions.regr-intercept.x-over": "matching",
+     "sf.functions.regr-r2.regr-r2": "matching",
+     "sf.functions.regr-r2.x-over": "matching",
+-    "sf.functions.regr-slope.regr-slope": "refused",
+-    "sf.functions.regr-slope.x-over": "refused",
+-    "sf.functions.regr-sxx.regr-sxx": "refused",
+-    "sf.functions.regr-sxx.x-over": "refused",
+-    "sf.functions.regr-sxy.regr-sxy": "refused",
+-    "sf.functions.regr-sxy.x-over": "refused",
+-    "sf.functions.regr-syy.regr-syy": "refused",
+-    "sf.functions.regr-syy.x": "refused",
++    "sf.functions.regr-slope.regr-slope": "matching",
++    "sf.functions.regr-slope.x-over": "matching",
++    "sf.functions.regr-sxx.regr-sxx": "matching",
++    "sf.functions.regr-sxx.x-over": "matching",
++    "sf.functions.regr-sxy.regr-sxy": "matching",
++    "sf.functions.regr-sxy.x-over": "matching",
++    "sf.functions.regr-syy.regr-syy": "matching",
++    "sf.functions.regr-syy.x": "matching",
+     "sf.functions.regr-valx": "matching",
+     "sf.functions.regr-valy": "matching",
+     "sf.functions.repeat": "matching",
+@@ -18695,16 +18695,16 @@
+     "sf.functions.regr-count.x-over.t002": "met",
+     "sf.functions.regr-count.x-over.t003": "met",
+     "sf.functions.regr-count.x-over.t004": "met",
+-    "sf.functions.regr-intercept.regr-intercept.t001": "unmet",
+-    "sf.functions.regr-intercept.regr-intercept.t002": "unmet",
+-    "sf.functions.regr-intercept.regr-intercept.t003": "unmet",
+-    "sf.functions.regr-intercept.regr-intercept.t004": "unmet",
+-    "sf.functions.regr-intercept.regr-intercept.t005": "unmet",
+-    "sf.functions.regr-intercept.regr-intercept.t006": "unmet",
+-    "sf.functions.regr-intercept.x-over.t001": "unmet",
+-    "sf.functions.regr-intercept.x-over.t002": "unmet",
+-    "sf.functions.regr-intercept.x-over.t003": "unmet",
+-    "sf.functions.regr-intercept.x-over.t004": "unmet",
++    "sf.functions.regr-intercept.regr-intercept.t001": "met",
++    "sf.functions.regr-intercept.regr-intercept.t002": "met",
++    "sf.functions.regr-intercept.regr-intercept.t003": "met",
++    "sf.functions.regr-intercept.regr-intercept.t004": "met",
++    "sf.functions.regr-intercept.regr-intercept.t005": "met",
++    "sf.functions.regr-intercept.regr-intercept.t006": "met",
++    "sf.functions.regr-intercept.x-over.t001": "met",
++    "sf.functions.regr-intercept.x-over.t002": "met",
++    "sf.functions.regr-intercept.x-over.t003": "met",
++    "sf.functions.regr-intercept.x-over.t004": "met",
+     "sf.functions.regr-r2.regr-r2.t001": "met",
+     "sf.functions.regr-r2.regr-r2.t002": "met",
+     "sf.functions.regr-r2.regr-r2.t003": "met",
+@@ -18716,43 +18716,43 @@
+     "sf.functions.regr-r2.x-over.t002": "met",
+     "sf.functions.regr-r2.x-over.t003": "met",
+     "sf.functions.regr-r2.x-over.t004": "met",
+-    "sf.functions.regr-slope.regr-slope.t001": "unmet",
+-    "sf.functions.regr-slope.regr-slope.t002": "unmet",
+-    "sf.functions.regr-slope.regr-slope.t003": "unmet",
+-    "sf.functions.regr-slope.regr-slope.t004": "unmet",
+-    "sf.functions.regr-slope.regr-slope.t005": "unmet",
+-    "sf.functions.regr-slope.regr-slope.t006": "unmet",
+-    "sf.functions.regr-slope.x-over.t001": "unmet",
+-    "sf.functions.regr-slope.x-over.t002": "unmet",
+-    "sf.functions.regr-slope.x-over.t003": "unmet",
+-    "sf.functions.regr-slope.x-over.t004": "unmet",
+-    "sf.functions.regr-sxx.regr-sxx.t001": "unmet",
+-    "sf.functions.regr-sxx.regr-sxx.t002": "unmet",
+-    "sf.functions.regr-sxx.regr-sxx.t003": "unmet",
+-    "sf.functions.regr-sxx.regr-sxx.t004": "unmet",
+-    "sf.functions.regr-sxx.regr-sxx.t005": "unmet",
+-    "sf.functions.regr-sxx.x-over.t001": "unmet",
+-    "sf.functions.regr-sxx.x-over.t002": "unmet",
+-    "sf.functions.regr-sxx.x-over.t003": "unmet",
+-    "sf.functions.regr-sxx.x-over.t004": "unmet",
+-    "sf.functions.regr-sxy.regr-sxy.t001": "unmet",
+-    "sf.functions.regr-sxy.regr-sxy.t002": "unmet",
+-    "sf.functions.regr-sxy.regr-sxy.t003": "unmet",
+-    "sf.functions.regr-sxy.regr-sxy.t004": "unmet",
+-    "sf.functions.regr-sxy.regr-sxy.t005": "unmet",
+-    "sf.functions.regr-sxy.x-over.t001": "unmet",
+-    "sf.functions.regr-sxy.x-over.t002": "unmet",
+-    "sf.functions.regr-sxy.x-over.t003": "unmet",
+-    "sf.functions.regr-sxy.x-over.t004": "unmet",
+-    "sf.functions.regr-syy.regr-syy.t001": "unmet",
+-    "sf.functions.regr-syy.regr-syy.t002": "unmet",
+-    "sf.functions.regr-syy.regr-syy.t003": "unmet",
+-    "sf.functions.regr-syy.regr-syy.t004": "unmet",
+-    "sf.functions.regr-syy.regr-syy.t005": "unmet",
+-    "sf.functions.regr-syy.x.t001": "unmet",
+-    "sf.functions.regr-syy.x.t002": "unmet",
+-    "sf.functions.regr-syy.x.t003": "unmet",
+-    "sf.functions.regr-syy.x.t004": "unmet",
++    "sf.functions.regr-slope.regr-slope.t001": "met",
++    "sf.functions.regr-slope.regr-slope.t002": "met",
++    "sf.functions.regr-slope.regr-slope.t003": "met",
++    "sf.functions.regr-slope.regr-slope.t004": "met",
++    "sf.functions.regr-slope.regr-slope.t005": "met",
++    "sf.functions.regr-slope.regr-slope.t006": "met",
++    "sf.functions.regr-slope.x-over.t001": "met",
++    "sf.functions.regr-slope.x-over.t002": "met",
++    "sf.functions.regr-slope.x-over.t003": "met",
++    "sf.functions.regr-slope.x-over.t004": "met",
++    "sf.functions.regr-sxx.regr-sxx.t001": "met",
++    "sf.functions.regr-sxx.regr-sxx.t002": "met",
++    "sf.functions.regr-sxx.regr-sxx.t003": "met",
++    "sf.functions.regr-sxx.regr-sxx.t004": "met",
++    "sf.functions.regr-sxx.regr-sxx.t005": "met",
++    "sf.functions.regr-sxx.x-over.t001": "met",
++    "sf.functions.regr-sxx.x-over.t002": "met",
++    "sf.functions.regr-sxx.x-over.t003": "met",
++    "sf.functions.regr-sxx.x-over.t004": "met",
++    "sf.functions.regr-sxy.regr-sxy.t001": "met",
++    "sf.functions.regr-sxy.regr-sxy.t002": "met",
++    "sf.functions.regr-sxy.regr-sxy.t003": "met",
++    "sf.functions.regr-sxy.regr-sxy.t004": "met",
++    "sf.functions.regr-sxy.regr-sxy.t005": "met",
++    "sf.functions.regr-sxy.x-over.t001": "met",
++    "sf.functions.regr-sxy.x-over.t002": "met",
++    "sf.functions.regr-sxy.x-over.t003": "met",
++    "sf.functions.regr-sxy.x-over.t004": "met",
++    "sf.functions.regr-syy.regr-syy.t001": "met",
++    "sf.functions.regr-syy.regr-syy.t002": "met",
++    "sf.functions.regr-syy.regr-syy.t003": "met",
++    "sf.functions.regr-syy.regr-syy.t004": "met",
++    "sf.functions.regr-syy.regr-syy.t005": "met",
++    "sf.functions.regr-syy.x.t001": "met",
++    "sf.functions.regr-syy.x.t002": "met",
++    "sf.functions.regr-syy.x.t003": "met",
++    "sf.functions.regr-syy.x.t004": "met",
+     "sf.functions.regr-valx.t001": "met",
+     "sf.functions.regr-valx.t002": "met",
+     "sf.functions.regr-valx.t003": "met",
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index cd16712c3..ba8c87196 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -504,7 +504,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: REGRESSION_PAIR,
+         constructs: REGRESSION_CONSTRUCTS,
+-        conditions: "Numeric pairs in (y, x) order. Return a selected coordinate as FLOAT only when both are non-NULL. Over a group or unordered partition, count complete pairs as NUMBER(18,0), compute coordinate means using order-independent sums under float_sum_order, or compute CORR and its square REGR_R2 with exact pair moments under correlation_range. No DISTINCT.",
++        conditions: "Numeric pairs in (y, x) order. Return a selected coordinate as FLOAT only when both are non-NULL. Over a group or unordered partition, count complete pairs as NUMBER(18,0), compute coordinate means using order-independent sums under float_sum_order, or compute CORR, REGR_R2, centered sums, slope and intercept with exact pair sums under correlation_range. The centered sums, slope and intercept require whole NUMBER x coordinates. No DISTINCT.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -1013,7 +1013,7 @@ pub const RULES: &[RuleSpec] = &[
+             "fn:APPROXIMATE_SIMILARITY",
+             "fn:APPROXIMATE_JACCARD_INDEX",
+         ],
+-        conditions: "APPROXIMATE_SIMILARITY of MINHASH(100, ...) over non-null whole numbers and text, grouped or partitioned, optionally combined. Compare equal or disjoint nonempty sets. Raise on partial overlap or insufficient states. No sketch bytes leave the query.",
++        conditions: "APPROXIMATE_SIMILARITY of MINHASH(100, ...) over non-null whole numbers and text, grouped or partitioned, optionally combined. Compare equal or disjoint nonempty sets. Raise on partial overlap or insufficient states. Nullable MINHASH inputs refuse because the estimate depends on Snowflake’s hash functions. No sketch bytes leave the query.",
+         failures: &[],
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+index 909577943..358febb01 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+@@ -560,6 +560,10 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
+         {
+             least_greatest(&name, parts, &construct, site)
+         }
++        ("MINHASH", _) => Err(outside_conditions(
++            construct,
++            "MINHASH requires a supported similarity reader and non-null inputs; nullable tuples need Snowflake's hash functions".to_owned(),
++        )),
+         _ => Err(missing(construct, format!("no rule converts fn:{name}"))),
+     }
+ }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/statistics.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/statistics.rs
+index 438c100ce..e2123cb16 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/statistics.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/statistics.rs
+@@ -52,7 +52,16 @@ const MAX_QUARTER_TOTAL: u32 = 1 << 26;
+ pub(crate) fn is_regression(name: &str) -> bool {
+     matches!(
+         name,
+-        REGR_COUNT | "REGR_AVGX" | "REGR_AVGY" | "CORR" | REGR_R2
++        REGR_COUNT
++            | "REGR_AVGX"
++            | "REGR_AVGY"
++            | "CORR"
++            | REGR_R2
++            | "REGR_SXX"
++            | "REGR_SXY"
++            | "REGR_SYY"
++            | "REGR_SLOPE"
++            | "REGR_INTERCEPT"
+     )
+ }
+ 
+@@ -132,12 +141,19 @@ pub(crate) fn statistic(
+         }
+         (_, _, [y, x]) if is_regression(name) && !distinct && numeric(x) && numeric(y) => {
+             let _rule = context.log.rule(REGRESSION_PAIR);
+-            if matches!(name, "CORR" | REGR_R2) {
++            if !matches!(name, "REGR_AVGX" | "REGR_AVGY") {
++                if !matches!(name, "CORR" | REGR_R2)
++                    && !matches!(x.data_type, SnowflakeType::Number { scale: 0, .. })
++                {
++                    return Err(refuse(format!(
++                        "{name} requires a whole NUMBER x coordinate"
++                    )));
++                }
+                 diverge(context, CORRELATION_RANGE, construct)?;
+                 let x = (x, as_float(x, (construct, context))?);
+                 let y = (y, as_float(y, (construct, context))?);
+                 return Ok(Emitted::new(
+-                    correlation(x, y, over, name == REGR_R2),
++                    pair_statistic(x, y, over, name),
+                     SnowflakeType::Float,
+                 ));
+             }
+@@ -386,12 +402,12 @@ fn float_covariance(
+     ))
+ }
+ 
+-/// Complete pairs only. Snowflake squares the rounded correlation for REGR_R2.
+-fn correlation(
++/// Complete pairs only. Preserve the recorded order of rounding for each statistic.
++fn pair_statistic(
+     (original_x, x): (&Emitted, String),
+     (original_y, y): (&Emitted, String),
+     over: &str,
+-    squared: bool,
++    name: &str,
+ ) -> String {
+     let pair = format!("({x}) IS NOT NULL AND ({y}) IS NOT NULL");
+     let aggregate =
+@@ -412,27 +428,59 @@ fn correlation(
+         let bound = aggregate("max", &format!("abs({units})"));
+         format!("({grid} AND {bound} * {n} <= {MAX_QUARTER_TOTAL})")
+     };
+-    let moment = |a: &str, b: &str| {
++    let moment = |a: &str, b: &str, scaled: bool| {
+         let products = aggregate("sum", &format!("({a}) * ({b})"));
+         let left = aggregate("sum", a);
+         let right = aggregate("sum", b);
+-        format!("({n} * {products} - {left} * {right})")
++        if scaled {
++            format!("({n} * {products} - {left} * {right})")
++        } else {
++            format!("({products} - {left} * {right} / {n})")
++        }
+     };
+-    let xx = moment(&x, &x);
+-    let yy = moment(&y, &y);
+-    let xy = moment(&x, &y);
++    let error = raised(&format!("{CORRELATION_RANGE}: inexact pair moments"));
++    let guard = format!(
++        "WHEN NOT ({} AND {}) THEN {error}",
++        exact(original_x, &x),
++        exact(original_y, &y)
++    );
++    if matches!(name, "REGR_SXX" | "REGR_SXY" | "REGR_SYY") {
++        let value = match name {
++            "REGR_SXX" => moment(&x, &x, false),
++            "REGR_SYY" => moment(&y, &y, false),
++            _ => moment(&x, &y, false),
++        };
++        return format!(
++            "(CASE WHEN {n} = 0 THEN NULL WHEN {n} = 1 THEN 0.0 {guard} ELSE {value} END)"
++        );
++    }
++    let xx = moment(&x, &x, true);
++    if matches!(name, "REGR_SLOPE" | "REGR_INTERCEPT") {
++        let xy = moment(&x, &y, false);
++        let slope = format!("(({xy} / {n}) / ({xx} / ({n}::DOUBLE * {n})))");
++        let result = match name {
++            "REGR_SLOPE" => slope,
++            _ => format!(
++                "({} / {n} - {slope} * ({} / {n}))",
++                aggregate("sum", &y),
++                aggregate("sum", &x)
++            ),
++        };
++        return format!(
++            "(CASE WHEN {n} < 2 THEN NULL {guard} WHEN {xx} = 0 THEN NULL ELSE {result} END)"
++        );
++    }
++    let yy = moment(&y, &y, true);
++    let xy = moment(&x, &y, true);
+     let corr = format!("({xy} / sqrt({xx} * {yy}))");
+-    let (constant_y, result) = if squared {
++    let (constant_y, result) = if name == REGR_R2 {
+         ("1.0", format!("({corr} * {corr})"))
+     } else {
+         ("NULL", corr)
+     };
+-    let error = raised(&format!("{CORRELATION_RANGE}: inexact pair moments"));
+     format!(
+-        "(CASE WHEN {n} < 2 THEN NULL WHEN NOT ({} AND {}) THEN {error} \
+-         WHEN {xx} = 0 THEN NULL WHEN {yy} = 0 THEN {constant_y} ELSE {result} END)",
+-        exact(original_x, &x),
+-        exact(original_y, &y)
++        "(CASE WHEN {n} < 2 THEN NULL {guard} \
++         WHEN {xx} = 0 THEN NULL WHEN {yy} = 0 THEN {constant_y} ELSE {result} END)"
+     )
+ }
+ 
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+index fc203b91f..bcf07c770 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+@@ -867,6 +867,11 @@ pub(crate) const REGRESSION_CONSTRUCTS: &[&str] = &[
+     "fn:REGR_AVGY",
+     "fn:CORR",
+     "fn:REGR_R2",
++    "fn:REGR_SXX",
++    "fn:REGR_SXY",
++    "fn:REGR_SYY",
++    "fn:REGR_SLOPE",
++    "fn:REGR_INTERCEPT",
+ ];
+ pub(crate) const REGR_COUNT: &str = "REGR_COUNT";
+ pub(crate) const REGR_R2: &str = "REGR_R2";
+diff --git a/crates/sqlbabel-policy/policy.toml b/crates/sqlbabel-policy/policy.toml
+index baffa0ecb..35181e6b8 100644
+--- a/crates/sqlbabel-policy/policy.toml
++++ b/crates/sqlbabel-policy/policy.toml
+@@ -525,11 +525,11 @@ failure = "loud"
+ reason = "Snowflake adds FLOAT values in an order DuckDB does not share: recordings show 0.1 + 0.2 + 0.3 as 0.6 and 1e16 + 1 - 1e16 as 0, neither in input order nor exactly. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, and raises otherwise. The failure is loud, never a wrong value."
+ 
+ [divergences.correlation_range]
+-constructs = ["fn:CORR", "fn:REGR_R2"]
++constructs = ["fn:CORR", "fn:REGR_R2", "fn:REGR_SXX", "fn:REGR_SXY", "fn:REGR_SYY", "fn:REGR_SLOPE", "fn:REGR_INTERCEPT"]
+ replay = "warn"
+ default = "allow"
+ failure = "loud"
+-reason = "CORR and REGR_R2 require exact pair moments. For two or more complete pairs, DuckDB raises unless both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216."
++reason = "Correlation and regression moments require exact sums. For two or more complete pairs, DuckDB raises unless both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216."
+ 
+ [divergences.extreme_key_ties]
+ constructs = ["fn:MAX_BY", "fn:MIN_BY", "node:min", "node:max", "fn:MIN", "fn:MAX"]
+diff --git a/crates/sqlbabel-policy/src/known_differences/constants.rs b/crates/sqlbabel-policy/src/known_differences/constants.rs
+index 40701ef4b..a196d0aac 100644
+--- a/crates/sqlbabel-policy/src/known_differences/constants.rs
++++ b/crates/sqlbabel-policy/src/known_differences/constants.rs
+@@ -435,8 +435,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+     },
+     KnownDifference {
+         name: "correlation_range",
+-        title: "CORR and REGR_R2 require exact pair moments",
+-        differs: "DuckDB raises an error when rounding the sums could change the correlation.",
++        title: "Correlation and regression require exact pair sums",
++        differs: "DuckDB raises an error when rounding the sums could change CORR, REGR_R2, REGR_SXX, REGR_SXY, REGR_SYY, REGR_SLOPE or REGR_INTERCEPT.",
+         details: None,
+         fine_when: "There are fewer than two complete pairs, or both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216.",
+         wrong_when: "Other complete pairs raise an error where Snowflake can return a value.",
+diff --git a/crates/sqlbabel/src/analysis/tests/test_minhash.rs b/crates/sqlbabel/src/analysis/tests/test_minhash.rs
+index a90e07a5b..543d4e421 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_minhash.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_minhash.rs
+@@ -31,7 +31,7 @@ fn given_minhash_states_when_comparing_sets_then_only_endpoints_are_returned() {
+         BuiltFirstValueTestCase {
+             description: "a nullable tuple cannot prove equality",
+             sql: query.replace("('b',1)", "('b',NULL)"),
+-            expected_outcome: Err("MINHASH"),
++            expected_outcome: Err("nullable tuples need Snowflake's hash functions"),
+         },
+     ];
+     for test_case in test_cases {
+diff --git a/crates/sqlbabel/src/analysis/tests/test_swathe_values.rs b/crates/sqlbabel/src/analysis/tests/test_swathe_values.rs
+index ee928142e..98b721795 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_swathe_values.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_swathe_values.rs
+@@ -102,6 +102,27 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
+                 (1.000000000000000001,NULL),(-1.25,1),(1.50,2)",
+             expected_outcome: Ok("1.0"),
+         },
++        FirstValueTestCase {
++            description: "a regression sum checks the unrounded dependent coordinate",
++            sql: "SELECT REGR_SXY(column1,column2) AS r FROM VALUES
++                (1.000000000000000001,1),(1.000000000000000002,2)",
++            expected_outcome: Err("correlation_range"),
++        },
++        FirstValueTestCase {
++            description: "a single complete pair has zero centered sum",
++            sql: "SELECT REGR_SYY(column1,column2) AS r FROM VALUES (1.01,1),(2,NULL)",
++            expected_outcome: Ok("0.0"),
++        },
++        FirstValueTestCase {
++            description: "an incomplete pair does not move the intercept",
++            sql: "SELECT REGR_INTERCEPT(column1,column2) AS r FROM VALUES (5,1),(11,4),(30,NULL)",
++            expected_outcome: Ok("3.0"),
++        },
++        FirstValueTestCase {
++            description: "a fractional predictor lacks a recorded rounding rule",
++            sql: "SELECT REGR_SLOPE(column1,column2) AS r FROM VALUES (5,1.25),(11,4.5)",
++            expected_outcome: Err("whole NUMBER x coordinate"),
++        },
+         FirstValueTestCase {
+             description: "a running average counts only rows in its frame",
+             sql: "SELECT AVG(column1::FLOAT) OVER (ORDER BY column1 ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS a FROM VALUES (1),(2),(4) ORDER BY column1 DESC",
+diff --git a/website/src/content/docs/docs/known-differences.mdx b/website/src/content/docs/docs/known-differences.mdx
+index fe534a5eb..f0b0e4268 100644
+--- a/website/src/content/docs/docs/known-differences.mdx
++++ b/website/src/content/docs/docs/known-differences.mdx
+@@ -368,9 +368,9 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
+ 
+ #### `correlation_range`
+ 
+-**CORR and REGR_R2 require exact pair moments.** Allowed by default.
++**Correlation and regression require exact pair sums.** Allowed by default.
+ 
+-- **What differs:** DuckDB raises an error when rounding the sums could change the correlation.
++- **What differs:** DuckDB raises an error when rounding the sums could change CORR, REGR_R2, REGR_SXX, REGR_SXY, REGR_SYY, REGR_SLOPE or REGR_INTERCEPT.
+ - **Fine when:** There are fewer than two complete pairs, or both coordinates are multiples of 0.25 and the largest absolute coordinate times the pair count is at most 16777216.
+ - **Wrong when:** Other complete pairs raise an error where Snowflake can return a value.
+ 

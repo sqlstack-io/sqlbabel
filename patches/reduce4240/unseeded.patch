@@ -1,0 +1,220 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/lambdas.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/lambdas.rs
+index cbe04dd1d..3f06dc979 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/lambdas.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/lambdas.rs
+@@ -1,6 +1,7 @@
+ //! DuckDB's lambdas and list comprehensions: each element bound to the lambda's parameters in an `UNNEST` of the list.
+ 
+ use serde_json::Value;
++use sqlbabel_diagnostics::failures::constants::EMPTY_REDUCTION;
+ use sqlbabel_diagnostics::refusals::models::Refusal;
+ 
+ use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
+@@ -25,8 +26,8 @@ enum Apply<'a> {
+     Transform,
+     /// Keeps the elements for which the lambda is true.
+     Filter,
+-    /// Adds the elements to the initial value.
+-    Reduce(&'a Value),
++    /// Adds the elements, starting with the seed or the first element.
++    Reduce(Option<&'a Value>),
+ }
+ 
+ /// A call of `name` with a lambda among `args`, the unconverted argument nodes; `None` where no argument is a lambda.
+@@ -44,10 +45,10 @@ pub(crate) fn lambda_call(
+         }
+         "list_filter" | "array_filter" | "filter" => Apply::Filter,
+         "list_reduce" | "array_reduce" | "reduce" => {
+-            let [_, _, seed] = args else {
++            if !matches!(args, [_, _] | [_, _, _]) {
+                 return Some(Err(refused_function(name, LIST_REDUCE_REASON.to_owned())));
+-            };
+-            Apply::Reduce(seed)
++            }
++            Apply::Reduce(args.get(2))
+         }
+         _ => {
+             return Some(Err(refused_function(
+@@ -125,7 +126,7 @@ fn variable(value: &Value) -> Result<String, Refusal> {
+ /// Each prefix before the first NULL must fit INTEGER, even if a later term cancels the overflow.
+ fn reduced(
+     name: &str,
+-    (items, seed): (&Emitted, &Value),
++    (items, seed): (&Emitted, Option<&Value>),
+     (names, body): (&[String], &Value),
+     site: Site<'_>,
+ ) -> Result<Emitted, Refusal> {
+@@ -142,10 +143,15 @@ fn reduced(
+         return Err(unsupported());
+     }
+     let _rule = site.log.rule(LAMBDA_RULE);
+-    let seed = expression(seed, site)?;
+-    let (DuckdbType::INTEGER, Some(Constant::Int(initial))) = (seed.data_type, seed.constant)
+-    else {
+-        return Err(unsupported());
++    let (initial, empty) = if let Some(seed) = seed {
++        let seed = expression(seed, site)?;
++        let (DuckdbType::INTEGER, Some(Constant::Int(initial))) = (seed.data_type, seed.constant)
++        else {
++            return Err(unsupported());
++        };
++        (initial, initial.to_string())
++    } else {
++        (0, format!("ERROR('{EMPTY_REDUCTION}')"))
+     };
+     let rows = Rows::at(site);
+     let from = rows.from(items);
+@@ -156,7 +162,7 @@ fn reduced(
+     let sql = format!(
+         "(SELECT CASE WHEN COUNTIF(n = 0 AND s NOT BETWEEN -2147483648 AND 2147483647) > 0 \
+          THEN ERROR('{INTEGER_OVERFLOW_ERROR} in INT32 addition') WHEN MAX(n) > 0 THEN NULL \
+-         ELSE IFNULL(MAX_BY(s, {o}), {initial}) END FROM (SELECT {o}, {initial} + SUM({e}) OVER w AS s, \
++         ELSE IFNULL(MAX_BY(s, {o}), {empty}) END FROM (SELECT {o}, {initial} + SUM({e}) OVER w AS s, \
+          COUNTIF({e} IS NULL) OVER w AS n {from} WINDOW w AS (ORDER BY {o} ROWS UNBOUNDED PRECEDING)))"
+     );
+     Ok(unless_null(
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+index 507d0599d..97b58bbe1 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+@@ -68,7 +68,7 @@ pub const GENERATE_ARRAY_LIMIT: i128 = 1_048_576;
+ /// The rule binding a lambda's parameters, or a comprehension's variables, to each element of a list.
+ pub const LAMBDA_RULE: &str = "duckdb.lambda";
+ /// Why other reductions refuse.
+-pub const LIST_REDUCE_REASON: &str = "BigQuery has no fold over an array; only INTEGER addition with a constant INTEGER seed converts through running sums";
++pub const LIST_REDUCE_REASON: &str = "BigQuery has no fold over an array; only INTEGER addition with an optional constant INTEGER seed converts through running sums";
+ /// Why `list_distinct` and `list_intersect` refuse: DuckDB's docs leave their order to its hash.
+ pub const LIST_HASH_ORDER_REASON: &str = "DuckDB's documentation leaves the order of the elements open (\"Does not preserve the original order\"), so no rule writes the order DuckDB returns; within list_sort, length, list_unique or a containment test it converts";
+ /// DuckDB's error where `list_select` or `list_where` reads a NULL in its second list, which the converted SQL raises too.
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_lists.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_lists.rs
+index 43dfd193d..879046ce1 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_lists.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_lists.rs
+@@ -34,6 +34,11 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
+             query: "SELECT list_transform(n, lambda x: x + 1) AS r FROM input",
+             expected_sql: null_transform.leak(),
+         },
++        ConvertTestCase {
++            description: "without a seed only an empty list raises the reduction error",
++            query: "SELECT list_reduce(l, lambda a, b: a + b) AS r FROM input",
++            expected_sql: "SELECT (SELECT CASE WHEN COUNTIF(n = 0 AND s NOT BETWEEN -2147483648 AND 2147483647) > 0 THEN ERROR('Integer Overflow in INT32 addition') WHEN MAX(n) > 0 THEN NULL ELSE IFNULL(MAX_BY(s, o), ERROR('Cannot perform list_reduce on an empty input list')) END FROM (SELECT o, 0 + SUM(e1) OVER w AS s, COUNTIF(e1 IS NULL) OVER w AS n FROM UNNEST(l) AS e1 WITH OFFSET AS o WINDOW w AS (ORDER BY o ROWS UNBOUNDED PRECEDING))) AS r FROM input",
++        },
+         ConvertTestCase {
+             description: "a seeded sum checks each prefix through the first NULL and keeps the seed on empty input",
+             query: "SELECT array_reduce(n, lambda total, x: total + x, 7) AS r FROM input",
+@@ -189,8 +194,8 @@ fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
+             expected_reason: "may match empty text",
+         },
+         RefuseTestCase {
+-            description: "an unseeded fold can raise on an empty list",
+-            query: "SELECT list_reduce(l, lambda a, b: a + b) AS r FROM input",
++            description: "unseeded DOUBLE addition still needs ordered rounding",
++            query: "SELECT list_reduce(d, lambda a, b: a + b) AS r FROM input",
+             expected_reason: "no fold",
+         },
+         RefuseTestCase {
+diff --git a/crates/sqlbabel-diagnostics/src/failures/constants.rs b/crates/sqlbabel-diagnostics/src/failures/constants.rs
+index 6f48c0a58..451f48315 100644
+--- a/crates/sqlbabel-diagnostics/src/failures/constants.rs
++++ b/crates/sqlbabel-diagnostics/src/failures/constants.rs
+@@ -14,6 +14,8 @@ pub const RAISE_ID_DIGITS: usize = 12;
+ pub const TAG_END: &str = ": ";
+ /// What starts the message of an error converted SQL raises for an argument the source function rejects.
+ pub const ARGUMENT_REJECTED: &str = "argument rejected";
++/// DuckDB needs a first element to start a reduction without a seed.
++pub const EMPTY_REDUCTION: &str = "Cannot perform list_reduce on an empty input list";
+ /// What starts the message of an error converted SQL raises for a statement the source warehouse does not run where it was sent.
+ pub const STATEMENT_UNSUPPORTED: &str = "statement unsupported";
+ /// What starts the message of an error converted SQL raises where the source creates an object under a name one already has, which DuckDB holds no object for.
+diff --git a/crates/sqlbabel-diagnostics/src/failures/main/engine_failure.rs b/crates/sqlbabel-diagnostics/src/failures/main/engine_failure.rs
+index 51141dd5d..b2331b729 100644
+--- a/crates/sqlbabel-diagnostics/src/failures/main/engine_failure.rs
++++ b/crates/sqlbabel-diagnostics/src/failures/main/engine_failure.rs
+@@ -2,13 +2,20 @@
+ 
+ use crate::failures::constants::{
+     CATALOG_ERROR_PREFIX, CATALOG_OBJECT_ENDINGS, CATALOG_OBJECT_MARKER, CONSTRAINT_ERROR_PREFIX,
+-    DUCKDB_MESSAGE_KINDS, ERROR_FUNCTION_PREFIX, ERROR_TAG_PREFIX, RAISE_ID_MARKER,
+-    RAISED_MARKER_KINDS, SNOWFLAKE_ERRORS, TIME_PARSER_DISAGREEMENT, USER_RAISED_PREFIX,
++    DUCKDB_MESSAGE_KINDS, EMPTY_REDUCTION, ERROR_FUNCTION_PREFIX, ERROR_TAG_PREFIX,
++    RAISE_ID_MARKER, RAISED_MARKER_KINDS, SNOWFLAKE_ERRORS, TIME_PARSER_DISAGREEMENT,
++    USER_RAISED_PREFIX,
+ };
+ use crate::failures::models::{DuckdbFailure, ErrorKind};
+ 
+ /// A building block's tagged Snowflake error when the message has one, else DuckDB's own kind.
+ pub fn engine_failure(message: &str) -> Option<DuckdbFailure> {
++    if message.strip_prefix("Parameter Not Allowed Error: ") == Some(EMPTY_REDUCTION) {
++        return Some(DuckdbFailure {
++            kind: ErrorKind::InvalidArgument,
++            snowflake: None,
++        });
++    }
+     if message.starts_with(USER_RAISED_PREFIX) {
+         return Some(DuckdbFailure {
+             kind: ErrorKind::UserRaised,
+diff --git a/crates/sqlbabel-diagnostics/src/failures/tests/test_kinds.rs b/crates/sqlbabel-diagnostics/src/failures/tests/test_kinds.rs
+index 29c69e323..aa3fd2a9d 100644
+--- a/crates/sqlbabel-diagnostics/src/failures/tests/test_kinds.rs
++++ b/crates/sqlbabel-diagnostics/src/failures/tests/test_kinds.rs
+@@ -11,6 +11,16 @@ use crate::failures::tests::test_types::DuckdbMessageTestCase;
+ #[test]
+ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
+     let test_cases = [
++        DuckdbMessageTestCase {
++            description: "an empty reduction without a seed rejects the list",
++            message: "Parameter Not Allowed Error: Cannot perform list_reduce on an empty input list".to_owned(),
++            expected_failure: untagged(ErrorKind::InvalidArgument),
++        },
++        DuckdbMessageTestCase {
++            description: "quoting a reduction failure in another error does not identify it",
++            message: "Invalid Input Error: Cannot perform list_reduce on an empty input list".to_owned(),
++            expected_failure: None,
++        },
+         DuckdbMessageTestCase {
+             description: "a tagged message names its Snowflake error",
+             message: format!(
+diff --git a/crates/sqlbabel-evidence/src/bigquery/profile/_helpers/failures.rs b/crates/sqlbabel-evidence/src/bigquery/profile/_helpers/failures.rs
+index 7bce654d9..bb5062598 100644
+--- a/crates/sqlbabel-evidence/src/bigquery/profile/_helpers/failures.rs
++++ b/crates/sqlbabel-evidence/src/bigquery/profile/_helpers/failures.rs
+@@ -1,5 +1,6 @@
+ //! The kind of a BigQuery error: a statement the dry run refuses does not compile, a value a parameterized column's limit rejects violates a constraint, and another runtime error's kind is read from how its message starts.
+ 
++use sqlbabel_diagnostics::failures::constants::EMPTY_REDUCTION;
+ use sqlbabel_diagnostics::failures::models::ErrorKind;
+ 
+ use crate::bigquery::profile::constants::{
+@@ -13,6 +14,9 @@ pub(crate) fn bigquery_kind(failure: &RecordedFailure) -> Option<ErrorKind> {
+         return Some(ErrorKind::Compilation);
+     }
+     let message = failure.message.as_deref()?;
++    if failure.sqlstate.as_deref() == Some("invalidQuery") && message == EMPTY_REDUCTION {
++        return Some(ErrorKind::InvalidArgument);
++    }
+     if column_limit(message) {
+         return Some(ErrorKind::ConstraintViolation);
+     }
+diff --git a/crates/sqlbabel-evidence/src/bigquery/profile/tests/test_failure_kind.rs b/crates/sqlbabel-evidence/src/bigquery/profile/tests/test_failure_kind.rs
+index 13aa02814..46e5a449b 100644
+--- a/crates/sqlbabel-evidence/src/bigquery/profile/tests/test_failure_kind.rs
++++ b/crates/sqlbabel-evidence/src/bigquery/profile/tests/test_failure_kind.rs
+@@ -10,6 +10,18 @@ use crate::results::models::RecordedFailure;
+ #[test]
+ fn given_a_recorded_bigquery_error_when_read_then_its_reason_and_message_start_name_the_kind() {
+     let test_cases = [
++        FailureKindTestCase {
++            description: "an unseeded fold rejects an empty list at runtime",
++            reason: "invalidQuery",
++            message: "Cannot perform list_reduce on an empty input list",
++            expected_kind: Some(ErrorKind::InvalidArgument),
++        },
++        FailureKindTestCase {
++            description: "a longer error sharing the reduction prefix has no known kind",
++            reason: "invalidQuery",
++            message: "Cannot perform list_reduce on an empty input list: unrelated failure",
++            expected_kind: None,
++        },
+         FailureKindTestCase {
+             description: "an error the dry run raised does not compile, whatever its message",
+             reason: "dryRun",

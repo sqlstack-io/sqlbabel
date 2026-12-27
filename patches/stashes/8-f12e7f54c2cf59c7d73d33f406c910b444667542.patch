@@ -1,0 +1,516 @@
+diff --git a/coverage/sql-size/baseline.json b/coverage/sql-size/baseline.json
+index 9d331fb0f4..70dbbabaea 100644
+--- a/coverage/sql-size/baseline.json
++++ b/coverage/sql-size/baseline.json
+@@ -6614,10 +6614,16 @@
+     "relational/joins.toml#join_no_matches": 844,
+     "relational/joins.toml#left_join": 806,
+     "relational/not_in_subquery.toml#not_in_derived_union": 502,
++    "relational/not_in_subquery.toml#not_in_disjunction": 551,
+     "relational/not_in_subquery.toml#not_in_empty": 370,
+     "relational/not_in_subquery.toml#not_in_filter": 543,
++    "relational/not_in_subquery.toml#not_in_null_first": 518,
+     "relational/not_in_subquery.toml#not_in_single_null": 360,
++    "relational/not_in_subquery.toml#not_in_typed_null_branch": 475,
++    "relational/not_in_subquery.toml#not_in_union_distinct": 507,
+     "relational/not_in_subquery.toml#not_in_union_of_columns": 496,
++    "relational/not_in_subquery.toml#not_in_values": 560,
++    "relational/not_in_subquery.toml#not_in_with_null": 511,
+     "relational/pivot.toml#pivot_dash_keys_decimal": 1627,
+     "relational/pivot.toml#pivot_empty_input": 996,
+     "relational/pivot.toml#pivot_max_boolean": 2031,
+@@ -10452,7 +10458,9 @@
+     "translation/functions/ilike.ilike.toml#t008_escape": 2529,
+     "translation/functions/ilike.ilike.toml#t009_null_escape": 176,
+     "translation/functions/in.in-2.toml#t001_subquery": 429,
++    "translation/functions/in.in-2.toml#t002_not": 325,
+     "translation/functions/in.in-2.toml#t003_null_value": 283,
++    "translation/functions/in.in-2.toml#t004_null_subquery": 683,
+     "translation/functions/in.in-2.toml#t005_empty_subquery": 369,
+     "translation/functions/in.in.syntax.toml#t001_rows": 450,
+     "translation/functions/in.in.syntax.toml#t002_not": 317,
+@@ -10903,6 +10911,7 @@
+     "translation/functions/parse-json.toml#t001_numbers": 1230,
+     "translation/functions/parse-json.toml#t002_blank": 546,
+     "translation/functions/parse-json.toml#t003_json_null": 460,
++    "translation/functions/parse-json.toml#t004_duplicates_d": 937,
+     "translation/functions/parse-json.toml#t005_duplicates": 384,
+     "translation/functions/parse-json.toml#t006_invalid": 377,
+     "translation/functions/parse-json.toml#t007_null_expr": 475,
+@@ -12028,7 +12037,9 @@
+     "translation/functions/to-uuid.toml#t003_null_string_expr": 433,
+     "translation/functions/to-variant.toml#t001_types": 1328,
+     "translation/functions/to-variant.toml#t002_null_expr": 299,
++    "translation/functions/transform.toml#t001_elements": 1471,
+     "translation/functions/transform.toml#t002_declared_type": 1212,
++    "translation/functions/transform.toml#t003_null_array": 1480,
+     "translation/functions/translate.toml#t001_varchar": 944,
+     "translation/functions/translate.toml#t002_null_subject": 239,
+     "translation/functions/translate.toml#t003_null_sourcealphabet": 842,
+@@ -12090,6 +12101,7 @@
+     "translation/functions/try-hex-decode-string.toml#t004_empty": 344,
+     "translation/functions/try-parse-json.toml#t001_valid": 556,
+     "translation/functions/try-parse-json.toml#t002_invalid": 323,
++    "translation/functions/try-parse-json.toml#t003_duplicates_d": 936,
+     "translation/functions/try-parse-json.toml#t004_null_expr": 389,
+     "translation/functions/try-to-binary.toml#t001_valid": 506,
+     "translation/functions/try-to-binary.toml#t002_invalid": 350,
+diff --git a/coverage/strict/snowflake.json b/coverage/strict/snowflake.json
+index c5bdaa6cd6..77f172938f 100644
+--- a/coverage/strict/snowflake.json
++++ b/coverage/strict/snowflake.json
+@@ -6810,16 +6810,16 @@
+   "relational/joins.toml#join_no_matches": "translated",
+   "relational/joins.toml#left_join": "translated",
+   "relational/not_in_subquery.toml#not_in_derived_union": "translated",
+-  "relational/not_in_subquery.toml#not_in_disjunction": "SBL0003",
++  "relational/not_in_subquery.toml#not_in_disjunction": "translated",
+   "relational/not_in_subquery.toml#not_in_empty": "translated",
+   "relational/not_in_subquery.toml#not_in_filter": "translated",
+-  "relational/not_in_subquery.toml#not_in_null_first": "SBL0003",
++  "relational/not_in_subquery.toml#not_in_null_first": "translated",
+   "relational/not_in_subquery.toml#not_in_single_null": "translated",
+-  "relational/not_in_subquery.toml#not_in_typed_null_branch": "SBL0003",
+-  "relational/not_in_subquery.toml#not_in_union_distinct": "SBL0003",
++  "relational/not_in_subquery.toml#not_in_typed_null_branch": "translated",
++  "relational/not_in_subquery.toml#not_in_union_distinct": "translated",
+   "relational/not_in_subquery.toml#not_in_union_of_columns": "translated",
+-  "relational/not_in_subquery.toml#not_in_values": "SBL0003",
+-  "relational/not_in_subquery.toml#not_in_with_null": "SBL0003",
++  "relational/not_in_subquery.toml#not_in_values": "translated",
++  "relational/not_in_subquery.toml#not_in_with_null": "translated",
+   "relational/pivot.toml#pivot_dash_keys_decimal": "SBL0008",
+   "relational/pivot.toml#pivot_empty_input": "translated",
+   "relational/pivot.toml#pivot_max_boolean": "translated",
+@@ -11148,9 +11148,9 @@
+   "translation/functions/ilike.ilike.toml#t008_escape": "SBL0008",
+   "translation/functions/ilike.ilike.toml#t009_null_escape": "SBL0008",
+   "translation/functions/in.in-2.toml#t001_subquery": "translated",
+-  "translation/functions/in.in-2.toml#t002_not": "SBL0003",
++  "translation/functions/in.in-2.toml#t002_not": "translated",
+   "translation/functions/in.in-2.toml#t003_null_value": "translated",
+-  "translation/functions/in.in-2.toml#t004_null_subquery": "SBL0003",
++  "translation/functions/in.in-2.toml#t004_null_subquery": "translated",
+   "translation/functions/in.in-2.toml#t005_empty_subquery": "translated",
+   "translation/functions/in.in.syntax.toml#t001_rows": "translated",
+   "translation/functions/in.in.syntax.toml#t002_not": "translated",
+@@ -11607,7 +11607,7 @@
+   "translation/functions/parse-json.toml#t001_numbers": "SBL0008",
+   "translation/functions/parse-json.toml#t002_blank": "SBL0008",
+   "translation/functions/parse-json.toml#t003_json_null": "SBL0008",
+-  "translation/functions/parse-json.toml#t004_duplicates_d": "SBL0003",
++  "translation/functions/parse-json.toml#t004_duplicates_d": "SBL0008",
+   "translation/functions/parse-json.toml#t005_duplicates": "SBL0008",
+   "translation/functions/parse-json.toml#t006_invalid": "SBL0008",
+   "translation/functions/parse-json.toml#t007_null_expr": "SBL0008",
+@@ -12849,7 +12849,7 @@
+   "translation/functions/try-hex-decode-string.toml#t004_empty": "translated",
+   "translation/functions/try-parse-json.toml#t001_valid": "SBL0008",
+   "translation/functions/try-parse-json.toml#t002_invalid": "SBL0008",
+-  "translation/functions/try-parse-json.toml#t003_duplicates_d": "SBL0003",
++  "translation/functions/try-parse-json.toml#t003_duplicates_d": "SBL0008",
+   "translation/functions/try-parse-json.toml#t004_null_expr": "SBL0008",
+   "translation/functions/try-to-binary.toml#t001_valid": "translated",
+   "translation/functions/try-to-binary.toml#t002_invalid": "translated",
+diff --git a/coverage/translation/results-baseline.json b/coverage/translation/results-baseline.json
+index 986b4b9774..a19dda1158 100644
+--- a/coverage/translation/results-baseline.json
++++ b/coverage/translation/results-baseline.json
+@@ -6731,16 +6731,16 @@
+     "relational/joins.toml#join_no_matches": "matching",
+     "relational/joins.toml#left_join": "matching",
+     "relational/not_in_subquery.toml#not_in_derived_union": "matching",
+-    "relational/not_in_subquery.toml#not_in_disjunction": "refused",
++    "relational/not_in_subquery.toml#not_in_disjunction": "matching",
+     "relational/not_in_subquery.toml#not_in_empty": "matching",
+     "relational/not_in_subquery.toml#not_in_filter": "matching",
+-    "relational/not_in_subquery.toml#not_in_null_first": "refused",
++    "relational/not_in_subquery.toml#not_in_null_first": "matching",
+     "relational/not_in_subquery.toml#not_in_single_null": "matching",
+-    "relational/not_in_subquery.toml#not_in_typed_null_branch": "refused",
+-    "relational/not_in_subquery.toml#not_in_union_distinct": "refused",
++    "relational/not_in_subquery.toml#not_in_typed_null_branch": "matching",
++    "relational/not_in_subquery.toml#not_in_union_distinct": "matching",
+     "relational/not_in_subquery.toml#not_in_union_of_columns": "matching",
+-    "relational/not_in_subquery.toml#not_in_values": "refused",
+-    "relational/not_in_subquery.toml#not_in_with_null": "refused",
++    "relational/not_in_subquery.toml#not_in_values": "matching",
++    "relational/not_in_subquery.toml#not_in_with_null": "matching",
+     "relational/pivot.toml#pivot_dash_keys_decimal": "matching",
+     "relational/pivot.toml#pivot_empty_input": "matching",
+     "relational/pivot.toml#pivot_max_boolean": "matching",
+@@ -11069,9 +11069,9 @@
+     "translation/functions/ilike.ilike.toml#t008_escape": "matching",
+     "translation/functions/ilike.ilike.toml#t009_null_escape": "matching",
+     "translation/functions/in.in-2.toml#t001_subquery": "matching",
+-    "translation/functions/in.in-2.toml#t002_not": "refused",
++    "translation/functions/in.in-2.toml#t002_not": "matching",
+     "translation/functions/in.in-2.toml#t003_null_value": "matching",
+-    "translation/functions/in.in-2.toml#t004_null_subquery": "refused",
++    "translation/functions/in.in-2.toml#t004_null_subquery": "matching",
+     "translation/functions/in.in-2.toml#t005_empty_subquery": "matching",
+     "translation/functions/in.in.syntax.toml#t001_rows": "matching",
+     "translation/functions/in.in.syntax.toml#t002_not": "matching",
+@@ -11528,7 +11528,7 @@
+     "translation/functions/parse-json.toml#t001_numbers": "declared_divergence",
+     "translation/functions/parse-json.toml#t002_blank": "matching",
+     "translation/functions/parse-json.toml#t003_json_null": "matching",
+-    "translation/functions/parse-json.toml#t004_duplicates_d": "refused",
++    "translation/functions/parse-json.toml#t004_duplicates_d": "matching",
+     "translation/functions/parse-json.toml#t005_duplicates": "declared_divergence",
+     "translation/functions/parse-json.toml#t006_invalid": "declared_divergence",
+     "translation/functions/parse-json.toml#t007_null_expr": "matching",
+@@ -12699,9 +12699,9 @@
+     "translation/functions/to-xml.toml#t001_round_trip": "refused",
+     "translation/functions/to-xml.toml#t002_generated": "refused",
+     "translation/functions/to-xml.toml#t003_null_expression": "refused",
+-    "translation/functions/transform.toml#t001_elements": "refused",
++    "translation/functions/transform.toml#t001_elements": "matching",
+     "translation/functions/transform.toml#t002_declared_type": "matching",
+-    "translation/functions/transform.toml#t003_null_array": "refused",
++    "translation/functions/transform.toml#t003_null_array": "matching",
+     "translation/functions/translate.toml#t001_varchar": "matching",
+     "translation/functions/translate.toml#t002_null_subject": "matching",
+     "translation/functions/translate.toml#t003_null_sourcealphabet": "matching",
+@@ -12770,7 +12770,7 @@
+     "translation/functions/try-hex-decode-string.toml#t004_empty": "matching",
+     "translation/functions/try-parse-json.toml#t001_valid": "matching",
+     "translation/functions/try-parse-json.toml#t002_invalid": "declared_divergence",
+-    "translation/functions/try-parse-json.toml#t003_duplicates_d": "refused",
++    "translation/functions/try-parse-json.toml#t003_duplicates_d": "matching",
+     "translation/functions/try-parse-json.toml#t004_null_expr": "matching",
+     "translation/functions/try-to-binary.toml#t001_valid": "matching",
+     "translation/functions/try-to-binary.toml#t002_invalid": "matching",
+@@ -14482,7 +14482,7 @@
+     "sf.expressions.operators-logical.or": "matching",
+     "sf.expressions.operators-subquery.comparisonoperator-all-any": "matching",
+     "sf.expressions.operators-subquery.exists": "matching",
+-    "sf.expressions.operators-subquery.in": "refused",
++    "sf.expressions.operators-subquery.in": "matching",
+     "sf.expressions.schema-variables": "not_translatable",
+     "sf.expressions.session-variables": "refused",
+     "sf.expressions.snowflake-db-classes": "not_translatable",
+@@ -15106,7 +15106,7 @@
+     "sf.functions.ilike.ilike": "matching",
+     "sf.functions.ilike.ilike.syntax": "matching",
+     "sf.functions.in.in": "refused",
+-    "sf.functions.in.in-2": "refused",
++    "sf.functions.in.in-2": "matching",
+     "sf.functions.in.in.syntax": "matching",
+     "sf.functions.infer-schema": "unmeasured",
+     "sf.functions.initcap": "refused",
+@@ -18348,9 +18348,9 @@
+     "sf.functions.ilike.ilike.t008": "met",
+     "sf.functions.ilike.ilike.t009": "met",
+     "sf.functions.in.in-2.t001": "met",
+-    "sf.functions.in.in-2.t002": "unmet",
++    "sf.functions.in.in-2.t002": "met",
+     "sf.functions.in.in-2.t003": "met",
+-    "sf.functions.in.in-2.t004": "unmet",
++    "sf.functions.in.in-2.t004": "met",
+     "sf.functions.in.in-2.t005": "met",
+     "sf.functions.in.in.syntax.t001": "met",
+     "sf.functions.in.in.syntax.t002": "met",
+@@ -18806,7 +18806,7 @@
+     "sf.functions.parse-json.t001": "unmet",
+     "sf.functions.parse-json.t002": "met",
+     "sf.functions.parse-json.t003": "met",
+-    "sf.functions.parse-json.t004": "unmet",
++    "sf.functions.parse-json.t004": "met",
+     "sf.functions.parse-json.t005": "unmet",
+     "sf.functions.parse-json.t006": "unmet",
+     "sf.functions.parse-json.t007": "met",
+@@ -19952,9 +19952,9 @@
+     "sf.functions.to-xml.t001": "unmet",
+     "sf.functions.to-xml.t002": "unmet",
+     "sf.functions.to-xml.t003": "unmet",
+-    "sf.functions.transform.t001": "unmet",
++    "sf.functions.transform.t001": "met",
+     "sf.functions.transform.t002": "met",
+-    "sf.functions.transform.t003": "unmet",
++    "sf.functions.transform.t003": "met",
+     "sf.functions.translate.t001": "met",
+     "sf.functions.translate.t002": "met",
+     "sf.functions.translate.t003": "met",
+@@ -20023,7 +20023,7 @@
+     "sf.functions.try-hex-decode-string.t004": "met",
+     "sf.functions.try-parse-json.t001": "met",
+     "sf.functions.try-parse-json.t002": "unmet",
+-    "sf.functions.try-parse-json.t003": "unmet",
++    "sf.functions.try-parse-json.t003": "met",
+     "sf.functions.try-parse-json.t004": "met",
+     "sf.functions.try-to-binary.t001": "met",
+     "sf.functions.try-to-binary.t002": "met",
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index d7f4207987..05f360dd7e 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -269,7 +269,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: NOT_IN_SUBQUERY,
+         constructs: &["node:in"],
+-        conditions: "NOT IN with a one-column subquery, a set operation only when every branch has a FROM (recordings show NOT IN (SELECT 1 UNION ALL SELECT NULL) keeping rows, as if the NULL were absent, while branches reading relations and derived tables follow SQL's rules). Outside a WHERE condition or inside a call, the subquery's column must be proven to hold no NULL: VALUES rows of non-NULL text or number literals, read through casts, plain projections and filters without joins or grouping. Two NOT IN probes of the same subquery joined by OR need that proof even in WHERE (Snowflake error 2031), and cannot be projected directly because Snowflake can return FALSE instead of NULL. A single probe returns NULL when the operand is NULL or the subquery holds a NULL and no match, false on a match, true otherwise; true for an empty subquery.",
++        conditions: "NOT IN with a one-column subquery, a set operation when every branch has a FROM or two branches select integer literals. In a WHERE filter over two literal branches, one integer and one NULL, omit the NULL (recordings show NOT IN (SELECT 1 UNION ALL SELECT NULL) keeping rows, as if the NULL were absent, while branches reading relations and derived tables follow SQL's rules). Outside a WHERE condition or inside a call, the subquery's column must be proven to hold no NULL: VALUES rows of non-NULL text or number literals, read through casts, plain projections and filters without joins or grouping. Two NOT IN probes of the same subquery joined by OR need that proof even in WHERE (Snowflake error 2031), and cannot be projected directly because Snowflake can return FALSE instead of NULL. A single probe returns NULL when the operand is NULL or the subquery holds a NULL and no match, false on a match, true otherwise; true for an empty subquery.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -612,7 +612,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: PARSE_JSON_RULE,
+         constructs: &["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "fn:CHECK_JSON"],
+-        conditions: "CHECK_JSON under IS NULL or IS NOT NULL tests for a diagnostic, accepting trailing commas in integer arrays and rejecting missing object values. One VARCHAR argument. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON reads a single unquoted identifier key with an integer of up to 18 digits, reads simple single-quoted strings as text and TRY_PARSE_JSON of malformed tokens such as bad text, truex, 123abc, 2025-01-01, {a:}, undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
++        conditions: "CHECK_JSON under IS NULL or IS NOT NULL tests for a diagnostic, accepting trailing commas in integer arrays and rejecting missing object values. One VARCHAR argument. With the literal second argument 'd', PARSE_JSON and TRY_PARSE_JSON keep the last value of a repeated key in flat objects with simple keys and unescaped strings, booleans, NULLs or integers of up to 15 digits. Empty or blank text is NULL; text DuckDB does not read as JSON, numbers with an exponent, -0 with an all-zero fraction, six leading fraction zeros, more than 15 decimal digits or 39 integer digits, NaN, Infinity, undefined, trailing commas, surrogate escapes and repeated keys raise, relying on json_fidelity; for TRY_PARSE_JSON too, except that TRY_PARSE_JSON reads a single unquoted identifier key with an integer of up to 18 digits, reads simple single-quoted strings as text and TRY_PARSE_JSON of malformed tokens such as bad text, truex, 123abc, 2025-01-01, {a:}, undefined and broken, of markup, and of a document cut off before its first value closes with only double-quoted strings, is NULL, as recorded. A number whose fraction is all zeros, such as 2.0, is read as the integer Snowflake reads it as, as recorded. A VARIANT column of a base table is guarded the same way.",
+         failures: &[FailureMode {
+             kind: ErrorKind::JsonParse,
+             snowflake: &[JSON_NOT_PARSED],
+@@ -1901,7 +1901,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: LAMBDA_RULE,
+         constructs: &["fn:FILTER", "fn:TRANSFORM"],
+-        conditions: "A VARIANT array and a lambda of one parameter, untyped or, over strings or parsed strings and integers in TRANSFORM, typed VARCHAR, bound to each element as a VARIANT, JSON nulls included, or over SPLIT, or FILTER of SPLIT, as the VARCHAR it holds; an object counts as an array of itself. FILTER keeps the elements whose BOOLEAN predicate is TRUE, including JSON null in a parsed integer array compared with a smaller integer using >; TRANSFORM maps each to its value as a VARIANT, raising json_fidelity where a value is NULL, which Snowflake keeps as undefined. NULL arrays are NULL.",
++        conditions: "A VARIANT array and a lambda of one parameter, untyped or, over strings or parsed strings and integers in TRANSFORM, typed VARCHAR, bound to each element as a VARIANT, JSON nulls included, or over SPLIT, or FILTER of SPLIT, as the VARCHAR it holds; an object counts as an array of itself. FILTER keeps the elements whose BOOLEAN predicate is TRUE, including JSON null in a parsed integer array compared with a smaller integer using >; TRANSFORM on a parsed numeric array multiplies elements by an unsigned integer literal as FLOAT. TRANSFORM maps each to its value as a VARIANT, raising json_fidelity where a value is NULL, which Snowflake keeps as undefined. NULL arrays are NULL.",
+         failures: &[],
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/lambdas.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/lambdas.rs
+index 4cc2961b7d..f2d673c589 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/lambdas.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/lambdas.rs
+@@ -11,12 +11,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
+ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+ 
+ use crate::snowflake::conversion::_helpers::expressions::casts::unnamed_type;
++use crate::snowflake::conversion::_helpers::expressions::held::{built, leaf};
+ use crate::snowflake::conversion::_helpers::expressions::objects::{
+     as_json, semi_structured, variant,
+ };
+ use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
+ use crate::snowflake::conversion::_helpers::support::divergence::diverge;
+-use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Scope};
++use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Scope, VariantRoot};
+ use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
+ use crate::snowflake::conversion::_helpers::support::tree::{
+     column, identifier_name, integer_literal, list, node_kind,
+@@ -96,6 +97,30 @@ pub(crate) fn lambda_call(
+     );
+     let mut scope = Scope::new(Vec::new(), Some(site.scope));
+     scope.aliases_first = true;
++    if parsed
++        && !typed
++        && matches!(name, "TRANSFORM")
++        && body.pointer("/mul/left").and_then(column).as_ref() == Some(&parameter)
++        && let Some(factor) = body.pointer("/mul/right").and_then(integer_literal)
++    {
++        let product = format!(
++            "CASE WHEN json_type({bound}) IN ('BIGINT', 'UBIGINT', 'DOUBLE') \
++             THEN CAST({bound} AS DOUBLE) * CAST({factor} AS DOUBLE) \
++             ELSE error('Expected numeric elements in TRANSFORM') END"
++        );
++        let value = leaf(
++            Emitted::new(product, SnowflakeType::Float),
++            true,
++            construct,
++            site.context,
++        )?;
++        return Ok(built(
++            json_transform(&array, (&bound, &value), site.context.log),
++            true,
++            VariantRoot::Container,
++            site.context,
++        ));
++    }
+     if parsed
+         && !typed
+         && matches!(name, "FILTER")
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/predicates.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/predicates.rs
+index a665619ddd..ca30bdcd16 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/predicates.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/predicates.rs
+@@ -24,8 +24,8 @@ use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverg
+ use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+ use crate::snowflake::conversion::_helpers::support::site::Site;
+ use crate::snowflake::conversion::_helpers::support::tree::{
+-    Payload, field, flag, identifier_name, list, node_construct, node_kind, payload_object,
+-    require_understood,
++    Payload, field, flag, identifier_name, integer_literal, list, node_construct, node_kind,
++    payload_object, require_understood, unexpected_fields,
+ };
+ use crate::snowflake::conversion::constants::{
+     BETWEEN, EXISTS, IN_LIST, IN_SUBQUERY, IS_NULL, NOT_IN_CONSTANT_SET, NOT_IN_NULLABLE,
+@@ -401,18 +401,7 @@ fn in_subquery(
+         Some(("subquery", inner)) => inner.get("this").unwrap_or(query),
+         _ => query,
+     };
+-    if negated
+-        && has_constant_branch(query)
+-        && !allows(site.context, NOT_IN_CONSTANT_SET, &construct)
+-    {
+-        return Err(outside_conditions(
+-            construct,
+-            "NOT IN a set operation with a branch without FROM, which recordings show \
+-             Snowflake answering as if its NULLs were absent"
+-                .to_owned(),
+-        ));
+-    }
+-    let (sql, columns) = convert_query(
++    let (mut sql, columns) = convert_query(
+         query,
+         Some(site.scope),
+         &site.context.projecting(false),
+@@ -424,9 +413,28 @@ fn in_subquery(
+             "IN needs a one-column subquery".to_owned(),
+         ));
+     };
++    let mut non_null = column.not_null;
++    if negated && has_constant_branch(query) {
++        let constants = match column.data_type {
++            SnowflakeType::Number { scale: 0, .. } => integer_union(query),
++            _ => None,
++        };
++        if constants == Some(false) {
++            non_null = true;
++        } else if constants == Some(true) && site.placement.filter {
++            sql = format!("SELECT v FROM ({sql}) AS members(v) WHERE v IS NOT NULL");
++        } else if !allows(site.context, NOT_IN_CONSTANT_SET, &construct) {
++            return Err(outside_conditions(
++                construct,
++                "NOT IN a set operation with a branch without FROM, which recordings show \
++                 Snowflake answering as if its NULLs were absent"
++                    .to_owned(),
++            ));
++        }
++    }
+     if negated
+         && !site.placement.filter
+-        && !column.not_null
++        && !non_null
+         && !allows(site.context, NOT_IN_NULLABLE, &construct)
+     {
+         return Err(outside_conditions(
+@@ -451,6 +459,34 @@ fn in_subquery(
+     Ok(Emitted::new(sql, SnowflakeType::Boolean))
+ }
+ 
++/// Whether a two-branch integer UNION contains one NULL. Two NULLs have no nonempty witness.
++fn integer_union(query: &Value) -> Option<bool> {
++    let union = query.get("union")?.as_object()?;
++    if !unexpected_fields(union, &["left", "right", "all"]).is_empty() {
++        return None;
++    }
++    let is_null = |branch: &str| {
++        let select = union.get(branch)?.get("select")?.as_object()?;
++        if !unexpected_fields(select, &["expressions"]).is_empty() {
++            return None;
++        }
++        let [item] = list(select, "expressions") else {
++            return None;
++        };
++        let item = item.pointer("/alias/this").unwrap_or(item);
++        let item = item.pointer("/cast/this").unwrap_or(item);
++        match node_kind(item)? {
++            ("null", _) => Some(true),
++            _ if integer_literal(item).is_some() => Some(false),
++            _ => None,
++        }
++    };
++    match (is_null("left")?, is_null("right")?) {
++        (true, true) => None,
++        (left, right) => Some(left || right),
++    }
++}
++
+ /// Whether `query` is a set operation with a branch selecting without FROM.
+ fn has_constant_branch(query: &Value) -> bool {
+     match node_kind(query) {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/semi_structured.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/semi_structured.rs
+index 165e092daa..528c64a8e7 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/semi_structured.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/semi_structured.rs
+@@ -72,13 +72,23 @@ pub(crate) fn parse_json(
+     site: Site<'_>,
+ ) -> Result<Emitted, Refusal> {
+     let _rule = site.context.log.rule(PARSE_JSON_RULE);
+-    let [text] = arguments else {
+-        return Err(outside_conditions(
+-            construct.clone(),
+-            "parsing JSON takes one argument here".to_owned(),
+-        ));
++    let (text, last_wins) = match arguments {
++        [text] => (text, false),
++        [text, mode]
++            if construct.name != CHECK_JSON_NAME
++                && matches!(convert_expression(mode, site)?.literal, Some(Literal::Text(s)) if s == "d") =>
++        {
++            (text, true)
++        }
++        _ => {
++            return Err(outside_conditions(
++                construct.clone(),
++                "expected JSON text with an optional literal 'd'".to_owned(),
++            ));
++        }
+     };
+-    if matches!(construct.name.as_str(), "PARSE_JSON")
++    if !last_wins
++        && matches!(construct.name.as_str(), "PARSE_JSON")
+         && let Some(sql) = super::project_functions::message_object(text, false, site)?
+     {
+         return Ok(semi_structured(sql));
+@@ -112,6 +122,17 @@ pub(crate) fn parse_json(
+         ));
+     }
+     let trying = construct.name == TRY_PARSE_JSON_NAME;
++    if last_wins {
++        let member = r#""[a-zA-Z0-9_]+"\s*:\s*(true|false|null|-?[0-9]{1,15}|"[^"\\]*")"#;
++        let guarded = json_guarded("src", trying, JsonCheck::Snowflake(None), site.context.log);
++        return Ok(semi_structured(format!(
++            r#"list_transform([{text}], lambda src: CASE WHEN json_valid(src) AND
++            regexp_full_match(src, '\s*\{{\s*({member}\s*,\s*)*{member}\s*\}}\s*')
++            THEN list_transform([row(list_reverse(json_keys(src)), list_reverse(json_extract(src, '$.*')))], lambda pairs:
++            to_json(map_from_entries(list_transform(list_sort(list_distinct(pairs[1])), lambda k:
++            row(k, pairs[2][list_position(pairs[1], k)])))))[1] ELSE {guarded} END)[1]"#
++        )));
++    }
+     Ok(semi_structured(json_guarded(
+         &text,
+         trying,
+diff --git a/crates/sqlbabel/src/analysis/tests/test_analyze.rs b/crates/sqlbabel/src/analysis/tests/test_analyze.rs
+index e0d629130c..08f962c768 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_analyze.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_analyze.rs
+@@ -92,8 +92,13 @@ fn given_sql_and_a_schema_when_analyzing_then_it_converts_or_refuses_with_a_cate
+             expected_summary: converted(),
+         },
+         AnalyzeTestCase {
+-            description: "NOT IN a set operation with a branch without FROM is refused",
++            description: "NOT IN filters the NULL out of a literal integer union",
+             sql: "SELECT amount FROM orders WHERE amount NOT IN (SELECT 1 UNION ALL SELECT NULL)",
++            expected_summary: converted(),
++        },
++        AnalyzeTestCase {
++            description: "NOT IN with a filtered constant branch still refuses",
++            sql: "SELECT amount FROM orders WHERE amount NOT IN (SELECT 1 WHERE FALSE UNION ALL SELECT NULL)",
+             expected_summary: refused(RefusalCategory::TypeCondition),
+         },
+         AnalyzeTestCase {
+diff --git a/crates/sqlbabel/src/analysis/tests/test_relation_readers.rs b/crates/sqlbabel/src/analysis/tests/test_relation_readers.rs
+index f1eeb615d5..e88feef5bd 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_relation_readers.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_relation_readers.rs
+@@ -4,6 +4,16 @@ use crate::analysis::tests::test_types::{BuiltFirstValueTestCase, FirstValueTest
+ #[test]
+ fn given_search_and_relation_readers_when_converting_then_boundaries_are_preserved() {
+     let test_cases = [
++        FirstValueTestCase {
++            description: "a duplicate key takes its last value without moving another key's value",
++            sql: r#"SELECT TO_JSON(PARSE_JSON('{"b":1,"a":2,"b":3,"a":null}', 'd')) AS v"#,
++            expected_outcome: Ok(r#"{"a":null,"b":3}"#),
++        },
++        FirstValueTestCase {
++            description: "a filtered integer union ignores the right NULL but drops a NULL probe",
++            sql: "WITH t AS (SELECT column1 AS x FROM VALUES (1),(2),(NULL)) SELECT COUNT(*) AS v FROM t WHERE x NOT IN (SELECT 1 UNION ALL SELECT NULL)",
++            expected_outcome: Ok("1"),
++        },
+         FirstValueTestCase {
+             description: "a literal table alias preserves numeric ordering and displayed scale",
+             sql: "WITH t AS (SELECT column1::NUMBER(6,2) AS x FROM VALUES (10),(2),(NULL)) SELECT LISTAGG(a.x, '|') WITHIN GROUP (ORDER BY a.x) AS v FROM TABLE('t') a",

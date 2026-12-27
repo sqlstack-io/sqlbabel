@@ -1,0 +1,222 @@
+diff --git a/coverage/translation-duckdb/route-observations/095f1dedfedcfb9af333250050bf924a2bf3289ccbc232f9918dbcb5c5cd6a71.jsonl b/coverage/translation-duckdb/route-observations/095f1dedfedcfb9af333250050bf924a2bf3289ccbc232f9918dbcb5c5cd6a71.jsonl
+new file mode 100644
+index 000000000..5cc2df9d7
+--- /dev/null
++++ b/coverage/translation-duckdb/route-observations/095f1dedfedcfb9af333250050bf924a2bf3289ccbc232f9918dbcb5c5cd6a71.jsonl
+@@ -0,0 +1,20 @@
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "3e6d9ff3595418136a46d14ea93f62b52a8def8105f5887d408c9688604050cf", "rows": [["0"], ["0"], ["0"], ["0"], ["0"], ["0"]], "source": "91f633e2e64fe89a809610886858127e5fd5bb4b7b16cd4fae638c297c906d31", "statement_sha256": "b21be61cf2dc4b44965489ff7c03583ca5ba8b07f94c2da4e115e988d64275df", "target": "clickhouse", "writer": "4a0d212cdfe25dfa391c892c769abba139440b1146e2476da473330913d39e58"}
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "98d56e162b2019faa33a5701bb49171f9e9178cddbf2e57eb4aac88e4539050c", "rows": [["2"], ["2"], [null], ["2"]], "source": "47b69520ce9345e3da3d3474f4ff98d6601fa86bff745facfe50c5e4d7a7b8e0", "statement_sha256": "5b3f2b8a831b52da7afd6619da16654020cefe5feabe4c0e421ea4f999e26547", "target": "clickhouse", "writer": "4aa2e4b6c4a1f2f9dfdd8630fd808e63daf9ce02650bedc5f6b58ab22170fc66"}
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "19960ad5cdb56189b24c339fea7cc142cdbef4439494889e094e24eeffaff00c", "rows": [["0"], ["3"], ["0"], ["0"], ["3"], ["0"]], "source": "ca6d7ccc940d0239a777bf5dd90ba2afd2103e878c031c9e27b273e9cb82a8de", "statement_sha256": "2da3d0765890a2e3bdc4f4a69de449ca33dd0c265e2a2f9e94bc8f295535a3bd", "target": "clickhouse", "writer": "8f80021e9d92d157e8ec4921d62833b79f2070f69aa1a203833a79efba808aa5"}
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "0db2fc9c61c68d5f1feb9b035fd6a39e4813254611d56280a551bee677aad68a", "rows": [["0"], ["9"], ["0"]], "source": "60682f9701313c5dd73de61b4d30f01ab0ff9a78ca8e018045e8e5a95aa45518", "statement_sha256": "d7c165e9f527dfe9edb83128b083a0e44590798f7f88d850ad41dcd6d5341599", "target": "clickhouse", "writer": "8251ac81f4e9f7a9b6de9e119593d2f7dffd847faafc8b9c92184c52079345fe"}
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "5375652d45337c660243fb999ee7c5960f865348a1f49b5dd07ba4f54f891892", "rows": [["31"], ["31"], ["31"], ["31"], ["31"], ["31"]], "source": "dd0952829418943bbc8588f19382a0a5876eaee0ce561aa8e3da3cf9219e759a", "statement_sha256": "9f638f949a34e09c1b55d32389516699ade6425a7a766d0c7c4aa5e5ed8934fb", "target": "clickhouse", "writer": "77f95f28a2d2e6af65a5a93782dbac9cb657a5b834a5cbc1c5cdd3474ae10062"}
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "0dd61c829cdfd2cc5648322f6718cc016dfe3e573dc9b3bbb357e39c5fbac0b1", "rows": [["6"], ["6"], [null], ["6"]], "source": "8c6f1c47beb49bb063f6fadd5bcf5f5dc5f161987a323b2e19027026dae00c96", "statement_sha256": "f2421deb6396eb486f5188da44864ec97385e4b0417c9b89da73c98a987f92a8", "target": "clickhouse", "writer": "122aafb128c801de0a63bc0eb6880ba14a0dc358d1f9c5a79a39fc6055a531da"}
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "e3f5b2f57a7c49e46dcf3eb67655b89f15a0177ee16105dbe7a6995616216ef5", "rows": [["31"], ["7"], ["31"], ["31"], ["7"], ["31"]], "source": "92c2fedf3246189a9a2ae9ac84bd70dd709ca410e862d17f9b4e89108d186ab3", "statement_sha256": "614f0f31b9e47bc36bbbbeaca90d2f09946010f7ad4ea1996f84225f6a6c3204", "target": "clickhouse", "writer": "459963bf80dc7884ee694550a4cd88fbc9e7afc9b5f3bf824d84778efc10ce8c"}
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "6640115d924acca14f095b8d25fea6d998b183725652c042df335524cfe77324", "rows": [["6"], ["9"], ["6"]], "source": "88d8597ecfd66b96a5b3b08145958447ce201ff59bfe1ff341836d41e371fa9c", "statement_sha256": "e76e05c089d054336b612c42710ffe0abcfe92f9d880187de212cab8b0ba7e67", "target": "clickhouse", "writer": "2333086093e70c7a945e114980bc9c5c3fb2334c2b2c2e48b49016e760f6cc42"}
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "911256040a8978d0c464472ca2f6c528dea79d99a9cee740db9b361b734f7162", "rows": [["30"], ["30"], ["30"], ["30"], ["30"], ["30"]], "source": "4c2418e8650754825fa3baa8ba66e0cf558faeb1bc2c73b51b036e601ca20cc9", "statement_sha256": "7a3ca45b8a70d06d0bd5eff8b757c41ddba18b63b76b2e397bb72bc2b00f4834", "target": "clickhouse", "writer": "1fc7d6fc9a3b7ac6741c2d7a901f6e1950612553c24c47ce2a4b4bdcb7314dd1"}
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "625d0a696fce42263cbd07dbd9be387e6fcad735b91f0a01bdef497f7a9cdf6d", "rows": [["4"], ["4"], [null], ["4"]], "source": "241810f9d71d35381d4e81a9951cfdd82b32c210d4144250dde9c14683801e9e", "statement_sha256": "3002add0b8cd5dc48b2ada89733805dbd966c798d7aefdb20ebf8446a0085be3", "target": "clickhouse", "writer": "b06dc8a49febac2ef0911849c56db918aae69a56fc7e4c370848dcbd2a1fa574"}
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "217cd2ebb31d17c68942a2edec070553f98fbb298b75b8ff7e7870315c4112f9", "rows": [["26"], ["4"], ["26"], ["26"], ["4"], ["26"]], "source": "f421a76ec8d0738f1dec28ee344d17df4b119c3788061a72a16827722f82b4de", "statement_sha256": "f6dd620f763f384ab62b9a6c1d51b43e9f6c346ccc5f94ece877de8938d280ef", "target": "clickhouse", "writer": "6ed77f3af717ed469a2fadd6faeae9d0eacdbd2a576b5ea17aa9a5386289ac42"}
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "f8e3f60749f487f5fe3f688c93772d2bcb14d557341e39b46ca92d24e5f775bf", "rows": [["6"], ["9"], ["6"]], "source": "3773b471873dd37128407108c8fbea193d4d8deb4cdde3219d560933300806b4", "statement_sha256": "d1bbbb15fb8f0b8c92e081019ecf18b006eff61b1458dcd1e34e94f538d3cd84", "target": "clickhouse", "writer": "1b1ed58aad5f00d360e522ea754c87d2f50015ade114681bcd66dde925ea0706"}
++{"columns": [{"name": "B0", "type_text": "Nullable(Decimal(38, 0))"}, {"name": "B1", "type_text": "Nullable(Decimal(38, 0))"}, {"name": "B2", "type_text": "Nullable(Decimal(38, 0))"}, {"name": "B3", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "f7ff42a614c93ddcc303f0f3e35a1a7568f9d6ecb768725ec6b44a1dc1829bd3", "rows": [["1", "1", "0", "1"]], "source": "1406fdbfac79f0bc96441f24005c313ed6b3936122167ee49b032aa20905c23b", "statement_sha256": "e66540a75a1e2e55e897c42881775ff34c027939c10fcdda230bee2eaca7cb6b", "target": "clickhouse", "writer": "f6cd75a072c384b1697d27a211992d51a2b2713ce3d7aaa58af98270555422f0"}
++{"columns": [{"name": "R", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "7c368709a19d6d7ad312ae0827073134062777c2c4a4cfd7f4a4519f16404872", "rows": [[null]], "source": "cb6eb6381bd1c16f53efec0342159e46fe06b27a4e0e5547c4e0252a64005c5d", "statement_sha256": "7f718c507e12bd72dc7c77566097344d7c97bc07ddfae2b5469abae72a4fd867", "target": "clickhouse", "writer": "c01d74109a3aa78dce9eb9d738e131f137f1e6b3020baac5b81d882b9c284fdf"}
++{"columns": [{"name": "B127", "type_text": "Nullable(Decimal(38, 0))"}, {"name": "B64", "type_text": "Nullable(Decimal(38, 0))"}], "reader": "8ae8b057bc90b55b43baaa6e4dcc52c57e338609ab56b58946a46f666e0d9d2d", "rows": [["1", "1"]], "source": "803f304afd7d83d7ad4ba85930a963aa54988bbc1327c7988c444f1aab6c4b93", "statement_sha256": "11eec8fb357f9c88980f5f524ac0f38ee2bc88666ecf0d174346934d19b75373", "target": "clickhouse", "writer": "a955a3211f8d6a6fa63a6f54d9e20d8e414972adc7ac82a3a98b6483e52c57d4"}
++{"columns": [{"name": "VALUE", "type_text": "Nullable(Float64)"}], "reader": "4c2caae14b3963b4b9c83ae3edb9d39562b92befb3399d9eb6c2603aec6bf787", "rows": [["2"], ["2"], [null], [null], ["3.25"], [null], ["3.25"], [null]], "source": "189c4808ff9358af49338232c31cb0305c5d884341f23dc748b577c9197c0d27", "statement_sha256": "e10fc929f04a4e76fd05c0e34bffbd4d40fa6ae00437178da1d52b5493b49b5f", "target": "clickhouse", "writer": "c7fa3d93adb284ab29c2338f48cacd687878b8a831c29a21b08ba31dc3992a95"}
++{"columns": [{"name": "R", "type_text": "Nullable(Float64)"}], "reader": "7dbc5fecc2266003b81b6895db767b4fb8ffd8a29982f4c41b4be9544af5efd5", "rows": [["3"], ["-1"]], "source": "3c0b7f5cd13a94ed4bcf81e01c46b934ca961df9890fa6a5fc43a954a3ec8857", "statement_sha256": "823188ada9e54ee055bcdd06ab3201adf69a64419a9271ae3c25be3d31c9f6bf", "target": "clickhouse", "writer": "2964253e16c3f4b5cf1b014161953d7f0d2c0a0a52f95bc9842edf53e28ad4e0"}
++{"columns": [{"name": "R", "type_text": "Nullable(Float64)"}], "reader": "84cb2ffcf3bd2393617e6868e301d1be684b28dde23c3e3df7809b8cb0f80f88", "rows": [["5.5"], ["0"]], "source": "cb376ae8ecbd4a9c089e503311b0826604e5c8e06a3dc345343bd018314c3133", "statement_sha256": "0d261b6b011ffaf26f67f8c2aa7271bbfec9b2df64dd400e86c627de57e112e0", "target": "clickhouse", "writer": "6149cb01e6310b810316c8af2f4a99ce3984042b53fbeb645102c0d39951ed1a"}
++{"columns": [{"name": "R", "type_text": "Nullable(Float64)"}], "reader": "323b90c2ace65ec901183bdade16772c7b3a2d2c66d41fe03342bf2fd5be475b", "rows": [[null], [null]], "source": "6ca92535f14fa26d6aa88b2a80583cb246d2d8ed3f77c4a7bf447412b1044cf4", "statement_sha256": "b5465f937e6d86290b20183b3d541d1ddcbf569c3b125841e353451b288a46d2", "target": "clickhouse", "writer": "a8d485754359792217b9c8653442eb5a0648772d6476d7144769645df48e56a0"}
++{"columns": [{"name": "R", "type_text": "Nullable(Float64)"}], "reader": "e10b8c47714da619e6ca6dd4f0ece52824813a79ee4d7e7dd50bd11b8ed6f3a8", "rows": [[null], [null]], "source": "48e73fc3a3aec33d24fd3de708f05ed538e703e36c9d27f556bda6530e5b1d16", "statement_sha256": "13145b79b11e4620dce088215b1e89e414fff9805bb3f1a0dc9e19167cfa3ff7", "target": "clickhouse", "writer": "fd7a5a09397a8500379aed08bdc5f69ab7915f422bca524cd62be794e4228047"}
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
+index d12734a3e..45fb750cd 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
+@@ -912,7 +912,7 @@ fn cast(
+     }
+     if input_open()
+         && !lenient
+-        && matches!(ty, DuckdbType::Signed { .. })
++        && matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Hugeint)
+         && let DuckdbType::Decimal { precision, scale } = dest
+     {
+         return Ok((
+@@ -920,6 +920,17 @@ fn cast(
+             dest,
+         ));
+     }
++    if input_open()
++        && let DuckdbType::Decimal { scale, .. } = ty
++    {
++        match dest {
++            DuckdbType::Double => {
++                return Ok((format!("{CLICKHOUSE_TEXT_DOUBLE}toString({sql}))"), dest));
++            }
++            DuckdbType::Hugeint if scale == 0 => return Ok((typed(&sql, dest)?, dest)),
++            _ => {}
++        }
++    }
+     if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
+         return Ok(converted);
+     }
+@@ -1389,6 +1400,9 @@ pub(crate) fn scalar(
+     }
+     if let Some(test) = node.get("is_null") {
+         let test = understood(test, "is_null", &["this", "not"])?;
++        if field(test, "this").get("null").is_some() {
++            return Ok(((!flag(test, "not")).to_string(), DuckdbType::Boolean));
++        }
+         let (sql, _) = scalar(field(test, "this"), input, log)?;
+         let op = if flag(test, "not") {
+             "IS NOT NULL"
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs
+index fdfc0e0a2..ff6525f12 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs
+@@ -284,7 +284,9 @@ pub(crate) fn aggregate(
+         }
+         "min" => Ok((format!("minOrNull({sql}){over}"), *ty)),
+         "max" => Ok((format!("maxOrNull({sql}){over}"), *ty)),
+-        "bit_and" | "bit_or" | "bit_xor" if matches!(ty, DuckdbType::Signed { .. }) => {
++        "bit_and" | "bit_or" | "bit_xor"
++            if matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Hugeint) =>
++        {
+             let func = match name {
+                 "bit_and" => "groupBitAndOrNull",
+                 "bit_or" => "groupBitOrOrNull",
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_casts.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_casts.rs
+index b881bcada..bed5e80e0 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_casts.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_casts.rs
+@@ -306,9 +306,10 @@ pub(crate) fn computed_cast(
+             format!("accurateCast({sql}, 'Nullable(Int{bits})')")
+         }
+         (DuckdbType::Uuid, DuckdbType::Varchar) => format!("toString({sql})"),
+-        (DuckdbType::Signed { .. }, DuckdbType::Decimal { precision, scale }) => {
+-            integer_decimal(&sql, precision, scale)?
+-        }
++        (
++            DuckdbType::Signed { .. } | DuckdbType::Hugeint,
++            DuckdbType::Decimal { precision, scale },
++        ) => integer_decimal(&sql, precision, scale)?,
+         (DuckdbType::Bit, DuckdbType::Varchar) => sql,
+         (DuckdbType::Decimal { scale: 0, .. }, DuckdbType::Signed { bits }) => {
+             format!("accurateCast({sql}, 'Nullable(Int{bits})')")
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_numeric.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_numeric.rs
+index cd0f84474..d5c75cdc2 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_numeric.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_numeric.rs
+@@ -31,10 +31,14 @@ pub(crate) fn wider(a: DuckdbType, b: DuckdbType) -> Option<DuckdbType> {
+ pub(crate) fn integer_decimal(sql: &str, precision: u8, scale: u8) -> Result<String, Refusal> {
+     let whole = precision
+         .checked_sub(scale)
+-        .filter(|digits| *digits <= CLICKHOUSE_DECIMAL_OPERAND_PRECISION);
+-    let limit = whole
+-        .map(|digits| 10_i128.pow(u32::from(digits)))
++        .filter(|digits| *digits <= MAX_DECIMAL_PRECISION)
+         .ok_or_else(|| unsupported("cast"))?;
++    let bound = 10_u128.pow(u32::from(whole));
++    let limit = if whole > CLICKHOUSE_DECIMAL_OPERAND_PRECISION {
++        format!("toUInt128('{bound}')")
++    } else {
++        bound.to_string()
++    };
+     Ok(format!(
+         "if(throwIf(abs(toInt128({sql})) >= {limit}, 'Could not cast value to DECIMAL({precision},{scale})') = 0, toDecimal128({sql}, {scale}), NULL)"
+     ))
+@@ -431,6 +435,19 @@ pub(crate) fn numeric_operator(
+     let (a, b) = (field(pair, "left"), field(pair, "right"));
+     let (x, p) = scalar(a, input, log)?;
+     let (y, q) = scalar(b, input, log)?;
++    if p == DuckdbType::Hugeint && matches!(q, DuckdbType::Hugeint | DuckdbType::Signed { .. }) {
++        let sql = match kind {
++            "bitwise_and" => format!("bitAnd({x}, toInt128({y}))"),
++            "bitwise_right_shift" => {
++                let Some(Constant::Int(n @ 0..=127)) = literal(b, log)?.constant else {
++                    return Err(unsupported(kind));
++                };
++                format!("bitShiftRight({x}, {n})")
++            }
++            _ => return Err(unsupported(kind)),
++        };
++        return Ok((sql, p));
++    }
+     let ty @ DuckdbType::Signed { bits } = wider(p, q).ok_or_else(|| unsupported(kind))? else {
+         return Err(unsupported(kind));
+     };
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
+index 9c379c03d..4bd1e8a17 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
+@@ -115,7 +115,7 @@ fn unwrapped(mut node: &Value) -> &Value {
+     node
+ }
+ 
+-/// Whether a final sort must break ties because a window is not a whole-partition count or guarded moment.
++/// Whether a final sort must break ties because a window is not a whole-partition count, bit aggregate or guarded moment.
+ pub(super) fn requires_total_order(node: &Value) -> bool {
+     any_window(node, |window| {
+         let over = &window["over"];
+@@ -130,7 +130,10 @@ pub(super) fn requires_total_order(node: &Value) -> bool {
+             return true;
+         };
+         let name = call["name"].as_str().unwrap_or_default();
+-        if name.eq_ignore_ascii_case("count") {
++        if matches!(
++            name.to_ascii_lowercase().as_str(),
++            "count" | "bit_and" | "bit_or" | "bit_xor"
++        ) {
+             return false;
+         }
+         let id = call["args"][0]["literal"]["value"].as_str();
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+index 6e1c7cfdf..ba6d6b8ea 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+@@ -1227,6 +1227,18 @@ fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay
+             expected_fixture: true,
+             expected_open: true,
+         },
++        InputFactsTestCase {
++            description: "a partition bit aggregate keeps the upper half of a wide integer and checks the result precision",
++            query: "WITH t(k,x) AS (VALUES (1,18446744073709551617::DECIMAL(38,0)),(1,2::DECIMAL(38,0))) SELECT CAST(bit_or(x::HUGEINT) OVER (PARTITION BY k) AS DECIMAL(38,0)) AS r FROM t ORDER BY k".into(),
++            expected_fixture: false,
++            expected_open: true,
++        },
++        InputFactsTestCase {
++            description: "the final bit of a signed wide column is its sign",
++            query: "WITH t(x) AS (VALUES ((-1)::DECIMAL(38,0))) SELECT ((x::HUGEINT >> 127) & 1)::DECIMAL(38,0) AS b FROM t".into(),
++            expected_fixture: false,
++            expected_open: true,
++        },
+         InputFactsTestCase {
+             description: "a first value depends on the order within a partition",
+             query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT first_value(x) OVER (PARTITION BY k) AS r FROM t ORDER BY k".into(),
+@@ -1251,6 +1263,18 @@ fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay
+             expected_fixture: true,
+             expected_open: false,
+         },
++        InputFactsTestCase {
++            description: "the full range of a scale-zero decimal fits HUGEINT",
++            query: "WITH t(x) AS (VALUES (1::DECIMAL(38,0))) SELECT x::HUGEINT AS h FROM t".into(),
++            expected_fixture: false,
++            expected_open: true,
++        },
++        InputFactsTestCase {
++            description: "an integral sample cannot justify truncating a scaled decimal",
++            query: "WITH t(x) AS (VALUES (1::DECIMAL(38,2))) SELECT x::HUGEINT AS h FROM t".into(),
++            expected_fixture: false,
++            expected_open: false,
++        },
+         InputFactsTestCase {
+             description: "only the fixture has a unique limit key",
+             query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT x FROM t ORDER BY k LIMIT 1".into(),
+@@ -1318,6 +1342,12 @@ fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
+                     FROM \"INPUT\" ORDER BY \"INPUT\".\"ORDINAL\" ASC NULLS LAST",
+             expected_ending: None,
+         },
++        OpenInputTestCase {
++            description: "ClickHouse parses the decimal digits precisely even when the sample fits a DOUBLE exactly",
++            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
++            query: "WITH t(x) AS (VALUES (1.25::DECIMAL(38,2))) SELECT x::DOUBLE AS f FROM t",
++            expected_ending: Some("SETTINGS precise_float_parsing = 1"),
++        },
+         OpenInputTestCase {
+             description: "ClickHouse cannot assume an ordered list has any input rows",
+             convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),

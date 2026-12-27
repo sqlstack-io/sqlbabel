@@ -1,0 +1,240 @@
+--- a/coverage/translation-duckdb/declared-refusals.toml
++++ b/coverage/translation-duckdb/declared-refusals.toml
+@@ -301,7 +301,6 @@
+   "translation/functions/list.list-grade-up.toml#t004_null",
+   "translation/functions/list.list-grade-up.toml#t009_null",
+   "translation/functions/list.list-intersect.toml#t011_null",
+-  "translation/functions/list.list-intersect.toml#t012_null",
+   "translation/functions/list.list-resize.toml#t002_null",
+   "translation/functions/list.list-resize.toml#t007_null",
+   "translation/functions/list.list-reverse-sort.toml#t004_null",
+@@ -418,14 +417,6 @@
+   "translation/functions/list.unpivot-list.toml#t003_null",
+ ]
+ 
+-[[declared]]
+-id = "list-size-raise"
+-divergence = "list_size_raise"
+-reason = "The converted list_resize and repeat of a list build positions with GENERATE_ARRAY, which raises past 1,048,576 elements, where DuckDB builds the longer list; every shorter list is the same."
+-statements = [
+-  "translation/functions/list.list-resize.toml#t011_boundary",
+-  "translation/functions/list.repeat.toml#t007_boundary",
+-]
+ 
+ [[declared]]
+ id = "nul-text-raise"
+--- a/coverage/translation-duckdb/reviews/results.toml
++++ b/coverage/translation-duckdb/reviews/results.toml
+@@ -148,9 +148,9 @@
+ 
+ [[signoff]]
+ subject = "declared-refusal:null-list-raise"
+-sha256 = "611724d545575428a9b4f76bea5e5bf8df3c5b726e72234ad74e46568cfa343a"
++sha256 = "90a8d2a6952d0d53c728dd99e7826869436944533a2310a6df454ce3a599b648"
+ scope = "full"
+-reviewed_utc = "2026-12-13T04:48:29Z"
++reviewed_utc = "2026-12-15T07:21:54Z"
+ 
+ [[signoff]]
+ subject = "declared-refusal:null-element-raise"
+@@ -159,12 +159,6 @@
+ reviewed_utc = "2026-12-10T12:50:42Z"
+ 
+ [[signoff]]
+-subject = "declared-refusal:list-size-raise"
+-sha256 = "80d856238183f26eabc9cfc1314bd4c553329138a74d99f1e876c895c2717f85"
+-scope = "full"
+-reviewed_utc = "2026-12-10T00:58:00Z"
+-
+-[[signoff]]
+ subject = "declared-refusal:nul-text-raise"
+ sha256 = "fe7d107c0e39b6a5b9e552ca0fef7abe269252088d1a4e393aaf4853c73df222"
+ scope = "full"
+--- a/coverage/translation-duckdb/results-baseline.json
++++ b/coverage/translation-duckdb/results-baseline.json
+@@ -2258,10 +2258,10 @@
+     "translation/functions/list.contains.toml#t005_null": "matching",
+     "translation/functions/list.contains.toml#t006_boundary": "matching",
+     "translation/functions/list.contains.toml#t007_boundary": "matching",
+-    "translation/functions/list.flatten.toml#t001_types": "refused",
++    "translation/functions/list.flatten.toml#t001_types": "matching",
+     "translation/functions/list.flatten.toml#t002_null": "refused",
+     "translation/functions/list.flatten.toml#t003_boundary": "refused",
+-    "translation/functions/list.flatten.toml#t004_boundary": "refused",
++    "translation/functions/list.flatten.toml#t004_boundary": "matching",
+     "translation/functions/list.generate-series.hand.toml#h001": "matching",
+     "translation/functions/list.generate-series.hand.toml#h002": "matching",
+     "translation/functions/list.generate-series.hand.toml#h003": "matching",
+@@ -2516,7 +2516,7 @@
+     "translation/functions/list.list-intersect.toml#t009_types": "matching",
+     "translation/functions/list.list-intersect.toml#t010_types": "matching",
+     "translation/functions/list.list-intersect.toml#t011_null": "declared_divergence",
+-    "translation/functions/list.list-intersect.toml#t012_null": "declared_divergence",
++    "translation/functions/list.list-intersect.toml#t012_null": "matching",
+     "translation/functions/list.list-intersect.toml#t013_boundary": "matching",
+     "translation/functions/list.list-intersect.toml#t014_boundary": "matching",
+     "translation/functions/list.list-kurtosis-pop.toml#t001_types": "refused",
+@@ -2619,7 +2619,7 @@
+     "translation/functions/list.list-resize.toml#t008_null": "matching",
+     "translation/functions/list.list-resize.toml#t009_boundary": "matching",
+     "translation/functions/list.list-resize.toml#t010_boundary": "declared_divergence",
+-    "translation/functions/list.list-resize.toml#t011_boundary": "declared_divergence",
++    "translation/functions/list.list-resize.toml#t011_boundary": "matching",
+     "translation/functions/list.list-reverse-sort.toml#t001_types": "matching",
+     "translation/functions/list.list-reverse-sort.toml#t002_types": "matching",
+     "translation/functions/list.list-reverse-sort.toml#t003_types": "matching",
+@@ -2752,16 +2752,16 @@
+     "translation/functions/list.list-where.toml#t004_null": "declared_divergence",
+     "translation/functions/list.list-where.toml#t005_boundary": "declared_divergence",
+     "translation/functions/list.list-where.toml#t006_boundary": "matching",
+-    "translation/functions/list.list-zip.toml#t001_types": "refused",
+-    "translation/functions/list.list-zip.toml#t002_null": "refused",
+-    "translation/functions/list.list-zip.toml#t003_null": "refused",
+-    "translation/functions/list.list-zip.toml#t004_boundary": "refused",
+-    "translation/functions/list.list-zip.toml#t005_boundary": "refused",
+-    "translation/functions/list.list-zip.toml#t006_types": "refused",
+-    "translation/functions/list.list-zip.toml#t007_null": "refused",
+-    "translation/functions/list.list-zip.toml#t008_null": "refused",
+-    "translation/functions/list.list-zip.toml#t009_boundary": "refused",
+-    "translation/functions/list.list-zip.toml#t010_boundary": "refused",
++    "translation/functions/list.list-zip.toml#t001_types": "matching",
++    "translation/functions/list.list-zip.toml#t002_null": "matching",
++    "translation/functions/list.list-zip.toml#t003_null": "matching",
++    "translation/functions/list.list-zip.toml#t004_boundary": "matching",
++    "translation/functions/list.list-zip.toml#t005_boundary": "matching",
++    "translation/functions/list.list-zip.toml#t006_types": "matching",
++    "translation/functions/list.list-zip.toml#t007_null": "matching",
++    "translation/functions/list.list-zip.toml#t008_null": "matching",
++    "translation/functions/list.list-zip.toml#t009_boundary": "matching",
++    "translation/functions/list.list-zip.toml#t010_boundary": "matching",
+     "translation/functions/list.range.hand.toml#h001": "matching",
+     "translation/functions/list.range.hand.toml#h002": "matching",
+     "translation/functions/list.range.hand.toml#h003": "matching",
+@@ -2772,7 +2772,7 @@
+     "translation/functions/list.repeat.toml#t004_null": "declared_divergence",
+     "translation/functions/list.repeat.toml#t005_boundary": "matching",
+     "translation/functions/list.repeat.toml#t006_boundary": "declared_divergence",
+-    "translation/functions/list.repeat.toml#t007_boundary": "declared_divergence",
++    "translation/functions/list.repeat.toml#t007_boundary": "matching",
+     "translation/functions/list.unnest.hand.toml#h001": "matching",
+     "translation/functions/list.unnest.hand.toml#h002": "matching",
+     "translation/functions/list.unnest.hand.toml#h003": "matching",
+@@ -4321,8 +4321,8 @@
+     "translation/functions/timestamptz.to-timestamp.toml#t003_boundary": "declared_divergence",
+     "translation/functions/timestamptz.to-timestamp.toml#t004_boundary": "declared_divergence",
+     "translation/functions/timestamptz.transaction-timestamp.toml#t001_types": "matching",
+-    "translation/functions/unnest.unnest-options.toml#t001_types": "refused",
+-    "translation/functions/unnest.unnest-options.toml#t002_types": "refused",
++    "translation/functions/unnest.unnest-options.toml#t001_types": "matching",
++    "translation/functions/unnest.unnest-options.toml#t002_types": "matching",
+     "translation/functions/utility.coalesce.toml#t001_types": "matching",
+     "translation/functions/utility.coalesce.toml#t002_types": "matching",
+     "translation/functions/utility.coalesce.toml#t003_types": "matching",
+@@ -4987,7 +4987,7 @@
+     "dd.functions.list.flatten": "refused",
+     "dd.functions.list.generate-series": "matching",
+     "dd.functions.list.generate-subscripts": "matching",
+-    "dd.functions.list.length": "matching_with_declared_refusals",
++    "dd.functions.list.length": "matching",
+     "dd.functions.list.list-aggregate": "matching",
+     "dd.functions.list.list-any-value": "matching",
+     "dd.functions.list.list-append": "matching_with_declared_refusals",
+@@ -5046,7 +5046,7 @@
+     "dd.functions.list.list-var-pop": "refused",
+     "dd.functions.list.list-var-samp": "refused",
+     "dd.functions.list.list-where": "matching_with_declared_refusals",
+-    "dd.functions.list.list-zip": "refused",
++    "dd.functions.list.list-zip": "matching",
+     "dd.functions.list.range": "matching",
+     "dd.functions.list.repeat": "matching_with_declared_refusals",
+     "dd.functions.list.unnest": "matching",
+@@ -5206,7 +5206,7 @@
+     "dd.functions.text.least": "matching",
+     "dd.functions.text.left": "matching",
+     "dd.functions.text.left-grapheme": "matching",
+-    "dd.functions.text.length": "matching_with_declared_refusals",
++    "dd.functions.text.length": "matching",
+     "dd.functions.text.length-grapheme": "matching",
+     "dd.functions.text.levenshtein": "matching",
+     "dd.functions.text.like-escape": "matching",
+@@ -5328,7 +5328,7 @@
+     "dd.functions.union.union-extract": "not_translatable",
+     "dd.functions.union.union-tag": "not_translatable",
+     "dd.functions.union.union-value": "not_translatable",
+-    "dd.functions.unnest.unnest-options": "refused",
++    "dd.functions.unnest.unnest-options": "matching",
+     "dd.functions.utility.alias": "not_translatable",
+     "dd.functions.utility.can-cast-implicitly": "not_translatable",
+     "dd.functions.utility.checkpoint": "not_translatable",
+@@ -7061,7 +7061,7 @@
+     "dd.functions.list.contains.t003": "met",
+     "dd.functions.list.contains.t004": "met",
+     "dd.functions.list.contains.t005": "met",
+-    "dd.functions.list.flatten.t001": "unmet",
++    "dd.functions.list.flatten.t001": "met",
+     "dd.functions.list.flatten.t002": "unmet",
+     "dd.functions.list.generate-series.t001": "met",
+     "dd.functions.list.generate-series.t002": "met",
+@@ -7229,7 +7229,7 @@
+     "dd.functions.list.list-intersect.t007": "met",
+     "dd.functions.list.list-intersect.t008": "met",
+     "dd.functions.list.list-intersect.t009": "declared_refusal",
+-    "dd.functions.list.list-intersect.t010": "declared_refusal",
++    "dd.functions.list.list-intersect.t010": "met",
+     "dd.functions.list.list-kurtosis-pop.t001": "unmet",
+     "dd.functions.list.list-kurtosis-pop.t002": "unmet",
+     "dd.functions.list.list-kurtosis-pop.t003": "unmet",
+@@ -7378,12 +7378,12 @@
+     "dd.functions.list.list-where.t002": "declared_refusal",
+     "dd.functions.list.list-where.t003": "declared_refusal",
+     "dd.functions.list.list-where.t004": "declared_refusal",
+-    "dd.functions.list.list-zip.t001": "unmet",
+-    "dd.functions.list.list-zip.t002": "unmet",
+-    "dd.functions.list.list-zip.t003": "unmet",
+-    "dd.functions.list.list-zip.t004": "unmet",
+-    "dd.functions.list.list-zip.t005": "unmet",
+-    "dd.functions.list.list-zip.t006": "unmet",
++    "dd.functions.list.list-zip.t001": "met",
++    "dd.functions.list.list-zip.t002": "met",
++    "dd.functions.list.list-zip.t003": "met",
++    "dd.functions.list.list-zip.t004": "met",
++    "dd.functions.list.list-zip.t005": "met",
++    "dd.functions.list.list-zip.t006": "met",
+     "dd.functions.list.range.t001": "met",
+     "dd.functions.list.range.t002": "met",
+     "dd.functions.list.range.t003": "met",
+@@ -8274,8 +8274,8 @@
+     "dd.functions.timestamptz.to-timestamp.t001": "met",
+     "dd.functions.timestamptz.to-timestamp.t002": "met",
+     "dd.functions.timestamptz.transaction-timestamp.t001": "met",
+-    "dd.functions.unnest.unnest-options.t001": "unmet",
+-    "dd.functions.unnest.unnest-options.t002": "unmet",
++    "dd.functions.unnest.unnest-options.t001": "met",
++    "dd.functions.unnest.unnest-options.t002": "met",
+     "dd.functions.utility.coalesce.t001": "met",
+     "dd.functions.utility.coalesce.t002": "met",
+     "dd.functions.utility.coalesce.t003": "met",
+@@ -8636,7 +8636,6 @@
+     "translation/functions/list.list-grade-up.toml#t004_null",
+     "translation/functions/list.list-grade-up.toml#t009_null",
+     "translation/functions/list.list-intersect.toml#t011_null",
+-    "translation/functions/list.list-intersect.toml#t012_null",
+     "translation/functions/list.list-prepend.toml#t005_null",
+     "translation/functions/list.list-prepend.toml#t007_boundary",
+     "translation/functions/list.list-resize.toml#t001_types",
+@@ -8645,7 +8644,6 @@
+     "translation/functions/list.list-resize.toml#t005_boundary",
+     "translation/functions/list.list-resize.toml#t007_null",
+     "translation/functions/list.list-resize.toml#t010_boundary",
+-    "translation/functions/list.list-resize.toml#t011_boundary",
+     "translation/functions/list.list-reverse-sort.toml#t004_null",
+     "translation/functions/list.list-reverse-sort.toml#t006_boundary",
+     "translation/functions/list.list-reverse.toml#t004_null",
+@@ -8682,7 +8680,6 @@
+     "translation/functions/list.list-where.toml#t005_boundary",
+     "translation/functions/list.repeat.toml#t004_null",
+     "translation/functions/list.repeat.toml#t006_boundary",
+-    "translation/functions/list.repeat.toml#t007_boundary",
+     "translation/functions/list.unpivot-list.toml#t002_null",
+     "translation/functions/list.unpivot-list.toml#t003_null",
+     "translation/functions/numeric.signbit.toml#t003_boundary",

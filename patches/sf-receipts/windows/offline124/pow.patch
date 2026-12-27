@@ -1,0 +1,38 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs
+index d326a5b88..b1572beb7 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs
+@@ -405,7 +405,7 @@ pub(crate) fn power(
+     let exponent = convert_expression(exponent, site)?;
+     match (base.data_type, exponent.data_type) {
+         (SnowflakeType::Number { scale: a, .. }, SnowflakeType::Number { scale: b, .. })
+-            if a == b => {}
++            if a == b || b == 0 => {}
+         (SnowflakeType::Float, SnowflakeType::Float)
+         | (SnowflakeType::Number { .. } | SnowflakeType::Float, SnowflakeType::Null)
+         | (
+@@ -414,7 +414,7 @@ pub(crate) fn power(
+         ) => {}
+         (base, exponent) => {
+             return Err(refuse(format!(
+-                "POWER of {base} with a {exponent} exponent without matching numeric scales"
++                "POWER of {base} with a {exponent} exponent requires two FLOATs or two NUMBERs with matching scales or an integral exponent"
+             )));
+         }
+     }
+diff --git a/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs b/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs
+index 744902c9a..2bb34fdee 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs
+@@ -988,6 +988,11 @@ fn given_powers_of_ten_when_converting_power_then_the_nearest_double_is_kept() {
+             sql: "SELECT POWER(-3, 3) = -27 AS v",
+             expected_outcome: Ok("true"),
+         },
++        FirstValueTestCase {
++            description: "a scaled base and a whole exponent need no common scale",
++            sql: "SELECT POW(1.50, 2) = 2.25 AS v",
++            expected_outcome: Ok("true"),
++        },
+         FirstValueTestCase {
+             description: "POW accepts fractional exponents",
+             sql: "SELECT POW(2.25, 0.50::NUMBER(2,2)) = 1.5 AS v",

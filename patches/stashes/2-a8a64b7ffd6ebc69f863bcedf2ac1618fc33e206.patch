@@ -1,0 +1,1356 @@
+diff --git a/coverage/translation-clickhouse/obligations/functions.toml b/coverage/translation-clickhouse/obligations/functions.toml
+index 67c6887b0f..100c093021 100644
+--- a/coverage/translation-clickhouse/obligations/functions.toml
++++ b/coverage/translation-clickhouse/obligations/functions.toml
+@@ -6460,6 +6460,28 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/rounding.truncate.toml#t008_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string-replace.regexp-replace.t001"
++form = "ch.functions.string-replace.regexp-replace"
++kind = "type_combination"
++target = "String"
++note = "REGEXP_REPLACE with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-replace.regexp-replace.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-replace.regexp-replace.t002"
++form = "ch.functions.string-replace.regexp-replace"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "REGEXP_REPLACE with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-replace.regexp-replace.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string-replace.replace.t001"
+ form = "ch.functions.string-replace.replace"
+@@ -6526,6 +6548,50 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string-replace.replaceone.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string-replace.replaceregexpall.t001"
++form = "ch.functions.string-replace.replaceregexpall"
++kind = "type_combination"
++target = "String"
++note = "replaceRegexpAll with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-replace.replaceregexpall.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-replace.replaceregexpall.t002"
++form = "ch.functions.string-replace.replaceregexpall"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "replaceRegexpAll with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-replace.replaceregexpall.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-replace.replaceregexpone.t001"
++form = "ch.functions.string-replace.replaceregexpone"
++kind = "type_combination"
++target = "String"
++note = "replaceRegexpOne with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-replace.replaceregexpone.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-replace.replaceregexpone.t002"
++form = "ch.functions.string-replace.replaceregexpone"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "replaceRegexpOne with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-replace.replaceregexpone.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string-replace.translate.t001"
+ form = "ch.functions.string-replace.translate"
+@@ -6570,6 +6636,50 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string-replace.translateutf8.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string-search.countmatches.t001"
++form = "ch.functions.string-search.countmatches"
++kind = "type_combination"
++target = "String"
++note = "countMatches with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.countmatches.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.countmatches.t002"
++form = "ch.functions.string-search.countmatches"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "countMatches with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.countmatches.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.countmatchescaseinsensitive.t001"
++form = "ch.functions.string-search.countmatchescaseinsensitive"
++kind = "type_combination"
++target = "String"
++note = "countMatchesCaseInsensitive with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.countmatchescaseinsensitive.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.countmatchescaseinsensitive.t002"
++form = "ch.functions.string-search.countmatchescaseinsensitive"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "countMatchesCaseInsensitive with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.countmatchescaseinsensitive.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string-search.countsubstrings.t001"
+ form = "ch.functions.string-search.countsubstrings"
+@@ -6592,6 +6702,248 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string-search.countsubstrings.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string-search.countsubstringscaseinsensitive.t001"
++form = "ch.functions.string-search.countsubstringscaseinsensitive"
++kind = "type_combination"
++target = "String"
++note = "countSubstringsCaseInsensitive with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.countsubstringscaseinsensitive.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.countsubstringscaseinsensitive.t002"
++form = "ch.functions.string-search.countsubstringscaseinsensitive"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "countSubstringsCaseInsensitive with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.countsubstringscaseinsensitive.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.extract.t001"
++form = "ch.functions.string-search.extract"
++kind = "type_combination"
++target = "String"
++note = "extract with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.extract.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.extract.t002"
++form = "ch.functions.string-search.extract"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "extract with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.extract.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.hassubsequence.t001"
++form = "ch.functions.string-search.hassubsequence"
++kind = "type_combination"
++target = "String"
++note = "hasSubsequence with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.hassubsequence.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.hassubsequence.t002"
++form = "ch.functions.string-search.hassubsequence"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "hasSubsequence with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.hassubsequence.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.hassubsequenceutf8.t001"
++form = "ch.functions.string-search.hassubsequenceutf8"
++kind = "type_combination"
++target = "String"
++note = "hasSubsequenceUTF8 with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.hassubsequenceutf8.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.hassubsequenceutf8.t002"
++form = "ch.functions.string-search.hassubsequenceutf8"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "hasSubsequenceUTF8 with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.hassubsequenceutf8.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.hastoken.t001"
++form = "ch.functions.string-search.hastoken"
++kind = "type_combination"
++target = "String"
++note = "hasToken with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.hastoken.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.hastoken.t002"
++form = "ch.functions.string-search.hastoken"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "hasToken with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.hastoken.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.hastokenornull.t001"
++form = "ch.functions.string-search.hastokenornull"
++kind = "type_combination"
++target = "String"
++note = "hasTokenOrNull with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.hastokenornull.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.hastokenornull.t002"
++form = "ch.functions.string-search.hastokenornull"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "hasTokenOrNull with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.hastokenornull.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.instr.t001"
++form = "ch.functions.string-search.instr"
++kind = "type_combination"
++target = "String"
++note = "instr with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.instr.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.instr.t002"
++form = "ch.functions.string-search.instr"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "instr with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.instr.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.like.t001"
++form = "ch.functions.string-search.like"
++kind = "type_combination"
++target = "String"
++note = "like with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.like.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.like.t002"
++form = "ch.functions.string-search.like"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "like with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.like.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.locate.t001"
++form = "ch.functions.string-search.locate"
++kind = "type_combination"
++target = "String"
++note = "locate with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.locate.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.locate.t002"
++form = "ch.functions.string-search.locate"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "locate with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.locate.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.match.t001"
++form = "ch.functions.string-search.match"
++kind = "type_combination"
++target = "String"
++note = "match with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.match.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.match.t002"
++form = "ch.functions.string-search.match"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "match with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.match.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.notlike.t001"
++form = "ch.functions.string-search.notlike"
++kind = "type_combination"
++target = "String"
++note = "notLike with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.notlike.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.notlike.t002"
++form = "ch.functions.string-search.notlike"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "notLike with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.notlike.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string-search.position.t001"
+ form = "ch.functions.string-search.position"
+@@ -6614,6 +6966,28 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string-search.position.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string-search.positioncaseinsensitive.t001"
++form = "ch.functions.string-search.positioncaseinsensitive"
++kind = "type_combination"
++target = "String"
++note = "positionCaseInsensitive with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.positioncaseinsensitive.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.positioncaseinsensitive.t002"
++form = "ch.functions.string-search.positioncaseinsensitive"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "positionCaseInsensitive with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.positioncaseinsensitive.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string-search.positionutf8.t001"
+ form = "ch.functions.string-search.positionutf8"
+@@ -6636,6 +7010,50 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string-search.positionutf8.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string-search.regexp-matches.t001"
++form = "ch.functions.string-search.regexp-matches"
++kind = "type_combination"
++target = "String"
++note = "REGEXP_MATCHES with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.regexp-matches.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string-search.regexp-matches.t002"
++form = "ch.functions.string-search.regexp-matches"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "REGEXP_MATCHES with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string-search.regexp-matches.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.appendtrailingcharifabsent.t001"
++form = "ch.functions.string.appendtrailingcharifabsent"
++kind = "type_combination"
++target = "String"
++note = "appendTrailingCharIfAbsent with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.appendtrailingcharifabsent.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.appendtrailingcharifabsent.t002"
++form = "ch.functions.string.appendtrailingcharifabsent"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "appendTrailingCharIfAbsent with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.appendtrailingcharifabsent.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string.ascii.t001"
+ form = "ch.functions.string.ascii"
+@@ -6856,6 +7274,28 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string.concatwithseparatorassumeinjective.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string.editdistanceutf8.t001"
++form = "ch.functions.string.editdistanceutf8"
++kind = "type_combination"
++target = "String"
++note = "editDistanceUTF8 with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.editdistanceutf8.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.editdistanceutf8.t002"
++form = "ch.functions.string.editdistanceutf8"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "editDistanceUTF8 with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.editdistanceutf8.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string.endswith.t001"
+ form = "ch.functions.string.endswith"
+@@ -6878,6 +7318,28 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string.endswith.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string.endswithcaseinsensitive.t001"
++form = "ch.functions.string.endswithcaseinsensitive"
++kind = "type_combination"
++target = "String"
++note = "endsWithCaseInsensitive with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.endswithcaseinsensitive.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.endswithcaseinsensitive.t002"
++form = "ch.functions.string.endswithcaseinsensitive"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "endsWithCaseInsensitive with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.endswithcaseinsensitive.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string.endswithutf8.t001"
+ form = "ch.functions.string.endswithutf8"
+@@ -6966,6 +7428,28 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string.lcase.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string.leftpadutf8.t001"
++form = "ch.functions.string.leftpadutf8"
++kind = "type_combination"
++target = "String"
++note = "leftPadUTF8 with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.leftpadutf8.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.leftpadutf8.t002"
++form = "ch.functions.string.leftpadutf8"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "leftPadUTF8 with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.leftpadutf8.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string.leftutf8.t001"
+ form = "ch.functions.string.leftutf8"
+@@ -7010,6 +7494,28 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string.lengthutf8.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string.levenshteindistanceutf8.t001"
++form = "ch.functions.string.levenshteindistanceutf8"
++kind = "type_combination"
++target = "String"
++note = "levenshteinDistanceUTF8 with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.levenshteindistanceutf8.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.levenshteindistanceutf8.t002"
++form = "ch.functions.string.levenshteindistanceutf8"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "levenshteinDistanceUTF8 with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.levenshteindistanceutf8.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string.lower.t001"
+ form = "ch.functions.string.lower"
+@@ -7076,6 +7582,50 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string.normalizeutf8nfc.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string.regexp-extract.t001"
++form = "ch.functions.string.regexp-extract"
++kind = "type_combination"
++target = "String"
++note = "REGEXP_EXTRACT with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.regexp-extract.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.regexp-extract.t002"
++form = "ch.functions.string.regexp-extract"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "REGEXP_EXTRACT with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.regexp-extract.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.regexpextract.t001"
++form = "ch.functions.string.regexpextract"
++kind = "type_combination"
++target = "String"
++note = "regexpExtract with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.regexpextract.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.regexpextract.t002"
++form = "ch.functions.string.regexpextract"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "regexpExtract with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.regexpextract.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string.repeat.t001"
+ form = "ch.functions.string.repeat"
+@@ -7120,6 +7670,28 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string.reverseutf8.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string.rightpadutf8.t001"
++form = "ch.functions.string.rightpadutf8"
++kind = "type_combination"
++target = "String"
++note = "rightPadUTF8 with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.rightpadutf8.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.rightpadutf8.t002"
++form = "ch.functions.string.rightpadutf8"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "rightPadUTF8 with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.rightpadutf8.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string.rightutf8.t001"
+ form = "ch.functions.string.rightutf8"
+@@ -7186,6 +7758,28 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string.startswith.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string.startswithcaseinsensitive.t001"
++form = "ch.functions.string.startswithcaseinsensitive"
++kind = "type_combination"
++target = "String"
++note = "startsWithCaseInsensitive with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.startswithcaseinsensitive.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.startswithcaseinsensitive.t002"
++form = "ch.functions.string.startswithcaseinsensitive"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "startsWithCaseInsensitive with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.startswithcaseinsensitive.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string.startswithutf8.t001"
+ form = "ch.functions.string.startswithutf8"
+@@ -7208,6 +7802,72 @@ reading = "the argument types the function's page documents, as ClickHouse accep
+ cases = ["cases/translation/functions/string.startswithutf8.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "ch.functions.string.substring-index.t001"
++form = "ch.functions.string.substring-index"
++kind = "type_combination"
++target = "String"
++note = "SUBSTRING_INDEX with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.substring-index.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.substring-index.t002"
++form = "ch.functions.string.substring-index"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "SUBSTRING_INDEX with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.substring-index.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.substringindex.t001"
++form = "ch.functions.string.substringindex"
++kind = "type_combination"
++target = "String"
++note = "substringIndex with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.substringindex.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.substringindex.t002"
++form = "ch.functions.string.substringindex"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "substringIndex with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.substringindex.toml#t002_null"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.substringindexutf8.t001"
++form = "ch.functions.string.substringindexutf8"
++kind = "type_combination"
++target = "String"
++note = "substringIndexUTF8 with String input."
++catches = "the arguments' types read another way, or the result computed in another type"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.substringindexutf8.toml#t001_types"]
++required = true
++
++[[obligation]]
++id = "ch.functions.string.substringindexutf8.t002"
++form = "ch.functions.string.substringindexutf8"
++kind = "null_argument"
++target = "Nullable(String)"
++note = "substringIndexUTF8 with Nullable(String) input."
++catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
++reading = "the argument types the function's page documents, as ClickHouse accepted them"
++cases = ["cases/translation/functions/string.substringindexutf8.toml#t002_null"]
++required = true
++
+ [[obligation]]
+ id = "ch.functions.string.substringutf8.t001"
+ form = "ch.functions.string.substringutf8"
+diff --git a/coverage/translation-clickhouse/results-baseline.json b/coverage/translation-clickhouse/results-baseline.json
+index 874328bdb7..4c321bc03b 100644
+--- a/coverage/translation-clickhouse/results-baseline.json
++++ b/coverage/translation-clickhouse/results-baseline.json
+@@ -884,22 +884,60 @@
+     "translation/functions/rounding.truncate.toml#t006_null": "matching",
+     "translation/functions/rounding.truncate.toml#t007_boundary": "matching",
+     "translation/functions/rounding.truncate.toml#t008_null": "matching",
++    "translation/functions/string-replace.regexp-replace.toml#t001_types": "matching",
++    "translation/functions/string-replace.regexp-replace.toml#t002_null": "matching",
+     "translation/functions/string-replace.replace.toml#t001_types": "matching",
+     "translation/functions/string-replace.replace.toml#t002_null": "matching",
+     "translation/functions/string-replace.replaceall.toml#t001_types": "matching",
+     "translation/functions/string-replace.replaceall.toml#t002_null": "matching",
+     "translation/functions/string-replace.replaceone.toml#t001_types": "matching",
+     "translation/functions/string-replace.replaceone.toml#t002_null": "matching",
++    "translation/functions/string-replace.replaceregexpall.toml#t001_types": "matching",
++    "translation/functions/string-replace.replaceregexpall.toml#t002_null": "matching",
++    "translation/functions/string-replace.replaceregexpone.toml#t001_types": "matching",
++    "translation/functions/string-replace.replaceregexpone.toml#t002_null": "matching",
+     "translation/functions/string-replace.translate.toml#t001_types": "matching",
+     "translation/functions/string-replace.translate.toml#t002_null": "matching",
+     "translation/functions/string-replace.translateutf8.toml#t001_types": "matching",
+     "translation/functions/string-replace.translateutf8.toml#t002_null": "matching",
++    "translation/functions/string-search.countmatches.toml#t001_types": "matching",
++    "translation/functions/string-search.countmatches.toml#t002_null": "matching",
++    "translation/functions/string-search.countmatchescaseinsensitive.toml#t001_types": "matching",
++    "translation/functions/string-search.countmatchescaseinsensitive.toml#t002_null": "matching",
+     "translation/functions/string-search.countsubstrings.toml#t001_types": "matching",
+     "translation/functions/string-search.countsubstrings.toml#t002_null": "matching",
++    "translation/functions/string-search.countsubstringscaseinsensitive.toml#t001_types": "matching",
++    "translation/functions/string-search.countsubstringscaseinsensitive.toml#t002_null": "matching",
++    "translation/functions/string-search.extract.toml#t001_types": "matching",
++    "translation/functions/string-search.extract.toml#t002_null": "matching",
++    "translation/functions/string-search.hassubsequence.toml#t001_types": "matching",
++    "translation/functions/string-search.hassubsequence.toml#t002_null": "matching",
++    "translation/functions/string-search.hassubsequenceutf8.toml#t001_types": "matching",
++    "translation/functions/string-search.hassubsequenceutf8.toml#t002_null": "matching",
++    "translation/functions/string-search.hastoken.toml#t001_types": "matching",
++    "translation/functions/string-search.hastoken.toml#t002_null": "matching",
++    "translation/functions/string-search.hastokenornull.toml#t001_types": "matching",
++    "translation/functions/string-search.hastokenornull.toml#t002_null": "matching",
++    "translation/functions/string-search.instr.toml#t001_types": "matching",
++    "translation/functions/string-search.instr.toml#t002_null": "matching",
++    "translation/functions/string-search.like.toml#t001_types": "matching",
++    "translation/functions/string-search.like.toml#t002_null": "matching",
++    "translation/functions/string-search.locate.toml#t001_types": "matching",
++    "translation/functions/string-search.locate.toml#t002_null": "matching",
++    "translation/functions/string-search.match.toml#t001_types": "matching",
++    "translation/functions/string-search.match.toml#t002_null": "matching",
++    "translation/functions/string-search.notlike.toml#t001_types": "matching",
++    "translation/functions/string-search.notlike.toml#t002_null": "matching",
+     "translation/functions/string-search.position.toml#t001_types": "matching",
+     "translation/functions/string-search.position.toml#t002_null": "matching",
++    "translation/functions/string-search.positioncaseinsensitive.toml#t001_types": "matching",
++    "translation/functions/string-search.positioncaseinsensitive.toml#t002_null": "matching",
+     "translation/functions/string-search.positionutf8.toml#t001_types": "matching",
+     "translation/functions/string-search.positionutf8.toml#t002_null": "matching",
++    "translation/functions/string-search.regexp-matches.toml#t001_types": "matching",
++    "translation/functions/string-search.regexp-matches.toml#t002_null": "matching",
++    "translation/functions/string.appendtrailingcharifabsent.toml#t001_types": "matching",
++    "translation/functions/string.appendtrailingcharifabsent.toml#t002_null": "matching",
+     "translation/functions/string.ascii.toml#t001_types": "matching",
+     "translation/functions/string.ascii.toml#t002_null": "matching",
+     "translation/functions/string.base64encode.toml#t001_types": "matching",
+@@ -920,8 +958,12 @@
+     "translation/functions/string.concatwithseparator.toml#t002_null": "matching",
+     "translation/functions/string.concatwithseparatorassumeinjective.toml#t001_types": "matching",
+     "translation/functions/string.concatwithseparatorassumeinjective.toml#t002_null": "matching",
++    "translation/functions/string.editdistanceutf8.toml#t001_types": "matching",
++    "translation/functions/string.editdistanceutf8.toml#t002_null": "matching",
+     "translation/functions/string.endswith.toml#t001_types": "matching",
+     "translation/functions/string.endswith.toml#t002_null": "matching",
++    "translation/functions/string.endswithcaseinsensitive.toml#t001_types": "matching",
++    "translation/functions/string.endswithcaseinsensitive.toml#t002_null": "matching",
+     "translation/functions/string.endswithutf8.toml#t001_types": "matching",
+     "translation/functions/string.endswithutf8.toml#t002_null": "matching",
+     "translation/functions/string.firstline.toml#t001_types": "matching",
+@@ -930,28 +972,46 @@
+     "translation/functions/string.isvalidutf8.toml#t002_null": "matching",
+     "translation/functions/string.lcase.toml#t001_types": "matching",
+     "translation/functions/string.lcase.toml#t002_null": "matching",
++    "translation/functions/string.leftpadutf8.toml#t001_types": "matching",
++    "translation/functions/string.leftpadutf8.toml#t002_null": "matching",
+     "translation/functions/string.leftutf8.toml#t001_types": "matching",
+     "translation/functions/string.leftutf8.toml#t002_null": "matching",
+     "translation/functions/string.lengthutf8.toml#t001_types": "matching",
+     "translation/functions/string.lengthutf8.toml#t002_null": "matching",
++    "translation/functions/string.levenshteindistanceutf8.toml#t001_types": "matching",
++    "translation/functions/string.levenshteindistanceutf8.toml#t002_null": "matching",
+     "translation/functions/string.lower.toml#t001_types": "matching",
+     "translation/functions/string.lower.toml#t002_null": "matching",
+     "translation/functions/string.ltrim.toml#t001_types": "matching",
+     "translation/functions/string.ltrim.toml#t002_null": "matching",
+     "translation/functions/string.normalizeutf8nfc.toml#t001_types": "matching",
+     "translation/functions/string.normalizeutf8nfc.toml#t002_null": "matching",
++    "translation/functions/string.regexp-extract.toml#t001_types": "matching",
++    "translation/functions/string.regexp-extract.toml#t002_null": "matching",
++    "translation/functions/string.regexpextract.toml#t001_types": "matching",
++    "translation/functions/string.regexpextract.toml#t002_null": "matching",
+     "translation/functions/string.repeat.toml#t001_types": "matching",
+     "translation/functions/string.repeat.toml#t002_null": "matching",
+     "translation/functions/string.reverseutf8.toml#t001_types": "matching",
+     "translation/functions/string.reverseutf8.toml#t002_null": "matching",
++    "translation/functions/string.rightpadutf8.toml#t001_types": "matching",
++    "translation/functions/string.rightpadutf8.toml#t002_null": "matching",
+     "translation/functions/string.rightutf8.toml#t001_types": "matching",
+     "translation/functions/string.rightutf8.toml#t002_null": "matching",
+     "translation/functions/string.rtrim.toml#t001_types": "matching",
+     "translation/functions/string.rtrim.toml#t002_null": "matching",
+     "translation/functions/string.startswith.toml#t001_types": "matching",
+     "translation/functions/string.startswith.toml#t002_null": "matching",
++    "translation/functions/string.startswithcaseinsensitive.toml#t001_types": "matching",
++    "translation/functions/string.startswithcaseinsensitive.toml#t002_null": "matching",
+     "translation/functions/string.startswithutf8.toml#t001_types": "matching",
+     "translation/functions/string.startswithutf8.toml#t002_null": "matching",
++    "translation/functions/string.substring-index.toml#t001_types": "matching",
++    "translation/functions/string.substring-index.toml#t002_null": "matching",
++    "translation/functions/string.substringindex.toml#t001_types": "matching",
++    "translation/functions/string.substringindex.toml#t002_null": "matching",
++    "translation/functions/string.substringindexutf8.toml#t001_types": "matching",
++    "translation/functions/string.substringindexutf8.toml#t002_null": "matching",
+     "translation/functions/string.substringutf8.toml#t001_types": "matching",
+     "translation/functions/string.substringutf8.toml#t002_null": "matching",
+     "translation/functions/string.to-base64.toml#t001_types": "matching",
+@@ -3181,21 +3241,21 @@
+     "ch.functions.string-replace.overlay": "unmeasured",
+     "ch.functions.string-replace.overlayutf8": "unmeasured",
+     "ch.functions.string-replace.printf": "unmeasured",
+-    "ch.functions.string-replace.regexp-replace": "unmeasured",
++    "ch.functions.string-replace.regexp-replace": "matching",
+     "ch.functions.string-replace.regexpquotemeta": "unmeasured",
+     "ch.functions.string-replace.replace": "matching",
+     "ch.functions.string-replace.replaceall": "matching",
+     "ch.functions.string-replace.replaceone": "matching",
+-    "ch.functions.string-replace.replaceregexpall": "unmeasured",
+-    "ch.functions.string-replace.replaceregexpone": "unmeasured",
++    "ch.functions.string-replace.replaceregexpall": "matching",
++    "ch.functions.string-replace.replaceregexpone": "matching",
+     "ch.functions.string-replace.translate": "matching",
+     "ch.functions.string-replace.translateutf8": "matching",
+-    "ch.functions.string-search.countmatches": "unmeasured",
+-    "ch.functions.string-search.countmatchescaseinsensitive": "unmeasured",
++    "ch.functions.string-search.countmatches": "matching",
++    "ch.functions.string-search.countmatchescaseinsensitive": "matching",
+     "ch.functions.string-search.countsubstrings": "matching",
+-    "ch.functions.string-search.countsubstringscaseinsensitive": "unmeasured",
++    "ch.functions.string-search.countsubstringscaseinsensitive": "matching",
+     "ch.functions.string-search.countsubstringscaseinsensitiveutf8": "unmeasured",
+-    "ch.functions.string-search.extract": "unmeasured",
++    "ch.functions.string-search.extract": "matching",
+     "ch.functions.string-search.extractall": "unmeasured",
+     "ch.functions.string-search.extractallgroups": "unmeasured",
+     "ch.functions.string-search.extractallgroupshorizontal": "unmeasured",
+@@ -3203,17 +3263,17 @@
+     "ch.functions.string-search.hasalltokens": "unmeasured",
+     "ch.functions.string-search.hasanytoken": "unmeasured",
+     "ch.functions.string-search.hasanytokens": "unmeasured",
+-    "ch.functions.string-search.hassubsequence": "unmeasured",
++    "ch.functions.string-search.hassubsequence": "matching",
+     "ch.functions.string-search.hassubsequencecaseinsensitive": "unmeasured",
+     "ch.functions.string-search.hassubsequencecaseinsensitiveutf8": "unmeasured",
+-    "ch.functions.string-search.hassubsequenceutf8": "unmeasured",
+-    "ch.functions.string-search.hastoken": "unmeasured",
+-    "ch.functions.string-search.hastokenornull": "unmeasured",
++    "ch.functions.string-search.hassubsequenceutf8": "matching",
++    "ch.functions.string-search.hastoken": "matching",
++    "ch.functions.string-search.hastokenornull": "matching",
+     "ch.functions.string-search.ilike": "unmeasured",
+-    "ch.functions.string-search.instr": "unmeasured",
+-    "ch.functions.string-search.like": "unmeasured",
+-    "ch.functions.string-search.locate": "unmeasured",
+-    "ch.functions.string-search.match": "unmeasured",
++    "ch.functions.string-search.instr": "matching",
++    "ch.functions.string-search.like": "matching",
++    "ch.functions.string-search.locate": "matching",
++    "ch.functions.string-search.match": "matching",
+     "ch.functions.string-search.multifuzzymatchallindices": "unmeasured",
+     "ch.functions.string-search.multifuzzymatchany": "unmeasured",
+     "ch.functions.string-search.multifuzzymatchanyindex": "unmeasured",
+@@ -3245,13 +3305,13 @@
+     "ch.functions.string-search.ngramsearchcaseinsensitiveutf8": "unmeasured",
+     "ch.functions.string-search.ngramsearchutf8": "unmeasured",
+     "ch.functions.string-search.notilike": "unmeasured",
+-    "ch.functions.string-search.notlike": "unmeasured",
++    "ch.functions.string-search.notlike": "matching",
+     "ch.functions.string-search.position": "matching",
+-    "ch.functions.string-search.positioncaseinsensitive": "unmeasured",
++    "ch.functions.string-search.positioncaseinsensitive": "matching",
+     "ch.functions.string-search.positioncaseinsensitiveutf8": "unmeasured",
+     "ch.functions.string-search.positionutf8": "matching",
+-    "ch.functions.string-search.regexp-matches": "unmeasured",
+-    "ch.functions.string.appendtrailingcharifabsent": "unmeasured",
++    "ch.functions.string-search.regexp-matches": "matching",
++    "ch.functions.string.appendtrailingcharifabsent": "matching",
+     "ch.functions.string.ascii": "matching",
+     "ch.functions.string.base32decode": "unmeasured",
+     "ch.functions.string.base32encode": "unmeasured",
+@@ -3281,10 +3341,10 @@
+     "ch.functions.string.decodehtmlcomponent": "unmeasured",
+     "ch.functions.string.decodexmlcomponent": "unmeasured",
+     "ch.functions.string.editdistance": "unmeasured",
+-    "ch.functions.string.editdistanceutf8": "unmeasured",
++    "ch.functions.string.editdistanceutf8": "matching",
+     "ch.functions.string.encodexmlcomponent": "unmeasured",
+     "ch.functions.string.endswith": "matching",
+-    "ch.functions.string.endswithcaseinsensitive": "unmeasured",
++    "ch.functions.string.endswithcaseinsensitive": "matching",
+     "ch.functions.string.endswithcaseinsensitiveutf8": "unmeasured",
+     "ch.functions.string.endswithutf8": "matching",
+     "ch.functions.string.extracttextfromhtml": "unmeasured",
+@@ -3300,11 +3360,11 @@
+     "ch.functions.string.lcase": "matching",
+     "ch.functions.string.left": "unmeasured",
+     "ch.functions.string.leftpad": "unmeasured",
+-    "ch.functions.string.leftpadutf8": "unmeasured",
++    "ch.functions.string.leftpadutf8": "matching",
+     "ch.functions.string.leftutf8": "matching",
+     "ch.functions.string.lengthutf8": "matching",
+     "ch.functions.string.levenshteindistance": "unmeasured",
+-    "ch.functions.string.levenshteindistanceutf8": "unmeasured",
++    "ch.functions.string.levenshteindistanceutf8": "matching",
+     "ch.functions.string.lower": "matching",
+     "ch.functions.string.lowerutf8": "unmeasured",
+     "ch.functions.string.lpad": "unmeasured",
+@@ -3317,13 +3377,13 @@
+     "ch.functions.string.normalizeutf8nfkd": "unmeasured",
+     "ch.functions.string.punycodedecode": "unmeasured",
+     "ch.functions.string.punycodeencode": "unmeasured",
+-    "ch.functions.string.regexp-extract": "unmeasured",
+-    "ch.functions.string.regexpextract": "unmeasured",
++    "ch.functions.string.regexp-extract": "matching",
++    "ch.functions.string.regexpextract": "matching",
+     "ch.functions.string.repeat": "matching",
+     "ch.functions.string.reverseutf8": "matching",
+     "ch.functions.string.right": "unmeasured",
+     "ch.functions.string.rightpad": "unmeasured",
+-    "ch.functions.string.rightpadutf8": "unmeasured",
++    "ch.functions.string.rightpadutf8": "matching",
+     "ch.functions.string.rightutf8": "matching",
+     "ch.functions.string.rpad": "unmeasured",
+     "ch.functions.string.rtrim": "matching",
+@@ -3334,7 +3394,7 @@
+     "ch.functions.string.sparsegramshashesutf8": "unmeasured",
+     "ch.functions.string.sparsegramsutf8": "unmeasured",
+     "ch.functions.string.startswith": "matching",
+-    "ch.functions.string.startswithcaseinsensitive": "unmeasured",
++    "ch.functions.string.startswithcaseinsensitive": "matching",
+     "ch.functions.string.startswithcaseinsensitiveutf8": "unmeasured",
+     "ch.functions.string.startswithutf8": "matching",
+     "ch.functions.string.stringbytesentropy": "unmeasured",
+@@ -3343,9 +3403,9 @@
+     "ch.functions.string.stringjaccardindexutf8": "unmeasured",
+     "ch.functions.string.substr": "unmeasured",
+     "ch.functions.string.substring": "unmeasured",
+-    "ch.functions.string.substring-index": "unmeasured",
+-    "ch.functions.string.substringindex": "unmeasured",
+-    "ch.functions.string.substringindexutf8": "unmeasured",
++    "ch.functions.string.substring-index": "matching",
++    "ch.functions.string.substringindex": "matching",
++    "ch.functions.string.substringindexutf8": "matching",
+     "ch.functions.string.substringutf8": "matching",
+     "ch.functions.string.to-base64": "matching",
+     "ch.functions.string.tovalidutf8": "matching",
+@@ -4653,22 +4713,60 @@
+     "ch.functions.rounding.truncate.t005": "met",
+     "ch.functions.rounding.truncate.t006": "met",
+     "ch.functions.rounding.truncate.t007": "met",
++    "ch.functions.string-replace.regexp-replace.t001": "met",
++    "ch.functions.string-replace.regexp-replace.t002": "met",
+     "ch.functions.string-replace.replace.t001": "met",
+     "ch.functions.string-replace.replace.t002": "met",
+     "ch.functions.string-replace.replaceall.t001": "met",
+     "ch.functions.string-replace.replaceall.t002": "met",
+     "ch.functions.string-replace.replaceone.t001": "met",
+     "ch.functions.string-replace.replaceone.t002": "met",
++    "ch.functions.string-replace.replaceregexpall.t001": "met",
++    "ch.functions.string-replace.replaceregexpall.t002": "met",
++    "ch.functions.string-replace.replaceregexpone.t001": "met",
++    "ch.functions.string-replace.replaceregexpone.t002": "met",
+     "ch.functions.string-replace.translate.t001": "met",
+     "ch.functions.string-replace.translate.t002": "met",
+     "ch.functions.string-replace.translateutf8.t001": "met",
+     "ch.functions.string-replace.translateutf8.t002": "met",
++    "ch.functions.string-search.countmatches.t001": "met",
++    "ch.functions.string-search.countmatches.t002": "met",
++    "ch.functions.string-search.countmatchescaseinsensitive.t001": "met",
++    "ch.functions.string-search.countmatchescaseinsensitive.t002": "met",
+     "ch.functions.string-search.countsubstrings.t001": "met",
+     "ch.functions.string-search.countsubstrings.t002": "met",
++    "ch.functions.string-search.countsubstringscaseinsensitive.t001": "met",
++    "ch.functions.string-search.countsubstringscaseinsensitive.t002": "met",
++    "ch.functions.string-search.extract.t001": "met",
++    "ch.functions.string-search.extract.t002": "met",
++    "ch.functions.string-search.hassubsequence.t001": "met",
++    "ch.functions.string-search.hassubsequence.t002": "met",
++    "ch.functions.string-search.hassubsequenceutf8.t001": "met",
++    "ch.functions.string-search.hassubsequenceutf8.t002": "met",
++    "ch.functions.string-search.hastoken.t001": "met",
++    "ch.functions.string-search.hastoken.t002": "met",
++    "ch.functions.string-search.hastokenornull.t001": "met",
++    "ch.functions.string-search.hastokenornull.t002": "met",
++    "ch.functions.string-search.instr.t001": "met",
++    "ch.functions.string-search.instr.t002": "met",
++    "ch.functions.string-search.like.t001": "met",
++    "ch.functions.string-search.like.t002": "met",
++    "ch.functions.string-search.locate.t001": "met",
++    "ch.functions.string-search.locate.t002": "met",
++    "ch.functions.string-search.match.t001": "met",
++    "ch.functions.string-search.match.t002": "met",
++    "ch.functions.string-search.notlike.t001": "met",
++    "ch.functions.string-search.notlike.t002": "met",
+     "ch.functions.string-search.position.t001": "met",
+     "ch.functions.string-search.position.t002": "met",
++    "ch.functions.string-search.positioncaseinsensitive.t001": "met",
++    "ch.functions.string-search.positioncaseinsensitive.t002": "met",
+     "ch.functions.string-search.positionutf8.t001": "met",
+     "ch.functions.string-search.positionutf8.t002": "met",
++    "ch.functions.string-search.regexp-matches.t001": "met",
++    "ch.functions.string-search.regexp-matches.t002": "met",
++    "ch.functions.string.appendtrailingcharifabsent.t001": "met",
++    "ch.functions.string.appendtrailingcharifabsent.t002": "met",
+     "ch.functions.string.ascii.t001": "met",
+     "ch.functions.string.ascii.t002": "met",
+     "ch.functions.string.base64encode.t001": "met",
+@@ -4689,8 +4787,12 @@
+     "ch.functions.string.concatwithseparator.t002": "met",
+     "ch.functions.string.concatwithseparatorassumeinjective.t001": "met",
+     "ch.functions.string.concatwithseparatorassumeinjective.t002": "met",
++    "ch.functions.string.editdistanceutf8.t001": "met",
++    "ch.functions.string.editdistanceutf8.t002": "met",
+     "ch.functions.string.endswith.t001": "met",
+     "ch.functions.string.endswith.t002": "met",
++    "ch.functions.string.endswithcaseinsensitive.t001": "met",
++    "ch.functions.string.endswithcaseinsensitive.t002": "met",
+     "ch.functions.string.endswithutf8.t001": "met",
+     "ch.functions.string.endswithutf8.t002": "met",
+     "ch.functions.string.firstline.t001": "met",
+@@ -4699,28 +4801,46 @@
+     "ch.functions.string.isvalidutf8.t002": "met",
+     "ch.functions.string.lcase.t001": "met",
+     "ch.functions.string.lcase.t002": "met",
++    "ch.functions.string.leftpadutf8.t001": "met",
++    "ch.functions.string.leftpadutf8.t002": "met",
+     "ch.functions.string.leftutf8.t001": "met",
+     "ch.functions.string.leftutf8.t002": "met",
+     "ch.functions.string.lengthutf8.t001": "met",
+     "ch.functions.string.lengthutf8.t002": "met",
++    "ch.functions.string.levenshteindistanceutf8.t001": "met",
++    "ch.functions.string.levenshteindistanceutf8.t002": "met",
+     "ch.functions.string.lower.t001": "met",
+     "ch.functions.string.lower.t002": "met",
+     "ch.functions.string.ltrim.t001": "met",
+     "ch.functions.string.ltrim.t002": "met",
+     "ch.functions.string.normalizeutf8nfc.t001": "met",
+     "ch.functions.string.normalizeutf8nfc.t002": "met",
++    "ch.functions.string.regexp-extract.t001": "met",
++    "ch.functions.string.regexp-extract.t002": "met",
++    "ch.functions.string.regexpextract.t001": "met",
++    "ch.functions.string.regexpextract.t002": "met",
+     "ch.functions.string.repeat.t001": "met",
+     "ch.functions.string.repeat.t002": "met",
+     "ch.functions.string.reverseutf8.t001": "met",
+     "ch.functions.string.reverseutf8.t002": "met",
++    "ch.functions.string.rightpadutf8.t001": "met",
++    "ch.functions.string.rightpadutf8.t002": "met",
+     "ch.functions.string.rightutf8.t001": "met",
+     "ch.functions.string.rightutf8.t002": "met",
+     "ch.functions.string.rtrim.t001": "met",
+     "ch.functions.string.rtrim.t002": "met",
+     "ch.functions.string.startswith.t001": "met",
+     "ch.functions.string.startswith.t002": "met",
++    "ch.functions.string.startswithcaseinsensitive.t001": "met",
++    "ch.functions.string.startswithcaseinsensitive.t002": "met",
+     "ch.functions.string.startswithutf8.t001": "met",
+     "ch.functions.string.startswithutf8.t002": "met",
++    "ch.functions.string.substring-index.t001": "met",
++    "ch.functions.string.substring-index.t002": "met",
++    "ch.functions.string.substringindex.t001": "met",
++    "ch.functions.string.substringindex.t002": "met",
++    "ch.functions.string.substringindexutf8.t001": "met",
++    "ch.functions.string.substringindexutf8.t002": "met",
+     "ch.functions.string.substringutf8.t001": "met",
+     "ch.functions.string.substringutf8.t002": "met",
+     "ch.functions.string.to-base64.t001": "met",
+diff --git a/crates/sqlbabel-convert/src/clickhouse/conversion/_helpers/functions/mod.rs b/crates/sqlbabel-convert/src/clickhouse/conversion/_helpers/functions/mod.rs
+index c0198eeffb..85de5495d6 100644
+--- a/crates/sqlbabel-convert/src/clickhouse/conversion/_helpers/functions/mod.rs
++++ b/crates/sqlbabel-convert/src/clickhouse/conversion/_helpers/functions/mod.rs
+@@ -4,4 +4,5 @@ pub(crate) mod dates;
+ pub(crate) mod encoding;
+ pub(crate) mod numbers;
+ pub(crate) mod rounding;
++pub(crate) mod search;
+ pub(crate) mod strings;
+diff --git a/crates/sqlbabel-convert/src/clickhouse/conversion/_helpers/functions/search.rs b/crates/sqlbabel-convert/src/clickhouse/conversion/_helpers/functions/search.rs
+new file mode 100644
+index 0000000000..720d6ce36a
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/clickhouse/conversion/_helpers/functions/search.rs
+@@ -0,0 +1,124 @@
++//! Byte searches and a shared RE2 subset with a nonempty match and no replacement escapes.
++
++use crate::clickhouse::conversion::_helpers::expressions::literals::{predicate, quoted_text};
++use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
++
++/// DuckDB returns a character offset. Measure the bytes preceding its match.
++pub(crate) fn byte_position(x: &str, y: &str) -> String {
++    format!(
++        "CASE WHEN instr({x}, {y}) = 0 THEN 0 ELSE octet_length(encode(left({x}, instr({x}, {y}) - 1))) + 1 END"
++    )
++}
++
++/// ClickHouse's non-UTF8 searches fold ASCII letters only.
++fn folded(sql: &str) -> String {
++    format!("translate({sql}, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')")
++}
++
++/// A literal sequence of letters or digits, with optional greedy repetition of individual characters.
++fn simple_pattern(pattern: &str) -> bool {
++    let mut letter = false;
++    for c in pattern.chars() {
++        if c.is_ascii_alphanumeric() {
++            letter = true;
++        } else if c == '+' && letter {
++            letter = false;
++        } else {
++            return false;
++        }
++    }
++    !pattern.is_empty()
++}
++
++/// Search with a constant expression; keep unsupported patterns and replacement references refused.
++pub(crate) fn search(
++    name: &str,
++    value: &Emitted,
++    pattern: &Emitted,
++    replacement: Option<&Emitted>,
++) -> Option<Emitted> {
++    let Some(Literal::Text(s)) = &pattern.literal else {
++        return None;
++    };
++    if pattern.nullable || replacement.is_some_and(|arg| arg.nullable) {
++        return None;
++    }
++    let (x, y) = (&value.sql, &pattern.sql);
++    let nullable = value.nullable;
++    let string = |sql| Emitted::typed(sql, ClickHouseType::String, nullable);
++    let count = |sql: String| {
++        Emitted::typed(
++            format!("CAST(({sql}) AS UBIGINT)"),
++            ClickHouseType::integer(false, 64),
++            nullable,
++        )
++    };
++    if let Some(z) = replacement {
++        if !simple_pattern(s) || !matches!(&z.literal,Some(Literal::Text(t)) if !t.contains('\\')) {
++            return None;
++        }
++        let flag = match name {
++            "replaceRegexpAll" | "REGEXP_REPLACE" => ", 'g'",
++            "replaceRegexpOne" => "",
++            _ => return None,
++        };
++        return Some(string(format!("regexp_replace({x}, {y}, {}{flag})", z.sql)));
++    }
++    let word = !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric());
++    Some(match name {
++        "like" if !s.contains('\\') => predicate(format!("({x} LIKE {y})"), nullable),
++        "notLike" if !s.contains('\\') => predicate(format!("({x} NOT LIKE {y})"), nullable),
++        "startsWithCaseInsensitive" if s.is_ascii() => predicate(
++            format!("starts_with({}, {})", folded(x), folded(y)),
++            nullable,
++        ),
++        "endsWithCaseInsensitive" if s.is_ascii() => {
++            predicate(format!("ends_with({}, {})", folded(x), folded(y)), nullable)
++        }
++        "positionCaseInsensitive" | "instr" if s.is_ascii() => {
++            count(byte_position(&folded(x), &folded(y)))
++        }
++        "countSubstringsCaseInsensitive" if word => count(format!(
++            "len(string_split({}, {})) - 1",
++            folded(x),
++            folded(y)
++        )),
++        "hasSubsequence" | "hasSubsequenceUTF8" if word => {
++            let parts: Vec<_> = s.chars().map(|c| c.to_string()).collect();
++            predicate(
++                format!(
++                    "regexp_matches({x}, {}, 's')",
++                    quoted_text(&parts.join(".*"))
++                ),
++                nullable,
++            )
++        }
++        "hasToken" | "hasTokenOrNull" if word => {
++            let sep = r"[\x00-\x2f\x3a-\x40\x5b-\x60\x7b-\x7f]";
++            let pattern = quoted_text(&format!("(^|{sep}){s}($|{sep})"));
++            predicate(
++                format!("regexp_matches({x}, {pattern})"),
++                nullable || matches!(name, "hasTokenOrNull"),
++            )
++        }
++        "match" | "REGEXP_MATCHES" if simple_pattern(s) => {
++            predicate(format!("regexp_matches({x}, {y})"), nullable)
++        }
++        "countMatches" if simple_pattern(s) => count(format!("len(regexp_extract_all({x}, {y}))")),
++        "countMatchesCaseInsensitive" if word => count(format!(
++            "len(string_split({}, {})) - 1",
++            folded(x),
++            folded(y)
++        )),
++        "countMatchesCaseInsensitive" if simple_pattern(s) => {
++            count(format!("len(regexp_extract_all({x}, {y}, 0, 'i'))"))
++        }
++        "extract" if simple_pattern(s) => string(format!("regexp_extract({x}, {y}, 0)")),
++        "regexpExtract" | "REGEXP_EXTRACT"
++            if simple_pattern(s.strip_prefix('(')?.strip_suffix(')')?) =>
++        {
++            string(format!("regexp_extract({x}, {y}, 1)"))
++        }
++        _ => return None,
++    })
++}
+diff --git a/crates/sqlbabel-convert/src/clickhouse/conversion/_helpers/functions/strings.rs b/crates/sqlbabel-convert/src/clickhouse/conversion/_helpers/functions/strings.rs
+index 6c167cc089..11acbd8de5 100644
+--- a/crates/sqlbabel-convert/src/clickhouse/conversion/_helpers/functions/strings.rs
++++ b/crates/sqlbabel-convert/src/clickhouse/conversion/_helpers/functions/strings.rs
+@@ -1,6 +1,7 @@
+ //! String functions over UTF-8, counting bytes or code points rather than grapheme clusters.
+ 
+ use crate::clickhouse::conversion::_helpers::expressions::literals::predicate;
++use crate::clickhouse::conversion::_helpers::functions::search::{byte_position, search};
+ use crate::clickhouse::conversion::_helpers::support::integers::integer_literal;
+ use crate::clickhouse::conversion::_helpers::support::scope::Site;
+ use crate::clickhouse::conversion::constants::{MAX_REPEAT, STRING_RULE};
+@@ -86,6 +87,23 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) ->
+             let parts: Vec<_> = rest.iter().map(|arg| arg.sql.as_str()).collect();
+             text(format!("({})", parts.join(&format!(" || {x} || "))))
+         }
++        ("leftPadUTF8" | "rightPadUTF8", [size, pad]) if matches!(&pad.literal,Some(Literal::Text(s)) if !s.is_empty()) =>
++        {
++            let n = size_literal(size).filter(|n| *n <= MAX_REPEAT)?;
++            let op = match name {
++                "leftPadUTF8" => "lpad",
++                _ => "rpad",
++            };
++            text(format!("{op}({x}, {n}, {})", pad.sql))
++        }
++        ("substringIndex" | "substringIndexUTF8" | "SUBSTRING_INDEX", [delimiter, size]) if matches!(&delimiter.literal,Some(Literal::Text(s)) if s.len()==1 || matches!(name,"substringIndexUTF8") && s.chars().count()==1) =>
++        {
++            let n = size_literal(size).filter(|n| *n > 0)?;
++            let sep = &delimiter.sql;
++            text(format!(
++                "array_to_string(list_slice(string_split({x}, {sep}), 1, {n}), {sep})"
++            ))
++        }
+         (_, [needle]) if needle.data_type == ClickHouseType::String => {
+             let y = &needle.sql;
+             match name {
+@@ -94,13 +112,20 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) ->
+                 }
+                 "endsWith" | "endsWithUTF8" => predicate(format!("ends_with({x}, {y})"), nullable),
+                 "positionUTF8" => count(format!("instr({x}, {y})")),
+-                "position" => count(format!(
+-                    "CASE WHEN instr({x}, {y}) = 0 THEN 0 ELSE octet_length(encode(left({x}, instr({x}, {y}) - 1))) + 1 END"
++                "position" => count(byte_position(x, y)),
++                "locate" => count(byte_position(y, x)),
++                "editDistanceUTF8" | "levenshteinDistanceUTF8" => count(format!(
++                    "CASE WHEN {x} = '' THEN octet_length(encode({y})) WHEN {y} = '' THEN octet_length(encode({x})) ELSE levenshtein({x}, {y}) END"
+                 )),
++                "appendTrailingCharIfAbsent" if matches!(&needle.literal,Some(Literal::Text(s)) if s.len()==1) => {
++                    text(format!(
++                        "CASE WHEN {x} = '' OR ends_with({x}, {y}) THEN {x} ELSE {x} || {y} END"
++                    ))
++                }
+                 "countSubstrings" if matches!(&needle.literal,Some(Literal::Text(s)) if !s.is_empty()) => {
+                     count(format!("len(string_split({x}, {y})) - 1"))
+                 }
+-                _ => return None,
++                _ => search(name, value, needle, None)?,
+             }
+         }
+         (_, [from, to]) => {
+@@ -129,7 +154,7 @@ pub(crate) fn string_call(name: &str, arguments: &[Emitted], site: Site<'_>) ->
+                 {
+                     text(format!("translate({x}, {y}, {z})"))
+                 }
+-                _ => return None,
++                _ => search(name, value, from, Some(to))?,
+             }
+         }
+         _ => return None,

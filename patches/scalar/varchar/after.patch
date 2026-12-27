@@ -1,0 +1,64 @@
+diff --git a/coverage/translation-duckdb/obligations/functions.toml b/coverage/translation-duckdb/obligations/functions.toml
+index 235d84250..a186f8f95 100644
+--- a/coverage/translation-duckdb/obligations/functions.toml
++++ b/coverage/translation-duckdb/obligations/functions.toml
+@@ -6967,6 +6967,17 @@ reading = "the argument types the generator read from the function's page"
+ cases = ["cases/translation/functions/json-functions.json-structure.toml#t002_null"]
+ required = true
+ 
++[[obligation]]
++id = "dd.functions.json-functions.json-transform.t005"
++form = "dd.functions.json-functions.json-transform"
++kind = "type_combination"
++target = "JSON"
++note = "JSON to VARCHAR uses scalar exponent notation only for floating values, not integers or nested JSON. Hand-written."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/json-functions.json-transform.hand.toml#h001"]
++required = true
++
+ [[obligation]]
+ id = "dd.functions.json-functions.json-transform.t001"
+ form = "dd.functions.json-functions.json-transform"
+diff --git a/coverage/translation-duckdb/results-baseline.json b/coverage/translation-duckdb/results-baseline.json
+index edd119e4f..cfe8cb655 100644
+--- a/coverage/translation-duckdb/results-baseline.json
++++ b/coverage/translation-duckdb/results-baseline.json
+@@ -2107,6 +2107,7 @@
+     "translation/functions/json-functions.json-transform-strict.toml#t006_null": "matching",
+     "translation/functions/json-functions.json-transform-strict.toml#t007_boundary": "matching",
+     "translation/functions/json-functions.json-transform-strict.toml#t008_boundary": "matching_error",
++    "translation/functions/json-functions.json-transform.hand.toml#h001": "matching",
+     "translation/functions/json-functions.json-transform.toml#t001_types": "matching",
+     "translation/functions/json-functions.json-transform.toml#t002_null": "matching",
+     "translation/functions/json-functions.json-transform.toml#t003_boundary": "matching",
+@@ -6989,6 +6990,7 @@
+     "dd.functions.json-functions.json-transform.t002": "met",
+     "dd.functions.json-functions.json-transform.t003": "met",
+     "dd.functions.json-functions.json-transform.t004": "met",
++    "dd.functions.json-functions.json-transform.t005": "met",
+     "dd.functions.json-functions.json-type.t001": "met",
+     "dd.functions.json-functions.json-type.t002": "met",
+     "dd.functions.json-functions.json-type.t003": "met",
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+index dba6fb6d1..43330513e 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+@@ -1297,7 +1297,16 @@ if (strict_mode && pairs.length !== 1) {
+ }
+ if (!pairs.length || pairs[0][1] === 'null') return {val:null};
+ const v = pairs[0][1];
+-if (!as_integer) return {val:v[0] === '"' ? JSON.parse(v) : write(v,'')};
++if (!as_integer) {
++  if (v[0] === '"') return {val:JSON.parse(v)};
++  // DuckDB casts a scalar DOUBLE to VARCHAR but serializes nested values as JSON.
++  if (typeof v === 'string' && /[.e]/.test(v)) {
++    const n = Number(v), magnitude = Math.abs(n);
++    if (Number.isFinite(n) && magnitude > 0 && (magnitude < 1e-4 || magnitude >= 1e16))
++      return {val:n.toExponential().replace(/e-([0-9])$/, 'e-0$1')};
++  }
++  return {val:write(v,'')};
++}
+ let n = NaN;
+ if (v === 'true' || v === 'false') n = Number(v === 'true');
+ else if (v[0] === '"') {

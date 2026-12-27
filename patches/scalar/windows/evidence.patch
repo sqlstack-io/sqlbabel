@@ -1,0 +1,860 @@
+diff --git a/convert/bigquery/cases/translation/functions/bqml.ml-bag-of-words.hand.toml b/convert/bigquery/cases/translation/functions/bqml.ml-bag-of-words.hand.toml
+new file mode 100644
+index 000000000..79aff0520
+--- /dev/null
++++ b/convert/bigquery/cases/translation/functions/bqml.ml-bag-of-words.hand.toml
+@@ -0,0 +1,12 @@
++category = "translation"
++construct = "bq.functions.bqml.ml-bag-of-words"
++session_profile = "bigquery-default-v1"
++
++[[case]]
++id = "h001"
++description = "Rank terms by document count and combine unknown and NULL tokens in index order."
++columns = [{ name = "x1", type = "ARRAY<STRING>" }]
++rows = [["['z','z','a',NULL,'c']"], ["['c','c','a','z']"], ["[]"], ["NULL"]]
++query = "SELECT ML.BAG_OF_WORDS(x1, 2, 1) OVER () AS r FROM input ORDER BY ordinal"
++order = "ordered"
++tags = ["type-combination", "hand-written"]
+diff --git a/convert/bigquery/cases/translation/functions/bqml.ml-imputer.hand.toml b/convert/bigquery/cases/translation/functions/bqml.ml-imputer.hand.toml
+new file mode 100644
+index 000000000..b1f7e27d4
+--- /dev/null
++++ b/convert/bigquery/cases/translation/functions/bqml.ml-imputer.hand.toml
+@@ -0,0 +1,21 @@
++category = "translation"
++construct = "bq.functions.bqml.ml-imputer"
++session_profile = "bigquery-default-v1"
++
++[[case]]
++id = "h001"
++description = "Fill a missing word with the greater of two equally frequent strings."
++columns = [{ name = "x1", type = "STRING" }]
++rows = [["NULL"], ["'z'"], ["'b'"], ["'b'"], ["'z'"], ["'c'"]]
++query = "SELECT ML.IMPUTER(x1, 'most_frequent') OVER () AS r FROM input ORDER BY ordinal"
++order = "ordered"
++tags = ["type-combination", "hand-written"]
++
++[[case]]
++id = "h002"
++description = "Leave missing words NULL without a replacement."
++columns = [{ name = "x1", type = "STRING" }]
++rows = [["NULL"], ["NULL"]]
++query = "SELECT ML.IMPUTER(x1, 'most_frequent') OVER () AS r FROM input ORDER BY ordinal"
++order = "ordered"
++tags = ["null", "hand-written"]
+diff --git a/convert/bigquery/cases/translation/functions/bqml.ml-quantile-bucketize.hand.toml b/convert/bigquery/cases/translation/functions/bqml.ml-quantile-bucketize.hand.toml
+new file mode 100644
+index 000000000..402c2fed4
+--- /dev/null
++++ b/convert/bigquery/cases/translation/functions/bqml.ml-quantile-bucketize.hand.toml
+@@ -0,0 +1,30 @@
++category = "translation"
++construct = "bq.functions.bqml.ml-quantile-bucketize"
++session_profile = "bigquery-default-v1"
++
++[[case]]
++id = "h001"
++description = "Start the second bucket at the lower median, ignoring missing values."
++columns = [{ name = "x1", type = "INT64" }]
++rows = [["NULL"], ["-3"], ["1"], ["2"], ["3"], ["4"], ["5"]]
++query = "SELECT ML.QUANTILE_BUCKETIZE(x1, 2) OVER () AS r FROM input ORDER BY ordinal"
++order = "ordered"
++tags = ["type-combination", "hand-written"]
++
++[[case]]
++id = "h002"
++description = "Use the maximum when the median equals the minimum."
++columns = [{ name = "x1", type = "INT64" }]
++rows = [["1"], ["1"], ["1"], ["2"], ["3"]]
++query = "SELECT ML.QUANTILE_BUCKETIZE(x1, 2) OVER () AS r FROM input ORDER BY ordinal"
++order = "ordered"
++tags = ["boundary", "hand-written"]
++
++[[case]]
++id = "h003"
++description = "Keep one repeated value in the upper bucket."
++columns = [{ name = "x1", type = "INT64" }]
++rows = [["4"], ["4"]]
++query = "SELECT ML.QUANTILE_BUCKETIZE(x1, 2) OVER () AS r FROM input ORDER BY ordinal"
++order = "ordered"
++tags = ["boundary", "hand-written"]
+diff --git a/convert/bigquery/cases/translation/functions/bqml.ml-robust-scaler.hand.toml b/convert/bigquery/cases/translation/functions/bqml.ml-robust-scaler.hand.toml
+new file mode 100644
+index 000000000..cd5901bd9
+--- /dev/null
++++ b/convert/bigquery/cases/translation/functions/bqml.ml-robust-scaler.hand.toml
+@@ -0,0 +1,21 @@
++category = "translation"
++construct = "bq.functions.bqml.ml-robust-scaler"
++session_profile = "bigquery-default-v1"
++
++[[case]]
++id = "h001"
++description = "Center on the lower median and divide by the discrete interquartile range."
++columns = [{ name = "x1", type = "INT64" }]
++rows = [["NULL"], ["-3"], ["1"], ["2"], ["3"], ["4"], ["5"]]
++query = "SELECT ML.ROBUST_SCALER(x1) OVER () AS r FROM input ORDER BY ordinal"
++order = "ordered"
++tags = ["type-combination", "hand-written"]
++
++[[case]]
++id = "h002"
++description = "A zero interquartile range maps even an outlier to zero."
++columns = [{ name = "x1", type = "INT64" }]
++rows = [["2"], ["2"], ["2"], ["2"], ["2"], ["8"]]
++query = "SELECT ML.ROBUST_SCALER(x1) OVER () AS r FROM input ORDER BY ordinal"
++order = "ordered"
++tags = ["boundary", "hand-written"]
+diff --git a/convert/bigquery/repeats/42f8444ff5d2c99b8eed793a64568d42b5af2c8e0302720f89aa43d2f97ff3cc.arrow b/convert/bigquery/repeats/42f8444ff5d2c99b8eed793a64568d42b5af2c8e0302720f89aa43d2f97ff3cc.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..24702950bf5847ba2cc1e9175678f6e1159366e6
+GIT binary patch
+literal 746
+zcmb_aI}U<C5FH{!Bt(oM5iJY{u)!0^2~21#HFh=@Ru;y143A>T&Gfz9S)qd%XEXmd
+z!!WyLRc&{L{7i4q71a~dA(B`k8Ho?6G0&F}M-a18#DkZbe2TiUB*+P}?2&<EFi?T*
+z$x0qucQLs}@cS>g#Ky8f{S4U9^vDsb!7UnavJBY}D9*S7vv$}5aX#nMb~JDXw2N;v
+zmaBfKUaIa=_bx!sd;lE(CjoP}b8w#-j;Hg!_=+{HmOzsZ;{FM-`%h)6yX74oz&Fj=
+X`~UAd;2qRpQf*|T)s-iV(!B8xG#(~(
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/repeats/42f8444ff5d2c99b8eed793a64568d42b5af2c8e0302720f89aa43d2f97ff3cc.json b/convert/bigquery/repeats/42f8444ff5d2c99b8eed793a64568d42b5af2c8e0302720f89aa43d2f97ff3cc.json
+new file mode 100644
+index 000000000..a8f83a9ee
+--- /dev/null
++++ b/convert/bigquery/repeats/42f8444ff5d2c99b8eed793a64568d42b5af2c8e0302720f89aa43d2f97ff3cc.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "42f8444ff5d2c99b8eed793a64568d42b5af2c8e0302720f89aa43d2f97ff3cc",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "88c015985e1a66bd4b58f52009f2e6fa75c395db4693c141bdbc2356d45c6844",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:43Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "STRING",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 7,
++  "arrow_sha256": "8920a00c7297eee88e974b1b419e0d9ee6a30c3d58068b9ab64255aba35bfa71",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/repeats/5288f2e6d6632bd5c43be27ee729b6835af735f960dd3ba305864afa64c5e937.arrow b/convert/bigquery/repeats/5288f2e6d6632bd5c43be27ee729b6835af735f960dd3ba305864afa64c5e937.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..b6c8bea18e00412999017b815ddd0631602b28c6
+GIT binary patch
+literal 746
+zcmb_aK@NgI3>*Xu5~9YCNQ?&`;Kd)v3rx6pHTVNhhIsH9KE)$H!<pSBK;pp=yP1}5
+zJKfUVyeLlR14c_jxs$y#6=EcaF+)J@_PhWQ7r19N;L%G>JSA_A1!G`TH8LV0m=)TZ
+zVrp65&BQvT^WSupn_xr!nz@mwvEyD%^u$+Z8KV)i)Z?BIciKx*e|^6V`Rxa-awJEi
+zfvvMoXTR}XXkeOwH_lNn6GHuIP9gE@`Bhbx)s=*iqWOzz=bvKbW~)2A5Dyo#_y6B_
+Tp#QE3No{mzor@Pga`VPNe+3?1
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/repeats/5288f2e6d6632bd5c43be27ee729b6835af735f960dd3ba305864afa64c5e937.json b/convert/bigquery/repeats/5288f2e6d6632bd5c43be27ee729b6835af735f960dd3ba305864afa64c5e937.json
+new file mode 100644
+index 000000000..488d31f37
+--- /dev/null
++++ b/convert/bigquery/repeats/5288f2e6d6632bd5c43be27ee729b6835af735f960dd3ba305864afa64c5e937.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "5288f2e6d6632bd5c43be27ee729b6835af735f960dd3ba305864afa64c5e937",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "d6e56fcb09236cd2ac42a78b11e9db7ee2793de573af634b3edeb0915cfa32b4",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:43Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "STRING",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 6,
++  "arrow_sha256": "5bb4a1980de50cd0342ba67f990802983098b645417a99763bfce7de633df047",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/repeats/6aed5551342d8adcc5a887b33bab6f50055d0c8836542674e296fe4efdc1716b.arrow b/convert/bigquery/repeats/6aed5551342d8adcc5a887b33bab6f50055d0c8836542674e296fe4efdc1716b.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..d09bee2f64754a46f18270f3a2c536d9dbce518e
+GIT binary patch
+literal 810
+zcmb_bK?;IU5FN?LL@FvsTDb~>6eX}ln>;`iZrXN+RxKhrMn`Gs&Fa1H4>bZS8hJC!
+zpZDf}m@!Gy%`TFk?G8Ia-BTTGam1FknDF|{FvY?rILp0=fo!PiL+CovMNLp;4;OF%
+zu$p;KD*5HQgQ^vd_ur6`>&O`T5xAD>;gQD63TyCXE~*w-eB%tDwpDPH<e8V{jTa8n
+zl|J)yyy&>qu`ZnJ2p`r5;7x!jumsk?CvWhhAg<cN4}<xOg+ci4uquq>C<t-wSH}5K
+oz!^B$ioTu=cVG{k0M_#T`R^Wawi#Q)GUegQ14nuV67`Qf0RNyXQ2+n{
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/repeats/6aed5551342d8adcc5a887b33bab6f50055d0c8836542674e296fe4efdc1716b.json b/convert/bigquery/repeats/6aed5551342d8adcc5a887b33bab6f50055d0c8836542674e296fe4efdc1716b.json
+new file mode 100644
+index 000000000..f7c7157df
+--- /dev/null
++++ b/convert/bigquery/repeats/6aed5551342d8adcc5a887b33bab6f50055d0c8836542674e296fe4efdc1716b.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "6aed5551342d8adcc5a887b33bab6f50055d0c8836542674e296fe4efdc1716b",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "5ee2781ae4544db973fc2a24fb5db8e921499d7fa6641b51c86debdf321f0e9c",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:41Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "FLOAT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 7,
++  "arrow_sha256": "bab92cb582ad1627a030788e846719a33c315ed8d678e5d0b2bf072f8828d943",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/repeats/742d65ca48406be94b0470845bb20660a8d397b0505d5fa611ad3a33cb055183.arrow b/convert/bigquery/repeats/742d65ca48406be94b0470845bb20660a8d397b0505d5fa611ad3a33cb055183.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..bd4d7f81642f87bcf1f1e68ed05068698bf813bb
+GIT binary patch
+literal 682
+zcmd5)F%H5o47}1Jg(?DsB2h8%02Y2gUx3twl{YXkFz}2%g|R<_J0}$t-4Fwg?8v^e
+z<2b3C=6KrUYk5+x%wAfB5*{UHC}>kGE8w`mShPS!FBl$}H^+h)h^j_K^;EK^v8FP$
+zV&28Dx6%0zy5f3ln7=01S&c1Ycj`cLbyg8|WU0p;Rk@P^N&WSHzYESkIC2ju7JD9@
+qm(c&+G(UA0=NGU_v(bId)LX*h`~CJEHRp~h>CBGj*D_w)AAJEUavB)`
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/repeats/742d65ca48406be94b0470845bb20660a8d397b0505d5fa611ad3a33cb055183.json b/convert/bigquery/repeats/742d65ca48406be94b0470845bb20660a8d397b0505d5fa611ad3a33cb055183.json
+new file mode 100644
+index 000000000..ab4413b2d
+--- /dev/null
++++ b/convert/bigquery/repeats/742d65ca48406be94b0470845bb20660a8d397b0505d5fa611ad3a33cb055183.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "742d65ca48406be94b0470845bb20660a8d397b0505d5fa611ad3a33cb055183",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "66173bf2e3fb143aea1b70c2470ab49492a69a21a9cefcb61652e87e671dce21",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:40Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "STRING",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 2,
++  "arrow_sha256": "ef2e287927925adfb49ac5b071a01f93ffb3650b4552fb1bbc9a754bfd6fcd46",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/repeats/908c37de1a1195763a6f8ed257d76ab07675f49730f6a7deb66fe09385884446.arrow b/convert/bigquery/repeats/908c37de1a1195763a6f8ed257d76ab07675f49730f6a7deb66fe09385884446.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..86033ab5795f8d4eddcb6c90e2492cb0f0b85696
+GIT binary patch
+literal 746
+zcmb_aF%E)25F7#|NQf9iB3k(X8+?Jhz=Xz9V`pPwWntkne2OJM!<oAyP?$iBd)eLF
+zo7rXAyRxeGhXOxKL%B11W-7!;5MzRX)}46)A};XETEJtJ89Za&6e%$fRgIjQP{|5y
+zO=W7?yqm!~qwl{Niko1?`~|s@sj=o+P3?)V&T^s=S?X~^Rc_cLslR^QLVmlU7e}%)
+z*7mLK)5S~Yhg>s67=f!-{Yy&KT*rQ!RGcr@WAVjo1&$ESUo<=a40AVI-QkJ)aG1US
+W|Gop=K~0s^#&+I?cyUvjH~s-RawPfy
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/repeats/908c37de1a1195763a6f8ed257d76ab07675f49730f6a7deb66fe09385884446.json b/convert/bigquery/repeats/908c37de1a1195763a6f8ed257d76ab07675f49730f6a7deb66fe09385884446.json
+new file mode 100644
+index 000000000..780080c3f
+--- /dev/null
++++ b/convert/bigquery/repeats/908c37de1a1195763a6f8ed257d76ab07675f49730f6a7deb66fe09385884446.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "908c37de1a1195763a6f8ed257d76ab07675f49730f6a7deb66fe09385884446",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "b3f661fc5cd331aa118059eabfe21c45a1387338d00c07be841ff0863793c4dc",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:42Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "STRING",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 5,
++  "arrow_sha256": "e31d60b89e734e32f3dc2b468810f7115e118172245d312a8efe271ce012a4cf",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/repeats/92a4b495eaac4c24a275ac723a5f42a5c4d5e961e5b873c7e9114ed2659b46da.arrow b/convert/bigquery/repeats/92a4b495eaac4c24a275ac723a5f42a5c4d5e961e5b873c7e9114ed2659b46da.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..063cc95927e3d7c3ac7cce54cb9721117a05938a
+GIT binary patch
+literal 746
+zcmb_aF%H5o47}1-DpdstRia|z0W9zW`U0dbj371^1||jup21TX`?GSFq-xcL2;s<1
+z>^nPFoU*F+hYfy~hH_{2%v4B`A;lOGt&0T_5-u=iEfCPl4W2V^f+;Z&RgHq0QOSyJ
+zO=W7?yqm!~qx;`<#m%r}{({`Z)L1cAQ+pDsvw~<smU>)Ml{@N@)L-9kp|Cx07e}%)
+zw(S{sI$yPYr12qr;l#v!?;DmnU#`ckF+;@9*ZYfU-#^FPy{%?=qCOmE=l|b-pc&Lu
+PNo{PmI~Ok=O7q7*HiI8S
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/repeats/92a4b495eaac4c24a275ac723a5f42a5c4d5e961e5b873c7e9114ed2659b46da.json b/convert/bigquery/repeats/92a4b495eaac4c24a275ac723a5f42a5c4d5e961e5b873c7e9114ed2659b46da.json
+new file mode 100644
+index 000000000..80997338e
+--- /dev/null
++++ b/convert/bigquery/repeats/92a4b495eaac4c24a275ac723a5f42a5c4d5e961e5b873c7e9114ed2659b46da.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "92a4b495eaac4c24a275ac723a5f42a5c4d5e961e5b873c7e9114ed2659b46da",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "e807249baa84c3bfa0340b3d38f0488f78da3f9fc7f6db83eecbec5284e3fc76",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:44Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "STRING",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 2,
++  "arrow_sha256": "90b155f74a24a56e3e2006cce6f6df7250c82dfe864aa85002308e935afad701",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/repeats/e470b4efdfdfb8f585b8a8bcc219bf3f650341a199bc406f48558d87459602d2.arrow b/convert/bigquery/repeats/e470b4efdfdfb8f585b8a8bcc219bf3f650341a199bc406f48558d87459602d2.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..568dc843ff05719a1a250facf4e5bd6b9c68d5a3
+GIT binary patch
+literal 938
+zcmb_bOA5k342`HzrKm_jaaCq5Vs+<APawE)Aq7_+z=a4^@faS(r3VxBz4`dVKW0d#
+zd3i~uowPR?^oNoBEJw&3*(F^eFTUg@CmC3ar844S2{2<tQt$#D50F=oB4UClYgC~=
+z6s)YN$xJSjH`TF=VgD^$a($^GzXGnOYlOhoY<7_}PgX_L1B+*@Lz&C^PMC7-J3Q?k
+zu)DHdi}8IZYi(g1!TC@2;}iTFcm?tvdSKFreMzN^5;aquFi{g&>!_w$)&Vh~+6{Q|
+z@(kQEqbp|glG%E|jNf*DUGul@Eql&*gvI&ccQEr4NZHN?XK)N%*qE8$|IRV5Y6qq4
+Pw8i|~-QNayPyeGQlICDJ
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/repeats/e470b4efdfdfb8f585b8a8bcc219bf3f650341a199bc406f48558d87459602d2.json b/convert/bigquery/repeats/e470b4efdfdfb8f585b8a8bcc219bf3f650341a199bc406f48558d87459602d2.json
+new file mode 100644
+index 000000000..81be10cbe
+--- /dev/null
++++ b/convert/bigquery/repeats/e470b4efdfdfb8f585b8a8bcc219bf3f650341a199bc406f48558d87459602d2.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "e470b4efdfdfb8f585b8a8bcc219bf3f650341a199bc406f48558d87459602d2",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "912157b868db918e28294b17d9bed39412dbc535e4a97ac0d81055f75222041b",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:42Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "ARRAY<STRUCT<index INT64, value FLOAT64>>",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 4,
++  "arrow_sha256": "8c0fc1d0342b0911083a726b28394344f17be43dccff256f34672490cdfe357a",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/repeats/e60f2739cda1ba29d2c52c4008b5f5e83c0e355e28ca8fa3c37b1d0b41cdc821.arrow b/convert/bigquery/repeats/e60f2739cda1ba29d2c52c4008b5f5e83c0e355e28ca8fa3c37b1d0b41cdc821.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..c9f00f0ecf725792172594ff47a103bfdbe52614
+GIT binary patch
+literal 746
+zcmb_aK@NgI3>*R)AViEIkr)p?z!?02yugHuSKr`?g9o4CQ#|rBoY`Fh@d6sVOiQ=Z
+zZqwbes?L`qewLO}Gka+&#7Gb$LO|{IyZ|8=xMwxs(aTIcW8MNOV_;M@av~wfn%SDl
+z)UtUu6YG`Ef6)~;!G`&3azj&N$GwIah_B9aMnkgH<DO9Nd_YovL%$38-4Crel9SQE
+z*4c-%D`&?{J4TogS6}KkA~d^{n0kJ3C_X+We<7N`=yv`Y&$Y8vA6Me;V)p+3`wnym
+R4Iyca?yYn2<WFhd_#0S%A5#DT
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/repeats/e60f2739cda1ba29d2c52c4008b5f5e83c0e355e28ca8fa3c37b1d0b41cdc821.json b/convert/bigquery/repeats/e60f2739cda1ba29d2c52c4008b5f5e83c0e355e28ca8fa3c37b1d0b41cdc821.json
+new file mode 100644
+index 000000000..284834b5b
+--- /dev/null
++++ b/convert/bigquery/repeats/e60f2739cda1ba29d2c52c4008b5f5e83c0e355e28ca8fa3c37b1d0b41cdc821.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "e60f2739cda1ba29d2c52c4008b5f5e83c0e355e28ca8fa3c37b1d0b41cdc821",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "5ea450b8d4a22713289ee90b77adc3fdddf72a154bb574704bc10bef5a3652b3",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:41Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "FLOAT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 6,
++  "arrow_sha256": "9167202e3f17d16a9abc94a427d502ff4abfded9f8bdff77966d4527cd36ed83",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/results/42f8444ff5d2c99b8eed793a64568d42b5af2c8e0302720f89aa43d2f97ff3cc.arrow b/convert/bigquery/results/42f8444ff5d2c99b8eed793a64568d42b5af2c8e0302720f89aa43d2f97ff3cc.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..24702950bf5847ba2cc1e9175678f6e1159366e6
+GIT binary patch
+literal 746
+zcmb_aI}U<C5FH{!Bt(oM5iJY{u)!0^2~21#HFh=@Ru;y143A>T&Gfz9S)qd%XEXmd
+z!!WyLRc&{L{7i4q71a~dA(B`k8Ho?6G0&F}M-a18#DkZbe2TiUB*+P}?2&<EFi?T*
+z$x0qucQLs}@cS>g#Ky8f{S4U9^vDsb!7UnavJBY}D9*S7vv$}5aX#nMb~JDXw2N;v
+zmaBfKUaIa=_bx!sd;lE(CjoP}b8w#-j;Hg!_=+{HmOzsZ;{FM-`%h)6yX74oz&Fj=
+X`~UAd;2qRpQf*|T)s-iV(!B8xG#(~(
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/results/42f8444ff5d2c99b8eed793a64568d42b5af2c8e0302720f89aa43d2f97ff3cc.json b/convert/bigquery/results/42f8444ff5d2c99b8eed793a64568d42b5af2c8e0302720f89aa43d2f97ff3cc.json
+new file mode 100644
+index 000000000..64cfb94f5
+--- /dev/null
++++ b/convert/bigquery/results/42f8444ff5d2c99b8eed793a64568d42b5af2c8e0302720f89aa43d2f97ff3cc.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "42f8444ff5d2c99b8eed793a64568d42b5af2c8e0302720f89aa43d2f97ff3cc",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "0e7d4f72dce7b6b8dbec63bd771268a9bece031f9571105c95ff0913e2a0e3bb",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:35Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "STRING",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 7,
++  "arrow_sha256": "8920a00c7297eee88e974b1b419e0d9ee6a30c3d58068b9ab64255aba35bfa71",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/results/5288f2e6d6632bd5c43be27ee729b6835af735f960dd3ba305864afa64c5e937.arrow b/convert/bigquery/results/5288f2e6d6632bd5c43be27ee729b6835af735f960dd3ba305864afa64c5e937.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..b6c8bea18e00412999017b815ddd0631602b28c6
+GIT binary patch
+literal 746
+zcmb_aK@NgI3>*Xu5~9YCNQ?&`;Kd)v3rx6pHTVNhhIsH9KE)$H!<pSBK;pp=yP1}5
+zJKfUVyeLlR14c_jxs$y#6=EcaF+)J@_PhWQ7r19N;L%G>JSA_A1!G`TH8LV0m=)TZ
+zVrp65&BQvT^WSupn_xr!nz@mwvEyD%^u$+Z8KV)i)Z?BIciKx*e|^6V`Rxa-awJEi
+zfvvMoXTR}XXkeOwH_lNn6GHuIP9gE@`Bhbx)s=*iqWOzz=bvKbW~)2A5Dyo#_y6B_
+Tp#QE3No{mzor@Pga`VPNe+3?1
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/results/5288f2e6d6632bd5c43be27ee729b6835af735f960dd3ba305864afa64c5e937.json b/convert/bigquery/results/5288f2e6d6632bd5c43be27ee729b6835af735f960dd3ba305864afa64c5e937.json
+new file mode 100644
+index 000000000..fdd46fc98
+--- /dev/null
++++ b/convert/bigquery/results/5288f2e6d6632bd5c43be27ee729b6835af735f960dd3ba305864afa64c5e937.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "5288f2e6d6632bd5c43be27ee729b6835af735f960dd3ba305864afa64c5e937",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "1c7807f45294101e11be2a437ef9b2eeb1dd59191fbef2be54b5e003126c7a27",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:36Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "STRING",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 6,
++  "arrow_sha256": "5bb4a1980de50cd0342ba67f990802983098b645417a99763bfce7de633df047",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/results/6aed5551342d8adcc5a887b33bab6f50055d0c8836542674e296fe4efdc1716b.arrow b/convert/bigquery/results/6aed5551342d8adcc5a887b33bab6f50055d0c8836542674e296fe4efdc1716b.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..d09bee2f64754a46f18270f3a2c536d9dbce518e
+GIT binary patch
+literal 810
+zcmb_bK?;IU5FN?LL@FvsTDb~>6eX}ln>;`iZrXN+RxKhrMn`Gs&Fa1H4>bZS8hJC!
+zpZDf}m@!Gy%`TFk?G8Ia-BTTGam1FknDF|{FvY?rILp0=fo!PiL+CovMNLp;4;OF%
+zu$p;KD*5HQgQ^vd_ur6`>&O`T5xAD>;gQD63TyCXE~*w-eB%tDwpDPH<e8V{jTa8n
+zl|J)yyy&>qu`ZnJ2p`r5;7x!jumsk?CvWhhAg<cN4}<xOg+ci4uquq>C<t-wSH}5K
+oz!^B$ioTu=cVG{k0M_#T`R^Wawi#Q)GUegQ14nuV67`Qf0RNyXQ2+n{
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/results/6aed5551342d8adcc5a887b33bab6f50055d0c8836542674e296fe4efdc1716b.json b/convert/bigquery/results/6aed5551342d8adcc5a887b33bab6f50055d0c8836542674e296fe4efdc1716b.json
+new file mode 100644
+index 000000000..03c1e9743
+--- /dev/null
++++ b/convert/bigquery/results/6aed5551342d8adcc5a887b33bab6f50055d0c8836542674e296fe4efdc1716b.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "6aed5551342d8adcc5a887b33bab6f50055d0c8836542674e296fe4efdc1716b",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "4851b197e5542d3753dcb1a3b91948ea17715535bdbb1a520d6e3a03dcb2e08d",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:39Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "FLOAT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 7,
++  "arrow_sha256": "bab92cb582ad1627a030788e846719a33c315ed8d678e5d0b2bf072f8828d943",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/results/742d65ca48406be94b0470845bb20660a8d397b0505d5fa611ad3a33cb055183.arrow b/convert/bigquery/results/742d65ca48406be94b0470845bb20660a8d397b0505d5fa611ad3a33cb055183.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..bd4d7f81642f87bcf1f1e68ed05068698bf813bb
+GIT binary patch
+literal 682
+zcmd5)F%H5o47}1Jg(?DsB2h8%02Y2gUx3twl{YXkFz}2%g|R<_J0}$t-4Fwg?8v^e
+z<2b3C=6KrUYk5+x%wAfB5*{UHC}>kGE8w`mShPS!FBl$}H^+h)h^j_K^;EK^v8FP$
+zV&28Dx6%0zy5f3ln7=01S&c1Ycj`cLbyg8|WU0p;Rk@P^N&WSHzYESkIC2ju7JD9@
+qm(c&+G(UA0=NGU_v(bId)LX*h`~CJEHRp~h>CBGj*D_w)AAJEUavB)`
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/results/742d65ca48406be94b0470845bb20660a8d397b0505d5fa611ad3a33cb055183.json b/convert/bigquery/results/742d65ca48406be94b0470845bb20660a8d397b0505d5fa611ad3a33cb055183.json
+new file mode 100644
+index 000000000..8cb9dd070
+--- /dev/null
++++ b/convert/bigquery/results/742d65ca48406be94b0470845bb20660a8d397b0505d5fa611ad3a33cb055183.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "742d65ca48406be94b0470845bb20660a8d397b0505d5fa611ad3a33cb055183",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "9f05dea697a8db5c6a9970c221d065d27e85117045c0939dbb4f02891845378d",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:40Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "STRING",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 2,
++  "arrow_sha256": "ef2e287927925adfb49ac5b071a01f93ffb3650b4552fb1bbc9a754bfd6fcd46",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/results/908c37de1a1195763a6f8ed257d76ab07675f49730f6a7deb66fe09385884446.arrow b/convert/bigquery/results/908c37de1a1195763a6f8ed257d76ab07675f49730f6a7deb66fe09385884446.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..86033ab5795f8d4eddcb6c90e2492cb0f0b85696
+GIT binary patch
+literal 746
+zcmb_aF%E)25F7#|NQf9iB3k(X8+?Jhz=Xz9V`pPwWntkne2OJM!<oAyP?$iBd)eLF
+zo7rXAyRxeGhXOxKL%B11W-7!;5MzRX)}46)A};XETEJtJ89Za&6e%$fRgIjQP{|5y
+zO=W7?yqm!~qwl{Niko1?`~|s@sj=o+P3?)V&T^s=S?X~^Rc_cLslR^QLVmlU7e}%)
+z*7mLK)5S~Yhg>s67=f!-{Yy&KT*rQ!RGcr@WAVjo1&$ESUo<=a40AVI-QkJ)aG1US
+W|Gop=K~0s^#&+I?cyUvjH~s-RawPfy
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/results/908c37de1a1195763a6f8ed257d76ab07675f49730f6a7deb66fe09385884446.json b/convert/bigquery/results/908c37de1a1195763a6f8ed257d76ab07675f49730f6a7deb66fe09385884446.json
+new file mode 100644
+index 000000000..6ffd8f92e
+--- /dev/null
++++ b/convert/bigquery/results/908c37de1a1195763a6f8ed257d76ab07675f49730f6a7deb66fe09385884446.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "908c37de1a1195763a6f8ed257d76ab07675f49730f6a7deb66fe09385884446",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "bda44de452e7f6ccffa0a15d0b4b6b90580819903e6acb3e7de4305fb3898ed6",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:38Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "STRING",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 5,
++  "arrow_sha256": "e31d60b89e734e32f3dc2b468810f7115e118172245d312a8efe271ce012a4cf",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/results/92a4b495eaac4c24a275ac723a5f42a5c4d5e961e5b873c7e9114ed2659b46da.arrow b/convert/bigquery/results/92a4b495eaac4c24a275ac723a5f42a5c4d5e961e5b873c7e9114ed2659b46da.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..063cc95927e3d7c3ac7cce54cb9721117a05938a
+GIT binary patch
+literal 746
+zcmb_aF%H5o47}1-DpdstRia|z0W9zW`U0dbj371^1||jup21TX`?GSFq-xcL2;s<1
+z>^nPFoU*F+hYfy~hH_{2%v4B`A;lOGt&0T_5-u=iEfCPl4W2V^f+;Z&RgHq0QOSyJ
+zO=W7?yqm!~qx;`<#m%r}{({`Z)L1cAQ+pDsvw~<smU>)Ml{@N@)L-9kp|Cx07e}%)
+zw(S{sI$yPYr12qr;l#v!?;DmnU#`ckF+;@9*ZYfU-#^FPy{%?=qCOmE=l|b-pc&Lu
+PNo{PmI~Ok=O7q7*HiI8S
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/results/92a4b495eaac4c24a275ac723a5f42a5c4d5e961e5b873c7e9114ed2659b46da.json b/convert/bigquery/results/92a4b495eaac4c24a275ac723a5f42a5c4d5e961e5b873c7e9114ed2659b46da.json
+new file mode 100644
+index 000000000..1efdd6036
+--- /dev/null
++++ b/convert/bigquery/results/92a4b495eaac4c24a275ac723a5f42a5c4d5e961e5b873c7e9114ed2659b46da.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "92a4b495eaac4c24a275ac723a5f42a5c4d5e961e5b873c7e9114ed2659b46da",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "8c98234ef21e1a3d416e6571fb315d3aecf3b781c0fa24f40b528be05ea88771",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:37Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "STRING",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 2,
++  "arrow_sha256": "90b155f74a24a56e3e2006cce6f6df7250c82dfe864aa85002308e935afad701",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/results/e470b4efdfdfb8f585b8a8bcc219bf3f650341a199bc406f48558d87459602d2.arrow b/convert/bigquery/results/e470b4efdfdfb8f585b8a8bcc219bf3f650341a199bc406f48558d87459602d2.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..568dc843ff05719a1a250facf4e5bd6b9c68d5a3
+GIT binary patch
+literal 938
+zcmb_bOA5k342`HzrKm_jaaCq5Vs+<APawE)Aq7_+z=a4^@faS(r3VxBz4`dVKW0d#
+zd3i~uowPR?^oNoBEJw&3*(F^eFTUg@CmC3ar844S2{2<tQt$#D50F=oB4UClYgC~=
+z6s)YN$xJSjH`TF=VgD^$a($^GzXGnOYlOhoY<7_}PgX_L1B+*@Lz&C^PMC7-J3Q?k
+zu)DHdi}8IZYi(g1!TC@2;}iTFcm?tvdSKFreMzN^5;aquFi{g&>!_w$)&Vh~+6{Q|
+z@(kQEqbp|glG%E|jNf*DUGul@Eql&*gvI&ccQEr4NZHN?XK)N%*qE8$|IRV5Y6qq4
+Pw8i|~-QNayPyeGQlICDJ
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/results/e470b4efdfdfb8f585b8a8bcc219bf3f650341a199bc406f48558d87459602d2.json b/convert/bigquery/results/e470b4efdfdfb8f585b8a8bcc219bf3f650341a199bc406f48558d87459602d2.json
+new file mode 100644
+index 000000000..82537b24a
+--- /dev/null
++++ b/convert/bigquery/results/e470b4efdfdfb8f585b8a8bcc219bf3f650341a199bc406f48558d87459602d2.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "e470b4efdfdfb8f585b8a8bcc219bf3f650341a199bc406f48558d87459602d2",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "9f31d32f89b134c30fb37acc0b742414b0c65cd5c6ab752bb1c18db656a0912e",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:36Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "ARRAY<STRUCT<index INT64, value FLOAT64>>",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 4,
++  "arrow_sha256": "8c0fc1d0342b0911083a726b28394344f17be43dccff256f34672490cdfe357a",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/bigquery/results/e60f2739cda1ba29d2c52c4008b5f5e83c0e355e28ca8fa3c37b1d0b41cdc821.arrow b/convert/bigquery/results/e60f2739cda1ba29d2c52c4008b5f5e83c0e355e28ca8fa3c37b1d0b41cdc821.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..c9f00f0ecf725792172594ff47a103bfdbe52614
+GIT binary patch
+literal 746
+zcmb_aK@NgI3>*R)AViEIkr)p?z!?02yugHuSKr`?g9o4CQ#|rBoY`Fh@d6sVOiQ=Z
+zZqwbes?L`qewLO}Gka+&#7Gb$LO|{IyZ|8=xMwxs(aTIcW8MNOV_;M@av~wfn%SDl
+z)UtUu6YG`Ef6)~;!G`&3azj&N$GwIah_B9aMnkgH<DO9Nd_YovL%$38-4Crel9SQE
+z*4c-%D`&?{J4TogS6}KkA~d^{n0kJ3C_X+We<7N`=yv`Y&$Y8vA6Me;V)p+3`wnym
+R4Iyca?yYn2<WFhd_#0S%A5#DT
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/bigquery/results/e60f2739cda1ba29d2c52c4008b5f5e83c0e355e28ca8fa3c37b1d0b41cdc821.json b/convert/bigquery/results/e60f2739cda1ba29d2c52c4008b5f5e83c0e355e28ca8fa3c37b1d0b41cdc821.json
+new file mode 100644
+index 000000000..eba0a618d
+--- /dev/null
++++ b/convert/bigquery/results/e60f2739cda1ba29d2c52c4008b5f5e83c0e355e28ca8fa3c37b1d0b41cdc821.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "e60f2739cda1ba29d2c52c4008b5f5e83c0e355e28ca8fa3c37b1d0b41cdc821",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.87.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "5a8aaeff1df0fb70c893454bb2886605282a56861c30adb2beb466c718c15d8e",
++  "warehouse_version": "BigQuery GoogleSQL (US)",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-15T18:27:38Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "FLOAT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 6,
++  "arrow_sha256": "9167202e3f17d16a9abc94a427d502ff4abfded9f8bdff77966d4527cd36ed83",
++  "error": null,
++  "source_dialect": "bigquery"
++}

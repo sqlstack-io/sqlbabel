@@ -1,0 +1,295 @@
+diff --git a/coverage/sql-size/baseline.json b/coverage/sql-size/baseline.json
+index 0e683360d..2578a1ede 100644
+--- a/coverage/sql-size/baseline.json
++++ b/coverage/sql-size/baseline.json
+@@ -326,17 +326,17 @@
+     "conversion/to_varchar.toml#timestamp_to_text": 741,
+     "conversion/to_varchar.toml#varchar_length_too_short": 320,
+     "conversion/try_cast_numbers.toml#try_cast_integer_to_integer": 411,
+-    "conversion/try_to_date_format_spellings.toml#format_spellings_probe": 5509,
+-    "conversion/try_to_date_formats_batch2.toml#to_date_dd_mm_yyyy_1": 980,
+-    "conversion/try_to_date_formats_batch2.toml#to_date_ddp_mmp_yyyy_2": 986,
+-    "conversion/try_to_date_formats_batch2.toml#to_date_ddsmmsyyyy_7": 972,
+-    "conversion/try_to_date_formats_batch2.toml#to_date_yyyypmmpdd_5": 976,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mm_yyyy_1": 1298,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mon_yyyy_3": 2299,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_ddp_mmp_yyyy_2": 1086,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_ddsmmsyyyy_7": 1003,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_mmmm_dd_yyyy_6": 2222,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_yyyypmmpdd_5": 1073,
++    "conversion/try_to_date_format_spellings.toml#format_spellings_probe": 5192,
++    "conversion/try_to_date_formats_batch2.toml#to_date_dd_mm_yyyy_1": 899,
++    "conversion/try_to_date_formats_batch2.toml#to_date_ddp_mmp_yyyy_2": 903,
++    "conversion/try_to_date_formats_batch2.toml#to_date_ddsmmsyyyy_7": 895,
++    "conversion/try_to_date_formats_batch2.toml#to_date_yyyypmmpdd_5": 897,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mm_yyyy_1": 1217,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mon_yyyy_3": 2075,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_ddp_mmp_yyyy_2": 1003,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_ddsmmsyyyy_7": 926,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_mmmm_dd_yyyy_6": 1997,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_yyyypmmpdd_5": 994,
+     "fidelity/from_values.toml#aliased_values": 457,
+     "fidelity/from_values.toml#aliased_values~canonical": 457,
+     "fidelity/from_values.toml#filtered_to_nothing": 212,
+@@ -1761,9 +1761,9 @@
+     "generated/hazards/date_arithmetic__temporal.toml#fn_datediff_probe_2_1_timestamp_ntz_hazards": 1155,
+     "generated/hazards/date_arithmetic__temporal.toml#fn_datediff_probe_2_combination_0_text_literal_date": 320,
+     "generated/hazards/date_arithmetic__temporal.toml#fn_datediff_probe_2_combination_0_text_literal_timestamp_ntz": 470,
+-    "generated/hazards/date_format__temporal.toml#fn_to_date_1_text_hazards": 1900,
+-    "generated/hazards/date_format__temporal.toml#fn_to_date_1_text_number_text": 1196,
+-    "generated/hazards/date_format__temporal.toml#fn_to_date_combination_0_text_literal_text": 1089,
++    "generated/hazards/date_format__temporal.toml#fn_to_date_1_text_hazards": 1827,
++    "generated/hazards/date_format__temporal.toml#fn_to_date_1_text_number_text": 1123,
++    "generated/hazards/date_format__temporal.toml#fn_to_date_combination_0_text_literal_text": 1016,
+     "generated/hazards/date_literal_comparison__comparison.toml#node_eq_0_date_extreme_years": 283,
+     "generated/hazards/date_literal_comparison__comparison.toml#node_eq_0_date_hazards": 396,
+     "generated/hazards/date_literal_comparison__comparison.toml#node_eq_2_0_time_hazards": 468,
+@@ -5566,41 +5566,41 @@
+     "generated/temporal_texts/timestamp_auto.toml#to_timestamp_auto": 527,
+     "generated/temporal_texts/timestamp_auto.toml#to_timestamp_ntz_auto": 527,
+     "generated/temporal_texts/timestamp_auto.toml#try_to_timestamp_ntz_auto": 1253,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_compact": 1202,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_compact_invalid": 894,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_day_first": 1230,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_dotted": 1246,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_dotted_invalid": 924,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_invalid": 908,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_two_digit_year": 1429,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_two_digit_year_invalid": 1152,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_iso": 1220,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_iso_invalid": 898,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_month_first": 1222,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_month_first_invalid": 900,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_slashed": 1222,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_slashed_invalid": 900,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year": 1433,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_first": 1441,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_first_invalid": 1164,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_invalid": 1156,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_compact": 1337,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_compact_spelled": 1272,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first": 1375,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_dotted": 1582,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_spelled": 1306,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year": 1563,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year_spelled": 1498,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_iso": 1561,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_iso_spelled": 1492,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first": 1367,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first_spelled": 1298,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_slashed": 1367,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_slashed_spelled": 1298,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year": 1567,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_first": 1760,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_first_spelled": 1695,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_spelled": 1502,
++    "generated/temporal_texts/to_date_formats.toml#to_date_compact": 1131,
++    "generated/temporal_texts/to_date_formats.toml#to_date_compact_invalid": 823,
++    "generated/temporal_texts/to_date_formats.toml#to_date_day_first": 1153,
++    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_dotted": 1161,
++    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_dotted_invalid": 839,
++    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_invalid": 831,
++    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_two_digit_year": 1356,
++    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_two_digit_year_invalid": 1079,
++    "generated/temporal_texts/to_date_formats.toml#to_date_iso": 1201,
++    "generated/temporal_texts/to_date_formats.toml#to_date_iso_invalid": 879,
++    "generated/temporal_texts/to_date_formats.toml#to_date_month_first": 1149,
++    "generated/temporal_texts/to_date_formats.toml#to_date_month_first_invalid": 827,
++    "generated/temporal_texts/to_date_formats.toml#to_date_slashed": 1144,
++    "generated/temporal_texts/to_date_formats.toml#to_date_slashed_invalid": 822,
++    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year": 1358,
++    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_first": 1362,
++    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_first_invalid": 1085,
++    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_invalid": 1081,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_compact": 1266,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_compact_spelled": 1201,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first": 1298,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_dotted": 1497,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_spelled": 1229,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year": 1490,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year_spelled": 1425,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_iso": 1489,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_iso_spelled": 1420,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first": 1294,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first_spelled": 1225,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_slashed": 1377,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_slashed_spelled": 1308,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year": 1492,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_first": 1681,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_first_spelled": 1616,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_spelled": 1427,
+     "generated/temporal_texts/to_timestamp_formats.toml#to_timestamp_compact": 1908,
+     "generated/temporal_texts/to_timestamp_formats.toml#to_timestamp_compact_invalid": 1632,
+     "generated/temporal_texts/to_timestamp_formats.toml#to_timestamp_day_first_minutes": 1856,
+@@ -7282,7 +7282,7 @@
+     "temporal/parse_followups.toml#pre_epoch_nanos_to_timestamp": 489,
+     "temporal/parse_followups.toml#pre_epoch_nanos_to_timestamp_ntz": 424,
+     "temporal/parse_followups.toml#pre_epoch_nanos_try_to_timestamp_ntz": 584,
+-    "temporal/parse_followups.toml#try_parse_date_words": 3040,
++    "temporal/parse_followups.toml#try_parse_date_words": 2968,
+     "temporal/subquery_operands.toml#dateadd_subquery_lookback": 1780,
+     "temporal/subquery_operands.toml#dateadd_subquery_nested": 4843,
+     "temporal/system_typeof.toml#system_typeof_date_add_widening": 1186,
+@@ -7404,14 +7404,14 @@
+     "temporal/truncation.toml#date_trunc_week": 779,
+     "temporal/truncation.toml#date_trunc_year": 779,
+     "temporal/truncation.toml#timestamp_to_date": 751,
+-    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_months": 2471,
+-    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_space_runs": 2382,
+-    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_spellings": 3070,
+-    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_unrecorded_shapes": 2615,
+-    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_months": 2452,
+-    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_space_runs": 2282,
+-    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_spellings": 2805,
+-    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_unrecorded_shapes": 2335,
++    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_months": 2247,
++    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_space_runs": 2158,
++    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_spellings": 2846,
++    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_unrecorded_shapes": 2391,
++    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_months": 2227,
++    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_space_runs": 2057,
++    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_spellings": 2580,
++    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_unrecorded_shapes": 2110,
+     "temporal/try_to_time_batch2.toml#to_time_hh24mi": 1610,
+     "temporal/try_to_time_batch2.toml#to_time_invalid": 1464,
+     "temporal/try_to_time_batch2.toml#try_to_time_auto": 1980,
+@@ -10589,14 +10589,14 @@
+     "translation/functions/to-char.to-varchar.toml#t004_variant": 517,
+     "translation/functions/to-char.to-varchar.toml#t005_null_expr": 195,
+     "translation/functions/to-date.date.toml#t001_varchar": 258,
+-    "translation/functions/to-date.date.toml#t002_format": 959,
++    "translation/functions/to-date.date.toml#t002_format": 882,
+     "translation/functions/to-date.date.toml#t003_timestamp": 313,
+     "translation/functions/to-date.date.toml#t005_integer_string": 311,
+     "translation/functions/to-date.date.toml#t006_null_string_expr": 267,
+     "translation/functions/to-date.date.toml#t008_leap": 258,
+     "translation/functions/to-date.date.toml#t009_not_a_date": 203,
+     "translation/functions/to-date.to-date.toml#t001_varchar": 258,
+-    "translation/functions/to-date.to-date.toml#t002_format": 959,
++    "translation/functions/to-date.to-date.toml#t002_format": 882,
+     "translation/functions/to-date.to-date.toml#t003_timestamp": 313,
+     "translation/functions/to-date.to-date.toml#t005_integer_string": 311,
+     "translation/functions/to-date.to-date.toml#t006_null_string_expr": 267,
+@@ -10710,7 +10710,7 @@
+     "translation/functions/try-to-boolean.toml#t001_strings": 606,
+     "translation/functions/try-to-boolean.toml#t002_invalid": 528,
+     "translation/functions/try-to-boolean.toml#t003_null_string_expr": 451,
+-    "translation/functions/try-to-date.toml#t001_strings": 885,
++    "translation/functions/try-to-date.toml#t001_strings": 807,
+     "translation/functions/try-to-date.toml#t002_epoch_units": 314,
+     "translation/functions/try-to-date.toml#t003_invalid": 255,
+     "translation/functions/try-to-date.toml#t004_null_string_expr": 216,
+diff --git a/crates/sqlbabel-blocks/src/temporal/constants.rs b/crates/sqlbabel-blocks/src/temporal/constants.rs
+index 870ed7afc..c1d189a2b 100644
+--- a/crates/sqlbabel-blocks/src/temporal/constants.rs
++++ b/crates/sqlbabel-blocks/src/temporal/constants.rs
+@@ -97,11 +97,11 @@ pub const DATE_FORMATS: &[DateFormat] = &[
+     },
+     DateFormat {
+         snowflake: "YYYY/MM/DD",
+-        pattern: "^([0-9]{4})/([0-9]{2})/([0-9]{2})$",
++        pattern: r"^(\d{4})/(\d{1,2})/(\d{1,2})$",
+         groups: (1, 2, 3),
+         two_digit_year: false,
+         named_month: false,
+-        null_pattern: None,
++        null_pattern: Some(r"^\d{4}(-\d{1,2}-\d{1,2}|\.\d\d\.\d\d)$"),
+     },
+     DateFormat {
+         snowflake: "DD MON YYYY",
+diff --git a/crates/sqlbabel-blocks/src/temporal/main/formatted_text_to_date.rs b/crates/sqlbabel-blocks/src/temporal/main/formatted_text_to_date.rs
+index ba4dc3cf5..a3c129899 100644
+--- a/crates/sqlbabel-blocks/src/temporal/main/formatted_text_to_date.rs
++++ b/crates/sqlbabel-blocks/src/temporal/main/formatted_text_to_date.rs
+@@ -43,7 +43,7 @@ pub fn formatted_text_to_date(
+     })
+ }
+ 
+-/// The conversion of the plain operand `sql`, each group's text as `extract` writes it.
++/// Convert `sql` using anchored extraction, which leaves the year NULL for a separator mismatch.
+ fn converted(
+     sql: &str,
+     (format, trying): (&DateFormat, bool),
+@@ -80,13 +80,6 @@ fn converted(
+         "YYYY-MM-DD" => r"| \d{4}-\d\d-\d\d ",
+         _ => "",
+     };
+-    let rejected = match (trying, format.null_pattern) {
+-        (true, Some(rejected)) => format!(
+-            "WHEN NOT regexp_full_match({sql}, '{pattern}') \
+-             AND regexp_full_match({sql}, '{rejected}{padded}') THEN NULL "
+-        ),
+-        _ => String::new(),
+-    };
+     let (empty, impossible) = match trying {
+         true => (
+             format!("{sql} = '' OR {}", digitless(sql)),
+@@ -97,6 +90,20 @@ fn converted(
+             raised(&tagged_message(DATE_FORMAT_MISMATCH, UNPARSED_DATE_MESSAGE)),
+         ),
+     };
++    let mismatch = match (trying, format.snowflake) {
++        (false, "YYYY-MM-DD") => format!(r" OR regexp_full_match({sql}, '\d{{4}}/\d\d/\d\d')"),
++        _ => String::new(),
++    };
++    let rejected = match (trying, format.snowflake, format.null_pattern) {
++        (true, "YYYY/MM/DD", Some(rejected)) => {
++            format!("WHEN regexp_full_match({sql}, '{rejected}') THEN NULL ")
++        }
++        (true, _, Some(rejected)) => format!(
++            "WHEN NOT regexp_full_match({sql}, '{pattern}') \
++             AND regexp_full_match({sql}, '{rejected}{padded}') THEN NULL "
++        ),
++        _ => String::new(),
++    };
+     let foreign = match format.named_month {
+         true => {
+             format!("WHEN regexp_matches({sql}, '[^\\x00-\\x7F]') THEN {spelling} ")
+@@ -105,7 +112,7 @@ fn converted(
+     };
+     format!(
+         "(CASE WHEN {sql} IS NULL OR {empty} THEN NULL {foreign}\
+-         WHEN regexp_full_match({sql}, '{pattern}') AND {year} > 0 THEN \
++         WHEN {year} > 0{mismatch} THEN \
+          coalesce(try(make_date({year}, {month}, {})), {impossible}) \
+          {rejected}ELSE {spelling} END)",
+         field(day_group)
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index 824560d31..6314ca8e3 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -1033,7 +1033,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: DATE_FORMAT_RULE,
+         constructs: &["fn:TO_DATE", "fn:TRY_TO_DATE"],
+-        conditions: "TRY_TO_DATE with DD MON YYYY or MMMM DD YYYY, written so: an English month name or three-letter abbreviation in ASCII letters of any case under either (text holding any other character raises), a one- or two-digit day, a four-digit year or a two-digit one read as written (24 is 0024), and under DD MON YYYY one or three digits too; DD MON YYYY with up to three spaces, none included, between its fields and around the text, MMMM DD YYYY with one to three spaces between its fields and up to three after the text but none before it, as recorded; longer runs raise. The other recorded spellings, in the recorded shapes only (another word, a comma, hyphens or slashes, mixed or alike, doubled or leading spaces, a day or year of other lengths, or a trailing time), are NULL, impossible dates NULL, and any other text raises, relying on date_text_spelling. TO_DATE or TRY_TO_DATE of text with a literal format YYYYMMDD, YYYY-MM-DD, YYYY/MM/DD, DD.MM.YYYY, DD.MM.YY, DD/MM/YYYY, MM/DD/YYYY, YY-MM-DD or DD-MM-YY, in any case: text spelled exactly in the format's digits and separators is its date; an impossible date is NULL under TRY_TO_DATE and raises 100097 under TO_DATE, as recorded; two-digit years read from 1970 (00-69 as 20xx); NULL is NULL, and empty text and text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded) NULL under TRY_TO_DATE. Under DD.MM.YYYY, YYYY-MM-DD, YY-MM-DD and DD-MM-YYYY, as recorded, day and month take one or two digits, a four-digit year one to four (read as written) and a two-digit one one or two; DD.MM.YYYY allows spaces around the text, YYYY-MM-DD after it (TRY_TO_DATE returns NULL for one space on each side of a full-width date) and DD-MM-YYYY before it; under TRY_TO_DATE text that does not match but holds an ASCII letter other than T or Z (unrecorded ISO separators), or is only digits and . : / - separators with at most a trailing time, is NULL. Any other text raises, relying on date_text_spelling.",
++        conditions: "TRY_TO_DATE with DD MON YYYY or MMMM DD YYYY, written so: an English month name or three-letter abbreviation in ASCII letters of any case under either (text holding any other character raises), a one- or two-digit day, a four-digit year or a two-digit one read as written (24 is 0024), and under DD MON YYYY one or three digits too; DD MON YYYY with up to three spaces, none included, between its fields and around the text, MMMM DD YYYY with one to three spaces between its fields and up to three after the text but none before it, as recorded; longer runs raise. The other recorded spellings, in the recorded shapes only (another word, a comma, hyphens or slashes, mixed or alike, doubled or leading spaces, a day or year of other lengths, or a trailing time), are NULL, impossible dates NULL, and any other text raises, relying on date_text_spelling. TO_DATE or TRY_TO_DATE of text with a literal format YYYYMMDD, YYYY-MM-DD, YYYY/MM/DD, DD.MM.YYYY, DD.MM.YY, DD/MM/YYYY, MM/DD/YYYY, YY-MM-DD or DD-MM-YY, in any case: text spelled exactly in the format's digits and separators is its date; an impossible date is NULL under TRY_TO_DATE and raises 100097 under TO_DATE, as recorded; two-digit years read from 1970 (00-69 as 20xx); NULL is NULL, and empty text and text without an ASCII digit (words such as now or epoch, and other scripts' digits, as recorded) NULL under TRY_TO_DATE. Under DD.MM.YYYY, YYYY-MM-DD, YY-MM-DD and DD-MM-YYYY, as recorded, day and month take one or two digits, a four-digit year one to four (read as written) and a two-digit one one or two; DD.MM.YYYY allows spaces around the text, YYYY-MM-DD after it (TRY_TO_DATE returns NULL for one space on each side of a full-width date) and DD-MM-YYYY before it; under TRY_TO_DATE text that does not match but holds an ASCII letter other than T or Z (unrecorded ISO separators), or is only digits and . : / - separators with at most a trailing time, is NULL. With YYYY/MM/DD, month and day may each have one or two digits and TRY_TO_DATE returns NULL for a four-digit year with hyphens instead of slashes or a full-width date with dots. With YYYY-MM-DD, TO_DATE raises 100097 for a four-digit year and two-digit month and day separated by slashes. Any other text raises, relying on date_text_spelling.",
+         failures: &[FailureMode {
+             kind: ErrorKind::DateText,
+             snowflake: &[DATE_FORMAT_MISMATCH],
+diff --git a/crates/sqlbabel/src/analysis/tests/test_decoded_values.rs b/crates/sqlbabel/src/analysis/tests/test_decoded_values.rs
+index d742c49c4..3f2550826 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_decoded_values.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_decoded_values.rs
+@@ -72,6 +72,21 @@ fn given_decoded_or_parsed_values_when_converting_then_they_read_as_recorded() {
+             sql: "SELECT TRY_CAST('ABC' AS BINARY) IS NULL AS v",
+             expected_outcome: Ok("true"),
+         },
++        FirstValueTestCase {
++            description: "the wrong date separator raises a format error",
++            sql: "SELECT TO_DATE(v, 'YYYY-MM-DD') AS v FROM VALUES ('2025/01/02') AS t(v)",
++            expected_outcome: Err("Can't parse the text as date with the format"),
++        },
++        FirstValueTestCase {
++            description: "a slash format reads short fields",
++            sql: "SELECT TRY_TO_DATE('2025/1/2', 'YYYY/MM/DD')::VARCHAR AS v",
++            expected_outcome: Ok("2025-01-02"),
++        },
++        FirstValueTestCase {
++            description: "a hyphen is not a slash under TRY_TO_DATE",
++            sql: "SELECT TRY_TO_DATE('2025-01-02', 'YYYY/MM/DD') IS NULL AS v",
++            expected_outcome: Ok("true"),
++        },
+         FirstValueTestCase {
+             description: "TRY_TO_DATE rejects a full ISO date padded on both sides",
+             sql: "SELECT TRY_TO_DATE(' 2024-02-09 ', 'YYYY-MM-DD') IS NULL AS v",

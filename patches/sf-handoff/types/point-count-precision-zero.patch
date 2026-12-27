@@ -1,0 +1,150 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+index 74fa5947d..071d5c95f 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+@@ -348,7 +348,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
+         (
+             "ST_ASWKT" | "ST_ASGEOJSON" | "ST_ASTEXT" | "ST_ASEWKT" | "ST_ASWKB" | "ST_ASBINARY"
+             | "ST_ASEWKB" | "ST_SRID" | "ST_ISVALID" | "ST_X" | "ST_Y" | "ST_XMIN" | "ST_YMIN"
+-            | "ST_XMAX" | "ST_YMAX" | "ST_AREA" | "ST_LENGTH" | "ST_PERIMETER",
++            | "ST_XMAX" | "ST_YMAX" | "ST_AREA" | "ST_LENGTH" | "ST_PERIMETER" | "ST_NPOINTS",
+             [value],
+         ) => geometry_reader(&name, value, &construct, site),
+         (
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/geography.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/geography.rs
+index 88fba5058..231c770f1 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/geography.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/geography.rs
+@@ -9,16 +9,21 @@ use crate::snowflake::conversion::_helpers::expressions::geometry::{coordinates,
+ use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+ 
+ /// Keep rectangles within one hemisphere. A single short arc may cross the antimeridian.
+-pub(super) fn domain(single: &str, polygon: bool, allow_invalid: bool) -> String {
++pub(super) fn domain(single: &str, polygon: bool, allow_invalid: bool, count_only: bool) -> String {
+     let points = coordinates("g[1]");
+     let shape = if polygon {
++        let triangle = if count_only {
++            "WHEN starts_with(g[1],'POLYGON') AND len(v)=4 THEN v[1]=v[4] AND v[1][2]=0 AND v[2][2]=0 AND v[1][1]<>v[2][1] AND v[3][2]<>0 "
++        } else {
++            ""
++        };
+         let ring = if allow_invalid {
+             "TRUE"
+         } else {
+             "list_bool_and(list_transform([1,2,3,4],lambda i: v[i][1]=v[i+1][1] OR v[i][2]=v[i+1][2]))"
+         };
+         format!(
+-            "CASE WHEN starts_with(g[1],'POLYGON') THEN v[1] = v[-1] AND list_unique(v) = 4 AND len(v) = 5 AND list_unique(list_transform(v,lambda xy: xy[1]))=2 AND list_unique(list_transform(v,lambda xy: xy[2]))=2 AND {ring} ELSE list_unique(v) = len(v) END"
++            "CASE {triangle}WHEN starts_with(g[1],'POLYGON') THEN v[1] = v[-1] AND list_unique(v) = 4 AND len(v) = 5 AND list_unique(list_transform(v,lambda xy: xy[1]))=2 AND list_unique(list_transform(v,lambda xy: xy[2]))=2 AND {ring} ELSE list_unique(v) = len(v) END"
+         )
+     } else {
+         "list_unique(v) = len(v)".to_owned()
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/geometry.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/geometry.rs
+index 50774fde5..4db8ec63e 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/geometry.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/geometry.rs
+@@ -67,19 +67,23 @@ pub(crate) fn geometry_reader(
+             | "ST_SRID"
+             | "ST_X"
+             | "ST_Y"
++            | "ST_NPOINTS"
+             | "ST_ISVALID"
+     );
+     let spherical = !neutral && direct_geography(node);
+-    let sql = geometry(node, site, neutral || spherical)?.ok_or_else(|| match name {
+-        "ST_ASWKT" | "ST_SRID" => outside_conditions(
+-            construct.clone(),
+-            "expected a geometry constructor".to_owned(),
+-        ),
+-        _ => missing(
+-            construct.clone(),
+-            format!("no rule converts fn:{name} without a supported planar constructor"),
+-        ),
+-    })?;
++    let sql =
++        read_shape(node, site, neutral || spherical, name == "ST_NPOINTS")?.ok_or_else(|| {
++            match name {
++                "ST_ASWKT" | "ST_SRID" => outside_conditions(
++                    construct.clone(),
++                    "expected a geometry constructor".to_owned(),
++                ),
++                _ => missing(
++                    construct.clone(),
++                    format!("no rule converts fn:{name} without a supported planar constructor"),
++                ),
++            }
++        })?;
+     Ok(match name {
+         "ST_ASGEOJSON" => {
+             super::objects::semi_structured(format!("ST_AsGeoJSON(({sql})['wkt']::GEOMETRY)"))
+@@ -93,6 +97,15 @@ pub(crate) fn geometry_reader(
+             SnowflakeType::Varchar,
+         ),
+         "ST_ISVALID" => Emitted::new(validity(&sql), SnowflakeType::Boolean),
++        "ST_NPOINTS" => Emitted::new(
++            format!(
++                "CAST(len(regexp_extract_all(({sql})['wkt'], '-?[0-9]+ -?[0-9]+')) AS DECIMAL(38,0))"
++            ),
++            SnowflakeType::Number {
++                precision: MAX_PRECISION,
++                scale: 0,
++            },
++        ),
+         "ST_SRID" => Emitted::new(
+             format!("CAST(({sql})['srid'] AS DECIMAL(38,0))"),
+             SnowflakeType::Number {
+@@ -277,6 +290,15 @@ pub(crate) fn geometry(
+     node: &Value,
+     site: Site<'_>,
+     allow_geography: bool,
++) -> Result<Option<String>, Refusal> {
++    read_shape(node, site, allow_geography, false)
++}
++
++fn read_shape(
++    node: &Value,
++    site: Site<'_>,
++    allow_geography: bool,
++    count_only: bool,
+ ) -> Result<Option<String>, Refusal> {
+     let Some(("function", payload)) = node_kind(node) else {
+         return Ok(None);
+@@ -446,7 +468,7 @@ pub(crate) fn geometry(
+         (&input, &srid, &compatible),
+         &name,
+         geographic,
+-        allow_invalid,
++        (allow_invalid, count_only),
+     )))
+ }
+ 
+@@ -470,7 +492,7 @@ fn decode_shape(
+     (input, srid, compatible): (&str, &str, &str),
+     name: &str,
+     geographic: bool,
+-    allow_invalid: bool,
++    (allow_invalid, count_only): (bool, bool),
+ ) -> String {
+     let binary = name.ends_with("WKB");
+     let auto = detects_format(name);
+@@ -527,7 +549,7 @@ fn decode_shape(
+     let single =
+         format!(r"POINT\({coordinate}\)|LINESTRING\({coordinate}(,{coordinate})+\){polygon}");
+     let domain = if geographic {
+-        super::geography::domain(&single, !polygon.is_empty(), allow_invalid)
++        super::geography::domain(&single, !polygon.is_empty(), allow_invalid, count_only)
+     } else if auto && !allow_invalid {
+         let pieces = members("g[1]");
+         let valid = valid_member();
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+index bcf07c770..182a06300 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+@@ -1622,6 +1622,7 @@ pub(crate) const GEOMETRY_CONSTRUCTS: &[&str] = &[
+     "fn:ST_DIFFERENCE",
+     "fn:ST_SYMDIFFERENCE",
+     "fn:ST_INTERSECTION",
++    "fn:ST_NPOINTS",
+     "fn:ST_ISVALID",
+     "fn:TO_GEOMETRY",
+     "fn:TRY_TO_GEOMETRY",

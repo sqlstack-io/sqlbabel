@@ -1,0 +1,1028 @@
+diff --git a/coverage/translation-bigquery/results-baseline.json b/coverage/translation-bigquery/results-baseline.json
+index f35175d53..c5d01e422 100644
+--- a/coverage/translation-bigquery/results-baseline.json
++++ b/coverage/translation-bigquery/results-baseline.json
+@@ -152,7 +152,8 @@
+     "translation/expressions/data-types.float64.toml#t002_null": "matching",
+     "translation/expressions/data-types.float64.toml#t003_boundary": "matching",
+     "translation/expressions/data-types.float64.toml#t004_boundary": "matching",
+-    "translation/expressions/data-types.geography.toml#t001_type": "refused",
++    "translation/expressions/data-types.geography.hand.toml#h001": "matching",
++    "translation/expressions/data-types.geography.toml#t001_type": "matching",
+     "translation/expressions/data-types.int64.toml#t001_types": "matching",
+     "translation/expressions/data-types.int64.toml#t002_null": "matching",
+     "translation/expressions/data-types.int64.toml#t003_boundary": "matching",
+@@ -1572,19 +1573,20 @@
+     "translation/functions/debugging.error.toml#t002_null": "refused",
+     "translation/functions/debugging.error.toml#t003_boundary": "refused",
+     "translation/functions/debugging.error.toml#t004_boundary": "refused",
+-    "translation/functions/geography.st-astext.toml#t001_types": "refused",
+-    "translation/functions/geography.st-astext.toml#t002_null": "refused",
+-    "translation/functions/geography.st-geogfrom.toml#t001_types": "refused",
+-    "translation/functions/geography.st-geogfrom.toml#t002_null": "refused",
+-    "translation/functions/geography.st-geogfrom.toml#t003_boundary": "refused",
+-    "translation/functions/geography.st-geogfrom.toml#t004_boundary": "refused",
+-    "translation/functions/geography.st-geogfromtext.toml#t001_types": "refused",
+-    "translation/functions/geography.st-geogfromtext.toml#t002_null": "refused",
+-    "translation/functions/geography.st-geogfromtext.toml#t003_boundary": "refused",
+-    "translation/functions/geography.st-geogfromtext.toml#t004_boundary": "refused",
+-    "translation/functions/geography.st-geogpoint.toml#t001_types": "unrecorded_refused",
+-    "translation/functions/geography.st-geogpoint.toml#t002_null": "unrecorded_refused",
+-    "translation/functions/geography.st-geogpoint.toml#t003_null": "unrecorded_refused",
++    "translation/functions/geography.st-astext.hand.toml#h001": "matching",
++    "translation/functions/geography.st-astext.toml#t001_types": "matching",
++    "translation/functions/geography.st-astext.toml#t002_null": "matching",
++    "translation/functions/geography.st-geogfrom.toml#t001_types": "matching",
++    "translation/functions/geography.st-geogfrom.toml#t002_null": "matching",
++    "translation/functions/geography.st-geogfrom.toml#t003_boundary": "matching_error",
++    "translation/functions/geography.st-geogfrom.toml#t004_boundary": "matching_error",
++    "translation/functions/geography.st-geogfromtext.toml#t001_types": "matching",
++    "translation/functions/geography.st-geogfromtext.toml#t002_null": "matching",
++    "translation/functions/geography.st-geogfromtext.toml#t003_boundary": "matching_error",
++    "translation/functions/geography.st-geogfromtext.toml#t004_boundary": "matching_error",
++    "translation/functions/geography.st-geogpoint.toml#t001_types": "refused",
++    "translation/functions/geography.st-geogpoint.toml#t002_null": "refused",
++    "translation/functions/geography.st-geogpoint.toml#t003_null": "refused",
+     "translation/functions/geography.st-geogpoint.toml#t004_boundary": "refused",
+     "translation/functions/geography.st-geogpoint.toml#t005_boundary": "refused",
+     "translation/functions/hash.farm-fingerprint.toml#t001_types": "refused",
+@@ -3460,7 +3462,7 @@
+     "bq.expressions.data-types.date": "matching",
+     "bq.expressions.data-types.datetime": "matching",
+     "bq.expressions.data-types.float64": "matching",
+-    "bq.expressions.data-types.geography": "refused",
++    "bq.expressions.data-types.geography": "matching",
+     "bq.expressions.data-types.graph-element": "not_translatable",
+     "bq.expressions.data-types.graph-path": "not_translatable",
+     "bq.expressions.data-types.int64": "matching",
+@@ -3792,7 +3794,7 @@
+     "bq.functions.geography.st-area": "not_translatable",
+     "bq.functions.geography.st-asbinary": "not_translatable",
+     "bq.functions.geography.st-asgeojson": "not_translatable",
+-    "bq.functions.geography.st-astext": "unmeasured",
++    "bq.functions.geography.st-astext": "matching",
+     "bq.functions.geography.st-azimuth": "not_translatable",
+     "bq.functions.geography.st-boundary": "not_translatable",
+     "bq.functions.geography.st-boundingbox": "not_translatable",
+@@ -3816,9 +3818,9 @@
+     "bq.functions.geography.st-equals": "not_translatable",
+     "bq.functions.geography.st-extent": "not_translatable",
+     "bq.functions.geography.st-exteriorring": "not_translatable",
+-    "bq.functions.geography.st-geogfrom": "refused",
++    "bq.functions.geography.st-geogfrom": "matching",
+     "bq.functions.geography.st-geogfromgeojson": "not_translatable",
+-    "bq.functions.geography.st-geogfromtext": "refused",
++    "bq.functions.geography.st-geogfromtext": "matching",
+     "bq.functions.geography.st-geogfromwkb": "not_translatable",
+     "bq.functions.geography.st-geogpoint": "refused",
+     "bq.functions.geography.st-geogpointfromgeohash": "not_translatable",
+@@ -4373,7 +4375,7 @@
+     "bq.expressions.data-types.datetime.t006": "met",
+     "bq.expressions.data-types.float64.t001": "met",
+     "bq.expressions.data-types.float64.t002": "met",
+-    "bq.expressions.data-types.geography.t003": "unmet",
++    "bq.expressions.data-types.geography.t003": "met",
+     "bq.expressions.data-types.int64.t001": "met",
+     "bq.expressions.data-types.int64.t002": "met",
+     "bq.expressions.data-types.int64.t003": "met",
+@@ -5336,12 +5338,12 @@
+     "bq.functions.datetime.parse-datetime.t006": "met",
+     "bq.functions.debugging.error.t001": "unmet",
+     "bq.functions.debugging.error.t002": "unmet",
+-    "bq.functions.geography.st-astext.t001": "unmet",
+-    "bq.functions.geography.st-astext.t002": "unmet",
+-    "bq.functions.geography.st-geogfrom.t001": "unmet",
+-    "bq.functions.geography.st-geogfrom.t002": "unmet",
+-    "bq.functions.geography.st-geogfromtext.t001": "unmet",
+-    "bq.functions.geography.st-geogfromtext.t002": "unmet",
++    "bq.functions.geography.st-astext.t001": "met",
++    "bq.functions.geography.st-astext.t002": "met",
++    "bq.functions.geography.st-geogfrom.t001": "met",
++    "bq.functions.geography.st-geogfrom.t002": "met",
++    "bq.functions.geography.st-geogfromtext.t001": "met",
++    "bq.functions.geography.st-geogfromtext.t002": "met",
+     "bq.functions.geography.st-geogpoint.t001": "unmet",
+     "bq.functions.geography.st-geogpoint.t002": "unmet",
+     "bq.functions.geography.st-geogpoint.t003": "unmet",
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/casts.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/casts.rs
+index c707d1a84..8f6ad8c3f 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/casts.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/casts.rs
+@@ -7,7 +7,9 @@ use sqlbabel_diagnostics::refusals::main::missing::missing;
+ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
+ use sqlbabel_diagnostics::refusals::models::Refusal;
+ 
+-use crate::bigquery::conversion::_helpers::expressions::dispatch::{coerced, expression};
++use crate::bigquery::conversion::_helpers::expressions::dispatch::{
++    coerced, expression, including_geography,
++};
+ use crate::bigquery::conversion::_helpers::expressions::literals::{
+     boolean, bytes, float, int, numeric, text_value,
+ };
+@@ -177,7 +179,13 @@ fn fixed_picture(kind: BigqueryType, whole: usize, scale: usize) -> Option<Strin
+ /// `CAST(x AS T)` or `SAFE_CAST(x AS T)`.
+ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+     let node = understood(payload, kind, &["this", "to", "format", "inferred_type"])?;
+-    let target = target_type(field(node, "to"))?;
++    let to = field(node, "to");
++    let target = if to.get("data_type").and_then(Value::as_str) == Some("geography") {
++        understood(to, "data_type", &["data_type"])?;
++        BigqueryType::Geography
++    } else {
++        target_type(to)?
++    };
+     if !field(node, "inferred_type").is_null() && field(node, "inferred_type") != field(node, "to")
+     {
+         return Err(refused(
+@@ -199,6 +207,21 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
+             site,
+         );
+     }
++    if target == BigqueryType::Geography {
++        let value = including_geography(field(node, "this"), site)?;
++        if field(node, "format").is_null()
++            && matches!(
++                value.data_type,
++                BigqueryType::Geography | BigqueryType::Null
++            )
++        {
++            return cast_value(&value, target, false, (site.log, "cast:GEOGRAPHY"));
++        }
++        return Err(refused(
++            "cast",
++            "only a point or NULL can supply a GEOGRAPHY column".to_owned(),
++        ));
++    }
+     let value = expression(field(node, "this"), site)?;
+     if !field(node, "format").is_null() {
+         let bytes_format = match node_kind(field(node, "format")) {
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/dispatch.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/dispatch.rs
+index 8c73d3287..43a0b04d6 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/dispatch.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/dispatch.rs
+@@ -35,6 +35,18 @@ use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
+ 
+ /// The DuckDB SQL and BigQuery type of an expression node, or the refusal of its first unhandled part.
+ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
++    let value = including_geography(node, site)?;
++    if value.data_type == BigqueryType::Geography {
++        return Err(outside(
++            "expression",
++            "use ST_ASTEXT or IS NULL: DuckDB has no spherical GEOGRAPHY type".to_owned(),
++        ));
++    }
++    Ok(value)
++}
++
++/// Only consumers that preserve the distinction between a point and its text may read both.
++pub(crate) fn including_geography(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+     let Some((kind, payload)) = node_kind(node) else {
+         return Err(refused(
+             "expression",
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/operators.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/operators.rs
+index adacfb6a8..d39eef680 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/operators.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/operators.rs
+@@ -4,7 +4,7 @@ use serde_json::Value;
+ use sqlbabel_diagnostics::refusals::models::Refusal;
+ 
+ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
+-    coerced, common_type, expression, int_constant, is_null, supertype,
++    coerced, common_type, expression, including_geography, int_constant, is_null, supertype,
+ };
+ use crate::bigquery::conversion::_helpers::expressions::intervals::temporal_arithmetic;
+ use crate::bigquery::conversion::_helpers::expressions::literals::{
+@@ -762,7 +762,7 @@ pub(crate) fn not(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+ /// `x IS [NOT] NULL`, `x IS [NOT] TRUE` and `x IS [NOT] FALSE`.
+ pub(crate) fn truth_test(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+     let test = understood(payload, kind, &["this", "not"])?;
+-    let operand = expression(field(test, "this"), site)?;
++    let operand = including_geography(field(test, "this"), site)?;
+     let _rule = site.log.rule(COMPARISON_RULE);
+     let operand = match kind {
+         "is_null" => operand,
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/calls.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/calls.rs
+index cc2410315..5719f5f83 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/calls.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/calls.rs
+@@ -20,6 +20,7 @@ use crate::bigquery::conversion::_helpers::functions::collation::collate;
+ use crate::bigquery::conversion::_helpers::functions::dates::date_call;
+ use crate::bigquery::conversion::_helpers::functions::distances::distance_call;
+ use crate::bigquery::conversion::_helpers::functions::formats::format_call;
++use crate::bigquery::conversion::_helpers::functions::geography::geography;
+ use crate::bigquery::conversion::_helpers::functions::intervals::interval_call;
+ use crate::bigquery::conversion::_helpers::functions::json::json_call;
+ use crate::bigquery::conversion::_helpers::functions::net::net_call;
+@@ -181,6 +182,14 @@ pub(crate) fn call(
+     site: Site<'_>,
+ ) -> Result<Emitted, Refusal> {
+     let name = name.to_ascii_uppercase();
++    if !safe
++        && matches!(
++            name.as_str(),
++            "ST_ASTEXT" | "ST_GEOGPOINT" | "ST_GEOGFROM" | "ST_GEOGFROMTEXT"
++        )
++    {
++        return geography(&name, arguments, site);
++    }
+     if let Some(result) = date_call(&name, arguments, safe, site) {
+         return result;
+     }
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/geography.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/geography.rs
+new file mode 100644
+index 000000000..b7b28ac12
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/geography.rs
+@@ -0,0 +1,168 @@
++//! Point literals whose coordinates survive BigQuery's rendering as well-known text.
++
++use serde_json::Value;
++use sqlbabel_diagnostics::refusals::models::Refusal;
++
++use crate::bigquery::conversion::_helpers::expressions::casts::{float_string, float_text_sql};
++use crate::bigquery::conversion::_helpers::expressions::dispatch::{
++    expression, including_geography,
++};
++use crate::bigquery::conversion::_helpers::expressions::literals::text_value;
++use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
++use crate::bigquery::conversion::_helpers::support::guards::typed;
++use crate::bigquery::conversion::_helpers::support::scope::Site;
++use crate::bigquery::conversion::_helpers::support::tree::{outside_function, quoted};
++use crate::bigquery::conversion::constants::{DOUBLE_ZERO, LATITUDE_LIMIT, LONGITUDE_LIMIT};
++use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
++
++/// Stay within the unwrapped longitude range and six decimal places of a degree.
++fn coordinate(value: &Emitted, limit: i32) -> Option<String> {
++    match value.constant {
++        Some(Constant::Int(n)) if n.unsigned_abs() <= u64::from(limit.unsigned_abs()) => {
++            Some(n.to_string())
++        }
++        Some(Constant::Float(n)) => decimal(n, limit),
++        _ => None,
++    }
++}
++
++/// BigQuery drops the sign of zero in WKT and writes small coordinates in scientific notation.
++fn decimal(n: f64, limit: i32) -> Option<String> {
++    (n.abs() <= f64::from(limit) && format!("{n:.6}").parse::<f64>() == Ok(n))
++        .then(|| float_string(if n == DOUBLE_ZERO { DOUBLE_ZERO } else { n }))
++}
++
++/// A direct column of the literal relation has a closed set of possible inputs.
++fn proven(value: &Emitted, site: Site<'_>, accepts: impl Fn(&Emitted) -> bool) -> bool {
++    if value.constant.is_some() {
++        return accepts(value);
++    }
++    let scope = site.scope;
++    if site.outputs || !scope.variables.is_empty() {
++        return false;
++    }
++    let Some(rows) = &scope.input_rows else {
++        return false;
++    };
++    let Some(index) = scope
++        .columns
++        .iter()
++        .position(|(name, _)| quoted(name) == value.sql)
++    else {
++        return false;
++    };
++    rows.iter().all(|row| accepts(&row[index]))
++}
++
++/// Canonical short edges cannot cross the antimeridian or collapse to one vertex.
++fn canonical(text: &str) -> bool {
++    let vertex = |pair: &str| {
++        let (x, y) = pair.split_once(' ')?;
++        let (Ok(x), Ok(y)) = (x.parse::<f64>(), y.parse::<f64>()) else {
++            return None;
++        };
++        (format!(
++            "{} {}",
++            decimal(x, LONGITUDE_LIMIT)?,
++            decimal(y, LATITUDE_LIMIT)?
++        ) == pair)
++            .then_some((x, y))
++    };
++    let Some(body) = text.strip_suffix(')') else {
++        return false;
++    };
++    if let Some(pair) = body.strip_prefix("POINT(") {
++        return vertex(pair).is_some();
++    }
++    if let Some((a, b)) = body
++        .strip_prefix("LINESTRING(")
++        .and_then(|line| line.split_once(", "))
++        && let (Some((x, y)), Some((u, v))) = (vertex(a), vertex(b))
++    {
++        return a != b
++            && (x - u).abs() < f64::from(LONGITUDE_LIMIT)
++            && y.abs() < f64::from(LATITUDE_LIMIT)
++            && v.abs() < f64::from(LATITUDE_LIMIT);
++    }
++    false
++}
++
++/// Keep GEOGRAPHY distinct from STRING until ST_ASTEXT or an allowed final projection.
++pub(crate) fn geography(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
++    match (name, args) {
++        ("ST_ASTEXT", [point]) => {
++            let point = including_geography(point, site)?;
++            if point.data_type == BigqueryType::Geography {
++                return Ok(Emitted {
++                    data_type: BigqueryType::String,
++                    ..point
++                });
++            }
++        }
++        ("ST_GEOGFROM" | "ST_GEOGFROMTEXT", [arg]) => {
++            let text = expression(arg, site)?;
++            if text.data_type == BigqueryType::String
++                && proven(&text, site, |cell| match &cell.constant {
++                    Some(Constant::Null) => true,
++                    Some(Constant::Text(s)) => {
++                        s.is_empty()
++                            || s.starts_with(|c: char| !c.is_ascii() && c.is_alphabetic())
++                            || canonical(s)
++                    }
++                    _ => false,
++                })
++            {
++                let s = text.sql;
++                return Ok(typed(
++                    format!(
++                        "CASE WHEN {s} = '' OR unicode({s}) > 127 THEN error('argument rejected: invalid geography text') ELSE {s} END"
++                    ),
++                    BigqueryType::Geography,
++                ));
++            }
++            return Err(outside_function(name,"only canonical WKT points and two-vertex lines with verified coordinates are supported".to_owned()));
++        }
++        ("ST_GEOGPOINT", [longitude, latitude]) => {
++            let x = expression(longitude, site)?;
++            let y = expression(latitude, site)?;
++            if let (Some(x), Some(y)) = (
++                coordinate(&x, LONGITUDE_LIMIT),
++                coordinate(&y, LATITUDE_LIMIT),
++            ) {
++                return Ok(Emitted {
++                    data_type: BigqueryType::Geography,
++                    ..text_value(&format!("POINT({x} {y})"))
++                });
++            }
++            if (x.constant == Some(Constant::Null) && coordinate(&y, LATITUDE_LIMIT).is_some())
++                || (y.constant == Some(Constant::Null) && coordinate(&x, LONGITUDE_LIMIT).is_some())
++            {
++                return Ok(null_of(BigqueryType::Geography));
++            }
++            let valid = |v: &Emitted, limit| {
++                matches!(v.constant, Some(Constant::Null))
++                    || matches!(v.constant, Some(Constant::Float(n)) if !n.is_finite())
++                    || coordinate(v, limit).is_some()
++            };
++            if matches!(x.data_type, BigqueryType::Float64 | BigqueryType::Int64)
++                && matches!(y.data_type, BigqueryType::Float64 | BigqueryType::Int64)
++                && proven(&x, site, |v| valid(v, LONGITUDE_LIMIT))
++                && proven(&y, site, |v| valid(v, LATITUDE_LIMIT))
++            {
++                let (x, y) = (x.sql, y.sql);
++                let render =
++                    |v: &str| float_text_sql(&format!("(CAST({v} AS DOUBLE) + 0.0)"), false);
++                return Ok(typed(
++                    format!(
++                        "CASE WHEN {x} IS NULL OR {y} IS NULL THEN NULL WHEN NOT isfinite({x}) OR NOT isfinite({y}) THEN error('argument rejected: nonfinite coordinate') ELSE 'POINT(' || {} || ' ' || {} || ')' END",
++                        render(&x),
++                        render(&y)
++                    ),
++                    BigqueryType::Geography,
++                ));
++            }
++        }
++        _ => {}
++    }
++    Err(outside_function(name, "only literal points within longitude and latitude bounds with at most six decimal places are supported".to_owned()))
++}
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/mod.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/mod.rs
+index 08fecb670..b795783a6 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/mod.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/mod.rs
+@@ -7,6 +7,7 @@ pub(crate) mod collation;
+ pub(crate) mod dates;
+ pub(crate) mod distances;
+ pub(crate) mod formats;
++pub(crate) mod geography;
+ pub(crate) mod intervals;
+ pub(crate) mod json;
+ pub(crate) mod net;
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pipe.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pipe.rs
+index 1725b4685..19c427c7f 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pipe.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pipe.rs
+@@ -365,7 +365,7 @@ fn finish(mut block: Block, cx: Context<'_>) -> Result<(String, Columns), Refusa
+         .payload
+         .entry("expressions")
+         .or_insert_with(|| json!([{ "star": {} }]));
+-    let (sql, columns) = select(&Value::Object(block.payload), Some(block.source), cx)?;
++    let (sql, columns) = select(&Value::Object(block.payload), Some(block.source), cx, None)?;
+     match block.with.is_empty() {
+         true => Ok((sql, columns)),
+         false => Ok((format!("WITH {} {sql}", block.with.join(", ")), columns)),
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pivot.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pivot.rs
+index 3a9ebefcf..5e49c36e9 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pivot.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pivot.rs
+@@ -131,7 +131,7 @@ fn pivot(op: &Payload, source: Source, cx: Context<'_>) -> Result<Source, Refusa
+         items.push(json!({"alias": {"this": sum, "alias": {"name": literal["value"]}}}));
+     }
+     block["expressions"] = Value::Array(items);
+-    let (sql, columns) = select(&block, Some(source), cx)?;
++    let (sql, columns) = select(&block, Some(source), cx, None)?;
+     Ok(Source::subquery(&sql, columns))
+ }
+ 
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/query.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/query.rs
+index 74a05f8bd..319f653d0 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/query.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/query.rs
+@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+ use sqlbabel_diagnostics::refusals::models::Refusal;
+ 
+ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
+-    coerced, common_type, expression, rendered,
++    coerced, common_type, expression, including_geography, rendered,
+ };
+ use crate::bigquery::conversion::_helpers::expressions::operators::may_be_nan;
+ use crate::bigquery::conversion::_helpers::functions::arrays::written;
+@@ -23,12 +23,16 @@ use crate::bigquery::conversion::_helpers::queries::pipe::pipe;
+ use crate::bigquery::conversion::_helpers::queries::pivot::rotated;
+ use crate::bigquery::conversion::_helpers::queries::relations::{cross_unnested, joined, unnested};
+ use crate::bigquery::conversion::_helpers::queries::sessions::sessionized;
+-use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site, UserFunction};
++use crate::bigquery::conversion::_helpers::support::aggregate_options;
++use crate::bigquery::conversion::_helpers::support::scope::{
++    Columns, Fixture, Scope, Site, UserFunction,
++};
+ use crate::bigquery::conversion::_helpers::support::tree::{
+-    Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
++    Payload, field, flag, identifier, list, node_kind, outside, outside_function, quoted, refused,
++    understood,
+ };
+ use crate::bigquery::conversion::constants::{
+-    FIXTURE_RULE, NAN_ORDER_RULE, PIPE_ORDERED, QUERY_RULE,
++    FIXTURE_RULE, GEOGRAPHY_AS_TEXT, NAN_ORDER_RULE, PIPE_ORDERED, QUERY_RULE,
+ };
+ use crate::bigquery::conversion::models::{BigqueryType, Emitted, StructShape};
+ 
+@@ -81,9 +85,9 @@ impl Source {
+ /// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part.
+ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+     let mut node = node.clone();
+-    let (prefix, relations) = match leading_with(&mut node) {
++    let (prefix, relations, rows) = match leading_with(&mut node) {
+         Some(with) if !with.is_null() => common_tables(&with, log)?,
+-        _ => (String::new(), Vec::new()),
++        _ => (String::new(), Vec::new(), None),
+     };
+     let cx = Context {
+         log,
+@@ -93,8 +97,14 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
+         outer: None,
+         top: true,
+     };
+-    let (sql, mut columns) = query(&node, cx)?;
++    let (sql, mut columns) = match node_kind(&node) {
++        Some(("select", payload)) => select(payload, None, cx, rows)?,
++        _ => query(&node, cx)?,
++    };
+     for (_, data_type) in &mut columns {
++        if *data_type == BigqueryType::Geography {
++            *data_type = BigqueryType::String;
++        }
+         if let BigqueryType::Struct(shape) = data_type {
+             let fields = (1..).zip(&shape.fields).map(|(i, (name, kind))| {
+                 (
+@@ -142,6 +152,15 @@ pub(crate) fn query_over(
+         top: true,
+     };
+     let (sql, columns) = query(&node, cx)?;
++    if columns
++        .iter()
++        .any(|(_, kind)| *kind == BigqueryType::Geography)
++    {
++        return Err(outside(
++            "select",
++            "a GEOGRAPHY value cannot be stored as text implicitly".to_owned(),
++        ));
++    }
+     match tables.is_empty() {
+         true => Ok((sql, columns)),
+         false => Ok((format!("WITH {} {sql}", tables.join(", ")), columns)),
+@@ -167,7 +186,7 @@ fn leading_with(node: &mut Value) -> Option<Value> {
+ /// A query: one block, a pipe of operators, or a set operation of two queries.
+ pub(crate) fn query(node: &Value, cx: Context<'_>) -> Result<(String, Columns), Refusal> {
+     match node_kind(node) {
+-        Some(("select", payload)) => select(payload, None, cx),
++        Some(("select", payload)) => select(payload, None, cx, None),
+         Some(("pipe_operator", _)) => pipe(node, cx),
+         Some((kind @ ("union" | "except" | "intersect"), payload)) => {
+             set_operation(kind, payload, cx)
+@@ -188,6 +207,7 @@ pub(crate) fn select(
+     payload: &Value,
+     source: Option<Source>,
+     cx: Context<'_>,
++    input_rows: Option<Fixture>,
+ ) -> Result<(String, Columns), Refusal> {
+     let log = cx.log;
+     let select = understood(
+@@ -232,6 +252,16 @@ pub(crate) fn select(
+         variables: cx.parameters.to_vec(),
+         ..Scope::default()
+     };
++    if joins.is_empty()
++        && field(select, "group_by").is_null()
++        && let Some([table]) = field(select, "from")
++            .get("expressions")
++            .and_then(Value::as_array)
++            .map(Vec::as_slice)
++        && matches!(node_kind(table), Some(("table", _)))
++    {
++        scope.input_rows = input_rows;
++    }
+     if let Some(source) = &source {
+         scope.columns = source.columns.clone();
+         scope.qualifier = source.qualifier.clone();
+@@ -461,6 +491,12 @@ fn select_items(
+         let (mut mark, first) = (site.log.divergence_mark(), outputs.len());
+         if let Some(("star", star)) = node_kind(item) {
+             for (name, emitted, key) in starred(star, site, top.then_some(first))? {
++                if emitted.data_type == BigqueryType::Geography {
++                    return Err(refused(
++                        "star",
++                        "use ST_ASTEXT instead of returning a GEOGRAPHY column".to_owned(),
++                    ));
++                }
+                 outputs.push((name, emitted));
+                 keyed.push(key);
+             }
+@@ -999,6 +1035,7 @@ fn set_operation(
+         &Value::Object(outer),
+         Some(Source::subquery(&sql, columns)),
+         cx,
++        None,
+     )
+ }
+ 
+@@ -1008,30 +1045,52 @@ fn projected(
+     site: Site<'_>,
+     rereads: Option<&[String]>,
+ ) -> Result<(String, Emitted), Refusal> {
+-    match node_kind(item) {
++    let (name, value) = match node_kind(item) {
+         Some(("alias", alias)) => {
+             let alias = understood(alias, "alias", &["this", "alias"])?;
+-            let name = identifier(field(alias, "alias"))?;
+-            let unread = rereads
+-                .is_some_and(|names| !names.iter().any(|read| read.eq_ignore_ascii_case(&name)));
+-            let emitted = match collated_item(item).filter(|_| unread) {
+-                Some(arguments) => collate(arguments, false, true, site)?,
+-                None => expression(field(alias, "this"), site)?,
+-            };
+-            Ok((name, emitted))
++            (identifier(field(alias, "alias"))?, field(alias, "this"))
+         }
+         Some(("column", column)) => {
+             let name = identifier(field(
+                 understood(column, "column", &["name", "table"])?,
+                 "name",
+             ))?;
+-            Ok((name, expression(item, site)?))
++            (name, item)
+         }
+-        _ => Err(refused(
+-            "select",
+-            "no rule names a select-list expression without an alias".to_owned(),
+-        )),
++        _ => {
++            return Err(refused(
++                "select",
++                "no rule names a select-list expression without an alias".to_owned(),
++            ));
++        }
++    };
++    let unread =
++        rereads.is_some_and(|names| !names.iter().any(|read| read.eq_ignore_ascii_case(&name)));
++    let emitted = match collated_item(item).filter(|_| unread) {
++        Some(arguments) => collate(arguments, false, true, site)?,
++        None if unread => including_geography(value, site)?,
++        None => expression(value, site)?,
++    };
++    if emitted.data_type == BigqueryType::Geography {
++        let function = value
++            .get("function")
++            .and_then(|call| call.get("name"))
++            .and_then(Value::as_str)
++            .map(str::to_ascii_uppercase);
++        if !aggregate_options::current().geography_as_text {
++            let reason = "DuckDB has no spherical GEOGRAPHY type; use ST_ASTEXT or allow geography_as_text for WKT as VARCHAR".to_owned();
++            return Err(match function {
++                Some(function) => outside_function(&function, reason),
++                None => outside("select", reason),
++            });
++        }
++        let construct = function.map_or_else(
++            || "cast:GEOGRAPHY".to_owned(),
++            |function| format!("fn:{function}"),
++        );
++        site.log.divergence(GEOGRAPHY_AS_TEXT, &construct);
+     }
++    Ok((name, emitted))
+ }
+ 
+ /// `ORDER BY` keys, each with its direction and where its NULLs go, written out as BigQuery puts them unless the key says: first ascending, last descending. DuckDB's own default depends on the session.
+@@ -1069,7 +1128,10 @@ pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal>
+ }
+ 
+ /// The statement's leading WITH: the input fixture, then tables each defined by a query over those before it.
+-fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relation>), Refusal> {
++fn common_tables(
++    with: &Value,
++    log: &ProvenanceLog,
++) -> Result<(String, Vec<Relation>, Option<Fixture>), Refusal> {
+     let with = understood(with, "with", &["ctes", "alias_first", "recursive"])?;
+     if flag(with, "recursive") {
+         let (cte, inputs) = list(with, "ctes")
+@@ -1077,13 +1139,14 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
+             .ok_or_else(|| refused("with", "the WITH clause names no table".to_owned()))?;
+         let (series, relation) = counter(cte)?;
+         match inputs {
+-            [] => return Ok((format!("WITH {series} "), vec![relation])),
++            [] => return Ok((format!("WITH {series} "), vec![relation], None)),
+             [fixture] => {
+-                let (sql, name, columns) = input_fixture(fixture, log)?;
++                let (sql, (name, columns), _) = input_fixture(fixture, log)?;
+                 if !name.eq_ignore_ascii_case(&relation.0) {
+                     return Ok((
+                         format!("WITH {sql}, {series} "),
+                         vec![(name, columns), relation],
++                        None,
+                     ));
+                 }
+             }
+@@ -1098,9 +1161,9 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
+     let [fixture, rest @ ..] = list(with, "ctes") else {
+         return Err(refused("with", "the WITH clause names no table".to_owned()));
+     };
+-    let (sql, name, columns) = input_fixture(fixture, log)?;
++    let (sql, input, rows) = input_fixture(fixture, log)?;
+     let mut tables = vec![sql];
+-    let mut relations = vec![(name, columns)];
++    let mut relations = vec![input];
+     for cte in rest {
+         let cx = Context {
+             log,
+@@ -1114,7 +1177,11 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
+         tables.push(sql);
+         relations.push(relation);
+     }
+-    Ok((format!("WITH {} ", tables.join(", ")), relations))
++    Ok((
++        format!("WITH {} ", tables.join(", ")),
++        relations,
++        rest.is_empty().then_some(rows),
++    ))
+ }
+ 
+ /// `name AS (query)`, its query reading the tables before it.
+@@ -1126,7 +1193,7 @@ pub(crate) fn common_table(cte: &Value, cx: Context<'_>) -> Result<(String, Rela
+ }
+ 
+ /// The input fixture `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL SELECT 2, ...)` as DuckDB `VALUES`, each column of its one BigQuery type.
+-fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, String, Columns), Refusal> {
++fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, Relation, Fixture), Refusal> {
+     let cte = understood(cte, "cte", &["alias", "this", "alias_first"])?;
+     let name = identifier(field(cte, "alias"))?;
+     let _rule = log.rule(FIXTURE_RULE);
+@@ -1147,10 +1214,10 @@ fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, String, Co
+                 (0, Some(("alias", alias))) => {
+                     let alias = understood(alias, "alias", &["this", "alias"])?;
+                     names.push(identifier(field(alias, "alias"))?);
+-                    expression(field(alias, "this"), site)?
++                    including_geography(field(alias, "this"), site)?
+                 }
+                 (0, _) => return Err(not_fixture(&name)),
+-                _ => expression(item, site)?,
++                _ => including_geography(item, site)?,
+             };
+             if value.constant.is_none() {
+                 return Err(not_fixture(&name));
+@@ -1186,8 +1253,8 @@ fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, String, Co
+             quoted_names.join(", "),
+             values.join(", ")
+         ),
+-        name,
+-        columns,
++        (name, columns),
++        rows.into(),
+     ))
+ }
+ 
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/scope.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/scope.rs
+index 048c65f67..52324fbde 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/scope.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/scope.rs
+@@ -9,6 +9,8 @@ use crate::bigquery::conversion::models::{BigqueryType, Emitted};
+ 
+ /// A relation's columns: the name as defined, and the BigQuery type.
+ pub(crate) type Columns = Vec<(String, BigqueryType)>;
++/// Each row of a literal input in column order.
++pub(crate) type Fixture = std::sync::Arc<[Vec<Emitted>]>;
+ 
+ /// A SQL function the effect case made, which a call reads as a DuckDB macro of the same name.
+ #[derive(Clone, Debug)]
+@@ -54,6 +56,8 @@ pub(crate) fn macro_name(dataset: Option<&str>, name: &str) -> String {
+ /// The columns a query block reads, its outputs and the variables around an expression.
+ #[derive(Clone, Debug, Default)]
+ pub(crate) struct Scope {
++    /// The literal input of a direct read, absent after joins or reshaping.
++    pub(crate) input_rows: Option<Fixture>,
+     /// The columns of the one relation the block reads, in order.
+     pub(crate) columns: Columns,
+     /// The block's own output names and expressions, which `ORDER BY` may name.
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+index a988c4444..06b9d6d25 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+@@ -310,6 +310,11 @@ pub const ARRAY_AGG_ANY_ORDER: &str = "array_agg_any_order";
+ pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
+ /// Explicit permission to substitute exact aggregates for sketch estimates.
+ pub const ESTIMATE: &str = "estimate";
++/// Accept WKT text in place of a spherical type in the final result.
++pub const GEOGRAPHY_AS_TEXT: &str = "geography_as_text";
++/// Bounds of coordinates that need no wrapping or pole adjustment.
++pub const LONGITUDE_LIMIT: i32 = 180;
++pub const LATITUDE_LIMIT: i32 = 90;
+ /// Explicit permission to use DuckDB's own accumulation order for floating results.
+ pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
+ /// A running average may round even when the sum itself is exact.
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/models.rs b/crates/sqlbabel-convert/src/bigquery/conversion/models.rs
+index 3bbe742db..14bbb684f 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/models.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/models.rs
+@@ -19,6 +19,8 @@ pub struct AggregateOptions {
+     pub listagg_any_order: bool,
+     /// Use exact aggregates instead of BigQuery's sketch estimates.
+     pub estimate: bool,
++    /// Return the well-known text of a GEOGRAPHY result as VARCHAR.
++    pub geography_as_text: bool,
+ }
+ 
+ /// A BigQuery type a converted value is known to have.
+@@ -79,6 +81,8 @@ pub enum BigqueryType {
+     ArrayRangeTimestamp,
+     /// `JSON`, a DuckDB JSON value holding BigQuery's canonical text of it.
+     Json,
++    /// A point carried internally as its well-known text, never a DuckDB spatial value.
++    Geography,
+     /// `ARRAY<JSON>`.
+     ArrayJson,
+     /// `STRUCT<...>`, a DuckDB struct whose fields are named `f1`, `f2` and on by position.
+@@ -151,7 +155,7 @@ impl BigqueryType {
+             Self::Int64 | Self::Null => "BIGINT",
+             Self::Float64 => "DOUBLE",
+             Self::Numeric => "DECIMAL(38, 9)",
+-            Self::String => "VARCHAR",
++            Self::String | Self::Geography => "VARCHAR",
+             Self::Bytes => "BLOB",
+             Self::Date => "DATE",
+             Self::Datetime => "TIMESTAMP",
+@@ -187,6 +191,7 @@ impl BigqueryType {
+             Self::Numeric => "DECIMAL",
+             Self::RangeDate | Self::RangeDatetime | Self::RangeTimestamp => "UNKNOWN",
+             Self::Json => JSON_CAST_KEY,
++            Self::Geography => "GEOGRAPHY",
+             Self::ArrayBool
+             | Self::ArrayInt64
+             | Self::ArrayFloat64
+@@ -234,6 +239,7 @@ impl BigqueryType {
+             Self::ArrayRangeDatetime => "ARRAY<RANGE<DATETIME>>",
+             Self::ArrayRangeTimestamp => "ARRAY<RANGE<TIMESTAMP>>",
+             Self::Json => "JSON",
++            Self::Geography => "GEOGRAPHY",
+             Self::ArrayJson => "ARRAY<JSON>",
+             Self::Struct(shape) => &shape.name,
+             Self::ArrayStruct(shape) => &shape.array_name,
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
+index a4c572c73..beb31d000 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
+@@ -12,6 +12,58 @@ const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME
+      CAST(1 AS INT64) AS p, CAST(2.5 AS FLOAT64) AS f, CAST('a' AS STRING) AS s \
+      UNION ALL SELECT 2, DATETIME '2020-01-01 03:00:00', 1, 4.0, 'b') ";
+ 
++#[test]
++fn given_a_point_when_projecting_its_internal_text_then_conversion_refuses() {
++    let test_cases = [
++        RefuseTestCase {
++            description: "a star cannot expose the point as VARCHAR",
++            query: "SELECT * FROM input",
++            expected_construct: "node:star",
++            expected_reason: "use ST_ASTEXT",
++        },
++        RefuseTestCase {
++            description: "a function cannot read a point as a string",
++            query: "SELECT LENGTH(p) AS r FROM input",
++            expected_construct: "node:expression",
++            expected_reason: "use ST_ASTEXT",
++        },
++        RefuseTestCase {
++            description: "longitude beyond the antimeridian needs wrapping",
++            query: "SELECT ST_ASTEXT(ST_GEOGPOINT(181, 0)) AS r",
++            expected_construct: "fn:ST_GEOGPOINT",
++            expected_reason: "longitude",
++        },
++        RefuseTestCase {
++            description: "a seventh decimal place cannot be silently rounded away",
++            query: "SELECT ST_ASTEXT(ST_GEOGPOINT(1.0000001, 2)) AS r",
++            expected_construct: "fn:ST_GEOGPOINT",
++            expected_reason: "six decimal places",
++        },
++    ];
++    for test_case in test_cases {
++        let sql = format!(
++            "WITH input AS (SELECT ST_GEOGPOINT(-122.35, 47.62) AS p) {}",
++            test_case.query
++        );
++        let refusal = analyze(&sql).expect_err(test_case.description);
++        assert_eq!(
++            refusal
++                .construct
++                .map(|construct| construct.key())
++                .as_deref(),
++            Some(test_case.expected_construct),
++            "{}",
++            test_case.description
++        );
++        assert!(
++            refusal.reason.contains(test_case.expected_reason),
++            "{}: {}",
++            test_case.description,
++            refusal.reason
++        );
++    }
++}
++
+ #[test]
+ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
+     let test_cases = [
+diff --git a/crates/sqlbabel-evidence/src/bigquery/profile/_helpers/cells.rs b/crates/sqlbabel-evidence/src/bigquery/profile/_helpers/cells.rs
+index 68378e22b..052754e9d 100644
+--- a/crates/sqlbabel-evidence/src/bigquery/profile/_helpers/cells.rs
++++ b/crates/sqlbabel-evidence/src/bigquery/profile/_helpers/cells.rs
+@@ -20,11 +20,11 @@ use sqlbabel_compare::values::models::ResultSet;
+ 
+ use crate::bigquery::profile::constants::{
+     ARRAY_START, BOOL_TYPE, BYTES_TYPE, DATE_TYPE, DATETIME_TYPE, FALSE_TEXT, FLOAT64_TYPE,
+-    INT64_TYPE, INTERVAL_FRACTION_DIGITS, INTERVAL_TYPE, JSON_TYPE, LIST_ITEM, MICROS_PER_SECOND,
+-    MICROSECOND_DIGITS, MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOS_PER_MICRO, NUMERIC_PRECISION,
+-    NUMERIC_SCALE, NUMERIC_TYPE, RANGE_CLOSE, RANGE_FIELDS, RANGE_OPEN, RANGE_SEPARATOR,
+-    RANGE_START, SECONDS_PER_MINUTE, SPECIAL_FLOATS, STRING_TYPE, STRUCT_START, TIME_TYPE,
+-    TIMESTAMP_TYPE, TRUE_TEXT, UNBOUNDED_TEXT, UTC_ZONE,
++    GEOGRAPHY_TYPE, INT64_TYPE, INTERVAL_FRACTION_DIGITS, INTERVAL_TYPE, JSON_TYPE, LIST_ITEM,
++    MICROS_PER_SECOND, MICROSECOND_DIGITS, MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOS_PER_MICRO,
++    NUMERIC_PRECISION, NUMERIC_SCALE, NUMERIC_TYPE, RANGE_CLOSE, RANGE_FIELDS, RANGE_OPEN,
++    RANGE_SEPARATOR, RANGE_START, SECONDS_PER_MINUTE, SPECIAL_FLOATS, STRING_TYPE, STRUCT_START,
++    TIME_TYPE, TIMESTAMP_TYPE, TRUE_TEXT, UNBOUNDED_TEXT, UTC_ZONE,
+ };
+ use crate::errors::EvidenceError;
+ use crate::results::models::ResultMetadata;
+@@ -392,7 +392,7 @@ fn cells(type_name: &str) -> Result<Cells, String> {
+         TIME_TYPE => Ok(Cells::Time),
+         TIMESTAMP_TYPE => Ok(Cells::Timestamp),
+         INTERVAL_TYPE => Ok(Cells::Interval),
+-        STRING_TYPE | JSON_TYPE => Ok(Cells::Text),
++        STRING_TYPE | JSON_TYPE | GEOGRAPHY_TYPE => Ok(Cells::Text),
+         _ => Err(format!(
+             "a {type_name} column is not recorded: no DuckDB type equals it"
+         )),
+diff --git a/crates/sqlbabel-evidence/src/bigquery/profile/constants.rs b/crates/sqlbabel-evidence/src/bigquery/profile/constants.rs
+index 71f7fe9ed..9c10b47ed 100644
+--- a/crates/sqlbabel-evidence/src/bigquery/profile/constants.rs
++++ b/crates/sqlbabel-evidence/src/bigquery/profile/constants.rs
+@@ -9,6 +9,7 @@ pub const NUMERIC_TYPE: &str = "NUMERIC";
+ pub const BOOL_TYPE: &str = "BOOL";
+ pub const BYTES_TYPE: &str = "BYTES";
+ pub const STRING_TYPE: &str = "STRING";
++pub const GEOGRAPHY_TYPE: &str = "GEOGRAPHY";
+ pub const JSON_TYPE: &str = "JSON";
+ pub const DATE_TYPE: &str = "DATE";
+ pub const DATETIME_TYPE: &str = "DATETIME";
+@@ -340,6 +341,9 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
+     ("Bucket width INTERVAL with", ErrorKind::InvalidArgument),
+     ("Truncating ", ErrorKind::NumericOverflow),
+     ("NET.", ErrorKind::InvalidArgument),
++    ("ST_GeogFrom failed:", ErrorKind::InvalidArgument),
++    ("ST_GeogFromText failed:", ErrorKind::InvalidArgument),
++    ("ST_GeogPoint failed:", ErrorKind::InvalidArgument),
+     ("The first argument of NET.", ErrorKind::InvalidArgument),
+     ("The second argument of NET.", ErrorKind::InvalidArgument),
+     ("Failed to parse input string", ErrorKind::InvalidArgument),
+diff --git a/crates/sqlbabel-evidence/src/bigquery/profile/tests/test_recorded_result.rs b/crates/sqlbabel-evidence/src/bigquery/profile/tests/test_recorded_result.rs
+index 345dca752..44fe3d7c4 100644
+--- a/crates/sqlbabel-evidence/src/bigquery/profile/tests/test_recorded_result.rs
++++ b/crates/sqlbabel-evidence/src/bigquery/profile/tests/test_recorded_result.rs
+@@ -12,6 +12,12 @@ use crate::bigquery::profile::tests::test_types::{
+ #[test]
+ fn given_bigquery_cell_text_when_read_then_each_column_holds_its_type_or_fails() {
+     let test_cases = [
++        RecordedCellsTestCase {
++            description: "GEOGRAPHY keeps the exact WKT spelling and SQL NULL",
++            type_name: "GEOGRAPHY",
++            cells: &[Some("POINT(0 1e-06)"), None, Some("POINT(-180 90)")],
++            expected_values: Some(&["POINT(0 1e-06)", "", "POINT(-180 90)"]),
++        },
+         RecordedCellsTestCase {
+             description: "INT64 cells are 64-bit, NULL beside them",
+             type_name: "INT64",
+diff --git a/crates/sqlbabel-policy/policy-bigquery.toml b/crates/sqlbabel-policy/policy-bigquery.toml
+index 439f6c7ae..286ab9e13 100644
+--- a/crates/sqlbabel-policy/policy-bigquery.toml
++++ b/crates/sqlbabel-policy/policy-bigquery.toml
+@@ -233,6 +233,13 @@ default = "refuse"
+ failure = "value"
+ reason = "DuckDB computes distinct counts, discrete quantiles and top groups from all rows instead of BigQuery's sketches. A threshold comparison can flip and different groups can make the top list. Exact aggregation can use more memory."
+ 
++[divergences.geography_as_text]
++constructs = ["cast:GEOGRAPHY", "fn:ST_GEOGPOINT", "fn:ST_GEOGFROM", "fn:ST_GEOGFROMTEXT"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "DuckDB returns well-known text (WKT) as VARCHAR instead of BigQuery GEOGRAPHY. Text comparisons and sorting do not have spatial meaning. Use ST_ASTEXT explicitly if you need text in both engines."
++
+ [divergences.float_sum_any_order]
+ constructs = ["fn:SUM", "fn:AVG", "fn:VARIANCE", "fn:VAR_POP", "fn:VAR_SAMP", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:CORR"]
+ replay = "warn"
+diff --git a/crates/sqlbabel/src/cli/_helpers/convert_command.rs b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+index d8fb89ea0..de9c08441 100644
+--- a/crates/sqlbabel/src/cli/_helpers/convert_command.rs
++++ b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+@@ -71,7 +71,7 @@ use crate::cli::main::convert_report::convert_report;
+ use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
+ use sqlbabel_convert::bigquery::analysis::main::analyze_effect::analyze_effect as analyze_bigquery_effect;
+ use sqlbabel_convert::bigquery::conversion::constants::{
+-    ARRAY_AGG_ANY_ORDER, ESTIMATE, FLOAT_SUM_ANY_ORDER, LISTAGG_ANY_ORDER,
++    ARRAY_AGG_ANY_ORDER, ESTIMATE, FLOAT_SUM_ANY_ORDER, GEOGRAPHY_AS_TEXT, LISTAGG_ANY_ORDER,
+ };
+ use sqlbabel_convert::bigquery::conversion::main::with_aggregate_options::with_aggregate_options;
+ use sqlbabel_convert::bigquery::conversion::models::AggregateOptions;
+@@ -1028,6 +1028,7 @@ pub(crate) fn bigquery_report(
+         array_agg_any_order: !choices.refused.contains(ARRAY_AGG_ANY_ORDER),
+         listagg_any_order: !choices.refused.contains(LISTAGG_ANY_ORDER),
+         estimate: !choices.refused.contains(ESTIMATE),
++        geography_as_text: !choices.refused.contains(GEOGRAPHY_AS_TEXT),
+     };
+     dialect_report(arguments, sql, &BIGQUERY_REPORTING, || {
+         Ok(with_aggregate_options(options, || {
+diff --git a/crates/sqlbabel/tests/cli/test_dialect.rs b/crates/sqlbabel/tests/cli/test_dialect.rs
+index 840fb4a83..e6579567e 100644
+--- a/crates/sqlbabel/tests/cli/test_dialect.rs
++++ b/crates/sqlbabel/tests/cli/test_dialect.rs
+@@ -833,6 +833,27 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
+             mention: "`integer_overflow_real`, which the policy refuses",
+             expected_outcome: convert_outcome(1, false),
+         },
++        ConvertTestCase {
++            description: "a point result needs permission to return text",
++            sql: "SELECT ST_GEOGPOINT(1, 2) AS p",
++            flags: &["--dialect", "bigquery"],
++            mention: "allow geography_as_text",
++            expected_outcome: convert_outcome(1, false),
++        },
++        ConvertTestCase {
++            description: "a point result reports its change to VARCHAR",
++            sql: "SELECT ST_GEOGPOINT(1, 2) AS p",
++            flags: &["--dialect", "bigquery", "--allow-differences"],
++            mention: "1 known difference allowed: geography_as_text",
++            expected_outcome: convert_outcome(0, true),
++        },
++        ConvertTestCase {
++            description: "geography_as_text cannot authorize spatial comparisons",
++            sql: "SELECT ST_GEOGPOINT(1, 2) = ST_GEOGPOINT(2, 1) AS r",
++            flags: &["--dialect", "bigquery", "--allow-differences"],
++            mention: "no spherical GEOGRAPHY type",
++            expected_outcome: convert_outcome(1, false),
++        },
+         ConvertTestCase {
+             description: "BigQuery converts with the BigQuery rules and relies on no difference",
+             sql: "SELECT CAST(0.1 + 0.2 AS STRING) AS r",
+diff --git a/website/src/content/docs/docs/known-differences.mdx b/website/src/content/docs/docs/known-differences.mdx
+index 8daf8c87c..c730f8548 100644
+--- a/website/src/content/docs/docs/known-differences.mdx
++++ b/website/src/content/docs/docs/known-differences.mdx
+@@ -403,6 +403,7 @@ SQLBabel refuses the alternatives below by default. Set a name to `true` under `
+ | `array_agg_any_order` | `ARRAY_AGG` and `ARRAY_CONCAT_AGG` can reorder tied rows. An index can return another element, a comparison can flip and `LIMIT` can select different rows. |
+ | `listagg_any_order` | `STRING_AGG` can concatenate tied strings in another order. A comparison can flip or a join on the result can match different rows. |
+ | `estimate` | DuckDB counts distinct values, finds discrete quantiles and ranks groups using all rows. BigQuery estimates them. A threshold comparison can flip or a different group can enter the top results. Exact aggregation can use more memory. |
++| `geography_as_text` | For supported `GEOGRAPHY` results, DuckDB returns well-known text (WKT) as `VARCHAR`, such as `POINT(1 2)`. Sorting or comparing these strings has no spatial meaning. Use `ST_ASTEXT` in the source query to get text in both engines without this option. |
+ 
+ {/* Generated by website/scripts/generate_known_differences.py from
+     crates/sqlbabel-policy/src/duckdb/constants.rs. Edit the entries, then rerun it. */}

@@ -1,0 +1,70 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index 901cf2108..89e7bdd19 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -1143,7 +1143,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: POWER_RULE,
+         constructs: &["fn:POWER", "fn:POW"],
+-        conditions: "Private DECFLOAT literals raised to small integral powers can be read as VARCHAR when the result terminates and fits within 38 digits. Powers of two FLOATs or two NUMBERs with equal scales, as FLOAT. Whole powers of ten use decimal parsing to round ties to even. Negative bases with fractional exponents raise.",
++        conditions: "Private DECFLOAT literals raised to small integral powers can be read as VARCHAR when the result terminates and fits within 38 digits. Powers of two FLOATs or two NUMBERs with equal scales, as FLOAT. NUMBERs of at most 15 digits each also allow a fractional base with a scale-zero exponent. Whole powers of ten use decimal parsing to round ties to even. Negative bases with fractional exponents raise.",
+         failures: &[FailureMode {
+             kind: ErrorKind::InvalidArgument,
+             snowflake: &[INVALID_POWER],
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs
+index d326a5b88..c0ad40022 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs
+@@ -37,8 +37,9 @@ use crate::snowflake::conversion::constants::{
+     BITMAP_WIDTH, BITOR_NAME, BITSHIFTLEFT_NAME, BITWISE, BOOL_SCALAR, BUCKET_RULE,
+     FACTORIAL_PRECISION, FACTORIAL_RULE, FLOAT_MATH, HALF_AWAY_FROM_ZERO, HALF_TO_EVEN, LN_NAME,
+     LOGARITHM, NULL_BUCKET_PRECISION, NUMBER_TEXT_FORMAT, NUMERIC_FUNCTION, PAD_LEFT,
+-    POSITION_PRECISION, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS, ROUNDING, SIGN_RULE,
+-    SQRT_NAME, VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
++    POSITION_PRECISION, POWER_COEFFICIENT_DIGITS, POWER_RULE, ROUND_FUNCTION,
++    ROUND_WITH_MODE_ARGUMENTS, ROUNDING, SIGN_RULE, SQRT_NAME, VECTOR_DIMENSION_LIMIT,
++    VECTOR_METRIC,
+ };
+ use sqlbabel_policy::policy::constants::CBRT_ROUNDING;
+ 
+@@ -404,8 +405,16 @@ pub(crate) fn power(
+     let base = convert_expression(base, site)?;
+     let exponent = convert_expression(exponent, site)?;
+     match (base.data_type, exponent.data_type) {
+-        (SnowflakeType::Number { scale: a, .. }, SnowflakeType::Number { scale: b, .. })
+-            if a == b => {}
++        (
++            SnowflakeType::Number {
++                precision: p,
++                scale: a,
++            },
++            SnowflakeType::Number {
++                precision: q,
++                scale: b,
++            },
++        ) if a == b || (b == 0 && p.max(q) <= POWER_COEFFICIENT_DIGITS) => {}
+         (SnowflakeType::Float, SnowflakeType::Float)
+         | (SnowflakeType::Number { .. } | SnowflakeType::Float, SnowflakeType::Null)
+         | (
+@@ -414,7 +423,7 @@ pub(crate) fn power(
+         ) => {}
+         (base, exponent) => {
+             return Err(refuse(format!(
+-                "POWER of {base} with a {exponent} exponent without matching numeric scales"
++                "POWER of {base} with a {exponent} exponent needs matching numeric scales or two NUMBERs of up to 15 digits with a whole exponent"
+             )));
+         }
+     }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+index 0e4fe4492..f97eeafba 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+@@ -1772,6 +1772,8 @@ pub const IP_TEXT: &str = "rule.ip_text";
+ pub(crate) const VECTOR_DIMENSION_LIMIT: u64 = 4096;
+ /// Numeric exponentiation.
+ pub const POWER_RULE: &str = "rule.power";
++/// A binary64 can represent every integer coefficient with at most 15 decimal digits.
++pub(crate) const POWER_COEFFICIENT_DIGITS: u8 = 15;
+ /// The natural logarithm's name, beside EXP.
+ pub(crate) const LN_NAME: &str = "LN";
+ /// ARRAY_SORT of one array.

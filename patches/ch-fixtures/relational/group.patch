@@ -1,0 +1,228 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
+index 4c8dad350..39d5326eb 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
+@@ -591,7 +591,11 @@ fn predicate(node: &Value, input: &Input, log: &ProvenanceLog) -> Result<String,
+     }
+ }
+ 
+-fn count(node: &Value, scope: &Scope, log: &ProvenanceLog) -> Result<String, Refusal> {
++fn aggregate(
++    node: &Value,
++    scope: &Scope,
++    log: &ProvenanceLog,
++) -> Result<(String, DuckdbType), Refusal> {
+     let _rule = log.rule(AGGREGATE_RULE);
+     let Some((kind @ ("function" | "aggregate_function"), payload)) = node_kind(node) else {
+         return Err(unsupported("aggregate"));
+@@ -601,19 +605,36 @@ fn count(node: &Value, scope: &Scope, log: &ProvenanceLog) -> Result<String, Ref
+     let [arg] = list(call, "args") else {
+         return Err(unsupported(name));
+     };
+-    if !name.eq_ignore_ascii_case("count")
+-        || !matches!(field(call, "set_quantifier").as_str(), Some("none"))
+-    {
++    if !matches!(field(call, "set_quantifier").as_str(), Some("none")) {
+         return Err(unsupported(name));
+     }
+-    let sql = if let Some(star) = arg.get("star") {
++    if let Some(star) = arg.get("star")
++        && name.eq_ignore_ascii_case("count")
++    {
+         understood(star, "star", &[])?;
+-        "*".to_owned()
+-    } else {
+-        let (name, _) = typed_input::column(arg, scope, unsupported)?;
+-        format!("`src`.{}", quoted(name)?)
+-    };
+-    Ok(format!("toInt64(count({sql}))"))
++        return Ok(("toInt64(count(*))".to_owned(), DuckdbType::BIGINT));
++    }
++    let (column, ty) = typed_input::column(arg, scope, unsupported)?;
++    let sql = format!("`src`.{}", quoted(column)?);
++    match name.to_ascii_lowercase().as_str() {
++        "count" => Ok((format!("toInt64(count({sql}))"), DuckdbType::BIGINT)),
++        "min" => Ok((format!("minOrNull({sql})"), *ty)),
++        "max" => Ok((format!("maxOrNull({sql})"), *ty)),
++        "sum" => match ty {
++            DuckdbType::Signed { .. } => {
++                Ok((format!("sumOrNull(toInt128({sql}))"), DuckdbType::Hugeint))
++            }
++            DuckdbType::Decimal { scale, .. } => Ok((
++                format!("sumOrNull(toDecimal128({sql}, {scale}))"),
++                DuckdbType::Decimal {
++                    precision: 38,
++                    scale: *scale,
++                },
++            )),
++            _ => Err(unsupported(name)),
++        },
++        _ => Err(unsupported(name)),
++    }
+ }
+ 
+ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+@@ -626,16 +647,30 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
+             "from",
+             "expressions",
+             "where_clause",
++            "group_by",
++            "having",
++            "distinct",
+             "order_by",
+             "limit",
+             "offset",
+         ],
+     )?;
+     let (input, mut tail) = source(field(select, "with"), field(select, "from"), log)?;
++    let group = field(select, "group_by");
++    let key = if group.is_null() {
++        None
++    } else {
++        let group = understood(group, "group_by", &["expressions"])?;
++        let [node] = list(group, "expressions") else {
++            return Err(unsupported("group_by"));
++        };
++        Some(&typed_input::column(node, &input.scope, unsupported)?.0)
++    };
++    let distinct = flag(select, "distinct");
+     let mut columns: Columns = Vec::new();
+     let mut items: Vec<String> = Vec::new();
+     let mut shadowed: Vec<String> = Vec::new();
+-    let mut counts = 0;
++    let mut aggregates = 0;
+     for item in list(select, "expressions") {
+         let (value, name) = if let Some(alias) = item.get("alias") {
+             let alias = understood(alias, "alias", &["this", "alias"])?;
+@@ -659,17 +694,22 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
+             shadowed.push(name.clone());
+         }
+         let (sql, ty) = if matches!(node_kind(value), Some(("function" | "aggregate_function", payload))
+-            if payload["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case("count")))
++            if payload["name"].as_str().is_some_and(|n| matches!(n.to_ascii_lowercase().as_str(), "count" | "sum" | "min" | "max")))
+         {
+-            counts += 1;
+-            (count(value, &input.scope, log)?, DuckdbType::BIGINT)
++            aggregates += 1;
++            aggregate(value, &input.scope, log)?
+         } else {
++            if let Some(key) = key
++                && &typed_input::column(value, &input.scope, unsupported)?.0 != key
++            {
++                return Err(unsupported("group_by"));
++            }
+             scalar(value, &input, log)?
+         };
+         items.push(format!("{sql} AS {}", quoted(&name)?));
+         columns.push((name, ty));
+     }
+-    if counts != 0 && counts != items.len() {
++    if key.is_none() && aggregates != 0 && aggregates != items.len() {
+         return Err(unsupported("mixed aggregate"));
+     }
+     let filter = field(select, "where_clause");
+@@ -678,27 +718,61 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
+         let sql = predicate(field(filter, "this"), &input, log)?;
+         tail.push_str(&format!(" WHERE {sql}"));
+     }
++    if let Some(key) = key {
++        if shadowed.iter().any(|n| n.eq_ignore_ascii_case(key)) {
++            return Err(unsupported("shadowed group key"));
++        }
++        tail.push_str(&format!(" GROUP BY `src`.{}", quoted(key)?));
++    }
++    let having = field(select, "having");
++    if !having.is_null() {
++        if key.is_none() {
++            return Err(unsupported("having"));
++        }
++        let clause = understood(having, "having", &["this"])?;
++        let cmp = understood(&field(clause, "this")["gt"], "gt", &["left", "right"])?;
++        let (sql, ty) = aggregate(field(cmp, "left"), &input.scope, log)?;
++        let Some(Constant::Int(n)) = literal(field(cmp, "right"), log)?.constant else {
++            return Err(unsupported("having"));
++        };
++        if !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Hugeint)
++            || i64::try_from(n).is_err()
++        {
++            return Err(unsupported("having"));
++        }
++        tail.push_str(&format!(" HAVING {sql} > {n}"));
++    }
+     let order = field(select, "order_by");
+     if !order.is_null() {
+         let order = understood(order, "order_by", &["expressions"])?;
+         let mut keys: Vec<String> = Vec::new();
+         let mut unique = false;
+         for entry in list(order, "expressions") {
+-            let key = understood(entry, "ordered", &["this", "desc", "nulls_first"])?;
+-            let (name, _) = typed_input::column(field(key, "this"), &input.scope, unsupported)?;
++            let ordered = understood(entry, "ordered", &["this", "desc", "nulls_first"])?;
++            let (name, _) = typed_input::column(field(ordered, "this"), &input.scope, unsupported)?;
+             if shadowed.iter().any(|n| n.eq_ignore_ascii_case(name)) {
+                 return Err(unsupported("shadowed order key"));
+             }
+-            unique |= input.scope.distinct.contains(name);
+-            let direction = if flag(key, "desc") { "DESC" } else { "ASC" };
+-            let nulls = if flag(key, "nulls_first") {
++            if let Some(group) = key
++                && group != name
++            {
++                return Err(unsupported("group order"));
++            }
++            if distinct && !columns.iter().any(|(n, _)| n.eq_ignore_ascii_case(name)) {
++                return Err(unsupported("distinct order"));
++            }
++            unique |= key.is_some()
++                || input.scope.distinct.contains(name)
++                || (distinct && columns.len() == 1);
++            let direction = if flag(ordered, "desc") { "DESC" } else { "ASC" };
++            let nulls = if flag(ordered, "nulls_first") {
+                 "FIRST"
+             } else {
+                 "LAST"
+             };
+             keys.push(format!("`src`.{} {direction} NULLS {nulls}", quoted(name)?));
+         }
+-        if !unique || counts != 0 {
++        if !unique || (aggregates != 0 && key.is_none()) {
+             return Err(unsupported("order_by"));
+         }
+         tail.push_str(&format!(" ORDER BY {}", keys.join(", ")));
+@@ -713,12 +787,18 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
+             return Err(unsupported(clause));
+         };
+         if !(0..=i128::from(i64::MAX)).contains(&n)
+-            || (order.is_null() && counts == 0 && input.scope.relation.is_some())
++            || (order.is_null()
++                && (aggregates == 0 || key.is_some())
++                && input.scope.relation.is_some())
+             || field(select, "limit").is_null()
+         {
+             return Err(unsupported(clause));
+         }
+         tail.push_str(&format!(" {} {n}", clause.to_ascii_uppercase()));
+     }
+-    Ok((format!("SELECT {}{tail}", items.join(", ")), columns))
++    let qualifier = if distinct { "DISTINCT " } else { "" };
++    Ok((
++        format!("SELECT {qualifier}{}{tail}", items.join(", ")),
++        columns,
++    ))
+ }
+diff --git a/crates/sqlbabel-policy/policy-duckdb-clickhouse.toml b/crates/sqlbabel-policy/policy-duckdb-clickhouse.toml
+index 5c1cbb7d1..ac1385057 100644
+--- a/crates/sqlbabel-policy/policy-duckdb-clickhouse.toml
++++ b/crates/sqlbabel-policy/policy-duckdb-clickhouse.toml
+@@ -32,6 +32,11 @@ snowflake = "INT64"
+ duckdb = "BIGINT"
+ reason = "Both are signed 64-bit integers."
+ 
++[[comparator.type_equality]]
++snowflake = "INT128"
++duckdb = "DECIMAL(38,0)"
++reason = "DuckDB exports HUGEINT sums as DECIMAL(38,0). The closed inputs keep every sum within the recorder's 38-digit range."
++
+ [[comparator.type_equality]]
+ snowflake = "BOOL"
+ duckdb = "BOOLEAN"

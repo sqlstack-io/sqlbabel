@@ -1,0 +1,72 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/data_metrics.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/data_metrics.rs
+index 4db3c8514..def0fbbb5 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/data_metrics.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/data_metrics.rs
+@@ -114,6 +114,15 @@ fn metric(
+         ("INVALID_PROBABILITY_RANGE", _) if numeric => "v NOT BETWEEN 0 AND 1",
+         ("BLANK", Varchar) => "trim(v, ' ') = ''",
+         ("EMPTY_STRING", Varchar) => "v = ''",
++        ("ALL_SPACE", Varchar) => r"regexp_full_match(v, '[\x09-\x0d \x{a0}]+')",
++        ("UNTRIMMED_STRING", Varchar) => "v <> trim(v, ' ')",
++        ("SPECIAL_CHARACTER", Varchar) => "regexp_matches(v, '[^A-Za-z0-9]')",
++        ("NULL_KEYWORD", Varchar) => {
++            r"regexp_full_match(lower(v), '[\x09-\x0d \x{a0}]*(none|null|nil|nothing|n/a)[\x09-\x0d \x{a0}]*')"
++        }
++        ("CASE_FORMAT_VIOLATION", Varchar) => {
++            r"v <> upper(v) AND v <> lower(v) AND regexp_matches(v, '(^|[^\p{L}])\p{Ll}|\p{L}\p{Lu}')"
++        }
+         ("CONTAINS_SPACES", Varchar) => {
+             "contains(v, ' ') OR contains(v, chr(9)) OR contains(v, chr(160))"
+         }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/metric_statistics.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/metric_statistics.rs
+index 28bd092df..37022bfb2 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/metric_statistics.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/metric_statistics.rs
+@@ -87,6 +87,32 @@ pub(crate) fn statistic_metric(
+             ),
+             AVERAGE,
+         ),
++        ("STDDEV" | "VARIANCE", [_]) if decimal => {
++            // Subtract the common offset before conversion to floating point.
++            let variance = "round(var_samp(cents) / 10000, 10)";
++            let expression = match name {
++                "STDDEV" => format!("sqrt({variance})"),
++                _ => variance.to_owned(),
++            };
++            (
++                format!(
++                    "SELECT {expression} FROM (SELECT (v - min(v) OVER ()) * 100 AS cents FROM {source}) AS centered"
++                ),
++                VARIANCE_RULE,
++            )
++        }
++        ("R_SQUARED", [_, second]) if decimal && second.data_type == input => {
++            // Snowflake subtracts floating operands here, even for fixed-point inputs.
++            let values = format!(
++                "SELECT CAST(prediction AS DOUBLE) AS p, CAST(actual AS DOUBLE) AS a, avg(actual) OVER () AS m FROM ({sql}) AS pairs(prediction, actual) WHERE prediction IS NOT NULL AND actual IS NOT NULL"
++            );
++            (
++                format!(
++                    "SELECT 1 - sum(power(a - p, 2)) / nullif(sum(power(a - m, 2)), 0) FROM ({values}) AS observations"
++                ),
++                VARIANCE_RULE,
++            )
++        }
+         (_, [_]) if decimal => {
+             let Some((hits, sample)) = outliers(name, &source) else {
+                 return Ok(None);
+diff --git a/evidence.toml b/evidence.toml
+index 51038af0b..b90f19652 100644
+--- a/evidence.toml
++++ b/evidence.toml
+@@ -24,8 +24,8 @@ commit = "a2ffdff048cb44bf09d0dbca81cfac553a763399"
+ content_sha256 = "5b14f812b396e114d7b2f833aaf64d30b1c2dc3c9aa190651d0b4b9d373474f7"
+ 
+ [pins.snowflake]
+-commit = "549d50e47bd05d9f03e92d9b0f1198a1251f156d"
+-content_sha256 = "6c2e8eef423557c32c008c5348523e8a06412897a8f7ccfa58bf68f986bf10d2"
++commit = "0d4faf7617a62069326c85d9ee8fcec26d1532fa"
++content_sha256 = "cbdb622b6551a655b2ab1d9f972a35dd3f2e8788bfc7d953e1082b09e92184fc"
+ 
+ [pins.sqlite]
+ commit = "63517d41343ff2ab900ca92de5eead7314748022"

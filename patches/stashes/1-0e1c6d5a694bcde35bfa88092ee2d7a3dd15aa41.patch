@@ -1,0 +1,19 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+index f6ec7dbdbc..08974ebd7f 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+@@ -973,3 +973,14 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
+         );
+     }
+ }
++
++#[test]
++fn scratch_probe() {
++    let queries = std::fs::read_to_string("probe-queries.txt").unwrap();
++    for query in queries.lines().filter(|l| !l.trim().is_empty()) {
++        match analyze_clickhouse(query) {
++            Ok(c) => println!("OK   {query}\n     {}", c.sql),
++            Err(e) => println!("REF  {query}\n     {}", e.reason),
++        }
++    }
++}

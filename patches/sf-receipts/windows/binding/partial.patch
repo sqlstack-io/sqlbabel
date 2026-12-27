@@ -1,0 +1,368 @@
+diff --git a/coverage/strict/snowflake.json b/coverage/strict/snowflake.json
+index b20e194bb..c5bdaa6cd 100644
+--- a/coverage/strict/snowflake.json
++++ b/coverage/strict/snowflake.json
+@@ -9088,9 +9088,9 @@
+   "translation/expressions/identifiers-syntax.unquoted-identifier.toml#t002_dollar_underscore": "SBL0008",
+   "translation/expressions/identifiers-syntax.unquoted-identifier.toml#t003_quoted_lowercase": "SBL0004",
+   "translation/expressions/identifiers-syntax.unquoted-identifier.toml#t004_null": "translated",
+-  "translation/expressions/literals-table.toml#t001_from_literal": "SBL0002",
+-  "translation/expressions/literals-table.toml#t002_uppercase": "SBL0002",
+-  "translation/expressions/literals-table.toml#t003_null": "SBL0002",
++  "translation/expressions/literals-table.toml#t001_from_literal": "translated",
++  "translation/expressions/literals-table.toml#t002_uppercase": "translated",
++  "translation/expressions/literals-table.toml#t003_null": "translated",
+   "translation/expressions/name-resolution.toml#t001_local": "SBL0002,SBL0002,SBL0004",
+   "translation/expressions/operators-arithmetic.add.toml#t001_num_num_380380": "SBL0008",
+   "translation/expressions/operators-arithmetic.add.toml#t002_num_num_102380": "SBL0008",
+@@ -11253,11 +11253,11 @@
+   "translation/functions/json-extract-path-text.toml#t002_container": "SBL0008",
+   "translation/functions/json-extract-path-text.toml#t003_missing": "SBL0008",
+   "translation/functions/json-extract-path-text.toml#t004_null_column_identifier": "SBL0008",
+-  "translation/functions/kurtosis.kurtosis-over.toml#t001_partition": "SBL0003",
+-  "translation/functions/kurtosis.kurtosis-over.toml#t002_empty_over": "SBL0003",
+-  "translation/functions/kurtosis.kurtosis-over.toml#t003_null_expr1": "SBL0003",
+-  "translation/functions/kurtosis.kurtosis-over.toml#t004_null_partition_key": "SBL0003",
+-  "translation/functions/kurtosis.kurtosis-over.toml#t005_four": "SBL0003",
++  "translation/functions/kurtosis.kurtosis-over.toml#t001_partition": "translated",
++  "translation/functions/kurtosis.kurtosis-over.toml#t002_empty_over": "translated",
++  "translation/functions/kurtosis.kurtosis-over.toml#t003_null_expr1": "translated",
++  "translation/functions/kurtosis.kurtosis-over.toml#t004_null_partition_key": "translated",
++  "translation/functions/kurtosis.kurtosis-over.toml#t005_four": "translated",
+   "translation/functions/kurtosis.kurtosis.toml#t001_number": "translated",
+   "translation/functions/kurtosis.kurtosis.toml#t002_float": "translated",
+   "translation/functions/kurtosis.kurtosis.toml#t003_three_rows": "translated",
+@@ -11342,7 +11342,7 @@
+   "translation/functions/listagg.listagg.toml#t001_delimiter": "translated",
+   "translation/functions/listagg.listagg.toml#t002_default_delimiter": "translated",
+   "translation/functions/listagg.listagg.toml#t003_order_other": "SBL0008",
+-  "translation/functions/listagg.listagg.toml#t004_number": "SBL0003",
++  "translation/functions/listagg.listagg.toml#t004_number": "translated",
+   "translation/functions/listagg.listagg.toml#t005_distinct": "translated",
+   "translation/functions/listagg.listagg.toml#t006_null_expr1": "translated",
+   "translation/functions/listagg.listagg.toml#t007_null_delimiter": "translated",
+@@ -12508,7 +12508,7 @@
+   "translation/functions/sum.sum.toml#t001_number": "SBL0008",
+   "translation/functions/sum.sum.toml#t002_decimal": "translated",
+   "translation/functions/sum.sum.toml#t003_float": "SBL0008",
+-  "translation/functions/sum.sum.toml#t004_varchar": "SBL0003",
++  "translation/functions/sum.sum.toml#t004_varchar": "SBL0008",
+   "translation/functions/sum.sum.toml#t005_distinct": "SBL0008",
+   "translation/functions/sum.sum.toml#t006_null_expr1": "SBL0008",
+   "translation/functions/sum.sum.toml#t007_empty_input": "SBL0008",
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index e5c43afb6..d7f420798 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -107,8 +107,8 @@ pub const RULES: &[RuleSpec] = &[
+     },
+     RuleSpec {
+         id: FROM_RELATION,
+-        constructs: &["node:table", "fn:IDENTIFIER"],
+-        conditions: "Bernoulli and row samples at 0 or 100 percent select no rows or all rows. The relation, including a single unquoted name in a literal IDENTIFIER call, is a CTE or has typed columns in the schema. A schema relation may be declared as TABLE, SCHEMA.TABLE or DATABASE.SCHEMA.TABLE, and a name reads the declared relation whose parts agree with the parts it writes, the longest agreement winning; it is written as the declared name. A name matching several declared relations equally, a qualified name a CTE of its declared name would capture, and two differently written names reading one declared relation are refused. A base table's VARIANT, OBJECT or ARRAY column the statement may read, by name, through a star other than COUNT(*)'s, a positional column, PIVOT, UNPIVOT or a NATURAL join, is guarded as PARSE_JSON's result is and relies on json_fidelity; a column it never reads is neither guarded nor relied on.",
++        constructs: &["node:table", "fn:IDENTIFIER", "fn:TABLE"],
++        conditions: "Bernoulli and row samples at 0 or 100 percent select no rows or all rows. The relation, including a single unquoted name in a literal IDENTIFIER or TABLE call, is a CTE or has typed columns in the schema. A schema relation may be declared as TABLE, SCHEMA.TABLE or DATABASE.SCHEMA.TABLE, and a name reads the declared relation whose parts agree with the parts it writes, the longest agreement winning; it is written as the declared name. A name matching several declared relations equally, a qualified name a CTE of its declared name would capture, and two differently written names reading one declared relation are refused. A base table's VARIANT, OBJECT or ARRAY column the statement may read, by name, through a star other than COUNT(*)'s, a positional column, PIVOT, UNPIVOT or a NATURAL join, is guarded as PARSE_JSON's result is and relies on json_fidelity; a column it never reads is neither guarded nor relied on.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -482,7 +482,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: crate::snowflake::conversion::constants::HIGHER_MOMENT,
+         constructs: &["fn:SKEW", "fn:KURTOSIS"],
+-        conditions: "Grouped sample skewness and excess kurtosis of whole NUMBER, FLOAT or numeric text. NULL below three or four non-NULL inputs respectively. Otherwise requires up to 1024 values within ±256, both values and mean in half units and nonzero variance. Bias multipliers round to twelve places and fixed-point sample variance to six. No DISTINCT or window.",
++        conditions: "Grouped sample skewness and excess kurtosis of whole NUMBER, FLOAT or numeric text. NULL below three or four non-NULL inputs respectively. Otherwise requires up to 1024 values within ±256, both values and mean in half units and nonzero variance. Bias multipliers round to twelve places and fixed-point sample variance to six. An unordered KURTOSIS partition without a frame accepts up to 1024 whole NUMBER values within ±32, truncating the mean to thousandths and requiring nonzero variance from four values onward. No DISTINCT.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -1313,7 +1313,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: LISTAGG_RULE,
+         constructs: &["node:within_group", "fn:LISTAGG"],
+-        conditions: "LISTAGG of VARCHAR WITHIN GROUP (ORDER BY ...), with a literal delimiter, NULL or none; NULL values are skipped and no non-NULL value gives the empty string; DISTINCT only ordered by the value itself; rows tied on every key holding different values raise, relying on listagg_order. Alone or OVER (PARTITION BY ...).",
++        conditions: "LISTAGG of VARCHAR or non-DISTINCT NUMBER WITHIN GROUP (ORDER BY ...), with a literal delimiter, NULL or none; NULL values are skipped and no non-NULL value gives the empty string; DISTINCT only ordered by the value itself; rows tied on every key holding different values raise, relying on listagg_order. Alone or OVER (PARTITION BY ...).",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -1577,7 +1577,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: SUM_FLOAT,
+         constructs: &["fn:SUM"],
+-        conditions: "SUM of a FLOAT, also DISTINCT and over a window, relying on float_sum_order: for at most two values, whose one addition is commutative, three values with the same sum for all three first pairs, up to four multiples of 512 of magnitude at most 2^60, or where every value is a whole multiple of 1, 2^-16 or 2^-32 and their magnitudes sum to at most 2^52 units of it, so every order of addition is exact, or where one value's magnitude exceeds the others' so far that every partial sum of them added to it rounds back to it, the sum as a FLOAT with zero positive; NaN when any value is NaN, as recorded; NULL without values; otherwise it raises, since Snowflake was recorded adding in an order DuckDB does not share.",
++        conditions: "SUM of a FLOAT or text cast to FLOAT, also DISTINCT and over a window, relying on float_sum_order: for at most two values, whose one addition is commutative, three values with the same sum for all three first pairs, up to four multiples of 512 of magnitude at most 2^60, or where every value is a whole multiple of 1, 2^-16 or 2^-32 and their magnitudes sum to at most 2^52 units of it, so every order of addition is exact, or where one value's magnitude exceeds the others' so far that every partial sum of them added to it rounds back to it, the sum as a FLOAT with zero positive; NaN when any value is NaN, as recorded; NULL without values; otherwise it raises, since Snowflake was recorded adding in an order DuckDB does not share.",
+         failures: &[],
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+index f0b3cd827..005fc2012 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+@@ -31,7 +31,7 @@ use crate::snowflake::conversion::_helpers::expressions::arrays::array_function;
+ use crate::snowflake::conversion::_helpers::expressions::atoms::lateral_sequence;
+ use crate::snowflake::conversion::_helpers::expressions::casts::zoned_text;
+ use crate::snowflake::conversion::_helpers::expressions::casts::{
+-    to_boolean_call, to_double_call, to_number_call, to_varchar_call,
++    cast_to, to_boolean_call, to_double_call, to_number_call, to_varchar_call,
+ };
+ use crate::snowflake::conversion::_helpers::expressions::conditionals::{
+     decode, div0, null_if_zero, nvl2, zero_if_null,
+@@ -859,10 +859,24 @@ impl AggregateCall<'_> {
+         let log = self.site.context.log;
+         let refuse = |reason: String| outside_conditions(node_construct("sum"), reason);
+         let argument = self.argument("sum")?;
+-        if argument.data_type == SnowflakeType::Float {
++        if matches!(
++            argument.data_type,
++            SnowflakeType::Float | SnowflakeType::Varchar
++        ) {
+             let _float = log.rule(SUM_FLOAT);
++            let value = if argument.data_type == SnowflakeType::Varchar {
++                cast_to(
++                    &argument,
++                    "FLOAT",
++                    false,
++                    (self.site.context, &node_construct("sum")),
++                )
++                .map_err(refuse)?
++            } else {
++                argument.sql
++            };
+             return Ok(Emitted::new(
+-                self.float_aggregate(&argument.sql, "SUM")?,
++                self.float_aggregate(&value, "SUM")?,
+                 SnowflakeType::Float,
+             ));
+         }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/ordered_aggregates.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/ordered_aggregates.rs
+index 02d4460a1..b0c84f8b8 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/ordered_aggregates.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/ordered_aggregates.rs
+@@ -9,11 +9,12 @@ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions
+ use sqlbabel_diagnostics::refusals::models::Refusal;
+ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+ 
++use crate::snowflake::conversion::_helpers::expressions::casts::number_text;
+ use crate::snowflake::conversion::_helpers::expressions::held::{builds_held, built, leaf};
+ use crate::snowflake::conversion::_helpers::expressions::scalar::{
+     convert_expression, convert_held,
+ };
+-use crate::snowflake::conversion::_helpers::expressions::strings::text_operand;
++use crate::snowflake::conversion::_helpers::expressions::strings::as_text;
+ use crate::snowflake::conversion::_helpers::expressions::windows::{order_item, order_key};
+ use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
+ use crate::snowflake::conversion::_helpers::support::scope::{
+@@ -146,7 +147,7 @@ pub(crate) fn unordered_array_agg_call(node: &Value) -> Option<&Payload> {
+ }
+ 
+ impl Ordered<'_> {
+-    /// LISTAGG of VARCHAR with a literal delimiter: the empty string when no value is non-NULL.
++    /// LISTAGG with a literal delimiter: the empty string when no value is non-NULL.
+     fn listagg(&self) -> Result<Emitted, Refusal> {
+         let construct = function_construct("LISTAGG");
+         let log = self.site.context.log;
+@@ -161,13 +162,24 @@ impl Ordered<'_> {
+             },
+             _ => return Err(refuse("LISTAGG takes a value and a delimiter")),
+         };
+-        let value = text_operand(value, &construct, self.site)?;
++        let emitted = convert_expression(value, self.site)?;
++        let distinct = is_distinct(self.call);
++        let (value, by_value) = match emitted.data_type {
++            SnowflakeType::Number { .. } if !distinct => (
++                number_text(&emitted.sql, emitted.data_type, log)
++                    .map_err(|reason| refuse(&reason))?,
++                self.order_is_value(&emitted.sql)?,
++            ),
++            _ => {
++                let text = as_text(emitted, &construct, self.site)?;
++                let by_value = self.order_is_value(&text)?;
++                (text, by_value)
++            }
++        };
+         let mut keys: Vec<String> = Vec::new();
+         for item in self.order {
+             keys.push(order_item(item, self.site)?);
+         }
+-        let distinct = is_distinct(self.call);
+-        let by_value = self.order_is_value(&value)?;
+         if distinct && !by_value {
+             return Err(refuse("LISTAGG DISTINCT ordered by anything but its value"));
+         }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/statistics.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/statistics.rs
+index 5ff5e1446..a70b9c1be 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/statistics.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/statistics.rs
+@@ -20,8 +20,8 @@ use crate::snowflake::conversion::_helpers::expressions::casts::cast_to;
+ use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
+ use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
+ use crate::snowflake::conversion::constants::{
+-    COVARIANCE_RULE, FLOAT_SUM_ANY_ORDER, HIGHER_MOMENT, REGR_COUNT, REGR_R2, REGRESSION_PAIR,
+-    VARIANCE_FLOAT_RULE, VARIANCE_RULE,
++    COVARIANCE_RULE, FLOAT_SUM_ANY_ORDER, HIGHER_MOMENT, KURTOSIS_NAME, REGR_COUNT, REGR_R2,
++    REGRESSION_PAIR, VARIANCE_FLOAT_RULE, VARIANCE_RULE,
+ };
+ 
+ /// Variances and standard deviations: the name, whether over the population, and whether a root.
+@@ -68,7 +68,7 @@ pub(crate) fn is_regression(name: &str) -> bool {
+ /// Whether `name` is a statistical aggregate converted here.
+ pub(crate) fn is_statistic(name: &str) -> bool {
+     is_regression(name)
+-        || matches!(name, "SKEW" | "KURTOSIS")
++        || matches!(name, "SKEW" | KURTOSIS_NAME)
+         || VARIANCE_AGGREGATES
+             .iter()
+             .any(|(known, _, _)| *known == name)
+@@ -127,7 +127,18 @@ pub(crate) fn statistic(
+         .iter()
+         .find(|(known, _)| *known == name);
+     match (variance, covariance, arguments) {
+-        (_, _, [value]) if matches!(name, "SKEW" | "KURTOSIS") && !distinct && over.is_empty() => {
++        (_, _, [value])
++            if name == KURTOSIS_NAME
++                && !distinct
++                && !over.is_empty()
++                && matches!(value.data_type, SnowflakeType::Number { scale: 0, .. }) =>
++        {
++            let _rule = context.log.rule(HIGHER_MOMENT);
++            Ok(window_kurtosis(&value.sql, over))
++        }
++        (_, _, [value])
++            if matches!(name, "SKEW" | KURTOSIS_NAME) && !distinct && over.is_empty() =>
++        {
+             let _rule = context.log.rule(HIGHER_MOMENT);
+             let (input, fixed) = match value.data_type {
+                 SnowflakeType::Number { scale: 0, .. } => (value.sql.clone(), true),
+@@ -249,6 +260,32 @@ pub(crate) fn statistic(
+     }
+ }
+ 
++/// Fixed-point windows center fourth powers on the mean truncated to thousandths.
++fn window_kurtosis(input: &str, over: &str) -> Emitted {
++    let guard = raised("Expected at most 1024 whole values within ±32 and nonzero variance");
++    let sql = format!(
++        "list_transform([list_filter(list({input}){over}, lambda x: x IS NOT NULL)], lambda xs: \
++         CASE WHEN len(xs) < 4 THEN NULL WHEN len(xs) > 1024 THEN {guard} ELSE \
++         list_transform([list_transform(xs, lambda x: CASE WHEN x BETWEEN -32 AND 32 THEN CAST(x AS HUGEINT) ELSE {guard} END)], lambda u: \
++         list_transform([CAST(len(u) AS HUGEINT)], lambda n: list_transform([list_sum(u)], lambda s: \
++         list_transform([row(n * list_sum(list_transform(u,lambda x: x * x)) - s * s, n * (n - 1), (n - 2) * (n - 3))], lambda a: \
++         CASE WHEN a[1] = 0 THEN {guard} ELSE \
++         list_transform([row((a[1] * 1000000 + a[2] // 2) // a[2], (n - 1) * a[3], s * 1000 // n)], lambda b: \
++         list_transform([list_transform(u, lambda x: x * 1000 - b[3])], lambda d: \
++         list_transform([row(list_sum(list_transform(d, lambda z: z * z * z * z)), \
++         (n * (n + 1) * 1000000000000 + b[2] // 2) // b[2], b[1] * b[1])], lambda q: \
++         CAST((q[1] * q[2] + q[3] // 2) // q[3] - (3000000000000 * (n - 1) * (n - 1) + a[3] // 2) // a[3] AS DECIMAL(38,0)) * 0.000000000001)[1])[1])[1] \
++         END)[1])[1])[1])[1] END)[1]"
++    );
++    Emitted::new(
++        sql,
++        SnowflakeType::Number {
++            precision: MAX_PRECISION,
++            scale: 12,
++        },
++    )
++}
++
+ /// Center in half units, so neither the mean nor the powers depend on row order.
+ fn higher_moment(name: &str, input: &str, fixed: bool) -> Emitted {
+     let skew = matches!(name, "SKEW");
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs
+index d59875f2d..7d68ed911 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs
+@@ -52,11 +52,11 @@ use crate::snowflake::conversion::_helpers::support::typed_leaves::{
+     compared_by_text, comparison_key,
+ };
+ use crate::snowflake::conversion::constants::{
+-    ARRAY_AGG_NAME, CALL_KIND, FRAME_FACET, FUNCTION_FACET, NEGATE_KIND, NO_PARTITION, NTILE_NAME,
+-    PARTITION_FACET, RATIO_TO_REPORT_NAME, SEVERAL_PARTITION_KEYS, UNORDERED_WINDOW_AGGREGATES,
+-    VARIANT_EQUALITY_BY_TEXT, VARIANT_ORDER_KEY, VARIANT_PARTITION, WINDOW_AGGREGATE,
+-    WINDOW_FIRST_LAST, WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING, WINDOW_VALUE_FRAME,
+-    WINDOWED_NAMED_AGGREGATES,
++    ARRAY_AGG_NAME, CALL_KIND, FRAME_FACET, FUNCTION_FACET, KURTOSIS_NAME, NEGATE_KIND,
++    NO_PARTITION, NTILE_NAME, PARTITION_FACET, RATIO_TO_REPORT_NAME, SEVERAL_PARTITION_KEYS,
++    UNORDERED_WINDOW_AGGREGATES, VARIANT_EQUALITY_BY_TEXT, VARIANT_ORDER_KEY, VARIANT_PARTITION,
++    WINDOW_AGGREGATE, WINDOW_FIRST_LAST, WINDOW_KEYS_CONSTRUCT, WINDOW_OFFSET, WINDOW_RANKING,
++    WINDOW_VALUE_FRAME, WINDOWED_NAMED_AGGREGATES,
+ };
+ 
+ /// Snowflake's frame for FIRST_VALUE and LAST_VALUE when none is written.
+@@ -266,7 +266,9 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
+         "function" | "aggregate_function" => {
+             let name = call_name(function_payload);
+             let statistic = is_statistic(&name);
+-            if is_regression(&name) && (!over.order.is_empty() || over.frame.is_some()) {
++            if (is_regression(&name) || name == KURTOSIS_NAME)
++                && (!over.order.is_empty() || over.frame.is_some())
++            {
+                 return Err(outside_conditions(
+                     function_construct(&name),
+                     format!("{name} requires an unordered partition without a frame"),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
+index f1e0d1a1f..17909fd40 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
+@@ -963,7 +963,7 @@ fn table_source(
+     ))
+ }
+ 
+-/// `TABLE(f(...))` of a project table function, arguments of exactly the declared types.
++/// TABLE names a relation by literal or wraps a table function call.
+ fn table_function_source(
+     table: &Value,
+     alias: Option<String>,
+@@ -971,6 +971,22 @@ fn table_function_source(
+ ) -> Result<(String, ScopeRelation), Refusal> {
+     let construct = node_construct("table_function");
+     let log = context.log;
++    if let Some(wrapper) = table.get("function").and_then(Value::as_object)
++        && wrapper
++            .get("name")
++            .and_then(Value::as_str)
++            .is_some_and(|n| n.eq_ignore_ascii_case(TABLE_WRAPPER))
++        && !context.schema.functions.contains_key(TABLE_WRAPPER)
++        && !context.options.overrides.contains_key(TABLE_WRAPPER)
++        && let Some(mut relation) =
++            super::super::support::tree::literal_identifier(list(wrapper, "args"))
++    {
++        require_understood(wrapper, &["name", "args"], &construct)?;
++        if let Some(name) = alias {
++            relation["alias"] = json!({"name": name, "quoted": true});
++        }
++        return table_source(&relation, context);
++    }
+     let call = table_call(table)
+         .ok_or_else(|| missing(construct.clone(), "TABLE() of other than a call".to_owned()))?;
+     let name = call
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+index ab8f47101..5c84c1cac 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+@@ -937,6 +937,8 @@ pub(crate) const COMPARISON_CONSTRUCTS: &[&str] = &[
+ ];
+ /// Corrected third and fourth central moments on bounded half units.
+ pub const HIGHER_MOMENT: &str = "rule.higher_moment";
++/// Sample excess kurtosis.
++pub const KURTOSIS_NAME: &str = "KURTOSIS";
+ /// VARIANCE, VAR_POP and STDDEV of a FLOAT or text, with exact sums.
+ pub const VARIANCE_FLOAT_RULE: &str = "rule.variance_float";
+ /// COVAR_SAMP and COVAR_POP of NUMBER or FLOAT pairs, with exact sums.
+diff --git a/crates/sqlbabel/src/analysis/tests/test_relation_readers.rs b/crates/sqlbabel/src/analysis/tests/test_relation_readers.rs
+index 9f6033636..f1eeb615d 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_relation_readers.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_relation_readers.rs
+@@ -4,6 +4,16 @@ use crate::analysis::tests::test_types::{BuiltFirstValueTestCase, FirstValueTest
+ #[test]
+ fn given_search_and_relation_readers_when_converting_then_boundaries_are_preserved() {
+     let test_cases = [
++        FirstValueTestCase {
++            description: "a literal table alias preserves numeric ordering and displayed scale",
++            sql: "WITH t AS (SELECT column1::NUMBER(6,2) AS x FROM VALUES (10),(2),(NULL)) SELECT LISTAGG(a.x, '|') WITHIN GROUP (ORDER BY a.x) AS v FROM TABLE('t') a",
++            expected_outcome: Ok("2.00|10.00"),
++        },
++        FirstValueTestCase {
++            description: "a constant partition cannot produce a finite excess kurtosis",
++            sql: "WITH t AS (SELECT column1::INT AS x FROM VALUES (2),(2),(2),(2)) SELECT KURTOSIS(x) OVER () AS v FROM t",
++            expected_outcome: Err("Expected at most 1024 whole values"),
++        },
+         FirstValueTestCase {
+             description: "search ignores case but not token boundaries",
+             sql: "SELECT SEARCH('blueberry GREEN', 'blue green', SEARCH_MODE => 'AND') AS v",

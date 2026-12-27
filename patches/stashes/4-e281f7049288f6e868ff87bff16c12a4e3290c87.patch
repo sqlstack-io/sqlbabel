@@ -1,0 +1,413 @@
+diff --git a/coverage/sql-size/baseline.json b/coverage/sql-size/baseline.json
+index 9a89cb7c90..ae5c9f6d7b 100644
+--- a/coverage/sql-size/baseline.json
++++ b/coverage/sql-size/baseline.json
+@@ -8507,9 +8507,16 @@
+     "translation/ddl/alter-dynamic-table.rename-to.toml#read001": 52,
+     "translation/ddl/alter-dynamic-table.set.toml#read001": 113,
+     "translation/ddl/alter-dynamic-table.tablecolumncommentaction.toml#read001": 221,
++    "translation/ddl/alter-function.set-tag.toml#read001": 57,
+     "translation/ddl/alter-function.set.javascript-handler.toml#read001": 280,
+     "translation/ddl/alter-function.set.toml#read001": 273,
+     "translation/ddl/alter-function.unset-comment-headers-context-headers.toml#read001": 273,
++    "translation/ddl/alter-function.unset-tag.toml#read001": 57,
++    "translation/ddl/alter-stage.set-tag.toml#read001": 99,
++    "translation/ddl/alter-stage.unset-tag.toml#read001": 99,
++    "translation/ddl/alter-table-column.datagovnpolicytagaction.toml#read001": 87,
++    "translation/ddl/alter-table.datagovnpolicytagaction.toml#read001": 84,
++    "translation/ddl/alter-view.datagovnpolicytagaction.toml#read001": 84,
+     "translation/ddl/create-clone.dynamic-table-clone.toml#read001": 48,
+     "translation/ddl/create-dynamic-table.create-dynamic-table-clone.toml#read001": 48,
+     "translation/ddl/create-dynamic-table.create-dynamic-table-target-lag.toml#read001": 48,
+diff --git a/coverage/translation/form-links.toml b/coverage/translation/form-links.toml
+index 49c0fc495f..957e52537f 100644
+--- a/coverage/translation/form-links.toml
++++ b/coverage/translation/form-links.toml
+@@ -1398,3 +1398,38 @@ reason = "Read both column types and their initial comments. The cited setup and
+ forms = ["sf.ddl.show-dynamic-tables"]
+ constructs = ["node:show"]
+ reason = "Read the downstream lag, refresh mode and scheduling state. The cited setup and read together identify this form."
++
++[[cited_forms]]
++forms = ["sf.ddl.alter-function.set-tag"]
++constructs = ["node:select"]
++reason = "Read the direct tag value on the local function. The cited setup and read together identify this form."
++
++[[cited_forms]]
++forms = ["sf.ddl.alter-function.unset-tag"]
++constructs = ["node:select"]
++reason = "Read a null tag value after removing the direct function assignment. The cited setup and read together identify this form."
++
++[[cited_forms]]
++forms = ["sf.ddl.alter-stage.set-tag"]
++constructs = ["node:select"]
++reason = "Read the direct tag value on the local stage. The cited setup and read together identify this form."
++
++[[cited_forms]]
++forms = ["sf.ddl.alter-stage.unset-tag"]
++constructs = ["node:select"]
++reason = "Read a null tag value after removing the direct stage assignment. The cited setup and read together identify this form."
++
++[[cited_forms]]
++forms = ["sf.ddl.alter-table-column.datagovnpolicytagaction"]
++constructs = ["node:select"]
++reason = "Read the direct tag value on the local table column. The cited setup and read together identify this form."
++
++[[cited_forms]]
++forms = ["sf.ddl.alter-table.datagovnpolicytagaction"]
++constructs = ["node:select"]
++reason = "Read the direct tag value on the local table. The cited setup and read together identify this form."
++
++[[cited_forms]]
++forms = ["sf.ddl.alter-view.datagovnpolicytagaction"]
++constructs = ["node:select"]
++reason = "Read the direct tag value on the local view. The cited setup and read together identify this form."
+diff --git a/coverage/translation/obligations/ddl.toml b/coverage/translation/obligations/ddl.toml
+index bf2cc3806c..e4959e49ce 100644
+--- a/coverage/translation/obligations/ddl.toml
++++ b/coverage/translation/obligations/ddl.toml
+@@ -968,3 +968,87 @@ reading = "Compare the exact object name and projected attributes."
+ cases = ["cases/translation/ddl/show-dynamic-tables.toml#read001"]
+ required = true
+ expects = "rows"
++
++[[obligation]]
++id = "sf.ddl.alter-function.set-tag.t001"
++form = "sf.ddl.alter-function.set-tag"
++kind = "grammar_alternative"
++target = "ALTER FUNCTION CALC_ADD(NUMBER) SET TAG LABEL = 'units'"
++note = "Read the direct tag value on the local function."
++catches = "reading another object’s tag or retaining a removed assignment"
++reading = "Compare the one projected tag value, including null after UNSET."
++cases = ["cases/translation/ddl/alter-function.set-tag.toml#read001"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.ddl.alter-function.unset-tag.t001"
++form = "sf.ddl.alter-function.unset-tag"
++kind = "grammar_alternative"
++target = "ALTER FUNCTION CALC_ADD(NUMBER) UNSET TAG LABEL"
++note = "Read a null tag value after removing the direct function assignment."
++catches = "reading another object’s tag or retaining a removed assignment"
++reading = "Compare the one projected tag value, including null after UNSET."
++cases = ["cases/translation/ddl/alter-function.unset-tag.toml#read001"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.ddl.alter-stage.set-tag.t001"
++form = "sf.ddl.alter-stage.set-tag"
++kind = "grammar_alternative"
++target = "ALTER STAGE INBOX SET TAG LABEL = 'daily'"
++note = "Read the direct tag value on the local stage."
++catches = "reading another object’s tag or retaining a removed assignment"
++reading = "Compare the one projected tag value, including null after UNSET."
++cases = ["cases/translation/ddl/alter-stage.set-tag.toml#read001"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.ddl.alter-stage.unset-tag.t001"
++form = "sf.ddl.alter-stage.unset-tag"
++kind = "grammar_alternative"
++target = "ALTER STAGE INBOX UNSET TAG LABEL"
++note = "Read a null tag value after removing the direct stage assignment."
++catches = "reading another object’s tag or retaining a removed assignment"
++reading = "Compare the one projected tag value, including null after UNSET."
++cases = ["cases/translation/ddl/alter-stage.unset-tag.toml#read001"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.ddl.alter-table-column.datagovnpolicytagaction.t001"
++form = "sf.ddl.alter-table-column.datagovnpolicytagaction"
++kind = "grammar_alternative"
++target = "ALTER TABLE ITEMS MODIFY COLUMN ID SET TAG LABEL = 'identifier'"
++note = "Read the direct tag value on the local table column."
++catches = "reading another object’s tag or retaining a removed assignment"
++reading = "Compare the one projected tag value, including null after UNSET."
++cases = ["cases/translation/ddl/alter-table-column.datagovnpolicytagaction.toml#read001"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.ddl.alter-table.datagovnpolicytagaction.t001"
++form = "sf.ddl.alter-table.datagovnpolicytagaction"
++kind = "grammar_alternative"
++target = "ALTER TABLE ITEMS SET TAG LABEL = 'inventory'"
++note = "Read the direct tag value on the local table."
++catches = "reading another object’s tag or retaining a removed assignment"
++reading = "Compare the one projected tag value, including null after UNSET."
++cases = ["cases/translation/ddl/alter-table.datagovnpolicytagaction.toml#read001"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.ddl.alter-view.datagovnpolicytagaction.t001"
++form = "sf.ddl.alter-view.datagovnpolicytagaction"
++kind = "grammar_alternative"
++target = "ALTER VIEW STOCK SET TAG LABEL = 'available'"
++note = "Read the direct tag value on the local view."
++catches = "reading another object’s tag or retaining a removed assignment"
++reading = "Compare the one projected tag value, including null after UNSET."
++cases = ["cases/translation/ddl/alter-view.datagovnpolicytagaction.toml#read001"]
++required = true
++expects = "rows"
+diff --git a/coverage/translation/reviews/results.toml b/coverage/translation/reviews/results.toml
+index f1eb4fed06..39362517bd 100644
+--- a/coverage/translation/reviews/results.toml
++++ b/coverage/translation/reviews/results.toml
+@@ -111,9 +111,9 @@ reviewed_utc = "2026-11-06T01:52:45Z"
+ 
+ [[signoff]]
+ subject = "form-links"
+-sha256 = "8ba3ead336b3b04eebe328d2ab80eef25b91cf4b3cea2afe11c9a1c492b15389"
++sha256 = "94c66450041e2f332a08ca24b52a4a0e36f5bba46b2274ab1f4fc22393d23047"
+ scope = "full"
+-reviewed_utc = "2026-12-21T06:00:03Z"
++reviewed_utc = "2026-12-21T06:13:24Z"
+ 
+ [[signoff]]
+ subject = "declared-refusal:any-value-float-zero"
+diff --git a/crates/sqlbabel-evidence/src/snowflake/profile/models.rs b/crates/sqlbabel-evidence/src/snowflake/profile/models.rs
+index 14f834883a..cc5dbb04cf 100644
+--- a/crates/sqlbabel-evidence/src/snowflake/profile/models.rs
++++ b/crates/sqlbabel-evidence/src/snowflake/profile/models.rs
+@@ -197,12 +197,7 @@ impl SnowflakeEvidence {
+             } else {
+                 return false;
+             }
+-            if !name.starts_with(|c: char| c.is_ascii_uppercase())
+-                || !name
+-                    .bytes()
+-                    .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+-                || name == source
+-            {
++            if !Self::local_name(name) || name == source {
+                 return false;
+             }
+         }
+@@ -223,6 +218,101 @@ impl SnowflakeEvidence {
+         Some(fields.get(1).or_else(|| fields.get(2))?.as_str())
+     }
+ 
++    /// Require both the tag and the object it labels to be created in this case.
++    fn tag_setup(case: &CaseDefinition) -> bool {
++        let Some(query) = case.query.as_deref() else {
++            return false;
++        };
++        let Some(index) = case.setup.iter().position(|s| s.starts_with("CREATE TAG ")) else {
++            return false;
++        };
++        let (definitions, rest) = case.setup.split_at(index);
++        let [create, set, changes @ ..] = rest else {
++            return false;
++        };
++        let Some(tag) = create.strip_prefix("CREATE TAG ") else {
++            return false;
++        };
++        if !Self::local_name(tag) {
++            return false;
++        }
++        let (object, kind, target) = match definitions {
++            [stage] if stage.starts_with("CREATE STAGE ") => {
++                let name = &stage["CREATE STAGE ".len()..];
++                if !Self::local_name(name) {
++                    return false;
++                }
++                (format!("STAGE {name}"), "STAGE", name.to_owned())
++            }
++            [function] if Self::source_statement(function) => {
++                let Some((name, _)) = function
++                    .strip_prefix("CREATE FUNCTION ")
++                    .and_then(|s| s.split_once("(N NUMBER) RETURNS NUMBER LANGUAGE SQL AS "))
++                else {
++                    return false;
++                };
++                (
++                    format!("FUNCTION {name}(NUMBER)"),
++                    "FUNCTION",
++                    format!("{name}(NUMBER)"),
++                )
++            }
++            [table, rows, view] if changes.is_empty() => {
++                static TABLE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
++                    Regex::new(
++                        r"\ACREATE TRANSIENT TABLE ([A-Z][A-Z0-9_]*) \(ID INT NOT NULL PRIMARY KEY, UNITS INT COMMENT '[a-zA-Z0-9]+'\)\z",
++                    )
++                });
++                let Ok(pattern) = TABLE.as_ref() else {
++                    return false;
++                };
++                let Some(fields) = pattern.captures(table) else {
++                    return false;
++                };
++                let (_, [base]) = fields.extract();
++                let Some(id) = view
++                    .strip_prefix("CREATE VIEW ")
++                    .and_then(|s| s.strip_suffix(&format!(" AS SELECT ID, UNITS FROM {base}")))
++                else {
++                    return false;
++                };
++                if !Self::integer_rows(rows, base) || !Self::local_name(id) || id == base {
++                    return false;
++                }
++                if set.starts_with("ALTER VIEW ") {
++                    (format!("VIEW {id}"), "TABLE", id.to_owned())
++                } else if set.starts_with(&format!("ALTER TABLE {base} MODIFY COLUMN ID ")) {
++                    (
++                        format!("TABLE {base} MODIFY COLUMN ID"),
++                        "COLUMN",
++                        format!("{base}.ID"),
++                    )
++                } else {
++                    (format!("TABLE {base}"), "TABLE", base.to_owned())
++                }
++            }
++            _ => return false,
++        };
++        let Some(text) = set
++            .strip_prefix(&format!("ALTER {object} SET TAG {tag} = '"))
++            .and_then(|s| s.strip_suffix('\''))
++        else {
++            return false;
++        };
++        !text.is_empty()
++            && text.bytes().all(|b| b.is_ascii_alphanumeric())
++            && (changes.is_empty()
++                || matches!(changes,[unset] if unset == &format!("ALTER {object} UNSET TAG {tag}")))
++            && query == format!("SELECT SYSTEM$GET_TAG('{tag}', '{target}', '{kind}') AS TAG_VALUE")
++    }
++
++    fn local_name(name: &str) -> bool {
++        name.starts_with(|c: char| c.is_ascii_uppercase())
++            && name
++                .bytes()
++                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
++    }
++
+     fn integer_rows(sql: &str, table: &str) -> bool {
+         static ROWS: LazyLock<Result<Regex, regex::Error>> =
+             LazyLock::new(|| Regex::new(r"\A\([0-9]+, [0-9]+\)(?:, \([0-9]+, [0-9]+\))*\z"));
+@@ -246,7 +336,7 @@ impl EvidenceProfile for SnowflakeEvidence {
+     }
+ 
+     fn metadata_setup(&self, case: &CaseDefinition) -> bool {
+-        if Self::dynamic_setup(case) {
++        if Self::dynamic_setup(case) || Self::tag_setup(case) {
+             return true;
+         }
+         if let ([create], Some(query)) = (case.setup.as_slice(), case.query.as_deref())
+diff --git a/crates/sqlbabel/src/analysis/_helpers/snowflake/objects.rs b/crates/sqlbabel/src/analysis/_helpers/snowflake/objects.rs
+index 98402b4a6c..e43b62dd76 100644
+--- a/crates/sqlbabel/src/analysis/_helpers/snowflake/objects.rs
++++ b/crates/sqlbabel/src/analysis/_helpers/snowflake/objects.rs
+@@ -478,11 +478,7 @@ pub(crate) fn stage_tags(sql: &str) -> Option<Vec<String>> {
+                 ")",
+                 tail @ ..,
+             ] if *key == format!("'{tag}'") && *stage == format!("'{raw}'") => {
+-                let alias = match tail {
+-                    [] => String::new(),
+-                    ["AS", column] => format!(" AS \"{}\"", script_identifier(column)?),
+-                    _ => return None,
+-                };
++                let alias = tag_alias(tail)?;
+                 read = true;
+                 format!(
+                     "SELECT (SELECT tag_value FROM {table} WHERE object_name = '{name}'){alias}"
+@@ -1539,3 +1535,11 @@ pub(crate) fn stage_probe(names: &[String]) -> String {
+         "SELECT substr(table_name, 7) AS name, 'Internal Named' AS stage_type, comment FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = '{STAGE_SCHEMA}' AND table_name IN ({stores}) ORDER BY 1"
+     )
+ }
++
++pub(crate) fn tag_alias(tail: &[&str]) -> Option<String> {
++    match tail {
++        [] => Some(String::new()),
++        ["AS", column] => Some(format!(" AS \"{}\"", script_identifier(column)?)),
++        _ => None,
++    }
++}
+diff --git a/crates/sqlbabel/src/analysis/_helpers/snowflake/tables.rs b/crates/sqlbabel/src/analysis/_helpers/snowflake/tables.rs
+index 88c77812b2..b2a66606b1 100644
+--- a/crates/sqlbabel/src/analysis/_helpers/snowflake/tables.rs
++++ b/crates/sqlbabel/src/analysis/_helpers/snowflake/tables.rs
+@@ -2,6 +2,7 @@
+ use crate::analysis::_helpers::snowflake::conversion::{
+     literal_rows, script_comment, script_identifier, script_integer,
+ };
++use crate::analysis::_helpers::snowflake::objects::tag_alias;
+ use crate::analysis::constants::{NUMBER_SIGNATURE, TERMINATOR};
+ use crate::analysis::models::TemplateColumn;
+ 
+@@ -730,6 +731,7 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
+                 ",",
+                 kind,
+                 ")",
++                tail @ ..,
+             ] if *label == format!("'{tag}'") => {
+                 let id = target.strip_prefix('\'')?.strip_suffix('\'')?;
+                 let expected = if id.contains('.') {
+@@ -740,8 +742,9 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
+                 if !assigned.contains(id) || *kind != expected {
+                     return None;
+                 }
++                let alias = tag_alias(tail)?;
+                 output.push(format!(
+-                    "SELECT tag_value FROM {storage} WHERE object_name = {target}"
++                    "SELECT tag_value{alias} FROM {storage} WHERE object_name = {target}"
+                 ));
+                 read = true;
+                 continue;
+diff --git a/crates/sqlbabel/src/analysis/main/routine_script.rs b/crates/sqlbabel/src/analysis/main/routine_script.rs
+index 868cb76d2c..53e66df05e 100644
+--- a/crates/sqlbabel/src/analysis/main/routine_script.rs
++++ b/crates/sqlbabel/src/analysis/main/routine_script.rs
+@@ -5,7 +5,7 @@ use crate::analysis::_helpers::snowflake::conversion::{
+     routine_name, script_comment, script_identifier, script_integer, script_words,
+ };
+ use crate::analysis::_helpers::snowflake::objects::{
+-    inline_addition, semantic_script, snapshot_script,
++    inline_addition, semantic_script, snapshot_script, tag_alias,
+ };
+ use crate::analysis::constants::{
+     MACRO_KIND, NUMBER_SIGNATURE, TERMINATOR, TEXT_SIGNATURE, TYPE_KIND,
+@@ -107,13 +107,17 @@ fn single_definition(words: &[&str], count: usize) -> Option<Vec<String>> {
+                 ",",
+                 "'FUNCTION'",
+                 ")",
++                tail @ ..,
+             ] => {
+                 let label = tag?;
+                 if *key != format!("'{label}'") || *object != format!("'{name}({signature})'") {
+                     return None;
+                 }
+                 read_tag = true;
+-                format!("SELECT (SELECT tag_value FROM \"tag_{label}\")")
++                format!(
++                    "SELECT (SELECT tag_value FROM \"tag_{label}\"){}",
++                    tag_alias(tail)?
++                )
+             }
+             [
+                 "SELECT",
+diff --git a/crates/sqlbabel/src/analysis/models.rs b/crates/sqlbabel/src/analysis/models.rs
+index d57e883817..f391959f7a 100644
+--- a/crates/sqlbabel/src/analysis/models.rs
++++ b/crates/sqlbabel/src/analysis/models.rs
+@@ -284,6 +284,7 @@ impl CaseConverter for PipelineConverter {
+             .any(|step| step.starts_with("CREATE TRANSIENT DYNAMIC TABLE "));
+         if !case.setup.is_empty()
+             && (snapshot
++                || case.query_sql.starts_with("SELECT SYSTEM$GET_TAG(")
+                 || case.source_sql.starts_with("SHOW ")
+                 || case.source_sql.starts_with("DESC "))
+         {
+@@ -293,6 +294,7 @@ impl CaseConverter for PipelineConverter {
+                 == Some(&SessionValue::Boolean(true));
+             let converted =
+                 crate::analysis::main::routine_script::routine_script(&script, count, ignore_case)
++                    .or_else(|| crate::analysis::main::stage_script::stage_script(&script, count))
+                     .or_else(|| {
+                         crate::analysis::main::managed_script::managed_script(
+                             &script,

@@ -1,0 +1,97 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index 37b30fd9f..21def2e7c 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -123,7 +123,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: JOIN_USING,
+         constructs: &["join:inner", "join:left", "join:full"],
+-        conditions: "INNER, LEFT or FULL JOIN ... USING keys that are each one column of the earlier sources and a column of the joined source: each key compared as an ON equality would be. A bare key name reads the earlier side's column, a qualified one its own side's; a bare star leaves out the joined source's keys and converts only where the keys lead the first source's columns in order. In a FULL JOIN a bare key reads the first non-NULL side, as recorded, and a bare star refuses. Keys are of one type on both sides, or NUMBERs of one scale: in an INNER join the bare key and both qualified keys are of the earlier side's NUMBER; in a LEFT join the bare key is the earlier side's and each qualified key keeps its own; in a FULL join the bare key is the wider NUMBER and each qualified key keeps its own, as recorded per join kind. RIGHT joins with USING refuse.",
++        conditions: "INNER, LEFT, RIGHT or FULL JOIN ... USING keys that are each one column of the earlier sources and a column of the joined source: each key compared as an ON equality would be. A bare key name reads the earlier side in INNER and LEFT joins or the joined side in RIGHT joins, a qualified one its own side's; a bare star leaves out the joined source's keys and converts only where the keys lead the first source's columns in order. In a FULL JOIN a bare key reads the first non-NULL side, as recorded, and a bare star refuses. Keys are of one type on both sides, or NUMBERs of one scale: in an INNER join the bare key and both qualified keys are of the earlier side's NUMBER; in a LEFT join the bare key is the earlier side's and each qualified key keeps its own; in a FULL join the bare key is the wider NUMBER and each qualified key keeps its own, as recorded per join kind. A RIGHT join keeps each qualified key’s type and gives the bare key the right type. Its bare star refuses.",
+         failures: &[],
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs
+index dd30019c0..f0812dfe0 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs
+@@ -1046,7 +1046,7 @@ pub(crate) fn star(payload: &Value, site: Site<'_>) -> Result<Vec<Projected>, Re
+     {
+         return Err(outside_conditions(
+             construct.clone(),
+-            "a star over a FULL JOIN USING, whose merged keys Snowflake lists first".to_owned(),
++            "a star over a FULL or RIGHT JOIN USING, whose merged keys Snowflake lists first".to_owned(),
+         ));
+     }
+     if relations.iter().any(|relation| reads_hidden(relation)) {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
+index f2b5ca3cd..c8325eaf4 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
+@@ -246,11 +246,11 @@ fn require_distinct_aliases(relations: &[ScopeRelation]) -> Result<(), Refusal>
+     Ok(())
+ }
+ 
+-/// What a FULL JOIN USING adds: its merged keys, hidden on both sides, read through `relation`.
++/// The keys a RIGHT or FULL JOIN USING hides on both sides and exposes through `relation`.
+ struct Merging {
+-    /// The earlier relation's alias and the key name, for each key a FULL JOIN merges.
++    /// The earlier relation's alias and the key name for each merged key.
+     keys: Vec<(String, String)>,
+-    /// For a FULL JOIN, the merged keys, each the first non-NULL side's value.
++    /// The right side's keys for RIGHT, the first non-NULL value for FULL.
+     relation: Option<ScopeRelation>,
+ }
+ 
+@@ -392,7 +392,7 @@ fn read_sides(node: &Value, scope: &Scope<'_>, joined: &str) -> Option<Vec<bool>
+     }
+ }
+ 
+-/// `JOIN ... USING (keys)`: each key equal on both sides, read bare as the earlier side's column.
++/// `JOIN ... USING (keys)`: compare the original columns and expose the preserved keys.
+ fn using_join(
+     (kind, has_on, keys): (&str, bool, &[Value]),
+     (source_sql, mut relation): (String, ScopeRelation),
+@@ -404,6 +404,7 @@ fn using_join(
+     let keyword = match (kind, has_on) {
+         ("Inner", false) => INNER_JOIN_KEYWORD,
+         ("Left", false) => "LEFT JOIN",
++        ("Right", false) => "RIGHT JOIN",
+         ("Full", false) => FULL_JOIN_KEYWORD,
+         _ => return Err(refuse(format!("a {kind} join with USING"))),
+     };
+@@ -450,6 +451,7 @@ fn using_join(
+             ) if scale == joined_scale => SnowflakeType::Number {
+                 precision: match keyword {
+                     FULL_JOIN_KEYWORD => left.max(right),
++                    "RIGHT JOIN" => right,
+                     _ => left,
+                 },
+                 scale,
+@@ -468,12 +470,11 @@ fn using_join(
+                 quoted_identifier(&name, log)
+             )
+         };
+-        merged_items.push(format!(
+-            "coalesce({}, {}) AS {}",
+-            read(&owner.alias),
+-            read(&relation.alias),
+-            quoted_identifier(&name, log)
+-        ));
++        let merged = match keyword {
++            "RIGHT JOIN" => read(&relation.alias),
++            _ => format!("coalesce({}, {})", read(&owner.alias), read(&relation.alias)),
++        };
++        merged_items.push(format!("{merged} AS {}", quoted_identifier(&name, log)));
+         merged_keys.push((owner.alias.clone(), name.clone()));
+         merged_columns.push(ColumnSpec {
+             not_null: false,
+@@ -513,7 +514,7 @@ fn using_join(
+         placement: Placement::ROW,
+     };
+     let condition = condition_sql(&condition, site)?;
+-    if keyword != FULL_JOIN_KEYWORD {
++    if !matches!(keyword, FULL_JOIN_KEYWORD | "RIGHT JOIN") {
+         merging.replace(Some(Merging {
+             keys: Vec::new(),
+             relation: None,

@@ -1,0 +1,145 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_grouping.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_grouping.rs
+index 8aada9363..026f796f1 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_grouping.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_grouping.rs
+@@ -13,6 +13,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
+ };
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::positioned;
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_results::holds_aggregate;
++use crate::duckdb::conversion::_helpers::support::guard_tests::group_guard;
+ use crate::duckdb::conversion::_helpers::support::open_input::input_open;
+ use crate::duckdb::conversion::_helpers::support::scope::Scope;
+ use crate::duckdb::conversion::_helpers::support::tree::{
+@@ -190,7 +191,7 @@ impl Grouping {
+         true
+     }
+ 
+-    /// The GROUP BY and HAVING clauses, refused when a result name shadows a key or when a grand total may meet no row; `filtered` when a WHERE may drop every row.
++    /// An empty input can produce a different grand total unless HAVING excludes empty groups.
+     pub(crate) fn tail(
+         &self,
+         (having, filtered): (&Value, bool),
+@@ -201,17 +202,29 @@ impl Grouping {
+         if shadowed.iter().any(|name| self.is_key(name)) {
+             return Err(unsupported("shadowed group key"));
+         }
++        let condition = if having.is_null() {
++            None
++        } else {
++            Some(field(understood(having, "having", &["this"])?, "this"))
++        };
++        let mut tail = self.clause(input)?;
++        if let Some((prefix, residual)) = condition.and_then(group_guard) {
++            tail.push_str(prefix);
++            if let Some(test) = residual {
++                tail.push_str(&having_clause(test, self, input, log)?);
++            }
++            return Ok(tail);
++        }
+         if self.totals() && (input_open() || input.rows.is_empty() || filtered) {
+             return Err(unsupported("grand total over no rows"));
+         }
+         let mut conditions: Vec<String> = Vec::new();
+-        if !having.is_null() {
+-            conditions.push(having_clause(having, self, input, log)?);
++        if let Some(test) = condition {
++            conditions.push(having_clause(test, self, input, log)?);
+         }
+         if self.totals() {
+             conditions.push(CLICKHOUSE_TOTALS_HAVING.to_owned());
+         }
+-        let mut tail = self.clause(input)?;
+         if !conditions.is_empty() {
+             tail.push_str(&format!(" HAVING {}", conditions.join(" AND ")));
+         }
+@@ -313,17 +326,15 @@ pub(crate) fn grouping_call(
+ 
+ /// A HAVING condition: a predicate over the keys alone, or one aggregate above an integer literal.
+ fn having_clause(
+-    having: &Value,
++    condition: &Value,
+     group: &Grouping,
+     input: &Input,
+     log: &ProvenanceLog,
+ ) -> Result<String, Refusal> {
+-    let clause = understood(having, "having", &["this"])?;
+-    let condition = field(clause, "this");
+     if !holds_aggregate(condition) && group.reads_keys(condition, &input.scope) {
+         return Ok(format!("({})", predicate(condition, input, log)?));
+     }
+-    let cmp = understood(&field(clause, "this")["gt"], "gt", &["left", "right"])?;
++    let cmp = understood(&condition["gt"], "gt", &["left", "right"])?;
+     let (sql, ty) = aggregate(field(cmp, "left"), input, log, "")?;
+     let Some(Constant::Int(n)) = literal(field(cmp, "right"), log)?.constant else {
+         return Err(unsupported("having"));
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/support/guard_tests.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/support/guard_tests.rs
+index 16beffd7f..53bb56ff5 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/support/guard_tests.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/support/guard_tests.rs
+@@ -10,6 +10,43 @@ use crate::duckdb::conversion::constants::RAISE_ID_DIGITS;
+ use crate::duckdb::conversion::models::Constant;
+ use crate::patterns::main::re2_subset::re2_subset;
+ 
++/// Separate a leading nonempty-group guard from its optional parenthesized filter.
++pub(crate) fn group_guard(test: &Value) -> Option<(&'static str, Option<&Value>)> {
++    if nonempty_groups(test) {
++        return Some((" HAVING COUNT(*) > 0", None));
++    }
++    let Ok(both) = understood(&test["and"], "and", &["left", "right"]) else {
++        return None;
++    };
++    let Ok(right) = understood(&field(both, "right")["paren"], "paren", &["this"]) else {
++        return None;
++    };
++    nonempty_groups(field(both, "left"))
++        .then(|| (" HAVING COUNT(*) > 0 AND ", Some(field(right, "this"))))
++}
++
++/// The unfiltered COUNT(*) > 0, not COUNT(column) or a filtered count.
++fn nonempty_groups(test: &Value) -> bool {
++    let Ok(gt) = understood(&test["gt"], "gt", &["left", "right"]) else {
++        return false;
++    };
++    let Ok(count) = understood(
++        &field(gt, "left")["function"],
++        "function",
++        &["name", "args", "set_quantifier"],
++    ) else {
++        return false;
++    };
++    let zero = &field(gt, "right")["literal"];
++    field(count, "name")
++        .as_str()
++        .is_some_and(|s| s.eq_ignore_ascii_case("count"))
++        && matches!(field(count, "set_quantifier").as_str(), Some("none"))
++        && matches!(list(count, "args"), [arg] if understood(&arg["star"], "star", &[]).is_ok())
++        && matches!(zero["literal_type"].as_str(), Some("number"))
++        && matches!(zero["value"].as_str(), Some("0"))
++}
++
+ /// A test's value under SQL's three-valued logic.
+ #[derive(Clone, Copy, PartialEq, Eq)]
+ enum Truth {
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+index ba6d6b8ea..d1e556572 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+@@ -1221,6 +1221,18 @@ fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay
+             expected_fixture: false,
+             expected_open: false,
+         },
++        InputFactsTestCase {
++            description: "the nonempty-group guard removes a filtered grand total and preserves a key predicate",
++            query: "WITH t(g) AS (VALUES (1),(2)) SELECT g, count(*) AS n FROM t WHERE g > 2 GROUP BY ROLLUP(g) HAVING count(*) > 0 AND (g IS NULL)".into(),
++            expected_fixture: true,
++            expected_open: true,
++        },
++        InputFactsTestCase {
++            description: "count of a nullable key is not the nonempty-group guard",
++            query: "WITH t(g) AS (VALUES (1),(NULL)) SELECT g, count(*) AS n FROM t WHERE g > 2 GROUP BY ROLLUP(g) HAVING count(g) > 0".into(),
++            expected_fixture: false,
++            expected_open: false,
++        },
+         InputFactsTestCase {
+             description: "a partition count leaves different rows tied in the final sort",
+             query: "WITH t(k,x) AS (VALUES (1,10),(1,20),(2,10)) SELECT k,x,count(*) OVER (PARTITION BY x) AS r FROM t ORDER BY k".into(),

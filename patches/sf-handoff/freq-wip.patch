@@ -1,0 +1,74 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/data_metrics.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/data_metrics.rs
+index 894c3c5b7..65567930e 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/data_metrics.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/data_metrics.rs
+@@ -67,6 +67,11 @@ pub(crate) fn data_metric(
+     let [column] = columns.as_slice() else {
+         return Err(refuse());
+     };
++    if matches!(column.data_type, SnowflakeType::Number { .. })
++        && let Some(frequency) = frequency_metric(&name, &sql, context)
++    {
++        return Ok(frequency);
++    }
+     let (aggregate, result, rule) = metric(&name, column.data_type, context).ok_or_else(refuse)?;
+     let _rule = context.log.rule(rule);
+     let aggregate = cast(&aggregate, result, context.log)
+@@ -77,6 +82,38 @@ pub(crate) fn data_metric(
+     ))
+ }
+ 
++/// Duplicate counts include a repeated NULL group, but both percentages exclude NULL rows.
++fn frequency_metric(name: &str, sql: &str, context: &Context<'_>) -> Option<Emitted> {
++    let input = format!("({sql}) AS metric_input(v)");
++    if name == "DUPLICATE_COUNT" {
++        let _rule = context.log.rule(COUNT);
++        return Some(Emitted::new(
++            format!(
++                "(SELECT COUNT(*) FROM (SELECT v FROM {input} GROUP BY v HAVING COUNT(*) > 1))"
++            ),
++            count(context.log),
++        ));
++    }
++    let measure = match name {
++        "DUPLICATE_PERCENT" => "DUPLICATE",
++        "UNIQUE_PERCENT" => "UNIQUE",
++        _ => return None,
++    };
++    let _rule = context.log.rule(COUNT);
++    let hits = if measure == "DUPLICATE" {
++        "COUNT(*) FILTER (WHERE n > 1)"
++    } else {
++        "COUNT(*) FILTER (WHERE n = 1)"
++    };
++    let (ratio, result) = percent(measure, hits);
++    Some(Emitted::new(
++        format!(
++            "(SELECT COALESCE(CAST({ratio} AS DOUBLE), 0.0) FROM (SELECT COUNT(*) OVER (PARTITION BY v) AS n FROM {input} WHERE v IS NOT NULL))"
++        ),
++        result,
++    ))
++}
++
+ fn metric(
+     name: &str,
+     input: SnowflakeType,
+@@ -243,6 +280,18 @@ fn percent(measure: &str, hits: &str) -> (String, SnowflakeType) {
+         | "NOT_FRIDAY"
+         | "NOT_SATURDAY"
+         | "NOT_SUNDAY"
++        | "DUPLICATE"
++        | "UNIQUE"
++        | "INVALID_CA_SIN"
++        | "INVALID_CH_OASI"
++        | "INVALID_DE_TAX_ID"
++        | "INVALID_ES_DNI"
++        | "INVALID_FR_INSEE_CODE"
++        | "INVALID_IT_FISCAL_CODE"
++        | "INVALID_NL_BSN"
++        | "INVALID_PL_PESEL"
++        | "INVALID_TR_ID_NO"
++        | "INVALID_UK_NINO"
+         | "INVALID_CA_POSTAL_CODE"
+         | "INVALID_DE_POSTAL_CODE"
+         | "INVALID_FR_POSTAL_CODE"

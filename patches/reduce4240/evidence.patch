@@ -1,0 +1,744 @@
+diff --git a/convert/duckdb/repeats/0023a1fc0d74b2c4d172925b1f244cc162438e03021d9336122f933309da02f7.arrow b/convert/duckdb/repeats/0023a1fc0d74b2c4d172925b1f244cc162438e03021d9336122f933309da02f7.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..095cda54f5876690d9143ffd2a66d9661ba6520a
+GIT binary patch
+literal 746
+zcmb_aI}XAy41HArwWtDwDp4_U0ET9OnVtZt3oB<}VqoAH9EGtrEAJ(#nym%l$WH9{
+z>^PsQuFn^PpQWYTnZ2?V=EyKdiV3ZcMH3_(V9Z${qL*7dXWjx!Vj!v-1vR6RHFY(W
+zsp0Z&7VC}nf72B=!<P9QauZu)$5=xRBvxky(S$7ZxTh*N4oK=R^gAewi6c2#+npbH
+zdO!8^(9{kQM&RmeMjg9nSkjb7Qyz>d!{8Td-M{GW{&TGT-Rcdm)Q891`~UYJ=nWdG
+Pq_MW2y^9wYmHp!%o#-8Q
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/repeats/0023a1fc0d74b2c4d172925b1f244cc162438e03021d9336122f933309da02f7.json b/convert/duckdb/repeats/0023a1fc0d74b2c4d172925b1f244cc162438e03021d9336122f933309da02f7.json
+new file mode 100644
+index 000000000..b06687994
+--- /dev/null
++++ b/convert/duckdb/repeats/0023a1fc0d74b2c4d172925b1f244cc162438e03021d9336122f933309da02f7.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "0023a1fc0d74b2c4d172925b1f244cc162438e03021d9336122f933309da02f7",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "182d56e4ab7a7d267d60bf983eab3de1759f185a8ebae1bec711ec554a566a52",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:37:46Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 3,
++  "arrow_sha256": "1e8539ef66ddc941cb3a5d91d5aa00fc404c44e6a4c11fae8f43ce7e7bd513e4",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/repeats/045677c31db8107391f4a57ff5bd8f1daceccc63b8cbeec967b7272462a1e3ac.arrow b/convert/duckdb/repeats/045677c31db8107391f4a57ff5bd8f1daceccc63b8cbeec967b7272462a1e3ac.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..41095999a80373e4a69838cd46e6858f993238fe
+GIT binary patch
+literal 682
+zcmdT?F%H5o47{pE3RMIMMWSNj0WAE0z5uBUD{o+8VCXY=O2_^T?wmwaVnZxAI=A-O
+zu4||5y3_f9ujNU(F?(edYIxL`qoPi}qJrZAeNh7itzdj$-U3T<AgdY;;R!~~Vohc0
+z#JsC<Z>8@KG!^TyW&Vb-&T8!F>xqe!>Z~E_7^NQfgmTqW7QJUXKgE?fV8S1hPyZ(A
+pP5+P5{M2onU%)!eMmx9=_r%5h{dSL<?MO&Q)1UKu(BIk}eE}gX8WI2i
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/repeats/045677c31db8107391f4a57ff5bd8f1daceccc63b8cbeec967b7272462a1e3ac.json b/convert/duckdb/repeats/045677c31db8107391f4a57ff5bd8f1daceccc63b8cbeec967b7272462a1e3ac.json
+new file mode 100644
+index 000000000..1f64922e4
+--- /dev/null
++++ b/convert/duckdb/repeats/045677c31db8107391f4a57ff5bd8f1daceccc63b8cbeec967b7272462a1e3ac.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "045677c31db8107391f4a57ff5bd8f1daceccc63b8cbeec967b7272462a1e3ac",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "0d5ff9068a3fd455e6b75f1c4ae2de5683af6ce78364a9059744bd0dd827d508",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:37:45Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 1,
++  "arrow_sha256": "8331d48941b965137fe325b027cceb85de8c56861e20bdaf14ba01bf616f02dc",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/repeats/254245815f833b012f37917eb605ba50a2b1629013c79ab0591e1655fd9b0c81.arrow b/convert/duckdb/repeats/254245815f833b012f37917eb605ba50a2b1629013c79ab0591e1655fd9b0c81.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..41095999a80373e4a69838cd46e6858f993238fe
+GIT binary patch
+literal 682
+zcmdT?F%H5o47{pE3RMIMMWSNj0WAE0z5uBUD{o+8VCXY=O2_^T?wmwaVnZxAI=A-O
+zu4||5y3_f9ujNU(F?(edYIxL`qoPi}qJrZAeNh7itzdj$-U3T<AgdY;;R!~~Vohc0
+z#JsC<Z>8@KG!^TyW&Vb-&T8!F>xqe!>Z~E_7^NQfgmTqW7QJUXKgE?fV8S1hPyZ(A
+pP5+P5{M2onU%)!eMmx9=_r%5h{dSL<?MO&Q)1UKu(BIk}eE}gX8WI2i
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/repeats/254245815f833b012f37917eb605ba50a2b1629013c79ab0591e1655fd9b0c81.json b/convert/duckdb/repeats/254245815f833b012f37917eb605ba50a2b1629013c79ab0591e1655fd9b0c81.json
+new file mode 100644
+index 000000000..ae9399138
+--- /dev/null
++++ b/convert/duckdb/repeats/254245815f833b012f37917eb605ba50a2b1629013c79ab0591e1655fd9b0c81.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "254245815f833b012f37917eb605ba50a2b1629013c79ab0591e1655fd9b0c81",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "52b0d433fda5dc615e06dd681eda65d189366bc598985d6bf61cfe8f5ab4c6bb",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:37:46Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 1,
++  "arrow_sha256": "8331d48941b965137fe325b027cceb85de8c56861e20bdaf14ba01bf616f02dc",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/repeats/5eb2b24ddc801414965ee00400ebe01cb30be04ab9c9677f2e387169544d7867.arrow b/convert/duckdb/repeats/5eb2b24ddc801414965ee00400ebe01cb30be04ab9c9677f2e387169544d7867.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..5b95d9d3ca73a6461c6e3b7c11691fdc1f0d9e94
+GIT binary patch
+literal 746
+zcmb_aF%H5o47{pEDpdstRia|z0SxUA=nIg#u<`~b1_qwNQyBBJa+joPh71Ma$WDA`
+zJBgF7@6VSOKg&S5Gkaqz6ev+(iHz1`Nrs#Q#GC~ZdX?oX=B=<M2ePVBQ%fqN7Oti;
+zHC*1!a+A^iZ@P*tv1k5{vAL~rAZDn6q&itmHfNO1c%&*<XBtK8&>!)1Tm<~dW4fE<
+zX)O@OdMG*#QS>`-?q0E~ZPUcy*_isTVAuZ&Ti;u~;g$OEoO}QO{sX;{p-POk)9hWm
+JxajO3{{Ufh947z(
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/repeats/5eb2b24ddc801414965ee00400ebe01cb30be04ab9c9677f2e387169544d7867.json b/convert/duckdb/repeats/5eb2b24ddc801414965ee00400ebe01cb30be04ab9c9677f2e387169544d7867.json
+new file mode 100644
+index 000000000..d170ff1be
+--- /dev/null
++++ b/convert/duckdb/repeats/5eb2b24ddc801414965ee00400ebe01cb30be04ab9c9677f2e387169544d7867.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "5eb2b24ddc801414965ee00400ebe01cb30be04ab9c9677f2e387169544d7867",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "9262202051f816051413da6b15c35b2d51e9ce7da8b6cad37063049e1212b287",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:37:47Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 1,
++  "arrow_sha256": "f574f96729623ce7d8e3a0a45b201ad3488a817dd2cf2ee31c9b49ad6f103fe7",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/repeats/65d16824b5aca263a04b5d6b19b9bcc631abeed9b0408c4b0332b0525bd1d89d.arrow b/convert/duckdb/repeats/65d16824b5aca263a04b5d6b19b9bcc631abeed9b0408c4b0332b0525bd1d89d.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..41095999a80373e4a69838cd46e6858f993238fe
+GIT binary patch
+literal 682
+zcmdT?F%H5o47{pE3RMIMMWSNj0WAE0z5uBUD{o+8VCXY=O2_^T?wmwaVnZxAI=A-O
+zu4||5y3_f9ujNU(F?(edYIxL`qoPi}qJrZAeNh7itzdj$-U3T<AgdY;;R!~~Vohc0
+z#JsC<Z>8@KG!^TyW&Vb-&T8!F>xqe!>Z~E_7^NQfgmTqW7QJUXKgE?fV8S1hPyZ(A
+pP5+P5{M2onU%)!eMmx9=_r%5h{dSL<?MO&Q)1UKu(BIk}eE}gX8WI2i
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/repeats/65d16824b5aca263a04b5d6b19b9bcc631abeed9b0408c4b0332b0525bd1d89d.json b/convert/duckdb/repeats/65d16824b5aca263a04b5d6b19b9bcc631abeed9b0408c4b0332b0525bd1d89d.json
+new file mode 100644
+index 000000000..22ff07b1b
+--- /dev/null
++++ b/convert/duckdb/repeats/65d16824b5aca263a04b5d6b19b9bcc631abeed9b0408c4b0332b0525bd1d89d.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "65d16824b5aca263a04b5d6b19b9bcc631abeed9b0408c4b0332b0525bd1d89d",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "0d5ff9068a3fd455e6b75f1c4ae2de5683af6ce78364a9059744bd0dd827d508",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:37:45Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 1,
++  "arrow_sha256": "8331d48941b965137fe325b027cceb85de8c56861e20bdaf14ba01bf616f02dc",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/repeats/80a062484aa0073365b4d83894f6ae48162501a72f6c4448620c7c1ba79fd7a5.arrow b/convert/duckdb/repeats/80a062484aa0073365b4d83894f6ae48162501a72f6c4448620c7c1ba79fd7a5.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..41095999a80373e4a69838cd46e6858f993238fe
+GIT binary patch
+literal 682
+zcmdT?F%H5o47{pE3RMIMMWSNj0WAE0z5uBUD{o+8VCXY=O2_^T?wmwaVnZxAI=A-O
+zu4||5y3_f9ujNU(F?(edYIxL`qoPi}qJrZAeNh7itzdj$-U3T<AgdY;;R!~~Vohc0
+z#JsC<Z>8@KG!^TyW&Vb-&T8!F>xqe!>Z~E_7^NQfgmTqW7QJUXKgE?fV8S1hPyZ(A
+pP5+P5{M2onU%)!eMmx9=_r%5h{dSL<?MO&Q)1UKu(BIk}eE}gX8WI2i
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/repeats/80a062484aa0073365b4d83894f6ae48162501a72f6c4448620c7c1ba79fd7a5.json b/convert/duckdb/repeats/80a062484aa0073365b4d83894f6ae48162501a72f6c4448620c7c1ba79fd7a5.json
+new file mode 100644
+index 000000000..1ad781dd3
+--- /dev/null
++++ b/convert/duckdb/repeats/80a062484aa0073365b4d83894f6ae48162501a72f6c4448620c7c1ba79fd7a5.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "80a062484aa0073365b4d83894f6ae48162501a72f6c4448620c7c1ba79fd7a5",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "52b0d433fda5dc615e06dd681eda65d189366bc598985d6bf61cfe8f5ab4c6bb",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:37:46Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 1,
++  "arrow_sha256": "8331d48941b965137fe325b027cceb85de8c56861e20bdaf14ba01bf616f02dc",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/repeats/b3d760668269109eba0da9f8b82275d29a24eb93e1993b5ba3e618f0610b5807.arrow b/convert/duckdb/repeats/b3d760668269109eba0da9f8b82275d29a24eb93e1993b5ba3e618f0610b5807.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..095cda54f5876690d9143ffd2a66d9661ba6520a
+GIT binary patch
+literal 746
+zcmb_aI}XAy41HArwWtDwDp4_U0ET9OnVtZt3oB<}VqoAH9EGtrEAJ(#nym%l$WH9{
+z>^PsQuFn^PpQWYTnZ2?V=EyKdiV3ZcMH3_(V9Z${qL*7dXWjx!Vj!v-1vR6RHFY(W
+zsp0Z&7VC}nf72B=!<P9QauZu)$5=xRBvxky(S$7ZxTh*N4oK=R^gAewi6c2#+npbH
+zdO!8^(9{kQM&RmeMjg9nSkjb7Qyz>d!{8Td-M{GW{&TGT-Rcdm)Q891`~UYJ=nWdG
+Pq_MW2y^9wYmHp!%o#-8Q
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/repeats/b3d760668269109eba0da9f8b82275d29a24eb93e1993b5ba3e618f0610b5807.json b/convert/duckdb/repeats/b3d760668269109eba0da9f8b82275d29a24eb93e1993b5ba3e618f0610b5807.json
+new file mode 100644
+index 000000000..79cb0f283
+--- /dev/null
++++ b/convert/duckdb/repeats/b3d760668269109eba0da9f8b82275d29a24eb93e1993b5ba3e618f0610b5807.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "b3d760668269109eba0da9f8b82275d29a24eb93e1993b5ba3e618f0610b5807",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "182d56e4ab7a7d267d60bf983eab3de1759f185a8ebae1bec711ec554a566a52",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:37:46Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 3,
++  "arrow_sha256": "1e8539ef66ddc941cb3a5d91d5aa00fc404c44e6a4c11fae8f43ce7e7bd513e4",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/repeats/b7c9944a66e8a2c1627f962ef6e95c112e81d9608825f6f6113125eae8d91e54.arrow b/convert/duckdb/repeats/b7c9944a66e8a2c1627f962ef6e95c112e81d9608825f6f6113125eae8d91e54.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..5b95d9d3ca73a6461c6e3b7c11691fdc1f0d9e94
+GIT binary patch
+literal 746
+zcmb_aF%H5o47{pEDpdstRia|z0SxUA=nIg#u<`~b1_qwNQyBBJa+joPh71Ma$WDA`
+zJBgF7@6VSOKg&S5Gkaqz6ev+(iHz1`Nrs#Q#GC~ZdX?oX=B=<M2ePVBQ%fqN7Oti;
+zHC*1!a+A^iZ@P*tv1k5{vAL~rAZDn6q&itmHfNO1c%&*<XBtK8&>!)1Tm<~dW4fE<
+zX)O@OdMG*#QS>`-?q0E~ZPUcy*_isTVAuZ&Ti;u~;g$OEoO}QO{sX;{p-POk)9hWm
+JxajO3{{Ufh947z(
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/repeats/b7c9944a66e8a2c1627f962ef6e95c112e81d9608825f6f6113125eae8d91e54.json b/convert/duckdb/repeats/b7c9944a66e8a2c1627f962ef6e95c112e81d9608825f6f6113125eae8d91e54.json
+new file mode 100644
+index 000000000..862406a29
+--- /dev/null
++++ b/convert/duckdb/repeats/b7c9944a66e8a2c1627f962ef6e95c112e81d9608825f6f6113125eae8d91e54.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "b7c9944a66e8a2c1627f962ef6e95c112e81d9608825f6f6113125eae8d91e54",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "9262202051f816051413da6b15c35b2d51e9ce7da8b6cad37063049e1212b287",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:37:47Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 1,
++  "arrow_sha256": "f574f96729623ce7d8e3a0a45b201ad3488a817dd2cf2ee31c9b49ad6f103fe7",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/results/0023a1fc0d74b2c4d172925b1f244cc162438e03021d9336122f933309da02f7.arrow b/convert/duckdb/results/0023a1fc0d74b2c4d172925b1f244cc162438e03021d9336122f933309da02f7.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..095cda54f5876690d9143ffd2a66d9661ba6520a
+GIT binary patch
+literal 746
+zcmb_aI}XAy41HArwWtDwDp4_U0ET9OnVtZt3oB<}VqoAH9EGtrEAJ(#nym%l$WH9{
+z>^PsQuFn^PpQWYTnZ2?V=EyKdiV3ZcMH3_(V9Z${qL*7dXWjx!Vj!v-1vR6RHFY(W
+zsp0Z&7VC}nf72B=!<P9QauZu)$5=xRBvxky(S$7ZxTh*N4oK=R^gAewi6c2#+npbH
+zdO!8^(9{kQM&RmeMjg9nSkjb7Qyz>d!{8Td-M{GW{&TGT-Rcdm)Q891`~UYJ=nWdG
+Pq_MW2y^9wYmHp!%o#-8Q
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/results/0023a1fc0d74b2c4d172925b1f244cc162438e03021d9336122f933309da02f7.json b/convert/duckdb/results/0023a1fc0d74b2c4d172925b1f244cc162438e03021d9336122f933309da02f7.json
+new file mode 100644
+index 000000000..8dd05a435
+--- /dev/null
++++ b/convert/duckdb/results/0023a1fc0d74b2c4d172925b1f244cc162438e03021d9336122f933309da02f7.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "0023a1fc0d74b2c4d172925b1f244cc162438e03021d9336122f933309da02f7",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "9d5273a426586c861df4bc93407c8ef4b4935c9ea80a3001de242732c5e2422e",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:30:44Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 3,
++  "arrow_sha256": "1e8539ef66ddc941cb3a5d91d5aa00fc404c44e6a4c11fae8f43ce7e7bd513e4",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/results/045677c31db8107391f4a57ff5bd8f1daceccc63b8cbeec967b7272462a1e3ac.arrow b/convert/duckdb/results/045677c31db8107391f4a57ff5bd8f1daceccc63b8cbeec967b7272462a1e3ac.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..41095999a80373e4a69838cd46e6858f993238fe
+GIT binary patch
+literal 682
+zcmdT?F%H5o47{pE3RMIMMWSNj0WAE0z5uBUD{o+8VCXY=O2_^T?wmwaVnZxAI=A-O
+zu4||5y3_f9ujNU(F?(edYIxL`qoPi}qJrZAeNh7itzdj$-U3T<AgdY;;R!~~Vohc0
+z#JsC<Z>8@KG!^TyW&Vb-&T8!F>xqe!>Z~E_7^NQfgmTqW7QJUXKgE?fV8S1hPyZ(A
+pP5+P5{M2onU%)!eMmx9=_r%5h{dSL<?MO&Q)1UKu(BIk}eE}gX8WI2i
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/results/045677c31db8107391f4a57ff5bd8f1daceccc63b8cbeec967b7272462a1e3ac.json b/convert/duckdb/results/045677c31db8107391f4a57ff5bd8f1daceccc63b8cbeec967b7272462a1e3ac.json
+new file mode 100644
+index 000000000..09cc78732
+--- /dev/null
++++ b/convert/duckdb/results/045677c31db8107391f4a57ff5bd8f1daceccc63b8cbeec967b7272462a1e3ac.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "045677c31db8107391f4a57ff5bd8f1daceccc63b8cbeec967b7272462a1e3ac",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "4c9eca9413fafb63868ee51dbf3ec7772afb981ac36418ed66fe14853cf2325e",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:30:43Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 1,
++  "arrow_sha256": "8331d48941b965137fe325b027cceb85de8c56861e20bdaf14ba01bf616f02dc",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/results/254245815f833b012f37917eb605ba50a2b1629013c79ab0591e1655fd9b0c81.arrow b/convert/duckdb/results/254245815f833b012f37917eb605ba50a2b1629013c79ab0591e1655fd9b0c81.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..41095999a80373e4a69838cd46e6858f993238fe
+GIT binary patch
+literal 682
+zcmdT?F%H5o47{pE3RMIMMWSNj0WAE0z5uBUD{o+8VCXY=O2_^T?wmwaVnZxAI=A-O
+zu4||5y3_f9ujNU(F?(edYIxL`qoPi}qJrZAeNh7itzdj$-U3T<AgdY;;R!~~Vohc0
+z#JsC<Z>8@KG!^TyW&Vb-&T8!F>xqe!>Z~E_7^NQfgmTqW7QJUXKgE?fV8S1hPyZ(A
+pP5+P5{M2onU%)!eMmx9=_r%5h{dSL<?MO&Q)1UKu(BIk}eE}gX8WI2i
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/results/254245815f833b012f37917eb605ba50a2b1629013c79ab0591e1655fd9b0c81.json b/convert/duckdb/results/254245815f833b012f37917eb605ba50a2b1629013c79ab0591e1655fd9b0c81.json
+new file mode 100644
+index 000000000..eb0c8c753
+--- /dev/null
++++ b/convert/duckdb/results/254245815f833b012f37917eb605ba50a2b1629013c79ab0591e1655fd9b0c81.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "254245815f833b012f37917eb605ba50a2b1629013c79ab0591e1655fd9b0c81",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "bb46200145f8b0be877cfde4ad58cc2b7421956b724ac2ead0618929b840489e",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:30:45Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 1,
++  "arrow_sha256": "8331d48941b965137fe325b027cceb85de8c56861e20bdaf14ba01bf616f02dc",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/results/5eb2b24ddc801414965ee00400ebe01cb30be04ab9c9677f2e387169544d7867.arrow b/convert/duckdb/results/5eb2b24ddc801414965ee00400ebe01cb30be04ab9c9677f2e387169544d7867.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..5b95d9d3ca73a6461c6e3b7c11691fdc1f0d9e94
+GIT binary patch
+literal 746
+zcmb_aF%H5o47{pEDpdstRia|z0SxUA=nIg#u<`~b1_qwNQyBBJa+joPh71Ma$WDA`
+zJBgF7@6VSOKg&S5Gkaqz6ev+(iHz1`Nrs#Q#GC~ZdX?oX=B=<M2ePVBQ%fqN7Oti;
+zHC*1!a+A^iZ@P*tv1k5{vAL~rAZDn6q&itmHfNO1c%&*<XBtK8&>!)1Tm<~dW4fE<
+zX)O@OdMG*#QS>`-?q0E~ZPUcy*_isTVAuZ&Ti;u~;g$OEoO}QO{sX;{p-POk)9hWm
+JxajO3{{Ufh947z(
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/results/5eb2b24ddc801414965ee00400ebe01cb30be04ab9c9677f2e387169544d7867.json b/convert/duckdb/results/5eb2b24ddc801414965ee00400ebe01cb30be04ab9c9677f2e387169544d7867.json
+new file mode 100644
+index 000000000..d94763dfa
+--- /dev/null
++++ b/convert/duckdb/results/5eb2b24ddc801414965ee00400ebe01cb30be04ab9c9677f2e387169544d7867.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "5eb2b24ddc801414965ee00400ebe01cb30be04ab9c9677f2e387169544d7867",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "4c59ba2941725079749771181fc55270f8f46f80985f71a31ab05d479ffcbdf4",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:30:46Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 1,
++  "arrow_sha256": "f574f96729623ce7d8e3a0a45b201ad3488a817dd2cf2ee31c9b49ad6f103fe7",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/results/65d16824b5aca263a04b5d6b19b9bcc631abeed9b0408c4b0332b0525bd1d89d.arrow b/convert/duckdb/results/65d16824b5aca263a04b5d6b19b9bcc631abeed9b0408c4b0332b0525bd1d89d.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..41095999a80373e4a69838cd46e6858f993238fe
+GIT binary patch
+literal 682
+zcmdT?F%H5o47{pE3RMIMMWSNj0WAE0z5uBUD{o+8VCXY=O2_^T?wmwaVnZxAI=A-O
+zu4||5y3_f9ujNU(F?(edYIxL`qoPi}qJrZAeNh7itzdj$-U3T<AgdY;;R!~~Vohc0
+z#JsC<Z>8@KG!^TyW&Vb-&T8!F>xqe!>Z~E_7^NQfgmTqW7QJUXKgE?fV8S1hPyZ(A
+pP5+P5{M2onU%)!eMmx9=_r%5h{dSL<?MO&Q)1UKu(BIk}eE}gX8WI2i
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/results/65d16824b5aca263a04b5d6b19b9bcc631abeed9b0408c4b0332b0525bd1d89d.json b/convert/duckdb/results/65d16824b5aca263a04b5d6b19b9bcc631abeed9b0408c4b0332b0525bd1d89d.json
+new file mode 100644
+index 000000000..dbbd0262b
+--- /dev/null
++++ b/convert/duckdb/results/65d16824b5aca263a04b5d6b19b9bcc631abeed9b0408c4b0332b0525bd1d89d.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "65d16824b5aca263a04b5d6b19b9bcc631abeed9b0408c4b0332b0525bd1d89d",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "4c9eca9413fafb63868ee51dbf3ec7772afb981ac36418ed66fe14853cf2325e",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:30:43Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 1,
++  "arrow_sha256": "8331d48941b965137fe325b027cceb85de8c56861e20bdaf14ba01bf616f02dc",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/results/80a062484aa0073365b4d83894f6ae48162501a72f6c4448620c7c1ba79fd7a5.arrow b/convert/duckdb/results/80a062484aa0073365b4d83894f6ae48162501a72f6c4448620c7c1ba79fd7a5.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..41095999a80373e4a69838cd46e6858f993238fe
+GIT binary patch
+literal 682
+zcmdT?F%H5o47{pE3RMIMMWSNj0WAE0z5uBUD{o+8VCXY=O2_^T?wmwaVnZxAI=A-O
+zu4||5y3_f9ujNU(F?(edYIxL`qoPi}qJrZAeNh7itzdj$-U3T<AgdY;;R!~~Vohc0
+z#JsC<Z>8@KG!^TyW&Vb-&T8!F>xqe!>Z~E_7^NQfgmTqW7QJUXKgE?fV8S1hPyZ(A
+pP5+P5{M2onU%)!eMmx9=_r%5h{dSL<?MO&Q)1UKu(BIk}eE}gX8WI2i
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/results/80a062484aa0073365b4d83894f6ae48162501a72f6c4448620c7c1ba79fd7a5.json b/convert/duckdb/results/80a062484aa0073365b4d83894f6ae48162501a72f6c4448620c7c1ba79fd7a5.json
+new file mode 100644
+index 000000000..8e2f2e3b4
+--- /dev/null
++++ b/convert/duckdb/results/80a062484aa0073365b4d83894f6ae48162501a72f6c4448620c7c1ba79fd7a5.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "80a062484aa0073365b4d83894f6ae48162501a72f6c4448620c7c1ba79fd7a5",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "bb46200145f8b0be877cfde4ad58cc2b7421956b724ac2ead0618929b840489e",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:30:45Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 1,
++  "arrow_sha256": "8331d48941b965137fe325b027cceb85de8c56861e20bdaf14ba01bf616f02dc",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/results/b3d760668269109eba0da9f8b82275d29a24eb93e1993b5ba3e618f0610b5807.arrow b/convert/duckdb/results/b3d760668269109eba0da9f8b82275d29a24eb93e1993b5ba3e618f0610b5807.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..095cda54f5876690d9143ffd2a66d9661ba6520a
+GIT binary patch
+literal 746
+zcmb_aI}XAy41HArwWtDwDp4_U0ET9OnVtZt3oB<}VqoAH9EGtrEAJ(#nym%l$WH9{
+z>^PsQuFn^PpQWYTnZ2?V=EyKdiV3ZcMH3_(V9Z${qL*7dXWjx!Vj!v-1vR6RHFY(W
+zsp0Z&7VC}nf72B=!<P9QauZu)$5=xRBvxky(S$7ZxTh*N4oK=R^gAewi6c2#+npbH
+zdO!8^(9{kQM&RmeMjg9nSkjb7Qyz>d!{8Td-M{GW{&TGT-Rcdm)Q891`~UYJ=nWdG
+Pq_MW2y^9wYmHp!%o#-8Q
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/results/b3d760668269109eba0da9f8b82275d29a24eb93e1993b5ba3e618f0610b5807.json b/convert/duckdb/results/b3d760668269109eba0da9f8b82275d29a24eb93e1993b5ba3e618f0610b5807.json
+new file mode 100644
+index 000000000..8904483c8
+--- /dev/null
++++ b/convert/duckdb/results/b3d760668269109eba0da9f8b82275d29a24eb93e1993b5ba3e618f0610b5807.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "b3d760668269109eba0da9f8b82275d29a24eb93e1993b5ba3e618f0610b5807",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "9d5273a426586c861df4bc93407c8ef4b4935c9ea80a3001de242732c5e2422e",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:30:44Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 3,
++  "arrow_sha256": "1e8539ef66ddc941cb3a5d91d5aa00fc404c44e6a4c11fae8f43ce7e7bd513e4",
++  "error": null,
++  "source_dialect": "bigquery"
++}
+diff --git a/convert/duckdb/results/b7c9944a66e8a2c1627f962ef6e95c112e81d9608825f6f6113125eae8d91e54.arrow b/convert/duckdb/results/b7c9944a66e8a2c1627f962ef6e95c112e81d9608825f6f6113125eae8d91e54.arrow
+new file mode 100644
+index 0000000000000000000000000000000000000000..5b95d9d3ca73a6461c6e3b7c11691fdc1f0d9e94
+GIT binary patch
+literal 746
+zcmb_aF%H5o47{pEDpdstRia|z0SxUA=nIg#u<`~b1_qwNQyBBJa+joPh71Ma$WDA`
+zJBgF7@6VSOKg&S5Gkaqz6ev+(iHz1`Nrs#Q#GC~ZdX?oX=B=<M2ePVBQ%fqN7Oti;
+zHC*1!a+A^iZ@P*tv1k5{vAL~rAZDn6q&itmHfNO1c%&*<XBtK8&>!)1Tm<~dW4fE<
+zX)O@OdMG*#QS>`-?q0E~ZPUcy*_isTVAuZ&Ti;u~;g$OEoO}QO{sX;{p-POk)9hWm
+JxajO3{{Ufh947z(
+
+literal 0
+HcmV?d00001
+
+diff --git a/convert/duckdb/results/b7c9944a66e8a2c1627f962ef6e95c112e81d9608825f6f6113125eae8d91e54.json b/convert/duckdb/results/b7c9944a66e8a2c1627f962ef6e95c112e81d9608825f6f6113125eae8d91e54.json
+new file mode 100644
+index 000000000..834bb1dd1
+--- /dev/null
++++ b/convert/duckdb/results/b7c9944a66e8a2c1627f962ef6e95c112e81d9608825f6f6113125eae8d91e54.json
+@@ -0,0 +1,27 @@
++{
++  "format": 1,
++  "case_hash": "b7c9944a66e8a2c1627f962ef6e95c112e81d9608825f6f6113125eae8d91e54",
++  "outcome": "rows",
++  "recorder": "sqlbabel import-bigquery 0.83.0",
++  "connector": "BigQuery jobs API, JSON cells, no dataset, maximumBytesBilled 0",
++  "query_id_sha256": "4c59ba2941725079749771181fc55270f8f46f80985f71a31ab05d479ffcbdf4",
++  "warehouse_version": "BigQuery",
++  "duckdb_version": "v2.0.0",
++  "recorded_at": "2026-12-14T22:30:46Z",
++  "session_parameters": {},
++  "columns": [
++    {
++      "name": "r",
++      "type_code": null,
++      "type_name": "INT64",
++      "precision": null,
++      "scale": null,
++      "internal_size": null,
++      "nullable": null
++    }
++  ],
++  "row_count": 1,
++  "arrow_sha256": "f574f96729623ce7d8e3a0a45b201ad3488a817dd2cf2ee31c9b49ad6f103fe7",
++  "error": null,
++  "source_dialect": "bigquery"
++}

@@ -1,0 +1,95 @@
+From 48e83e2e71803658eba28d6081418eb606d08091 Mon Sep 17 00:00:00 2001
+From: Kevin Longe <273747162+kvlonge@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 02:19:20 +0000
+Subject: [PATCH] test(snowflake): record a missing coordinate separator before
+ geography conversion
+
+---
+ .../cases/fidelity/planar_point.toml          | 12 ++++
+ ...7fb96296e28e9305968679f94cfba3036b376.json | 55 +++++++++++++++++++
+ 2 files changed, 67 insertions(+)
+ create mode 100644 convert/snowflake/cases/fidelity/planar_point.toml
+ create mode 100644 convert/snowflake/results/e27ead2f5f76527bfc29b978b207fb96296e28e9305968679f94cfba3036b376.json
+
+diff --git a/convert/snowflake/cases/fidelity/planar_point.toml b/convert/snowflake/cases/fidelity/planar_point.toml
+new file mode 100644
+index 000000000..e089c3f26
+--- /dev/null
++++ b/convert/snowflake/cases/fidelity/planar_point.toml
+@@ -0,0 +1,12 @@
++category = "conversion"
++construct = "fn:TO_GEOMETRY"
++session_profile = "utc-v1"
++
++[[case]]
++id = "adjacent_sign_before_geography"
++description = "The planar reader sees a minus sign without coordinate whitespace before conversion to geography."
++columns = [{ name = "v", type = "VARCHAR" }]
++rows = [["'POINT(1-2)'"], ["NULL"]]
++query = "SELECT ordinal, ST_ASWKT(TO_GEOGRAPHY(TO_GEOMETRY(v, 4326))) AS r FROM input ORDER BY ordinal"
++order = "ordered"
++tags = ["null", "invalid", "boundary", "error"]
+diff --git a/convert/snowflake/results/e27ead2f5f76527bfc29b978b207fb96296e28e9305968679f94cfba3036b376.json b/convert/snowflake/results/e27ead2f5f76527bfc29b978b207fb96296e28e9305968679f94cfba3036b376.json
+new file mode 100644
+index 000000000..90cc6a791
+--- /dev/null
++++ b/convert/snowflake/results/e27ead2f5f76527bfc29b978b207fb96296e28e9305968679f94cfba3036b376.json
+@@ -0,0 +1,55 @@
++{
++  "arrow_sha256": null,
++  "case_hash": "e27ead2f5f76527bfc29b978b207fb96296e28e9305968679f94cfba3036b376",
++  "columns": [],
++  "connector": "snowflake-connector-python 4.7.2",
++  "duckdb_version": "v2.0.0",
++  "effective_parameters": {
++    "BINARY_INPUT_FORMAT": "HEX",
++    "BINARY_OUTPUT_FORMAT": "HEX",
++    "DATE_INPUT_FORMAT": "AUTO",
++    "DATE_OUTPUT_FORMAT": "YYYY-MM-DD",
++    "DEFAULT_NULL_ORDERING": "LAST",
++    "GEOGRAPHY_OUTPUT_FORMAT": "GeoJSON",
++    "GEOMETRY_OUTPUT_FORMAT": "GeoJSON",
++    "JSON_INDENT": "2",
++    "QUOTED_IDENTIFIERS_IGNORE_CASE": "false",
++    "STRICT_JSON_OUTPUT": "false",
++    "TIMESTAMP_DAY_IS_ALWAYS_24H": "false",
++    "TIMESTAMP_INPUT_FORMAT": "AUTO",
++    "TIMESTAMP_LTZ_OUTPUT_FORMAT": "",
++    "TIMESTAMP_NTZ_OUTPUT_FORMAT": "YYYY-MM-DD HH24:MI:SS.FF3",
++    "TIMESTAMP_OUTPUT_FORMAT": "YYYY-MM-DD HH24:MI:SS.FF3 TZHTZM",
++    "TIMESTAMP_TYPE_MAPPING": "TIMESTAMP_NTZ",
++    "TIMESTAMP_TZ_OUTPUT_FORMAT": "",
++    "TIMEZONE": "UTC",
++    "TIME_INPUT_FORMAT": "AUTO",
++    "TIME_OUTPUT_FORMAT": "HH24:MI:SS",
++    "TWO_DIGIT_CENTURY_START": "1970",
++    "USE_CACHED_RESULT": "false",
++    "WEEK_OF_YEAR_POLICY": "0",
++    "WEEK_START": "0"
++  },
++  "error": {
++    "errno": 100256,
++    "message": "Error parsing Geo input: POINT(1-2). Did not recognize valid GeoJSON, (E)WKT or (E)WKB.",
++    "sqlstate": "P0000"
++  },
++  "format": 1,
++  "outcome": "error",
++  "parameters_sha256": "cfd35dbc5fa646fffca4ebe826877c0aaa5dfc595cd33875d3d453cd9f8b44cd",
++  "query_id_sha256": "84162c09946430b412d9105441417f7d7dc432bbd4ef51390f66f9ae05fe4ca7",
++  "recorded_at": "2026-12-17T02:15:39.836873+00:00",
++  "recorder": "sqlbabel-record 0.1.0",
++  "row_count": null,
++  "session_parameters": {
++    "DEFAULT_NULL_ORDERING": "LAST",
++    "QUOTED_IDENTIFIERS_IGNORE_CASE": false,
++    "TIMESTAMP_TYPE_MAPPING": "TIMESTAMP_NTZ",
++    "TIMEZONE": "UTC",
++    "USE_CACHED_RESULT": false,
++    "WEEK_OF_YEAR_POLICY": 0,
++    "WEEK_START": 0
++  },
++  "warehouse_version": "10.44.101"
++}
+-- 
+2.55.0
+

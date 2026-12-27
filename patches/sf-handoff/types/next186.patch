@@ -1,0 +1,615 @@
+diff --git a/crates/sqlbabel-blocks/src/semi_structured/main/json_array_to_string.rs b/crates/sqlbabel-blocks/src/semi_structured/main/json_array_to_string.rs
+index d51a99ff3..c4565129d 100644
+--- a/crates/sqlbabel-blocks/src/semi_structured/main/json_array_to_string.rs
++++ b/crates/sqlbabel-blocks/src/semi_structured/main/json_array_to_string.rs
+@@ -14,18 +14,19 @@ use crate::semi_structured::constants::{
+ /// The elements joined by `separator`: strings as text, other values as Snowflake writes JSON.
+ pub fn json_array_to_string((sql, separator): (&str, &str), log: &ProvenanceLog) -> String {
+     log.building_block(JSON_ARRAY_TO_STRING);
+-    let elements = "json_extract(a, '$[*]')";
++    let elements = "json_extract(p[1], '$[*]')";
+     bound(
+-        sql,
+-        "a",
++        &format!("row({sql}, {separator})"),
++        "p",
+         &format!(
+-            "(CASE WHEN a IS NULL OR {separator} IS NULL THEN NULL \
+-             WHEN json_type(a) <> 'ARRAY' THEN CAST({} AS VARCHAR) \
++            "(CASE WHEN p[1] IS NULL OR p[2] IS NULL THEN NULL \
++             WHEN json_type(p[1]) <> 'ARRAY' THEN CAST({} AS VARCHAR) \
+              WHEN list_contains(list_transform({elements}, lambda e: json_type(e)), 'NULL') \
+              THEN CAST({} AS VARCHAR) \
+-             ELSE coalesce(list_aggr(list_transform({elements}, lambda e: CASE \
++             ELSE coalesce(list_aggr(list_transform({elements}, lambda e, i: \
++             (CASE WHEN i = 1 THEN '' ELSE p[2] END) || CASE \
+              WHEN json_type(e) = 'VARCHAR' THEN json_extract_string(e, '$') \
+-             ELSE {written} END), 'string_agg', {separator}), '') END)",
++             ELSE {written} END), 'string_agg', ''), '') END)",
+             raised(&tagged_message(
+                 NOT_AN_ARRAY_ARGUMENT,
+                 NOT_AN_ARRAY_ARGUMENT_MESSAGE
+diff --git a/crates/sqlbabel-blocks/src/text/constants.rs b/crates/sqlbabel-blocks/src/text/constants.rs
+index 0d4187d37..ecf71822a 100644
+--- a/crates/sqlbabel-blocks/src/text/constants.rs
++++ b/crates/sqlbabel-blocks/src/text/constants.rs
+@@ -147,7 +147,7 @@ pub const HEX_UPPER_CASE: &str = "1";
+ /// PARSE_URL in permissive mode: `duckdb.json_parse_url`.
+ pub const JSON_PARSE_URL: &str = "duckdb.json_parse_url";
+ /// A URL PARSE_URL was recorded reading, each part captured with its leading mark.
+-pub const PARSED_URL_PATTERN: &str = r#"^([A-Za-z][A-Za-z0-9+.-]*)://([A-Za-z0-9.-]+)(:[0-9]+)?(/[!-"$->@-~]*)?(\?[!-"$-~]*)?(#[!-~]*)?$"#;
++pub const PARSED_URL_PATTERN: &str = r#"^([A-Za-z][A-Za-z0-9+.-]*|)://((?:[A-Za-z0-9.-]+@)?[A-Za-z0-9.-]+)(:[0-9]+)?(/[!-"$->@-~]*)?(\?[!-"$-~]*)?(#[!-~]*)?$"#;
+ /// A query pair PARSE_URL was recorded reading: a key, and a value after one `=`.
+ pub const PARSED_URL_PAIR_PATTERN: &str = "[^=&]+(=[^=&]*)?";
+ /// PARSE_URL's object for empty text, as recorded.
+diff --git a/crates/sqlbabel-blocks/src/text/main/json_parse_url.rs b/crates/sqlbabel-blocks/src/text/main/json_parse_url.rs
+index 7d203b7cf..8afa81f96 100644
+--- a/crates/sqlbabel-blocks/src/text/main/json_parse_url.rs
++++ b/crates/sqlbabel-blocks/src/text/main/json_parse_url.rs
+@@ -1,4 +1,4 @@
+-//! `json_parse_url`: PARSE_URL of text in permissive mode, as a JSON object.
++//! `json_parse_url`: PARSE_URL of text as a JSON object.
+ 
+ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+ 
+@@ -9,8 +9,8 @@ use crate::text::constants::{
+     PARSED_URL_UNSCHEMED,
+ };
+ 
+-/// PARSE_URL(`text`, 1)'s object for a recorded URL shape, raising for any other shape.
+-pub fn json_parse_url(text: &str, log: &ProvenanceLog) -> String {
++/// PARSE_URL's object for a recorded URL shape, raising for any other shape.
++pub fn json_parse_url(text: &str, permissive: bool, log: &ProvenanceLog) -> String {
+     log.building_block(JSON_PARSE_URL);
+     let part = |group: u8| format!("regexp_extract(u, '{PARSED_URL_PATTERN}', {group})");
+     let marked = |group: u8| format!("nullif(substr({}, 2), '')", part(group));
+@@ -34,9 +34,15 @@ pub fn json_parse_url(text: &str, log: &ProvenanceLog) -> String {
+         part(4)
+     );
+     let query_value = format!("CASE WHEN {} = '' THEN NULL ELSE {query} END", part(5));
++    let missing = if permissive {
++        format!(
++            "WHEN u = '' THEN '{PARSED_URL_NONE}' WHEN NOT contains(u, ':') THEN '{PARSED_URL_UNSCHEMED}'"
++        )
++    } else {
++        String::new()
++    };
+     let body = format!(
+-        "CASE WHEN u IS NULL THEN NULL WHEN u = '' THEN '{PARSED_URL_NONE}' \
+-         WHEN NOT contains(u, ':') THEN '{PARSED_URL_UNSCHEMED}' \
++        "CASE WHEN u IS NULL THEN NULL {missing} \
+          WHEN NOT regexp_full_match(u, '{PARSED_URL_PATTERN}') OR {query_part} = '?' \
+          OR {fragment_part} = '#' THEN CAST({unread} AS VARCHAR) \
+          ELSE '{{\"fragment\":' || {fragment} || ',\"host\":' || {host} || ',\"parameters\":' \
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index fd140c29a..0e2aa2605 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -751,7 +751,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: PARSE_URL_RULE,
+         constructs: &["fn:PARSE_URL"],
+-        conditions: "PARSE_URL(text, 1) of VARCHAR, relying on json_fidelity: an OBJECT of fragment, host, parameters, path, port, query and scheme, as recorded, for a URL of printable ASCII without spaces written scheme://host[:port][/path][?query][#fragment], each part text or NULL where absent, the path without its leading slash, and parameters an OBJECT of the query's key=value and bare key pairs, the last of a repeated key kept and a bare key null, values not decoded; every part NULL for empty text, and {'error': 'scheme not specified'} for text without a colon; NULL text is NULL. Other URLs raise json_fidelity, and other modes refuse.",
++        conditions: "PARSE_URL of VARCHAR with mode omitted, 0 or 1 (NULL mode returns NULL), relying on json_fidelity: an OBJECT of fragment, host, parameters, path, port, query and scheme, as recorded, for a URL of printable ASCII without spaces written scheme://host[:port][/path][?query][#fragment], each part text or NULL where absent, the path without its leading slash, and parameters an OBJECT of the query's key=value and bare key pairs, the last of a repeated key kept and a bare key null, values not decoded; in mode 1, every part NULL for empty text, and {'error': 'scheme not specified'} for text without a colon; NULL text is NULL. Other URLs raise json_fidelity, and other modes refuse.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -853,7 +853,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: crate::snowflake::conversion::constants::MAP_RULE,
+         constructs: crate::snowflake::conversion::constants::MAP_CONSTRUCTS,
+-        conditions: "Local maps of text keys and integer values. MAP_PICK also takes a text key array. MAP_KEYS also reads maps starting with a whole-number key, followed by whole numbers or digit literals, with text values. MAP_CONSTRUCT drops NULL keys and keeps NULL values. Duplicate keys raise. MAP_CAT prefers the right map. MAP_PICK and MAP_DELETE match keys by case. MAP_INSERT requires an explicit update for existing keys. Read the size, keys, entries or membership directly, or cast the map to VARIANT.",
++        conditions: "Local maps of text keys and integer values. GET reads a text key from MAP_CONSTRUCT with unsigned integer literal values. MAP_PICK also takes a text key array. MAP_KEYS also reads maps starting with a whole-number key, followed by whole numbers or digit literals, with text values. MAP_CONSTRUCT drops NULL keys and keeps NULL values. Duplicate keys raise. MAP_CAT prefers the right map. MAP_PICK and MAP_DELETE match keys by case. MAP_INSERT requires an explicit update for existing keys. Read the size, keys, entries or membership directly, or cast the map to VARIANT.",
+         failures: sqlbabel_diagnostics::failures::constants::MAP_FAILURES,
+     },
+     RuleSpec {
+@@ -1141,9 +1141,14 @@ pub const RULES: &[RuleSpec] = &[
+             "fn:VECTOR_COSINE_SIMILARITY",
+             "fn:VECTOR_L1_DISTANCE",
+             "fn:VECTOR_L2_DISTANCE",
++            "fn:VECTOR_TRUNCATE",
++            "fn:VECTOR_NORMALIZE",
+         ],
+-        conditions: "Two explicit VECTOR casts from JSON-backed arrays with matching element types and dimensions. Requires finite FLOAT or integral INT elements in the 32-bit range, a nonzero norm for cosine, and the declared length. Raises outside those bounds. NULL vectors give NULL.",
+-        failures: &[],
++        conditions: "Two explicit VECTOR casts from JSON-backed arrays with matching element types and dimensions. Requires finite FLOAT or integral INT elements in the 32-bit range, a nonzero norm for cosine, and the declared length. Raises outside those bounds. NULL vectors give NULL. An ARRAY cast or null test can read VECTOR_NORMALIZE of a nonzero vector or VECTOR_TRUNCATE of a FLOAT vector with a positive literal length, raising when it exceeds the original dimension.",
++        failures: &[FailureMode {
++            kind: ErrorKind::Compilation,
++            snowflake: &[sqlbabel_diagnostics::failures::constants::VECTOR_TOO_LONG],
++        }],
+     },
+     RuleSpec {
+         id: FLOAT_MATH,
+@@ -1866,7 +1871,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: NAMED_AGGREGATES,
+         constructs: NAMED_AGGREGATES_CONSTRUCTS,
+-        conditions: "ANY_VALUE over an unordered partition requires one distinct fixed-point or text value, counting NULL, and raises on ambiguity. As a group aggregate it returns a member of the group, relying on any_value_choice and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. They read non-literal VARCHAR as NUMBER(18,5) before rounding, with a NUMBER(13,0) result. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG over an unordered partition or group (including DISTINCT pairs with wrapped integer values for groups) of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(DISTINCT a, b, ...) counts distinct rows of values none of which is NULL.",
++        conditions: "ARRAY_UNIQUE_AGG collects distinct non-NULL text or whole numbers. ARRAY_UNION_AGG keeps the largest multiplicity of each string or integer across input arrays, ignoring nulls. Both allow unordered partitions and require an order-independent reader for multiple distinct values. ANY_VALUE over an unordered partition requires one distinct fixed-point or text value, counting NULL, and raises on ambiguity. As a group aggregate it returns a member of the group, relying on any_value_choice and refusing a VARIANT not proven free of DATEs and timestamps where one entered the statement, one read from a source table or schema relation relying on source_variant_json, or NULL beside a value; COUNT_IF of a BOOLEAN as NUMBER(13,0), NULL over no rows; The Boolean aggregates test BOOLEANs or nonzero NUMBERs without rounding. BOOLXOR_AGG requires exactly one true value. Bit aggregates round NUMBERs and FLOATs before combining them. They read non-literal VARCHAR as NUMBER(18,5) before rounding, with a NUMBER(13,0) result. FLOATs must have magnitude below ten and cannot be halfway between integers. BITXOR_AGG also accepts DISTINCT integers outside windows. Both families ignore NULLs, give NULL for no values and allow unordered partitions. OBJECT_AGG over an unordered partition or group (including DISTINCT pairs with wrapped integer values for groups) of VARCHAR keys and VARIANT or NUMBER values (a NUMBER as TO_VARIANT of it; a VARIANT built from a FLOAT keeps the FLOAT, a negative zero raising) skips NULL keys and values, is {} over no rows, and raises Snowflake's error for a repeated key. COUNT(DISTINCT a, b, ...) counts distinct rows of values none of which is NULL.",
+         failures: KEY_EXISTS_FAILURES,
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+index 8397a0a12..874166f51 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+@@ -486,7 +486,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
+         }
+         ("PARSE_JSON" | "TRY_PARSE_JSON", parts) => parse_json(parts, &construct, site),
+         ("TO_OBJECT", [value]) => super::semi_structured::to_object(value, &construct, site),
+-        ("GET" | "GET_PATH" | "GET_IGNORE_CASE", parts) => {
++        ("GET" | "GET_PATH" | "GET_IGNORE_CASE" | "JSON_EXTRACT_PATH_TEXT", parts) => {
+             variant_get(&name, parts, &construct, site)
+         }
+         ("MAP_SIZE" | "MAP_ENTRIES" | "MAP_KEYS" | "MAP_CONTAINS_KEY", parts) => {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+index bd6b65921..5ed4e99fe 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+@@ -128,6 +128,12 @@ pub(crate) fn convert_cast(
+     let target = cast_target(&type_name, &ProvenanceLog::default()).map_err(refuse)?;
+     log.facet(TARGET_FACET, type_family(target.data_type));
+     let operand_node = field(payload, "this", &construct)?;
++    if kind == "cast"
++        && type_name == "ARRAY"
++        && let Some(array) = super::numeric_functions::vector_array(operand_node, site)?
++    {
++        return Ok(array);
++    }
+     if let Some(digits) = number_literal_text(operand_node)
+         && type_name != VARIANT_NAME
+         && !is_temporal(target.data_type)
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/maps.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/maps.rs
+index 76d5f0a2d..9cc3df194 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/maps.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/maps.rs
+@@ -210,6 +210,39 @@ pub(super) fn read(
+ ) -> Result<Emitted, Refusal> {
+     let _rule = site.context.log.rule(MAP_RULE);
+     match (name, args) {
++        ("GET", [source, lookup]) => {
++            let Some(pairs) = builtin(source, "MAP_CONSTRUCT", site) else {
++                return Err(refused(construct, "expected a constructed map"));
++            };
++            let keys = key(lookup, construct, site)?;
++            let map = map_sql(source, site)?;
++            // MAP_CONSTRUCT uses the common precision, not the widened storage type.
++            let precision = pairs
++                .iter()
++                .skip(1)
++                .step_by(2)
++                .map(|value| {
++                    super::casts::number_literal_text(value)
++                        .filter(|digits| digits.bytes().all(|b| b.is_ascii_digit()))
++                        .and_then(|digits| {
++                            u8::try_from(digits.trim_start_matches('0').len().max(1)).ok()
++                        })
++                        .ok_or_else(|| {
++                            refused(construct, "GET needs literal unsigned integer map values")
++                        })
++                })
++                .collect::<Result<Vec<_>, _>>()?
++                .into_iter()
++                .max()
++                .ok_or_else(|| refused(construct, "an empty map"))?;
++            Ok(Emitted::new(
++                format!("CAST(map_extract_value({map}, {keys}) AS DECIMAL({precision},0))"),
++                SnowflakeType::Number {
++                    precision,
++                    scale: 0,
++                },
++            ))
++        }
+         ("MAP_SIZE", [source]) => {
+             let map = map_sql(source, site)?;
+             Ok(Emitted::new(
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/named_aggregates.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/named_aggregates.rs
+index afe83b62c..2753e46e4 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/named_aggregates.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/named_aggregates.rs
+@@ -119,6 +119,44 @@ pub(crate) fn named_aggregate(
+             (distinct, &over),
+             (&construct, site.context),
+         ),
++        ("ARRAY_UNIQUE_AGG", [value])
++            if matches!(
++                value.data_type,
++                SnowflakeType::Number { scale: 0, .. } | SnowflakeType::Varchar
++            ) =>
++        {
++            let x = &value.sql;
++            let sql = format!(
++                "to_json(coalesce(list(DISTINCT {x}) FILTER (WHERE {x} IS NOT NULL){over}, []))"
++            );
++            Ok(Emitted {
++                unordered: true,
++                ..Emitted::new(sql, SnowflakeType::SemiStructured)
++            })
++        }
++        ("ARRAY_UNION_AGG", [value])
++            if value.data_type == SnowflakeType::SemiStructured && !value.is_variant_held() =>
++        {
++            diverge(site.context, JSON_FIDELITY, &construct)?;
++            let invalid = raised("ARRAY_UNION_AGG needs arrays of strings or integers");
++            let bag = format!(
++                "list_transform([{}], lambda a: CASE WHEN a IS NULL THEN [] WHEN json_type(a) <> 'ARRAY' THEN {invalid} ELSE \
++                 list_transform(list_filter(CAST(a AS JSON[]), lambda x: json_type(x) <> 'NULL'), lambda x: CASE \
++                 WHEN json_type(x) = 'VARCHAR' THEN to_json(json_extract_string(x, '$')) \
++                 WHEN json_type(x) IN ('BIGINT', 'UBIGINT') THEN x ELSE {invalid} END) END)[1]",
++                value.sql
++            );
++            // Each element occurs as often as in the input array that holds it most often.
++            let sql = format!(
++                "list_transform([coalesce(list({bag}){over}, [])], lambda bags: to_json(flatten(list_transform(\
++                 list_distinct(flatten(bags)), lambda x: repeat([x], list_max(list_transform(bags, \
++                 lambda bag: len(list_filter(bag, lambda y: y = x)))))))))[1]"
++            );
++            Ok(Emitted {
++                unordered: true,
++                ..Emitted::new(sql, SnowflakeType::SemiStructured)
++            })
++        }
+         (ANY_VALUE_NAME, [value]) if window.is_some() => {
+             if !matches!(
+                 value.data_type,
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs
+index 0cce2dbb8..394b912cc 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs
+@@ -37,71 +37,132 @@ use crate::snowflake::conversion::constants::{
+ };
+ use sqlbabel_policy::policy::constants::{CBRT_ROUNDING, NUMERIC_RANGE};
+ 
+-/// Narrow to the source element width before accumulating the metric in DOUBLE.
+-pub(crate) fn vector_metric(
+-    name: &str,
+-    (left, right): (&Value, &Value),
++fn vector_input(
++    node: &Value,
+     construct: &Construct,
+     site: Site<'_>,
+-) -> Result<Emitted, Refusal> {
+-    let _rule = site.context.log.rule(VECTOR_METRIC);
++) -> Result<(String, &'static str, u64), Refusal> {
+     let invalid = || {
+         outside_conditions(
+             construct.clone(),
+             "expected matching VECTOR casts from arrays".to_owned(),
+         )
+     };
+-    let vector = |node: &Value| {
+-        let Some(("cast", payload)) = node_kind(node) else {
+-            return Err(invalid());
+-        };
+-        let payload = payload_object(payload, construct)?;
+-        require_understood(payload, &["this", "to"], construct)?;
+-        let target = field(payload, "to", construct)?;
+-        let Some(dimension @ 1..=VECTOR_DIMENSION_LIMIT) =
+-            target.get("dimension").and_then(Value::as_u64)
+-        else {
+-            return Err(invalid());
+-        };
+-        if !matches!(
+-            target.get("data_type").and_then(Value::as_str),
+-            Some("vector")
+-        ) {
+-            return Err(invalid());
+-        }
+-        let (width, guard) = match target
+-            .pointer("/element_type/data_type")
+-            .and_then(Value::as_str)
+-        {
+-            Some("int") => (
+-                "INTEGER",
+-                "json_type(x) IN ('BIGINT','UBIGINT') AND try_cast(x AS INTEGER) IS NOT NULL",
+-            ),
+-            Some("float") => (
+-                "FLOAT",
+-                "json_type(x) IN ('BIGINT','UBIGINT','DOUBLE') AND isfinite(try_cast(x AS FLOAT))",
+-            ),
+-            _ => return Err(invalid()),
+-        };
+-        let operand = convert_expression(field(payload, "this", construct)?, site)?;
+-        if operand.data_type != SnowflakeType::SemiStructured || operand.is_variant_held() {
+-            return Err(invalid());
++    let Some(("cast", payload)) = node_kind(node) else {
++        return Err(invalid());
++    };
++    let payload = payload_object(payload, construct)?;
++    require_understood(payload, &["this", "to"], construct)?;
++    let target = field(payload, "to", construct)?;
++    let Some(dimension @ 1..=VECTOR_DIMENSION_LIMIT) =
++        target.get("dimension").and_then(Value::as_u64)
++    else {
++        return Err(invalid());
++    };
++    if !matches!(
++        target.get("data_type").and_then(Value::as_str),
++        Some("vector")
++    ) {
++        return Err(invalid());
++    }
++    let (width, guard) = match target
++        .pointer("/element_type/data_type")
++        .and_then(Value::as_str)
++    {
++        Some("int") => (
++            "INTEGER",
++            "json_type(x) IN ('BIGINT','UBIGINT') AND try_cast(x AS INTEGER) IS NOT NULL",
++        ),
++        Some("float") => (
++            "FLOAT",
++            "json_type(x) IN ('BIGINT','UBIGINT','DOUBLE') AND isfinite(try_cast(x AS FLOAT))",
++        ),
++        _ => return Err(invalid()),
++    };
++    let operand = convert_expression(field(payload, "this", construct)?, site)?;
++    if operand.data_type != SnowflakeType::SemiStructured || operand.is_variant_held() {
++        return Err(invalid());
++    }
++    let error = raised("VECTOR requires the declared number of finite numeric elements in range");
++    let sql = format!(
++        "list_transform([{}], lambda a: CASE WHEN a IS NULL THEN NULL \
++        WHEN json_type(a) = 'ARRAY' AND json_array_length(a) = {dimension} \
++        AND list_count(list_filter(CAST(a AS JSON[]), lambda x: {guard})) = {dimension} \
++        THEN CAST(CAST(a AS {width}[]) AS DOUBLE[]) ELSE {error} END)[1]",
++        operand.sql
++    );
++    Ok((sql, width, dimension))
++}
++
++/// Only an ARRAY cast or a null test can consume these vectors.
++pub(crate) fn vector_array(node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
++    use super::super::support::tree::{function_construct, integer_literal};
++    use super::temporal_functions::builtin;
++    use sqlbabel_blocks::held::constants::HELD_DOUBLE_FORMAT;
++    use sqlbabel_diagnostics::failures::constants::VECTOR_TOO_LONG;
++
++    let (name, input, size) = if let Some([input, size]) = builtin(node, "VECTOR_TRUNCATE", site) {
++        ("VECTOR_TRUNCATE", input, Some(size))
++    } else if let Some([input]) = builtin(node, "VECTOR_NORMALIZE", site) {
++        ("VECTOR_NORMALIZE", input, None)
++    } else {
++        return Ok(None);
++    };
++    let _rule = site.context.log.rule(VECTOR_METRIC);
++    let construct = function_construct(name);
++    let (vector, width, dimension) = vector_input(input, &construct, site)?;
++    let values = if let Some(size) = size {
++        let n = integer_literal(size).filter(|n| *n > 0).ok_or_else(|| {
++            outside_conditions(
++                construct.clone(),
++                "expected a positive dimension".to_owned(),
++            )
++        })?;
++        if n > dimension {
++            return Ok(Some(Emitted::new(
++                raised(&tagged_message(
++                    VECTOR_TOO_LONG,
++                    "VECTOR_TRUNCATE exceeds input dimension",
++                )),
++                SnowflakeType::SemiStructured,
++            )));
++        } else if width == "INTEGER" {
++            return Err(outside_conditions(
++                construct,
++                "VECTOR_TRUNCATE requires FLOAT elements here".to_owned(),
++            ));
++        } else {
++            format!("v[:{n}]")
+         }
+-        let error =
+-            raised("VECTOR requires the declared number of finite numeric elements in range");
+-        let sql = format!(
+-            "list_transform([{}], lambda a: CASE WHEN a IS NULL THEN NULL \
+-            WHEN json_type(a) = 'ARRAY' AND json_array_length(a) = {dimension} \
+-            AND list_count(list_filter(CAST(a AS JSON[]), lambda x: {guard})) = {dimension} \
+-            THEN CAST(CAST(a AS {width}[]) AS DOUBLE[]) ELSE {error} END)[1]",
+-            operand.sql
+-        );
+-        Ok((sql, width, dimension))
+-    };
+-    let (a, width, dimension) = vector(left)?;
+-    let (b, other, size) = vector(right)?;
++    } else {
++        let zero = raised("VECTOR_NORMALIZE requires a nonzero norm");
++        format!(
++            "list_transform([sqrt(list_inner_product(v, v))], lambda norm: CASE WHEN norm = 0 THEN {zero} ELSE list_transform(v, lambda x: CAST(x / norm AS FLOAT)) END)[1]"
++        )
++    };
++    Ok(Some(Emitted::new(
++        format!(
++            "list_transform([{vector}], lambda v: CASE WHEN v IS NULL THEN NULL ELSE CAST('[' || array_to_string(list_transform({values}, lambda x: printf('{HELD_DOUBLE_FORMAT}', x)), ',') || ']' AS JSON) END)[1]"
++        ),
++        SnowflakeType::SemiStructured,
++    )))
++}
++
++/// Narrow to the source element width before accumulating the metric in DOUBLE.
++pub(crate) fn vector_metric(
++    name: &str,
++    (left, right): (&Value, &Value),
++    construct: &Construct,
++    site: Site<'_>,
++) -> Result<Emitted, Refusal> {
++    let _rule = site.context.log.rule(VECTOR_METRIC);
++    let (a, width, dimension) = vector_input(left, construct, site)?;
++    let (b, other, size) = vector_input(right, construct, site)?;
+     if width != other || dimension != size {
+-        return Err(invalid());
++        return Err(outside_conditions(
++            construct.clone(),
++            "expected matching VECTOR casts from arrays".to_owned(),
++        ));
+     }
+     let sql = match name {
+         "VECTOR_INNER_PRODUCT" => format!("list_inner_product({a}, {b})"),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/predicates.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/predicates.rs
+index 0de565ffa..03b219579 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/predicates.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/predicates.rs
+@@ -62,6 +62,8 @@ pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
+         map.sql
+     } else if let Some(sql) = ip_text(value, site)? {
+         sql
++    } else if let Some(vector) = super::numeric_functions::vector_array(value, site)? {
++        vector.sql
+     } else if let Some(args) = super::temporal_functions::builtin(value, "CHECK_JSON", site) {
+         let check = super::super::support::tree::function_construct("CHECK_JSON");
+         super::semi_structured::parse_json(args, &check, site)?.sql
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/semi_structured.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/semi_structured.rs
+index 51219ed3c..490d76ccf 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/semi_structured.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/semi_structured.rs
+@@ -230,6 +230,27 @@ pub(crate) fn variant_get(
+             format!("{name} takes two arguments"),
+         ));
+     };
++    if name == "GET" && super::temporal_functions::builtin(value, "MAP_CONSTRUCT", site).is_some() {
++        return super::maps::read(name, arguments, construct, site);
++    }
++    if name == "JSON_EXTRACT_PATH_TEXT" {
++        let log = site.context.log;
++        let parse = super::super::support::tree::function_construct("PARSE_JSON");
++        let base = parse_json(std::slice::from_ref(value), &parse, site)?;
++        let path = convert_expression(key, site)?;
++        if !matches!(path.data_type, SnowflakeType::Varchar | SnowflakeType::Null) {
++            return Err(outside_conditions(
++                construct.clone(),
++                "expected a text path".to_owned(),
++            ));
++        }
++        let extracted = json_path(&base.sql, JsonPath::Computed(&path.sql), log)
++            .map_err(|reason| outside_conditions(construct.clone(), reason))?;
++        return Ok(Emitted::new(
++            json_text(&extracted, log),
++            SnowflakeType::Varchar,
++        ));
++    }
+     let base = variant_operand(value, construct, site)?;
+     match name {
+         "GET" if invalid_index(key) => {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+index 539eaef5e..0e4e0cd59 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+@@ -750,15 +750,23 @@ pub(crate) fn variant_function(
+         }
+         ("PARSE_URL", [text, mode @ ..]) if mode.len() <= 1 => {
+             let _rule = log.rule(PARSE_URL_RULE);
+-            if mode.first().and_then(number_literal_text).as_deref() != Some("1") {
+-                return Err(refused(
+-                    construct,
+-                    "PARSE_URL other than in permissive mode 1, which no recording shows",
+-                ));
+-            }
++            let permissive = match mode {
++                [] => false,
++                [flag] if node_kind(flag).is_some_and(|(kind, _)| kind == NULL_KIND) => {
++                    return Ok(semi_structured("CAST(NULL AS JSON)".to_owned()));
++                }
++                [flag] if number_literal_text(flag).as_deref() == Some("0") => false,
++                [flag] if number_literal_text(flag).as_deref() == Some("1") => true,
++                _ => {
++                    return Err(refused(
++                        construct,
++                        "expected a literal PARSE_URL mode 0 or 1",
++                    ));
++                }
++            };
+             diverge(site.context, JSON_FIDELITY, construct)?;
+             let text = text_operand(text, construct, site)?;
+-            Ok(semi_structured(json_parse_url(&text, log)))
++            Ok(semi_structured(json_parse_url(&text, permissive, log)))
+         }
+         ("TO_VARIANT", [value]) => {
+             let _rule = log.rule(TO_VARIANT_RULE);
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+index 98f7a3831..acd905bcf 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+@@ -41,6 +41,8 @@ pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
+     DIGEST_ESTIMATE,
+     TOP_K_ESTIMATE,
+     ANY_VALUE_NAME,
++    "ARRAY_UNIQUE_AGG",
++    "ARRAY_UNION_AGG",
+     "COUNT_IF",
+     "BOOLOR_AGG",
+     "BOOLAND_AGG",
+@@ -106,6 +108,8 @@ pub const WINDOWED_NAMED_AGGREGATES: &[&str] = &[
+     DIGEST,
+     TOP_K,
+     ANY_VALUE_NAME,
++    "ARRAY_UNIQUE_AGG",
++    "ARRAY_UNION_AGG",
+     "OBJECT_AGG",
+     "MODE",
+     "COUNT_IF",
+@@ -123,6 +127,8 @@ pub const UNORDERED_WINDOW_AGGREGATES: &[&str] = &[
+     DIGEST,
+     TOP_K,
+     ANY_VALUE_NAME,
++    "ARRAY_UNIQUE_AGG",
++    "ARRAY_UNION_AGG",
+     "OBJECT_AGG",
+     "MODE",
+     "BOOLOR_AGG",
+@@ -527,9 +533,10 @@ pub const VARIANT_PATH_SPEC: crate::snowflake::conversion::models::RuleSpec =
+             "node:subscript",
+             "fn:GET",
+             "fn:GET_PATH",
++            "fn:JSON_EXTRACT_PATH_TEXT",
+             "fn:GET_IGNORE_CASE",
+         ],
+-        conditions: "GET accepts literal keys including empty and escaped keys. A literal integer index outside 0 through 2147483647 raises 1852. A nonnegative integer literal passed as the entire GET_PATH path raises 100073. A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. Computed GET_PATH accepts plain names, double-quoted bracket keys of ASCII letters, digits, spaces or underscores, and nonnegative indexes of up to nine digits without leading zeros. GET_IGNORE_CASE reads an unsigned integer literal as a decimal object key and preserves FLOAT fields. It prefers the exact key, else the one ASCII-case match. Unsupported computed paths, ambiguous matches and non-ASCII lookups raise under json_fidelity.",
++        conditions: "JSON_EXTRACT_PATH_TEXT parses a JSON document, follows a computed path and returns the selected value as text. GET accepts literal keys including empty and escaped keys. A literal integer index outside 0 through 2147483647 raises 1852. A nonnegative integer literal passed as the entire GET_PATH path raises 100073. A VARIANT and a literal path of keys and whole-number indexes, keys without quotes or backslashes; a missing step is SQL NULL. Computed GET_PATH accepts plain names, double-quoted bracket keys of ASCII letters, digits, spaces or underscores, and nonnegative indexes of up to nine digits without leading zeros. GET_IGNORE_CASE reads an unsigned integer literal as a decimal object key and preserves FLOAT fields. It prefers the exact key, else the one ASCII-case match. Unsupported computed paths, ambiguous matches and non-ASCII lookups raise under json_fidelity.",
+         failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
+             kind: sqlbabel_diagnostics::failures::models::ErrorKind::InvalidArgument,
+             snowflake: &[
+@@ -1857,6 +1864,8 @@ pub(crate) const UNALIASED_QUOTED_KINDS: &[&str] = &["j_s_o_n_extract", "literal
+ pub const WHOLE_JSON_DIGITS: u8 = 18;
+ pub(crate) const NAMED_AGGREGATES_CONSTRUCTS: &[&str] = &[
+     "fn:ANY_VALUE",
++    "fn:ARRAY_UNIQUE_AGG",
++    "fn:ARRAY_UNION_AGG",
+     "fn:COUNT_IF",
+     "fn:BOOLOR_AGG",
+     "fn:BOOLAND_AGG",
+diff --git a/crates/sqlbabel-diagnostics/src/failures/constants.rs b/crates/sqlbabel-diagnostics/src/failures/constants.rs
+index 35639937a..418d18e86 100644
+--- a/crates/sqlbabel-diagnostics/src/failures/constants.rs
++++ b/crates/sqlbabel-diagnostics/src/failures/constants.rs
+@@ -324,6 +324,11 @@ pub const INTERPOLATION_FRAME: SnowflakeCode = SnowflakeCode {
+     errno: 2303,
+     sqlstate: "0A000",
+ };
++/// A requested truncation larger than the source vector.
++pub const VECTOR_TOO_LONG: SnowflakeCode = SnowflakeCode {
++    errno: 1884,
++    sqlstate: "22023",
++};
+ 
+ /// Every Snowflake error the recordings hold, and its kind.
+ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
+@@ -381,6 +386,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
+     (INVALID_PARAMETER_VALUE, ErrorKind::InvalidArgument),
+     (NTH_POSITION_LIMIT, ErrorKind::Compilation),
+     (INTERPOLATION_FRAME, ErrorKind::Compilation),
++    (VECTOR_TOO_LONG, ErrorKind::Compilation),
+     (
+         SnowflakeCode {
+             errno: 1007,
+diff --git a/crates/sqlbabel-policy/policy.toml b/crates/sqlbabel-policy/policy.toml
+index b206706c6..ababc0931 100644
+--- a/crates/sqlbabel-policy/policy.toml
++++ b/crates/sqlbabel-policy/policy.toml
+@@ -339,7 +339,7 @@ failure = "loud"
+ reason = "Snowflake's ILIKE was recorded folding the long s onto s and the Kelvin sign onto k, and matching other letters as their lower case. Letters whose Unicode case folding differs from their lower case, or whose lower case DuckDB writes otherwise, have no recording; the converted SQL raises for text holding one rather than guessing whether it matches. The failure is loud, never a wrong value."
+ 
+ [divergences.json_fidelity]
+-constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:column", "node:cast", "fn:TO_JSON", "fn:TO_VARCHAR", "fn:GET_IGNORE_CASE", "fn:GET_PATH", "fn:FLATTEN", "fn:OBJECT_CONSTRUCT", "fn:OBJECT_CONSTRUCT_KEEP_NULL", "fn:OBJECT_INSERT", "fn:OBJECT_PICK", "fn:ARRAY_CONSTRUCT", "fn:ARRAY_EXCEPT", "fn:TO_VARIANT", "fn:ARRAY_AGG", "fn:ARRAY_TO_STRING", "fn:ARRAY_CONTAINS", "fn:ARRAY_CONSTRUCT_COMPACT", "node:map_func", "fn:OBJECT_AGG", "fn:ARRAY_POSITION", "fn:FILTER", "fn:TRANSFORM", "node:eq", "node:neq", "node:in", "fn:GET", "node:window_function", "node:array_func", "fn:REDUCE", "node:distinct", "node:group_by", "node:union", "node:except", "node:intersect", "fn:ARRAY_APPEND", "fn:ARRAY_PREPEND", "fn:ARRAY_INSERT", "fn:ARRAY_REPEAT", "fn:TO_ARRAY", "fn:ARRAY_INTERSECTION", "fn:ARRAYS_OVERLAP", "fn:ARRAY_DISTINCT", "fn:ARRAY_REMOVE", "node:ordered", "node:min", "node:max", "fn:MIN", "fn:MAX", "fn:MIN_BY", "fn:MAX_BY", "fn:TO_NUMBER", "fn:TO_DECIMAL", "fn:TO_NUMERIC", "fn:EQUAL_NULL", "node:null_safe_eq", "node:null_safe_neq", "fn:PARSE_URL", "fn:PARSE_IP", "fn:CHECK_JSON"]
++constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:column", "node:cast", "fn:TO_JSON", "fn:TO_VARCHAR", "fn:GET_IGNORE_CASE", "fn:GET_PATH", "fn:FLATTEN", "fn:OBJECT_CONSTRUCT", "fn:OBJECT_CONSTRUCT_KEEP_NULL", "fn:OBJECT_INSERT", "fn:OBJECT_PICK", "fn:ARRAY_CONSTRUCT", "fn:ARRAY_EXCEPT", "fn:TO_VARIANT", "fn:ARRAY_AGG", "fn:ARRAY_TO_STRING", "fn:ARRAY_CONTAINS", "fn:ARRAY_CONSTRUCT_COMPACT", "node:map_func", "fn:OBJECT_AGG", "fn:ARRAY_POSITION", "fn:FILTER", "fn:TRANSFORM", "node:eq", "node:neq", "node:in", "fn:GET", "node:window_function", "node:array_func", "fn:REDUCE", "node:distinct", "node:group_by", "node:union", "node:except", "node:intersect", "fn:ARRAY_APPEND", "fn:ARRAY_PREPEND", "fn:ARRAY_INSERT", "fn:ARRAY_REPEAT", "fn:TO_ARRAY", "fn:ARRAY_INTERSECTION", "fn:ARRAYS_OVERLAP", "fn:ARRAY_DISTINCT", "fn:ARRAY_REMOVE", "node:ordered", "node:min", "node:max", "fn:MIN", "fn:MAX", "fn:MIN_BY", "fn:MAX_BY", "fn:TO_NUMBER", "fn:TO_DECIMAL", "fn:TO_NUMERIC", "fn:EQUAL_NULL", "node:null_safe_eq", "node:null_safe_neq", "fn:PARSE_URL", "fn:PARSE_IP", "fn:CHECK_JSON", "fn:ARRAY_UNION_AGG"]
+ replay = "warn"
+ default = "allow"
+ failure = "loud"

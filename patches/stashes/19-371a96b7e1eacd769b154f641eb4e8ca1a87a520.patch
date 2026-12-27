@@ -1,0 +1,224 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index 43b1fbae25..492a36ea59 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -971,7 +971,7 @@ pub const RULES: &[RuleSpec] = &[
+             "fn:TO_BINARY",
+             "fn:TRY_TO_BINARY",
+         ],
+-        conditions: "Text digests and unsigned MD5 halves. SHA2 only at 256 bits. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8.",
++        conditions: "Text digests and unsigned MD5 halves. SHA2 at 256 bits, or 224, 384 and 512 bits with the Python runtime. Base64 with a literal line width of 0 through 1000 and optional literal alphabet. Binary digests and decoded bytes only inside byte consumers. TO_BINARY accepts HEX, BASE64 or UTF-8.",
+         failures: &[FailureMode {
+             kind: ErrorKind::InvalidArgument,
+             snowflake: &[
+@@ -1761,7 +1761,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: TEXT_SHA2,
+         constructs: &["fn:SHA2"],
+-        conditions: "SHA-256 of UTF-8 text, default or literal 256 bits. Other valid sizes refuse; invalid unsigned sizes raise.",
++        conditions: "SHA-256 of UTF-8 text, default or literal 256 bits. Literal 224, 384 and 512 require the Python runtime. Invalid unsigned sizes raise.",
+         failures: &[FailureMode {
+             kind: ErrorKind::InvalidArgument,
+             snowflake: &[INVALID_PARAMETER_VALUE],
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/project_functions.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/project_functions.rs
+index 9b774b2e12..9566eed9b4 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/project_functions.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/project_functions.rs
+@@ -104,6 +104,20 @@ pub(crate) fn project_call(
+     Ok(Emitted::new(format!("CAST({call} AS {held})"), returns))
+ }
+ 
++pub(crate) fn builtin_handler(
++    name: &str,
++    construct: &Construct,
++    context: &Context<'_>,
++) -> Result<(), Refusal> {
++    if context.schema.functions.contains_key(name) {
++        return Err(outside_conditions(
++            construct.clone(),
++            format!("a project function shadows {name}"),
++        ));
++    }
++    rely_on_python(name, construct, context)
++}
++
+ /// A Python call relies on its handler running locally as in Snowflake, and on its values crossing.
+ pub(crate) fn rely_on_python(
+     name: &str,
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/semi_structured.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/semi_structured.rs
+index 232302c848..fa1ed49250 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/semi_structured.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/semi_structured.rs
+@@ -347,7 +347,7 @@ pub(crate) fn variant_inspect(
+             let sql = match held {
+                 false if base.held == Holding::Xml => {
+                     let name = crate::snowflake::conversion::constants::XML_JSON;
+-                    super::xml::xml_handler(name, construct, site.context)?;
++                    super::project_functions::builtin_handler(name, construct, site.context)?;
+                     format!("\"{name}\"(CAST({} AS VARCHAR))", base.sql)
+                 }
+                 true if base.root == VariantRoot::Double => double_written(&base.sql, log),
+@@ -394,7 +394,8 @@ pub(crate) fn variant_cast(
+             let mut text = json_text(&operand.sql, context.log);
+             if operand.held == Holding::Xml {
+                 let name = crate::snowflake::conversion::constants::XML_TEXT;
+-                super::xml::xml_handler(name, construct, context).map_err(|e| e.reason)?;
++                super::project_functions::builtin_handler(name, construct, context)
++                    .map_err(|e| e.reason)?;
+                 text = format!(
+                     "CASE WHEN json_type({0}) = 'OBJECT' THEN \"{name}\"(CAST({0} AS VARCHAR)) ELSE {text} END",
+                     operand.sql
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs
+index 06fbca76d7..364f9b31a5 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs
+@@ -48,9 +48,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
+ };
+ use crate::snowflake::conversion::constants::{
+     BASE64_BINARY, BASE64_DECODER, CASE_MAPPING, CONCAT, CONCAT_WS, EDIT_DISTANCE,
+-    HEX_DECODE_MESSAGE, JARO_WINKLER, SHA2_DEFAULT_BITS, TEXT_AFFIX, TEXT_CHR, TEXT_CONTAINS,
+-    TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_POSITION_LIMIT, TEXT_REPEAT, TEXT_SHA2,
+-    TRIM, TRYING_HEX_DECODE, VARIANT_TO_VARCHAR,
++    HEX_DECODE_MESSAGE, JARO_WINKLER, SHA2_DEFAULT_BITS, SHA2_HANDLER, TEXT_AFFIX, TEXT_CHR,
++    TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_POSITION_LIMIT,
++    TEXT_REPEAT, TEXT_SHA2, TRIM, TRYING_HEX_DECODE, VARIANT_TO_VARCHAR,
+ };
+ 
+ /// What TRIM removes without a character list: spaces only, as in Snowflake.
+@@ -814,7 +814,7 @@ fn strict_hex_decoded(text: &str, decoded: &str) -> String {
+     )
+ }
+ 
+-/// SHA2 of text with 256 bits, the default: 64 lower-case hex digits of its UTF-8 bytes' digest.
++/// SHA2 of UTF-8 text, using DuckDB for the default size and Python for the others.
+ pub(crate) fn text_sha2(
+     arguments: &[Value],
+     construct: &Construct,
+@@ -837,7 +837,10 @@ pub(crate) fn text_sha2(
+     };
+     let sql = match bits {
+         SHA2_DEFAULT_BITS => format!("sha256({text})"),
+-        224 | 384 | 512 => return Err(refuse("SHA2 with a digest size other than 256 bits")),
++        224 | 384 | 512 => {
++            super::project_functions::builtin_handler(SHA2_HANDLER, construct, site.context)?;
++            format!("{SHA2_HANDLER}({text}, {bits})")
++        }
+         _ => format!(
+             "CAST({} AS VARCHAR)",
+             raised(&tagged_message(
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/xml.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/xml.rs
+index f5781605ba..cc63374d02 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/xml.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/xml.rs
+@@ -7,27 +7,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
+ use sqlbabel_semantics::schemas::models::Holding;
+ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+ 
+-use crate::snowflake::conversion::_helpers::expressions::project_functions::rely_on_python;
++use crate::snowflake::conversion::_helpers::expressions::project_functions::builtin_handler;
+ use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+-use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
++use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+ use crate::snowflake::conversion::_helpers::support::site::Site;
+ use crate::snowflake::conversion::_helpers::support::tree::identifier_name;
+ use crate::snowflake::conversion::constants::{XML_CHECK, XML_GET, XML_PARSE, XML_RULE};
+ 
+-pub(crate) fn xml_handler(
+-    name: &str,
+-    construct: &Construct,
+-    context: &Context<'_>,
+-) -> Result<(), Refusal> {
+-    if context.schema.functions.contains_key(name) {
+-        return Err(outside_conditions(
+-            construct.clone(),
+-            format!("a project function shadows {name}"),
+-        ));
+-    }
+-    rely_on_python(name, construct, context)
+-}
+-
+ pub(crate) fn xml_call(
+     arguments: &[Value],
+     construct: &Construct,
+@@ -92,7 +78,7 @@ pub(crate) fn xml_call(
+         }
+         _ => return Err(refuse()),
+     };
+-    xml_handler(name, construct, site.context)?;
++    builtin_handler(name, construct, site.context)?;
+     let call = format!("\"{name}\"({inputs})");
+     if name == XML_CHECK {
+         return Ok(Emitted::new(call, SnowflakeType::Varchar));
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/function_body.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/function_body.rs
+index bf0ca1c2de..4960436147 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/function_body.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/function_body.rs
+@@ -122,7 +122,7 @@ pub(crate) fn check_body(
+ 
+ /// The stub DuckDB's check binds a call to the project function `name` with, matched ignoring case.
+ pub(crate) fn function_stub(schema: &Schema, name: &str) -> Option<FunctionStub> {
+-    if let Some((_, args)) = crate::snowflake::conversion::constants::XML_SIGNATURES
++    if let Some((_, args)) = crate::snowflake::conversion::constants::BUILTIN_SIGNATURES
+         .iter()
+         .find(|(key, _)| key.eq_ignore_ascii_case(name))
+         && !schema.functions.contains_key(name)
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+index dfd778e883..6f1153b3d8 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+@@ -570,7 +570,9 @@ pub const XML_PARSE: &str = "__SQLBABEL_PARSE_XML";
+ pub const XML_GET: &str = "__SQLBABEL_XMLGET";
+ pub const XML_TEXT: &str = "__SQLBABEL_XML_TEXT";
+ pub const XML_JSON: &str = "__SQLBABEL_XML_JSON";
+-pub const XML_SIGNATURES: &[(&str, &[&str])] = &[
++pub const SHA2_HANDLER: &str = "__SQLBABEL_SHA2";
++pub const BUILTIN_SIGNATURES: &[(&str, &[&str])] = &[
++    (SHA2_HANDLER, &["VARCHAR", "INTEGER"]),
+     (XML_CHECK, &["VARCHAR"]),
+     (XML_PARSE, &["VARCHAR", "BOOLEAN"]),
+     (XML_GET, &["VARCHAR", "VARCHAR", "BIGINT"]),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/main/convert_statement.rs b/crates/sqlbabel-convert/src/snowflake/conversion/main/convert_statement.rs
+index 0f162fc86a..3e13d59a88 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/main/convert_statement.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/main/convert_statement.rs
+@@ -107,7 +107,7 @@ fn output_variants(
+ ) -> Result<String, Refusal> {
+     let log = context.log;
+     if columns.iter().any(|column| column.holding == Holding::Xml) {
+-        crate::snowflake::conversion::_helpers::expressions::xml::xml_handler(
++        crate::snowflake::conversion::_helpers::expressions::project_functions::builtin_handler(
+             XML_TEXT,
+             &node_construct("select"),
+             context,
+diff --git a/crates/sqlbabel/src/analysis/main/python_functions.rs b/crates/sqlbabel/src/analysis/main/python_functions.rs
+index 516ca8a62e..77034859d3 100644
+--- a/crates/sqlbabel/src/analysis/main/python_functions.rs
++++ b/crates/sqlbabel/src/analysis/main/python_functions.rs
+@@ -2,7 +2,7 @@
+ 
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+-use sqlbabel_convert::snowflake::conversion::constants::XML_SIGNATURES;
++use sqlbabel_convert::snowflake::conversion::constants::{BUILTIN_SIGNATURES, SHA2_HANDLER};
+ use sqlbabel_policy::policy::constants::PROJECT_UDF;
+ use sqlbabel_semantics::snowflake::typing::types::Schema;
+ 
+@@ -27,10 +27,16 @@ pub fn python_functions(
+             )
+         {
+             signatures.push(python_signature(name, spec)?);
+-        } else if let Some((_, arguments)) = XML_SIGNATURES.iter().find(|(key, _)| *key == name) {
++        } else if let Some((_, arguments)) = BUILTIN_SIGNATURES.iter().find(|(key, _)| *key == name)
++        {
+             signatures.push(PythonSignature {
+                 name: name.to_owned(),
+-                abi: "xml-v1".to_owned(),
++                abi: if name == SHA2_HANDLER {
++                    "sha2-v1"
++                } else {
++                    "xml-v1"
++                }
++                .to_owned(),
+                 arguments: arguments.iter().map(|s| (*s).to_owned()).collect(),
+                 returns: "VARCHAR".to_owned(),
+                 volatility: "immutable".to_owned(),

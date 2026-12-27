@@ -1,0 +1,3135 @@
+diff --git a/coverage/domains/temporal.toml b/coverage/domains/temporal.toml
+index 1576a78e9..69aa59685 100644
+--- a/coverage/domains/temporal.toml
++++ b/coverage/domains/temporal.toml
+@@ -308,7 +308,8 @@ arguments = [
+ template = "TRY_TO_DATE({1}, {0})"
+ category = "temporal"
+ benign = { "0" = "'YYYY-MM-DD'" }
+-divergences = { "text.dollar_prefix" = "date_text_spelling", "text.slash_prefix" = "date_text_spelling", "text.dots_brackets" = "date_text_spelling", "text.quotes_backslashes" = "date_text_spelling", "text.non_ascii" = "date_text_spelling", "text.title_case_digraph" = "date_text_spelling", "text.case_only" = "date_text_spelling", "text.whitespace" = "date_text_spelling", "text.number_text" = "date_text_spelling", "1.text.dots_brackets" = "", "1.text.case_only" = "", "1.text.dollar_prefix" = "", "1.text.non_ascii" = "", "1.text.quotes_backslashes" = "", "1.text.slash_prefix" = "", "1.text.title_case_digraph" = "", "1.text.whitespace" = "" }
++divergences = { "text.dollar_prefix" = "date_text_spelling", "text.slash_prefix" = "date_text_spelling", "text.dots_brackets" = "date_text_spelling", "text.quotes_backslashes" = "date_text_spelling", "text.non_ascii" = "date_text_spelling", "text.title_case_digraph" = "date_text_spelling", "text.case_only" = "date_text_spelling", "text.whitespace" = "date_text_spelling", "text.number_text" = "date_text_spelling", "1.text.dots_brackets" = "", "1.text.case_only" = "", "1.text.dollar_prefix" = "", "1.text.non_ascii" = "", "1.text.quotes_backslashes" = "", "1.text.slash_prefix" = "", "1.text.title_case_digraph" = "", "1.text.whitespace" = "", "1.text.number_text" = "" }
++alone = ["1.text.number_text"]
+ 
+ [[rule]]
+ id = "rule.timestamp_format"
+@@ -474,7 +475,7 @@ arguments = [
+ ]
+ template = "TRY_TO_TIME({0})"
+ category = "temporal"
+-divergences = { "text.dots_brackets" = "date_text_spelling", "text.number_text" = "date_text_spelling" }
++alone = ["0.text.dots_brackets", "0.text.number_text"]
+ 
+ [[rule.form]]
+ construct = "fn:TO_TIME"
+@@ -486,7 +487,7 @@ arguments = [
+ template = "TRY_TO_TIME({1}, {0})"
+ category = "temporal"
+ benign = { "0" = "'HH24:MI'" }
+-divergences = { "text.dots_brackets" = "date_text_spelling", "text.number_text" = "date_text_spelling" }
++alone = ["1.text.dots_brackets", "1.text.number_text"]
+ 
+ [[rule]]
+ id = "rule.from_parts"
+diff --git a/coverage/sql-size/baseline.json b/coverage/sql-size/baseline.json
+index 3dd8e6af1..3ff75b685 100644
+--- a/coverage/sql-size/baseline.json
++++ b/coverage/sql-size/baseline.json
+@@ -340,21 +340,21 @@
+     "conversion/try_cast_numbers.toml#try_cast_integer_to_integer": 411,
+     "conversion/try_cast_numbers.toml#try_cast_number_to_integer": 855,
+     "conversion/try_cast_numbers.toml#try_cast_scaled_number_to_integer": 480,
+-    "conversion/try_to_date_format_spellings.toml#format_spellings_probe": 5192,
+-    "conversion/try_to_date_formats_batch2.toml#to_date_dd_mm_yyyy_1": 899,
+-    "conversion/try_to_date_formats_batch2.toml#to_date_dd_mon_yyyy_3": 1357,
+-    "conversion/try_to_date_formats_batch2.toml#to_date_dd_mon_yyyy_4": 1357,
+-    "conversion/try_to_date_formats_batch2.toml#to_date_ddp_mmp_yyyy_2": 903,
+-    "conversion/try_to_date_formats_batch2.toml#to_date_ddsmmsyyyy_7": 895,
+-    "conversion/try_to_date_formats_batch2.toml#to_date_mmmm_dd_yyyy_6": 1363,
+-    "conversion/try_to_date_formats_batch2.toml#to_date_yyyypmmpdd_5": 897,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mm_yyyy_1": 1217,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mon_yyyy_3": 2022,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mon_yyyy_4": 1950,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_ddp_mmp_yyyy_2": 1003,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_ddsmmsyyyy_7": 926,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_mmmm_dd_yyyy_6": 1959,
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_yyyypmmpdd_5": 994,
++    "conversion/try_to_date_format_spellings.toml#format_spellings_probe": 4586,
++    "conversion/try_to_date_formats_batch2.toml#to_date_dd_mm_yyyy_1": 779,
++    "conversion/try_to_date_formats_batch2.toml#to_date_dd_mon_yyyy_3": 1166,
++    "conversion/try_to_date_formats_batch2.toml#to_date_dd_mon_yyyy_4": 1166,
++    "conversion/try_to_date_formats_batch2.toml#to_date_ddp_mmp_yyyy_2": 783,
++    "conversion/try_to_date_formats_batch2.toml#to_date_ddsmmsyyyy_7": 775,
++    "conversion/try_to_date_formats_batch2.toml#to_date_mmmm_dd_yyyy_6": 1172,
++    "conversion/try_to_date_formats_batch2.toml#to_date_yyyypmmpdd_5": 777,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mm_yyyy_1": 1073,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mon_yyyy_3": 1597,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mon_yyyy_4": 1525,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_ddp_mmp_yyyy_2": 946,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_ddsmmsyyyy_7": 870,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_mmmm_dd_yyyy_6": 1533,
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_yyyypmmpdd_5": 935,
+     "fidelity/from_values.toml#aliased_values": 457,
+     "fidelity/from_values.toml#aliased_values~canonical": 457,
+     "fidelity/from_values.toml#filtered_to_nothing": 212,
+@@ -1801,9 +1801,9 @@
+     "generated/hazards/date_arithmetic__temporal.toml#fn_datediff_probe_2_1_timestamp_ntz_hazards": 1155,
+     "generated/hazards/date_arithmetic__temporal.toml#fn_datediff_probe_2_combination_0_text_literal_date": 320,
+     "generated/hazards/date_arithmetic__temporal.toml#fn_datediff_probe_2_combination_0_text_literal_timestamp_ntz": 470,
+-    "generated/hazards/date_format__temporal.toml#fn_to_date_1_text_hazards": 1827,
+-    "generated/hazards/date_format__temporal.toml#fn_to_date_1_text_number_text": 1123,
+-    "generated/hazards/date_format__temporal.toml#fn_to_date_combination_0_text_literal_text": 1016,
++    "generated/hazards/date_format__temporal.toml#fn_to_date_1_text_hazards": 1690,
++    "generated/hazards/date_format__temporal.toml#fn_to_date_1_text_number_text": 986,
++    "generated/hazards/date_format__temporal.toml#fn_to_date_combination_0_text_literal_text": 879,
+     "generated/hazards/date_literal_comparison__comparison.toml#node_eq_0_date_extreme_years": 283,
+     "generated/hazards/date_literal_comparison__comparison.toml#node_eq_0_date_hazards": 396,
+     "generated/hazards/date_literal_comparison__comparison.toml#node_eq_2_0_time_hazards": 468,
+@@ -3728,14 +3728,14 @@
+     "generated/hazards/text_replace__string.toml#fn_replace_combination_0_text_text": 338,
+     "generated/hazards/text_replace__string.toml#fn_split_part_2_0_text_hazards": 1170,
+     "generated/hazards/text_replace__string.toml#fn_split_part_2_combination_0_text_text_literal_integer_literal": 226,
+-    "generated/hazards/text_to_time__temporal.toml#fn_to_time_0_text_dots_brackets": 1369,
+-    "generated/hazards/text_to_time__temporal.toml#fn_to_time_0_text_hazards": 2049,
+-    "generated/hazards/text_to_time__temporal.toml#fn_to_time_0_text_number_text": 1425,
+-    "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_1_text_dots_brackets": 1365,
+-    "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_1_text_hazards": 2045,
+-    "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_1_text_number_text": 1421,
+-    "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_combination_0_text_literal_text": 1314,
+-    "generated/hazards/text_to_time__temporal.toml#fn_to_time_combination_0_text": 1318,
++    "generated/hazards/text_to_time__temporal.toml#fn_to_time_0_text_dots_brackets": 1464,
++    "generated/hazards/text_to_time__temporal.toml#fn_to_time_0_text_hazards": 2144,
++    "generated/hazards/text_to_time__temporal.toml#fn_to_time_0_text_number_text": 1520,
++    "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_1_text_dots_brackets": 1429,
++    "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_1_text_hazards": 2109,
++    "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_1_text_number_text": 1485,
++    "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_combination_0_text_literal_text": 1378,
++    "generated/hazards/text_to_time__temporal.toml#fn_to_time_combination_0_text": 1413,
+     "generated/hazards/text_translate__string.toml#fn_translate_0_text_hazards": 1172,
+     "generated/hazards/text_translate__string.toml#fn_translate_combination_0_text_text_literal_text_literal": 228,
+     "generated/hazards/time_arithmetic__temporal.toml#fn_dateadd_0_integer_beyond_64_bits": 735,
+@@ -5641,9 +5641,9 @@
+     "generated/temporal_texts/date_auto.toml#cast_date_auto_9": 210,
+     "generated/temporal_texts/date_auto.toml#date_auto": 464,
+     "generated/temporal_texts/date_auto.toml#to_date_auto": 464,
+-    "generated/temporal_texts/date_auto.toml#try_to_date_auto": 1101,
+-    "generated/temporal_texts/date_auto.toml#try_to_date_auto_unspelled_1": 213,
+-    "generated/temporal_texts/date_auto.toml#try_to_date_auto_unspelled_2": 211,
++    "generated/temporal_texts/date_auto.toml#try_to_date_auto": 1153,
++    "generated/temporal_texts/date_auto.toml#try_to_date_auto_unspelled_1": 265,
++    "generated/temporal_texts/date_auto.toml#try_to_date_auto_unspelled_2": 263,
+     "generated/temporal_texts/timestamp_auto.toml#cast_timestamp_ntz_auto": 549,
+     "generated/temporal_texts/timestamp_auto.toml#cast_timestamp_ntz_auto_1": 245,
+     "generated/temporal_texts/timestamp_auto.toml#cast_timestamp_ntz_auto_10": 234,
+@@ -5665,50 +5665,50 @@
+     "generated/temporal_texts/timestamp_auto.toml#to_timestamp_auto": 527,
+     "generated/temporal_texts/timestamp_auto.toml#to_timestamp_ntz_auto": 527,
+     "generated/temporal_texts/timestamp_auto.toml#try_to_timestamp_ntz_auto": 1253,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_compact": 1131,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_compact_invalid": 823,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_day_first": 1153,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_dotted": 1161,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_dotted_invalid": 839,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_invalid": 831,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_two_digit_year": 1356,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_two_digit_year_invalid": 1079,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_iso": 1201,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_iso_invalid": 879,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_month_first": 1149,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_month_first_invalid": 827,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_month_name": 1514,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_month_name_first": 1519,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_month_name_first_invalid": 1183,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_month_name_invalid": 1185,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_slashed": 1144,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_slashed_invalid": 822,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year": 1358,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_first": 1362,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_first_invalid": 1085,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_invalid": 1081,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_with_time": 1253,
+-    "generated/temporal_texts/to_date_formats.toml#to_date_with_time_invalid": 868,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_compact": 1266,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_compact_spelled": 1201,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first": 1298,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_dotted": 1497,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_spelled": 1229,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year": 1490,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year_spelled": 1425,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_iso": 1489,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_iso_spelled": 1420,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first": 1294,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first_spelled": 1225,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_name": 1866,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_name_first": 1900,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_slashed": 1377,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_slashed_spelled": 1308,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year": 1492,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_first": 1681,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_first_spelled": 1616,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_spelled": 1427,
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_with_time": 1674,
++    "generated/temporal_texts/to_date_formats.toml#to_date_compact": 1011,
++    "generated/temporal_texts/to_date_formats.toml#to_date_compact_invalid": 703,
++    "generated/temporal_texts/to_date_formats.toml#to_date_day_first": 1033,
++    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_dotted": 1041,
++    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_dotted_invalid": 719,
++    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_invalid": 711,
++    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_two_digit_year": 1204,
++    "generated/temporal_texts/to_date_formats.toml#to_date_day_first_two_digit_year_invalid": 927,
++    "generated/temporal_texts/to_date_formats.toml#to_date_iso": 1081,
++    "generated/temporal_texts/to_date_formats.toml#to_date_iso_invalid": 759,
++    "generated/temporal_texts/to_date_formats.toml#to_date_month_first": 1029,
++    "generated/temporal_texts/to_date_formats.toml#to_date_month_first_invalid": 707,
++    "generated/temporal_texts/to_date_formats.toml#to_date_month_name": 1323,
++    "generated/temporal_texts/to_date_formats.toml#to_date_month_name_first": 1328,
++    "generated/temporal_texts/to_date_formats.toml#to_date_month_name_first_invalid": 992,
++    "generated/temporal_texts/to_date_formats.toml#to_date_month_name_invalid": 994,
++    "generated/temporal_texts/to_date_formats.toml#to_date_slashed": 1024,
++    "generated/temporal_texts/to_date_formats.toml#to_date_slashed_invalid": 702,
++    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year": 1206,
++    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_first": 1210,
++    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_first_invalid": 933,
++    "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_invalid": 929,
++    "generated/temporal_texts/to_date_formats.toml#to_date_with_time": 1133,
++    "generated/temporal_texts/to_date_formats.toml#to_date_with_time_invalid": 748,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_compact": 1298,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_compact_spelled": 1233,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first": 1242,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_dotted": 1349,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_spelled": 1173,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year": 1405,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year_spelled": 1340,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_iso": 1354,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_iso_spelled": 1285,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first": 1242,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first_spelled": 1173,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_name": 1549,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_name_first": 1586,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_slashed": 1269,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_slashed_spelled": 1200,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year": 1409,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_first": 1502,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_first_spelled": 1437,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_spelled": 1344,
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_with_time": 1439,
+     "generated/temporal_texts/to_timestamp_formats.toml#to_timestamp_compact": 1908,
+     "generated/temporal_texts/to_timestamp_formats.toml#to_timestamp_compact_invalid": 1632,
+     "generated/temporal_texts/to_timestamp_formats.toml#to_timestamp_day_first_minutes": 1856,
+@@ -6001,10 +6001,10 @@
+     "generated/variant_typed/typed_values.toml#typed_date_object_typeof": 399,
+     "generated/variant_typed/typed_values.toml#typed_date_round_trip_as_type": 1243,
+     "generated/variant_typed/typed_values.toml#typed_date_round_trip_as_varchar": 1243,
+-    "generated/variant_typed/typed_values.toml#typed_date_round_trip_is_type": 1560,
++    "generated/variant_typed/typed_values.toml#typed_date_round_trip_is_type": 1225,
+     "generated/variant_typed/typed_values.toml#typed_date_round_trip_to_json": 1248,
+     "generated/variant_typed/typed_values.toml#typed_date_round_trip_to_varchar": 1243,
+-    "generated/variant_typed/typed_values.toml#typed_date_round_trip_typeof": 1880,
++    "generated/variant_typed/typed_values.toml#typed_date_round_trip_typeof": 1584,
+     "generated/variant_typed/typed_values.toml#typed_date_to_variant_as_type": 697,
+     "generated/variant_typed/typed_values.toml#typed_date_to_variant_as_varchar": 697,
+     "generated/variant_typed/typed_values.toml#typed_date_to_variant_equals": 375,
+@@ -6089,10 +6089,10 @@
+     "generated/variant_typed/typed_values.toml#typed_ltz9_object_to_varchar": 896,
+     "generated/variant_typed/typed_values.toml#typed_ltz9_object_typeof": 318,
+     "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_as_varchar": 656,
+-    "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_is_type": 973,
++    "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_is_type": 638,
+     "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_to_json": 661,
+     "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_to_varchar": 656,
+-    "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_typeof": 1293,
++    "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_typeof": 1006,
+     "generated/variant_typed/typed_values.toml#typed_ltz9_to_variant_as_type": 269,
+     "generated/variant_typed/typed_values.toml#typed_ltz9_to_variant_as_varchar": 724,
+     "generated/variant_typed/typed_values.toml#typed_ltz9_to_variant_equals": 285,
+@@ -6118,10 +6118,10 @@
+     "generated/variant_typed/typed_values.toml#typed_ntz0_object_to_varchar": 843,
+     "generated/variant_typed/typed_values.toml#typed_ntz0_object_typeof": 306,
+     "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_as_varchar": 605,
+-    "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_is_type": 922,
++    "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_is_type": 587,
+     "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_to_json": 610,
+     "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_to_varchar": 605,
+-    "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_typeof": 1242,
++    "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_typeof": 955,
+     "generated/variant_typed/typed_values.toml#typed_ntz0_to_variant_as_type": 257,
+     "generated/variant_typed/typed_values.toml#typed_ntz0_to_variant_as_varchar": 612,
+     "generated/variant_typed/typed_values.toml#typed_ntz0_to_variant_equals": 273,
+@@ -6148,10 +6148,10 @@
+     "generated/variant_typed/typed_values.toml#typed_ntz9_object_typeof": 402,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_as_type": 1084,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_as_varchar": 1075,
+-    "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_is_type": 1392,
++    "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_is_type": 1057,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_to_json": 1080,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_to_varchar": 1075,
+-    "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_typeof": 1712,
++    "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_typeof": 1425,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_cast_as_type": 273,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_cast_as_varchar": 628,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_cast_equals": 289,
+@@ -6170,10 +6170,10 @@
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_object_typeof": 322,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_round_trip_as_type": 630,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_round_trip_as_varchar": 621,
+-    "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_round_trip_is_type": 938,
++    "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_round_trip_is_type": 603,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_round_trip_to_json": 626,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_round_trip_to_varchar": 621,
+-    "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_round_trip_typeof": 1258,
++    "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_round_trip_typeof": 971,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_to_variant_as_type": 273,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_to_variant_as_varchar": 628,
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_to_variant_equals": 289,
+@@ -6275,13 +6275,13 @@
+     "generated/zoned_texts/cast_tz.toml#cast_tz_wall": 4770,
+     "generated/zoned_texts/cast_tz.toml#cast_tz_year": 4776,
+     "generated/zoned_texts/column_comparisons.toml#timestamp_ltz_column_between_texts": 768,
+-    "generated/zoned_texts/column_comparisons.toml#timestamp_ltz_column_eq_ntz": 755,
++    "generated/zoned_texts/column_comparisons.toml#timestamp_ltz_column_eq_ntz": 750,
+     "generated/zoned_texts/column_comparisons.toml#timestamp_ltz_column_eq_offset_text": 721,
+     "generated/zoned_texts/column_comparisons.toml#timestamp_ltz_column_gte_date": 721,
+     "generated/zoned_texts/column_comparisons.toml#timestamp_ltz_column_gte_naive_text": 716,
+     "generated/zoned_texts/column_comparisons.toml#timestamp_ltz_column_lt_date_text": 706,
+     "generated/zoned_texts/column_comparisons.toml#timestamp_tz_column_between_texts": 768,
+-    "generated/zoned_texts/column_comparisons.toml#timestamp_tz_column_eq_ntz": 755,
++    "generated/zoned_texts/column_comparisons.toml#timestamp_tz_column_eq_ntz": 750,
+     "generated/zoned_texts/column_comparisons.toml#timestamp_tz_column_eq_offset_text": 721,
+     "generated/zoned_texts/column_comparisons.toml#timestamp_tz_column_gte_date": 721,
+     "generated/zoned_texts/column_comparisons.toml#timestamp_tz_column_gte_naive_text": 716,
+@@ -7619,7 +7619,7 @@
+     "temporal/from_parts_batch2.toml#date_from_parts_year_of": 728,
+     "temporal/from_parts_batch2.toml#timestamp_ntz_from_parts_date_time": 967,
+     "temporal/from_parts_batch2.toml#timestamp_ntz_from_parts_six": 1700,
+-    "temporal/from_parts_batch2.toml#timestamp_ntz_from_parts_try_time": 1932,
++    "temporal/from_parts_batch2.toml#timestamp_ntz_from_parts_try_time": 1996,
+     "temporal/interval_arithmetic.toml#date_minus_days": 1449,
+     "temporal/interval_arithmetic.toml#date_minus_days_filter": 758,
+     "temporal/interval_arithmetic.toml#timestamp_plus_clock_units": 3709,
+@@ -7627,16 +7627,16 @@
+     "temporal/last_day.toml#last_day_month_unit": 391,
+     "temporal/last_day.toml#last_day_of_dates": 467,
+     "temporal/last_day.toml#last_day_of_timestamps": 488,
+-    "temporal/naive_local_comparison.toml#dateadd_of_ltz_column": 4986,
++    "temporal/naive_local_comparison.toml#dateadd_of_ltz_column": 4981,
+     "temporal/naive_local_comparison.toml#datediff_subday_of_dates": 2369,
+-    "temporal/naive_local_comparison.toml#ntz_after_dateadd_of_current_timestamp": 1086,
+-    "temporal/naive_local_comparison.toml#ntz_at_most_current_timestamp": 439,
+-    "temporal/naive_local_comparison.toml#ntz_beside_ltz_columns": 1996,
+-    "temporal/naive_local_comparison.toml#ntz_millisecond_beside_ltz": 1190,
+-    "temporal/naive_zoned_comparison.toml#ntz_at_most_utc_current_timestamp": 460,
+-    "temporal/naive_zoned_comparison.toml#ntz_beside_offset_tz_column": 1173,
+-    "temporal/naive_zoned_comparison.toml#ntz_beside_utc_tz": 2151,
+-    "temporal/naive_zoned_comparison.toml#ntz_beside_zoned_past_nanosecond_range": 1421,
++    "temporal/naive_local_comparison.toml#ntz_after_dateadd_of_current_timestamp": 1081,
++    "temporal/naive_local_comparison.toml#ntz_at_most_current_timestamp": 434,
++    "temporal/naive_local_comparison.toml#ntz_beside_ltz_columns": 1961,
++    "temporal/naive_local_comparison.toml#ntz_millisecond_beside_ltz": 1133,
++    "temporal/naive_zoned_comparison.toml#ntz_at_most_utc_current_timestamp": 455,
++    "temporal/naive_zoned_comparison.toml#ntz_beside_offset_tz_column": 1158,
++    "temporal/naive_zoned_comparison.toml#ntz_beside_utc_tz": 2116,
++    "temporal/naive_zoned_comparison.toml#ntz_beside_zoned_past_nanosecond_range": 1401,
+     "temporal/naive_zoned_comparison.toml#ntz_between_zoned_bounds": 1080,
+     "temporal/parse_followups.toml#dateadd_amount_above_int32": 1322,
+     "temporal/parse_followups.toml#dateadd_amount_below_int32": 1323,
+@@ -7645,7 +7645,7 @@
+     "temporal/parse_followups.toml#pre_epoch_nanos_to_timestamp": 489,
+     "temporal/parse_followups.toml#pre_epoch_nanos_to_timestamp_ntz": 424,
+     "temporal/parse_followups.toml#pre_epoch_nanos_try_to_timestamp_ntz": 584,
+-    "temporal/parse_followups.toml#try_parse_date_words": 2968,
++    "temporal/parse_followups.toml#try_parse_date_words": 2885,
+     "temporal/subquery_operands.toml#dateadd_subquery_lookback": 1780,
+     "temporal/subquery_operands.toml#dateadd_subquery_nested": 4843,
+     "temporal/system_typeof.toml#system_typeof_date_add_widening": 1186,
+@@ -7707,7 +7707,7 @@
+     "temporal/time_batch2.toml#time_text_cast_invalid_5": 1816,
+     "temporal/time_batch2.toml#time_try_cast": 1822,
+     "temporal/time_batch2.toml#time_typeof": 168,
+-    "temporal/time_of_timestamps.toml#datediff_time_seconds_of_text": 1761,
++    "temporal/time_of_timestamps.toml#datediff_time_seconds_of_text": 1856,
+     "temporal/time_of_timestamps.toml#datediff_time_units": 777,
+     "temporal/time_of_timestamps.toml#time_compared_with_text": 882,
+     "temporal/time_of_timestamps.toml#to_time_of_timestamp_ntz_microseconds": 1740,
+@@ -7784,23 +7784,23 @@
+     "temporal/truncation.toml#date_trunc_week": 779,
+     "temporal/truncation.toml#date_trunc_year": 779,
+     "temporal/truncation.toml#timestamp_to_date": 751,
+-    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_months": 2194,
+-    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_space_runs": 2105,
+-    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_spellings": 2793,
+-    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_unrecorded_shapes": 2338,
+-    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_months": 2189,
+-    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_space_runs": 2019,
+-    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_spellings": 2542,
+-    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_unrecorded_shapes": 2072,
+-    "temporal/try_to_date_month_names.toml#try_to_date_month_format_case": 3516,
++    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_months": 1769,
++    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_space_runs": 1680,
++    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_spellings": 2368,
++    "temporal/try_to_date_month_names.toml#try_to_date_dd_mon_yyyy_unrecorded_shapes": 1913,
++    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_months": 1763,
++    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_space_runs": 1593,
++    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_spellings": 2116,
++    "temporal/try_to_date_month_names.toml#try_to_date_mmmm_dd_yyyy_unrecorded_shapes": 1646,
++    "temporal/try_to_date_month_names.toml#try_to_date_month_format_case": 2665,
+     "temporal/try_to_time_batch2.toml#to_time_hh24mi": 1610,
+     "temporal/try_to_time_batch2.toml#to_time_invalid": 1464,
+-    "temporal/try_to_time_batch2.toml#try_to_time_auto": 1607,
++    "temporal/try_to_time_batch2.toml#try_to_time_auto": 1702,
+     "temporal/try_to_time_batch2.toml#try_to_time_compact": 1463,
+-    "temporal/try_to_time_batch2.toml#try_to_time_hh24mi": 1638,
+-    "temporal/try_to_time_batch2.toml#try_to_time_hh24mi_cast": 1638,
++    "temporal/try_to_time_batch2.toml#try_to_time_hh24mi": 1702,
++    "temporal/try_to_time_batch2.toml#try_to_time_hh24mi_cast": 1702,
+     "temporal/try_to_time_batch2.toml#try_to_time_lpad": 1837,
+-    "temporal/try_to_time_batch2.toml#try_to_time_of_variant": 1586,
++    "temporal/try_to_time_batch2.toml#try_to_time_of_variant": 1650,
+     "temporal/try_to_timestamp_ntz.toml#try_ntz_blank": 345,
+     "temporal/try_to_timestamp_ntz.toml#try_ntz_epoch": 424,
+     "temporal/try_to_timestamp_ntz.toml#try_ntz_format_concatenated": 1696,
+@@ -8497,6 +8497,7 @@
+     "temporal/zoned_batch2.toml#to_date_ntz9": 472,
+     "temporal/zoned_batch2.toml#to_date_tz_utc": 771,
+     "temporal/zoned_local_wall_time.toml#zoned_datediff_day_hour_mixed_offsets": 2757,
++    "translation/ddl/create-type.toml#t001_cost": 876,
+     "translation/expressions/data-types-datetime.date.toml#t001_calendar": 290,
+     "translation/expressions/data-types-datetime.date.toml#t002_null": 299,
+     "translation/expressions/data-types-datetime.datetime.toml#t001_from_text": 512,
+@@ -8599,6 +8600,7 @@
+     "translation/expressions/data-types-text.string.toml#t002_text": 329,
+     "translation/expressions/data-types-text.varbinary.toml#t001_synonym": 1694,
+     "translation/expressions/data-types-text.varbinary.toml#t002_null": 555,
++    "translation/expressions/data-types-user-defined.toml#t001_signed": 865,
+     "translation/expressions/data-types-vector.toml#t001_float": 1317,
+     "translation/expressions/data-types-vector.toml#t002_int": 1170,
+     "translation/expressions/data-types-vector.toml#t003_dimension": 1313,
+@@ -8606,6 +8608,7 @@
+     "translation/expressions/identifier-literal.toml#t001_from_literal": 274,
+     "translation/expressions/identifier-literal.toml#t002_column": 349,
+     "translation/expressions/identifier-literal.toml#t004_null": 277,
++    "translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t001_case_distinct": 725,
+     "translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t002_special_characters": 810,
+     "translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t003_uppercase_equals_unquoted": 274,
+     "translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t005_null": 448,
+@@ -8615,6 +8618,7 @@
+     "translation/expressions/literals-table.toml#t001_from_literal": 274,
+     "translation/expressions/literals-table.toml#t002_uppercase": 274,
+     "translation/expressions/literals-table.toml#t003_null": 277,
++    "translation/expressions/name-resolution.toml#t001_local": 577,
+     "translation/expressions/operators-arithmetic.add.toml#t001_num_num_380380": 398,
+     "translation/expressions/operators-arithmetic.add.toml#t002_num_num_102380": 393,
+     "translation/expressions/operators-arithmetic.add.toml#t003_num_num_102124": 403,
+@@ -8645,6 +8649,7 @@
+     "translation/expressions/operators-arithmetic.modulo.toml#t006_null_a": 253,
+     "translation/expressions/operators-arithmetic.modulo.toml#t007_null_b": 253,
+     "translation/expressions/operators-arithmetic.modulo.toml#t008_both_negative": 344,
++    "translation/expressions/operators-arithmetic.modulo.toml#t009_mod_text": 1228,
+     "translation/expressions/operators-arithmetic.modulo.toml#t010_zero_divisor": 247,
+     "translation/expressions/operators-arithmetic.multiply.toml#t001_num_num_380380": 396,
+     "translation/expressions/operators-arithmetic.multiply.toml#t002_num_num_102380": 393,
+@@ -8701,7 +8706,7 @@
+     "translation/expressions/operators-comparison.less-or-equal.toml#t003_date_timestamp": 739,
+     "translation/expressions/operators-comparison.less-or-equal.toml#t004_null_a": 452,
+     "translation/expressions/operators-comparison.less-or-equal.toml#t005_null_b": 353,
+-    "translation/expressions/operators-comparison.less-or-equal.toml#t006_ntz_ltz": 997,
++    "translation/expressions/operators-comparison.less-or-equal.toml#t006_ntz_ltz": 982,
+     "translation/expressions/operators-comparison.less.toml#t001_number_float": 532,
+     "translation/expressions/operators-comparison.less.toml#t002_varchar": 358,
+     "translation/expressions/operators-comparison.less.toml#t003_date_timestamp": 738,
+@@ -9426,10 +9431,10 @@
+     "translation/functions/current-time.current-time.toml#t003_precision_range": 247,
+     "translation/functions/current-time.current-time.toml#t004_null_none": 479,
+     "translation/functions/current-timestamp.current-timestamp.syntax.toml#t001_type": 676,
+-    "translation/functions/current-timestamp.current-timestamp.syntax.toml#t002_null_none": 359,
++    "translation/functions/current-timestamp.current-timestamp.syntax.toml#t002_null_none": 354,
+     "translation/functions/current-timestamp.current-timestamp.toml#t001_type": 676,
+     "translation/functions/current-timestamp.current-timestamp.toml#t002_precision": 989,
+-    "translation/functions/current-timestamp.current-timestamp.toml#t003_null_none": 359,
++    "translation/functions/current-timestamp.current-timestamp.toml#t003_null_none": 354,
+     "translation/functions/date-from-parts.toml#t001_number": 486,
+     "translation/functions/date-from-parts.toml#t002_carry": 714,
+     "translation/functions/date-from-parts.toml#t003_null_year": 389,
+@@ -10307,7 +10312,7 @@
+     "translation/functions/getbit.toml#t003_null_integer_expr": 270,
+     "translation/functions/getdate.toml#t001_type": 676,
+     "translation/functions/getdate.toml#t002_precision_arg": 253,
+-    "translation/functions/getdate.toml#t003_null_none": 359,
++    "translation/functions/getdate.toml#t003_null_none": 354,
+     "translation/functions/greatest-ignore-nulls.toml#t001_number": 443,
+     "translation/functions/greatest-ignore-nulls.toml#t002_first_type": 3075,
+     "translation/functions/greatest-ignore-nulls.toml#t003_varchar": 284,
+@@ -10326,6 +10331,7 @@
+     "translation/functions/grouping.toml#t002_rollup": 774,
+     "translation/functions/grouping.toml#t003_cube": 746,
+     "translation/functions/grouping.toml#t004_null_expr1": 701,
++    "translation/functions/h3-cell-to-boundary.toml#t001_integer": 1127,
+     "translation/functions/h3-cell-to-boundary.toml#t002_varchar": 1154,
+     "translation/functions/h3-cell-to-boundary.toml#t003_null_cell_id": 504,
+     "translation/functions/h3-cell-to-children-string.toml#t001_resolutions": 5500,
+@@ -10726,10 +10732,10 @@
+     "translation/functions/localtime.localtime.toml#t001_type": 607,
+     "translation/functions/localtime.localtime.toml#t002_null_none": 479,
+     "translation/functions/localtimestamp.localtimestamp.syntax.toml#t001_type": 676,
+-    "translation/functions/localtimestamp.localtimestamp.syntax.toml#t002_null_none": 359,
++    "translation/functions/localtimestamp.localtimestamp.syntax.toml#t002_null_none": 354,
+     "translation/functions/localtimestamp.localtimestamp.toml#t001_type": 676,
+     "translation/functions/localtimestamp.localtimestamp.toml#t002_precision": 989,
+-    "translation/functions/localtimestamp.localtimestamp.toml#t003_null_none": 359,
++    "translation/functions/localtimestamp.localtimestamp.toml#t003_null_none": 354,
+     "translation/functions/log.toml#t001_int": 717,
+     "translation/functions/log.toml#t002_dec": 632,
+     "translation/functions/log.toml#t003_float": 614,
+@@ -11497,6 +11503,7 @@
+     "translation/functions/st-centroid.toml#t001_geometry": 13204,
+     "translation/functions/st-centroid.toml#t002_geography": 5270,
+     "translation/functions/st-centroid.toml#t003_null_geography_or_geometry_expression": 2782,
++    "translation/functions/st-collect.st-collect.toml#t001_types": 10417,
+     "translation/functions/st-collect.st-collect.toml#t002_null_geography_expression_1": 5031,
+     "translation/functions/st-contains.toml#t001_geometry": 8408,
+     "translation/functions/st-contains.toml#t002_geography": 7041,
+@@ -11513,6 +11520,7 @@
+     "translation/functions/st-difference.toml#t001_overlap": 21040,
+     "translation/functions/st-difference.toml#t002_covered": 6597,
+     "translation/functions/st-difference.toml#t003_null_geography_expression_1": 6568,
++    "translation/functions/st-dimension.toml#t001_types": 5556,
+     "translation/functions/st-dimension.toml#t002_null_geography_or_geometry_expression": 2391,
+     "translation/functions/st-disjoint.toml#t001_geometry": 8291,
+     "translation/functions/st-disjoint.toml#t002_geography": 7047,
+@@ -11528,6 +11536,7 @@
+     "translation/functions/st-endpoint.toml#t002_not_line": 2887,
+     "translation/functions/st-endpoint.toml#t003_null_geography_or_geometry_expression": 2873,
+     "translation/functions/st-envelope.toml#t001_geometry": 14005,
++    "translation/functions/st-envelope.toml#t002_geography_point": 5324,
+     "translation/functions/st-envelope.toml#t003_null_geography_or_geometry_expression": 2782,
+     "translation/functions/st-geogfromgeohash.toml#t001_cell": 5979,
+     "translation/functions/st-geogfromgeohash.toml#t002_precision": 1311,
+@@ -11685,14 +11694,19 @@
+     "translation/functions/st-length.toml#t003_null_geography_or_geometry_expression": 3816,
+     "translation/functions/st-makegeompoint.toml#t001_point": 2101,
+     "translation/functions/st-makegeompoint.toml#t002_null_longitude": 543,
++    "translation/functions/st-makeline.toml#t001_points": 4004,
++    "translation/functions/st-makeline.toml#t002_geometry": 13900,
++    "translation/functions/st-makeline.toml#t003_srid_mismatch": 6628,
+     "translation/functions/st-makeline.toml#t004_null_geography_expression_1": 5058,
+     "translation/functions/st-makepoint.toml#t001_point": 2167,
+     "translation/functions/st-makepoint.toml#t002_null_longitude": 565,
+     "translation/functions/st-makepolygon.toml#t001_geometry": 8680,
++    "translation/functions/st-makepolygon.toml#t002_geography": 2691,
+     "translation/functions/st-makepolygon.toml#t003_open_loop": 4507,
+     "translation/functions/st-makepolygon.toml#t004_null_geography_or_geometry_expression": 1590,
+     "translation/functions/st-makepolygonoriented.toml#t001_orientation": 7978,
+     "translation/functions/st-makepolygonoriented.toml#t002_null_geography_expression": 1648,
++    "translation/functions/st-npoints.toml#t001_types": 5394,
+     "translation/functions/st-npoints.toml#t002_null_geography_or_geometry_expression": 2391,
+     "translation/functions/st-perimeter.toml#t001_geometry": 4867,
+     "translation/functions/st-perimeter.toml#t002_geography": 4179,
+@@ -11703,6 +11717,9 @@
+     "translation/functions/st-pointn.toml#t004_null_geography_or_geometry_expression": 2872,
+     "translation/functions/st-setsrid.toml#t001_example": 10331,
+     "translation/functions/st-setsrid.toml#t002_null_geometry_expression": 3272,
++    "translation/functions/st-simplify.toml#t001_geometry": 2627,
++    "translation/functions/st-simplify.toml#t002_geography": 2187,
++    "translation/functions/st-simplify.toml#t003_preserve_collapsed": 1999,
+     "translation/functions/st-simplify.toml#t004_null_geography_expression": 2585,
+     "translation/functions/st-srid.toml#t001_types": 8581,
+     "translation/functions/st-srid.toml#t002_null_geography_or_geometry_expression": 2424,
+@@ -11856,7 +11873,7 @@
+     "translation/functions/system-typeof.toml#t003_null_expr": 150,
+     "translation/functions/systimestamp.toml#t001_type": 676,
+     "translation/functions/systimestamp.toml#t002_precision_arg": 253,
+-    "translation/functions/systimestamp.toml#t003_null_none": 359,
++    "translation/functions/systimestamp.toml#t003_null_none": 354,
+     "translation/functions/tan.toml#t001_float": 314,
+     "translation/functions/tan.toml#t002_fixed": 274,
+     "translation/functions/tan.toml#t003_null": 192,
+@@ -12004,21 +12021,21 @@
+     "translation/functions/to-char.to-varchar.toml#t004_variant": 517,
+     "translation/functions/to-char.to-varchar.toml#t005_null_expr": 195,
+     "translation/functions/to-date.date.toml#t001_varchar": 258,
+-    "translation/functions/to-date.date.toml#t002_format": 882,
++    "translation/functions/to-date.date.toml#t002_format": 762,
+     "translation/functions/to-date.date.toml#t003_timestamp": 313,
+     "translation/functions/to-date.date.toml#t004_timestamp_tz": 369,
+     "translation/functions/to-date.date.toml#t005_integer_string": 311,
+     "translation/functions/to-date.date.toml#t006_null_string_expr": 267,
+-    "translation/functions/to-date.date.toml#t007_null_format": 1102,
++    "translation/functions/to-date.date.toml#t007_null_format": 982,
+     "translation/functions/to-date.date.toml#t008_leap": 258,
+     "translation/functions/to-date.date.toml#t009_not_a_date": 203,
+     "translation/functions/to-date.to-date.toml#t001_varchar": 258,
+-    "translation/functions/to-date.to-date.toml#t002_format": 882,
++    "translation/functions/to-date.to-date.toml#t002_format": 762,
+     "translation/functions/to-date.to-date.toml#t003_timestamp": 313,
+     "translation/functions/to-date.to-date.toml#t004_timestamp_tz": 369,
+     "translation/functions/to-date.to-date.toml#t005_integer_string": 311,
+     "translation/functions/to-date.to-date.toml#t006_null_string_expr": 267,
+-    "translation/functions/to-date.to-date.toml#t007_null_format": 1102,
++    "translation/functions/to-date.to-date.toml#t007_null_format": 982,
+     "translation/functions/to-date.to-date.toml#t008_leap": 258,
+     "translation/functions/to-date.to-date.toml#t009_not_a_date": 203,
+     "translation/functions/to-decfloat.toml#t001_strings": 1029,
+@@ -12069,8 +12086,8 @@
+     "translation/functions/to-object.toml#t002_array": 835,
+     "translation/functions/to-object.toml#t003_null_expr": 851,
+     "translation/functions/to-object.toml#t004_string": 836,
+-    "translation/functions/to-time-epoch.toml#clock_format_column": 8527,
+-    "translation/functions/to-time-epoch.toml#epoch_clock_boundaries": 4162,
++    "translation/functions/to-time-epoch.toml#clock_format_column": 8591,
++    "translation/functions/to-time-epoch.toml#epoch_clock_boundaries": 4257,
+     "translation/functions/to-time.time.toml#t001_varchar": 1473,
+     "translation/functions/to-time.time.toml#t002_timestamp": 297,
+     "translation/functions/to-time.time.toml#t003_timestamp_tz": 319,
+@@ -12175,10 +12192,10 @@
+     "translation/functions/try-to-boolean.toml#t001_strings": 606,
+     "translation/functions/try-to-boolean.toml#t002_invalid": 528,
+     "translation/functions/try-to-boolean.toml#t003_null_string_expr": 451,
+-    "translation/functions/try-to-date.toml#t001_strings": 807,
+-    "translation/functions/try-to-date.toml#t002_epoch_units": 314,
+-    "translation/functions/try-to-date.toml#t003_invalid": 255,
+-    "translation/functions/try-to-date.toml#t004_null_string_expr": 216,
++    "translation/functions/try-to-date.toml#t001_strings": 803,
++    "translation/functions/try-to-date.toml#t002_epoch_units": 366,
++    "translation/functions/try-to-date.toml#t003_invalid": 307,
++    "translation/functions/try-to-date.toml#t004_null_string_expr": 268,
+     "translation/functions/try-to-decfloat.toml#t001_valid": 865,
+     "translation/functions/try-to-decfloat.toml#t002_invalid": 871,
+     "translation/functions/try-to-decfloat.toml#t003_null_string_expr": 829,
+@@ -12209,10 +12226,10 @@
+     "translation/functions/try-to-ipaddress.toml#t001_valid": 2509,
+     "translation/functions/try-to-ipaddress.toml#t002_invalid": 2565,
+     "translation/functions/try-to-ipaddress.toml#t003_null_string_expr": 2517,
+-    "translation/functions/try-to-time.toml#t001_strings": 2357,
+-    "translation/functions/try-to-time.toml#t002_epoch_units": 1239,
+-    "translation/functions/try-to-time.toml#t003_invalid": 1235,
+-    "translation/functions/try-to-time.toml#t004_null_string_expr": 1198,
++    "translation/functions/try-to-time.toml#t001_strings": 2452,
++    "translation/functions/try-to-time.toml#t002_epoch_units": 1334,
++    "translation/functions/try-to-time.toml#t003_invalid": 1330,
++    "translation/functions/try-to-time.toml#t004_null_string_expr": 1293,
+     "translation/functions/try-to-timestamp.toml#t001_strings": 1887,
+     "translation/functions/try-to-timestamp.toml#t002_magnitude": 904,
+     "translation/functions/try-to-timestamp.toml#t003_tz": 833,
+diff --git a/coverage/strict/snowflake.json b/coverage/strict/snowflake.json
+index 237443776..771fc720d 100644
+--- a/coverage/strict/snowflake.json
++++ b/coverage/strict/snowflake.json
+@@ -8894,7 +8894,7 @@
+   "translation/ddl/create-table.create-table.toml#rows001": "translated",
+   "translation/ddl/create-table.create-table.toml#rows002": "translated",
+   "translation/ddl/create-table.create-table.toml#rows003": "translated",
+-  "translation/ddl/create-type.toml#t001_cost": "SBL0002,SBL0003",
++  "translation/ddl/create-type.toml#t001_cost": "translated",
+   "translation/ddl/create-view.create-or-alter-view.toml#state001": "translated",
+   "translation/ddl/create-view.create-or-alter-view.toml#state002": "translated",
+   "translation/ddl/create-view.create-view-as.toml#e001": "translated",
+@@ -9068,7 +9068,7 @@
+   "translation/expressions/data-types-text.string.toml#t002_text": "translated",
+   "translation/expressions/data-types-text.varbinary.toml#t001_synonym": "translated",
+   "translation/expressions/data-types-text.varbinary.toml#t002_null": "translated",
+-  "translation/expressions/data-types-user-defined.toml#t001_signed": "SBL0002,SBL0003",
++  "translation/expressions/data-types-user-defined.toml#t001_signed": "translated",
+   "translation/expressions/data-types-uuid.toml#direct_column": "SBL0002,SBL0002,SBL0004",
+   "translation/expressions/data-types-uuid.toml#t001_case": "SBL0002",
+   "translation/expressions/data-types-uuid.toml#t002_variant": "SBL0002",
+@@ -9094,7 +9094,7 @@
+   "translation/expressions/literals-table.toml#t001_from_literal": "translated",
+   "translation/expressions/literals-table.toml#t002_uppercase": "translated",
+   "translation/expressions/literals-table.toml#t003_null": "translated",
+-  "translation/expressions/name-resolution.toml#t001_local": "SBL0002,SBL0002,SBL0004",
++  "translation/expressions/name-resolution.toml#t001_local": "translated",
+   "translation/expressions/operators-arithmetic.add.toml#t001_num_num_380380": "SBL0008",
+   "translation/expressions/operators-arithmetic.add.toml#t002_num_num_102380": "SBL0008",
+   "translation/expressions/operators-arithmetic.add.toml#t003_num_num_102124": "translated",
+@@ -9125,7 +9125,7 @@
+   "translation/expressions/operators-arithmetic.modulo.toml#t006_null_a": "translated",
+   "translation/expressions/operators-arithmetic.modulo.toml#t007_null_b": "translated",
+   "translation/expressions/operators-arithmetic.modulo.toml#t008_both_negative": "translated",
+-  "translation/expressions/operators-arithmetic.modulo.toml#t009_mod_text": "SBL0003",
++  "translation/expressions/operators-arithmetic.modulo.toml#t009_mod_text": "translated",
+   "translation/expressions/operators-arithmetic.modulo.toml#t010_zero_divisor": "translated",
+   "translation/expressions/operators-arithmetic.multiply.toml#t001_num_num_380380": "SBL0008",
+   "translation/expressions/operators-arithmetic.multiply.toml#t002_num_num_102380": "SBL0008",
+@@ -10911,7 +10911,7 @@
+   "translation/functions/grouping.toml#t002_rollup": "translated",
+   "translation/functions/grouping.toml#t003_cube": "translated",
+   "translation/functions/grouping.toml#t004_null_expr1": "translated",
+-  "translation/functions/h3-cell-to-boundary.toml#t001_integer": "SBL0002",
++  "translation/functions/h3-cell-to-boundary.toml#t001_integer": "translated",
+   "translation/functions/h3-cell-to-boundary.toml#t002_varchar": "translated",
+   "translation/functions/h3-cell-to-boundary.toml#t003_null_cell_id": "translated",
+   "translation/functions/h3-cell-to-children-string.toml#t001_resolutions": "translated",
+@@ -12156,7 +12156,7 @@
+   "translation/functions/st-centroid.toml#t001_geometry": "translated",
+   "translation/functions/st-centroid.toml#t002_geography": "translated",
+   "translation/functions/st-centroid.toml#t003_null_geography_or_geometry_expression": "translated",
+-  "translation/functions/st-collect.st-collect.toml#t001_types": "SBL0002",
++  "translation/functions/st-collect.st-collect.toml#t001_types": "SBL0008",
+   "translation/functions/st-collect.st-collect.toml#t002_null_geography_expression_1": "translated",
+   "translation/functions/st-contains.toml#t001_geometry": "translated",
+   "translation/functions/st-contains.toml#t002_geography": "translated",
+@@ -12173,7 +12173,7 @@
+   "translation/functions/st-difference.toml#t001_overlap": "translated",
+   "translation/functions/st-difference.toml#t002_covered": "translated",
+   "translation/functions/st-difference.toml#t003_null_geography_expression_1": "translated",
+-  "translation/functions/st-dimension.toml#t001_types": "SBL0002",
++  "translation/functions/st-dimension.toml#t001_types": "translated",
+   "translation/functions/st-dimension.toml#t002_null_geography_or_geometry_expression": "translated",
+   "translation/functions/st-disjoint.toml#t001_geometry": "translated",
+   "translation/functions/st-disjoint.toml#t002_geography": "translated",
+@@ -12189,7 +12189,7 @@
+   "translation/functions/st-endpoint.toml#t002_not_line": "translated",
+   "translation/functions/st-endpoint.toml#t003_null_geography_or_geometry_expression": "translated",
+   "translation/functions/st-envelope.toml#t001_geometry": "translated",
+-  "translation/functions/st-envelope.toml#t002_geography_point": "SBL0002",
++  "translation/functions/st-envelope.toml#t002_geography_point": "translated",
+   "translation/functions/st-envelope.toml#t003_null_geography_or_geometry_expression": "translated",
+   "translation/functions/st-geogfromgeohash.toml#t001_cell": "translated",
+   "translation/functions/st-geogfromgeohash.toml#t002_precision": "translated",
+@@ -12348,19 +12348,19 @@
+   "translation/functions/st-length.toml#t003_null_geography_or_geometry_expression": "translated",
+   "translation/functions/st-makegeompoint.toml#t001_point": "translated",
+   "translation/functions/st-makegeompoint.toml#t002_null_longitude": "translated",
+-  "translation/functions/st-makeline.toml#t001_points": "SBL0002",
+-  "translation/functions/st-makeline.toml#t002_geometry": "SBL0002",
+-  "translation/functions/st-makeline.toml#t003_srid_mismatch": "SBL0002",
++  "translation/functions/st-makeline.toml#t001_points": "translated",
++  "translation/functions/st-makeline.toml#t002_geometry": "translated",
++  "translation/functions/st-makeline.toml#t003_srid_mismatch": "translated",
+   "translation/functions/st-makeline.toml#t004_null_geography_expression_1": "translated",
+   "translation/functions/st-makepoint.toml#t001_point": "translated",
+   "translation/functions/st-makepoint.toml#t002_null_longitude": "translated",
+   "translation/functions/st-makepolygon.toml#t001_geometry": "translated",
+-  "translation/functions/st-makepolygon.toml#t002_geography": "SBL0002",
++  "translation/functions/st-makepolygon.toml#t002_geography": "translated",
+   "translation/functions/st-makepolygon.toml#t003_open_loop": "translated",
+   "translation/functions/st-makepolygon.toml#t004_null_geography_or_geometry_expression": "translated",
+   "translation/functions/st-makepolygonoriented.toml#t001_orientation": "translated",
+   "translation/functions/st-makepolygonoriented.toml#t002_null_geography_expression": "translated",
+-  "translation/functions/st-npoints.toml#t001_types": "SBL0002",
++  "translation/functions/st-npoints.toml#t001_types": "translated",
+   "translation/functions/st-npoints.toml#t002_null_geography_or_geometry_expression": "translated",
+   "translation/functions/st-perimeter.toml#t001_geometry": "translated",
+   "translation/functions/st-perimeter.toml#t002_geography": "translated",
+@@ -12371,9 +12371,9 @@
+   "translation/functions/st-pointn.toml#t004_null_geography_or_geometry_expression": "translated",
+   "translation/functions/st-setsrid.toml#t001_example": "translated",
+   "translation/functions/st-setsrid.toml#t002_null_geometry_expression": "translated",
+-  "translation/functions/st-simplify.toml#t001_geometry": "SBL0002",
+-  "translation/functions/st-simplify.toml#t002_geography": "SBL0002",
+-  "translation/functions/st-simplify.toml#t003_preserve_collapsed": "SBL0002",
++  "translation/functions/st-simplify.toml#t001_geometry": "translated",
++  "translation/functions/st-simplify.toml#t002_geography": "translated",
++  "translation/functions/st-simplify.toml#t003_preserve_collapsed": "translated",
+   "translation/functions/st-simplify.toml#t004_null_geography_expression": "translated",
+   "translation/functions/st-srid.toml#t001_types": "translated",
+   "translation/functions/st-srid.toml#t002_null_geography_or_geometry_expression": "translated",
+diff --git a/coverage/translation/results-baseline.json b/coverage/translation/results-baseline.json
+index ed3cd52ff..e01fa9e85 100644
+--- a/coverage/translation/results-baseline.json
++++ b/coverage/translation/results-baseline.json
+@@ -354,7 +354,7 @@
+     "conversion/try_cast_numbers.toml#try_cast_integer_to_integer": "matching",
+     "conversion/try_cast_numbers.toml#try_cast_number_to_integer": "matching_error",
+     "conversion/try_cast_numbers.toml#try_cast_scaled_number_to_integer": "matching_error",
+-    "conversion/try_to_date_format_spellings.toml#format_spellings_probe": "declared_divergence",
++    "conversion/try_to_date_format_spellings.toml#format_spellings_probe": "matching",
+     "conversion/try_to_date_formats_batch2.toml#to_date_dd_mm_yyyy_1": "matching",
+     "conversion/try_to_date_formats_batch2.toml#to_date_dd_mon_yyyy_3": "matching",
+     "conversion/try_to_date_formats_batch2.toml#to_date_dd_mon_yyyy_4": "matching",
+@@ -365,10 +365,10 @@
+     "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mm_yyyy_1": "matching",
+     "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mon_yyyy_3": "matching",
+     "conversion/try_to_date_formats_batch2.toml#try_to_date_dd_mon_yyyy_4": "matching",
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_ddp_mmp_yyyy_2": "declared_divergence",
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_ddp_mmp_yyyy_2": "matching",
+     "conversion/try_to_date_formats_batch2.toml#try_to_date_ddsmmsyyyy_7": "matching",
+     "conversion/try_to_date_formats_batch2.toml#try_to_date_mmmm_dd_yyyy_6": "matching",
+-    "conversion/try_to_date_formats_batch2.toml#try_to_date_yyyypmmpdd_5": "declared_divergence",
++    "conversion/try_to_date_formats_batch2.toml#try_to_date_yyyypmmpdd_5": "matching",
+     "fidelity/from_values.toml#aliased_values": "shape_only",
+     "fidelity/from_values.toml#filtered_to_nothing": "shape_only",
+     "fidelity/from_values.toml#unaliased_values": "shape_only",
+@@ -1793,7 +1793,7 @@
+     "generated/hazards/date_arithmetic__temporal.toml#fn_datediff_probe_2_combination_0_text_literal_date": "matching",
+     "generated/hazards/date_arithmetic__temporal.toml#fn_datediff_probe_2_combination_0_text_literal_timestamp_ntz": "matching",
+     "generated/hazards/date_format__temporal.toml#fn_to_date_1_text_hazards": "matching",
+-    "generated/hazards/date_format__temporal.toml#fn_to_date_1_text_number_text": "declared_divergence",
++    "generated/hazards/date_format__temporal.toml#fn_to_date_1_text_number_text": "matching",
+     "generated/hazards/date_format__temporal.toml#fn_to_date_combination_0_text_literal_text": "matching",
+     "generated/hazards/date_literal_comparison__comparison.toml#node_eq_0_date_extreme_years": "matching",
+     "generated/hazards/date_literal_comparison__comparison.toml#node_eq_0_date_hazards": "matching",
+@@ -3729,12 +3729,12 @@
+     "generated/hazards/text_replace__string.toml#fn_replace_combination_0_text_text": "matching",
+     "generated/hazards/text_replace__string.toml#fn_split_part_2_0_text_hazards": "matching",
+     "generated/hazards/text_replace__string.toml#fn_split_part_2_combination_0_text_text_literal_integer_literal": "matching",
+-    "generated/hazards/text_to_time__temporal.toml#fn_to_time_0_text_dots_brackets": "declared_divergence",
++    "generated/hazards/text_to_time__temporal.toml#fn_to_time_0_text_dots_brackets": "matching",
+     "generated/hazards/text_to_time__temporal.toml#fn_to_time_0_text_hazards": "matching",
+-    "generated/hazards/text_to_time__temporal.toml#fn_to_time_0_text_number_text": "declared_divergence",
+-    "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_1_text_dots_brackets": "declared_divergence",
++    "generated/hazards/text_to_time__temporal.toml#fn_to_time_0_text_number_text": "matching",
++    "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_1_text_dots_brackets": "matching",
+     "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_1_text_hazards": "matching",
+-    "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_1_text_number_text": "declared_divergence",
++    "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_1_text_number_text": "matching",
+     "generated/hazards/text_to_time__temporal.toml#fn_to_time_1_combination_0_text_literal_text": "matching",
+     "generated/hazards/text_to_time__temporal.toml#fn_to_time_combination_0_text": "matching",
+     "generated/hazards/text_translate__string.toml#fn_translate_0_text_hazards": "matching",
+@@ -5660,7 +5660,7 @@
+     "generated/temporal_texts/date_auto.toml#date_auto": "matching",
+     "generated/temporal_texts/date_auto.toml#to_date_auto": "matching",
+     "generated/temporal_texts/date_auto.toml#try_to_date_auto": "matching",
+-    "generated/temporal_texts/date_auto.toml#try_to_date_auto_unspelled_1": "declared_divergence",
++    "generated/temporal_texts/date_auto.toml#try_to_date_auto_unspelled_1": "matching",
+     "generated/temporal_texts/date_auto.toml#try_to_date_auto_unspelled_2": "matching",
+     "generated/temporal_texts/timestamp_auto.toml#cast_timestamp_ntz_auto": "matching",
+     "generated/temporal_texts/timestamp_auto.toml#cast_timestamp_ntz_auto_1": "matching",
+@@ -5707,23 +5707,23 @@
+     "generated/temporal_texts/to_date_formats.toml#to_date_two_digit_year_invalid": "matching_error",
+     "generated/temporal_texts/to_date_formats.toml#to_date_with_time": "matching",
+     "generated/temporal_texts/to_date_formats.toml#to_date_with_time_invalid": "matching_error",
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_compact": "declared_divergence",
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_compact": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_compact_spelled": "matching",
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first": "declared_divergence",
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_dotted": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_spelled": "matching",
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year": "declared_divergence",
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_day_first_two_digit_year_spelled": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_iso": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_iso_spelled": "matching",
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first": "declared_divergence",
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_month_first_spelled": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_month_name": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_month_name_first": "matching",
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_slashed": "declared_divergence",
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_slashed": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_slashed_spelled": "matching",
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year": "declared_divergence",
+-    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_first": "declared_divergence",
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year": "matching",
++    "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_first": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_first_spelled": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_two_digit_year_spelled": "matching",
+     "generated/temporal_texts/to_date_formats.toml#try_to_date_with_time": "matching",
+@@ -6034,10 +6034,10 @@
+     "generated/variant_typed/typed_values.toml#typed_date_object_typeof": "matching",
+     "generated/variant_typed/typed_values.toml#typed_date_round_trip_as_type": "matching",
+     "generated/variant_typed/typed_values.toml#typed_date_round_trip_as_varchar": "matching",
+-    "generated/variant_typed/typed_values.toml#typed_date_round_trip_is_type": "declared_divergence",
++    "generated/variant_typed/typed_values.toml#typed_date_round_trip_is_type": "matching",
+     "generated/variant_typed/typed_values.toml#typed_date_round_trip_to_json": "matching",
+     "generated/variant_typed/typed_values.toml#typed_date_round_trip_to_varchar": "matching",
+-    "generated/variant_typed/typed_values.toml#typed_date_round_trip_typeof": "declared_divergence",
++    "generated/variant_typed/typed_values.toml#typed_date_round_trip_typeof": "matching",
+     "generated/variant_typed/typed_values.toml#typed_date_to_variant_as_type": "matching",
+     "generated/variant_typed/typed_values.toml#typed_date_to_variant_as_varchar": "matching",
+     "generated/variant_typed/typed_values.toml#typed_date_to_variant_equals": "matching",
+@@ -6124,10 +6124,10 @@
+     "generated/variant_typed/typed_values.toml#typed_ltz9_object_typeof": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_as_type": "refused",
+     "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_as_varchar": "matching",
+-    "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_is_type": "declared_divergence",
++    "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_is_type": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_to_json": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_to_varchar": "matching",
+-    "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_typeof": "declared_divergence",
++    "generated/variant_typed/typed_values.toml#typed_ltz9_round_trip_typeof": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ltz9_to_variant_as_type": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ltz9_to_variant_as_varchar": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ltz9_to_variant_equals": "matching",
+@@ -6154,10 +6154,10 @@
+     "generated/variant_typed/typed_values.toml#typed_ntz0_object_typeof": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_as_type": "refused",
+     "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_as_varchar": "matching",
+-    "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_is_type": "declared_divergence",
++    "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_is_type": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_to_json": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_to_varchar": "matching",
+-    "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_typeof": "declared_divergence",
++    "generated/variant_typed/typed_values.toml#typed_ntz0_round_trip_typeof": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz0_to_variant_as_type": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz0_to_variant_as_varchar": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz0_to_variant_equals": "matching",
+@@ -6184,10 +6184,10 @@
+     "generated/variant_typed/typed_values.toml#typed_ntz9_object_typeof": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_as_type": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_as_varchar": "matching",
+-    "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_is_type": "declared_divergence",
++    "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_is_type": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_to_json": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_to_varchar": "matching",
+-    "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_typeof": "declared_divergence",
++    "generated/variant_typed/typed_values.toml#typed_ntz9_round_trip_typeof": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_cast_as_type": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_cast_as_varchar": "matching",
+     "generated/variant_typed/typed_values.toml#typed_ntz9_submilli_cast_equals": "matching",
+@@ -7798,7 +7798,7 @@
+     "temporal/naive_zoned_comparison.toml#ntz_at_most_utc_current_timestamp": "matching",
+     "temporal/naive_zoned_comparison.toml#ntz_beside_offset_tz_column": "matching",
+     "temporal/naive_zoned_comparison.toml#ntz_beside_utc_tz": "declared_divergence",
+-    "temporal/naive_zoned_comparison.toml#ntz_beside_zoned_past_nanosecond_range": "declared_divergence",
++    "temporal/naive_zoned_comparison.toml#ntz_beside_zoned_past_nanosecond_range": "matching",
+     "temporal/naive_zoned_comparison.toml#ntz_between_zoned_bounds": "matching",
+     "temporal/parse_followups.toml#dateadd_amount_above_int32": "matching",
+     "temporal/parse_followups.toml#dateadd_amount_below_int32": "matching",
+@@ -8815,7 +8815,7 @@
+     "translation/ddl/create-table.create-table.toml#rows001": "matching",
+     "translation/ddl/create-table.create-table.toml#rows002": "matching",
+     "translation/ddl/create-table.create-table.toml#rows003": "matching",
+-    "translation/ddl/create-type.toml#t001_cost": "refused",
++    "translation/ddl/create-type.toml#t001_cost": "matching",
+     "translation/ddl/create-view.create-or-alter-view.toml#state001": "matching",
+     "translation/ddl/create-view.create-or-alter-view.toml#state002": "matching",
+     "translation/ddl/create-view.create-view-as.toml#e001": "shape_only",
+@@ -8989,7 +8989,7 @@
+     "translation/expressions/data-types-text.string.toml#t002_text": "matching",
+     "translation/expressions/data-types-text.varbinary.toml#t001_synonym": "matching",
+     "translation/expressions/data-types-text.varbinary.toml#t002_null": "matching",
+-    "translation/expressions/data-types-user-defined.toml#t001_signed": "refused",
++    "translation/expressions/data-types-user-defined.toml#t001_signed": "matching",
+     "translation/expressions/data-types-uuid.toml#direct_column": "refused",
+     "translation/expressions/data-types-uuid.toml#t001_case": "refused",
+     "translation/expressions/data-types-uuid.toml#t002_variant": "refused",
+@@ -9003,10 +9003,10 @@
+     "translation/expressions/identifier-literal.toml#t002_column": "matching",
+     "translation/expressions/identifier-literal.toml#t003_quoted_lowercase": "matching_rejection",
+     "translation/expressions/identifier-literal.toml#t004_null": "matching",
+-    "translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t001_case_distinct": "refused",
++    "translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t001_case_distinct": "matching",
+     "translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t002_special_characters": "matching",
+     "translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t003_uppercase_equals_unquoted": "matching",
+-    "translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t004_case_mismatch": "refused",
++    "translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t004_case_mismatch": "matching_rejection",
+     "translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t005_null": "matching",
+     "translation/expressions/identifiers-syntax.unquoted-identifier.toml#t001_folds_upper": "matching",
+     "translation/expressions/identifiers-syntax.unquoted-identifier.toml#t002_dollar_underscore": "matching",
+@@ -9015,7 +9015,7 @@
+     "translation/expressions/literals-table.toml#t001_from_literal": "matching",
+     "translation/expressions/literals-table.toml#t002_uppercase": "matching",
+     "translation/expressions/literals-table.toml#t003_null": "matching",
+-    "translation/expressions/name-resolution.toml#t001_local": "refused",
++    "translation/expressions/name-resolution.toml#t001_local": "matching",
+     "translation/expressions/operators-arithmetic.add.toml#t001_num_num_380380": "matching",
+     "translation/expressions/operators-arithmetic.add.toml#t002_num_num_102380": "matching",
+     "translation/expressions/operators-arithmetic.add.toml#t003_num_num_102124": "matching",
+@@ -9046,7 +9046,7 @@
+     "translation/expressions/operators-arithmetic.modulo.toml#t006_null_a": "matching",
+     "translation/expressions/operators-arithmetic.modulo.toml#t007_null_b": "matching",
+     "translation/expressions/operators-arithmetic.modulo.toml#t008_both_negative": "matching",
+-    "translation/expressions/operators-arithmetic.modulo.toml#t009_mod_text": "refused",
++    "translation/expressions/operators-arithmetic.modulo.toml#t009_mod_text": "matching_error",
+     "translation/expressions/operators-arithmetic.modulo.toml#t010_zero_divisor": "matching_error",
+     "translation/expressions/operators-arithmetic.multiply.toml#t001_num_num_380380": "matching",
+     "translation/expressions/operators-arithmetic.multiply.toml#t002_num_num_102380": "matching",
+@@ -10832,7 +10832,7 @@
+     "translation/functions/grouping.toml#t002_rollup": "matching",
+     "translation/functions/grouping.toml#t003_cube": "matching",
+     "translation/functions/grouping.toml#t004_null_expr1": "matching",
+-    "translation/functions/h3-cell-to-boundary.toml#t001_integer": "refused",
++    "translation/functions/h3-cell-to-boundary.toml#t001_integer": "matching",
+     "translation/functions/h3-cell-to-boundary.toml#t002_varchar": "matching",
+     "translation/functions/h3-cell-to-boundary.toml#t003_null_cell_id": "matching",
+     "translation/functions/h3-cell-to-children-string.toml#t001_resolutions": "matching",
+@@ -12077,7 +12077,7 @@
+     "translation/functions/st-centroid.toml#t001_geometry": "matching",
+     "translation/functions/st-centroid.toml#t002_geography": "matching",
+     "translation/functions/st-centroid.toml#t003_null_geography_or_geometry_expression": "matching",
+-    "translation/functions/st-collect.st-collect.toml#t001_types": "refused",
++    "translation/functions/st-collect.st-collect.toml#t001_types": "matching",
+     "translation/functions/st-collect.st-collect.toml#t002_null_geography_expression_1": "matching",
+     "translation/functions/st-contains.toml#t001_geometry": "matching",
+     "translation/functions/st-contains.toml#t002_geography": "matching",
+@@ -12094,7 +12094,7 @@
+     "translation/functions/st-difference.toml#t001_overlap": "matching",
+     "translation/functions/st-difference.toml#t002_covered": "matching",
+     "translation/functions/st-difference.toml#t003_null_geography_expression_1": "matching",
+-    "translation/functions/st-dimension.toml#t001_types": "refused",
++    "translation/functions/st-dimension.toml#t001_types": "matching",
+     "translation/functions/st-dimension.toml#t002_null_geography_or_geometry_expression": "matching",
+     "translation/functions/st-disjoint.toml#t001_geometry": "matching",
+     "translation/functions/st-disjoint.toml#t002_geography": "matching",
+@@ -12110,7 +12110,7 @@
+     "translation/functions/st-endpoint.toml#t002_not_line": "matching_error",
+     "translation/functions/st-endpoint.toml#t003_null_geography_or_geometry_expression": "matching",
+     "translation/functions/st-envelope.toml#t001_geometry": "matching",
+-    "translation/functions/st-envelope.toml#t002_geography_point": "refused",
++    "translation/functions/st-envelope.toml#t002_geography_point": "matching",
+     "translation/functions/st-envelope.toml#t003_null_geography_or_geometry_expression": "matching",
+     "translation/functions/st-geogfromgeohash.toml#t001_cell": "matching",
+     "translation/functions/st-geogfromgeohash.toml#t002_precision": "matching",
+@@ -12269,19 +12269,19 @@
+     "translation/functions/st-length.toml#t003_null_geography_or_geometry_expression": "matching",
+     "translation/functions/st-makegeompoint.toml#t001_point": "matching",
+     "translation/functions/st-makegeompoint.toml#t002_null_longitude": "matching",
+-    "translation/functions/st-makeline.toml#t001_points": "refused",
+-    "translation/functions/st-makeline.toml#t002_geometry": "refused",
+-    "translation/functions/st-makeline.toml#t003_srid_mismatch": "refused",
++    "translation/functions/st-makeline.toml#t001_points": "matching",
++    "translation/functions/st-makeline.toml#t002_geometry": "matching",
++    "translation/functions/st-makeline.toml#t003_srid_mismatch": "matching_error",
+     "translation/functions/st-makeline.toml#t004_null_geography_expression_1": "matching",
+     "translation/functions/st-makepoint.toml#t001_point": "matching",
+     "translation/functions/st-makepoint.toml#t002_null_longitude": "matching",
+     "translation/functions/st-makepolygon.toml#t001_geometry": "matching",
+-    "translation/functions/st-makepolygon.toml#t002_geography": "refused",
++    "translation/functions/st-makepolygon.toml#t002_geography": "matching",
+     "translation/functions/st-makepolygon.toml#t003_open_loop": "matching",
+     "translation/functions/st-makepolygon.toml#t004_null_geography_or_geometry_expression": "matching",
+     "translation/functions/st-makepolygonoriented.toml#t001_orientation": "matching",
+     "translation/functions/st-makepolygonoriented.toml#t002_null_geography_expression": "matching",
+-    "translation/functions/st-npoints.toml#t001_types": "refused",
++    "translation/functions/st-npoints.toml#t001_types": "matching",
+     "translation/functions/st-npoints.toml#t002_null_geography_or_geometry_expression": "matching",
+     "translation/functions/st-perimeter.toml#t001_geometry": "matching",
+     "translation/functions/st-perimeter.toml#t002_geography": "matching",
+@@ -12292,9 +12292,9 @@
+     "translation/functions/st-pointn.toml#t004_null_geography_or_geometry_expression": "matching",
+     "translation/functions/st-setsrid.toml#t001_example": "matching",
+     "translation/functions/st-setsrid.toml#t002_null_geometry_expression": "matching",
+-    "translation/functions/st-simplify.toml#t001_geometry": "refused",
+-    "translation/functions/st-simplify.toml#t002_geography": "refused",
+-    "translation/functions/st-simplify.toml#t003_preserve_collapsed": "refused",
++    "translation/functions/st-simplify.toml#t001_geometry": "matching",
++    "translation/functions/st-simplify.toml#t002_geography": "matching",
++    "translation/functions/st-simplify.toml#t003_preserve_collapsed": "matching",
+     "translation/functions/st-simplify.toml#t004_null_geography_expression": "matching",
+     "translation/functions/st-srid.toml#t001_types": "matching",
+     "translation/functions/st-srid.toml#t002_null_geography_or_geometry_expression": "matching",
+@@ -14115,7 +14115,7 @@
+     "sf.ddl.create-task.create-task-as": "not_translatable",
+     "sf.ddl.create-task.create-task-clone": "not_translatable",
+     "sf.ddl.create-task.define-task": "not_translatable",
+-    "sf.ddl.create-type": "refused",
++    "sf.ddl.create-type": "matching",
+     "sf.ddl.create-variable": "not_translatable",
+     "sf.ddl.create-versioned-schema": "not_translatable",
+     "sf.ddl.create-view.create-or-alter-view": "matching",
+@@ -14466,7 +14466,7 @@
+     "sf.expressions.data-types-text.varchar": "refused",
+     "sf.expressions.data-types-unknown": "not_translatable",
+     "sf.expressions.data-types-unstructured": "not_translatable",
+-    "sf.expressions.data-types-user-defined": "refused",
++    "sf.expressions.data-types-user-defined": "matching",
+     "sf.expressions.data-types-uuid": "unmeasured",
+     "sf.expressions.data-types-vector": "matching",
+     "sf.expressions.functions-table": "refused",
+@@ -14474,10 +14474,10 @@
+     "sf.expressions.identifiers-syntax.double-quoted-identifier": "refused",
+     "sf.expressions.identifiers-syntax.unquoted-identifier": "refused",
+     "sf.expressions.literals-table": "matching",
+-    "sf.expressions.name-resolution": "refused",
++    "sf.expressions.name-resolution": "matching",
+     "sf.expressions.operators-arithmetic.add": "refused",
+     "sf.expressions.operators-arithmetic.divide": "matching",
+-    "sf.expressions.operators-arithmetic.modulo": "refused",
++    "sf.expressions.operators-arithmetic.modulo": "matching",
+     "sf.expressions.operators-arithmetic.multiply": "refused",
+     "sf.expressions.operators-arithmetic.subtract": "refused",
+     "sf.expressions.operators-arithmetic.unary-minus": "refused",
+@@ -14485,7 +14485,7 @@
+     "sf.expressions.operators-comparison.equal": "refused",
+     "sf.expressions.operators-comparison.greater": "refused",
+     "sf.expressions.operators-comparison.greater-or-equal": "refused",
+-    "sf.expressions.operators-comparison.less": "refused",
++    "sf.expressions.operators-comparison.less": "matching",
+     "sf.expressions.operators-comparison.less-or-equal": "matching",
+     "sf.expressions.operators-comparison.not-equal-angle": "refused",
+     "sf.expressions.operators-comparison.not-equal-bang": "matching",
+@@ -15055,7 +15055,7 @@
+     "sf.functions.greatest-ignore-nulls": "matching",
+     "sf.functions.grouping": "matching",
+     "sf.functions.grouping-id": "matching",
+-    "sf.functions.h3-cell-to-boundary": "unmet_obligations",
++    "sf.functions.h3-cell-to-boundary": "matching",
+     "sf.functions.h3-cell-to-children": "matching",
+     "sf.functions.h3-cell-to-children-string": "matching",
+     "sf.functions.h3-cell-to-parent": "matching",
+@@ -15143,7 +15143,7 @@
+     "sf.functions.is-configuration-set": "not_translatable",
+     "sf.functions.is-database-role-activated": "not_translatable",
+     "sf.functions.is-database-role-in-session": "not_translatable",
+-    "sf.functions.is-date-value.is-date": "refused",
++    "sf.functions.is-date-value.is-date": "matching",
+     "sf.functions.is-date-value.is-date-value": "matching",
+     "sf.functions.is-decimal": "matching",
+     "sf.functions.is-distinct-from": "refused",
+@@ -15163,8 +15163,8 @@
+     "sf.functions.is-role-activated": "not_translatable",
+     "sf.functions.is-role-in-session": "not_translatable",
+     "sf.functions.is-time": "matching",
+-    "sf.functions.is-timestamp.is-timestamp-ltz": "refused",
+-    "sf.functions.is-timestamp.is-timestamp-ntz": "refused",
++    "sf.functions.is-timestamp.is-timestamp-ltz": "matching",
++    "sf.functions.is-timestamp.is-timestamp-ntz": "matching",
+     "sf.functions.is-timestamp.is-timestamp-tz": "matching",
+     "sf.functions.is-user-imported": "not_translatable",
+     "sf.functions.jarowinkler-similarity": "matching",
+@@ -15413,7 +15413,7 @@
+     "sf.functions.st-area": "matching",
+     "sf.functions.st-asewkb": "matching",
+     "sf.functions.st-asewkt": "matching",
+-    "sf.functions.st-asgeojson": "refused",
++    "sf.functions.st-asgeojson": "matching",
+     "sf.functions.st-aswkb.st-asbinary": "matching",
+     "sf.functions.st-aswkb.st-aswkb": "matching",
+     "sf.functions.st-aswkt.st-astext": "matching",
+@@ -15421,17 +15421,17 @@
+     "sf.functions.st-azimuth": "matching",
+     "sf.functions.st-buffer": "matching",
+     "sf.functions.st-centroid": "matching",
+-    "sf.functions.st-collect.st-collect": "unmet_obligations",
++    "sf.functions.st-collect.st-collect": "matching",
+     "sf.functions.st-contains": "matching",
+     "sf.functions.st-coveredby": "matching",
+     "sf.functions.st-covers": "matching",
+     "sf.functions.st-difference": "matching",
+-    "sf.functions.st-dimension": "refused",
++    "sf.functions.st-dimension": "matching",
+     "sf.functions.st-disjoint": "matching",
+     "sf.functions.st-distance": "matching",
+     "sf.functions.st-dwithin": "matching",
+     "sf.functions.st-endpoint": "matching",
+-    "sf.functions.st-envelope": "unmet_obligations",
++    "sf.functions.st-envelope": "matching",
+     "sf.functions.st-geogfromgeohash": "matching",
+     "sf.functions.st-geogpointfromgeohash": "matching",
+     "sf.functions.st-geographyfromwkb.st-geogfromewkb": "matching",
+@@ -15465,15 +15465,15 @@
+     "sf.functions.st-isvalid": "matching",
+     "sf.functions.st-length": "matching",
+     "sf.functions.st-makegeompoint": "matching",
+-    "sf.functions.st-makeline": "refused",
++    "sf.functions.st-makeline": "matching",
+     "sf.functions.st-makepoint": "matching",
+-    "sf.functions.st-makepolygon": "unmet_obligations",
++    "sf.functions.st-makepolygon": "matching",
+     "sf.functions.st-makepolygonoriented": "matching",
+     "sf.functions.st-npoints": "refused",
+     "sf.functions.st-perimeter": "matching",
+     "sf.functions.st-pointn": "matching",
+     "sf.functions.st-setsrid": "matching",
+-    "sf.functions.st-simplify": "unmet_obligations",
++    "sf.functions.st-simplify": "matching",
+     "sf.functions.st-srid": "matching",
+     "sf.functions.st-startpoint": "matching",
+     "sf.functions.st-symdifference": "matching",
+@@ -15864,7 +15864,7 @@
+     "sf.functions.try-parse-json": "refused",
+     "sf.functions.try-to-binary": "matching",
+     "sf.functions.try-to-boolean": "matching",
+-    "sf.functions.try-to-date": "refused",
++    "sf.functions.try-to-date": "matching",
+     "sf.functions.try-to-decfloat": "matching",
+     "sf.functions.try-to-decimal.try-to-decimal": "matching",
+     "sf.functions.try-to-decimal.try-to-number": "matching",
+@@ -16699,7 +16699,7 @@
+     "sf.ddl.create-table.create-table-clone.t001": "met",
+     "sf.ddl.create-table.create-table-like.t001": "met",
+     "sf.ddl.create-table.create-table.t001": "met",
+-    "sf.ddl.create-type.t001": "unmet",
++    "sf.ddl.create-type.t001": "met",
+     "sf.ddl.create-view.create-or-alter-view.t001": "met",
+     "sf.ddl.create-view.create-view-as.t001": "met",
+     "sf.ddl.drop-file-format.t001": "unmet",
+@@ -16833,7 +16833,7 @@
+     "sf.expressions.data-types-text.string.t002": "met",
+     "sf.expressions.data-types-text.varbinary.t001": "met",
+     "sf.expressions.data-types-text.varbinary.t002": "met",
+-    "sf.expressions.data-types-user-defined.t001": "unmet",
++    "sf.expressions.data-types-user-defined.t001": "met",
+     "sf.expressions.data-types-uuid.t001": "unmet",
+     "sf.expressions.data-types-uuid.t002": "unmet",
+     "sf.expressions.data-types-uuid.t003": "unmet",
+@@ -16846,10 +16846,10 @@
+     "sf.expressions.identifier-literal.t002": "met",
+     "sf.expressions.identifier-literal.t003": "met",
+     "sf.expressions.identifier-literal.t004": "met",
+-    "sf.expressions.identifiers-syntax.double-quoted-identifier.t001": "unmet",
++    "sf.expressions.identifiers-syntax.double-quoted-identifier.t001": "met",
+     "sf.expressions.identifiers-syntax.double-quoted-identifier.t002": "met",
+     "sf.expressions.identifiers-syntax.double-quoted-identifier.t003": "met",
+-    "sf.expressions.identifiers-syntax.double-quoted-identifier.t004": "unmet",
++    "sf.expressions.identifiers-syntax.double-quoted-identifier.t004": "met",
+     "sf.expressions.identifiers-syntax.double-quoted-identifier.t005": "met",
+     "sf.expressions.identifiers-syntax.unquoted-identifier.t001": "met",
+     "sf.expressions.identifiers-syntax.unquoted-identifier.t002": "met",
+@@ -16858,7 +16858,7 @@
+     "sf.expressions.literals-table.t001": "met",
+     "sf.expressions.literals-table.t002": "met",
+     "sf.expressions.literals-table.t003": "met",
+-    "sf.expressions.name-resolution.t001": "unmet",
++    "sf.expressions.name-resolution.t001": "met",
+     "sf.expressions.operators-arithmetic.add.t001": "met",
+     "sf.expressions.operators-arithmetic.add.t002": "met",
+     "sf.expressions.operators-arithmetic.add.t003": "met",
+@@ -16889,7 +16889,7 @@
+     "sf.expressions.operators-arithmetic.modulo.t006": "met",
+     "sf.expressions.operators-arithmetic.modulo.t007": "met",
+     "sf.expressions.operators-arithmetic.modulo.t008": "met",
+-    "sf.expressions.operators-arithmetic.modulo.t009": "unmet",
++    "sf.expressions.operators-arithmetic.modulo.t009": "met",
+     "sf.expressions.operators-arithmetic.modulo.t010": "met",
+     "sf.expressions.operators-arithmetic.multiply.t001": "met",
+     "sf.expressions.operators-arithmetic.multiply.t002": "met",
+@@ -18116,7 +18116,7 @@
+     "sf.functions.grouping.t002": "met",
+     "sf.functions.grouping.t003": "met",
+     "sf.functions.grouping.t004": "met",
+-    "sf.functions.h3-cell-to-boundary.t001": "unmet",
++    "sf.functions.h3-cell-to-boundary.t001": "met",
+     "sf.functions.h3-cell-to-boundary.t002": "met",
+     "sf.functions.h3-cell-to-boundary.t003": "met",
+     "sf.functions.h3-cell-to-children-string.t001": "met",
+@@ -19348,7 +19348,7 @@
+     "sf.functions.st-centroid.t001": "met",
+     "sf.functions.st-centroid.t002": "met",
+     "sf.functions.st-centroid.t003": "met",
+-    "sf.functions.st-collect.st-collect.t001": "unmet",
++    "sf.functions.st-collect.st-collect.t001": "met",
+     "sf.functions.st-collect.st-collect.t002": "met",
+     "sf.functions.st-contains.t001": "met",
+     "sf.functions.st-contains.t002": "met",
+@@ -19365,7 +19365,7 @@
+     "sf.functions.st-difference.t001": "met",
+     "sf.functions.st-difference.t002": "met",
+     "sf.functions.st-difference.t003": "met",
+-    "sf.functions.st-dimension.t001": "unmet",
++    "sf.functions.st-dimension.t001": "met",
+     "sf.functions.st-dimension.t002": "met",
+     "sf.functions.st-disjoint.t001": "met",
+     "sf.functions.st-disjoint.t002": "met",
+@@ -19381,7 +19381,7 @@
+     "sf.functions.st-endpoint.t002": "met",
+     "sf.functions.st-endpoint.t003": "met",
+     "sf.functions.st-envelope.t001": "met",
+-    "sf.functions.st-envelope.t002": "unmet",
++    "sf.functions.st-envelope.t002": "met",
+     "sf.functions.st-envelope.t003": "met",
+     "sf.functions.st-geogfromgeohash.t001": "met",
+     "sf.functions.st-geogfromgeohash.t002": "met",
+@@ -19540,19 +19540,19 @@
+     "sf.functions.st-length.t003": "met",
+     "sf.functions.st-makegeompoint.t001": "met",
+     "sf.functions.st-makegeompoint.t002": "met",
+-    "sf.functions.st-makeline.t001": "unmet",
+-    "sf.functions.st-makeline.t002": "unmet",
+-    "sf.functions.st-makeline.t003": "unmet",
++    "sf.functions.st-makeline.t001": "met",
++    "sf.functions.st-makeline.t002": "met",
++    "sf.functions.st-makeline.t003": "met",
+     "sf.functions.st-makeline.t004": "met",
+     "sf.functions.st-makepoint.t001": "met",
+     "sf.functions.st-makepoint.t002": "met",
+     "sf.functions.st-makepolygon.t001": "met",
+-    "sf.functions.st-makepolygon.t002": "unmet",
++    "sf.functions.st-makepolygon.t002": "met",
+     "sf.functions.st-makepolygon.t003": "met",
+     "sf.functions.st-makepolygon.t004": "met",
+     "sf.functions.st-makepolygonoriented.t001": "met",
+     "sf.functions.st-makepolygonoriented.t002": "met",
+-    "sf.functions.st-npoints.t001": "unmet",
++    "sf.functions.st-npoints.t001": "met",
+     "sf.functions.st-npoints.t002": "met",
+     "sf.functions.st-perimeter.t001": "met",
+     "sf.functions.st-perimeter.t002": "met",
+@@ -19563,9 +19563,9 @@
+     "sf.functions.st-pointn.t004": "met",
+     "sf.functions.st-setsrid.t001": "met",
+     "sf.functions.st-setsrid.t002": "met",
+-    "sf.functions.st-simplify.t001": "unmet",
+-    "sf.functions.st-simplify.t002": "unmet",
+-    "sf.functions.st-simplify.t003": "unmet",
++    "sf.functions.st-simplify.t001": "met",
++    "sf.functions.st-simplify.t002": "met",
++    "sf.functions.st-simplify.t003": "met",
+     "sf.functions.st-simplify.t004": "met",
+     "sf.functions.st-srid.t001": "met",
+     "sf.functions.st-srid.t002": "met",
+diff --git a/crates/sqlbabel-blocks/src/blocks/_helpers/types_map.rs b/crates/sqlbabel-blocks/src/blocks/_helpers/types_map.rs
+index a6b450be3..e33e68229 100644
+--- a/crates/sqlbabel-blocks/src/blocks/_helpers/types_map.rs
++++ b/crates/sqlbabel-blocks/src/blocks/_helpers/types_map.rs
+@@ -9,6 +9,8 @@ pub(crate) fn duckdb_type(data_type: SnowflakeType, log: &ProvenanceLog) -> Resu
+     log.building_block(TYPE_NAME);
+     match data_type {
+         SnowflakeType::Number { precision, scale } => Ok(format!("DECIMAL({precision},{scale})")),
++        SnowflakeType::SpatialDimension => Ok("TINYINT".to_owned()),
++        SnowflakeType::SpatialPointCount => Ok("BIGINT".to_owned()),
+         SnowflakeType::Float => Ok("DOUBLE".to_owned()),
+         SnowflakeType::Vector { integer, dimension } => {
+             let element = if integer { "INTEGER" } else { "FLOAT" };
+diff --git a/crates/sqlbabel-blocks/src/temporal/constants.rs b/crates/sqlbabel-blocks/src/temporal/constants.rs
+index de96f3cce..be4aad72d 100644
+--- a/crates/sqlbabel-blocks/src/temporal/constants.rs
++++ b/crates/sqlbabel-blocks/src/temporal/constants.rs
+@@ -3,7 +3,7 @@
+ use crate::temporal::models::{DateFormat, TimestampField};
+ 
+ /// Unmatched text a numeric format reads as NULL, as recorded: a letter but ISO `T`/`Z`, or digits.
+-pub const NUMERIC_DATE_NULL_PATTERN: &str = "^[ -~]*[A-SU-Ya-su-y][ -~]*$|^[0-9.:/-]+( [0-9:]+)?$";
++pub const NUMERIC_DATE_NULL_PATTERN: &str = r"^[ -~]*[A-SU-Ya-su-y][ -~]*$|^[0-9.:/-]+( [0-9:]+)?$|^\+\d+$|^ *\d{1,2}\. ?\d{1,2}\. ?\d{4} *$|^\d{4}-\d{1,2}-\d{1,2} $";
+ 
+ /// Supported date formats, matched without regard to ASCII case.
+ pub const DATE_FORMATS: &[DateFormat] = &[
+@@ -39,7 +39,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
+         groups: (1, 2, 3),
+         two_digit_year: false,
+         named_month: false,
+-        null_pattern: None,
++        null_pattern: Some(r"^ \d{8} $|^\d{8}[a-zA-Z]$"),
+     },
+     DateFormat {
+         snowflake: "YYYY-MM-DD",
+@@ -63,7 +63,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
+         groups: (3, 2, 1),
+         two_digit_year: true,
+         named_month: false,
+-        null_pattern: None,
++        null_pattern: Some(r"^\d\d\.\d\d\.\d\d[a-zA-Z]$"),
+     },
+     DateFormat {
+         snowflake: "YY-MM-DD",
+@@ -79,7 +79,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
+         groups: (3, 2, 1),
+         two_digit_year: true,
+         named_month: false,
+-        null_pattern: None,
++        null_pattern: Some(r"^\d\d-\d\d-\d\d[a-zA-Z]$"),
+     },
+     DateFormat {
+         snowflake: "DD/MM/YYYY",
+@@ -87,7 +87,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
+         groups: (3, 2, 1),
+         two_digit_year: false,
+         named_month: false,
+-        null_pattern: None,
++        null_pattern: Some(r"^\d\d/\d\d/\d{4}[a-zA-Z]$"),
+     },
+     DateFormat {
+         snowflake: "DD-MM-YYYY",
+@@ -103,7 +103,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
+         groups: (3, 2, 1),
+         two_digit_year: false,
+         named_month: false,
+-        null_pattern: None,
++        null_pattern: Some(r"^\d\d\. \d\d \d{4}$"),
+     },
+     DateFormat {
+         snowflake: "YYYY.MM.DD",
+@@ -111,7 +111,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
+         groups: (1, 2, 3),
+         two_digit_year: false,
+         named_month: false,
+-        null_pattern: None,
++        null_pattern: Some(r"^\d{4}-\d\d-\d\d$"),
+     },
+     DateFormat {
+         snowflake: "MM/DD/YYYY",
+@@ -119,7 +119,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
+         groups: (3, 1, 2),
+         two_digit_year: false,
+         named_month: false,
+-        null_pattern: None,
++        null_pattern: Some(r"^\d\d/\d\d/\d{4}[a-zA-Z]$"),
+     },
+     DateFormat {
+         snowflake: "YYYY/MM/DD",
+@@ -127,7 +127,9 @@ pub const DATE_FORMATS: &[DateFormat] = &[
+         groups: (1, 2, 3),
+         two_digit_year: false,
+         named_month: false,
+-        null_pattern: Some(r"^\d{4}(-\d{1,2}-\d{1,2}|\.\d\d\.\d\d)$"),
++        null_pattern: Some(
++            r"^\d{4}(-\d{1,2}-\d{1,2}|\.\d\d\.\d\d|/\d\d/\d\d[a-zA-Z])$|^ \d{4}/\d\d/\d\d $",
++        ),
+     },
+     DateFormat {
+         snowflake: "DD MON YYYY",
+diff --git a/crates/sqlbabel-blocks/src/temporal/main/formatted_text_to_date.rs b/crates/sqlbabel-blocks/src/temporal/main/formatted_text_to_date.rs
+index a3c129899..a39e012f6 100644
+--- a/crates/sqlbabel-blocks/src/temporal/main/formatted_text_to_date.rs
++++ b/crates/sqlbabel-blocks/src/temporal/main/formatted_text_to_date.rs
+@@ -10,7 +10,6 @@ use crate::blocks::constants::{
+ use crate::raises::main::raised::raised;
+ use crate::temporal::_helpers::operands::once;
+ use crate::temporal::_helpers::text::{bound, digitless};
+-use crate::temporal::constants::FORMAT_GROUPS;
+ use crate::temporal::models::DateFormat;
+ 
+ /// The date `sql` spells exactly in `format`; impossible dates are NULL when `trying`, else raise.
+@@ -20,7 +19,26 @@ pub fn formatted_text_to_date(
+     log: &ProvenanceLog,
+ ) -> String {
+     log.building_block(FORMATTED_TEXT_TO_DATE);
+-    once(value, "formatted_date", |sql| {
++    let mut format = *format;
++    let compact;
++    let value = match (trying, format.snowflake) {
++        (true, "YYYYMMDD") => {
++            compact = format!(r"regexp_replace({value}, '^(\d{{4}})(\d)(\d)$', '\10\20\3')");
++            &compact
++        }
++        _ => value,
++    };
++    if trying {
++        format.pattern = match format.snowflake {
++            "DD.MM.YY" => r"^ ?(\d{1,2})\.(\d{1,2})\.(\d{2}) ?$",
++            "DD-MM-YY" => r"^ ?(\d{1,2})-(\d{1,2})-(\d{2}) ?$",
++            "DD/MM/YYYY" | "MM/DD/YYYY" => r"^ ?(\d{1,2})/(\d{1,2})/(\d{4}) ?$",
++            "YY-MM-DD" => r"^ ?(\d{1,2})-(\d{1,2})-(\d{1,2}) ?$",
++            _ => format.pattern,
++        };
++    }
++    let format = &format;
++    once(value, "date_in", |sql| {
+         let pattern = format.pattern;
+         let plain = converted(sql, (format, trying), &|group| {
+             format!("regexp_extract({sql}, '{pattern}', {group})")
+@@ -31,10 +49,8 @@ pub fn formatted_text_to_date(
+             .collect();
+         let grouped = bound(
+             &format!("regexp_extract({sql}, '{pattern}', [{}])", names.join(", ")),
+-            FORMAT_GROUPS,
+-            &converted(sql, (format, trying), &|group| {
+-                format!("{FORMAT_GROUPS}['g{group}']")
+-            }),
++            "parts",
++            &converted(sql, (format, trying), &|group| format!("parts['g{group}']")),
+         );
+         match grouped.len() < plain.len() {
+             true => grouped,
+@@ -49,7 +65,6 @@ fn converted(
+     (format, trying): (&DateFormat, bool),
+     extract: &dyn Fn(u8) -> String,
+ ) -> String {
+-    let pattern = format.pattern;
+     let field = |group: u8| format!("TRY_CAST({} AS INTEGER)", extract(group));
+     let (year_group, month_group, day_group) = format.groups;
+     let year = match format.two_digit_year {
+@@ -64,10 +79,7 @@ fn converted(
+         }
+         false => field(year_group),
+     };
+-    let spelling = raised(&format!(
+-        "{DATE_TEXT_SPELLING}: text not spelled exactly in the format, which no recording shows \
+-         Snowflake reading or rejecting"
+-    ));
++    let spelling = raised(&format!("{DATE_TEXT_SPELLING}: unrecorded date spelling"));
+     let month = match format.named_month {
+         true => format!(
+             "list_position(['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', \
+@@ -80,15 +92,13 @@ fn converted(
+         "YYYY-MM-DD" => r"| \d{4}-\d\d-\d\d ",
+         _ => "",
+     };
+-    let (empty, impossible) = match trying {
+-        true => (
+-            format!("{sql} = '' OR {}", digitless(sql)),
+-            "NULL".to_owned(),
+-        ),
+-        false => (
+-            "false".to_owned(),
+-            raised(&tagged_message(DATE_FORMAT_MISMATCH, UNPARSED_DATE_MESSAGE)),
+-        ),
++    let date = format!("try(make_date({year}, {month}, {}))", field(day_group));
++    let (empty, date) = match trying {
++        true => (format!(" OR {}", digitless(sql)), date),
++        false => {
++            let failure = raised(&tagged_message(DATE_FORMAT_MISMATCH, UNPARSED_DATE_MESSAGE));
++            (String::new(), format!("coalesce({date}, {failure})"))
++        }
+     };
+     let mismatch = match (trying, format.snowflake) {
+         (false, "YYYY-MM-DD") => format!(r" OR regexp_full_match({sql}, '\d{{4}}/\d\d/\d\d')"),
+@@ -99,8 +109,8 @@ fn converted(
+             format!("WHEN regexp_full_match({sql}, '{rejected}') THEN NULL ")
+         }
+         (true, _, Some(rejected)) => format!(
+-            "WHEN NOT regexp_full_match({sql}, '{pattern}') \
+-             AND regexp_full_match({sql}, '{rejected}{padded}') THEN NULL "
++            "WHEN {} = '' AND regexp_full_match({sql}, '{rejected}{padded}') THEN NULL ",
++            extract(year_group)
+         ),
+         _ => String::new(),
+     };
+@@ -111,10 +121,7 @@ fn converted(
+         false => String::new(),
+     };
+     format!(
+-        "(CASE WHEN {sql} IS NULL OR {empty} THEN NULL {foreign}\
+-         WHEN {year} > 0{mismatch} THEN \
+-         coalesce(try(make_date({year}, {month}, {})), {impossible}) \
+-         {rejected}ELSE {spelling} END)",
+-        field(day_group)
++        "(CASE WHEN {sql} IS NULL{empty} THEN NULL {foreign}\
++         WHEN {year} > 0{mismatch} THEN {date} {rejected}ELSE {spelling} END)"
+     )
+ }
+diff --git a/crates/sqlbabel-blocks/src/times/main/epoch_clock.rs b/crates/sqlbabel-blocks/src/times/main/epoch_clock.rs
+index f5799f15d..6c45fa9f3 100644
+--- a/crates/sqlbabel-blocks/src/times/main/epoch_clock.rs
++++ b/crates/sqlbabel-blocks/src/times/main/epoch_clock.rs
+@@ -32,9 +32,15 @@ pub fn epoch_clock(
+         format!("CASE WHEN ns % 1000 <> 0 THEN {lost} ELSE {clock} END")
+     };
+     let rejected = AUTO_TIME_REJECTED.join("|");
++    let non_clock = match failure {
++        TextFailure::Null => {
++            r"WHEN x = '-0' THEN 0 WHEN regexp_full_match(x, '[a-zA-Z]+\[\d+\]|\+\d+|\d+[.eE]\d+') THEN NULL "
++        }
++        _ => "",
++    };
+     format!(
+         "list_transform([{input}], lambda x: list_transform([CASE WHEN x IS NULL THEN NULL \
+-         WHEN regexp_full_match(x, '{EPOCH_TEXT_PATTERN}') THEN list_transform([CAST(x AS BIGINT)], lambda n: CASE \
++         {non_clock}WHEN regexp_full_match(x, '{EPOCH_TEXT_PATTERN}') THEN list_transform([CAST(x AS BIGINT)], lambda n: CASE \
+          WHEN n < {seconds} THEN n % 86400 * 1000000000 WHEN n < {millis} THEN n % 86400000 * 1000000 \
+          WHEN n < {micros} THEN n % 86400000000 * 1000 ELSE n % {NANOS_PER_DAY} END)[1] \
+          WHEN NOT regexp_matches(x, '[0-9]') OR regexp_matches(x, '{rejected}') THEN {failed} \
+diff --git a/crates/sqlbabel-blocks/src/times/main/text_to_time.rs b/crates/sqlbabel-blocks/src/times/main/text_to_time.rs
+index b88b45a11..e9c17c98b 100644
+--- a/crates/sqlbabel-blocks/src/times/main/text_to_time.rs
++++ b/crates/sqlbabel-blocks/src/times/main/text_to_time.rs
+@@ -79,6 +79,12 @@ pub fn text_to_time(
+         ),
+         _ => String::new(),
+     };
++    let non_clock = match (format, failure) {
++        (TimeFormat::HourMinute, TextFailure::Null) => {
++            r" OR regexp_full_match(x, '[a-zA-Z]+\[\d+\]|[+-]\d+|\d+[.eE]\d+')"
++        }
++        _ => "",
++    };
+     let recorded_rejections: Vec<String> = rejected
+         .iter()
+         .map(|rejected| {
+@@ -94,7 +100,7 @@ pub fn text_to_time(
+          CASE WHEN {hour} > 23 OR {minute} > 59 THEN {failed} \
+          WHEN {second} > 59 THEN {unproven} {submicro}ELSE list_transform([{nanos}], \
+          lambda {TIME_NANOS}: {})[1] END \
+-         WHEN trim({text}, ' ') = '' OR NOT regexp_matches({text}, '[0-9]'){} THEN {failed} \
++         WHEN trim({text}, ' ') = '' OR NOT regexp_matches({text}, '[0-9]'){}{non_clock} THEN {failed} \
+          ELSE {unproven} END)",
+         time_of_nanos(&truncated_nanos(TIME_NANOS, precision)),
+         recorded_rejections.concat()
+diff --git a/crates/sqlbabel-compare/src/comparison/_helpers/columns.rs b/crates/sqlbabel-compare/src/comparison/_helpers/columns.rs
+index b07674b10..057d95bb5 100644
+--- a/crates/sqlbabel-compare/src/comparison/_helpers/columns.rs
++++ b/crates/sqlbabel-compare/src/comparison/_helpers/columns.rs
+@@ -47,7 +47,17 @@ pub(crate) fn check_columns(
+             });
+         }
+         let duckdb_type = duckdb_type_name(field.data_type());
+-        let matches = if column.snowflake_type == crate::comparison::constants::VECTOR_TYPE {
++        let matches = if column.snowflake_type == crate::comparison::constants::SPATIAL_INTEGER_TYPE
++        {
++            matching_type_equality(
++                &comparator.type_equality,
++                &column.snowflake_type,
++                "SPATIAL_INTEGER",
++            )
++            .is_some()
++                && matches!(field.data_type(), DataType::Int8 | DataType::Int64)
++                && recorded.rows.schema.field(index).data_type() == field.data_type()
++        } else if column.snowflake_type == crate::comparison::constants::VECTOR_TYPE {
+             matching_type_equality(
+                 &comparator.type_equality,
+                 crate::comparison::constants::VECTOR_TYPE,
+diff --git a/crates/sqlbabel-compare/src/comparison/constants.rs b/crates/sqlbabel-compare/src/comparison/constants.rs
+index d1ae46d3b..722120d09 100644
+--- a/crates/sqlbabel-compare/src/comparison/constants.rs
++++ b/crates/sqlbabel-compare/src/comparison/constants.rs
+@@ -1,5 +1,6 @@
+ //! Snowflake types the comparison treats specially.
+ 
++pub(crate) const SPATIAL_INTEGER_TYPE: &str = "NUMBER(0,0)";
+ pub(crate) const VECTOR_TYPE: &str = "VECTOR";
+ /// Snowflake types returned as JSON text, compared without whitespace outside strings.
+ pub const SEMI_STRUCTURED_TYPES: &[&str] = &["VARIANT", "OBJECT", "ARRAY"];
+diff --git a/crates/sqlbabel-compare/src/comparison/tests/test_compare_with_replay.rs b/crates/sqlbabel-compare/src/comparison/tests/test_compare_with_replay.rs
+index 83c2e0385..49b44742e 100644
+--- a/crates/sqlbabel-compare/src/comparison/tests/test_compare_with_replay.rs
++++ b/crates/sqlbabel-compare/src/comparison/tests/test_compare_with_replay.rs
+@@ -16,6 +16,18 @@ fn given_recorded_and_replayed_results_when_comparing_then_only_exact_agreement_
+         )
+     };
+     let test_cases = [
++        ReplayTestCase {
++            description: "a NULL spatial dimension cannot be widened to the point count type",
++            recorded: vec![column(
++                "D",
++                "NUMBER(0,0)",
++                arrow::array::new_null_array(&DataType::Int8, 1),
++            )],
++            replayed: vec![column("d", "", int64(&[None]))],
++            order: RowOrder::Ordered,
++            float64_ulps: 0,
++            expected_mismatch: Some(MismatchKind::ColumnType),
++        },
+         ReplayTestCase {
+             description: "a NULL vector still has a fixed dimension",
+             recorded: vec![column("V", "VECTOR", vector(DataType::Float32, 3))],
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index c0588ca20..a9232482a 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -85,7 +85,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: SELECT,
+         constructs: &["node:select", "clause:with"],
+-        conditions: "Every result column has a name: a column, or an alias; columns differing only in case are refused.",
++        conditions: "Every result column has a name: a column, or an alias. Names differing only in case refuse unless a direct projection can isolate a trailing subquery alias until the final output.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -368,7 +368,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: NAIVE_LOCAL_COMPARISON,
+         constructs: COMPARISON_CONSTRUCTS,
+-        conditions: "A TIMESTAMP_NTZ beside a TIMESTAMP_LTZ, such as CURRENT_TIMESTAMP() or DATEADD of it, or beside a TIMESTAMP_TZ at any offset, such as CONVERT_TIMEZONE('UTC', CURRENT_TIMESTAMP()): Snowflake reads the naive value in the session time zone and compares instants, as recorded, so the zoned value is read as its wall time in UTC, which relies on session_timezone_utc, and on timestamp_range at precisions above microseconds.",
++        conditions: "A TIMESTAMP_NTZ beside a TIMESTAMP_LTZ, such as CURRENT_TIMESTAMP() or DATEADD of it, or beside a TIMESTAMP_TZ at any offset, such as CONVERT_TIMEZONE('UTC', CURRENT_TIMESTAMP()): Snowflake reads the naive value in the session time zone and compares instants, as recorded, so session_timezone_utc is required. Direct comparisons use integer epoch counts, widening before scaling to nanoseconds. Other coercions to naive timestamps above microsecond precision rely on timestamp_range.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -700,7 +700,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: ARRAY_CONTAINS_RULE,
+         constructs: &["fn:ARRAY_CONTAINS"],
+-        conditions: "A VARIANT value and a VARIANT or ARRAY: whether an element equals the value, strings, integers, booleans and JSON null compared as JSON text; SQL NULL arguments give NULL except that a missing needle matches an undefined slot in a direct ARRAY_CONSTRUCT of integer, decimal (up to 15 digits), text, boolean, SQL NULL and JSON null values; a decimal or nested value, a decimal element other than a plain fraction that is not whole (which equals no integer, as recorded beside whole decimals), or a value other than an array, raises, relying on json_fidelity. A direct boxed date or timestamp searches a direct ARRAY_CONSTRUCT of text, dates and timestamps by type and value. A boxed SQL NULL finds an undefined slot. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
++        conditions: "A VARIANT value and a VARIANT or ARRAY: whether an element equals the value, strings, integers, booleans and JSON null compared as JSON text; SQL NULL arguments give NULL except that a missing needle matches an undefined slot in a direct ARRAY_CONSTRUCT of integer, decimal (up to 15 digits), text, boolean, SQL NULL and JSON null values; a decimal or nested value, a decimal element other than a plain fraction that is not whole (which equals no integer, as recorded beside whole decimals), or a value other than an array, raises, relying on json_fidelity. A direct boxed date or timestamp searches a direct ARRAY_CONSTRUCT of text, dates and timestamps by type and value. A boxed SQL NULL finds an undefined slot. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. An alphabetic literal cast to VARIANT with a non-hex letter cannot coincide with a temporal or binary spelling. Otherwise a VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -740,7 +740,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: ARRAY_EXCEPT_RULE,
+         constructs: &["fn:ARRAY_EXCEPT"],
+-        conditions: "Two VARIANT arrays of strings: each element of the second removes one equal element of the first, order kept; SQL NULL gives NULL; non-arrays (which Snowflake wraps) and other elements, JSON null included, raise relying on json_fidelity. Refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
++        conditions: "Two VARIANT arrays of strings: each element of the second removes one equal element of the first, order kept; SQL NULL gives NULL; non-arrays (which Snowflake wraps) and other elements, JSON null included, raise relying on json_fidelity. Refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. Direct OBJECT_KEYS on either side compares only string keys. Otherwise a VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -760,7 +760,7 @@ pub const RULES: &[RuleSpec] = &[
+             "fn:IS_TIMESTAMP_TZ",
+             "fn:IS_BINARY",
+         ],
+-        conditions: "A direct column cast retains its type for inspection. IS_DATE_VALUE tests DATE like IS_DATE. For JSON, false; a string in the VARIANT text of a date or a millisecond timestamp raises, relying on variant_typed_values, since it may be one in Snowflake. SQL NULL stays NULL.",
++        conditions: "A direct column cast retains its type for inspection. A JSON string with a proven uniform DATE, TIMESTAMP_NTZ or TIMESTAMP_LTZ leaf type retains that type; its enclosing array or object does not. IS_DATE_VALUE tests DATE like IS_DATE. Otherwise, a string in the VARIANT text of a date or a millisecond timestamp raises, relying on variant_typed_values, since it may be one in Snowflake. SQL NULL stays NULL.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -1110,7 +1110,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: GEOMETRY_READER,
+         constructs: GEOMETRY_CONSTRUCTS,
+-        conditions: "Encode WKT points with up to nine decimal places in geographic coordinates or SRID 4326 at geohash precision 1 to 20. Read planar points and lines with integer coordinates of up to 12 digits. Accept text, little-endian binary or hex points and simple GeoJSON points. TO_GEOMETRY and TRY_TO_GEOMETRY also read flat collections and single-ring triangles and quadrilaterals without collinear triples. With allow_invalid TRUE, test quadrilaterals for crossings. Predicates and distance require points or axis-aligned rectangles with equal SRIDs. Azimuth requires distinct points. Geography readers accept SRID 4326 and integer coordinates from -80 through 80 for points, lines with distinct vertices and four-corner rectangles. Two-vertex line longitude may range from -179 to 179. Geography uses a sphere of radius 6371010 metres for point distances, lengths, areas and perimeters. NULL tests accept point counts and dimensions of supported shapes, interpolated geography lines, simplified geography points with a positive integer tolerance and lines or collections of two geography points. Collections need at least one point and lines require distinct points. Bounds accept points and single arcs with equal endpoint latitudes. Predicates accept a rectangle and a point. ST_DWITHIN needs a nonnegative integer literal in metres. Guard ambiguous coordinates, negative zero and uncertain boundaries. WKB and EWKB output require points. Converting between planar and spherical points requires SRID 4326. Line vertex indices must be nonzero integer literals. Read GeoJSON fields, lowercase geohash cell bounds and centres, geography cell WKT equality and literal point containment through ten characters away from poles and edge uncertainty, and planar envelopes. Planar centroids require points, segments or rectangles. Spherical centroid coordinates accept equatorial segments and rectangles, including a rectangle followed by a segment and point in a collection. Hausdorff distance in degrees accepts point pairs or nested axial diamonds differing at one tip. Buffer areas accept positive integer radii on points or segments and noncollapsing rectangle insets. Transform points from 4326 to 3857 within 85 degrees of the equator. Read rectangular polygon loops, with clockwise oriented geography selecting the complement. Aggregate areas accept up to eight equatorial rectangles with northern latitudes 1 to 9 and nonnegative longitudes below 80 at tenths precision. Spherical overlay areas require overlapping, equal-width rectangles with a common equatorial base and equal northern latitude. Unsupported shapes raise.",
++        conditions: "Encode WKT points with up to nine decimal places in geographic coordinates or SRID 4326 at geohash precision 1 to 20. Read planar points and lines with integer coordinates of up to 12 digits. Accept text, little-endian binary or hex points and simple GeoJSON points. TO_GEOMETRY and TRY_TO_GEOMETRY also read flat collections and single-ring triangles and quadrilaterals without collinear triples. With allow_invalid TRUE, test quadrilaterals for crossings. Predicates and distance require points or axis-aligned rectangles with equal SRIDs. Azimuth requires distinct points. Geography readers accept SRID 4326 and integer coordinates from -80 through 80 for points, lines with distinct vertices and four-corner rectangles. Two-vertex line longitude may range from -179 to 179. Geography uses a sphere of radius 6371010 metres for point distances, lengths, areas and perimeters. NULL tests accept point counts and dimensions of supported shapes, interpolated geography lines, simplified geography points with a positive integer tolerance and lines or collections of two geography points. Collections need at least one point and lines require distinct points. Bounds accept points and single arcs with equal endpoint latitudes. Predicates accept a rectangle and a point. ST_DWITHIN needs a nonnegative integer literal in metres. Guard ambiguous coordinates, negative zero and uncertain boundaries. WKB and EWKB output require points. Converting between planar and spherical points requires SRID 4326. Line vertex indices must be nonzero integer literals. Read GeoJSON fields, lowercase geohash cell bounds and centres, geography cell WKT equality and literal point containment through ten characters away from poles and edge uncertainty, and planar envelopes. Planar centroids require points, segments or rectangles. Spherical centroid coordinates accept equatorial segments and rectangles, including a rectangle followed by a segment and point in a collection. Hausdorff distance in degrees accepts point pairs or nested axial diamonds differing at one tip. Buffer areas accept positive integer radii on points or segments and noncollapsing rectangle insets. Transform points from 4326 to 3857 within 85 degrees of the equator. Read rectangular polygon loops, with clockwise oriented geography selecting the complement. Aggregate areas accept up to eight equatorial rectangles with northern latitudes 1 to 9 and nonnegative longitudes below 80 at tenths precision. Spherical overlay areas require overlapping, equal-width rectangles with a common equatorial base and equal northern latitude. Read simplified planar point longitude, three-vertex lines with horizontal endpoints (equatorial for geography) and a middle longitude strictly between them, and the dimension of a collapsed geographic rectangle with a literal preservation flag. Raw planar line construction reports incompatible SRIDs only. Unsupported shapes raise.",
+         failures: GEOMETRY_FAILURES,
+     },
+     RuleSpec {
+@@ -1776,7 +1776,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: DECIMAL_MODULO,
+         constructs: &["node:mod", "fn:MOD"],
+-        conditions: "NUMBER operands; the result has the larger operand's digits before the point, at least two, and the larger scale, with the dividend's sign. Where the operands' common type needs more than 38 digits, which DuckDB's `%` computes as a double, a whole-number divisor gives the exact remainder of the whole part plus the fraction, and a divisor of larger scale than the dividend uses exact digitwise remainders. Other wide pairs refuse. A zero divisor raises division by zero. Not FLOAT operands.",
++        conditions: "NUMBER operands or a nonliteral VARCHAR dividend converted to NUMBER(18,5) with a whole NUMBER divisor; the result has the larger operand's digits before the point, at least two, and the larger scale, with the dividend's sign. Where the operands' common type needs more than 38 digits, which DuckDB's `%` computes as a double, a whole-number divisor gives the exact remainder of the whole part plus the fraction, and a divisor of larger scale than the dividend uses exact digitwise remainders. Other wide pairs refuse. A zero divisor raises division by zero. Not FLOAT operands.",
+         failures: DIVISION_FAILURES,
+     },
+     RuleSpec {
+@@ -1881,7 +1881,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: ARRAY_POSITION_RULE,
+         constructs: &["fn:ARRAY_POSITION"],
+-        conditions: "A VARIANT needle and array: the zero-based index of the first element equal to the needle as NUMBER(9,0), comparing JSON text, so strings match exactly and 1 differs from '1'; a JSON null needle finds a null element; NULL when not found, for a NULL array or a NULL needle without a matching undefined slot, or a value other than an array. A needle that is a fraction, object or array, or an integer needle in an array holding a number written with an exponent or a whole value with a point, raises json_fidelity; plain fractions that are not whole equal no integer, as recorded. A direct boxed date or timestamp searches a direct ARRAY_CONSTRUCT of text, dates and timestamps by type and value. A SQL NULL finds the first undefined slot in a direct ARRAY_CONSTRUCT of integer, decimal (up to 15 digits), text, boolean, SQL NULL and JSON null values. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
++        conditions: "A VARIANT needle and array: the zero-based index of the first element equal to the needle as NUMBER(9,0), comparing JSON text, so strings match exactly and 1 differs from '1'; a JSON null needle finds a null element; NULL when not found, for a NULL array or a NULL needle without a matching undefined slot, or a value other than an array. A needle that is a fraction, object or array, or an integer needle in an array holding a number written with an exponent or a whole value with a point, raises json_fidelity; plain fractions that are not whole equal no integer, as recorded. A direct boxed date or timestamp searches a direct ARRAY_CONSTRUCT of text, dates and timestamps by type and value. A SQL NULL finds the first undefined slot in a direct ARRAY_CONSTRUCT of integer, decimal (up to 15 digits), text, boolean, SQL NULL and JSON null values. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. An alphabetic literal cast to VARIANT with a non-hex letter cannot coincide with a temporal or binary spelling. Otherwise a VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
+         failures: &[],
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+index 0edc8c981..3045b2076 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+@@ -374,11 +374,11 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
+         (
+             "ST_ASWKT" | "ST_ASGEOJSON" | "ST_ASTEXT" | "ST_ASEWKT" | "ST_ASWKB" | "ST_ASBINARY"
+             | "ST_ASEWKB" | "ST_SRID" | "ST_ISVALID" | "ST_X" | "ST_Y" | "ST_XMIN" | "ST_YMIN"
+-            | "ST_XMAX" | "ST_YMAX" | "ST_AREA" | "ST_LENGTH" | "ST_PERIMETER",
++            | "ST_XMAX" | "ST_YMAX" | "ST_AREA" | "ST_LENGTH" | "ST_PERIMETER" | "ST_NPOINTS" | "ST_DIMENSION",
+             [value],
+         ) => geometry_reader(&name, value, &construct, site),
+         (
+-            "ST_CONTAINS" | "ST_WITHIN" | "ST_COVERS" | "ST_COVEREDBY" | "ST_DISJOINT"
++            "ST_MAKELINE" | "ST_CONTAINS" | "ST_WITHIN" | "ST_COVERS" | "ST_COVEREDBY" | "ST_DISJOINT"
+             | "ST_INTERSECTS" | "ST_DISTANCE" | "ST_AZIMUTH" | "ST_HAUSDORFFDISTANCE",
+             [left, right],
+         ) => spatial_relation(&name, (left, right), &construct, site),
+@@ -600,10 +600,6 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
+             construct,
+             "MINHASH requires a supported similarity reader and non-null inputs; nullable tuples need Snowflake's hash functions".to_owned(),
+         )),
+-        ("ST_NPOINTS" | "ST_DIMENSION", _) => Err(missing(
+-            construct,
+-            format!("Snowflake reports {name} as NUMBER(0,0), which has no matching DuckDB decimal precision"),
+-        )),
+         ("ENCRYPT_RAW" | "DECRYPT_RAW" | "TRY_DECRYPT_RAW", _) => Err(missing(
+             construct,
+             format!("{name} needs compatible encryption and authentication tags, which DuckDB does not provide as scalar functions"),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+index e4adb675d..565e5e044 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+@@ -305,7 +305,11 @@ pub(crate) fn convert_cast(
+             (site.context, &construct),
+         )
+         .map_err(refuse)?;
+-        return Ok(Emitted::new(sql, target.data_type));
++        let mut result = Emitted::new(sql, target.data_type);
++        if type_name == VARIANT_NAME && !trying {
++            result.leaf_kind = operand.leaf_kind;
++        }
++        return Ok(result);
+     }
+     let sql = cast_sql(&operand, target, trying, (site.context, &construct)).map_err(refuse)?;
+     let literal_clock = match (operand.data_type, target.data_type) {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/geometry.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/geometry.rs
+index 083d18d38..4c7da31c8 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/geometry.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/geometry.rs
+@@ -52,6 +52,25 @@ pub(crate) fn geometry_reader(
+     construct: &Construct,
+     site: Site<'_>,
+ ) -> Result<Emitted, Refusal> {
++    if let Some(result) = super::spatial_simplify::read(name, node, site)? {
++        return Ok(result);
++    }
++    if matches!(name, "ST_NPOINTS" | "ST_ASGEOJSON")
++        && let Some(result) = super::spatial_counts::collection(name, node, site)?
++    {
++        return Ok(result);
++    }
++    if matches!(name, "ST_NPOINTS" | "ST_DIMENSION") {
++        return super::spatial_counts::read(name, node, site)?.ok_or_else(|| {
++            missing(
++                construct.clone(),
++                format!("{name} requires a supported shape"),
++            )
++        });
++    }
++    if let Some(result) = super::spatial_counts::line_property(name, node, site)? {
++        return Ok(result);
++    }
+     if let Some(result) = super::spatial_readers::read(name, node, site)? {
+         return Ok(result);
+     }
+@@ -212,6 +231,14 @@ pub(crate) fn spatial_relation(
+     construct: &Construct,
+     site: Site<'_>,
+ ) -> Result<Emitted, Refusal> {
++    if matches!(name, "ST_MAKELINE") {
++        return super::spatial_counts::incompatible_line(left, right, site)?.ok_or_else(|| {
++            missing(
++                construct.clone(),
++                "a raw line requires incompatible planar references".to_owned(),
++            )
++        });
++    }
+     if matches!(name, "ST_CONTAINS")
+         && let Some(result) = super::spatial_readers::cell_contains(left, right, site)?
+     {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/h3_native.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/h3_native.rs
+index d6452b6d9..e6b89a50d 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/h3_native.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/h3_native.rs
+@@ -80,7 +80,7 @@ fn spatial(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<Emitted>
+     let point = matches!(name, "ST_X" | "ST_Y" | "IS_NULL")
+         .then(|| builtin(first, POINT, site))
+         .flatten();
+-    let boundary = matches!(name, "ST_CONTAINS" | "IS_NULL")
++    let boundary = matches!(name, "ST_CONTAINS" | "ST_NPOINTS" | "IS_NULL")
+         .then(|| builtin(first, BOUNDARY, site))
+         .flatten();
+     let Some([input]) = point.or(boundary) else {
+@@ -91,6 +91,10 @@ fn spatial(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<Emitted>
+     let (sql, ty) = match (name, args) {
+         ("ST_X", [_]) => (format!("h3_cell_to_lng({id})"), SnowflakeType::Float),
+         ("ST_Y", [_]) => (format!("h3_cell_to_lat({id})"), SnowflakeType::Float),
++        ("ST_NPOINTS", [_]) => (
++            format!("len(string_split(h3_cell_to_boundary_wkt({id}), ','))"),
++            SnowflakeType::SpatialPointCount,
++        ),
+         ("ST_CONTAINS", [_, other]) if matches!(builtin(other,POINT,site),Some([centre]) if centre == input) => {
+             (
+                 format!("IF(({id}) IS NULL,NULL,true)"),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/mod.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/mod.rs
+index d56cbfdc7..92b274a00 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/mod.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/mod.rs
+@@ -30,7 +30,9 @@ pub(crate) mod result_types;
+ pub(crate) mod scalar;
+ pub(crate) mod semi_structured;
+ pub(crate) mod sketches;
++pub(crate) mod spatial_counts;
+ pub(crate) mod spatial_readers;
++pub(crate) mod spatial_simplify;
+ pub(crate) mod spellings;
+ pub(crate) mod statistics;
+ pub(crate) mod strings;
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/objects.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/objects.rs
+index c112807f7..09214309f 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/objects.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/objects.rs
+@@ -367,9 +367,17 @@ pub(crate) fn variant(
+     construct: &Construct,
+     site: Site<'_>,
+ ) -> Result<String, Refusal> {
++    Ok(variant_value(node, construct, site)?.sql)
++}
++
++pub(super) fn variant_value(
++    node: &Value,
++    construct: &Construct,
++    site: Site<'_>,
++) -> Result<Emitted, Refusal> {
+     let emitted = convert_expression(node, site)?;
+     match emitted.data_type {
+-        SnowflakeType::SemiStructured => Ok(emitted.sql),
++        SnowflakeType::SemiStructured => Ok(emitted),
+         other => Err(refused(
+             construct,
+             &format!("an object argument of type {other}"),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs
+index de95cfef2..c9a91b90e 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs
+@@ -25,7 +25,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
+ use sqlbabel_diagnostics::refusals::models::Refusal;
+ use sqlbabel_semantics::schemas::models::LeafKind;
+-use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
++use sqlbabel_semantics::snowflake::typing::constants::{MAX_PRECISION, TEXT_AS_NUMBER};
+ use sqlbabel_semantics::snowflake::typing::main::comparison::comparison;
+ use sqlbabel_semantics::snowflake::typing::main::numeric_add_subtract::numeric_add_subtract;
+ use sqlbabel_semantics::snowflake::typing::main::numeric_divide::numeric_divide;
+@@ -368,6 +368,16 @@ fn modulo_of(
+     let log = site.context.log;
+     let _rule = log.rule(DECIMAL_MODULO);
+     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
++    let left = if left.data_type == SnowflakeType::Varchar
++        && left.literal.is_none()
++        && matches!(right.data_type, SnowflakeType::Number { scale: 0, .. })
++    {
++        let sql =
++            cast_to(&left, "NUMBER(18,5)", false, (site.context, construct)).map_err(refuse)?;
++        Emitted::new(sql, TEXT_AS_NUMBER)
++    } else {
++        left
++    };
+     let result = numeric_modulo(left.data_type, right.data_type, log).map_err(refuse)?;
+     let nonzero_literal = matches!(
+         &right.literal,
+@@ -573,10 +583,6 @@ pub(crate) fn comparison_predicate(
+     {
+         return Ok(compared);
+     }
+-    let (left, right) = match join_key {
+-        true => key_comparable(left, right, &construct, site.context)?,
+-        false => comparable(left, right, &construct, site.context)?,
+-    };
+     let symbol = match kind {
+         "eq" => "=",
+         "neq" => "<>",
+@@ -585,12 +591,54 @@ pub(crate) fn comparison_predicate(
+         "gt" => ">",
+         _ => ">=",
+     };
++    if let Some((a, b)) = instant_keys(&left, &right) {
++        let _rule = site.context.log.rule(NAIVE_LOCAL_COMPARISON);
++        diverge(site.context, SESSION_TIMEZONE_UTC, &construct)?;
++        return Ok(Emitted::new(
++            format!("({a} {symbol} {b})"),
++            SnowflakeType::Boolean,
++        ));
++    }
++    let (left, right) = match join_key {
++        true => key_comparable(left, right, &construct, site.context)?,
++        false => comparable(left, right, &construct, site.context)?,
++    };
+     Ok(Emitted::new(
+         format!("({} {symbol} {})", left.sql, right.sql),
+         SnowflakeType::Boolean,
+     ))
+ }
+ 
++/// Widen zoned epoch counts before scaling to preserve the naive operand’s nanoseconds outside the common range.
++fn instant_keys(left: &Emitted, right: &Emitted) -> Option<(String, String)> {
++    use SnowflakeType::{TimestampLtz, TimestampNtz, TimestampTz};
++    let (naive, zoned, precision, reverse) = match (left.data_type, right.data_type) {
++        (TimestampNtz { precision }, TimestampLtz { .. } | TimestampTz { .. }) => {
++            (left, right, precision, false)
++        }
++        (TimestampLtz { .. } | TimestampTz { .. }, TimestampNtz { precision }) => {
++            (right, left, precision, true)
++        }
++        _ => return None,
++    };
++    let (naive, zoned) = if precision > MICROSECOND_DIGITS {
++        (
++            format!("epoch_ns({})", naive.sql),
++            format!("epoch_us({})::HUGEINT*1000", zoned.sql),
++        )
++    } else {
++        (
++            format!("epoch_us({})", naive.sql),
++            format!("epoch_us({})", zoned.sql),
++        )
++    };
++    Some(if reverse {
++        (zoned, naive)
++    } else {
++        (naive, zoned)
++    })
++}
++
+ /// A comparison with a CAST string literal far outside DuckDB's nanosecond range; None otherwise.
+ fn far_cast_comparison(
+     kind: &str,
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_counts.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_counts.rs
+new file mode 100644
+index 000000000..3a5e1c6f9
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_counts.rs
+@@ -0,0 +1,261 @@
++//! Spatial integers retain the recorded signed width rather than a decimal precision.
++
++use serde_json::Value;
++use sqlbabel_blocks::raises::main::raised::raised;
++use sqlbabel_diagnostics::failures::constants::INCOMPATIBLE_SRID;
++use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
++use sqlbabel_diagnostics::refusals::models::Refusal;
++use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
++
++use crate::snowflake::conversion::_helpers::expressions::geometry::{
++    bounds, coordinates, direct_geography, geometry,
++};
++use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
++use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
++use crate::snowflake::conversion::_helpers::support::scope::Emitted;
++use crate::snowflake::conversion::_helpers::support::site::Site;
++use crate::snowflake::conversion::constants::GEOMETRY_READER;
++
++const COORD: &str = "(0|-?([1-9]|[1-7][0-9]|80))";
++
++/// Like shapes form a multi-geometry; unlike shapes keep their individual type tags.
++pub(super) fn collection(
++    reader: &str,
++    node: &Value,
++    site: Site<'_>,
++) -> Result<Option<Emitted>, Refusal> {
++    let Some([left, right]) = builtin(node, "ST_COLLECT", site) else {
++        return Ok(None);
++    };
++    if !direct_geography(left) || !direct_geography(right) {
++        return Ok(None);
++    }
++    let _rule = site.context.log.rule(GEOMETRY_READER);
++    let (Some(a), Some(b)) = (geometry(left, site, true)?, geometry(right, site, true)?) else {
++        return Ok(None);
++    };
++    let guard = raised("Expected two non-null points or lines");
++    let value = match reader {
++        "ST_NPOINTS" => "len(string_split(p[1],',')) + len(string_split(p[2],','))",
++        _ => {
++            "ST_AsGeoJSON((CASE WHEN starts_with(p[1],'POINT(') AND starts_with(p[2],'POINT(') \
++            THEN 'MULTIPOINT(' || substr(p[1],6) || ',' || substr(p[2],6) || ')' \
++            WHEN starts_with(p[1],'LINESTRING(') AND starts_with(p[2],'LINESTRING(') \
++            THEN 'MULTILINESTRING(' || substr(p[1],11) || ',' || substr(p[2],11) || ')' \
++            ELSE 'GEOMETRYCOLLECTION(' || p[1] || ',' || p[2] || ')' END)::GEOMETRY)"
++        }
++    };
++    let sql = format!(
++        "list_transform([[({a})['wkt'],({b})['wkt']]],lambda p: CASE \
++         WHEN regexp_matches(p[1],'^(POINT|LINESTRING)[(]') AND regexp_matches(p[2],'^(POINT|LINESTRING)[(]') \
++         THEN {value} ELSE {guard} END)[1]"
++    );
++    Ok(Some(match reader {
++        "ST_NPOINTS" => Emitted::new(sql, SnowflakeType::SpatialPointCount),
++        _ => super::objects::semi_structured(sql),
++    }))
++}
++
++/// Count vertices including a ring's closing point. Only validated single shapes reach the reader.
++pub(super) fn read(
++    reader: &str,
++    shape: &Value,
++    site: Site<'_>,
++) -> Result<Option<Emitted>, Refusal> {
++    let _rule = site.context.log.rule(GEOMETRY_READER);
++    let guard = raised("Expected a point, line or simple ring");
++    if let Some([left, right]) = builtin(shape, "ST_MAKELINE", site)
++        && matches!(reader, "ST_NPOINTS")
++    {
++        return line_read(reader, [left, right], site);
++    }
++    if let Some([text]) = builtin(shape, "TO_GEOGRAPHY", site) {
++        let text = convert_expression(text, site)?;
++        if text.data_type != SnowflakeType::Varchar {
++            return Ok(None);
++        }
++        let xy = format!("{COORD} {COORD}");
++        let points = coordinates("w");
++        let ring = bounds("w");
++        let valid = format!(
++            "list_transform([{points}],lambda p: CASE \
++            WHEN regexp_full_match(w,'POINT[(]{xy}[)]') THEN true \
++            WHEN regexp_full_match(w,'LINESTRING[(]{xy}(,{xy})+[)]') THEN list_unique(p)=len(p) \
++            WHEN regexp_full_match(w,'POLYGON[(][(]{xy}(,{xy}){{3}}[)][)]') THEN p[1]=p[4] AND list_unique(p)=3 AND \
++            (p[2][1]-p[1][1])*(p[3][2]-p[1][2]) <> (p[2][2]-p[1][2])*(p[3][1]-p[1][1]) \
++            WHEN regexp_full_match(w,'POLYGON[(][(]{xy}(,{xy}){{4}}[)][)]') THEN {ring} IS NOT NULL ELSE false END)[1]"
++        );
++        return Ok(Some(integer(
++            reader,
++            &format!("upper({})", text.sql),
++            &valid,
++            &guard,
++        )));
++    }
++    let (wkt, valid) = if let Some([line]) = builtin(shape, "ST_MAKEPOLYGON", site)
++        && let Some([text]) = builtin(line, "TO_GEOGRAPHY", site)
++    {
++        let text = convert_expression(text, site)?;
++        if text.data_type != SnowflakeType::Varchar {
++            return Ok(None);
++        }
++        let line = format!("LINESTRING[(]{COORD} {COORD}(,{COORD} {COORD}){{4}}[)]");
++        let rectangle = bounds("w");
++        return Ok(Some(integer(
++            reader,
++            &format!(
++                "list_transform([upper({})],lambda s: CASE WHEN s IS NULL THEN NULL WHEN regexp_full_match(s,'{line}') THEN 'POLYGON(' || substr(s,11) || ')' ELSE {guard} END)[1]",
++                text.sql
++            ),
++            &format!("{rectangle} IS NOT NULL"),
++            &guard,
++        )));
++    } else if let Some([point]) = builtin(shape, "ST_ENVELOPE", site)
++        && direct_geography(point)
++    {
++        (point, "starts_with(w,'POINT(')")
++    } else {
++        (shape, "regexp_matches(w,'^(POINT|LINESTRING|POLYGON)[(]')")
++    };
++    let Some(sql) = geometry(wkt, site, true)? else {
++        return Ok(None);
++    };
++    Ok(Some(integer(
++        reader,
++        &format!("({sql})['wkt']"),
++        valid,
++        &guard,
++    )))
++}
++
++fn integer(reader: &str, input: &str, valid: &str, guard: &str) -> Emitted {
++    let (value, kind) = match reader {
++        "ST_DIMENSION" => (
++            "(CASE WHEN starts_with(w,'POINT') THEN 0 WHEN starts_with(w,'LINESTRING') THEN 1 ELSE 2 END)::TINYINT",
++            SnowflakeType::SpatialDimension,
++        ),
++        _ => ("len(string_split(w,','))", SnowflakeType::SpatialPointCount),
++    };
++    Emitted::new(
++        format!(
++            "list_transform([{input}],lambda w: CASE WHEN w IS NULL THEN NULL WHEN {valid} THEN {value} ELSE {guard} END)[1]"
++        ),
++        kind,
++    )
++}
++
++/// The original endpoints and reference survive joining the coordinate sequences.
++pub(super) fn line_property(
++    reader: &str,
++    node: &Value,
++    site: Site<'_>,
++) -> Result<Option<Emitted>, Refusal> {
++    if matches!(reader, "ST_X") {
++        for end in ["ST_STARTPOINT", "ST_ENDPOINT"] {
++            if let Some([line]) = builtin(node, end, site)
++                && let Some([a, b]) = builtin(line, "ST_MAKELINE", site)
++            {
++                return line_read(end, [a, b], site);
++            }
++        }
++    } else if matches!(reader, "ST_SRID")
++        && let Some([a, b]) = builtin(node, "ST_MAKELINE", site)
++    {
++        return line_read(reader, [a, b], site);
++    }
++    Ok(None)
++}
++
++/// For incompatible planar inputs, verify the resolved references before reporting a source error.
++pub(super) fn incompatible_line(
++    left: &Value,
++    right: &Value,
++    site: Site<'_>,
++) -> Result<Option<Emitted>, Refusal> {
++    let reference = |node| match builtin(node, "TO_GEOMETRY", site)? {
++        [_] => Some(0),
++        [_, id] => crate::snowflake::conversion::_helpers::support::tree::integer_literal(id),
++        _ => None,
++    };
++    if reference(left)
++        .zip(reference(right))
++        .is_none_or(|(a, b)| a == b)
++    {
++        return Ok(None);
++    }
++    let _rule = site.context.log.rule(GEOMETRY_READER);
++    let (Some(a), Some(b)) = (geometry(left, site, false)?, geometry(right, site, false)?) else {
++        return Ok(None);
++    };
++    let mismatch = raised(&tagged_message(INCOMPATIBLE_SRID, "Incompatible SRID"));
++    let guard = raised("A raw line with matching references is unsupported");
++    Ok(Some(Emitted::new(
++        format!(
++            "list_transform([row({a},{b})],lambda pair: CASE \
++             WHEN pair[1]['wkt'] IS NULL OR pair[2]['wkt'] IS NULL THEN NULL \
++             WHEN pair[1]['srid'] <> pair[2]['srid'] THEN {mismatch} ELSE {guard} END)[1]"
++        ),
++        SnowflakeType::Null,
++    )))
++}
++
++/// Join the two coordinate sequences in input order. Do not expose a reconstructed shape.
++fn line_read(
++    reader: &str,
++    [left, right]: [&Value; 2],
++    site: Site<'_>,
++) -> Result<Option<Emitted>, Refusal> {
++    let _rule = site.context.log.rule(GEOMETRY_READER);
++    let guard = raised("Expected distinct points for a line");
++    let mismatch = raised(&tagged_message(INCOMPATIBLE_SRID, "Incompatible SRID"));
++    let (value, kind) = match reader {
++        "ST_NPOINTS" => ("len(p)", SnowflakeType::SpatialPointCount),
++        "ST_STARTPOINT" => ("p[1][1]::DOUBLE", SnowflakeType::Float),
++        "ST_ENDPOINT" => ("p[-1][1]::DOUBLE", SnowflakeType::Float),
++        "ST_SRID" => (
++            "pair[1]['srid']::DECIMAL(38,0)",
++            SnowflakeType::Number {
++                precision: 38,
++                scale: 0,
++            },
++        ),
++        _ => return Ok(None),
++    };
++    let (a, b, valid) = if let (Some([a]), Some([b])) = (
++        builtin(left, "TO_GEOGRAPHY", site),
++        builtin(right, "TO_GEOGRAPHY", site),
++    ) {
++        let a = convert_expression(a, site)?;
++        let b = convert_expression(b, site)?;
++        if a.data_type != SnowflakeType::Varchar
++            || b.data_type != SnowflakeType::Varchar
++            || matches!(reader, "ST_SRID")
++        {
++            return Ok(None);
++        }
++        let wrapped = |sql: String| format!("struct_pack(wkt := upper({sql}),srid := 4326)");
++        let xy = format!("[(]{COORD} {COORD}[)]");
++        (
++            wrapped(a.sql),
++            wrapped(b.sql),
++            format!("(POINT{xy}|MULTIPOINT[(]{xy}(,{xy})+[)])"),
++        )
++    } else {
++        let (Some(a), Some(b)) = (geometry(left, site, false)?, geometry(right, site, false)?)
++        else {
++            return Ok(None);
++        };
++        (a, b, "(POINT|LINESTRING)[(].+[)]".to_owned())
++    };
++    let points = coordinates("pair[1]['wkt'] || ',' || pair[2]['wkt']");
++    Ok(Some(Emitted::new(
++        format!(
++            "list_transform([row({a},{b})],lambda pair: CASE \
++        WHEN pair[1]['wkt'] IS NULL OR pair[2]['wkt'] IS NULL THEN NULL \
++        WHEN pair[1]['srid'] <> pair[2]['srid'] THEN {mismatch} \
++        WHEN regexp_full_match(pair[1]['wkt'],'{valid}') AND regexp_full_match(pair[2]['wkt'],'{valid}') \
++        THEN list_transform([{points}],lambda p: CASE WHEN list_unique(p)=len(p) THEN {value} ELSE {guard} END)[1] ELSE {guard} END)[1]"
++        ),
++        kind,
++    )))
++}
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_readers.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_readers.rs
+index 88a76b229..ce691d6cf 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_readers.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_readers.rs
+@@ -485,7 +485,7 @@ fn centre_or_box(reader: &str, name: &str, spherical: bool, guard: &str) -> Opti
+         _ => "0",
+     };
+     if spherical {
+-        if !matches!(reader, "IS_NULL") {
++        if !matches!((name, reader), (_, "IS_NULL") | ("ST_ENVELOPE", "ST_X")) {
+             return None;
+         }
+         return Some(format!(
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_simplify.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_simplify.rs
+new file mode 100644
+index 000000000..9bb87ce02
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_simplify.rs
+@@ -0,0 +1,104 @@
++//! Scalar observations of simplification where one distance decides the result.
++
++use serde_json::Value;
++use sqlbabel_blocks::raises::main::raised::raised;
++use sqlbabel_diagnostics::refusals::models::Refusal;
++use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
++
++use crate::snowflake::conversion::_helpers::expressions::casts::number_literal_text;
++use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
++use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
++use crate::snowflake::conversion::_helpers::support::scope::Emitted;
++use crate::snowflake::conversion::_helpers::support::site::Site;
++use crate::snowflake::conversion::constants::GEOMETRY_READER;
++
++const COORD: &str = r"-?([1-7][0-9]|[0-9])([.][0-9]{1,6})?";
++
++pub(super) fn read(reader: &str, node: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
++    let Some([shape, tolerance, flags @ ..]) = builtin(node, "ST_SIMPLIFY", site) else {
++        return Ok(None);
++    };
++    let Some(text) = number_literal_text(tolerance) else {
++        return Ok(None);
++    };
++    let Ok(limit) = text.parse::<f64>() else {
++        return Ok(None);
++    };
++    if !limit.is_normal() || limit.is_sign_negative() {
++        return Ok(None);
++    }
++    let (input, geographic) = match (
++        builtin(shape, "TO_GEOGRAPHY", site),
++        builtin(shape, "TO_GEOMETRY", site),
++    ) {
++        (Some([input]), _) => (input, true),
++        (_, Some([input])) => (input, false),
++        _ => return Ok(None),
++    };
++    let _rule = site.context.log.rule(GEOMETRY_READER);
++    let xy = format!("{COORD} {COORD}");
++    let guard = raised("Outside the supported simplification domain");
++    let (pattern, result, kind) = match (reader, geographic, flags) {
++        ("ST_X", false, []) => (
++            format!("POINT[(]{xy}[)]"),
++            "p[1][1]".to_owned(),
++            SnowflakeType::Float,
++        ),
++        ("ST_NPOINTS", _, []) => {
++            let distance = if geographic {
++                "radians(abs(p[2][2])) * 6371010"
++            } else {
++                "abs(p[2][2]-p[1][2])"
++            };
++            let horizontal = if geographic {
++                "p[1][2]=0 AND p[3][2]=0"
++            } else {
++                "p[1][2]=p[3][2]"
++            };
++            let count = format!(
++                "CASE WHEN {horizontal} AND (p[2][1]-p[1][1])*(p[3][1]-p[2][1])>0 \
++                 THEN CASE WHEN {distance} < {limit}*0.999999 THEN 2::BIGINT \
++                 WHEN {distance} > {limit}*1.000001 THEN 3::BIGINT ELSE {guard} END ELSE {guard} END"
++            );
++            (
++                format!("LINESTRING[(]{xy},{xy},{xy}[)]"),
++                count,
++                SnowflakeType::SpatialPointCount,
++            )
++        }
++        ("ST_DIMENSION", true, [flag]) => {
++            let Some(preserve) = flag.pointer("/boolean/value").and_then(Value::as_bool) else {
++                return Ok(None);
++            };
++            let collapsed = if preserve {
++                "2::TINYINT"
++            } else {
++                "NULL::TINYINT"
++            };
++            let dimension = format!(
++                "CASE WHEN p[1]=p[5] AND len(list_distinct(p))=4 AND \
++                 p[1][1]<>p[3][1] AND p[1][2]<>p[3][2] AND \
++                 list_bool_and(list_transform([1,2,3,4],lambda i: p[i][1]=p[i+1][1] OR p[i][2]=p[i+1][2])) AND \
++                 112000*(abs(p[3][1]-p[1][1])+abs(p[3][2]-p[1][2])) < {limit} \
++                 THEN {collapsed} ELSE {guard} END"
++            );
++            (
++                format!("POLYGON[(][(]{xy}(,{xy}){{4}}[)][)]"),
++                dimension,
++                SnowflakeType::SpatialDimension,
++            )
++        }
++        _ => return Ok(None),
++    };
++    let text = convert_expression(input, site)?;
++    if text.data_type != SnowflakeType::Varchar {
++        return Ok(None);
++    }
++    let sql = format!(
++        "list_transform([upper({})],lambda w: CASE WHEN w IS NULL THEN NULL WHEN regexp_full_match(w,'{pattern}') \
++         THEN list_transform([list_transform(regexp_extract_all(w,'{xy}'),lambda xy: string_split(xy,' ')::DOUBLE[])], \
++         lambda p: {result})[1] ELSE {guard} END)[1]",
++        text.sql
++    );
++    Ok(Some(Emitted::new(sql, kind)))
++}
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs
+index ef1b05a5b..e3f1e12a2 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs
+@@ -1001,7 +1001,12 @@ pub(crate) fn text_sha2(
+     };
+     let sql = match bits {
+         SHA2_DEFAULT_BITS => format!("sha256({text})"),
+-        224 | 384 | 512 => return Err(refuse("SHA2 with a digest size other than 256 bits")),
++        224 | 384 | 512 => {
++            return Err(refuse(&format!(
++                "{} requests {bits} bits; DuckDB supports SHA2-256 and SHA1",
++                construct.name
++            )));
++        }
+         _ => format!(
+             "CAST({} AS VARCHAR)",
+             raised(&tagged_message(
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal.rs
+index f7424a63d..c7575f9eb 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal.rs
+@@ -455,6 +455,32 @@ pub(super) fn formatted_clock(value: &Value, site: Site<'_>) -> Result<Option<Em
+     )))
+ }
+ 
++/// AUTO date and timestamp input, including dotted dates with trailing text rejected by TRY_TO_DATE.
++pub(super) fn auto_temporal(
++    input: String,
++    trying: bool,
++    date_only: bool,
++    site: Site<'_>,
++) -> Emitted {
++    use crate::snowflake::conversion::_helpers::support::failure::text_failure;
++    use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
++    let data_type = match date_only {
++        true => SnowflakeType::Date,
++        false => SnowflakeType::TimestampNtz {
++            precision: NANOSECOND_DIGITS,
++        },
++    };
++    let input = if date_only && trying {
++        format!(r"regexp_replace({input}, '^\d{{4}}\.\d\d\.\d\d [a-zA-Z]$', '')")
++    } else {
++        input
++    };
++    Emitted::new(
++        text_to_timestamp(&input, (text_failure(trying), date_only), site.context.log),
++        data_type,
++    )
++}
++
+ /// A NULL mask returns NULL rather than selecting AUTO.
+ pub(super) fn clock_format_column(
+     (source, mask): (&Value, &Value),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal_functions.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal_functions.rs
+index a68544602..afed3e940 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal_functions.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal_functions.rs
+@@ -19,7 +19,6 @@ use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
+ use sqlbabel_blocks::temporal::main::formatted_text_to_date::formatted_text_to_date;
+ use sqlbabel_blocks::temporal::main::formatted_text_to_timestamp::formatted_text_to_timestamp;
+ use sqlbabel_blocks::temporal::main::submicro_check::submicro_check;
+-use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
+ use sqlbabel_blocks::temporal::main::timestamp_format::timestamp_format;
+ use sqlbabel_blocks::temporal::main::timestamp_from_parts::timestamp_from_parts;
+ use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
+@@ -57,7 +56,6 @@ use crate::snowflake::conversion::_helpers::expressions::temporal::{
+ };
+ use crate::snowflake::conversion::_helpers::support::declared::rely_on_declared;
+ use crate::snowflake::conversion::_helpers::support::divergence::diverge;
+-use crate::snowflake::conversion::_helpers::support::failure::text_failure;
+ use crate::snowflake::conversion::_helpers::support::scope::Context;
+ use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
+ use crate::snowflake::conversion::_helpers::support::site::Site;
+@@ -1207,13 +1205,11 @@ pub(crate) fn to_timestamp(
+             if !date_only {
+                 diverge(site.context, TIMESTAMP_RANGE, construct)?;
+             }
+-            let data_type = match date_only {
+-                true => SnowflakeType::Date,
+-                false => SnowflakeType::TimestampNtz { precision: 9 },
+-            };
+-            Ok(Emitted::new(
+-                text_to_timestamp(&operand.sql, (text_failure(trying), date_only), log),
+-                data_type,
++            Ok(super::temporal::auto_temporal(
++                operand.sql,
++                trying,
++                date_only,
++                site,
+             ))
+         }
+         (SnowflakeType::Number { scale: 0, .. }, scale, false) if !trying => {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+index a03d697c7..968aeafa3 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+@@ -30,6 +30,7 @@ use sqlbabel_diagnostics::classification::models::Construct;
+ use sqlbabel_diagnostics::failures::constants::NUMBER_OUT_OF_RANGE;
+ use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+ use sqlbabel_diagnostics::refusals::models::Refusal;
++use sqlbabel_semantics::schemas::models::LeafKind;
+ use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
+ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+ 
+@@ -372,6 +373,8 @@ fn array_search(
+ ) -> Result<String, Refusal> {
+     let context = site.context;
+     let reads = context.typed.reads();
++    let label = matches!(super::casts::literal_cast(needle), Some((text, SnowflakeType::SemiStructured))
++        if text.bytes().all(|b| b.is_ascii_alphabetic()) && text.bytes().any(|b| !b.is_ascii_hexdigit()));
+     let needle = convert_expression(needle, site)?;
+     let sql = match needle.data_type {
+         SnowflakeType::SemiStructured => &needle.sql,
+@@ -434,7 +437,8 @@ fn array_search(
+             )
+         });
+     }
+-    compared_by_text(context.typed.since(reads), construct, context)?;
++    let (untainted, sourced) = context.typed.since(reads);
++    compared_by_text((untainted, sourced && !label), construct, context)?;
+     Ok(if position {
+         json_array_position((sql, &array.sql), context.log)
+     } else {
+@@ -748,6 +752,20 @@ fn parse_ip(
+     )))
+ }
+ 
++/// OBJECT_KEYS returns only strings; the types of the values do not enter the set comparison.
++fn except_operand(
++    node: &Value,
++    construct: &Construct,
++    site: Site<'_>,
++) -> Result<(String, bool), Refusal> {
++    let reads = site.context.typed.reads();
++    let result = free_variant(node, construct, site)?;
++    if builtin(node, "OBJECT_KEYS", site).is_none() {
++        compared_by_text(site.context.typed.since(reads), construct, site.context)?;
++    }
++    Ok(result)
++}
++
+ /// One of the semi-structured functions this module converts, by its upper-case name.
+ pub(crate) fn variant_function(
+     name: &str,
+@@ -785,10 +803,8 @@ pub(crate) fn variant_function(
+         ("ARRAY_EXCEPT", [left, right]) => {
+             let _rule = log.rule(ARRAY_EXCEPT_RULE);
+             diverge(site.context, JSON_FIDELITY, construct)?;
+-            let reads = site.context.typed.reads();
+-            let (left, left_unordered) = free_variant(left, construct, site)?;
+-            let (right, right_unordered) = free_variant(right, construct, site)?;
+-            compared_by_text(site.context.typed.since(reads), construct, site.context)?;
++            let (left, left_unordered) = except_operand(left, construct, site)?;
++            let (right, right_unordered) = except_operand(right, construct, site)?;
+             Ok(Emitted {
+                 unordered: left_unordered || right_unordered,
+                 ..semi_structured(json_array_except((&left, &right), log))
+@@ -901,10 +917,20 @@ pub(crate) fn variant_function(
+         }
+         (_, [value]) if TYPED_CHECKS.contains(&name) => {
+             let _rule = log.rule(VARIANT_TYPED_CHECK);
+-            let value = variant(value, construct, site)?;
+-            let sql = match allows(site.context, VARIANT_TYPED_VALUES, construct) {
+-                true => json_is_typed(&value, log),
+-                false => format!("(CASE WHEN {value} IS NULL THEN NULL ELSE false END)"),
++            let operand = super::objects::variant_value(value, construct, site)?;
++            let string_predicate = match operand.leaf_kind {
++                Some(LeafKind::Date) => Some("IS_DATE"),
++                Some(LeafKind::Timestamp) => Some("IS_TIMESTAMP_NTZ"),
++                Some(LeafKind::TimestampLocal) => Some("IS_TIMESTAMP_LTZ"),
++                _ => None,
++            };
++            let value = operand.sql;
++            let sql = match string_predicate {
++                Some(test) if test == name => format!("(json_type({value}) = 'VARCHAR')"),
++                None if allows(site.context, VARIANT_TYPED_VALUES, construct) => {
++                    json_is_typed(&value, log)
++                }
++                _ => format!("(CASE WHEN {value} IS NULL THEN NULL ELSE false END)"),
+             };
+             Ok(Emitted::new(sql, SnowflakeType::Boolean))
+         }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/output_names.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/output_names.rs
+index 8ff9dd5ab..ff368de9c 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/output_names.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/output_names.rs
+@@ -4,8 +4,8 @@ use serde_json::Value;
+ 
+ use crate::snowflake::conversion::_helpers::support::locations::Locator;
+ use crate::snowflake::conversion::_helpers::support::tree::{
+-    LITERAL_DATE, LITERAL_NUMBER, LITERAL_STRING, LITERAL_TIMESTAMP, is_inert, list, node_kind,
+-    unexpected_fields,
++    LITERAL_DATE, LITERAL_NUMBER, LITERAL_STRING, LITERAL_TIMESTAMP, column, identifier_name,
++    is_inert, list, node_kind, unexpected_fields,
+ };
+ use crate::snowflake::conversion::constants::DOLLAR_PARAMETER;
+ 
+@@ -240,3 +240,66 @@ fn recorded_literal(node: &Value) -> bool {
+         _ => false,
+     }
+ }
++
++/// Give a trailing alias a private spelling until the direct projection restores its name.
++pub(crate) fn private_alias(mut tree: Value) -> (Value, Option<(usize, String)>) {
++    let private = "_sqlbabel_case_column";
++    let Some((last, index, name)) = collision(&tree, private) else {
++        return (tree, None);
++    };
++    let alias = serde_json::json!({"name":private,"quoted":true});
++    let source = &mut tree["select"]["from"]["expressions"][0];
++    source["subquery"]["this"]["select"]["expressions"][last]["alias"]["alias"] = alias.clone();
++    tree["select"]["expressions"][index]["column"]["name"] = alias;
++    (tree, Some((index, name)))
++}
++
++/// No later inner expression or ordering clause may read a renamed alias.
++fn collision(tree: &Value, private: &str) -> Option<(usize, usize, String)> {
++    let select = tree.get("select")?.as_object()?;
++    let [source] = list(select.get("from")?.as_object()?, "expressions") else {
++        return None;
++    };
++    let subquery = source.get("subquery")?.as_object()?;
++    let inner = source.pointer("/subquery/this/select")?.as_object()?;
++    if !unexpected_fields(select, &["with", "from", "expressions", "order_by"]).is_empty()
++        || !unexpected_fields(subquery, &["this", "alias"]).is_empty()
++        || !unexpected_fields(inner, &["from", "expressions"]).is_empty()
++    {
++        return None;
++    }
++    let (last, earlier) = list(inner, "expressions").split_last()?;
++    let name = identifier_name(last.pointer("/alias/alias")?)?;
++    let mut collision = false;
++    for item in earlier {
++        let other = item
++            .pointer("/alias/alias")
++            .and_then(identifier_name)
++            .or_else(|| column(item))?;
++        if other == name || other.eq_ignore_ascii_case(private) {
++            return None;
++        }
++        collision |= other.eq_ignore_ascii_case(&name);
++    }
++    if !collision {
++        return None;
++    }
++    if let Some(order) = select.get("order_by").and_then(Value::as_object) {
++        for key in list(order, "expressions") {
++            let field = column(key.get("this")?)?;
++            if field.eq_ignore_ascii_case(&name) || field.eq_ignore_ascii_case(private) {
++                return None;
++            }
++        }
++    }
++    let mut position = None;
++    for (index, item) in list(select, "expressions").iter().enumerate() {
++        let field = column(item)?;
++        if field.eq_ignore_ascii_case(private)
++            || (field == name && position.replace(index).is_some())
++        {
++            return None;
++        }
++    }
++    Some((earlier.len(), position?, name))
++}
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/shapes.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/shapes.rs
+index 771af24fa..0dc2df20e 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/shapes.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/shapes.rs
+@@ -37,7 +37,9 @@ pub(crate) fn shape_argument(node: &Value, emitted: &Emitted) -> ShapeArgument {
+ /// The type family hazards and domains name for a Snowflake type.
+ pub(crate) fn type_family(data_type: SnowflakeType) -> &'static str {
+     match data_type {
+-        SnowflakeType::Number { scale: 0, .. } => "integer",
++        SnowflakeType::SpatialDimension
++        | SnowflakeType::SpatialPointCount
++        | SnowflakeType::Number { scale: 0, .. } => "integer",
+         SnowflakeType::Number { .. } => "decimal",
+         SnowflakeType::Float => "float",
+         SnowflakeType::Vector { .. } => "vector",
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/main/collect_refusals.rs b/crates/sqlbabel-convert/src/snowflake/conversion/main/collect_refusals.rs
+index 9f4d52826..3945c6b53 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/main/collect_refusals.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/main/collect_refusals.rs
+@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
+ use sqlbabel_syntax::Expression;
+ use sqlbabel_syntax::tokens::models::SourceLines;
+ 
++use crate::snowflake::conversion::_helpers::queries::output_names::private_alias;
+ use crate::snowflake::conversion::_helpers::queries::query::convert_query;
+ use crate::snowflake::conversion::_helpers::support::collecting::{Collector, collected};
+ use crate::snowflake::conversion::_helpers::support::depth::within_depth;
+@@ -73,6 +74,7 @@ fn collected_conversion(
+ ) -> (ConvertedQuery, Collector, Option<Refusal>) {
+     let tree = session_tree(positioned, options.quoted_identifiers_ignore_case)
+         .unwrap_or_else(|_| strip_positions(positioned));
++    let (tree, restore) = private_alias(tree);
+     let locator = Locator::new(&tree, positioned, lines);
+     let log = ProvenanceLog::default();
+     let typed = TypedLeaves::default();
+@@ -98,6 +100,13 @@ fn collected_conversion(
+     let refusal = typed
+         .refusal()
+         .map(|refusal| locator.placed(refusal, &tree));
+-    let result = result.map(|(sql, columns)| (sql, typed.marked(columns)));
++    let result = result.map(|(sql, mut columns)| {
++        if let Some((index, name)) = restore
++            && let Some(column) = columns.get_mut(index)
++        {
++            column.name = name;
++        }
++        (sql, typed.marked(columns))
++    });
+     (result, found, refusal)
+ }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/main/convert_statement.rs b/crates/sqlbabel-convert/src/snowflake/conversion/main/convert_statement.rs
+index 0f162fc86..caeafae87 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/main/convert_statement.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/main/convert_statement.rs
+@@ -16,6 +16,7 @@ use sqlbabel_syntax::tokens::models::SourceLines;
+ use crate::snowflake::conversion::_helpers::queries::function_body::{
+     column_types, function_stub, override_stub,
+ };
++use crate::snowflake::conversion::_helpers::queries::output_names::private_alias;
+ use crate::snowflake::conversion::_helpers::queries::query::convert_query;
+ use crate::snowflake::conversion::_helpers::support::depth::positioned;
+ use crate::snowflake::conversion::_helpers::support::locations::Locator;
+@@ -37,6 +38,7 @@ pub fn convert_statement(
+     let positioned = positioned(statement)?;
+     let tree = session_tree(&positioned, options.quoted_identifiers_ignore_case)
+         .map_err(|reason| outside_conditions(node_construct("statement"), reason))?;
++    let (tree, restore) = private_alias(tree);
+     let locator = Locator::new(&tree, &positioned, lines);
+     let typed = TypedLeaves::default();
+     let tracks = StatementTracks::default();
+@@ -59,7 +61,14 @@ pub fn convert_statement(
+     };
+     let (sql, mut columns) = checked(&typed, convert_query(&tree, None, &context, true))
+         .map_err(|refusal| locator.placed(refusal, &tree))?;
+-    let (sql, raises) = locator.finished(&output_variants(sql, &columns, &context)?, &tree);
++    let mut sql = output_variants(sql, &columns, &context)?;
++    if let Some((index, name)) = restore {
++        let private = quoted_identifier(&columns[index].name, &log);
++        let public = quoted_identifier(&name, &log);
++        sql = format!("SELECT * RENAME ({private} AS {public}) FROM ({sql}) AS {OUTPUT_ALIAS}");
++        columns[index].name = name;
++    }
++    let (sql, raises) = locator.finished(&sql, &tree);
+     for column in &mut columns {
+         if column.data_type == SnowflakeType::Null {
+             column.data_type = SnowflakeType::Varchar;
+diff --git a/crates/sqlbabel-policy/policy.toml b/crates/sqlbabel-policy/policy.toml
+index a9f68fba9..23e55af9f 100644
+--- a/crates/sqlbabel-policy/policy.toml
++++ b/crates/sqlbabel-policy/policy.toml
+@@ -31,6 +31,11 @@ snowflake = "NUMBER(p,s)"
+ duckdb = "DECIMAL(p,s)"
+ reason = "Fixed-point numbers with the same precision and scale hold the same values."
+ 
++[[comparator.type_equality]]
++snowflake = "NUMBER(0,0)"
++duckdb = "SPATIAL_INTEGER"
++reason = "Snowflake reports zero precision for spatial dimensions and point counts. Require the exact recorded signed integer width (8 or 64 bits), including on NULL results."
++
+ [[comparator.type_equality]]
+ snowflake = "FLOAT"
+ duckdb = "DOUBLE"
+diff --git a/crates/sqlbabel-semantics/src/snowflake/profile/_helpers/sets.rs b/crates/sqlbabel-semantics/src/snowflake/profile/_helpers/sets.rs
+index 98abe077a..ee37ea1d7 100644
+--- a/crates/sqlbabel-semantics/src/snowflake/profile/_helpers/sets.rs
++++ b/crates/sqlbabel-semantics/src/snowflake/profile/_helpers/sets.rs
+@@ -92,7 +92,10 @@ fn set_type(spelling: &str) -> Option<SetType> {
+         SnowflakeType::SemiStructured if canonical_type(spelling) == SNOWFLAKE_VARIANT_TYPE => {
+             (Kind::Variant, None, 0)
+         }
+-        SnowflakeType::SemiStructured | SnowflakeType::Vector { .. } => return None,
++        SnowflakeType::SpatialDimension
++        | SnowflakeType::SpatialPointCount
++        | SnowflakeType::SemiStructured
++        | SnowflakeType::Vector { .. } => return None,
+         SnowflakeType::Null | SnowflakeType::Binary => return None,
+     };
+     Some(SetType {
+diff --git a/crates/sqlbabel-semantics/src/snowflake/typing/models.rs b/crates/sqlbabel-semantics/src/snowflake/typing/models.rs
+index 0ac49a03a..fcd372004 100644
+--- a/crates/sqlbabel-semantics/src/snowflake/typing/models.rs
++++ b/crates/sqlbabel-semantics/src/snowflake/typing/models.rs
+@@ -16,6 +16,10 @@ pub enum SnowflakeType {
+         /// Digits after the point.
+         scale: u8,
+     },
++    /// Spatial readers report NUMBER(0,0), an integer with no decimal precision.
++    SpatialDimension,
++    /// Point counts have the same metadata but a signed 64-bit physical result.
++    SpatialPointCount,
+     /// `FLOAT`, a 64-bit double.
+     Float,
+     /// `VARCHAR`; the declared length never changes a value.
+@@ -79,6 +83,7 @@ impl Display for SnowflakeType {
+     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+         match self {
+             Self::Number { precision, scale } => write!(formatter, "NUMBER({precision},{scale})"),
++            Self::SpatialDimension | Self::SpatialPointCount => formatter.write_str("NUMBER(0,0)"),
+             Self::Float => formatter.write_str("FLOAT"),
+             Self::Varchar => formatter.write_str("VARCHAR"),
+             Self::Binary => formatter.write_str("BINARY"),
+diff --git a/crates/sqlbabel/src/analysis/_helpers/functions/case_functions.rs b/crates/sqlbabel/src/analysis/_helpers/functions/case_functions.rs
+index 17918e3dd..f93ea7316 100644
+--- a/crates/sqlbabel/src/analysis/_helpers/functions/case_functions.rs
++++ b/crates/sqlbabel/src/analysis/_helpers/functions/case_functions.rs
+@@ -190,6 +190,81 @@ fn items(text: &str) -> Option<Vec<&str>> {
+     }
+ }
+ 
++/// Inline a local decimal alias only for a plain numeric string cast.
++fn decimal_read(create: &str, query: &str) -> Option<String> {
++    let create = create.trim().to_ascii_uppercase();
++    let (name, base) = create.strip_prefix("CREATE TYPE ")?.split_once(" AS ")?;
++    let (precision, scale) = base
++        .strip_prefix("NUMBER(")?
++        .strip_suffix(')')?
++        .split_once(',')?;
++    let digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
++    if !digits(precision) || !digits(scale) {
++        return None;
++    }
++    let (number, rest) = query.strip_prefix("SELECT CAST('")?.split_once("' AS ")?;
++    let alias = identifier(
++        rest.strip_prefix(identifier(name)?)?
++            .strip_prefix(") AS ")?,
++    )?;
++    let unsigned = number.strip_prefix('-').unwrap_or(number);
++    let (whole, fraction) = unsigned.split_once('.').unzip();
++    if !digits(whole.unwrap_or(unsigned)) || !fraction.is_none_or(digits) {
++        return None;
++    }
++    Some(format!("SELECT CAST('{number}' AS {base}) AS {alias}"))
++}
++
++/// Resolve a case-local declaration into one Snowflake query. No recorded DDL reaches DuckDB.
++pub(crate) fn isolated_read(case: &LoadedCase) -> Option<String> {
++    let query = case.query_sql.trim().to_ascii_uppercase();
++    match case.setup.as_slice() {
++        [create] => decimal_read(create, &query),
++        [create, insert] => {
++            let create = create.trim().to_ascii_uppercase();
++            let insert = insert.trim().to_ascii_uppercase();
++            let (table, definitions) = create.strip_prefix("CREATE TABLE ")?.split_once(" (")?;
++            if identifier(table)?.eq_ignore_ascii_case(INPUT_RELATION) {
++                return None;
++            }
++            let mut names: Vec<&str> = Vec::new();
++            let mut typed: Vec<String> = Vec::new();
++            for definition in definitions.strip_suffix(')')?.split(',') {
++                let name = identifier(definition.trim().strip_suffix(" INT")?)?;
++                if names.contains(&name) {
++                    return None;
++                }
++                names.push(name);
++                typed.push(format!("COLUMN{}::INT AS {name}", names.len()));
++            }
++            let rows = insert
++                .strip_prefix("INSERT INTO ")?
++                .strip_prefix(table)?
++                .strip_prefix(" VALUES (")?
++                .strip_suffix(')')?;
++            for row in rows.split("), (") {
++                let mut fields = row.split(',').map(str::trim);
++                if fields.clone().count() != names.len()
++                    || fields
++                        .any(|v| v != crate::analysis::constants::SQL_NULL && integer(v).is_none())
++                {
++                    return None;
++                }
++            }
++            let (fields, source) = query.strip_prefix("SELECT ")?.split_once(" FROM ")?;
++            let key = source.strip_prefix(table)?.strip_prefix(" ORDER BY ")?;
++            if !names.contains(&key) || !fields.split(',').all(|f| names.contains(&f.trim())) {
++                return None;
++            }
++            Some(format!(
++                "WITH {table} AS (SELECT {} FROM VALUES ({rows})) {query}",
++                typed.join(", ")
++            ))
++        }
++        _ => None,
++    }
++}
++
+ /// Preserve session writes and resolve reads only from literals assigned by this script.
+ pub(crate) fn assigned_projection(setup: &[&str], query: &str) -> Option<(Vec<String>, String)> {
+     let mut values: BTreeMap<String, Option<String>> = BTreeMap::new();
+diff --git a/crates/sqlbabel/src/analysis/_helpers/snowflake/conversion.rs b/crates/sqlbabel/src/analysis/_helpers/snowflake/conversion.rs
+index 29296af1c..6dc741c61 100644
+--- a/crates/sqlbabel/src/analysis/_helpers/snowflake/conversion.rs
++++ b/crates/sqlbabel/src/analysis/_helpers/snowflake/conversion.rs
+@@ -474,7 +474,9 @@ pub(crate) fn snowflake_source_types(analysis: &Analysis) -> Option<Vec<String>>
+ /// The name the Snowflake connector reports for `data_type`, `None` for a semi-structured or untyped one.
+ fn connector_name(data_type: SnowflakeType) -> Option<&'static str> {
+     Some(match data_type {
+-        SnowflakeType::Number { .. } => "FIXED",
++        SnowflakeType::SpatialDimension
++        | SnowflakeType::SpatialPointCount
++        | SnowflakeType::Number { .. } => "FIXED",
+         SnowflakeType::Float => "REAL",
+         SnowflakeType::Vector { .. } => "VECTOR",
+         SnowflakeType::Varchar => "TEXT",
+diff --git a/crates/sqlbabel/src/analysis/models.rs b/crates/sqlbabel/src/analysis/models.rs
+index 86c0260c8..d89265d25 100644
+--- a/crates/sqlbabel/src/analysis/models.rs
++++ b/crates/sqlbabel/src/analysis/models.rs
+@@ -49,7 +49,7 @@ use crate::analysis::_helpers::dialects::sqlite::{
+     sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
+ };
+ use crate::analysis::_helpers::functions::case_functions::{
+-    assigned_projection, case_functions, physical_input,
++    assigned_projection, case_functions, isolated_read, physical_input,
+ };
+ use crate::analysis::_helpers::functions::override_definition::load_override;
+ use crate::analysis::_helpers::snowflake::conversion::{
+@@ -189,6 +189,11 @@ impl PipelineConverter {
+             functions.setup = writes;
+             projection = query;
+             sql = &projection;
++        } else if !case.setup.is_empty()
++            && let Some(query) = isolated_read(case)
++        {
++            projection = query;
++            sql = &projection;
+         } else if !case.setup.is_empty() {
+             functions = physical_input(case, &options, functions)
+                 .ok_or_else(|| CasePreparationError::Invalid(CASE_SETUP_UNREPLAYED.to_owned()))?;
+diff --git a/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs b/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs
+index ebddb328f..744902c9a 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs
+@@ -1292,9 +1292,9 @@ fn given_exact_numeric_readers_when_converting_then_precision_and_rounding_are_p
+             expected_outcome: Err("Expected bounded half-unit observations"),
+         },
+         FirstValueTestCase {
+-            description: "dimension output cannot claim an unrecorded positive precision",
++            description: "point dimension returns a signed byte without inventing a decimal precision",
+             sql: "SELECT ST_DIMENSION(TO_GEOGRAPHY('POINT(1 1)')) AS v",
+-            expected_outcome: Err("ST_DIMENSION as NUMBER(0,0)"),
++            expected_outcome: Ok("0"),
+         },
+         FirstValueTestCase {
+             description: "large float endpoints are weighted before adding",
+diff --git a/crates/sqlbabel/src/analysis/tests/test_divergence_modes.rs b/crates/sqlbabel/src/analysis/tests/test_divergence_modes.rs
+index 8ceebf08d..08ef58a6f 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_divergence_modes.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_divergence_modes.rs
+@@ -2,9 +2,53 @@ use sqlbabel_diagnostics::refusals::models::RefusalCategory;
+ 
+ use crate::analysis::tests::helpers::{divergence_outcome, numeric_range, python_outcome};
+ use crate::analysis::tests::test_types::{
+-    DivergenceModeOutcome, DivergenceModeTestCase, PythonModeTestCase,
++    DivergenceModeOutcome, DivergenceModeTestCase, GuardedConditionTestCase, PythonModeTestCase,
+ };
+ 
++#[test]
++fn given_source_arrays_when_searching_then_only_unambiguous_labels_avoid_the_json_assumption() {
++    let test_cases = [
++        GuardedConditionTestCase {
++            description: "an alphabetic label cannot be a temporal or hex value",
++            sql: "SELECT ARRAY_POSITION('sku'::VARIANT, payload) AS pos FROM events",
++            expected_gated: false,
++        },
++        GuardedConditionTestCase {
++            description: "a hex label can also represent binary data",
++            sql: "SELECT ARRAY_POSITION('CAFE'::VARIANT, payload) AS pos FROM events",
++            expected_gated: true,
++        },
++        GuardedConditionTestCase {
++            description: "a date string may stand for a typed date",
++            sql: "SELECT ARRAY_CONTAINS('2024-02-29'::VARIANT, payload) AS found FROM events",
++            expected_gated: true,
++        },
++        GuardedConditionTestCase {
++            description: "both sets are known strings",
++            sql: "SELECT ARRAY_EXCEPT(OBJECT_KEYS(payload), ARRAY_CONSTRUCT('a')) AS v FROM events",
++            expected_gated: false,
++        },
++        GuardedConditionTestCase {
++            description: "object keys do not prove the other operand",
++            sql: "SELECT ARRAY_EXCEPT(OBJECT_KEYS(payload), payload) AS v FROM events",
++            expected_gated: true,
++        },
++    ];
++    for test_case in test_cases {
++        let result = divergence_outcome(test_case.sql, false);
++        assert!(result.converted, "{}", test_case.description);
++        assert_eq!(
++            result
++                .divergences
++                .iter()
++                .any(|(name, _)| name == "source_variant_json"),
++            test_case.expected_gated,
++            "{}",
++            test_case.description
++        );
++    }
++}
++
+ #[test]
+ fn given_a_known_divergence_when_converting_then_default_mode_warns_and_strict_mode_refuses() {
+     let test_cases = [
+diff --git a/crates/sqlbabel/src/analysis/tests/test_session_timezone.rs b/crates/sqlbabel/src/analysis/tests/test_session_timezone.rs
+index 0cd6b4aa6..6e1238791 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_session_timezone.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_session_timezone.rs
+@@ -83,22 +83,11 @@ fn given_session_dependent_statements_when_converting_then_they_rely_on_a_utc_se
+             expected_outcome: relying_on_utc_session(&["fn:CONVERT_TIMEZONE"]),
+         },
+         SessionTimeZoneTestCase {
+-            description: "a naive timestamp compared with a nanosecond local one relies on it, \
+-                          and on the nanosecond range",
++            description: "a direct comparison with a nanosecond local timestamp needs only UTC",
+             sql: NAIVE_BESIDE_LOCAL,
+             strict: false,
+             utc_session: false,
+-            expected_outcome: DivergenceModeOutcome {
+-                converted: true,
+-                divergences: vec![
+-                    (
+-                        "session_timezone_utc".to_owned(),
+-                        vec!["node:lt".to_owned()],
+-                    ),
+-                    ("timestamp_range".to_owned(), vec!["node:lt".to_owned()]),
+-                ],
+-                categories: vec![],
+-            },
++            expected_outcome: relying_on_utc_session(&["node:lt"]),
+         },
+         SessionTimeZoneTestCase {
+             description: "a naive timestamp compared with a microsecond local one relies only on it",
+@@ -108,15 +97,11 @@ fn given_session_dependent_statements_when_converting_then_they_rely_on_a_utc_se
+             expected_outcome: relying_on_utc_session(&["node:lt"]),
+         },
+         SessionTimeZoneTestCase {
+-            description: "strict mode with a confirmed UTC session still refuses the nanosecond range",
++            description: "strict mode with a confirmed UTC session compares the instants",
+             sql: NAIVE_BESIDE_LOCAL,
+             strict: true,
+             utc_session: true,
+-            expected_outcome: DivergenceModeOutcome {
+-                converted: false,
+-                divergences: vec![],
+-                categories: vec![RefusalCategory::DivergenceRefused],
+-            },
++            expected_outcome: relying_on_utc_session(&["node:lt"]),
+         },
+         SessionTimeZoneTestCase {
+             description: "strict mode refuses that comparison without a confirmed UTC session",
+@@ -143,6 +128,12 @@ fn given_session_dependent_statements_when_converting_then_they_rely_on_a_utc_se
+ #[test]
+ fn given_naive_and_local_timestamps_when_converting_then_they_compare_as_utc_wall_times() {
+     let test_cases = [
++        FirstValueTestCase {
++            description: "a negative nanosecond is earlier than the zoned epoch",
++            sql: "SELECT '1970-01-01 02:00:00 +02:00'::TIMESTAMP_TZ > \
++                  '1969-12-31 23:59:59.999999999'::TIMESTAMP_NTZ AS v",
++            expected_outcome: Ok("true"),
++        },
+         FirstValueTestCase {
+             description: "a local value at +02:00 equals the naive value of its UTC wall time",
+             sql: "SELECT '2024-06-01 10:00:00'::TIMESTAMP_NTZ = \
+diff --git a/crates/sqlbabel/src/analysis/tests/test_swathe_values.rs b/crates/sqlbabel/src/analysis/tests/test_swathe_values.rs
+index 3dd453b3a..0214d76f3 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_swathe_values.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_swathe_values.rs
+@@ -44,6 +44,11 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
+             sql: "SELECT x % y AS r FROM (SELECT -7::NUMBER(38,0) AS x, 2.5::FLOAT AS y) AS t",
+             expected_outcome: Ok("-2.0"),
+         },
++        FirstValueTestCase {
++            description: "a text dividend keeps its fractional remainder and sign",
++            sql: "SELECT x % y = -1.25 AS r FROM (SELECT '-7.25' AS x, 3::NUMBER(38,0) AS y) AS t",
++            expected_outcome: Ok("true"),
++        },
+         FirstValueTestCase {
+             description: "IS_DECIMAL accepts a whole scaled number after JSON drops its zeros",
+             sql: "SELECT IS_DECIMAL(OBJECT_CONSTRUCT('k', 1.00::NUMBER(5,2)):k) AS v",
+@@ -313,6 +318,36 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
+             sql: "SELECT TRY_HEX_DECODE_STRING('4a4B') AS s",
+             expected_outcome: Ok("JK"),
+         },
++        FirstValueTestCase {
++            description: "a valid digest size missing from DuckDB names the requested function",
++            sql: "SELECT SHA2('a', 224) AS s",
++            expected_outcome: Err("SHA2 requests 224 bits; DuckDB supports SHA2-256 and SHA1"),
++        },
++        FirstValueTestCase {
++            description: "the hex alias keeps its name",
++            sql: "SELECT SHA2_HEX('a', 384) AS s",
++            expected_outcome: Err("SHA2_HEX requests 384 bits"),
++        },
++        FirstValueTestCase {
++            description: "the binary form does not report its internal hex alias",
++            sql: "SELECT SHA2_BINARY('a', 512) AS s",
++            expected_outcome: Err("SHA2_BINARY requests 512 bits"),
++        },
++        FirstValueTestCase {
++            description: "a NULL digest size raises the Snowflake parameter error",
++            sql: "SELECT SHA2('a', NULL) AS s",
++            expected_outcome: Err("sqlbabel:100050#"),
++        },
++        FirstValueTestCase {
++            description: "a NULL hex digest size is invalid zero",
++            sql: "SELECT SHA2_HEX('a', NULL) AS s",
++            expected_outcome: Err("Invalid parameter value: 0. Reason: invalid SHA2 digest size"),
++        },
++        FirstValueTestCase {
++            description: "the binary decoder propagates the digest size error",
++            sql: "SELECT SHA2_BINARY('a', NULL) AS s",
++            expected_outcome: Err("sqlbabel:100050#"),
++        },
+         FirstValueTestCase {
+             description: "REGEXP_LIKE with a pattern column in the recorded syntax runs",
+             sql: "SELECT REGEXP_LIKE(s, p) AS m FROM (SELECT 'yielding' AS s, '[a-z]+ing' AS p) AS t",
+diff --git a/crates/sqlbabel/src/analysis/tests/test_typed_leaves.rs b/crates/sqlbabel/src/analysis/tests/test_typed_leaves.rs
+index a437c9497..415d6c98a 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_typed_leaves.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_typed_leaves.rs
+@@ -202,6 +202,21 @@ fn given_typed_leaves_when_compared_then_direct_boxes_keep_their_types_and_ambig
+ #[test]
+ fn given_variants_whose_typed_leaves_are_one_kind_when_compared_then_they_convert_as_recorded() {
+     let test_cases = [
++        FirstValueTestCase {
++            description: "a projected DATE leaf survives an identity VARIANT cast",
++            sql: "WITH t AS (SELECT TO_VARIANT(DATE '2024-02-29')::VARIANT AS v) SELECT IS_DATE(v) AS d FROM t",
++            expected_outcome: Ok("true"),
++        },
++        FirstValueTestCase {
++            description: "a container holding only dates is not itself a DATE",
++            sql: "SELECT IS_DATE(ARRAY_CONSTRUCT(DATE '2024-02-29')) AS d",
++            expected_outcome: Ok("false"),
++        },
++        FirstValueTestCase {
++            description: "a timestamp without a zone is not a local timestamp",
++            sql: "WITH t AS (SELECT TO_VARIANT('2024-02-29'::TIMESTAMP_NTZ) AS v) SELECT IS_TIMESTAMP_LTZ(v) AS d FROM t",
++            expected_outcome: Ok("false"),
++        },
+         FirstValueTestCase {
+             description: "= of arrays of equal DATEs is true",
+             sql: "SELECT ARRAY_CONSTRUCT('2024-01-01'::DATE) = ARRAY_CONSTRUCT('2024-01-01'::DATE) AS e",
+diff --git a/evidence.toml b/evidence.toml
+index 5a0c40666..56d836fbe 100644
+--- a/evidence.toml
++++ b/evidence.toml
+@@ -24,8 +24,8 @@ commit = "a2ffdff048cb44bf09d0dbca81cfac553a763399"
+ content_sha256 = "5b14f812b396e114d7b2f833aaf64d30b1c2dc3c9aa190651d0b4b9d373474f7"
+ 
+ [pins.snowflake]
+-commit = "aeedb48237ebf6f33757d42aa50097d3628b869f"
+-content_sha256 = "4762e66e085bd69f1ce5db69f5db30d45e42a83ad9a41d0502e7e9212d129616"
++commit = "8f40408416a9e019cb14cdf446e6646e8c5a7d71"
++content_sha256 = "a6e60f5e11fe150c2aad20aa493fa99a018327d5727dea518fa8779d9ebcd2ec"
+ 
+ [pins.sqlite]
+ commit = "63517d41343ff2ab900ca92de5eead7314748022"
+diff --git a/scripts/case_generators/_helpers/objects.py b/scripts/case_generators/_helpers/objects.py
+index bdc92ab78..c8f4d0f00 100644
+--- a/scripts/case_generators/_helpers/objects.py
++++ b/scripts/case_generators/_helpers/objects.py
+@@ -5,7 +5,6 @@ from __future__ import annotations
+ from scripts.case_generators._helpers.json_texts import text_literal
+ from scripts.case_generators.constants import (
+     CONSTRUCT_GRIDS,
+-    CONVERTED_TYPED_SOURCES,
+     DIRECT_TYPED_READS,
+     ELEMENT_TYPED_WRAPPERS,
+     EXCEPT_PAIRS,
+@@ -27,7 +26,6 @@ from scripts.case_generators.constants import (
+     OBJECT_KEYS,
+     OUTPUT_DOCUMENTS,
+     PICK_KEY_LISTS,
+-    RAISING_TYPED_READS,
+     RAISING_TYPED_SOURCES,
+     TYPED_CHECKS,
+     TYPED_READS,
+@@ -273,9 +271,7 @@ def typed_divergence(*, source: str, read: str, wrapper: str | None = None) -> s
+         return None
+     if wrapper is not None and read in DIRECT_TYPED_READS:
+         return None
+-    if source in RAISING_TYPED_SOURCES or (
+-        source in CONVERTED_TYPED_SOURCES and read in RAISING_TYPED_READS
+-    ):
++    if source in RAISING_TYPED_SOURCES:
+         return VARIANT_TYPED_VALUES
+     return None
+ 
+diff --git a/scripts/case_generators/_helpers/temporal_texts.py b/scripts/case_generators/_helpers/temporal_texts.py
+index 318eb7041..3dd2b8912 100644
+--- a/scripts/case_generators/_helpers/temporal_texts.py
++++ b/scripts/case_generators/_helpers/temporal_texts.py
+@@ -18,7 +18,6 @@ from scripts.case_generators.constants import (
+     FORMAT_TOKENS,
+     INSTANTS,
+     INSTANTS_FOR_TEXT,
+-    ISO_DATE_FORMAT,
+     LOCAL_TIMES,
+     MONTH_NAMES,
+     NANOSECOND_YEARS,
+@@ -164,8 +163,7 @@ def format_cases(*, function: TemporalFunction, temporal_format: TemporalFormat)
+             expression=attempt,
+             tags=("null", "invalid", "boundary"),
+             expected_divergence=DATE_TEXT_SPELLING
+-            if (spelled and temporal_format.format != ISO_DATE_FORMAT)
+-            or function in TIMESTAMP_FORMAT_FUNCTIONS
++            if function in TIMESTAMP_FORMAT_FUNCTIONS
+             else None,
+         ),
+         *spelled_cases(
+@@ -392,15 +390,12 @@ def zone_files() -> list[CaseFile]:
+ 
+ 
+ def _unspelled_case(*, attempt: Projection, number: int, text: str) -> Case:
+-    """The AUTO attempt on one unrecorded text: raising with digits, NULL without."""
+-    digits: bool = any(character.isdigit() for character in text)
+-    outcome: str = "a spelling no recording shows, raises" if digits else "without a digit, is NULL"
++    """AUTO inputs recorded as NULL outside the standard date formats."""
+     return Case(
+         id=f"{attempt.slug}_auto_unspelled_{number}",
+-        description=f"{attempt.template} of the text {literal(text)}, {outcome}.",
++        description=f"{attempt.template} of the text {literal(text)} returns NULL.",
+         columns=(Column("x", "VARCHAR"),),
+         rows=((literal(text),),),
+         expression=attempt.template,
+         tags=("invalid",),
+-        expected_divergence=DATE_TEXT_SPELLING if digits else None,
+     )
+diff --git a/scripts/case_generators/constants.py b/scripts/case_generators/constants.py
+index b28863ff2..fbc8d8cc5 100644
+--- a/scripts/case_generators/constants.py
++++ b/scripts/case_generators/constants.py
+@@ -1050,9 +1050,7 @@ KIND_MISMATCH_DOCUMENTS: dict[str, tuple[str, ...]] = {
+     "ARRAY": ('"text"', "1", "true", "{}"),
+ }
+ VARIANT_TYPED_VALUES: str = "variant_typed_values"
+-CONVERTED_TYPED_SOURCES: frozenset[str] = frozenset({"date", "ntz0", "ntz9", "ltz9"})
+ RAISING_TYPED_SOURCES: frozenset[str] = frozenset({"ntz9_submilli"})
+-RAISING_TYPED_READS: frozenset[str] = frozenset({"typeof", "is_type"})
+ DIRECT_TYPED_READS: frozenset[str] = frozenset({"typeof", "is_type", "as_type", "equals"})
+ FLOAT_TEXT_TYPED_READS: frozenset[tuple[str, str]] = frozenset(
+     {("float", "as_varchar"), ("float", "to_varchar")}

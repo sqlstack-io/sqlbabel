@@ -1,0 +1,209 @@
+diff --git a/crates/sqlbabel-evidence/src/cases/tests/test_load_effect_cases.rs b/crates/sqlbabel-evidence/src/cases/tests/test_load_effect_cases.rs
+index 730336ec4..17a3051bb 100644
+--- a/crates/sqlbabel-evidence/src/cases/tests/test_load_effect_cases.rs
++++ b/crates/sqlbabel-evidence/src/cases/tests/test_load_effect_cases.rs
+@@ -1848,11 +1848,32 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
+ fn given_an_effect_case_when_its_warehouse_checks_no_effect_scope_then_it_is_refused() {
+     let test_cases = [
+         DialectLoadTestCase {
+-            description: "Snowflake records no effect cases",
++            description: "Snowflake requires isolated setup",
+             dialect: "snowflake",
+             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+-            expected_problem: Some("this warehouse's evidence records no effect cases"),
++            expected_problem: Some("Snowflake effects require setup"),
++        },
++        DialectLoadTestCase {
++            description: "Snowflake reads local rows and tables around an insert",
++            dialect: "snowflake",
++            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
++            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }, { catalogue = \"tables\" }]",
++            expected_problem: None,
++        },
++        DialectLoadTestCase {
++            description: "Snowflake rejects a write in another schema",
++            dialect: "snowflake",
++            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
++            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"DELETE FROM other.t WHERE i = 1\"]\nstate = [{ table = \"t\" }]",
++            expected_problem: Some("outside the local table and view grammar"),
++        },
++        DialectLoadTestCase {
++            description: "Snowflake rejects an out-of-schema probe",
++            dialect: "snowflake",
++            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
++            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"TRUNCATE TABLE t\"]\nstate = [{ table = \"other.t\" }]",
++            expected_problem: Some("Snowflake reads only local table rows"),
+         },
+         DialectLoadTestCase {
+             description: "Databricks checks the scope and loads it",
+diff --git a/crates/sqlbabel-evidence/src/dialects/main/evidence_profile.rs b/crates/sqlbabel-evidence/src/dialects/main/evidence_profile.rs
+index b7af99779..80c81c358 100644
+--- a/crates/sqlbabel-evidence/src/dialects/main/evidence_profile.rs
++++ b/crates/sqlbabel-evidence/src/dialects/main/evidence_profile.rs
+@@ -16,12 +16,14 @@ use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
+     not(feature = "sqlite")
+ ))]
+ use crate::dialects::constants::NOT_COMPILED;
++#[cfg(not(feature = "duckdb"))]
+ use crate::dialects::constants::SHARED_EVIDENCE;
+ use crate::dialects::types::EvidenceProfile;
+ #[cfg(feature = "duckdb")]
+ use crate::duckdb::profile::main::duckdb_evidence::duckdb_evidence;
+ #[cfg(feature = "postgres")]
+ use crate::postgres::profile::main::postgres_evidence::postgres_evidence;
++use crate::snowflake::profile::main::snowflake_evidence::snowflake_evidence;
+ #[cfg(feature = "sqlite")]
+ use crate::sqlite::profile::main::sqlite_evidence::sqlite_evidence;
+ 
+@@ -50,6 +52,8 @@ pub fn evidence_profile(dialect: EvidenceDialect) -> Result<&'static dyn Evidenc
+         EvidenceDialect::Sqlite => Err(format!("{NOT_COMPILED} {}", dialect.name())),
+         #[cfg(feature = "duckdb")]
+         EvidenceDialect::Duckdb => Ok(duckdb_evidence()),
+-        _ => Ok(&SHARED_EVIDENCE),
++        #[cfg(not(feature = "duckdb"))]
++        EvidenceDialect::Duckdb => Ok(&SHARED_EVIDENCE),
++        EvidenceDialect::Snowflake => Ok(snowflake_evidence()),
+     }
+ }
+diff --git a/crates/sqlbabel-evidence/src/lib.rs b/crates/sqlbabel-evidence/src/lib.rs
+index 28fe06cf6..19147b967 100644
+--- a/crates/sqlbabel-evidence/src/lib.rs
++++ b/crates/sqlbabel-evidence/src/lib.rs
+@@ -22,6 +22,7 @@ pub mod pending;
+ pub mod postgres;
+ pub mod replay;
+ pub mod results;
++pub mod snowflake;
+ #[cfg(feature = "sqlite")]
+ pub mod sqlite;
+ pub mod verify;
+diff --git a/crates/sqlbabel-evidence/src/snowflake/mod.rs b/crates/sqlbabel-evidence/src/snowflake/mod.rs
+new file mode 100644
+index 000000000..5b76ec45f
+--- /dev/null
++++ b/crates/sqlbabel-evidence/src/snowflake/mod.rs
+@@ -0,0 +1,3 @@
++//! Snowflake evidence recorded in a fresh schema per effect case.
++
++pub mod profile;
+diff --git a/crates/sqlbabel-evidence/src/snowflake/profile/constants.rs b/crates/sqlbabel-evidence/src/snowflake/profile/constants.rs
+new file mode 100644
+index 000000000..b1aded8d1
+--- /dev/null
++++ b/crates/sqlbabel-evidence/src/snowflake/profile/constants.rs
+@@ -0,0 +1,20 @@
++//! A closed grammar for local effect fixtures. Names are unquoted and unqualified, and values are integers or NULL.
++
++/// The schema's tables and views, independent of its generated name.
++pub const TABLES_PROBE: &str = "SELECT LOWER(table_name) AS name, LOWER(table_type) AS kind FROM information_schema.tables WHERE table_schema = CURRENT_SCHEMA() ORDER BY 1, 2";
++
++/// No arbitrary expressions, file references, session operations or qualified objects.
++pub const LOCAL_STATEMENTS: &str = r"(?ix-u)\A\s*(?:
++    CREATE\s+TABLE\s+[a-z][a-z0-9_]*\s*(?:
++        \(\s*[a-z][a-z0-9_]*\s+INT(?:\s+(?:NOT\s+NULL|PRIMARY\s+KEY|UNIQUE))?(?:\s*,\s*[a-z][a-z0-9_]*\s+INT)*\s*\)
++        |\s+LIKE\s+[a-z][a-z0-9_]*
++    )
++    |CREATE\s+(?:TABLE|VIEW)\s+[a-z][a-z0-9_]*\s+AS\s+SELECT\s+\*\s+FROM\s+[a-z][a-z0-9_]*
++    |ALTER\s+(?:TABLE|VIEW)\s+[a-z][a-z0-9_]*\s+RENAME\s+TO\s+[a-z][a-z0-9_]*
++    |ALTER\s+TABLE\s+[a-z][a-z0-9_]*\s+(?:ADD\s+COLUMN\s+[a-z][a-z0-9_]*\s+INT|DROP\s+COLUMN\s+[a-z][a-z0-9_]*)
++    |DROP\s+(?:TABLE|VIEW)\s+[a-z][a-z0-9_]*
++    |INSERT\s+INTO\s+[a-z][a-z0-9_]*\s+VALUES\s*\(\s*-?[0-9]+(?:\s*,\s*(?:-?[0-9]+|NULL))*\s*\)
++    |UPDATE\s+[a-z][a-z0-9_]*\s+SET\s+[a-z][a-z0-9_]*\s*=\s*(?:-?[0-9]+|NULL)\s+WHERE\s+[a-z][a-z0-9_]*\s*=\s*-?[0-9]+
++    |DELETE\s+FROM\s+[a-z][a-z0-9_]*\s+WHERE\s+[a-z][a-z0-9_]*\s*=\s*-?[0-9]+
++    |TRUNCATE\s+TABLE\s+[a-z][a-z0-9_]*
++)\s*\z";
+diff --git a/crates/sqlbabel-evidence/src/snowflake/profile/main/mod.rs b/crates/sqlbabel-evidence/src/snowflake/profile/main/mod.rs
+new file mode 100644
+index 000000000..12a160c6c
+--- /dev/null
++++ b/crates/sqlbabel-evidence/src/snowflake/profile/main/mod.rs
+@@ -0,0 +1,3 @@
++//! Snowflake's recording profile.
++
++pub mod snowflake_evidence;
+diff --git a/crates/sqlbabel-evidence/src/snowflake/profile/main/snowflake_evidence.rs b/crates/sqlbabel-evidence/src/snowflake/profile/main/snowflake_evidence.rs
+new file mode 100644
+index 000000000..2e1e96753
+--- /dev/null
++++ b/crates/sqlbabel-evidence/src/snowflake/profile/main/snowflake_evidence.rs
+@@ -0,0 +1,8 @@
++//! `snowflake_evidence`: the Snowflake profile for the registry.
++
++use crate::snowflake::profile::models::SnowflakeEvidence;
++
++/// The Snowflake evidence profile.
++pub fn snowflake_evidence() -> &'static SnowflakeEvidence {
++    &SnowflakeEvidence
++}
+diff --git a/crates/sqlbabel-evidence/src/snowflake/profile/mod.rs b/crates/sqlbabel-evidence/src/snowflake/profile/mod.rs
+new file mode 100644
+index 000000000..f60bacb7c
+--- /dev/null
++++ b/crates/sqlbabel-evidence/src/snowflake/profile/mod.rs
+@@ -0,0 +1,5 @@
++//! The Snowflake evidence profile.
++
++pub mod constants;
++pub mod main;
++pub mod models;
+diff --git a/crates/sqlbabel-evidence/src/snowflake/profile/models.rs b/crates/sqlbabel-evidence/src/snowflake/profile/models.rs
+new file mode 100644
+index 000000000..b67cd0e8a
+--- /dev/null
++++ b/crates/sqlbabel-evidence/src/snowflake/profile/models.rs
+@@ -0,0 +1,54 @@
++//! The Snowflake evidence profile.
++
++use std::sync::LazyLock;
++
++use regex::Regex;
++
++use crate::cases::models::{CaseDefinition, CatalogueKind, StateProbe};
++use crate::dialects::types::EvidenceProfile;
++use crate::snowflake::profile::constants::{LOCAL_STATEMENTS, TABLES_PROBE};
++
++/// Typed Arrow results, including both readings of each local state probe.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct SnowflakeEvidence;
++
++impl EvidenceProfile for SnowflakeEvidence {
++    fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
++        let Some(effect) = &case.effect else {
++            return Vec::new();
++        };
++        static LOCAL: LazyLock<Regex> =
++            LazyLock::new(|| Regex::new(LOCAL_STATEMENTS).expect("local statement grammar"));
++        let mut problems = Vec::new();
++        if effect.returning || case.setup.is_empty() {
++            problems.push(format!(
++                "{label}: Snowflake effects require setup and no returning rows"
++            ));
++        }
++        for sql in case.setup.iter().chain(&effect.statements) {
++            if !LOCAL.is_match(sql) {
++                problems.push(format!(
++                    "{label}: `{sql}` is outside the local table and view grammar"
++                ));
++            }
++        }
++        for probe in &effect.state {
++            if let Err(reason) = self.probe_sql(probe) {
++                problems.push(format!("{label}: {reason}"));
++            }
++        }
++        problems
++    }
++
++    fn probe_sql(&self, probe: &StateProbe) -> Result<String, String> {
++        match (probe.catalogue, probe.table.as_deref()) {
++            (None, Some(table)) if !table.contains('.') => {
++                Ok(format!("SELECT * FROM {table} ORDER BY 1"))
++            }
++            (Some(CatalogueKind::Tables), None) => Ok(TABLES_PROBE.to_owned()),
++            _ => Err(
++                "Snowflake reads only local table rows or the schema's tables and views".to_owned(),
++            ),
++        }
++    }
++}

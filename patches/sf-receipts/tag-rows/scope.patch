@@ -1,0 +1,12 @@
+diff --git a/coverage/translation/not-translatable.toml b/coverage/translation/not-translatable.toml
+index f628c3d3a..863fcb8a4 100644
+--- a/coverage/translation/not-translatable.toml
++++ b/coverage/translation/not-translatable.toml
+@@ -1819,7 +1819,6 @@ forms = [
+   "sf.functions.system-get-snowflake-platform-info",
+   "sf.functions.system-get-stage-privatelink-authorized-endpoints",
+   "sf.functions.system-get-table-archive-metadata",
+-  "sf.functions.system-get-tag",
+   "sf.functions.system-get-tag-allowed-values",
+   "sf.functions.system-get-tag-on-current-column",
+   "sf.functions.system-get-tag-on-current-table",

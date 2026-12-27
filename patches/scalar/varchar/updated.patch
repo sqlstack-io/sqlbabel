@@ -1,0 +1,1557 @@
+diff --git a/coverage/translation-duckdb/declared-refusals.toml b/coverage/translation-duckdb/declared-refusals.toml
+index 1f0f41e38..60d8a0155 100644
+--- a/coverage/translation-duckdb/declared-refusals.toml
++++ b/coverage/translation-duckdb/declared-refusals.toml
+@@ -290,6 +290,11 @@ statements = [
+   "translation/functions/aggregates.quantile.toml#t010_null",
+   "translation/functions/array.array-cross-product.toml#t002_null",
+   "translation/functions/array.array-cross-product.toml#t003_null",
++  "translation/functions/json-functions.json-keys.toml#t002_null",
++  "translation/functions/json-functions.json-keys.toml#t005_types",
++  "translation/functions/json-functions.json-keys.toml#t006_null",
++  "translation/functions/json-functions.json-keys.toml#t007_boundary",
++  "translation/functions/json-functions.json-keys.toml#t008_boundary",
+   "translation/functions/lambda.list-filter.toml#t003_null",
+   "translation/functions/lambda.list-filter.toml#t008_null",
+   "translation/functions/lambda.list-transform.toml#t003_null",
+diff --git a/coverage/translation-duckdb/results-baseline.json b/coverage/translation-duckdb/results-baseline.json
+index c4cbe86b9..edd119e4f 100644
+--- a/coverage/translation-duckdb/results-baseline.json
++++ b/coverage/translation-duckdb/results-baseline.json
+@@ -1599,11 +1599,11 @@
+     "translation/functions/creating-json.json-array.toml#t009_null": "matching",
+     "translation/functions/creating-json.json-array.toml#t010_boundary": "matching",
+     "translation/functions/creating-json.json-array.toml#t011_boundary": "matching",
+-    "translation/functions/creating-json.json-merge-patch.toml#t001_types": "refused",
+-    "translation/functions/creating-json.json-merge-patch.toml#t002_null": "refused",
+-    "translation/functions/creating-json.json-merge-patch.toml#t003_null": "refused",
+-    "translation/functions/creating-json.json-merge-patch.toml#t004_boundary": "refused",
+-    "translation/functions/creating-json.json-merge-patch.toml#t005_boundary": "refused",
++    "translation/functions/creating-json.json-merge-patch.toml#t001_types": "matching",
++    "translation/functions/creating-json.json-merge-patch.toml#t002_null": "matching",
++    "translation/functions/creating-json.json-merge-patch.toml#t003_null": "matching",
++    "translation/functions/creating-json.json-merge-patch.toml#t004_boundary": "matching",
++    "translation/functions/creating-json.json-merge-patch.toml#t005_boundary": "matching",
+     "translation/functions/creating-json.json-object.hand.toml#h001": "matching_error",
+     "translation/functions/creating-json.json-object.hand.toml#h002": "matching",
+     "translation/functions/creating-json.json-object.toml#t001_types": "matching",
+@@ -1993,19 +1993,19 @@
+     "translation/functions/json-functions.json-array-length.toml#t008_boundary": "matching",
+     "translation/functions/json-functions.json-array-length.toml#t009_boundary": "matching",
+     "translation/functions/json-functions.json-array-length.toml#t010_boundary": "declared_divergence",
+-    "translation/functions/json-functions.json-contains.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-contains.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-contains.toml#t003_null": "refused",
+-    "translation/functions/json-functions.json-contains.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-contains.toml#t005_boundary": "refused",
+-    "translation/functions/json-functions.json-deep-merge.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-deep-merge.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-deep-merge.toml#t003_null": "refused",
+-    "translation/functions/json-functions.json-deep-merge.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-deep-merge.toml#t005_boundary": "refused",
+-    "translation/functions/json-functions.json-each.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-each.toml#t002_types": "refused",
+-    "translation/functions/json-functions.json-each.toml#t003_types": "refused",
++    "translation/functions/json-functions.json-contains.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-contains.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-contains.toml#t003_null": "matching",
++    "translation/functions/json-functions.json-contains.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-contains.toml#t005_boundary": "matching",
++    "translation/functions/json-functions.json-deep-merge.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-deep-merge.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-deep-merge.toml#t003_null": "matching",
++    "translation/functions/json-functions.json-deep-merge.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-deep-merge.toml#t005_boundary": "matching",
++    "translation/functions/json-functions.json-each.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-each.toml#t002_types": "matching",
++    "translation/functions/json-functions.json-each.toml#t003_types": "matching",
+     "translation/functions/json-functions.json-exists.toml#t001_types": "matching",
+     "translation/functions/json-functions.json-exists.toml#t002_null": "matching",
+     "translation/functions/json-functions.json-exists.toml#t003_boundary": "matching",
+@@ -2050,71 +2050,71 @@
+     "translation/functions/json-functions.json-group-object.hand.toml#h002": "matching_error",
+     "translation/functions/json-functions.json-group-object.hand.toml#h003": "matching",
+     "translation/functions/json-functions.json-group-object.toml#t001_types": "matching",
+-    "translation/functions/json-functions.json-group-structure.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-insert.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-insert.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-insert.toml#t003_null": "refused",
+-    "translation/functions/json-functions.json-insert.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-insert.toml#t005_boundary": "refused",
+-    "translation/functions/json-functions.json-keys.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-keys.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-keys.toml#t003_boundary": "refused",
+-    "translation/functions/json-functions.json-keys.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-keys.toml#t005_types": "refused",
+-    "translation/functions/json-functions.json-keys.toml#t006_null": "refused",
+-    "translation/functions/json-functions.json-keys.toml#t007_boundary": "refused",
+-    "translation/functions/json-functions.json-keys.toml#t008_boundary": "refused",
+-    "translation/functions/json-functions.json-merge-patch-diff.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-merge-patch-diff.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-merge-patch-diff.toml#t003_null": "refused",
+-    "translation/functions/json-functions.json-merge-patch-diff.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-merge-patch-diff.toml#t005_boundary": "refused",
+-    "translation/functions/json-functions.json-normalize.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-normalize.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-normalize.toml#t003_boundary": "refused",
+-    "translation/functions/json-functions.json-normalize.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-pretty.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-pretty.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-pretty.toml#t003_boundary": "refused",
+-    "translation/functions/json-functions.json-pretty.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-remove.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-remove.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-remove.toml#t003_boundary": "refused",
+-    "translation/functions/json-functions.json-remove.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-replace.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-replace.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-replace.toml#t003_null": "refused",
+-    "translation/functions/json-functions.json-replace.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-replace.toml#t005_boundary": "refused",
+-    "translation/functions/json-functions.json-set.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-set.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-set.toml#t003_null": "refused",
+-    "translation/functions/json-functions.json-set.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-set.toml#t005_boundary": "refused",
+-    "translation/functions/json-functions.json-strip-nulls.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-strip-nulls.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-strip-nulls.toml#t003_boundary": "refused",
+-    "translation/functions/json-functions.json-strip-nulls.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-structure.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-structure.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-structure.toml#t003_boundary": "refused",
+-    "translation/functions/json-functions.json-structure.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-transform-strict.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-transform-strict.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-transform-strict.toml#t003_boundary": "refused",
+-    "translation/functions/json-functions.json-transform-strict.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-transform-strict.toml#t005_types": "refused",
+-    "translation/functions/json-functions.json-transform-strict.toml#t006_null": "refused",
+-    "translation/functions/json-functions.json-transform-strict.toml#t007_boundary": "refused",
+-    "translation/functions/json-functions.json-transform-strict.toml#t008_boundary": "refused",
+-    "translation/functions/json-functions.json-transform.toml#t001_types": "refused",
+-    "translation/functions/json-functions.json-transform.toml#t002_null": "refused",
+-    "translation/functions/json-functions.json-transform.toml#t003_boundary": "refused",
+-    "translation/functions/json-functions.json-transform.toml#t004_boundary": "refused",
+-    "translation/functions/json-functions.json-transform.toml#t005_types": "refused",
+-    "translation/functions/json-functions.json-transform.toml#t006_null": "refused",
+-    "translation/functions/json-functions.json-transform.toml#t007_boundary": "refused",
+-    "translation/functions/json-functions.json-transform.toml#t008_boundary": "refused",
++    "translation/functions/json-functions.json-group-structure.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-insert.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-insert.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-insert.toml#t003_null": "matching",
++    "translation/functions/json-functions.json-insert.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-insert.toml#t005_boundary": "matching",
++    "translation/functions/json-functions.json-keys.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-keys.toml#t002_null": "declared_divergence",
++    "translation/functions/json-functions.json-keys.toml#t003_boundary": "matching",
++    "translation/functions/json-functions.json-keys.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-keys.toml#t005_types": "declared_divergence",
++    "translation/functions/json-functions.json-keys.toml#t006_null": "declared_divergence",
++    "translation/functions/json-functions.json-keys.toml#t007_boundary": "declared_divergence",
++    "translation/functions/json-functions.json-keys.toml#t008_boundary": "declared_divergence",
++    "translation/functions/json-functions.json-merge-patch-diff.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-merge-patch-diff.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-merge-patch-diff.toml#t003_null": "matching",
++    "translation/functions/json-functions.json-merge-patch-diff.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-merge-patch-diff.toml#t005_boundary": "matching",
++    "translation/functions/json-functions.json-normalize.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-normalize.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-normalize.toml#t003_boundary": "matching",
++    "translation/functions/json-functions.json-normalize.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-pretty.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-pretty.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-pretty.toml#t003_boundary": "matching",
++    "translation/functions/json-functions.json-pretty.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-remove.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-remove.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-remove.toml#t003_boundary": "matching",
++    "translation/functions/json-functions.json-remove.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-replace.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-replace.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-replace.toml#t003_null": "matching",
++    "translation/functions/json-functions.json-replace.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-replace.toml#t005_boundary": "matching",
++    "translation/functions/json-functions.json-set.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-set.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-set.toml#t003_null": "matching",
++    "translation/functions/json-functions.json-set.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-set.toml#t005_boundary": "matching",
++    "translation/functions/json-functions.json-strip-nulls.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-strip-nulls.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-strip-nulls.toml#t003_boundary": "matching",
++    "translation/functions/json-functions.json-strip-nulls.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-structure.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-structure.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-structure.toml#t003_boundary": "matching",
++    "translation/functions/json-functions.json-structure.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-transform-strict.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-transform-strict.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-transform-strict.toml#t003_boundary": "matching",
++    "translation/functions/json-functions.json-transform-strict.toml#t004_boundary": "matching_error",
++    "translation/functions/json-functions.json-transform-strict.toml#t005_types": "matching",
++    "translation/functions/json-functions.json-transform-strict.toml#t006_null": "matching",
++    "translation/functions/json-functions.json-transform-strict.toml#t007_boundary": "matching",
++    "translation/functions/json-functions.json-transform-strict.toml#t008_boundary": "matching_error",
++    "translation/functions/json-functions.json-transform.toml#t001_types": "matching",
++    "translation/functions/json-functions.json-transform.toml#t002_null": "matching",
++    "translation/functions/json-functions.json-transform.toml#t003_boundary": "matching",
++    "translation/functions/json-functions.json-transform.toml#t004_boundary": "matching",
++    "translation/functions/json-functions.json-transform.toml#t005_types": "matching",
++    "translation/functions/json-functions.json-transform.toml#t006_null": "matching",
++    "translation/functions/json-functions.json-transform.toml#t007_boundary": "matching",
++    "translation/functions/json-functions.json-transform.toml#t008_boundary": "matching",
+     "translation/functions/json-functions.json-type.toml#t001_types": "matching",
+     "translation/functions/json-functions.json-type.toml#t002_null": "matching",
+     "translation/functions/json-functions.json-type.toml#t003_boundary": "matching",
+@@ -4835,7 +4835,7 @@
+     "dd.functions.collations.pragma-collations": "not_translatable",
+     "dd.functions.create-sequence.setval": "not_translatable",
+     "dd.functions.creating-json.json-array": "matching",
+-    "dd.functions.creating-json.json-merge-patch": "refused",
++    "dd.functions.creating-json.json-merge-patch": "matching",
+     "dd.functions.creating-json.json-object": "matching",
+     "dd.functions.creating-json.to-json": "matching",
+     "dd.functions.csv-overview.read-csv": "not_translatable",
+@@ -4948,28 +4948,28 @@
+     "dd.functions.interval.to-years": "matching",
+     "dd.functions.json-functions.json": "matching_with_declared_refusals",
+     "dd.functions.json-functions.json-array-length": "matching_with_declared_refusals",
+-    "dd.functions.json-functions.json-contains": "refused",
+-    "dd.functions.json-functions.json-deep-merge": "refused",
+-    "dd.functions.json-functions.json-each": "refused",
++    "dd.functions.json-functions.json-contains": "matching",
++    "dd.functions.json-functions.json-deep-merge": "matching",
++    "dd.functions.json-functions.json-each": "matching",
+     "dd.functions.json-functions.json-exists": "matching_with_declared_refusals",
+     "dd.functions.json-functions.json-extract": "matching",
+     "dd.functions.json-functions.json-extract-path": "matching",
+     "dd.functions.json-functions.json-extract-string": "matching",
+     "dd.functions.json-functions.json-group-array": "matching",
+     "dd.functions.json-functions.json-group-object": "matching",
+-    "dd.functions.json-functions.json-group-structure": "refused",
+-    "dd.functions.json-functions.json-insert": "refused",
+-    "dd.functions.json-functions.json-keys": "refused",
+-    "dd.functions.json-functions.json-merge-patch-diff": "refused",
+-    "dd.functions.json-functions.json-normalize": "refused",
+-    "dd.functions.json-functions.json-pretty": "refused",
+-    "dd.functions.json-functions.json-remove": "refused",
+-    "dd.functions.json-functions.json-replace": "refused",
+-    "dd.functions.json-functions.json-set": "refused",
+-    "dd.functions.json-functions.json-strip-nulls": "refused",
+-    "dd.functions.json-functions.json-structure": "refused",
+-    "dd.functions.json-functions.json-transform": "refused",
+-    "dd.functions.json-functions.json-transform-strict": "refused",
++    "dd.functions.json-functions.json-group-structure": "matching",
++    "dd.functions.json-functions.json-insert": "matching",
++    "dd.functions.json-functions.json-keys": "matching_with_declared_refusals",
++    "dd.functions.json-functions.json-merge-patch-diff": "matching",
++    "dd.functions.json-functions.json-normalize": "matching",
++    "dd.functions.json-functions.json-pretty": "matching",
++    "dd.functions.json-functions.json-remove": "matching",
++    "dd.functions.json-functions.json-replace": "matching",
++    "dd.functions.json-functions.json-set": "matching",
++    "dd.functions.json-functions.json-strip-nulls": "matching",
++    "dd.functions.json-functions.json-structure": "matching",
++    "dd.functions.json-functions.json-transform": "matching",
++    "dd.functions.json-functions.json-transform-strict": "matching",
+     "dd.functions.json-functions.json-type": "matching_with_declared_refusals",
+     "dd.functions.json-functions.json-valid": "matching_with_declared_refusals",
+     "dd.functions.json-functions.json-value": "matching_with_declared_refusals",
+@@ -5163,7 +5163,7 @@
+     "dd.functions.regular-expressions.regexp-split-to-array": "matching_with_declared_refusals",
+     "dd.functions.regular-expressions.regexp-split-to-table": "matching",
+     "dd.functions.secrets-manager.which-secret": "not_translatable",
+-    "dd.functions.sql-to-and-from-json.json-deserialize-sql": "unmeasured",
++    "dd.functions.sql-to-and-from-json.json-deserialize-sql": "refused",
+     "dd.functions.sql-to-and-from-json.json-execute-serialized-sql": "refused",
+     "dd.functions.sql-to-and-from-json.json-serialize-plan": "refused",
+     "dd.functions.sql-to-and-from-json.json-serialize-sql": "refused",
+@@ -6706,9 +6706,9 @@
+     "dd.functions.creating-json.json-array.t005": "met",
+     "dd.functions.creating-json.json-array.t006": "met",
+     "dd.functions.creating-json.json-array.t007": "met",
+-    "dd.functions.creating-json.json-merge-patch.t001": "unmet",
+-    "dd.functions.creating-json.json-merge-patch.t002": "unmet",
+-    "dd.functions.creating-json.json-merge-patch.t003": "unmet",
++    "dd.functions.creating-json.json-merge-patch.t001": "met",
++    "dd.functions.creating-json.json-merge-patch.t002": "met",
++    "dd.functions.creating-json.json-merge-patch.t003": "met",
+     "dd.functions.creating-json.json-object.t001": "met",
+     "dd.functions.creating-json.json-object.t002": "met",
+     "dd.functions.creating-json.json-object.t003": "met",
+@@ -6926,15 +6926,15 @@
+     "dd.functions.json-functions.json-array-length.t002": "met",
+     "dd.functions.json-functions.json-array-length.t003": "met",
+     "dd.functions.json-functions.json-array-length.t004": "met",
+-    "dd.functions.json-functions.json-contains.t001": "unmet",
+-    "dd.functions.json-functions.json-contains.t002": "unmet",
+-    "dd.functions.json-functions.json-contains.t003": "unmet",
+-    "dd.functions.json-functions.json-deep-merge.t001": "unmet",
+-    "dd.functions.json-functions.json-deep-merge.t002": "unmet",
+-    "dd.functions.json-functions.json-deep-merge.t003": "unmet",
+-    "dd.functions.json-functions.json-each.t001": "unmet",
+-    "dd.functions.json-functions.json-each.t002": "unmet",
+-    "dd.functions.json-functions.json-each.t003": "unmet",
++    "dd.functions.json-functions.json-contains.t001": "met",
++    "dd.functions.json-functions.json-contains.t002": "met",
++    "dd.functions.json-functions.json-contains.t003": "met",
++    "dd.functions.json-functions.json-deep-merge.t001": "met",
++    "dd.functions.json-functions.json-deep-merge.t002": "met",
++    "dd.functions.json-functions.json-deep-merge.t003": "met",
++    "dd.functions.json-functions.json-each.t001": "met",
++    "dd.functions.json-functions.json-each.t002": "met",
++    "dd.functions.json-functions.json-each.t003": "met",
+     "dd.functions.json-functions.json-exists.t001": "met",
+     "dd.functions.json-functions.json-exists.t002": "met",
+     "dd.functions.json-functions.json-exists.t003": "met",
+@@ -6954,41 +6954,41 @@
+     "dd.functions.json-functions.json-group-object.t002": "met",
+     "dd.functions.json-functions.json-group-object.t003": "met",
+     "dd.functions.json-functions.json-group-object.t004": "met",
+-    "dd.functions.json-functions.json-group-structure.t001": "unmet",
+-    "dd.functions.json-functions.json-insert.t001": "unmet",
+-    "dd.functions.json-functions.json-insert.t002": "unmet",
+-    "dd.functions.json-functions.json-insert.t003": "unmet",
+-    "dd.functions.json-functions.json-keys.t001": "unmet",
+-    "dd.functions.json-functions.json-keys.t002": "unmet",
+-    "dd.functions.json-functions.json-keys.t003": "unmet",
+-    "dd.functions.json-functions.json-keys.t004": "unmet",
+-    "dd.functions.json-functions.json-merge-patch-diff.t001": "unmet",
+-    "dd.functions.json-functions.json-merge-patch-diff.t002": "unmet",
+-    "dd.functions.json-functions.json-merge-patch-diff.t003": "unmet",
+-    "dd.functions.json-functions.json-normalize.t001": "unmet",
+-    "dd.functions.json-functions.json-normalize.t002": "unmet",
+-    "dd.functions.json-functions.json-pretty.t001": "unmet",
+-    "dd.functions.json-functions.json-pretty.t002": "unmet",
+-    "dd.functions.json-functions.json-remove.t001": "unmet",
+-    "dd.functions.json-functions.json-remove.t002": "unmet",
+-    "dd.functions.json-functions.json-replace.t001": "unmet",
+-    "dd.functions.json-functions.json-replace.t002": "unmet",
+-    "dd.functions.json-functions.json-replace.t003": "unmet",
+-    "dd.functions.json-functions.json-set.t001": "unmet",
+-    "dd.functions.json-functions.json-set.t002": "unmet",
+-    "dd.functions.json-functions.json-set.t003": "unmet",
+-    "dd.functions.json-functions.json-strip-nulls.t001": "unmet",
+-    "dd.functions.json-functions.json-strip-nulls.t002": "unmet",
+-    "dd.functions.json-functions.json-structure.t001": "unmet",
+-    "dd.functions.json-functions.json-structure.t002": "unmet",
+-    "dd.functions.json-functions.json-transform-strict.t001": "unmet",
+-    "dd.functions.json-functions.json-transform-strict.t002": "unmet",
+-    "dd.functions.json-functions.json-transform-strict.t003": "unmet",
+-    "dd.functions.json-functions.json-transform-strict.t004": "unmet",
+-    "dd.functions.json-functions.json-transform.t001": "unmet",
+-    "dd.functions.json-functions.json-transform.t002": "unmet",
+-    "dd.functions.json-functions.json-transform.t003": "unmet",
+-    "dd.functions.json-functions.json-transform.t004": "unmet",
++    "dd.functions.json-functions.json-group-structure.t001": "met",
++    "dd.functions.json-functions.json-insert.t001": "met",
++    "dd.functions.json-functions.json-insert.t002": "met",
++    "dd.functions.json-functions.json-insert.t003": "met",
++    "dd.functions.json-functions.json-keys.t001": "met",
++    "dd.functions.json-functions.json-keys.t002": "declared_refusal",
++    "dd.functions.json-functions.json-keys.t003": "declared_refusal",
++    "dd.functions.json-functions.json-keys.t004": "declared_refusal",
++    "dd.functions.json-functions.json-merge-patch-diff.t001": "met",
++    "dd.functions.json-functions.json-merge-patch-diff.t002": "met",
++    "dd.functions.json-functions.json-merge-patch-diff.t003": "met",
++    "dd.functions.json-functions.json-normalize.t001": "met",
++    "dd.functions.json-functions.json-normalize.t002": "met",
++    "dd.functions.json-functions.json-pretty.t001": "met",
++    "dd.functions.json-functions.json-pretty.t002": "met",
++    "dd.functions.json-functions.json-remove.t001": "met",
++    "dd.functions.json-functions.json-remove.t002": "met",
++    "dd.functions.json-functions.json-replace.t001": "met",
++    "dd.functions.json-functions.json-replace.t002": "met",
++    "dd.functions.json-functions.json-replace.t003": "met",
++    "dd.functions.json-functions.json-set.t001": "met",
++    "dd.functions.json-functions.json-set.t002": "met",
++    "dd.functions.json-functions.json-set.t003": "met",
++    "dd.functions.json-functions.json-strip-nulls.t001": "met",
++    "dd.functions.json-functions.json-strip-nulls.t002": "met",
++    "dd.functions.json-functions.json-structure.t001": "met",
++    "dd.functions.json-functions.json-structure.t002": "met",
++    "dd.functions.json-functions.json-transform-strict.t001": "met",
++    "dd.functions.json-functions.json-transform-strict.t002": "met",
++    "dd.functions.json-functions.json-transform-strict.t003": "met",
++    "dd.functions.json-functions.json-transform-strict.t004": "met",
++    "dd.functions.json-functions.json-transform.t001": "met",
++    "dd.functions.json-functions.json-transform.t002": "met",
++    "dd.functions.json-functions.json-transform.t003": "met",
++    "dd.functions.json-functions.json-transform.t004": "met",
+     "dd.functions.json-functions.json-type.t001": "met",
+     "dd.functions.json-functions.json-type.t002": "met",
+     "dd.functions.json-functions.json-type.t003": "met",
+@@ -8604,6 +8604,11 @@
+     "translation/functions/interval.to-seconds.toml#t004_boundary",
+     "translation/functions/json-functions.json-array-length.toml#t010_boundary",
+     "translation/functions/json-functions.json-exists.toml#t011_boundary",
++    "translation/functions/json-functions.json-keys.toml#t002_null",
++    "translation/functions/json-functions.json-keys.toml#t005_types",
++    "translation/functions/json-functions.json-keys.toml#t006_null",
++    "translation/functions/json-functions.json-keys.toml#t007_boundary",
++    "translation/functions/json-functions.json-keys.toml#t008_boundary",
+     "translation/functions/json-functions.json-type.toml#t016_boundary",
+     "translation/functions/json-functions.json-valid.toml#t010_boundary",
+     "translation/functions/json-functions.json-valid.toml#t012_boundary",
+diff --git a/coverage/translation-duckdb/reviews/results.toml b/coverage/translation-duckdb/reviews/results.toml
+index 1116f736b..002ecf6a2 100644
+--- a/coverage/translation-duckdb/reviews/results.toml
++++ b/coverage/translation-duckdb/reviews/results.toml
+@@ -148,9 +148,9 @@ reviewed_utc = "2026-12-10T00:21:43Z"
+ 
+ [[signoff]]
+ subject = "declared-refusal:null-list-raise"
+-sha256 = "b5484a7a8373ea574a13d48cd75c8c4330d4ed1f3fa82bd168bc6683150b0e76"
++sha256 = "9125f111fd3cfad85d8c03978b8de200554064e3606ec698445576a81763edbd"
+ scope = "full"
+-reviewed_utc = "2026-12-15T07:44:07Z"
++reviewed_utc = "2026-12-15T08:51:12Z"
+ 
+ [[signoff]]
+ subject = "declared-refusal:null-element-raise"
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs
+index 0b3d26643..0cbeff570 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs
+@@ -4,6 +4,7 @@ use serde_json::{Value, json};
+ use sqlbabel_diagnostics::refusals::models::Refusal;
+ 
+ use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
++use crate::duckdb::conversion::_helpers::expressions::json::structure;
+ use crate::duckdb::conversion::_helpers::expressions::json_builders::{
+     key_member, member as json_member,
+ };
+@@ -45,6 +46,7 @@ pub(crate) const AGGREGATES: &[&str] = &[
+     "bool_or",
+     "string_agg",
+     "json_group_array",
++    "json_group_structure",
+     "json_group_object",
+     "listagg",
+     "group_concat",
+@@ -277,6 +279,7 @@ fn aggregated(
+             name.as_str(),
+             "string_agg"
+                 | "json_group_array"
++                | "json_group_structure"
+                 | "json_group_object"
+                 | "listagg"
+                 | "group_concat"
+@@ -299,7 +302,7 @@ fn aggregated(
+         "grouping" | "grouping_id" => grouping(&name, &args, &modifiers),
+         "countif" | "count_if" => counted_if(&name, &args, &modifiers),
+         "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
+-        "json_group_array" | "json_group_object" => json_grouped(&name, &args, &modifiers, site),
++        "json_group_array" | "json_group_object" | "json_group_structure" => json_grouped(&name, &args, &modifiers, site),
+         "quantile_disc" | "quantile" | "percentile_disc" => {
+             quantiled(&name, (&args, raw), &modifiers, inner)
+         }
+@@ -500,10 +503,20 @@ fn json_grouped(
+     {
+         return Err(refused_function(
+             name,
+-            "DuckDB's json_group_array and json_group_object are macros, which take no DISTINCT, FILTER, ORDER BY or OVER".to_owned(),
++            "DuckDB JSON group functions are macros, which take no DISTINCT, FILTER, ORDER BY or OVER".to_owned(),
+         ));
+     }
+     let (item, open, close) = match (name, args) {
++        ("json_group_structure", [x]) if x.data_type == DuckdbType::Json => {
++            site.log.divergence(ROW_ORDER_DIVERGENCE, name);
++            return structure(name, x, site);
++        }
++        ("json_group_structure", _) => {
++            return Err(outside_function(
++                name,
++                "only a single JSON argument converts".to_owned(),
++            ));
++        }
+         ("json_group_array", [x]) => (json_member(name, x, site)?, "[", "]"),
+         ("json_group_object", [key, value]) if key.data_type == DuckdbType::Varchar => (
+             format!(
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/functions.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/functions.rs
+index fa86f10eb..2ad26b647 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/functions.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/functions.rs
+@@ -116,6 +116,16 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal>
+             "no rule converts a qualified function name".to_owned(),
+         ));
+     }
++    if matches!(
++        name.as_str(),
++        "json_serialize_sql" | "json_deserialize_sql" | "json_serialize_plan"
++    ) {
++        return Err(refused_function(
++            &name,
++            "BigQuery cannot read or write DuckDB's serialized SQL syntax trees or logical plans"
++                .to_owned(),
++        ));
++    }
+     if args.is_empty()
+         && let Some(converted) = lambda_call(&name, list(node, "args"), site)
+             .or_else(|| sequence_length(&name, list(node, "args"), site))
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/json.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/json.rs
+index 31a550d2f..6d625158d 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/json.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/json.rs
+@@ -9,14 +9,15 @@ use crate::duckdb::conversion::_helpers::expressions::json_numbers::json_text;
+ use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+ use crate::duckdb::conversion::_helpers::expressions::text::{arity, text};
+ use crate::duckdb::conversion::_helpers::support::scope::Site;
+-use crate::duckdb::conversion::_helpers::support::text::string_literal;
++use crate::duckdb::conversion::_helpers::support::text::{quoted, string_literal};
+ use crate::duckdb::conversion::_helpers::support::tree::refused_function;
+ use crate::duckdb::conversion::constants::{
+-    JSON_MALFORMED_ERROR, JSON_NUMBER_RAISE_DIVERGENCE, JSON_NUMBER_TEXT_DIVERGENCE,
+-    JSON_ROOT_PATH, JSON_RULE, JSON_SURROGATE_ERROR, JSON_SURROGATE_PATTERN, JSON_SYNTAX_ERROR,
+-    JSON_SYNTAX_PATTERN, JSON_SYNTAX_RAISE_DIVERGENCE, SERDE_DEPTH_ERROR, UBIGINT_MAX,
++    JAVASCRIPT_RULE, JSON_CONTAINS, JSON_GROUP_STRUCTURE, JSON_MALFORMED_ERROR,
++    JSON_NUMBER_RAISE_DIVERGENCE, JSON_NUMBER_TEXT_DIVERGENCE, JSON_ROOT_PATH, JSON_RULE,
++    JSON_SURROGATE_ERROR, JSON_SURROGATE_PATTERN, JSON_SYNTAX_ERROR, JSON_SYNTAX_PATTERN,
++    JSON_SYNTAX_RAISE_DIVERGENCE, SERDE_DEPTH_ERROR, UBIGINT_MAX,
+ };
+-use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
++use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, Field};
+ 
+ /// Why literal JSON text nested past serde_json's 128 levels refuses.
+ const TOO_DEEP: &str = "no rule here reads JSON nested past 128 levels, which DuckDB reads";
+@@ -51,33 +52,213 @@ pub(crate) fn json_function(
+         "json_exists" => exists(name, args, site),
+         "json_array_length" => array_length(name, args, site),
+         "json_valid" => valid(name, args, site),
+-        "json_keys" => Err(refused_function(
+-            name,
+-            "DuckDB lists an object's keys in document order with every duplicate, where BigQuery's JSON type sorts them and keeps one of each".to_owned(),
+-        )),
+-        "json_strip_nulls" | "json_remove" | "json_set" | "json_insert" | "json_replace"
+-        | "json_merge_patch" => Err(refused_function(
+-            name,
+-            "DuckDB writes the edited object's keys in its own order with every duplicate, where BigQuery's JSON type sorts them and keeps one of each".to_owned(),
+-        )),
+-        "json_contains" => Err(refused_function(
+-            name,
+-            "DuckDB searches the document's nested values to any depth for the needle, which BigQuery SQL cannot walk".to_owned(),
+-        )),
++        "json_transform" | "from_json" | "json_transform_strict" | "from_json_strict" => {
++            transform(name, args, site)
++        }
++        "json_structure" => match args {
++            [doc] => structure(name, doc, site),
++            _ => Err(arity(name, args.len())),
++        },
++        "json_keys" | "json_strip_nulls" | "json_pretty" | "json_normalize" | "json_remove"
++        | "json_set" | "json_insert" | "json_replace" => ordered_members(name, args, site),
++        "json_merge_patch" | "json_deep_merge" | "json_merge_patch_diff" | "json_contains" => {
++            json_pair(name, args, site)
++        }
+         "json" => match args {
+             [x] => json_read(name, (x, None), Read::Json, site),
+             _ => Err(arity(name, args.len())),
+         },
+         "json_extract" | "json_extract_path" => path_read(name, args, Read::Json, site),
+-        "json_extract_string" | "json_extract_path_text" => {
+-            path_read(name, args, Read::Text, site)
+-        }
++        "json_extract_string" | "json_extract_path_text" => path_read(name, args, Read::Text, site),
+         "json_value" => path_read(name, args, Read::Scalar, site),
+         _ => return None,
+     };
+     Some(converted)
+ }
+ 
++/// A flat schema with one scalar field. Reject repeated names before parsing the schema as a map.
++fn transform(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
++    let [doc, schema] = args else {
++        return Err(arity(name, args.len()));
++    };
++    let unsupported = || {
++        refused_function(
++            name,
++            "only a constant schema with one INTEGER or VARCHAR field converts".to_owned(),
++        )
++    };
++    let Some(Constant::Text(schema)) = &schema.constant else {
++        return Err(unsupported());
++    };
++    let Ok(Value::Object(fields)) = serde_json::from_str(schema) else {
++        return Err(unsupported());
++    };
++    let (field, kind) = fields.iter().next().ok_or_else(unsupported)?;
++    if schema.matches(':').count() != 1
++        || field.is_empty()
++        || !field.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
++    {
++        return Err(unsupported());
++    }
++    let ty = match kind.as_str().map(str::to_ascii_uppercase).as_deref() {
++        Some("INTEGER" | "INT") => DuckdbType::INTEGER,
++        Some("VARCHAR") => DuckdbType::Varchar,
++        _ => return Err(unsupported()),
++    };
++    let input = match document_at(name, doc, None, site)? {
++        Document::Null => "CAST(NULL AS STRING)".to_owned(),
++        Document::DuckdbOnly => unparsed(DuckdbType::Json).sql,
++        Document::At(x, _) => x.sql,
++    };
++    let _rule = site.log.rule(JAVASCRIPT_RULE);
++    let integer = ty == DuckdbType::INTEGER;
++    if integer {
++        site.log.divergence("json_integer_text_raise", name);
++    }
++    let strict = name.ends_with("_strict");
++    let key = string_literal(field);
++    let column = quoted(field);
++    let call = format!("sqlbabel_json_transform({input}, {key}, {integer}, {strict})");
++    let sql = format!("CAST({call} AS STRUCT<{column} {}>)", ty.bigquery_name());
++    let mut result = computed(sql, DuckdbType::Struct, true);
++    result.fields.push(Field {
++        name: field.clone(),
++        data_type: ty,
++        sql: format!("{}.{column}", result.sql),
++    });
++    Ok(result)
++}
++
++/// Group inference treats a SQL NULL row as JSON null, unlike scalar inference.
++pub(crate) fn structure(name: &str, doc: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
++    let grouped = name == JSON_GROUP_STRUCTURE;
++    let input = match document_at(name, doc, None, site)? {
++        Document::Null if grouped => "CAST(NULL AS STRING)".to_owned(),
++        Document::Null => return Ok(constant(Constant::Null, DuckdbType::Json)),
++        Document::DuckdbOnly => return Ok(unparsed(DuckdbType::Json)),
++        Document::At(x, _) => x.sql,
++    };
++    let _rule = site.log.rule(JAVASCRIPT_RULE);
++    let docs = if grouped {
++        format!("ARRAY_AGG(IFNULL({input}, 'null'))")
++    } else {
++        format!("[{input}]")
++    };
++    Ok(computed(
++        format!("sqlbabel_json_structure({docs})"),
++        DuckdbType::Json,
++        true,
++    ))
++}
++
++/// A NULL left document starts a merge at the right document, but makes containment NULL.
++fn json_pair(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
++    let [left, right] = args else {
++        return Err(arity(name, args.len()));
++    };
++    let result = if name == JSON_CONTAINS {
++        DuckdbType::Boolean
++    } else {
++        DuckdbType::Json
++    };
++    let a = match document_at(name, left, None, site)? {
++        Document::Null if name != JSON_CONTAINS => "CAST(NULL AS STRING)".to_owned(),
++        Document::Null => return Ok(constant(Constant::Null, result)),
++        Document::DuckdbOnly => return Ok(unparsed(result)),
++        Document::At(x, _) => x.sql,
++    };
++    let b = match document_at(name, right, None, site)? {
++        Document::Null => return Ok(constant(Constant::Null, result)),
++        Document::DuckdbOnly => return Ok(unparsed(result)),
++        Document::At(x, _) => x.sql,
++    };
++    let _rule = site.log.rule(JAVASCRIPT_RULE);
++    let op = string_literal(name.trim_start_matches("json_"));
++    let call = format!("sqlbabel_json_pair({a}, {b}, {op})");
++    let sql = if name == JSON_CONTAINS {
++        format!("CAST({call} AS BOOL)")
++    } else {
++        call
++    };
++    Ok(computed(sql, result, true))
++}
++
++/// Operate on the original text: converting through a JSON object would discard duplicate keys.
++fn ordered_members(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
++    let (doc, path, replacement) = match (name, args) {
++        ("json_keys" | "json_strip_nulls" | "json_pretty" | "json_normalize", [doc]) => {
++            (doc, None, None)
++        }
++        ("json_keys" | "json_remove", [doc, path]) => (doc, Some(path), None),
++        ("json_insert" | "json_set" | "json_replace", [doc, path, value]) => {
++            (doc, Some(path), Some(value))
++        }
++        _ => return Err(arity(name, args.len())),
++    };
++    let key = if let Some(path) = path {
++        let member = match &path.constant {
++            Some(Constant::Text(path)) => path.strip_prefix("$."),
++            _ => None,
++        };
++        match member {
++            Some(s)
++                if !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') =>
++            {
++                string_literal(s)
++            }
++            _ => {
++                return Err(refused_function(
++                    name,
++                    "only a constant top-level JSON member path converts".to_owned(),
++                ));
++            }
++        }
++    } else {
++        "CAST(NULL AS STRING)".to_owned()
++    };
++    let value = match replacement {
++        None => "''".to_owned(),
++        Some(x)
++            if matches!(
++                x.data_type,
++                DuckdbType::Signed {
++                    bits: 8 | 16 | 32 | 64
++                }
++            ) && !x.integer_literal =>
++        {
++            format!("CAST({} AS STRING)", x.sql)
++        }
++        _ => {
++            return Err(refused_function(
++                name,
++                "only a typed signed integer replacement converts".to_owned(),
++            ));
++        }
++    };
++    let result = match name {
++        "json_keys" => DuckdbType::list_of(DuckdbType::Varchar),
++        "json_pretty" => DuckdbType::Varchar,
++        _ => DuckdbType::Json,
++    };
++    let input = match document_at(name, doc, None, site)? {
++        Document::Null => return Ok(constant(Constant::Null, result)),
++        Document::DuckdbOnly => return Ok(unparsed(result)),
++        Document::At(x, _) => x.sql,
++    };
++    let _rule = site.log.rule(JAVASCRIPT_RULE);
++    let op = string_literal(name.trim_start_matches("json_"));
++    let call = format!("sqlbabel_json_members({input}, {op}, {key}, {value})");
++    let sql = match name {
++        "json_normalize" => {
++            site.log.divergence("json_key_order_raise", name);
++            format!("sqlbabel_json_normalize({input})")
++        }
++        "json_keys" => format!("JSON_VALUE_ARRAY(PARSE_JSON({call}))"),
++        _ => call,
++    };
++    Ok(computed(sql, result, true))
++}
++
+ /// What a JSON read returns: the value's JSON text, as `->`; its text, a string's content, as `->>`; or a scalar's JSON text and NULL for an array or object, as `json_value`.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub(crate) enum Read {
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/table_functions.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/table_functions.rs
+index 6f9c4371b..9fc7cd38f 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/table_functions.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/table_functions.rs
+@@ -9,12 +9,14 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{
+     instant_literal, naive_instant, zoned_instant,
+ };
+ use crate::duckdb::conversion::_helpers::support::scope::{Scope, Site, Source};
+-use crate::duckdb::conversion::_helpers::support::text::{interval_sql, quoted};
++use crate::duckdb::conversion::_helpers::support::text::{interval_sql, quoted, string_literal};
+ use crate::duckdb::conversion::_helpers::support::tree::{
+-    Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
++    Payload, field, flag, identifier, list, node_kind, outside, refused, refused_function,
++    understood,
+ };
+ use crate::duckdb::conversion::constants::{
+-    GENERATE_ARRAY_LIMIT, MICROS_PER_DAY, SESSION_ZONE_DIVERGENCE,
++    GENERATE_ARRAY_LIMIT, JAVASCRIPT_RULE, JSON_ROOT_PATH, JSON_SYNTAX_RAISE_DIVERGENCE,
++    MICROS_PER_DAY, SESSION_ZONE_DIVERGENCE,
+ };
+ use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Span};
+ 
+@@ -67,10 +69,11 @@ pub(crate) fn table_function(
+         "unnest" => unnested(&call, &qualifier, site)?,
+         "repeat" => repeated(&call, &qualifier, site)?,
+         "repeat_row" => repeated_row(&call, &qualifier, site)?,
+-        "json_each" => {
+-            return Err(refused(
+-                "function",
+-                "json_each lists an object's members in document order with every duplicate and DuckDB's own node ids, where BigQuery's JSON type sorts the keys and keeps one of each".to_owned(),
++        "json_each" | "json_tree" => json_rows(&call, &qualifier, site)?,
++        "json_execute_serialized_sql" => {
++            return Err(refused_function(
++                &call.name,
++                "BigQuery cannot execute a serialized DuckDB SQL syntax tree".to_owned(),
+             ));
+         }
+         name => {
+@@ -83,6 +86,73 @@ pub(crate) fn table_function(
+     named(call, qualifier, rows)
+ }
+ 
++/// Keep every member, including duplicates, and number nodes from the original document root.
++fn json_rows(call: &Call<'_>, qualifier: &str, site: Site<'_>) -> Result<Rows, Refusal> {
++    plain_call(call)?;
++    let args = list(call.function, "args")
++        .iter()
++        .map(|arg| expression(arg, site))
++        .collect::<Result<Vec<_>, _>>()?;
++    let (doc, path) = match args.as_slice() {
++        [doc] => (doc, JSON_ROOT_PATH.to_owned()),
++        [doc, path]
++            if let Some(Constant::Text(s)) = &path.constant
++                && s.strip_prefix("$.").is_some_and(|k| {
++                    !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
++                }) =>
++        {
++            (doc, string_literal(s))
++        }
++        _ => {
++            return Err(refused(
++                "function",
++                format!(
++                    "{} converts at the root or a constant top-level member",
++                    call.name
++                ),
++            ));
++        }
++    };
++    if doc.data_type != DuckdbType::Json {
++        return Err(refused(
++            "function",
++            format!(
++                "{} requires a typed JSON document for conversion",
++                call.name
++            ),
++        ));
++    }
++    let _rule = site.log.rule(JAVASCRIPT_RULE);
++    site.log
++        .divergence(JSON_SYNTAX_RAISE_DIVERGENCE, &call.name);
++    let alias = quoted(qualifier);
++    let text = DuckdbType::Varchar;
++    let id = DuckdbType::Unsigned { bits: 64 };
++    Ok(Rows {
++        sql: format!(
++            "UNNEST(sqlbabel_{}({}, {path})) AS {alias}",
++            call.name, doc.sql
++        ),
++        columns: vec![
++            ("key".to_owned(), text, format!("{alias}.k")),
++            ("value".to_owned(), DuckdbType::Json, format!("{alias}.val")),
++            ("type".to_owned(), text, format!("{alias}.t")),
++            ("atom".to_owned(), DuckdbType::Json, format!("{alias}.atom")),
++            ("id".to_owned(), id, format!("CAST({alias}.idx AS INT64)")),
++            (
++                "parent".to_owned(),
++                id,
++                match call.name.as_str() {
++                    "json_tree" => format!("CAST({alias}.parent_id AS INT64)"),
++                    _ => "CAST(NULL AS INT64)".to_owned(),
++                },
++            ),
++            ("fullkey".to_owned(), text, format!("{alias}.full_path")),
++            ("path".to_owned(), text, format!("{alias}.base_path")),
++        ],
++    })
++}
++
+ /// The call a `FROM` item makes, with its alias, column list and ordinality.
+ fn call(node: &Value) -> Result<Call<'_>, Refusal> {
+     match node_kind(node) {
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+index 31640e734..43330513e 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+@@ -100,6 +100,9 @@ pub const CASE_RAISE_DIVERGENCE: &str = "case_raise";
+ pub const JSON_RULE: &str = "duckdb.json";
+ /// The divergence of BigQuery's JSON parser rejecting a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels, which DuckDB's reads.
+ pub const JSON_SYNTAX_RAISE_DIVERGENCE: &str = "json_syntax_raise";
++/// DuckDB JSON functions with special NULL handling.
++pub const JSON_GROUP_STRUCTURE: &str = "json_group_structure";
++pub const JSON_CONTAINS: &str = "json_contains";
+ /// A guard's message where BigQuery cannot parse JSON text DuckDB reads.
+ pub const JSON_SYNTAX_ERROR: &str = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels";
+ /// A guard's message where JSON text escapes a surrogate, which BigQuery's reads of JSON text decode as a replacement character.
+@@ -708,6 +711,13 @@ pub const JAVASCRIPT_RULE: &str = "duckdb.javascript";
+ pub const GAMMA_DIVERGENCE: &str = "gamma_rounding";
+ /// Each BigQuery temporary JavaScript function conversion may define, by name, with the statement defining it. Integers stay BigInt end to end, and text is compared as UTF-8 bytes, as DuckDB 2.0.0 compares it. A failure throws DuckDB's own message, which BigQuery reports after `Error: `.
+ pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
++    ("sqlbabel_json_members", JSON_MEMBERS_HELPER),
++    ("sqlbabel_json_pair", JSON_PAIR_HELPER),
++    ("sqlbabel_json_structure", JSON_STRUCTURE_HELPER),
++    ("sqlbabel_json_normalize", JSON_NORMALIZE_HELPER),
++    ("sqlbabel_json_each", JSON_EACH_HELPER),
++    ("sqlbabel_json_tree", JSON_TREE_HELPER),
++    ("sqlbabel_json_transform", JSON_TRANSFORM_HELPER),
+     ("sqlbabel_gcd", GCD_HELPER),
+     ("sqlbabel_lcm", LCM_HELPER),
+     ("sqlbabel_damerau_levenshtein", DAMERAU_LEVENSHTEIN_HELPER),
+@@ -1051,3 +1061,293 @@ pub const GAMMA_NAME: &str = "sqlbabel_gamma";
+ /// Largest signed and unsigned widths whose whole domains fit BIGINT.
+ pub const BIGINT_BITS: u8 = 64;
+ pub const UINT_BITS: u8 = 32;
++
++/// Preserve member order and duplicates. Parse strings independently and keep integer tokens as text.
++const JSON_MEMBERS_HELPER: &str = concat!(
++    r#"CREATE TEMP FUNCTION sqlbabel_json_members(doc STRING, op STRING, member_key STRING, replacement STRING) RETURNS STRING LANGUAGE js AS r"""
++if (doc === null || replacement === null) return null;
++"#,
++    include_str!("json/tokens.js"),
++    include_str!("json/scalars.js"),
++    include_str!("json/quote.js"),
++    r#"const root = read(0);
++if (op === 'keys') {
++  const pair = member_key === null ? [null, root] : (root.members || []).find(p => p[0] === member_key);
++  return pair ? JSON.stringify((pair[1].members || []).map(p => p[0])) : null;
++}
++if (root.members && member_key !== null) {
++  let seen = false;
++  root.members = root.members.filter(p => {
++    if (p[0] !== member_key) return true;
++    const first = !seen;
++    seen = true;
++    if (op === 'insert') return true;
++    if (op === 'remove' || !first) return false;
++    p[1] = replacement;
++    return true;
++  });
++  if (!seen && (op === 'insert' || op === 'set')) root.members.push([member_key, replacement]);
++}
++"#,
++    include_str!("json/writer.js"),
++    r#"return write(root, '');
++""""#
++);
++
++/// Merge or compare two documents without a round trip through BigQuery JSON.
++const JSON_PAIR_HELPER: &str = concat!(
++    r#"CREATE TEMP FUNCTION sqlbabel_json_pair(a STRING, b STRING, op STRING) RETURNS STRING LANGUAGE js AS r"""
++function parse(doc) {
++"#,
++    include_str!("json/tokens.js"),
++    include_str!("json/scalars.js"),
++    r#"return read(0);
++}
++"#,
++    include_str!("json/quote.js"),
++    include_str!("json/writer.js"),
++    r#"if (b === null || (a === null && op === 'contains')) return null;
++const x = a === null ? 'null' : parse(a), y = parse(b);
++function get(v,k) { return v.members.find(p => p[0] === k)?.[1]; }
++// Equality searches the right object cyclically, starting after the last match.
++// Containment instead reads the first occurrence of each key.
++function equal(u,v) {
++  if (u === v) return true;
++  if (u.items && v.items) return u.items.length === v.items.length && u.items.every((s,i) => equal(s,v.items[i]));
++  if (!u.members || !v.members || u.members.length !== v.members.length) return false;
++  let i = 0;
++  return u.members.every(([k,s]) => {
++    for (let n = 0; n < v.members.length; n++) {
++      const [key,t] = v.members[i++ % v.members.length];
++      if (key === k) return equal(s,t);
++    }
++    return false;
++  });
++}
++function subset(u,v) {
++  if (equal(u,v)) return true;
++  if (u.items && v.items) return v.items.every(t => u.items.some(s => subset(s,t)));
++  if (u.members && v.members) return v.members.every(([k,t]) => {const s = get(u,k); return s !== undefined && subset(s,t);});
++  return false;
++}
++function contains(u,v) {
++  return subset(u,v) || (u.items || []).some(s => contains(s,v)) || (u.members || []).some(p => contains(p[1],v));
++}
++function merge(u,v) {
++  if (deep && v === 'null') return u;
++  if (!u.members || !v.members) return v;
++  const members = [];
++  for (const [k,s] of u.members) {
++    const t = get(v,k);
++    if (t === undefined) members.push([k,diff ? 'null' : s]);
++    else if (deep && t === 'null') members.push([k,s]);
++  }
++  for (const [k,t] of v.members) {
++    if (!diff && t === 'null') continue;
++    const s = get(u,k);
++    if (diff && s !== undefined && !s.members && equal(s,t)) continue;
++    const r = merge(!deep && !diff && !s?.members ? {members:[]} : s ?? 'null', t);
++    if (diff && s?.members && r.members && !r.members.length) continue;
++    members.push([k,r]);
++  }
++  return {members};
++}
++const deep = op === 'deep_merge', diff = op === 'merge_patch_diff';
++return op === 'contains' ? String(contains(x,y)) : write(merge(x,y),'');
++""""#
++);
++
++/// Infer types before printing numbers: the integer token -0 is signed even though it prints as 0.
++const JSON_STRUCTURE_HELPER: &str = concat!(
++    r#"CREATE TEMP FUNCTION sqlbabel_json_structure(docs ARRAY<STRING>) RETURNS STRING LANGUAGE js AS r"""
++if (docs === null || !docs.length || docs[0] === null) return null;
++function parse(doc) {
++"#,
++    include_str!("json/tokens.js"),
++    r#"  return t;
++}
++return read(0);
++}
++"#,
++    include_str!("json/quote.js"),
++    r#"
++function shape(values) {
++  const types = new Set();
++  const fields = new Map(), children = [];
++  for (const v of values) {
++    if (v === 'null') continue;
++    if (v.members) {
++      types.add('OBJECT');
++      for (const [k,s] of v.members) {
++        if (!fields.has(k)) fields.set(k,[]);
++        fields.get(k).push(s);
++      }
++    } else if (v.items) {
++      types.add('ARRAY');
++      for (const child of v.items) children.push(child);
++    } else if (v[0] === '"') types.add('VARCHAR');
++    else if (v === 'true' || v === 'false') types.add('BOOLEAN');
++    else if (/[.eE]/.test(v) || BigInt(v) > 18446744073709551615n || BigInt(v) < -9223372036854775808n) types.add('DOUBLE');
++    else types.add(v[0] === '-' ? 'BIGINT' : 'UBIGINT');
++  }
++  if (!types.size) return '"NULL"';
++  if (types.size > 1) {
++    if (['ARRAY','OBJECT','BOOLEAN','VARCHAR'].some(t => types.has(t))) return '"JSON"';
++    return types.has('DOUBLE') ? '"DOUBLE"' : '"HUGEINT"';
++  }
++  if (types.has('ARRAY')) return '[' + shape(children) + ']';
++  if (!types.has('OBJECT')) return quote([...types][0]);
++  if (!fields.size) return '"JSON"';
++  return '{' + Array.from(fields, ([k,vs]) => quote(k) + ':' + shape(vs)).join(',') + '}';
++}
++const result = shape(docs.map(parse));
++// A mixed shape collapses to JSON. Only surviving object fields depend on row order.
++if (result.includes('{') && docs.some(doc => doc !== docs[0])) {
++  throw new Error("DuckDB writes a group's values in the order rows arrive, and these rows hold values that differ");
++}
++return result;
++""""#
++);
++
++/// UTF-8 sorts by code point, unlike JavaScript's default UTF-16 ordering.
++const JSON_NORMALIZE_HELPER: &str = concat!(
++    r#"CREATE TEMP FUNCTION sqlbabel_json_normalize(doc STRING) RETURNS STRING LANGUAGE js AS r"""
++if (doc === null) return null;
++const op = 'normalize';
++"#,
++    include_str!("json/tokens.js"),
++    include_str!("json/scalars.js"),
++    include_str!("json/quote.js"),
++    include_str!("json/writer.js"),
++    r#"function compare([a],[b]) {
++  for (let n = 0; n < Math.min(a.length,b.length); n++) {
++    const delta = a.codePointAt(n) - b.codePointAt(n);
++    if (delta) return delta;
++  }
++  return a.length - b.length;
++}
++function normalize(v) {
++  if (v.items) v.items.forEach(normalize);
++  if (!v.members) return;
++  v.members.sort(compare);
++  for (let n = 0; n < v.members.length; n++) {
++    const [key,child] = v.members[n];
++    if (n && key === v.members[n-1][0]) throw new Error('DuckDB does not specify the order of repeated keys in json_normalize');
++    normalize(child);
++  }
++}
++const root = read(0);
++normalize(root);
++return write(root, '');
++""""#
++);
++
++/// Number keys and values in traversal order, skipping closing delimiters.
++const JSON_EACH_HELPER: &str = concat!(
++    r#"CREATE TEMP FUNCTION sqlbabel_json_each(doc STRING, path STRING) RETURNS ARRAY<STRUCT<k STRING, val STRING, t STRING, atom STRING, idx STRING, full_path STRING, base_path STRING>> LANGUAGE js AS r"""
++if (doc === null) return [];
++const op = 'each';
++"#,
++    include_str!("json/tokens.js"),
++    include_str!("json/scalars.js"),
++    include_str!("json/quote.js"),
++    include_str!("json/writer.js"),
++    r#"
++"#,
++    include_str!("json/nodes.js"),
++    r#"function row(k,v,full) {
++  const t = kind(nodes[id]), text = write(v,'');
++  const atom = v.members || v.items || v === 'null' ? null : text;
++  const result = {k, val:text, t, atom, idx:String(id), full_path:full, base_path:path};
++  id += size(v);
++  return result;
++}
++if (root.items) {
++  id++;
++  return root.items.map((v,n) => row(String(n),v,path+'['+n+']'));
++}
++if (!root.members) return [row(null,root,path)];
++id++;
++return root.members.map(([k,v]) => {
++  id++;
++  const part = /^[A-Za-z][A-Za-z0-9_]*$/.test(k) ? k : '"' + k.replace(/["\\]/g,'\\$&') + '"';
++  return row(k,v,path+'.'+part);
++});
++""""#
++);
++
++/// A NULL document returns a NULL struct. A missing field in a non-strict read returns a struct holding NULL.
++const JSON_TRANSFORM_HELPER: &str = concat!(
++    r#"CREATE TEMP FUNCTION sqlbabel_json_transform(doc STRING, field_name STRING, as_integer BOOL, strict_mode BOOL) RETURNS STRUCT<val STRING> LANGUAGE js AS r"""
++if (doc === null) return null;
++const op = 'transform';
++"#,
++    include_str!("json/tokens.js"),
++    include_str!("json/scalars.js"),
++    include_str!("json/quote.js"),
++    include_str!("json/writer.js"),
++    r#"
++const root = read(0);
++if (root === 'null') return null;
++const pairs = (root.members || []).filter(p => p[0] === field_name);
++if (strict_mode && !root.members) throw new Error('Invalid Input Error: Expected OBJECT');
++if (strict_mode && pairs.length !== 1) {
++  const reason = pairs.length ? ' has duplicate key ' : ' does not have key ';
++  throw new Error('Invalid Input Error: Object ' + write(root,'') + reason + quote(field_name));
++}
++if (!pairs.length || pairs[0][1] === 'null') return {val:null};
++const v = pairs[0][1];
++if (!as_integer) {
++  if (v[0] === '"') return {val:JSON.parse(v)};
++  // DuckDB casts a scalar DOUBLE to VARCHAR but serializes nested values as JSON.
++  if (typeof v === 'string' && /[.e]/.test(v)) {
++    const n = Number(v), magnitude = Math.abs(n);
++    if (Number.isFinite(n) && magnitude > 0 && (magnitude < 1e-4 || magnitude >= 1e16))
++      return {val:n.toExponential().replace(/e-([0-9])$/, 'e-0$1')};
++  }
++  return {val:write(v,'')};
++}
++let n = NaN;
++if (v === 'true' || v === 'false') n = Number(v === 'true');
++else if (v[0] === '"') {
++  const s = JSON.parse(v);
++  if (/^-?(0|[1-9][0-9]*)$/.test(s)) n = Number(s);
++  else if (/[0-9]/.test(s)) throw new Error('JSON integer field has noncanonical numeric text');
++} else if (typeof v === 'string') {
++  const x = Number(v), lo = Math.floor(x);
++  n = x - lo === 0.5 ? lo + Math.abs(lo % 2) : Math.round(x);
++}
++if (n >= -2147483648 && n <= 2147483647) return {val:String(n)};
++if (strict_mode) throw new Error('Invalid Input Error: Failed to cast value to numerical: ' + write(v,''));
++return {val:null};
++""""#
++);
++
++/// A depth-first walk includes the selected node. Only its parent is NULL.
++const JSON_TREE_HELPER: &str = concat!(
++    r#"CREATE TEMP FUNCTION sqlbabel_json_tree(doc STRING, path STRING) RETURNS ARRAY<STRUCT<k STRING, val STRING, t STRING, atom STRING, idx STRING, parent_id STRING, full_path STRING, base_path STRING>> LANGUAGE js AS r"""
++if (doc === null) return [];
++const op = 'tree';
++"#,
++    include_str!("json/tokens.js"),
++    include_str!("json/scalars.js"),
++    include_str!("json/quote.js"),
++    include_str!("json/writer.js"),
++    include_str!("json/nodes.js"),
++    r#"
++const rows = [];
++function visit(k,v,full,base,parent_id) {
++  const t = kind(nodes[id]), val = write(v,''), idx = String(id++);
++  const atom = v.members || v.items || v === 'null' ? null : val;
++  rows.push({k,val,t,atom,idx,parent_id,full_path:full,base_path:base});
++  if (v.items) v.items.forEach((x,n) => visit(String(n),x,full+'['+n+']',full,idx));
++  if (v.members) for (const [key,x] of v.members) {
++    id++;
++    const part = /^[A-Za-z][A-Za-z0-9_]*$/.test(key) ? key : '"' + key.replace(/["\\]/g,'\\$&') + '"';
++    visit(key,x,full+'.'+part,full,idx);
++  }
++}
++visit(null,root,path,path,null);
++return rows;
++""""#
++);
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/json/nodes.js b/crates/sqlbabel-convert/src/duckdb/conversion/json/nodes.js
+new file mode 100644
+index 000000000..de3c64923
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/json/nodes.js
+@@ -0,0 +1,27 @@
++const nodes = tokens.filter(t => t !== ']' && t !== '}');
++function size(v) {
++  if (v.members) return v.members.reduce((n,p) => n + 1 + size(p[1]),1);
++  if (v.items) return v.items.reduce((n,item) => n + size(item),1);
++  return 1;
++}
++function kind(t) {
++  if (t === '{') return 'OBJECT';
++  if (t === '[') return 'ARRAY';
++  if (t === 'null') return 'NULL';
++  if (t[0] === '"') return 'VARCHAR';
++  if (t === 'true' || t === 'false') return 'BOOLEAN';
++  if (/[.eE]/.test(t) || BigInt(t) > 18446744073709551615n || BigInt(t) < -9223372036854775808n) return 'DOUBLE';
++  return t[0] === '-' ? 'BIGINT' : 'UBIGINT';
++}
++let root = read(0), id = 0;
++if (path !== '$') {
++  id++;
++  const match = (root.members || []).find(([k,v]) => {
++    id++;
++    if (k === path.slice(2)) return true;
++    id += size(v);
++    return false;
++  });
++  if (!match) return [];
++  root = match[1];
++}
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/json/quote.js b/crates/sqlbabel-convert/src/duckdb/conversion/json/quote.js
+new file mode 100644
+index 000000000..4d7043116
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/json/quote.js
+@@ -0,0 +1,4 @@
++function quote(s) {
++  return JSON.stringify(s).replace(/\\(?:u[0-9a-f]{4}|.)/g,
++    m => m.length === 6 ? m.slice(0, 2) + m.slice(2).toUpperCase() : m);
++}
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/json/scalars.js b/crates/sqlbabel-convert/src/duckdb/conversion/json/scalars.js
+new file mode 100644
+index 000000000..455144334
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/json/scalars.js
+@@ -0,0 +1,11 @@
++  if (t[0] === '"') return quote(JSON.parse(t));
++  if (t === '-0') return '0';
++  if (/^-?[0-9].*[.eE]/.test(t)) {
++    const n = Number(t);
++    if (!Number.isFinite(n)) return t;
++    if (Object.is(n, -0)) return '-0.0';
++    const text = String(n).replace('e+', 'e');
++    return Number.isInteger(n) && !text.includes('e') ? text + '.0' : text;
++  }
++  return t;
++}
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/json/tokens.js b/crates/sqlbabel-convert/src/duckdb/conversion/json/tokens.js
+new file mode 100644
+index 000000000..6784fc97f
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/json/tokens.js
+@@ -0,0 +1,20 @@
++const invalid = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels";
++// Validate syntax without using the parsed object: it collapses repeated names.
++try { JSON.parse(doc); } catch (_) { throw new Error(invalid); }
++const tokens = doc.match(/"(?:[^"\\]|\\.)*"|[{}\[\]]|[^\s,{}\[\]:"]+/g);
++let i = 0;
++function read(depth) {
++  if (depth > 500) throw new Error(invalid);
++  const t = tokens[i++];
++  if (t === '{') {
++    const members = [];
++    while (tokens[i] !== '}') members.push([JSON.parse(tokens[i++]), read(depth + 1)]);
++    i++;
++    return {members};
++  }
++  if (t === '[') {
++    const items = [];
++    while (tokens[i] !== ']') items.push(read(depth + 1));
++    i++;
++    return {items};
++  }
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/json/writer.js b/crates/sqlbabel-convert/src/duckdb/conversion/json/writer.js
+new file mode 100644
+index 000000000..1635c262d
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/json/writer.js
+@@ -0,0 +1,14 @@
++const pretty = op === 'pretty';
++function write(v, indent) {
++  if (typeof v === 'string') return v;
++  const deeper = pretty ? indent + '    ' : '';
++  const body = [];
++  if (v.members) {
++    for (const [k,x] of v.members) {
++      if (op === 'strip_nulls' && x === 'null') continue;
++      body.push(quote(k) + (pretty ? ': ' : ':') + write(x,deeper));
++    }
++  } else for (const x of v.items) body.push(write(x,deeper));
++  const sep = pretty && body.length ? '\n' + deeper : '';
++  return (v.members ? '{' : '[') + sep + body.join(',' + sep) + (sep ? '\n' + indent : '') + (v.members ? '}' : ']');
++}
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs
+index a2d5eb60a..b9d955320 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs
+@@ -674,9 +674,9 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
+             expected_reason: "no rule converts a GLOB pattern known only when it runs",
+         },
+         RefuseTestCase {
+-            description: "json_keys refuses, as BigQuery sorts keys and keeps one of each",
+-            query: "SELECT json_keys(CAST('{}' AS JSON)) AS r FROM input",
+-            expected_reason: "BigQuery's JSON type sorts them and keeps one of each",
++            description: "json_keys refuses nested paths",
++            query: "SELECT json_keys(CAST('{}' AS JSON), '$.a.b') AS r FROM input",
++            expected_reason: "only a constant top-level JSON member path converts",
+         },
+         RefuseTestCase {
+             description: "a negative JSON index refuses, as BigQuery's paths count none back",
+@@ -1267,6 +1267,18 @@ fn given_gamma_when_converted_then_only_direct_result_columns_rely_on_rounding()
+ fn given_a_function_bigquery_computes_only_in_javascript_when_converted_then_setup_defines_each_helper_called_once()
+  {
+     let test_cases = [
++        JavascriptTestCase {
++            description: "JSON edits keep the original member order and pass a BIGINT as text",
++            query: r#"SELECT json_set(CAST('{"a":1,"a":2}' AS JSON), '$.a', b) AS r, json_pretty(CAST('{}' AS JSON)) AS s FROM input"#,
++            expected_sql: r#"SELECT sqlbabel_json_members('{"a":1,"a":2}', 'set', 'a', CAST(b AS STRING)) AS r, sqlbabel_json_members('{}', 'pretty', CAST(NULL AS STRING), '') AS s FROM input"#,
++            expected_helpers: &["sqlbabel_json_members"],
++        },
++        JavascriptTestCase {
++            description: "a merge keeps a NULL left document and containment returns a boolean",
++            query: r#"SELECT json_merge_patch(NULL, CAST('{"a":null}' AS JSON)) AS r, json_contains(CAST('[1]' AS JSON), CAST('1.0' AS JSON)) AS s FROM input"#,
++            expected_sql: r#"SELECT sqlbabel_json_pair(CAST(NULL AS STRING), '{"a":null}', 'merge_patch') AS r, CAST(sqlbabel_json_pair('[1]', '1.0', 'contains') AS BOOL) AS s FROM input"#,
++            expected_helpers: &["sqlbabel_json_pair"],
++        },
+         JavascriptTestCase {
+             description: "gcd and its alias over INTEGER and BIGINT columns call one helper, defined once",
+             query: "SELECT gcd(i, b) AS r, greatest_common_divisor(b, i) AS s FROM input",
+diff --git a/crates/sqlbabel-diagnostics/src/failures/constants.rs b/crates/sqlbabel-diagnostics/src/failures/constants.rs
+index 6f48c0a58..54034724b 100644
+--- a/crates/sqlbabel-diagnostics/src/failures/constants.rs
++++ b/crates/sqlbabel-diagnostics/src/failures/constants.rs
+@@ -334,6 +334,7 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
+         ErrorKind::InvalidArgument,
+     ),
+     ("JSON key cannot be NULL", ErrorKind::InvalidArgument),
++    ("} does not have key \"", ErrorKind::InvalidArgument),
+     (
+         "json_group_object key cannot be NULL",
+         ErrorKind::InvalidArgument,
+diff --git a/crates/sqlbabel-diagnostics/src/failures/tests/test_kinds.rs b/crates/sqlbabel-diagnostics/src/failures/tests/test_kinds.rs
+index 29c69e323..05e2ce21f 100644
+--- a/crates/sqlbabel-diagnostics/src/failures/tests/test_kinds.rs
++++ b/crates/sqlbabel-diagnostics/src/failures/tests/test_kinds.rs
+@@ -103,6 +103,11 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
+             message: "Invalid Input Error: json_group_object key cannot be NULL".to_owned(),
+             expected_failure: untagged(ErrorKind::InvalidArgument),
+         },
++        DuckdbMessageTestCase {
++            description: "a required field missing from a strict JSON transform",
++            message: r#"Invalid Input Error: Object {} does not have key "a""#.to_owned(),
++            expected_failure: untagged(ErrorKind::InvalidArgument),
++        },
+         DuckdbMessageTestCase {
+             description: "a vector function given a NULL element",
+             message: "Invalid Input Error: \"<->\": left argument can not contain NULL values".to_owned(),
+diff --git a/crates/sqlbabel-evidence/src/bigquery/profile/constants.rs b/crates/sqlbabel-evidence/src/bigquery/profile/constants.rs
+index 47b67bc92..71f7fe9ed 100644
+--- a/crates/sqlbabel-evidence/src/bigquery/profile/constants.rs
++++ b/crates/sqlbabel-evidence/src/bigquery/profile/constants.rs
+@@ -121,6 +121,10 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
+     ),
+     ("Out of Range Error", ErrorKind::NumericOverflow),
+     ("Error: Out of Range Error", ErrorKind::NumericOverflow),
++    (
++        "Error: Invalid Input Error: Object {",
++        ErrorKind::InvalidArgument,
++    ),
+     (
+         "Conversion Error: Could not decode string as base64",
+         ErrorKind::InvalidArgument,
+diff --git a/crates/sqlbabel-evidence/src/bigquery/profile/tests/test_failure_kind.rs b/crates/sqlbabel-evidence/src/bigquery/profile/tests/test_failure_kind.rs
+index 0e889151a..a7d7d9035 100644
+--- a/crates/sqlbabel-evidence/src/bigquery/profile/tests/test_failure_kind.rs
++++ b/crates/sqlbabel-evidence/src/bigquery/profile/tests/test_failure_kind.rs
+@@ -46,6 +46,12 @@ fn given_a_recorded_bigquery_error_when_read_then_its_reason_and_message_start_n
+             message: "Error: Out of Range Error: lcm value is out of range at sqlbabel_lcm(INT64, INT64) line 20, columns 36-37",
+             expected_kind: Some(ErrorKind::NumericOverflow),
+         },
++        FailureKindTestCase {
++            description: "a strict JSON transform cannot find a required field",
++            reason: "invalidQuery",
++            message: r#"Error: Invalid Input Error: Object {} does not have key "a" at sqlbabel_json_transform"#,
++            expected_kind: Some(ErrorKind::InvalidArgument),
++        },
+         FailureKindTestCase {
+             description: "an array position beyond the array is an invalid argument",
+             reason: "invalidQuery",
+diff --git a/crates/sqlbabel-policy/policy-duckdb.toml b/crates/sqlbabel-policy/policy-duckdb.toml
+index e2d0f398a..91c8c786e 100644
+--- a/crates/sqlbabel-policy/policy-duckdb.toml
++++ b/crates/sqlbabel-policy/policy-duckdb.toml
+@@ -277,8 +277,24 @@ failure = "loud"
+ reason = "DuckDB averages an integer list or group by dividing its sum by its count in long double and rounding the quotient again to DOUBLE, which on x86 can differ from one rounding for 2,048 or more values or a sum of 2^53 or more. Where its optimizer rewrites a DECIMAL avg as sum / count, it divides the sum as a DOUBLE by ten per decimal place and then by the count, which BigQuery repeats step by step; elsewhere it divides the sum and count, scaled by 10 per decimal place, in long double, where the bound on the count falls by 5 per place. The converted SQL divides only below these bounds, where the results agree, and raises otherwise. The failure is loud, never a wrong value."
+ native_errors = ["average_rounding_raise: *"]
+ 
++[divergences.json_integer_text_raise]
++constructs = ["fn:json_transform", "fn:json_transform_strict", "fn:from_json", "fn:from_json_strict"]
++replay = "warn"
++default = "allow"
++failure = "loud"
++reason = "DuckDB accepts different numeric strings in strict and non-strict JSON transforms. The conversion raises on strings containing digits outside plain decimal integer syntax."
++native_errors = ["JSON integer field has noncanonical numeric text*"]
++
++[divergences.json_key_order_raise]
++constructs = ["fn:json_normalize"]
++replay = "warn"
++default = "allow"
++failure = "loud"
++reason = "DuckDB sorts object keys without specifying the order of equal keys. The conversion raises on repeated keys rather than choose a different order."
++native_errors = ["DuckDB does not specify the order of repeated keys in json_normalize*"]
++
+ [divergences.json_syntax_raise]
+-constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid", "node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value"]
++constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid", "node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value", "fn:json_keys", "fn:json_insert", "fn:json_set", "fn:json_replace", "fn:json_remove", "fn:json_pretty", "fn:json_strip_nulls", "fn:json_contains", "fn:json_merge_patch", "fn:json_deep_merge", "fn:json_merge_patch_diff", "fn:json_structure", "fn:json_group_structure", "fn:json_normalize", "fn:json_each", "fn:json_tree", "fn:json_transform", "fn:json_transform_strict", "fn:from_json", "fn:from_json_strict"]
+ replay = "warn"
+ default = "allow"
+ failure = "loud"
+@@ -419,11 +435,11 @@ reason = "arg_max, arg_min and their kin return the value of one of the rows tyi
+ native_errors = ["DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min*"]
+ 
+ [divergences.row_order_raise]
+-constructs = ["fn:json_group_array", "fn:json_group_object"]
++constructs = ["fn:json_group_array", "fn:json_group_object", "fn:json_group_structure"]
+ replay = "warn"
+ default = "allow"
+ failure = "loud"
+-reason = "json_group_array and json_group_object write a group's values in the order DuckDB reads rows, which BigQuery does not keep, and take no ORDER BY. The converted SQL writes the group where its values are alike, or it has one row, and raises where they differ. The failure is loud, never a wrong value."
++reason = "json_group_array and json_group_object write a group's values in the order DuckDB reads rows, which BigQuery does not keep, and take no ORDER BY. The converted SQL raises where values differ. For json_group_structure it raises only if the result also contains object fields, whose order depends on the first row that supplies each field. The failure is loud, never a wrong value."
+ native_errors = ["DuckDB writes a group's values in the order rows arrive*"]
+ 
+ # reservoir_quantile keeps a sample of its input once the input outgrows the reservoir, chosen at
+diff --git a/crates/sqlbabel-policy/src/duckdb/constants.rs b/crates/sqlbabel-policy/src/duckdb/constants.rs
+index 62d213d93..c17141938 100644
+--- a/crates/sqlbabel-policy/src/duckdb/constants.rs
++++ b/crates/sqlbabel-policy/src/duckdb/constants.rs
+@@ -209,6 +209,26 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+                      where DuckDB returns a value, never a different value.",
+         failure: DivergenceFailure::Loud,
+     },
++    KnownDifference {
++        name: "json_integer_text_raise",
++        title: "JSON transforms can raise when reading integers from strings",
++        differs: "DuckDB accepts different number formats in json_transform and json_transform_strict.",
++        details: Some(
++            "For example, json_transform reads the string 1e2 as 100. The converted SQL raises on that string.",
++        ),
++        fine_when: "Strings containing digits use decimal integers without a plus sign, spaces or leading zeros.",
++        wrong_when: "Other strings contain digits: the converted SQL raises an error where DuckDB can return an integer, never a different value.",
++        failure: DivergenceFailure::Loud,
++    },
++    KnownDifference {
++        name: "json_key_order_raise",
++        title: "json_normalize raises on repeated object keys",
++        differs: "DuckDB sorts the keys of each JSON object without specifying the order of equal keys.",
++        details: None,
++        fine_when: "Each object has distinct keys, including objects inside arrays.",
++        wrong_when: "An object repeats a key: the converted SQL raises an error where DuckDB returns an object, never a different value.",
++        failure: DivergenceFailure::Loud,
++    },
+     KnownDifference {
+         name: "json_syntax_raise",
+         title: "BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates",
+@@ -501,15 +521,17 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+     },
+     KnownDifference {
+         name: "row_order_raise",
+-        title: "json_group_array and json_group_object raise where a group's values differ",
++        title: "JSON aggregates can raise when row order affects the result",
+         differs: "json_group_array and json_group_object write a group's values in the order \
+                   DuckDB reads rows, which BigQuery does not keep, and take no ORDER BY.",
+         details: Some(
+             "The converted SQL raises \"DuckDB writes a group's values in the order rows \
+-             arrive\" where a group of several rows holds different values.",
++             arrive\" where a group holds different values. For json_group_structure, it raises \
++             only if the result also contains object fields. DuckDB lists those fields in the \
++             order it first sees them.",
+         ),
+         fine_when: "Each group holds one row, or values that are all alike.",
+-        wrong_when: "A group's values differ: the converted SQL raises an error where DuckDB \
++        wrong_when: "A group's values differ: the converted SQL can raise an error where DuckDB \
+                      returns JSON, never a different value.",
+         failure: DivergenceFailure::Loud,
+     },
+diff --git a/evidence.toml b/evidence.toml
+index 54d5ac029..b3efb0827 100644
+--- a/evidence.toml
++++ b/evidence.toml
+@@ -16,8 +16,8 @@ commit = "e0e0c2e0039d2656f13e117b9b59c4572f0b7dc7"
+ content_sha256 = "f228db24e3d3b160e7a5da559f82631afc282fc9439bff08737b3efc7bdfa493"
+ 
+ [pins.duckdb]
+-commit = "e8d7daa7d59f1c0c5e1d496587415e9c1b59fc19"
+-content_sha256 = "de075740d7a7de17dc2d74e88cfdb4993920fbc04b094238877a2e83a3bef705"
++commit = "7e8675e28f08574b069a5ebd2266e52733f146e1"
++content_sha256 = "d88f30240f62135fc84e1e90143fc2ac07e859098943418fb16eccd498f33c6e"
+ 
+ [pins.postgres]
+ commit = "a2ffdff048cb44bf09d0dbca81cfac553a763399"
+diff --git a/website/src/content/docs/docs/known-differences.mdx b/website/src/content/docs/docs/known-differences.mdx
+index f32e1f6de..a42157e34 100644
+--- a/website/src/content/docs/docs/known-differences.mdx
++++ b/website/src/content/docs/docs/known-differences.mdx
+@@ -369,6 +369,8 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
+ | [A split by a regular expression raises on text holding NUL](#nul_text_raise) | `nul_text_raise` | allowed | an error |
+ | [DOUBLE sums and vector products raise unless every order gives the same total](#float_sum_order) | `float_sum_order` | allowed | an error |
+ | [Integer and DECIMAL averages raise from 2,048 values or a sum of magnitude 2^53](#average_rounding_raise) | `average_rounding_raise` | allowed | an error |
++| [JSON transforms can raise when reading integers from strings](#json_integer_text_raise) | `json_integer_text_raise` | allowed | an error |
++| [json_normalize raises on repeated object keys](#json_key_order_raise) | `json_key_order_raise` | allowed | an error |
+ | [BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates](#json_syntax_raise) | `json_syntax_raise` | allowed | an error |
+ | [JSON number reads raise on a few doubles BigQuery cannot print as DuckDB does](#json_number_raise) | `json_number_raise` | allowed | an error |
+ | [Plain JSON reads keep each number's text as stored](#json_number_text) | `json_number_text` | refused | a different value |
+@@ -386,7 +388,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
+ | [regexp_full_match raises for a column pattern that quotes or escapes past its end](#pattern_quote_raise) | `pattern_quote_raise` | allowed | an error |
+ | [min and max of DOUBLE values raise where zeros of both signs tie](#zero_sign_ties) | `zero_sign_ties` | allowed | an error |
+ | [arg_max and arg_min raise where tied rows hold several values](#arg_max_ties) | `arg_max_ties` | allowed | an error |
+-| [json_group_array and json_group_object raise where a group's values differ](#row_order_raise) | `row_order_raise` | allowed | an error |
++| [JSON aggregates can raise when row order affects the result](#row_order_raise) | `row_order_raise` | allowed | an error |
+ | [reservoir_quantile raises past its sample size](#reservoir_raise) | `reservoir_raise` | allowed | an error |
+ 
+ ### `gamma_rounding`
+@@ -509,6 +511,23 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
+ - **Wrong when:** A list or group is longer or its sum larger: the converted SQL raises an error where DuckDB returns a value, never a different value.
+ - **Details:** The two roundings agree for fewer than 2,048 values whose sum lies between -2^53 and 2^53, so the converted SQL divides there. A DECIMAL average with no GROUP BY, FILTER, DISTINCT, ORDER BY or window is rewritten, and BigQuery repeats its steps at any count. Any other is not, and converts only below 2,048 / 5^s values for s places, and in a grouped query only as its one aggregate, since the optimizer rewrites an avg beside another; an average of a DECIMAL with more than 4 places is refused. Every DECIMAL sum, scaled to a whole number, stays below 2^53.
+ 
++### `json_integer_text_raise`
++
++**JSON transforms can raise when reading integers from strings.** Allowed by default.
++
++- **What differs:** DuckDB accepts different number formats in json_transform and json_transform_strict.
++- **Fine when:** Strings containing digits use decimal integers without a plus sign, spaces or leading zeros.
++- **Wrong when:** Other strings contain digits: the converted SQL raises an error where DuckDB can return an integer, never a different value.
++- **Details:** For example, json_transform reads the string 1e2 as 100. The converted SQL raises on that string.
++
++### `json_key_order_raise`
++
++**json_normalize raises on repeated object keys.** Allowed by default.
++
++- **What differs:** DuckDB sorts the keys of each JSON object without specifying the order of equal keys.
++- **Fine when:** Each object has distinct keys, including objects inside arrays.
++- **Wrong when:** An object repeats a key: the converted SQL raises an error where DuckDB returns an object, never a different value.
++
+ ### `json_syntax_raise`
+ 
+ **BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates.** Allowed by default.
+@@ -662,12 +681,12 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
+ 
+ ### `row_order_raise`
+ 
+-**json_group_array and json_group_object raise where a group's values differ.** Allowed by default.
++**JSON aggregates can raise when row order affects the result.** Allowed by default.
+ 
+ - **What differs:** json_group_array and json_group_object write a group's values in the order DuckDB reads rows, which BigQuery does not keep, and take no ORDER BY.
+ - **Fine when:** Each group holds one row, or values that are all alike.
+-- **Wrong when:** A group's values differ: the converted SQL raises an error where DuckDB returns JSON, never a different value.
+-- **Details:** The converted SQL raises "DuckDB writes a group's values in the order rows arrive" where a group of several rows holds different values.
++- **Wrong when:** A group's values differ: the converted SQL can raise an error where DuckDB returns JSON, never a different value.
++- **Details:** The converted SQL raises "DuckDB writes a group's values in the order rows arrive" where a group holds different values. For json_group_structure, it raises only if the result also contains object fields. DuckDB lists those fields in the order it first sees them.
+ 
+ ### `reservoir_raise`
+ 

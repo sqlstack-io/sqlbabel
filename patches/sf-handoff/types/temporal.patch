@@ -1,0 +1,139 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs
+index e7ad25a04..ab9e92919 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs
+@@ -38,7 +38,9 @@ use crate::snowflake::conversion::_helpers::expressions::temporal::{
+ use crate::snowflake::conversion::_helpers::support::divergence::{
+     diverge, require_widening_range,
+ };
+-use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Literal};
++use crate::snowflake::conversion::_helpers::support::scope::{
++    Context, Emitted, Literal, VariantRoot,
++};
+ use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
+ use crate::snowflake::conversion::_helpers::support::tree::{
+     field, node_construct, payload_object, require_understood,
+@@ -581,6 +583,27 @@ fn variant_equality(
+         "neq" => "NOT ",
+         _ => "",
+     };
++    let direct = match (&variant.temporal_scalar, &other.temporal_scalar) {
++        (Some(a), Some(b)) if variant.leaf_kind == other.leaf_kind => Some(format!("({a} = {b})")),
++        (Some(a), Some(b)) => Some(format!(
++            "CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL ELSE FALSE END"
++        )),
++        (Some(a), None) if other.data_type == SnowflakeType::SemiStructured && other.untainted => {
++            Some(format!(
++                "CASE WHEN {a} IS NULL OR {} IS NULL THEN NULL ELSE FALSE END",
++                other.sql
++            ))
++        }
++        (None, Some(b)) if variant.untainted => Some(format!(
++            "CASE WHEN {} IS NULL OR {b} IS NULL THEN NULL ELSE FALSE END",
++            variant.sql
++        )),
++        _ => None,
++    };
++    let typed = direct.is_some()
++        || (variant.temporal_scalar.is_some()
++            && other.data_type == SnowflakeType::Varchar
++            && variant.root == VariantRoot::Date);
+     let compared = match other.data_type {
+         SnowflakeType::Varchar => {
+             format!("({} = {})", json_text(&variant.sql, context.log), other.sql)
+@@ -588,11 +611,13 @@ fn variant_equality(
+         SnowflakeType::Number { scale: 0, .. } => {
+             json_number_equal((&variant.sql, &other.sql), context.log)
+         }
+-        SnowflakeType::SemiStructured => format!(
+-            "(CAST({} AS VARCHAR) = CAST({} AS VARCHAR))",
+-            json_output(&variant.sql, context.log),
+-            json_output(&other.sql, context.log)
+-        ),
++        SnowflakeType::SemiStructured => direct.unwrap_or_else(|| {
++            format!(
++                "(CAST({} AS VARCHAR) = CAST({} AS VARCHAR))",
++                json_output(&variant.sql, context.log),
++                json_output(&other.sql, context.log)
++            )
++        }),
+         _ => return Ok(None),
+     };
+     let _rule = context.log.rule(VARIANT_EQUALITY);
+@@ -602,7 +627,7 @@ fn variant_equality(
+         other_variant && variant.leaf_kind.is_some() && variant.leaf_kind == other.leaf_kind;
+     compared_by_text(
+         (
+-            (variant.untainted && (other.untainted || !other_variant)) || one_kind,
++            (variant.untainted && (other.untainted || !other_variant)) || one_kind || typed,
+             variant.sourced || (other.sourced && other_variant),
+         ),
+         construct,
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/scalar.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/scalar.rs
+index bb8a8fde2..37d0d2e1d 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/scalar.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/scalar.rs
+@@ -114,12 +114,18 @@ fn converted(node: &Value, site: Site<'_>, held: bool) -> Result<Emitted, Refusa
+         .order_free(free && keeps_order(node))
+         .suffix_free(suffixed && keeps_suffix(node));
+     let keeps_kind = keeps_leaf_kind(node);
++    let direct_box = matches!(node_kind(node), Some((CALL_KIND, payload)) if call_name(payload).eq_ignore_ascii_case("TO_VARIANT"));
+     let emitted = converted_checked(node, inner, (held, suffixed)).map(|emitted| {
+         let (untainted, sourced) = typed.since(reads);
+         Emitted {
+             untainted,
+             sourced,
+             leaf_kind: if keeps_kind { emitted.leaf_kind } else { None },
++            temporal_scalar: if direct_box {
++                emitted.temporal_scalar
++            } else {
++                None
++            },
+             unordered: emitted.unordered || (passes_order(node) && order.mark() > mark),
+             ..emitted
+         }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+index 369db456b..b90c7175b 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+@@ -621,11 +621,19 @@ pub(crate) fn to_variant(
+         _ => VariantRoot::Dynamic,
+     };
+     let leaf_kind = built_kind(std::slice::from_ref(&value));
++    let temporal_scalar = matches!(
++        value.data_type,
++        SnowflakeType::Date
++            | SnowflakeType::TimestampNtz { .. }
++            | SnowflakeType::TimestampLtz { .. }
++    )
++    .then(|| value.sql.clone());
+     let (values, held) = leaves(vec![value], construct, context)?;
+     let sql = values.into_iter().next().unwrap_or_default();
+     Ok(Emitted {
+         root,
+         leaf_kind,
++        temporal_scalar,
+         ..built(sql, held, root, context)
+     })
+ }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/scope.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/scope.rs
+index 7a2e5014e..b227d83fb 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/scope.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/scope.rs
+@@ -48,6 +48,8 @@ pub(crate) struct Emitted {
+     pub(crate) sourced: bool,
+     /// For VARIANT values: the one typed kind every string leaf is proven to be, when proven.
+     pub(crate) leaf_kind: Option<LeafKind>,
++    /// A temporal scalar boxed directly as VARIANT, before formatting drops submilliseconds.
++    pub(crate) temporal_scalar: Option<String>,
+     /// Whether the value is proven never NULL: a non-NULL literal, a column proven so, or a cast of one.
+     pub(crate) not_null: bool,
+     /// Whether the value depends on an array order Snowflake leaves undefined.
+@@ -114,6 +116,7 @@ impl Emitted {
+             untainted: false,
+             sourced: false,
+             leaf_kind: None,
++            temporal_scalar: None,
+             not_null: false,
+             unordered: false,
+             suffixed: false,

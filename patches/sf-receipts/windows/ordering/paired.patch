@@ -1,0 +1,319 @@
+diff --git a/crates/sqlbabel-blocks/src/aggregates/main/json_variant_extreme.rs b/crates/sqlbabel-blocks/src/aggregates/main/json_variant_extreme.rs
+index c34986cb5..ebd421d07 100644
+--- a/crates/sqlbabel-blocks/src/aggregates/main/json_variant_extreme.rs
++++ b/crates/sqlbabel-blocks/src/aggregates/main/json_variant_extreme.rs
+@@ -3,11 +3,10 @@
+ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+ 
+ use crate::aggregates::constants::{EXTREME_KEY_TIES, JSON_VARIANT_EXTREME};
+-use crate::arrays::constants::ARRAY_SORT_ORDER;
+ use crate::arrays::main::json_order_key::json_order_key;
+ use crate::raises::main::raised::raised;
+ 
+-/// The extreme value, raising for several distinct objects or arrays, or ties written differently.
++/// The extreme value, raising for ties written differently.
+ pub fn json_variant_extreme(value: &str, largest: bool, log: &ProvenanceLog) -> String {
+     log.building_block(JSON_VARIANT_EXTREME);
+     let extreme = match largest {
+@@ -20,24 +19,22 @@ pub fn json_variant_extreme(value: &str, largest: bool, log: &ProvenanceLog) ->
+              lambda c: CAST(c AS VARCHAR)))) > 1"
+         )
+     };
+-    let unordered = raised(&format!(
+-        "{ARRAY_SORT_ORDER}: MIN or MAX of several VARIANT objects or arrays, whose order no \
+-         recording shows"
+-    ));
++    let compare = format!(
++        "CASE json_type(x) WHEN 'OBJECT' THEN {} WHEN 'ARRAY' THEN {} ELSE false END",
++        several("OBJECT"),
++        several("ARRAY")
++    );
+     let tied = raised(&format!(
+         "{EXTREME_KEY_TIES}: VARIANT values tied for MIN or MAX are written differently"
+     ));
+     format!(
+         "list_transform([list(CAST({value} AS JSON)) FILTER (WHERE {value} IS NOT NULL)], \
+-         lambda vs: CASE WHEN coalesce(len(vs), 0) = 0 THEN NULL WHEN {} OR {} \
+-         THEN CAST({unordered} AS JSON) ELSE list_transform([list_transform(vs, \
++         lambda vs: CASE WHEN coalesce(len(vs), 0) = 0 THEN NULL ELSE list_transform([list_transform(vs, \
+          lambda x: {{'k': {}, 'v': x}})], lambda kr: list_transform([list_filter(kr, \
+          lambda y: y['k'] = {extreme}(list_transform(kr, lambda z: z['k'])))], \
+          lambda top: CASE WHEN len(list_distinct(list_transform(top, \
+          lambda t: CAST(t['v'] AS VARCHAR)))) = 1 THEN top[1]['v'] \
+          ELSE CAST({tied} AS JSON) END)[1])[1] END)[1]",
+-        several("OBJECT"),
+-        several("ARRAY"),
+-        json_order_key("x", true, log),
++        json_order_key("x", &compare, log),
+     )
+ }
+diff --git a/crates/sqlbabel-blocks/src/arrays/main/json_order_key.rs b/crates/sqlbabel-blocks/src/arrays/main/json_order_key.rs
+index 8f2b7d3f8..f39febd54 100644
+--- a/crates/sqlbabel-blocks/src/arrays/main/json_order_key.rs
++++ b/crates/sqlbabel-blocks/src/arrays/main/json_order_key.rs
+@@ -5,35 +5,56 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+ use crate::arrays::constants::{
+     ARRAY_SORT_ORDER, EXACT_DOUBLE_LIMIT, JSON_ORDER_KEY, SORT_KIND_ORDER,
+ };
+-use crate::raises::main::raised::raised;
++use crate::macros::constants::{
++    COMPARE_PARAMETER, SITE_PARAMETER, VALUE_PARAMETER, VARIANT_ORDER_V1,
++};
++use crate::macros::main::helper_call::helper_call;
++use crate::raises::constants::UNIDENTIFIED_SITE;
++use crate::raises::main::site_raised::site_raised;
+ 
+-/// Booleans, numbers by value, strings by bytes, then JSON null; objects and arrays raise unless ranked.
+-pub fn json_order_key(value: &str, containers_ranked: bool, log: &ProvenanceLog) -> String {
++/// Compare within a container kind only when more than one distinct value can occur.
++pub fn json_order_key(value: &str, compare: &str, log: &ProvenanceLog) -> String {
+     log.building_block(JSON_ORDER_KEY);
++    helper_call(VARIANT_ORDER_V1, &[UNIDENTIFIED_SITE, value, compare])
++}
++
++/// Keep integers exact and compare containers without ordering their serialized JSON.
++pub(crate) fn order_body() -> String {
+     let mut ranks: Vec<String> = Vec::new();
+     for (rank, kinds) in SORT_KIND_ORDER.iter().enumerate() {
+         for kind in *kinds {
+             ranks.push(format!("WHEN '{kind}' THEN {rank}"));
+         }
+     }
+-    let unordered = raised(&format!(
+-        "{ARRAY_SORT_ORDER}: a VARIANT object or array, or a fractional number beyond \
+-         {EXACT_DOUBLE_LIMIT}, as a sort key, whose order no recording shows"
+-    ));
+-    let (unranked, container_text) = match containers_ranked {
+-        true => ("", ", 'OBJECT', 'ARRAY'"),
+-        false => ("json_type(ok) IN ('OBJECT', 'ARRAY') OR ", ""),
+-    };
++    let unordered = site_raised(
++        &format!(
++            "{ARRAY_SORT_ORDER}: unsupported VARIANT container comparison or fractional number at or beyond {EXACT_DOUBLE_LIMIT}"
++        ),
++        SITE_PARAMETER,
++        None,
++    );
++    let ranks = ranks.join(" ");
+     format!(
+-        "list_transform([CAST({value} AS JSON)], lambda ok: CASE WHEN ok IS NULL THEN NULL \
+-         ELSE struct_pack(r := CASE WHEN {unranked}(json_type(ok) = 'DOUBLE' \
++        "list_transform([CAST({VALUE_PARAMETER} AS JSON)], lambda ok: CASE WHEN ok IS NULL THEN NULL \
++         ELSE struct_pack(r := CASE WHEN (json_type(ok) = 'DOUBLE' \
+          AND abs(CAST(ok AS DOUBLE)) >= {EXACT_DOUBLE_LIMIT}) \
+-         THEN {unordered} ELSE CAST(CASE json_type(ok) {} END AS INTEGER) END, \
++         THEN {unordered} ELSE CAST(CASE json_type(ok) {ranks} END AS INTEGER) END, \
+          b := CASE WHEN json_type(ok) = 'BOOLEAN' THEN CAST(ok AS BOOLEAN) END, \
+          n := CASE WHEN json_type(ok) IN ('UBIGINT', 'BIGINT', 'DOUBLE') THEN CAST(ok AS DOUBLE) END, \
+          i := CASE WHEN json_type(ok) IN ('UBIGINT', 'BIGINT') THEN CAST(ok AS HUGEINT) END, \
+-         s := CASE WHEN json_type(ok) = 'VARCHAR' THEN json_extract_string(ok, '$') \
+-         WHEN json_type(ok) IN (''{container_text}) THEN CAST(ok AS VARCHAR) END) END)[1]",
+-        ranks.join(" ")
++         s := CASE WHEN json_type(ok) = 'VARCHAR' THEN json_extract_string(ok, '$') END, \
++         o := CASE WHEN {COMPARE_PARAMETER} AND json_type(ok) = 'OBJECT' THEN \
++         CASE WHEN len(json_keys(ok)) > 1 THEN {unordered} ELSE \
++         list_transform(json_keys(ok), lambda k: create_sort_key(k, 'DESC NULLS LAST')) END END, \
++         v := CASE WHEN {COMPARE_PARAMETER} AND json_type(ok) = 'OBJECT' THEN \
++         list_transform(json_extract(ok, '$.*'), lambda v: CASE WHEN json_type(v) IN ('UBIGINT', 'BIGINT') \
++         THEN CAST(v AS HUGEINT) ELSE {unordered} END) END, \
++         a := CASE WHEN {COMPARE_PARAMETER} AND json_type(ok) = 'ARRAY' THEN \
++         list_transform(json_extract(ok, '$[*]'), lambda e: struct_pack(\
++         r := CASE WHEN json_type(e) IN ('ARRAY', 'OBJECT', 'DOUBLE') THEN {unordered} \
++         ELSE CASE json_type(e) {ranks} END END, \
++         b := CASE WHEN json_type(e) = 'BOOLEAN' THEN CAST(e AS BOOLEAN) END, \
++         i := CASE WHEN json_type(e) IN ('UBIGINT', 'BIGINT') THEN CAST(e AS HUGEINT) END, \
++         s := CASE WHEN json_type(e) = 'VARCHAR' THEN json_extract_string(e, '$') END)) END) END)[1]"
+     )
+ }
+diff --git a/crates/sqlbabel-blocks/src/macros/_helpers/registry.rs b/crates/sqlbabel-blocks/src/macros/_helpers/registry.rs
+index 688d35c3a..af713dfbd 100644
+--- a/crates/sqlbabel-blocks/src/macros/_helpers/registry.rs
++++ b/crates/sqlbabel-blocks/src/macros/_helpers/registry.rs
+@@ -2,6 +2,7 @@
+ 
+ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+ 
++use crate::arrays::main::json_order_key::order_body;
+ use crate::blocks::models::TextFailure;
+ 
+ use crate::macros::_helpers::reading::{
+@@ -17,23 +18,29 @@ use crate::macros::_helpers::writing::{
+     escaped_body, held_written_body, json_text_body, json_text_body_v2, text_body, text_body_v2,
+ };
+ use crate::macros::constants::{
+-    DATABRICKS_JSON_CHECKED_V1, DATABRICKS_JSON_CHECKED_V2, DATABRICKS_JSON_READ_V1,
+-    DATABRICKS_JSON_READ_V2, DATE_TEXT_V1, DECIMAL_QUOTIENT_V1, DIVIDEND_PARAMETER,
+-    DIVISOR_PARAMETER, HELPER_CALL_PREFIX, JSON_CHECKED_V1, JSON_CHECKED_V2, JSON_CHECKED_V3,
+-    JSON_CHECKED_V4, JSON_CHECKED_V5, JSON_ESCAPED_V1, JSON_EXPONENT_V1, JSON_READ_V1,
+-    JSON_READ_V2, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER, NUMBER_TYPE_PARAMETER,
++    COMPARE_PARAMETER, DATABRICKS_JSON_CHECKED_V1, DATABRICKS_JSON_CHECKED_V2,
++    DATABRICKS_JSON_READ_V1, DATABRICKS_JSON_READ_V2, DATE_TEXT_V1, DECIMAL_QUOTIENT_V1,
++    DIVIDEND_PARAMETER, DIVISOR_PARAMETER, HELPER_CALL_PREFIX, JSON_CHECKED_V1, JSON_CHECKED_V2,
++    JSON_CHECKED_V3, JSON_CHECKED_V4, JSON_CHECKED_V5, JSON_ESCAPED_V1, JSON_EXPONENT_V1,
++    JSON_READ_V1, JSON_READ_V2, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER, NUMBER_TYPE_PARAMETER,
+     OBJECTS_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER,
+     TIME_ZONE_V1, TIMESTAMP_TEXT_V1, TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1,
+     TRY_UTC_ZONED_TEXT_V1, TRY_ZONED_TEXT_V1, TRYING_PARAMETER, UTC_ZONED_TEXT_V1, VALUE_PARAMETER,
+     VALUES_PARAMETER, VARIANT_BOOLEAN_V1, VARIANT_DATE_V1, VARIANT_FLOAT_V1, VARIANT_JSON_TEXT_V1,
+-    VARIANT_JSON_TEXT_V2, VARIANT_NUMBER_V1, VARIANT_TEXT_V1, VARIANT_TEXT_V2,
++    VARIANT_JSON_TEXT_V2, VARIANT_NUMBER_V1, VARIANT_ORDER_V1, VARIANT_TEXT_V1, VARIANT_TEXT_V2,
+     VARIANT_TIMESTAMP_NTZ_V1, VARIANT_WRITTEN_V1, ZONED_TEXT_V1,
+ };
+ use crate::macros::models::HelperMacro;
+ 
+ /// The helper macros, dependencies first.
+-pub(crate) fn helper_macros() -> [HelperMacro; 33] {
++pub(crate) fn helper_macros() -> [HelperMacro; 34] {
+     [
++        HelperMacro {
++            name: VARIANT_ORDER_V1,
++            parameters: &[SITE_PARAMETER, VALUE_PARAMETER, COMPARE_PARAMETER],
++            body: order_body,
++            explain: "Sort a VARIANT by kind and value. When the third argument is true, compare flat arrays by their elements and single-key integer objects by descending key then value. Raises array_sort_order for unsupported comparisons.",
++        },
+         HelperMacro {
+             name: JSON_EXPONENT_V1,
+             parameters: &[TEXT_PARAMETER],
+diff --git a/crates/sqlbabel-blocks/src/macros/constants.rs b/crates/sqlbabel-blocks/src/macros/constants.rs
+index 5780dc29d..5ed361840 100644
+--- a/crates/sqlbabel-blocks/src/macros/constants.rs
++++ b/crates/sqlbabel-blocks/src/macros/constants.rs
+@@ -6,6 +6,10 @@ pub const HELPER_SCHEMA: &str = "sqlbabel";
+ pub const HELPER_CALL_PREFIX: &str = "sqlbabel.";
+ /// The parameter holding a raising helper's raise site, its first.
+ pub const SITE_PARAMETER: &str = "babel_site";
++/// A JSON-held VARIANT's ordering key.
++pub const VARIANT_ORDER_V1: &str = "variant_order_v1";
++/// Whether values of this container kind need comparison within their kind.
++pub const COMPARE_PARAMETER: &str = "babel_compare";
+ /// JSON text with Snowflake's escapes.
+ pub const JSON_ESCAPED_V1: &str = "json_escaped_v1";
+ /// A VARIANT cast to VARCHAR, as Snowflake writes it.
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index 3273f2d61..7cfdaa2fb 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -1399,7 +1399,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: VARIANT_ORDER_KEY,
+         constructs: &["node:ordered", "fn:MIN_BY", "fn:MAX_BY"],
+-        conditions: "A DATE converted directly to VARIANT sorts as a DATE. Other JSON-held VARIANT keys use ARRAY_SORT's order of kinds: booleans (false first), numbers by value (whole numbers exactly), strings by bytes, then JSON null, SQL NULL placed as for other keys, as recorded. Objects, arrays and fractional numbers beyond 2^53 raise array_sort_order.",
++        conditions: "A DATE converted directly to VARIANT sorts as a DATE. JSON-held keys sort by kind: booleans (false first), numbers by value, strings by bytes, objects, arrays, then JSON null. SQL NULL sorts as for other keys. Empty containers precede nonempty ones. Single-key integer objects sort by descending key then value. Arrays compare element by element for booleans, integers, strings and JSON null. Other containers and doubles of magnitude at least 2^53 raise array_sort_order.",
+         failures: &[],
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs
+index 1d6cd294d..4b5eb25af 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs
+@@ -1165,7 +1165,7 @@ pub(crate) fn variant_order_key(
+     diverge(context, ARRAY_SORT_ORDER, construct)?;
+     compared_by_text((key.untainted, key.sourced), construct, context)?;
+     Ok(Emitted::new(
+-        json_order_key(&key.sql, false, context.log),
++        json_order_key(&key.sql, "true", context.log),
+         SnowflakeType::SemiStructured,
+     ))
+ }
+diff --git a/crates/sqlbabel-policy/policy.toml b/crates/sqlbabel-policy/policy.toml
+index 88277be76..336cf1a6b 100644
+--- a/crates/sqlbabel-policy/policy.toml
++++ b/crates/sqlbabel-policy/policy.toml
+@@ -329,7 +329,7 @@ constructs = ["fn:ARRAY_SORT", "node:max", "fn:ARRAY_MAX", "fn:ARRAY_MIN", "node
+ replay = "warn"
+ default = "allow"
+ failure = "loud"
+-reason = "ARRAY_SORT, and ARRAY_MAX and ARRAY_MIN as its last and first elements: Snowflake's ARRAY_SORT was recorded putting booleans, then numbers by value, strings by their bytes, objects, arrays and JSON nulls last. How it orders two different objects, two different arrays, or numbers DuckDB reads as the same double (such as 1 and 1.0) has no recording, so the converted SQL raises for arrays holding them. MAX of VARIANT was recorded taking the largest number and the bytewise largest string, and a string above a number; the converted SQL returns a single value, the largest of numbers or of strings, and raises for other mixes. The failure is loud, never a wrong value."
++reason = "Snowflake orders VARIANT keys by kind: booleans, numbers, strings, objects, arrays and JSON null. ORDER BY and extremes compare flat arrays of booleans, integers, strings and JSON null element by element, and single-key integer objects by descending key then ascending value. Empty containers come first within their kind. Other container comparisons can raise. ARRAY_SORT, ARRAY_MAX and ARRAY_MIN still raise for distinct objects, distinct arrays or numbers that tie as doubles."
+ 
+ [divergences.case_folding]
+ constructs = ["node:i_like"]
+diff --git a/crates/sqlbabel-policy/src/known_differences/constants.rs b/crates/sqlbabel-policy/src/known_differences/constants.rs
+index fd777c556..3931e6c4f 100644
+--- a/crates/sqlbabel-policy/src/known_differences/constants.rs
++++ b/crates/sqlbabel-policy/src/known_differences/constants.rs
+@@ -38,20 +38,20 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+     KnownDifference {
+         name: "array_sort_order",
+         title: "Sorting mixed VARIANT values can raise an error",
+-        differs: "Snowflake sorts VARIANT values by type, then by value. How it orders two \
+-                  different objects, two different arrays, or numbers such as 1 and 1.0 has not \
+-                  been checked against Snowflake.",
++        differs: "Snowflake sorts VARIANT values by type, then by value. SQLBabel can compare \
++                  some arrays and objects as sort keys, but ARRAY_SORT has stricter limits.",
+         details: Some(
+             "ARRAY_SORT puts booleans first, then numbers by value, strings by their \
+                        bytes, objects, arrays, and JSON nulls last; ARRAY_MAX and ARRAY_MIN take \
+-                       its last and first elements. MAX of VARIANT takes the largest number or \
+-                       the bytewise largest string, ranks a string above a number, and raises an \
+-                       error for other mixes.",
++                       its last and first elements. For ORDER BY and extremes, empty containers \
++                       come first within their type. Single-key integer objects sort by descending \
++                       key, then ascending value. Arrays compare element by element, so [2] comes before [10].",
+         ),
+-        fine_when: "Arrays without such pairs, and MAX of VARIANT numbers or strings.",
+-        wrong_when: "An array holding such a pair, or MAX of another mix of VARIANT values: \
+-                     DuckDB raises an error where Snowflake returns a value, never a different \
+-                     value.",
++        fine_when: "For ORDER BY and extremes, use flat arrays of booleans, integers, strings \
++                    or JSON null, or objects with one integer entry.",
++        wrong_when: "Comparing nested containers, objects with multiple keys or arrays with \
++                     fractional elements can raise an error. ARRAY_SORT can also raise for two \
++                     different arrays or objects, or numbers that tie as doubles.",
+         failure: DivergenceFailure::Loud,
+     },
+     KnownDifference {
+diff --git a/scripts/family_cases/_helpers/variant_order.py b/scripts/family_cases/_helpers/variant_order.py
+index 04934e063..4bcd76d87 100644
+--- a/scripts/family_cases/_helpers/variant_order.py
++++ b/scripts/family_cases/_helpers/variant_order.py
+@@ -13,7 +13,6 @@ from scripts.family_cases.constants import (
+     VARIANT_AGGREGATED_DIVERGENCES,
+     VARIANT_AGGREGATED_TYPES,
+     VARIANT_EQUAL_PAIRS,
+-    VARIANT_EXTREME_DIVERGENCES,
+     VARIANT_NUMBER_EDGES,
+     VARIANT_NUMBER_FORMS,
+     VARIANT_NUMBER_TEXTS,
+@@ -72,7 +71,6 @@ def order_cases(group: tuple[str, tuple[str, ...]]) -> list[Case]:
+             description=f"MIN and MAX of a VARIANT over {described}, JSON null and NULL.",
+             query="SELECT TO_JSON(MIN(v)) AS mn, TO_JSON(MAX(v)) AS mx FROM input",
+             tags=("null", "json-null"),
+-            expected_divergence=VARIANT_EXTREME_DIVERGENCES.get(slug),
+         ),
+         replace(
+             base,
+diff --git a/scripts/family_cases/constants.py b/scripts/family_cases/constants.py
+index a789b53c9..87eb5bcc7 100644
+--- a/scripts/family_cases/constants.py
++++ b/scripts/family_cases/constants.py
+@@ -128,12 +128,6 @@ ZONED_OFFSET_LITERALS: frozenset[str] = frozenset({"iso_t_offset"})
+ LOCAL_ZONE_MARK: str = "LTZ"
+ VARIANT_ORDER_DIVERGENCES: dict[str, str] = {
+     "numbers": "json_fidelity",
+-    "containers": "array_sort_order",
+-    "mixed": "array_sort_order",
+-}
+-VARIANT_EXTREME_DIVERGENCES: dict[str, str] = {
+-    "numbers": "json_fidelity",
+-    "containers": "array_sort_order",
+ }
+ VARIANT_SPELLING_DIVERGENCE: str = "json_fidelity"
+ VARIANT_AGGREGATED_DIVERGENCES: dict[str, str] = {
+diff --git a/website/src/content/docs/docs/known-differences.mdx b/website/src/content/docs/docs/known-differences.mdx
+index 89f3c8f2e..74e38b3e7 100644
+--- a/website/src/content/docs/docs/known-differences.mdx
++++ b/website/src/content/docs/docs/known-differences.mdx
+@@ -312,9 +312,9 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
+ 
+ **Sorting mixed VARIANT values can raise an error.** Allowed by default.
+ 
+-- **What differs:** Snowflake sorts VARIANT values by type, then by value. How it orders two different objects, two different arrays, or numbers such as 1 and 1.0 has not been checked against Snowflake.
+-- **Fine when:** Arrays without such pairs, and MAX of VARIANT numbers or strings.
+-- **Wrong when:** An array holding such a pair, or MAX of another mix of VARIANT values.
++- **What differs:** Snowflake sorts VARIANT values by type, then by value. SQLBabel can compare some arrays and objects as sort keys, but ARRAY_SORT has stricter limits.
++- **Fine when:** For ORDER BY and extremes, use flat arrays of booleans, integers, strings or JSON null, or objects with one integer entry.
++- **Wrong when:** Comparing nested containers, objects with multiple keys or arrays with fractional elements can raise an error. ARRAY_SORT can also raise for two different arrays or objects, or numbers that tie as doubles.
+ 
+ #### `json_fidelity`
+ 

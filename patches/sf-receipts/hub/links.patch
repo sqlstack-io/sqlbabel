@@ -1,0 +1,14 @@
+diff --git a/tools/sqlbabel-coverage-check/src/results/main/measure_results.rs b/tools/sqlbabel-coverage-check/src/results/main/measure_results.rs
+index c94d61d08..d90c60fb6 100644
+--- a/tools/sqlbabel-coverage-check/src/results/main/measure_results.rs
++++ b/tools/sqlbabel-coverage-check/src/results/main/measure_results.rs
+@@ -37,6 +37,9 @@ pub fn measure_results(
+         checked_function_index((coverage, &files.argument_types), statements, &files.links)?;
+     let (charged, estimated) = tolerance_forms(statements, &functions, files)?;
+     let links = link_all(statements, (&functions, &charged), files)?;
++    if let Ok(path) = std::env::var("LOCAL_LINK_TRACE") {
++        std::fs::write(path, serde_json::to_vec(&links).unwrap()).unwrap();
++    }
+     let [unreached, cited_forms, setup_keys] = cited_cases(files, statements, &functions)?;
+     let accepted = accepted_statements(files, statements)?;
+     let set_aside: BTreeSet<&str> = accepted.union(&refused).copied().collect();

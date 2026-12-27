@@ -1,0 +1,128 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs
+index 065ffafd7..945b3036e 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs
+@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
+     Input, column_of, quoted, unsupported,
+ };
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_grouping::{Grouping, grouping_args};
+-use crate::duckdb::conversion::_helpers::queries::clickhouse_results::holds_window;
++use crate::duckdb::conversion::_helpers::queries::clickhouse_results::requires_total_order;
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
+ use crate::duckdb::conversion::_helpers::support::open_input::input_open;
+ use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope};
+@@ -91,7 +91,7 @@ impl Ordering<'_> {
+                             | DuckdbType::Date
+                     )
+             })
+-            && !holds_window(field(self.select, "expressions"));
++            && !requires_total_order(field(self.select, "expressions"));
+         if (!unique && !presentation) || (self.aggregates != 0 && self.group.is_none()) {
+             return Err(unsupported("order_by"));
+         }
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
+index 22b892d4b..dd9055fdb 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
+@@ -1,6 +1,9 @@
+ //! Projected expressions over aggregate or window results: each result converts alone, then the expression over them, as values the writer does not know apart from a count's range.
+ 
+ use serde_json::Value;
++use sqlbabel_blocks::floats::constants::PAIR_MOMENTS;
++use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL};
++use sqlbabel_blocks::steps::main::all_steps::all_steps;
+ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+ use sqlbabel_diagnostics::refusals::models::Refusal;
+ 
+@@ -44,7 +47,7 @@ pub(crate) fn projected(
+         return Err(unsupported("group_by"));
+     }
+     let aggregates = holds_aggregate(value);
+-    let windows = holds_window(value);
++    let windows = any_window(value, |_| true);
+     match scalar(value, input, log) {
+         Ok((sql, ty)) => Ok((sql, ty, 0)),
+         Err(_) if aggregates != windows && (group.is_none() || !windows) => {
+@@ -64,7 +67,7 @@ pub(crate) fn qualified(
+     if holds_aggregate(node) {
+         return Err(unsupported("qualify"));
+     }
+-    if !holds_window(node) {
++    if !any_window(node, |_| true) {
+         return predicate(node, input, log);
+     }
+     match result_expression(node, input, log)? {
+@@ -112,14 +115,40 @@ fn unwrapped(mut node: &Value) -> &Value {
+     node
+ }
+ 
+-/// Whether `node` holds a window call outside any subquery.
+-pub(super) fn holds_window(node: &Value) -> bool {
++/// Whether a final sort must break ties because a window is not a whole-partition count or guarded moment.
++pub(super) fn requires_total_order(node: &Value) -> bool {
++    any_window(node, |window| {
++        let over = &window["over"];
++        if !over["frame"].is_null()
++            || over["order_by"]
++                .as_array()
++                .is_some_and(|keys| !keys.is_empty())
++        {
++            return true;
++        }
++        let Some(("function" | "aggregate_function", call)) = node_kind(&window["this"]) else {
++            return true;
++        };
++        let name = call["name"].as_str().unwrap_or_default();
++        if name.eq_ignore_ascii_case("count") {
++            return false;
++        }
++        let id = call["args"][0]["literal"]["value"].as_str();
++        !name.eq_ignore_ascii_case(STEP_CALL)
++            || !all_steps().iter().any(|step| {
++                Some(step.id) == id && (step.id == FLOAT_SUM_ID || step.block == PAIR_MOMENTS)
++            })
++    })
++}
++
++/// Whether `node` holds a matching window call outside any subquery.
++fn any_window(node: &Value, matches: fn(&Value) -> bool) -> bool {
+     match node {
+         Value::Object(fields) => fields.iter().any(|(kind, value)| {
+-            matches!(kind.as_str(), "window_function")
+-                || (!OTHER_SCOPES.contains(&kind.as_str()) && holds_window(value))
++            (matches!(kind.as_str(), "window_function") && matches(value))
++                || (!OTHER_SCOPES.contains(&kind.as_str()) && any_window(value, matches))
+         }),
+-        Value::Array(items) => items.iter().any(holds_window),
++        Value::Array(items) => items.iter().any(|item| any_window(item, matches)),
+         _ => false,
+     }
+ }
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+index 573f12459..6e1c7cfdf 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+@@ -1222,9 +1222,21 @@ fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay
+             expected_open: false,
+         },
+         InputFactsTestCase {
+-            description: "a window result still requires a total outer order",
+-            query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT count(*) OVER (PARTITION BY x) AS r FROM t ORDER BY k".into(),
++            description: "a partition count leaves different rows tied in the final sort",
++            query: "WITH t(k,x) AS (VALUES (1,10),(1,20),(2,10)) SELECT k,x,count(*) OVER (PARTITION BY x) AS r FROM t ORDER BY k".into(),
+             expected_fixture: true,
++            expected_open: true,
++        },
++        InputFactsTestCase {
++            description: "a first value depends on the order within a partition",
++            query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT first_value(x) OVER (PARTITION BY k) AS r FROM t ORDER BY k".into(),
++            expected_fixture: true,
++            expected_open: false,
++        },
++        InputFactsTestCase {
++            description: "an ordered count still requires a total final order",
++            query: "WITH t(k,x) AS (VALUES (1,10),(1,20)) SELECT count(*) OVER (ORDER BY x) AS r FROM t ORDER BY k".into(),
++            expected_fixture: false,
+             expected_open: false,
+         },
+         InputFactsTestCase {

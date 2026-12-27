@@ -1,0 +1,13 @@
+diff --git a/coverage/sql-size/baseline.json b/coverage/sql-size/baseline.json
+index d901b558e..1d113d884 100644
+--- a/coverage/sql-size/baseline.json
++++ b/coverage/sql-size/baseline.json
+@@ -405,8 +405,6 @@
+     "fidelity/planar_point.toml#adjacent_sign_before_geography": 3609,
+     "fidelity/position.toml#position_comma": 540,
+     "fidelity/position.toml#position_comma~canonical": 540,
+-    "fidelity/position.toml#position_from": 984,
+-    "fidelity/position.toml#position_from~canonical": 984,
+     "fidelity/position.toml#position_in": 363,
+     "fidelity/position.toml#position_in~canonical": 363,
+     "fidelity/rlike.toml#not_rlike": 304,

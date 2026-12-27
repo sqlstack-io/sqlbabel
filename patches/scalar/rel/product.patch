@@ -1,0 +1,173 @@
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/casts.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/casts.rs
+index c707d1a84..a82bb016c 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/casts.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/casts.rs
+@@ -400,7 +400,7 @@ pub(crate) fn cast_value(
+     }
+     if let (Some(Constant::Text(text)), Some(kind)) = (&value.constant, temporal_kind(target)) {
+         return match target.range_element() {
+-            Some(_) => range_literal(text, target, at),
++            Some(_) => range_literal(text, target, safe, at),
+             None => temporal_literal(kind, text, at),
+         };
+     }
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/temporal.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/temporal.rs
+index 013d6c921..267bc660c 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/temporal.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/temporal.rs
+@@ -502,10 +502,11 @@ fn range_refused(reason: String) -> Refusal {
+     )
+ }
+ 
+-/// `'[lo, hi)'` cast to a range of `element`, as a DuckDB struct of its bounds, an `UNBOUNDED` bound NULL.
++/// `'[lo, hi)'` as a struct of its bounds. SAFE_CAST returns a NULL struct for invalid spacing or reversed or equal bounds, distinct from two unbounded fields.
+ pub(crate) fn range_literal(
+     text: &str,
+     data_type: BigqueryType,
++    safe: bool,
+     at: (&ProvenanceLog, &str),
+ ) -> Result<Emitted, Refusal> {
+     let element = data_type
+@@ -521,9 +522,17 @@ pub(crate) fn range_literal(
+         .strip_prefix('[')
+         .and_then(|rest| rest.strip_suffix(')'))
+         .ok_or_else(wrong)?;
+-    let (lo, hi) = inner.split_once(',').ok_or_else(wrong)?;
++    let Some((lo, hi)) = inner
++        .split_once(", ")
++        .filter(|(lo, hi)| lo.trim_matches(' ') == *lo && hi.trim_matches(' ') == *hi)
++    else {
++        return if safe {
++            Ok(null_of(data_type))
++        } else {
++            Err(wrong())
++        };
++    };
+     let bound = |part: &str| -> Result<Option<String>, Refusal> {
+-        let part = part.trim_matches(' ');
+         if part.eq_ignore_ascii_case(UNBOUNDED) || part.eq_ignore_ascii_case("NULL") {
+             return Ok(None);
+         }
+@@ -546,6 +555,7 @@ pub(crate) fn range_literal(
+             .map(|(a, b)| a < b);
+         match ordered {
+             Some(true) => {}
++            Some(false) if safe => return Ok(null_of(data_type)),
+             Some(false) => {
+                 return Err(range_refused(format!(
+                     "BigQuery rejects `{text}`: its start is not before its end"
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
+index a4c572c73..26b31e32a 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
+@@ -295,6 +295,16 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
+             query: "SELECT RANGE<DATE> '[2020-01-01, UNBOUNDED)' AS r FROM input ORDER BY ordinal",
+             expected_select: "SELECT {'lo': DATE '2020-01-01', 'hi': CAST(NULL AS DATE)} AS \"r\"",
+         },
++        ConvertTestCase {
++            description: "SAFE_CAST of a reversed range returns a NULL struct",
++            query: "SELECT SAFE_CAST('[2020-02-01, 2020-01-01)' AS RANGE<DATE>) AS r FROM input ORDER BY ordinal",
++            expected_select: "SELECT CAST(NULL AS STRUCT(lo DATE, hi DATE)) AS \"r\"",
++        },
++        ConvertTestCase {
++            description: "SAFE_CAST rejects a second space before the upper bound",
++            query: "SELECT SAFE_CAST('[2020-01-01,  2020-02-01)' AS RANGE<DATE>) AS r FROM input ORDER BY ordinal",
++            expected_select: "SELECT CAST(NULL AS STRUCT(lo DATE, hi DATE)) AS \"r\"",
++        },
+         ConvertTestCase {
+             description: "RANGE of a column raises where its start is not before its end",
+             query: "SELECT RANGE(DATE_FROM_UNIX_DATE(x1), DATE '2020-01-01') AS r FROM input ORDER BY ordinal",
+@@ -1051,6 +1061,12 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
+             expected_construct: "node:interval",
+             expected_reason: "more than 3660000 Days",
+         },
++        RefuseTestCase {
++            description: "a range literal requires a space after its comma",
++            query: "SELECT RANGE<DATE> '[2020-01-01,2020-02-01)' AS r FROM input ORDER BY ordinal",
++            expected_construct: "cast:UNKNOWN",
++            expected_reason: "is not a RANGE<DATE> BigQuery reads",
++        },
+         RefuseTestCase {
+             description: "timestamp bounds ordered as text but not in UTC: 10:00 UTC is after 11:00+05:00",
+             query: "SELECT RANGE<TIMESTAMP> '[2020-01-01 10:00:00+00, 2020-01-01 11:00:00+05:00)' AS r FROM input ORDER BY ordinal",
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/temporal.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/temporal.rs
+index ea1a5b31e..d9b92b6b9 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/temporal.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/temporal.rs
+@@ -122,6 +122,19 @@ pub(crate) fn unit_type(to: &Value) -> Option<(DuckdbType, usize)> {
+     }
+ }
+ 
++/// A microsecond timestamp fits DuckDB's signed nanosecond count only inside these inclusive bounds.
++fn nanosecond_timestamp(sql: &str, target: DuckdbType) -> Emitted {
++    let kind = target.bigquery_name();
++    let error = range_error(target, "Timestamp outside the nanosecond range");
++    computed(
++        format!(
++            "WITH(ns_value AS {sql}, IF(ns_value NOT BETWEEN {kind} '1677-09-21 00:12:43.145225' AND {kind} '2262-04-11 23:47:16.854775', {error}, ns_value))"
++        ),
++        target,
++        true,
++    )
++}
++
+ /// `value` cast to a timestamp or time keeping `digits` after the point: a nanosecond value as its microsecond type, raising where it holds digits below a microsecond; a millisecond or second value only where no digit it drops is set, since DuckDB rounds those.
+ pub(crate) fn unit_cast(
+     value: Emitted,
+@@ -149,7 +162,11 @@ pub(crate) fn unit_cast(
+         (Some(Constant::Text(text)), DuckdbType::Varchar) => {
+             let (kept, dropped) = split_fraction(text, MAX_FRACTION_DIGITS.min(digits));
+             if dropped.bytes().all(|byte| byte == b'0') {
+-                return temporal_text(&kept, target, try_cast, site);
++                let literal = temporal_text(&kept, target, try_cast, site)?;
++                if nanoseconds && target != DuckdbType::Time && !nanosecond_year(text) {
++                    return Ok(nanosecond_timestamp(&literal.sql, target));
++                }
++                return Ok(literal);
+             }
+             if !nanoseconds || try_cast {
+                 return Err(unrounded(DuckdbType::Varchar));
+@@ -165,11 +182,12 @@ pub(crate) fn unit_cast(
+         }
+         (_, DuckdbType::Varchar) if nanoseconds && target != DuckdbType::TimestampTz => {
+             site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
+-            Ok(computed(
+-                format!("CAST({} AS {})", value.sql, target.bigquery_name()),
+-                target,
+-                true,
+-            ))
++            let sql = format!("CAST({} AS {})", value.sql, target.bigquery_name());
++            Ok(if target == DuckdbType::Time {
++                computed(sql, target, true)
++            } else {
++                nanosecond_timestamp(&sql, target)
++            })
+         }
+         (_, DuckdbType::Varchar) if nanoseconds => Err(refused(
+             "cast",
+@@ -177,6 +195,9 @@ pub(crate) fn unit_cast(
+                 .to_owned(),
+         )),
+         (_, source) if source == target && ranged => Err(out_of_range()),
++        (_, source) if source == target && nanoseconds && target != DuckdbType::Time => {
++            Ok(nanosecond_timestamp(&value.sql, target))
++        }
+         (_, source) if source == target && nanoseconds => Ok(value),
+         (_, source) => Err(unrounded(source)),
+     }
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs
+index b9d955320..8b7ed557a 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs
+@@ -424,6 +424,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
+             query: "SELECT TIMESTAMP_NS '2016-07-30 12:34:56.123456000' AS r FROM input",
+             expected_sql: "SELECT DATETIME '2016-07-30 12:34:56.123456' AS r FROM input",
+         },
++        ConvertTestCase {
++            description: "BigQuery must not return a timestamp past DuckDB's last nanosecond",
++            query: "SELECT TIMESTAMP_NS '2262-04-11 23:47:16.854776' AS r FROM input",
++            expected_sql: "SELECT WITH(ns_value AS DATETIME '2262-04-11 23:47:16.854776', IF(ns_value NOT BETWEEN DATETIME '1677-09-21 00:12:43.145225' AND DATETIME '2262-04-11 23:47:16.854775', DATETIME(CAST(ERROR('Timestamp outside the nanosecond range') AS TIMESTAMP)), ns_value)) AS r FROM input",
++        },
+         ConvertTestCase {
+             description: "a timestamp with a half-hour offset keeps it",
+             query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+0530' AS r FROM input",

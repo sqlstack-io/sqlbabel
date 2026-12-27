@@ -1,0 +1,163 @@
+diff --git a/coverage/sql-size/baseline.json b/coverage/sql-size/baseline.json
+index 71828eeeeb..4c7d56229b 100644
+--- a/coverage/sql-size/baseline.json
++++ b/coverage/sql-size/baseline.json
+@@ -10995,12 +10995,15 @@
+     "translation/functions/try-to-date.toml#t004_null_string_expr": 216,
+     "translation/functions/try-to-decimal.try-to-decimal.toml#t001_scale": 800,
+     "translation/functions/try-to-decimal.try-to-decimal.toml#t002_invalid": 794,
++    "translation/functions/try-to-decimal.try-to-decimal.toml#t003_format": 1063,
+     "translation/functions/try-to-decimal.try-to-decimal.toml#t004_null_string_expr": 788,
+     "translation/functions/try-to-decimal.try-to-number.toml#t001_scale": 800,
+     "translation/functions/try-to-decimal.try-to-number.toml#t002_invalid": 794,
++    "translation/functions/try-to-decimal.try-to-number.toml#t003_format": 1063,
+     "translation/functions/try-to-decimal.try-to-number.toml#t004_null_string_expr": 788,
+     "translation/functions/try-to-decimal.try-to-numeric.toml#t001_scale": 800,
+     "translation/functions/try-to-decimal.try-to-numeric.toml#t002_invalid": 794,
++    "translation/functions/try-to-decimal.try-to-numeric.toml#t003_format": 1063,
+     "translation/functions/try-to-decimal.try-to-numeric.toml#t004_null_string_expr": 788,
+     "translation/functions/try-to-double.toml#t001_valid": 713,
+     "translation/functions/try-to-double.toml#t002_invalid": 712,
+diff --git a/coverage/translation/results-baseline.json b/coverage/translation/results-baseline.json
+index a89f776125..4acf7631f3 100644
+--- a/coverage/translation/results-baseline.json
++++ b/coverage/translation/results-baseline.json
+@@ -12539,15 +12539,15 @@
+     "translation/functions/try-to-decfloat.toml#t003_null_string_expr": "refused",
+     "translation/functions/try-to-decimal.try-to-decimal.toml#t001_scale": "matching",
+     "translation/functions/try-to-decimal.try-to-decimal.toml#t002_invalid": "matching",
+-    "translation/functions/try-to-decimal.try-to-decimal.toml#t003_format": "refused",
++    "translation/functions/try-to-decimal.try-to-decimal.toml#t003_format": "matching",
+     "translation/functions/try-to-decimal.try-to-decimal.toml#t004_null_string_expr": "matching",
+     "translation/functions/try-to-decimal.try-to-number.toml#t001_scale": "matching",
+     "translation/functions/try-to-decimal.try-to-number.toml#t002_invalid": "matching",
+-    "translation/functions/try-to-decimal.try-to-number.toml#t003_format": "refused",
++    "translation/functions/try-to-decimal.try-to-number.toml#t003_format": "matching",
+     "translation/functions/try-to-decimal.try-to-number.toml#t004_null_string_expr": "matching",
+     "translation/functions/try-to-decimal.try-to-numeric.toml#t001_scale": "matching",
+     "translation/functions/try-to-decimal.try-to-numeric.toml#t002_invalid": "matching",
+-    "translation/functions/try-to-decimal.try-to-numeric.toml#t003_format": "refused",
++    "translation/functions/try-to-decimal.try-to-numeric.toml#t003_format": "matching",
+     "translation/functions/try-to-decimal.try-to-numeric.toml#t004_null_string_expr": "matching",
+     "translation/functions/try-to-double.toml#t001_valid": "matching",
+     "translation/functions/try-to-double.toml#t002_invalid": "matching",
+@@ -15582,9 +15582,9 @@
+     "sf.functions.try-to-boolean": "matching",
+     "sf.functions.try-to-date": "refused",
+     "sf.functions.try-to-decfloat": "refused",
+-    "sf.functions.try-to-decimal.try-to-decimal": "refused",
++    "sf.functions.try-to-decimal.try-to-decimal": "matching",
+     "sf.functions.try-to-decimal.try-to-number": "refused",
+-    "sf.functions.try-to-decimal.try-to-numeric": "refused",
++    "sf.functions.try-to-decimal.try-to-numeric": "matching",
+     "sf.functions.try-to-double": "refused",
+     "sf.functions.try-to-file": "not_translatable",
+     "sf.functions.try-to-geography": "matching",
+@@ -19688,15 +19688,15 @@
+     "sf.functions.try-to-decfloat.t003": "unmet",
+     "sf.functions.try-to-decimal.try-to-decimal.t001": "met",
+     "sf.functions.try-to-decimal.try-to-decimal.t002": "met",
+-    "sf.functions.try-to-decimal.try-to-decimal.t003": "unmet",
++    "sf.functions.try-to-decimal.try-to-decimal.t003": "met",
+     "sf.functions.try-to-decimal.try-to-decimal.t004": "met",
+     "sf.functions.try-to-decimal.try-to-number.t001": "met",
+     "sf.functions.try-to-decimal.try-to-number.t002": "met",
+-    "sf.functions.try-to-decimal.try-to-number.t003": "unmet",
++    "sf.functions.try-to-decimal.try-to-number.t003": "met",
+     "sf.functions.try-to-decimal.try-to-number.t004": "met",
+     "sf.functions.try-to-decimal.try-to-numeric.t001": "met",
+     "sf.functions.try-to-decimal.try-to-numeric.t002": "met",
+-    "sf.functions.try-to-decimal.try-to-numeric.t003": "unmet",
++    "sf.functions.try-to-decimal.try-to-numeric.t003": "met",
+     "sf.functions.try-to-decimal.try-to-numeric.t004": "met",
+     "sf.functions.try-to-double.t001": "met",
+     "sf.functions.try-to-double.t002": "met",
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index c996bfc933..f864d821d7 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -988,8 +988,15 @@ pub const RULES: &[RuleSpec] = &[
+     },
+     RuleSpec {
+         id: GROUPED_NUMBER,
+-        constructs: &["fn:TO_NUMBER", "fn:TO_NUMERIC", "fn:TO_DECIMAL"],
+-        conditions: "VARCHAR with a literal 9,999.9 format and explicit precision and scale. Only fully populated unsigned fields with the specified punctuation are recorded. Other spellings and overflow raise. TRY with a format remains refused.",
++        constructs: &[
++            "fn:TO_NUMBER",
++            "fn:TO_NUMERIC",
++            "fn:TO_DECIMAL",
++            "fn:TRY_TO_NUMBER",
++            "fn:TRY_TO_NUMERIC",
++            "fn:TRY_TO_DECIMAL",
++        ],
++        conditions: "VARCHAR with explicit precision and scale and a literal 9,999.9 format for TO_NUMBER or $9,999.99 for TRY_TO_NUMBER and their aliases. Only fully populated unsigned fields with the specified punctuation are recorded. Other spellings raise. Overflow raises for TO_NUMBER and returns NULL for TRY_TO_NUMBER.",
+         failures: &[FailureMode {
+             kind: ErrorKind::NumericOverflow,
+             snowflake: &[NUMBER_TEXT_OUT_OF_RANGE],
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+index fbc24412ea..a37a2bc6c7 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+@@ -72,12 +72,12 @@ use crate::snowflake::conversion::_helpers::support::tree::{
+ };
+ use crate::snowflake::conversion::constants::{
+     CAST_BOOLEAN, CAST_NUMERIC, CAST_PARSED_TEXT, CAST_SAME_TYPE, CAST_TEMPORAL, CAST_TEXT_LITERAL,
+-    CAST_TEXT_TIME, CAST_TEXT_TIMESTAMP, CAST_TO_TEXT, CAST_UTC_ZONED, FLOAT_SCALE_FACET,
+-    FLOAT_TO_DOUBLE, GROUPED_NUMBER, GROUPED_NUMBER_MASK, KEEP_NULL_CONSTRUCTOR, KIND_CAST_TARGETS,
+-    MICROSECOND_DIGITS, OBJECT_CONSTRUCTOR, OBJECT_TYPE_NAME, TARGET_FACET, TEXT_TYPE_PAIR,
+-    TEXT_TYPE_SPELLINGS, TIME_CAST, TIMESTAMP_TIME_RULE, TO_BOOLEAN_RULE, TO_DOUBLE_PAIR,
+-    TO_NUMBER_PAIR, TO_VARCHAR_PAIR, TO_VARIANT_RULE, VARIANT_CAST, VARIANT_KIND_CAST,
+-    VARIANT_NAME, VARIANT_TEXT_FUNCTION, VARIANT_TO_VARCHAR,
++    CAST_TEXT_TIME, CAST_TEXT_TIMESTAMP, CAST_TO_TEXT, CAST_UTC_ZONED, CURRENCY_NUMBER_MASK,
++    FLOAT_SCALE_FACET, FLOAT_TO_DOUBLE, GROUPED_NUMBER, GROUPED_NUMBER_MASK, KEEP_NULL_CONSTRUCTOR,
++    KIND_CAST_TARGETS, MICROSECOND_DIGITS, OBJECT_CONSTRUCTOR, OBJECT_TYPE_NAME, TARGET_FACET,
++    TEXT_TYPE_PAIR, TEXT_TYPE_SPELLINGS, TIME_CAST, TIMESTAMP_TIME_RULE, TO_BOOLEAN_RULE,
++    TO_DOUBLE_PAIR, TO_NUMBER_PAIR, TO_VARCHAR_PAIR, TO_VARIANT_RULE, VARIANT_CAST,
++    VARIANT_KIND_CAST, VARIANT_NAME, VARIANT_TEXT_FUNCTION, VARIANT_TO_VARCHAR,
+ };
+ use crate::snowflake::text_formats::constants::NTZ_OUTPUT_PATTERN;
+ use sqlbabel_policy::policy::constants::{
+@@ -665,16 +665,13 @@ pub(crate) fn to_number_call(
+     let operand = convert_expression(value, site)?;
+     let trying = name.starts_with("TRY_");
+     if let Some(mask) = format {
+-        if trying {
+-            return Err(refuse(format!(
+-                "{name} with a format cannot distinguish unrecorded spellings from invalid input"
+-            )));
+-        }
+         let log = site.context.log;
+         let _rule = log.rule(GROUPED_NUMBER);
+-        if mask != GROUPED_NUMBER_MASK {
+-            return Err(refuse(format!("{name} with an unsupported number format")));
+-        }
++        let (pattern, digits) = match (trying, mask.as_str()) {
++            (false, GROUPED_NUMBER_MASK) => ("[0-9],[0-9]{3}[.][0-9]", "s"),
++            (true, CURRENCY_NUMBER_MASK) => ("[$][0-9],[0-9]{3}[.][0-9]{2}", "substr(s, 2)"),
++            _ => return Err(refuse(format!("{name} with an unsupported number format"))),
++        };
+         if !matches!(
+             operand.data_type,
+             SnowflakeType::Varchar | SnowflakeType::Null
+@@ -685,7 +682,7 @@ pub(crate) fn to_number_call(
+         }
+         let outside = raised("Number text outside the recorded grouped format");
+         let normalized = format!(
+-            "list_transform([{}], lambda s: CASE WHEN s IS NULL THEN NULL WHEN regexp_full_match(s, '[0-9],[0-9]{{3}}[.][0-9]') THEN replace(s, ',', '') ELSE CAST({outside} AS VARCHAR) END)[1]",
++            "list_transform([{}], lambda s: CASE WHEN s IS NULL THEN NULL WHEN regexp_full_match(s, '{pattern}') THEN replace({digits}, ',', '') ELSE CAST({outside} AS VARCHAR) END)[1]",
+             operand.sql
+         );
+         let sql = text_to_number(
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+index 8c2624fd6e..6437cc7190 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+@@ -420,6 +420,8 @@ pub const NUMBER_TEXT_FORMAT: &str = "rule.number_text_format";
+ pub const GROUPED_NUMBER: &str = "rule.grouped_number";
+ /// Recorded comma-separated decimal format.
+ pub const GROUPED_NUMBER_MASK: &str = "9,999.9";
++/// Recorded currency format for TRY_TO_NUMBER and its aliases.
++pub const CURRENCY_NUMBER_MASK: &str = "$9,999.99";
+ /// REPEAT of text.
+ pub const TEXT_REPEAT: &str = "rule.text_repeat";
+ /// Binary encodings and text digests.

@@ -1,0 +1,101 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/javascript.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/javascript.rs
+index 5229dd178..30cd277a6 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/javascript.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/javascript.rs
+@@ -7,12 +7,14 @@ use crate::duckdb::conversion::_helpers::expressions::text::arity;
+ use crate::duckdb::conversion::_helpers::support::guards::doubled;
+ use crate::duckdb::conversion::_helpers::support::scope::Site;
+ use crate::duckdb::conversion::_helpers::support::tree::outside_function;
+-use crate::duckdb::conversion::constants::{BIGINT_BITS, JAVASCRIPT_RULE, UINT_BITS};
++use crate::duckdb::conversion::constants::{BIGINT_BITS, INT64_RAISE_DIVERGENCE, JAVASCRIPT_RULE, UINT_BITS};
+ use crate::duckdb::conversion::models::{DuckdbType, Emitted};
+ 
+ /// What a function's arguments must be for its JavaScript port to take them.
+ #[derive(Clone, Copy)]
+ enum Arguments {
++    /// Two INTEGER operands for a HUGEINT binomial coefficient.
++    Binomial,
+     /// Two integers DuckDB binds to the function's BIGINT overload.
+     Integers,
+     /// Two texts.
+@@ -32,6 +34,7 @@ pub(crate) fn javascript_function(
+     site: Site<'_>,
+ ) -> Option<Result<Emitted, Refusal>> {
+     let (helper, arguments, result) = match name {
++        "binom" => ("sqlbabel_binom", Arguments::Binomial, DuckdbType::Hugeint),
+         "gcd" | "greatest_common_divisor" => {
+             ("sqlbabel_gcd", Arguments::Integers, DuckdbType::BIGINT)
+         }
+@@ -79,6 +82,10 @@ fn called(
+     let mut written: Vec<String> = Vec::with_capacity(3);
+     for (position, argument) in args.iter().enumerate() {
+         let wanted = match (arguments, position) {
++            (Arguments::Binomial, 0 | 1) => argument.data_type == DuckdbType::Null
++                || argument.data_type.integer_range().is_some_and(|(low, high)| {
++                    low >= i128::from(i32::MIN) && high <= i128::from(i32::MAX)
++                }),
+             (Arguments::Integers, 0 | 1) => binds_bigint(argument.data_type),
+             (Arguments::Texts | Arguments::TextsAndCutoff, 0 | 1) => {
+                 matches!(argument.data_type, DuckdbType::Varchar | DuckdbType::Null)
+@@ -114,6 +121,9 @@ fn called(
+         _ => return Err(arity(name, args.len())),
+     }
+     let _rule = site.log.rule(JAVASCRIPT_RULE);
++    if matches!(arguments, Arguments::Binomial) {
++        site.log.divergence(INT64_RAISE_DIVERGENCE, name);
++    }
+     Ok(computed(
+         format!("{helper}({})", written.join(", ")),
+         result,
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+index 6606f6b24..b4c7b076f 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+@@ -732,6 +732,7 @@ pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
+     ("sqlbabel_json_each", JSON_EACH_HELPER),
+     ("sqlbabel_json_tree", JSON_TREE_HELPER),
+     ("sqlbabel_json_transform", JSON_TRANSFORM_HELPER),
++    ("sqlbabel_binom", BINOM_HELPER),
+     ("sqlbabel_gcd", GCD_HELPER),
+     ("sqlbabel_lcm", LCM_HELPER),
+     ("sqlbabel_damerau_levenshtein", DAMERAU_LEVENSHTEIN_HELPER),
+@@ -881,6 +882,20 @@ pub const JAVASCRIPT_VIEW_REFUSAL: &str = "BigQuery views cannot call temporary
+ /// Why an effect statement needing a temporary function is refused.
+ pub const JAVASCRIPT_EFFECT_REFUSAL: &str =
+     "no rule defines the temporary JavaScript function this statement needs within a script";
++/// By symmetry each intermediate coefficient grows, so an overflow cannot be undone by a later division.
++const BINOM_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_binom(x INT64, y INT64) RETURNS INT64 LANGUAGE js AS r"""
++if (x === null || y === null) return null;
++const n = BigInt(x), k = BigInt(y);
++if (n < 0n || k < 0n) throw new Error('Out of Range Error: binom with negative input is undefined');
++if (k > n) return 0n;
++const limit = k < n-k ? k : n-k;
++let result = 1n;
++for (let i = 1n; i <= limit; ++i) {
++  result = result * (n - i + 1n) / i;
++  if (result >= 2n ** 63n) throw new Error('Integer Overflow in binom');
++}
++return result;
++""""#;
+ /// DuckDB's gcd over BIGINT: Euclid's algorithm with C's truncating remainder, and abs raising for the minimum.
+ const GCD_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_gcd(x INT64, y INT64) RETURNS INT64 LANGUAGE js AS r"""
+ if (x === null || y === null) return null;
+diff --git a/crates/sqlbabel-policy/policy-duckdb.toml b/crates/sqlbabel-policy/policy-duckdb.toml
+index 12a5d725e..f20f678c4 100644
+--- a/crates/sqlbabel-policy/policy-duckdb.toml
++++ b/crates/sqlbabel-policy/policy-duckdb.toml
+@@ -196,12 +196,12 @@ reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a ti
+ native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Bad BIGNUMERIC value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
+ 
+ [divergences.int64_raise]
+-constructs = ["fn:factorial", "fn:!", "fn:parse_formatted_bytes", "fn:md5_number_upper", "fn:md5_number_lower", "node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg", "fn:range", "fn:generate_series"]
++constructs = ["fn:binom", "fn:factorial", "fn:!", "fn:parse_formatted_bytes", "fn:md5_number_upper", "fn:md5_number_lower", "node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg", "fn:range", "fn:generate_series"]
+ replay = "warn"
+ default = "allow"
+ failure = "loud"
+ reason = "BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's UBIGINT or HUGEINT holds the value. Every value within INT64 is the same. The failure is loud, never a wrong value."
+-native_errors = ["Integer Overflow*", "int64 overflow*", "int64 out of range*"]
++native_errors = ["Error: Integer Overflow in binom*", "Integer Overflow*", "int64 overflow*", "int64 out of range*"]
+ 
+ [divergences.size_raise]
+ constructs = ["fn:repeat", "fn:lpad", "fn:rpad"]

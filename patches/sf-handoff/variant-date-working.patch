@@ -1,0 +1,177 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index d50a3138d..982eacfa4 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -1416,7 +1416,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: VARIANT_ORDER_KEY,
+         constructs: &["node:ordered", "fn:MIN_BY", "fn:MAX_BY"],
+-        conditions: "A JSON-held VARIANT as a sort key in ARRAY_SORT's order of kinds: booleans (false first), numbers by value (whole numbers exactly), strings by bytes, then JSON null, SQL NULL placed as for other keys, as recorded. Objects, arrays and fractional numbers beyond 2^53 raise array_sort_order.",
++        conditions: "A DATE converted directly to VARIANT sorts as a DATE. Other JSON-held VARIANT keys use ARRAY_SORT's order of kinds: booleans (false first), numbers by value (whole numbers exactly), strings by bytes, then JSON null, SQL NULL placed as for other keys, as recorded. Objects, arrays and fractional numbers beyond 2^53 raise array_sort_order.",
+         failures: &[],
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+index 65d7ac74d..fbc24412e 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+@@ -43,7 +43,6 @@ use sqlbabel_semantics::snowflake::typing::models::{CastTarget, SnowflakeType};
+ use sqlbabel_syntax::DataType;
+ 
+ use crate::snowflake::conversion::_helpers::expressions::ip_addresses::ip_text;
+-use crate::snowflake::conversion::_helpers::expressions::objects::as_json;
+ use crate::snowflake::conversion::_helpers::expressions::operators::is_iso_date;
+ use crate::snowflake::conversion::_helpers::expressions::scalar::{
+     convert_expression, convert_held,
+@@ -71,7 +70,6 @@ use crate::snowflake::conversion::_helpers::support::tree::{
+     LITERAL_NUMBER, LITERAL_STRING, field, node_construct, node_kind, payload_object,
+     require_understood,
+ };
+-use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
+ use crate::snowflake::conversion::constants::{
+     CAST_BOOLEAN, CAST_NUMERIC, CAST_PARSED_TEXT, CAST_SAME_TYPE, CAST_TEMPORAL, CAST_TEXT_LITERAL,
+     CAST_TEXT_TIME, CAST_TEXT_TIMESTAMP, CAST_TO_TEXT, CAST_UTC_ZONED, FLOAT_SCALE_FACET,
+@@ -208,10 +206,6 @@ pub(crate) fn convert_cast(
+             (site.context, &construct),
+         );
+     }
+-    if operand.data_type == SnowflakeType::Float && type_name == VARIANT_NAME && !trying {
+-        let _rule = cast_rule(TO_VARIANT_RULE, log);
+-        return to_variant(operand, &construct, site.context);
+-    }
+     if let (SnowflakeType::Float, SnowflakeType::Number { scale, .. }) =
+         (operand.data_type, target.data_type)
+     {
+@@ -247,6 +241,7 @@ pub(crate) fn convert_cast(
+             operand.data_type,
+             SnowflakeType::Varchar
+                 | SnowflakeType::Boolean
++                | SnowflakeType::Float
+                 | SnowflakeType::Number { scale: 0, .. }
+                 | SnowflakeType::Date
+                 | SnowflakeType::TimestampNtz { .. }
+@@ -255,14 +250,7 @@ pub(crate) fn convert_cast(
+             && operand.utc_offset))
+     {
+         let _rule = cast_rule(TO_VARIANT_RULE, log);
+-        let leaf_kind = built_kind(std::slice::from_ref(&operand));
+-        return Ok(Emitted {
+-            leaf_kind,
+-            ..Emitted::new(
+-                as_json(operand, &construct, site.context)?,
+-                SnowflakeType::SemiStructured,
+-            )
+-        });
++        return to_variant(operand, &construct, site.context);
+     }
+     if operand.data_type == SnowflakeType::Varchar
+         && matches!(
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+index db8a7dbf9..8d813f204 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+@@ -611,6 +611,7 @@ pub(crate) fn to_variant(
+         return Ok(value);
+     }
+     let root = match value.data_type {
++        SnowflakeType::Date => VariantRoot::Date,
+         SnowflakeType::Float => VariantRoot::Double,
+         _ => VariantRoot::Dynamic,
+     };
+@@ -618,6 +619,7 @@ pub(crate) fn to_variant(
+     let (values, held) = leaves(vec![value], construct, context)?;
+     let sql = values.into_iter().next().unwrap_or_default();
+     Ok(Emitted {
++        root,
+         leaf_kind,
+         ..built(sql, held, root, context)
+     })
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs
+index 77c094ae0..629d94789 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs
+@@ -32,7 +32,7 @@ use crate::snowflake::conversion::_helpers::expressions::statistics::is_statisti
+ use crate::snowflake::conversion::_helpers::expressions::temporal::unified_cast;
+ use crate::snowflake::conversion::_helpers::support::declared::merged;
+ use crate::snowflake::conversion::_helpers::support::divergence::diverge;
+-use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
++use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, VariantRoot};
+ use crate::snowflake::conversion::_helpers::support::shapes::type_family;
+ use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
+ use crate::snowflake::conversion::_helpers::support::tree::{
+@@ -812,6 +812,12 @@ pub(crate) fn variant_order_key(
+     context: &Context<'_>,
+ ) -> Result<Emitted, Refusal> {
+     let _rule = context.log.rule(VARIANT_ORDER_KEY);
++    if key.root == VariantRoot::Date {
++        return Ok(Emitted::new(
++            format!("CAST(json_extract_string({}, '$') AS DATE)", key.sql),
++            SnowflakeType::Date,
++        ));
++    }
+     diverge(context, ARRAY_SORT_ORDER, construct)?;
+     compared_by_text((key.untainted, key.sourced), construct, context)?;
+     Ok(Emitted::new(
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/scope.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/scope.rs
+index 98699dfeb..7a2e5014e 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/scope.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/scope.rs
+@@ -40,7 +40,7 @@ pub(crate) struct Emitted {
+     pub(crate) zone: Option<String>,
+     /// For VARIANT values: how DuckDB holds them.
+     pub(crate) held: Holding,
+-    /// For VARIANT-held values: what their root is known to be.
++    /// The known root of a semi-structured value, independent of its storage.
+     pub(crate) root: VariantRoot,
+     /// Whether the value is proven to hold no typed leaf: built without one, reading only such values.
+     pub(crate) untainted: bool,
+@@ -58,9 +58,11 @@ pub(crate) struct Emitted {
+     pub(crate) varchar_name: Option<String>,
+ }
+ 
+-/// What a VARIANT-held value's root is known to be, which decides how it is written as text.
++/// The root type used for formatting and ordering a VARIANT.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub(crate) enum VariantRoot {
++    /// A direct DATE conversion, not a container that may include dates.
++    Date,
+     /// An object or an array.
+     Container,
+     /// A FLOAT, whose text Snowflake writes differently when it folds a constant.
+diff --git a/crates/sqlbabel/tests/cli/test_run.rs b/crates/sqlbabel/tests/cli/test_run.rs
+index 663874752..86b3d8f3c 100644
+--- a/crates/sqlbabel/tests/cli/test_run.rs
++++ b/crates/sqlbabel/tests/cli/test_run.rs
+@@ -16,6 +16,32 @@ const ORDERS_CSV: ProjectFile = ProjectFile {
+ const ORDERED: &str = "SELECT id, amount * 2 AS doubled FROM raw.shop.orders ORDER BY id";
+ const UNORDERED: &str = "SELECT id, \"note\" FROM raw.shop.orders";
+ 
++#[test]
++fn given_variant_dates_when_ordering_then_date_keys_keep_their_type() {
++    let test_cases = [
++        ValueTestCase {
++            description: "MAX_BY skips a SQL NULL date",
++            sql: "SELECT MAX_BY(v,TO_VARIANT(d::DATE)) AS a FROM VALUES \
++                  ('x','2025-01-01'), ('y',NULL), ('z','2024-12-31') AS t(v,d)",
++            expected_value: "x",
++        },
++        ValueTestCase {
++            description: "an explicit cast orders the array by date rather than by value",
++            sql: "SELECT TO_JSON(ARRAY_AGG(v) WITHIN GROUP (ORDER BY d::DATE::VARIANT)) AS a \
++                  FROM VALUES ('a','2025-01-01'), ('z','2024-12-31') AS t(v,d)",
++            expected_value: r#"["z","a"]"#,
++        },
++    ];
++    for test_case in test_cases {
++        assert_eq!(
++            converted_first_value(test_case.sql),
++            test_case.expected_value,
++            "{}",
++            test_case.description
++        );
++    }
++}
++
+ #[test]
+ fn given_float_containers_when_deduplicating_then_distinct_keeps_adjacent_doubles() {
+     let test_cases = [

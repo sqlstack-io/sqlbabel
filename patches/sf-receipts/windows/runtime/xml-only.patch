@@ -1,0 +1,246 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+index 759060928..0e5590445 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+@@ -509,7 +509,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
+             date_add((unit, amount, value), &construct, site)
+         }
+         ("CONVERT_TIMEZONE", parts) => convert_timezone(parts, &construct, site),
+-        ("PARSE_XML" | "CHECK_XML" | "XMLGET", parts) => {
++        ("PARSE_XML" | "CHECK_XML" | "XMLGET" | "TO_XML", parts) => {
+             super::xml::xml_call(parts, &construct, site)
+         }
+         ("PARSE_JSON" | "TRY_PARSE_JSON", parts) => parse_json(parts, &construct, site),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/xml.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/xml.rs
+index f5781605b..4d14ab26d 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/xml.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/xml.rs
+@@ -12,7 +12,9 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::convert_express
+ use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
+ use crate::snowflake::conversion::_helpers::support::site::Site;
+ use crate::snowflake::conversion::_helpers::support::tree::identifier_name;
+-use crate::snowflake::conversion::constants::{XML_CHECK, XML_GET, XML_PARSE, XML_RULE};
++use crate::snowflake::conversion::constants::{
++    XML_CHECK, XML_GENERATE, XML_GET, XML_PARSE, XML_RULE, XML_TEXT,
++};
+ 
+ pub(crate) fn xml_handler(
+     name: &str,
+@@ -60,6 +62,14 @@ pub(crate) fn xml_call(
+     let text =
+         |arg: &Emitted| matches!(arg.data_type, SnowflakeType::Varchar | SnowflakeType::Null);
+     let (name, inputs) = match (construct.name.as_str(), args.as_slice()) {
++        ("TO_XML", [doc]) if doc.held == Holding::Xml => {
++            (XML_TEXT, format!("CAST({} AS VARCHAR)", doc.sql))
++        }
++        ("TO_XML", [doc])
++            if super::temporal_functions::builtin(&arguments[0], "PARSE_JSON", site).is_some() =>
++        {
++            (XML_GENERATE, format!("CAST({} AS VARCHAR)", doc.sql))
++        }
+         ("CHECK_XML", [doc]) if text(doc) => (XML_CHECK, doc.sql.clone()),
+         ("PARSE_XML", [doc]) if text(doc) => (XML_PARSE, format!("{}, FALSE", doc.sql)),
+         ("PARSE_XML", [doc, flag])
+@@ -94,7 +104,7 @@ pub(crate) fn xml_call(
+     };
+     xml_handler(name, construct, site.context)?;
+     let call = format!("\"{name}\"({inputs})");
+-    if name == XML_CHECK {
++    if matches!(name, XML_CHECK | XML_TEXT | XML_GENERATE) {
+         return Ok(Emitted::new(call, SnowflakeType::Varchar));
+     }
+     Ok(Emitted {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+index 1a0f186cf..0a580540b 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+@@ -628,14 +628,12 @@ pub const NOTIFICATION_SPEC: crate::snowflake::conversion::models::RuleSpec =
+         conditions: "Read a literal notification as JSON, or check the envelope for NULL. SANITIZE_WEBHOOK_CONTENT redacts the recorded webhook secret placeholder and raises for unknown webhook placeholders.",
+         failures: &[],
+     };
+-/// Python runtime XML functions, returning text in DuckDB.
+ pub const XML_RULE: &str = "rule.xml";
+-/// XML parsing is the only XML operation that raises for malformed documents.
+ pub const XML_SPEC: crate::snowflake::conversion::models::RuleSpec =
+     crate::snowflake::conversion::models::RuleSpec {
+         id: XML_RULE,
+-        constructs: &["fn:CHECK_XML", "fn:PARSE_XML", "fn:XMLGET"],
+-        conditions: "Python runtime. An XML document in text, with optional auto-conversion disabled, or a child element by tag and zero-based instance. A direct colon path, GET with a literal key or GET_PATH with a single plain key retains the XML type of a field in an object constructed solely from XML values. GET_IGNORE_CASE does not retain it. Document type declarations are unsupported.",
++        constructs: &["fn:CHECK_XML", "fn:PARSE_XML", "fn:XMLGET", "fn:TO_XML"],
++        conditions: "Python runtime. An XML document in text, with optional auto-conversion disabled, or a child element by tag and zero-based instance. TO_XML writes XML elements or direct PARSE_JSON values containing integers, strings, arrays and single-key objects with simple names. A direct colon path, GET with a literal key or GET_PATH with a single plain key retains the XML type of a field in an object constructed solely from XML values. GET_IGNORE_CASE does not retain it. Document type declarations are unsupported.",
+         failures: &[sqlbabel_diagnostics::failures::models::FailureMode {
+             kind: sqlbabel_diagnostics::failures::models::ErrorKind::XmlParse,
+             snowflake: &[sqlbabel_diagnostics::failures::constants::XML_NOT_PARSED],
+@@ -646,7 +644,9 @@ pub const XML_PARSE: &str = "__SQLBABEL_PARSE_XML";
+ pub const XML_GET: &str = "__SQLBABEL_XMLGET";
+ pub const XML_TEXT: &str = "__SQLBABEL_XML_TEXT";
+ pub const XML_JSON: &str = "__SQLBABEL_XML_JSON";
++pub const XML_GENERATE: &str = "__SQLBABEL_XML_GENERATE";
+ pub const XML_SIGNATURES: &[(&str, &[&str])] = &[
++    (XML_GENERATE, &["VARCHAR"]),
+     (XML_CHECK, &["VARCHAR"]),
+     (XML_PARSE, &["VARCHAR", "BOOLEAN"]),
+     (XML_GET, &["VARCHAR", "VARCHAR", "BIGINT"]),
+diff --git a/crates/sqlbabel-evidence/src/replay/python/python_runtime/_helpers/xml_values.py b/crates/sqlbabel-evidence/src/replay/python/python_runtime/_helpers/xml_values.py
+index 479c188b8..b37355891 100644
+--- a/crates/sqlbabel-evidence/src/replay/python/python_runtime/_helpers/xml_values.py
++++ b/crates/sqlbabel-evidence/src/replay/python/python_runtime/_helpers/xml_values.py
+@@ -184,3 +184,24 @@ def _markup(value: Any) -> str:
+ 
+ def xml_text(document: str) -> str:
+     return _markup(json.loads(document, parse_float=_number))
++
++
++def _generated(*, tag: str, value: Any) -> str:
++    if isinstance(value, dict) and len(value) == 1:
++        key, child = next(iter(value.items()))
++        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
++            raise XmlError("unsupported XML element name")
++        kind, content = "OBJECT", _generated(tag=key, value=child)
++    elif isinstance(value, list) and value:
++        kind, content = "ARRAY", "".join(_generated(tag="e", value=item) for item in value)
++    elif isinstance(value, str) and not re.search(r"[\x00-\x1f]", value):
++        kind, content = "VARCHAR", escape(value)
++    elif isinstance(value, int) and not isinstance(value, bool):
++        kind, content = "INTEGER", str(value)
++    else:
++        raise XmlError("unsupported JSON value for TO_XML")
++    return f'<{tag} type="{kind}">{content}</{tag}>'
++
++
++def xml_generate(document: str) -> str:
++    return _generated(tag="SnowflakeData", value=json.loads(document, parse_float=_number))
+diff --git a/crates/sqlbabel-evidence/src/replay/python/python_runtime/main/register_functions.py b/crates/sqlbabel-evidence/src/replay/python/python_runtime/main/register_functions.py
+index 74561c52c..5c3db6965 100644
+--- a/crates/sqlbabel-evidence/src/replay/python/python_runtime/main/register_functions.py
++++ b/crates/sqlbabel-evidence/src/replay/python/python_runtime/main/register_functions.py
+@@ -9,6 +9,7 @@ from sqlbabel.python_runtime._helpers.crossing import wrapped
+ from sqlbabel.python_runtime._helpers.xml_values import (
+     check_xml,
+     parse_xml,
++    xml_generate,
+     xml_get,
+     xml_json,
+     xml_text,
+@@ -39,6 +40,7 @@ def register_functions(
+         "__SQLBABEL_XMLGET": lambda doc, tag, index: xml_get(document=doc, tag=tag, instance=index),
+         "__SQLBABEL_XML_TEXT": xml_text,
+         "__SQLBABEL_XML_JSON": xml_json,
++        "__SQLBABEL_XML_GENERATE": xml_generate,
+     }
+ 
+     if duckdb.__version__ != PINNED_DUCKDB_VERSION:
+diff --git a/python/src/sqlbabel/python_runtime/_helpers/xml_values.py b/python/src/sqlbabel/python_runtime/_helpers/xml_values.py
+index 479c188b8..b37355891 100644
+--- a/python/src/sqlbabel/python_runtime/_helpers/xml_values.py
++++ b/python/src/sqlbabel/python_runtime/_helpers/xml_values.py
+@@ -184,3 +184,24 @@ def _markup(value: Any) -> str:
+ 
+ def xml_text(document: str) -> str:
+     return _markup(json.loads(document, parse_float=_number))
++
++
++def _generated(*, tag: str, value: Any) -> str:
++    if isinstance(value, dict) and len(value) == 1:
++        key, child = next(iter(value.items()))
++        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
++            raise XmlError("unsupported XML element name")
++        kind, content = "OBJECT", _generated(tag=key, value=child)
++    elif isinstance(value, list) and value:
++        kind, content = "ARRAY", "".join(_generated(tag="e", value=item) for item in value)
++    elif isinstance(value, str) and not re.search(r"[\x00-\x1f]", value):
++        kind, content = "VARCHAR", escape(value)
++    elif isinstance(value, int) and not isinstance(value, bool):
++        kind, content = "INTEGER", str(value)
++    else:
++        raise XmlError("unsupported JSON value for TO_XML")
++    return f'<{tag} type="{kind}">{content}</{tag}>'
++
++
++def xml_generate(document: str) -> str:
++    return _generated(tag="SnowflakeData", value=json.loads(document, parse_float=_number))
+diff --git a/python/src/sqlbabel/python_runtime/main/register_functions.py b/python/src/sqlbabel/python_runtime/main/register_functions.py
+index 74561c52c..5c3db6965 100644
+--- a/python/src/sqlbabel/python_runtime/main/register_functions.py
++++ b/python/src/sqlbabel/python_runtime/main/register_functions.py
+@@ -9,6 +9,7 @@ from sqlbabel.python_runtime._helpers.crossing import wrapped
+ from sqlbabel.python_runtime._helpers.xml_values import (
+     check_xml,
+     parse_xml,
++    xml_generate,
+     xml_get,
+     xml_json,
+     xml_text,
+@@ -39,6 +40,7 @@ def register_functions(
+         "__SQLBABEL_XMLGET": lambda doc, tag, index: xml_get(document=doc, tag=tag, instance=index),
+         "__SQLBABEL_XML_TEXT": xml_text,
+         "__SQLBABEL_XML_JSON": xml_json,
++        "__SQLBABEL_XML_GENERATE": xml_generate,
+     }
+ 
+     if duckdb.__version__ != PINNED_DUCKDB_VERSION:
+diff --git a/tests/unit/python/src/sqlbabel/python_runtime/main/test_register_functions.py b/tests/unit/python/src/sqlbabel/python_runtime/main/test_register_functions.py
+index 3b90e6b73..fcef87640 100644
+--- a/tests/unit/python/src/sqlbabel/python_runtime/main/test_register_functions.py
++++ b/tests/unit/python/src/sqlbabel/python_runtime/main/test_register_functions.py
+@@ -341,6 +341,20 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
+             bind_check=True,
+             expected_rows=(("<x>1</x>", "<x>1</x>"),),
+         ),
++        QualifiedCallTestCase(
++            description="TO_XML escapes generated text and keeps parsed child markup",
++            sql="""SELECT TO_XML(PARSE_JSON('{"k":[2,"a&b"]}')) AS generated_doc,
++                          TO_XML(PARSE_XML('<root><child/></root>')) AS parsed_doc""",
++            session={},
++            bind_check=True,
++            expected_rows=(
++                (
++                    '<SnowflakeData type="OBJECT"><k type="ARRAY"><e type="INTEGER">2</e>'
++                    '<e type="VARCHAR">a&amp;b</e></k></SnowflakeData>',
++                    "<root><child></child></root>",
++                ),
++            ),
++        ),
+         QualifiedCallTestCase(
+             description="XML results retain decimal scale while TO_JSON normalizes it",
+             sql="""SELECT XMLGET(PARSE_XML(STR => '<a><b>1.50</b></a>'), 'b') AS child,
+diff --git a/coverage/sql-size/baseline.json b/coverage/sql-size/baseline.json
+index 9e60e8000..185e9312b 100644
+--- a/coverage/sql-size/baseline.json
++++ b/coverage/sql-size/baseline.json
+@@ -12061,0 +12068,3 @@
++    "translation/functions/to-xml.toml#t001_round_trip": 275,
++    "translation/functions/to-xml.toml#t002_generated": 353,
++    "translation/functions/to-xml.toml#t003_null_expression": 313,
+diff --git a/coverage/strict/snowflake.json b/coverage/strict/snowflake.json
+index 4132943cf..493ddea2a 100644
+--- a/coverage/strict/snowflake.json
++++ b/coverage/strict/snowflake.json
+@@ -12778,3 +12778,3 @@
+-  "translation/functions/to-xml.toml#t001_round_trip": "SBL0002",
+-  "translation/functions/to-xml.toml#t002_generated": "SBL0002",
+-  "translation/functions/to-xml.toml#t003_null_expression": "SBL0002",
++  "translation/functions/to-xml.toml#t001_round_trip": "SBL0008",
++  "translation/functions/to-xml.toml#t002_generated": "SBL0008",
++  "translation/functions/to-xml.toml#t003_null_expression": "SBL0008",
+diff --git a/coverage/translation/results-baseline.json b/coverage/translation/results-baseline.json
+index b50e57318..87f31c2d2 100644
+--- a/coverage/translation/results-baseline.json
++++ b/coverage/translation/results-baseline.json
+@@ -12699,3 +12699,3 @@
+-    "translation/functions/to-xml.toml#t001_round_trip": "refused",
+-    "translation/functions/to-xml.toml#t002_generated": "refused",
+-    "translation/functions/to-xml.toml#t003_null_expression": "refused",
++    "translation/functions/to-xml.toml#t001_round_trip": "matching",
++    "translation/functions/to-xml.toml#t002_generated": "matching",
++    "translation/functions/to-xml.toml#t003_null_expression": "matching",
+@@ -15834 +15834 @@
+-    "sf.functions.to-xml": "refused",
++    "sf.functions.to-xml": "matching",
+@@ -19952,3 +19952,3 @@
+-    "sf.functions.to-xml.t001": "unmet",
+-    "sf.functions.to-xml.t002": "unmet",
+-    "sf.functions.to-xml.t003": "unmet",
++    "sf.functions.to-xml.t001": "met",
++    "sf.functions.to-xml.t002": "met",
++    "sf.functions.to-xml.t003": "met",

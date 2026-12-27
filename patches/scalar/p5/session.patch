@@ -1,0 +1,59 @@
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/dispatch.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/dispatch.rs
+index 8c73d3287..760fbc310 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/dispatch.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/expressions/dispatch.rs
+@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
+ use crate::bigquery::conversion::_helpers::expressions::casts::cast;
+ use crate::bigquery::conversion::_helpers::expressions::conditionals::case;
+ use crate::bigquery::conversion::_helpers::expressions::literals::{
+-    boolean, float, literal, null, number, numeric,
++    boolean, float, literal, null, number, numeric, text_value,
+ };
+ use crate::bigquery::conversion::_helpers::expressions::operators::{
+     arithmetic, between, bitwise, bitwise_not, comparison, division, logical, negated, not,
+@@ -43,6 +43,16 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
+     };
+     match kind {
+         "column" => column(payload, site),
++        "parameter"
++            if field_text(payload, "style") == Some("DoubleAt")
++                && field_text(payload, "name")
++                    .is_some_and(|name| name.eq_ignore_ascii_case("time_zone")) =>
++        {
++            understood(payload, kind, &["style", "name"])?;
++            let _rule = site.log.rule(LITERAL_RULE);
++            // The source session is pinned to UTC, independently of DuckDB's session.
++            Ok(text_value("UTC"))
++        }
+         "literal" => {
+             let _rule = site.log.rule(LITERAL_RULE);
+             literal(payload, site.log)
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
+index a4c572c73..52245aabb 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
+@@ -15,6 +15,11 @@ const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME
+ #[test]
+ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
+     let test_cases = [
++        ConvertTestCase {
++            description: "the system time zone reads the pinned source session",
++            query: "SELECT @@TIME_ZONE AS z FROM input",
++            expected_select: "SELECT 'UTC' AS \"z\" FROM \"input\"",
++        },
+         ConvertTestCase {
+             description: "COUNT(*) over a window that refines a named one keeps its OVER, the refined window written in full",
+             query: "SELECT COUNT(*) OVER (w ROWS 1 PRECEDING) AS r FROM input WINDOW w AS (ORDER BY ordinal)",
+@@ -823,6 +828,12 @@ fn given_a_recursive_counter_when_converted_then_the_last_step_can_cross_the_bou
+ #[test]
+ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
+     let test_cases = [
++        RefuseTestCase {
++            description: "a query parameter is not a system variable",
++            query: "SELECT @time_zone AS z FROM input",
++            expected_construct: "node:parameter",
++            expected_reason: "no rule converts parameter",
++        },
+         RefuseTestCase {
+             description: "a filter that keeps rows cannot establish their array order",
+             query: "SELECT ARRAY(SELECT x1 FROM input WHERE TRUE) AS r",

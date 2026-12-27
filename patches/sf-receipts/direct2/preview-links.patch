@@ -1,0 +1,355 @@
+diff --git a/coverage/translation/form-links.toml b/coverage/translation/form-links.toml
+index 1e7f692ec..44b84213b 100644
+--- a/coverage/translation/form-links.toml
++++ b/coverage/translation/form-links.toml
+@@ -1033,3 +1033,46 @@ reason = "These nodes do not establish the resulting object metadata. Only the c
+ [[no_form]]
+ constructs = ["node:conditional_insert", "node:merge", "node:merge_action", "node:multitable_inserts", "node:when", "node:whens"]
+ reason = "A branch alone cannot show which rows reached each destination. Only the cited scripts check row routing."
++
++[[no_form]]
++constructs = ["cast:COST_TYPE", "cast:UNITS_TYPE"]
++reason = "The names belong to individual fixtures. A cast target name alone cannot establish where the type was defined."
++
++[[cited_forms]]
++forms = ["sf.ddl.create-type", "sf.expressions.data-types-user-defined"]
++constructs = ["node:cast"]
++reason = "Only the cited casts use the local decimal type created in the same case."
++
++[[cited_forms]]
++forms = ["sf.expressions.name-resolution"]
++constructs = ["node:table"]
++reason = "Read a local object by its unqualified name. Only the cited fixture establishes this behavior."
++
++[[link]]
++forms = ["sf.expressions.operators-flow"]
++constructs = ["node:operator"]
++
++[[cited_forms]]
++forms = ["sf.query.constructs"]
++constructs = ["clause:qualify"]
++reason = "Filter before ranking, then apply the final sort and row limit. Only the cited fixture establishes this behavior."
++
++[[cited_forms]]
++forms = ["sf.transaction_session.set.set.syntax"]
++constructs = ["spelling:session_variable"]
++reason = "Read two variables in reverse assignment order. Only the cited fixture establishes this behavior."
++
++[[cited_forms]]
++forms = ["sf.transaction_session.set.set"]
++constructs = ["spelling:session_variable"]
++reason = "Observe the signed value of a scalar assignment. Only the cited fixture establishes this behavior."
++
++[[cited_forms]]
++forms = ["sf.transaction_session.unset.unset"]
++constructs = ["spelling:session_variable"]
++reason = "The removed variable is no longer defined. Only the cited fixture establishes this behavior."
++
++[[cited_forms]]
++forms = ["sf.functions.get-path.colon.syntax"]
++constructs = ["spelling:quoted_string"]
++reason = "The cited rejected colon call uses the documented quoted path. Only this explicit rejection checks the spelling."
+diff --git a/coverage/translation/obligations/ddl.toml b/coverage/translation/obligations/ddl.toml
+index 75735e02a..1c5be50d9 100644
+--- a/coverage/translation/obligations/ddl.toml
++++ b/coverage/translation/obligations/ddl.toml
+@@ -392,3 +392,15 @@ reading = "Read the sequence catalogue without consuming a value and check the u
+ cases = ["cases/translation/ddl/drop-sequence.toml#state001", "cases/translation/ddl/drop-sequence.toml#state002"]
+ required = true
+ expects = "rows"
++
++[[obligation]]
++id = "sf.ddl.create-type.t001"
++form = "sf.ddl.create-type"
++kind = "type_combination"
++target = "CREATE TYPE cost_type AS NUMBER(12,2)"
++note = "Observe the scale of the new local decimal type."
++catches = "rounding a fixed-point value to the wrong scale"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/ddl/create-type.toml#t001_cost"]
++required = true
++expects = "rows"
+diff --git a/coverage/translation/obligations/expressions.toml b/coverage/translation/obligations/expressions.toml
+index 9ef03e9f0..f0f6f9316 100644
+--- a/coverage/translation/obligations/expressions.toml
++++ b/coverage/translation/obligations/expressions.toml
+@@ -2705,9 +2705,9 @@ target = "SELECT ... ->> SELECT ... FROM $1"
+ note = "The second statement reads the first, filtered, result; $1 and $2 in its SELECT list are the columns of that result, as the page says for its row-count example."
+ catches = "the first statement's filter lost, or $n in the SELECT list read as a pipe reference"
+ reading = "the flow operators page: <sql_statement_1> ->> <sql_statement_2> [ ->> ... ]; a later statement reads an earlier result as $n in its FROM clause, n counting back from the current statement; $n in a SELECT list is the n-th column, not a pipe reference; the chain returns the last result"
+-cases = []
++cases = ["cases/translation/expressions/operators-flow.toml#t001_filter"]
+ required = true
+-held = "awaits a Snowflake receipt"
++expects = "rows"
+ 
+ [[obligation]]
+ id = "sf.expressions.operators-flow.t002"
+@@ -2717,9 +2717,9 @@ target = "three statements, $2 and $1 from the last"
+ note = "In the last of three statements, $2 is the first statement and $1 the second, counting back as the page shows."
+ catches = "pipe numbers counted forward from the first statement, so $1 and $2 swap"
+ reading = "the flow operators page: <sql_statement_1> ->> <sql_statement_2> [ ->> ... ]; a later statement reads an earlier result as $n in its FROM clause, n counting back from the current statement; $n in a SELECT list is the n-th column, not a pipe reference; the chain returns the last result"
+-cases = []
++cases = ["cases/translation/expressions/operators-flow.toml#t002_back"]
+ required = true
+-held = "awaits a Snowflake receipt"
++expects = "rows"
+ 
+ [[obligation]]
+ id = "sf.expressions.operators-flow.t003"
+@@ -2729,9 +2729,9 @@ target = "NULL through the pipe"
+ note = "A NULL value read through a pipe reference; the page says the consumed result equals RESULT_SCAN of the earlier statement, so the NULL is kept."
+ catches = "the NULL row dropped or its value replaced"
+ reading = "the flow operators page: <sql_statement_1> ->> <sql_statement_2> [ ->> ... ]; a later statement reads an earlier result as $n in its FROM clause, n counting back from the current statement; $n in a SELECT list is the n-th column, not a pipe reference; the chain returns the last result"
+-cases = []
++cases = ["cases/translation/expressions/operators-flow.toml#t003_null"]
+ required = true
+-held = "awaits a Snowflake receipt"
++expects = "rows"
+ 
+ [[obligation]]
+ id = "sf.expressions.operators-logical.and.t001"
+@@ -2985,3 +2985,39 @@ catches = "NULL matched to NULL"
+ reading = "operators-subquery: expr op ALL/ANY (query) and [NOT] IN (query) compare against every value the subquery returns, in a WHERE clause; IN is = ANY and NOT IN is != ALL; [NOT] EXISTS is TRUE when the subquery returns rows (or none)"
+ cases = ["cases/translation/expressions/operators-subquery.in.toml#t004_null_expr"]
+ required = true
++
++[[obligation]]
++id = "sf.expressions.data-types-user-defined.t001"
++form = "sf.expressions.data-types-user-defined"
++kind = "type_combination"
++target = "SELECT CAST('-8' AS units_type) AS r"
++note = "Read a negative value through a user-defined type."
++catches = "losing the signed decimal value"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/expressions/data-types-user-defined.toml#t001_signed"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.expressions.name-resolution.t001"
++form = "sf.expressions.name-resolution"
++kind = "type_combination"
++target = "SELECT id, units FROM orders ORDER BY id"
++note = "Read a local object by its unqualified name."
++catches = "reading a different object with the same name"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/expressions/name-resolution.toml#t001_local"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.expressions.session-variables.t001"
++form = "sf.expressions.session-variables"
++kind = "type_combination"
++target = "SELECT $units + 1 AS r"
++note = "Read the later value of a replaced session variable."
++catches = "changing a direct result that a wrapping expression could hide"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/expressions/session-variables.toml#t001_use"]
++required = true
++expects = "rows"
+diff --git a/coverage/translation/obligations/functions.toml b/coverage/translation/obligations/functions.toml
+index 59eeb3b5d..8530014c9 100644
+--- a/coverage/translation/obligations/functions.toml
++++ b/coverage/translation/obligations/functions.toml
+@@ -10473,9 +10473,9 @@ target = ":(v, 'a.b[1]') as documented"
+ note = "Snowflake refuses the documented spelling at parse time with 1003 (42000), unexpected '(' right after the colon, with or without spaces; only a quoted function name, \":\"(v, 'path'), compiles, and the page does not document that. The obligation is to refuse it as Snowflake does."
+ catches = "the spelling accepted and translated as GET_PATH"
+ reading = "the GET_PATH page: GET_PATH( <column_identifier> , '<path_name>' ), <column_identifier>:<path_name> and :( <column_identifier> , '<path_name>' ) are listed as three spellings of one extraction; the page gives no example of the third"
+-cases = []
++cases = ["cases/translation/functions/get-path.colon.syntax.toml#t001_colon"]
+ required = true
+-held = "parse gap: SQLBabel does not parse the documented :(v, 'a.b[1]') spelling, which Snowflake also rejects"
++expects = "rejection"
+ 
+ [[obligation]]
+ id = "sf.functions.get-path.get-path.t001"
+@@ -37335,3 +37335,123 @@ cases = [
+ ]
+ required = true
+ expects = "rows"
++
++[[obligation]]
++id = "sf.functions.datasketches-hll-combine.t005"
++form = "sf.functions.datasketches-hll-combine"
++kind = "type_combination"
++target = "SELECT DATASKETCHES_HLL_COMBINE(st) AS r FROM (SELECT g, DATASKETCHES_HLL_ACCUMULATE(x) AS st FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) GROUP BY g)"
++note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
++catches = "changing a direct result that a wrapping expression could hide"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/functions/datasketches-hll-combine.toml#direct_state"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.functions.decrypt-raw.t004"
++form = "sf.functions.decrypt-raw"
++kind = "type_combination"
++target = "SELECT DECRYPT_RAW('0388DACE60B6A392F328C2B971B2FE78'::BINARY, '00000000000000000000000000000000'::BINARY, '000000000000000000000000'::BINARY, ''::BINARY, 'AES-GCM', 'AB6E47D42CEC13BDF53A67B21257BDDF'::BINARY) AS r"
++note = "Read the standard AES-GCM zero block without computing the ciphertext in the query."
++catches = "changing a direct result that a wrapping expression could hide"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/functions/decrypt-raw.toml#direct_block"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.functions.hll-accumulate.hll-accumulate-over.syntax.t003"
++form = "sf.functions.hll-accumulate.hll-accumulate-over.syntax"
++kind = "type_combination"
++target = "SELECT HLL_ACCUMULATE(*) OVER (PARTITION BY g) AS r FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) ORDER BY g"
++note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
++catches = "changing a direct result that a wrapping expression could hide"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/functions/hll-accumulate.hll-accumulate-over.syntax.toml#direct_state"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.functions.hll-accumulate.hll-accumulate-over.t004"
++form = "sf.functions.hll-accumulate.hll-accumulate-over"
++kind = "type_combination"
++target = "SELECT HLL_ACCUMULATE(x) OVER (PARTITION BY g) AS r FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) ORDER BY g"
++note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
++catches = "changing a direct result that a wrapping expression could hide"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/functions/hll-accumulate.hll-accumulate-over.toml#direct_state"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.functions.hll-combine.hll-combine-over.t004"
++form = "sf.functions.hll-combine.hll-combine-over"
++kind = "type_combination"
++target = "SELECT HLL_COMBINE(st) OVER (PARTITION BY g) AS r FROM (SELECT g, HLL_ACCUMULATE(x) AS st FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) GROUP BY g) ORDER BY g"
++note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
++catches = "changing a direct result that a wrapping expression could hide"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/functions/hll-combine.hll-combine-over.toml#direct_state"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.functions.hll-combine.hll-combine.t004"
++form = "sf.functions.hll-combine.hll-combine"
++kind = "type_combination"
++target = "SELECT HLL_COMBINE(st) AS r FROM (SELECT g, HLL_ACCUMULATE(x) AS st FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) GROUP BY g)"
++note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
++catches = "changing a direct result that a wrapping expression could hide"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/functions/hll-combine.hll-combine.toml#direct_state"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.functions.hll-estimate.hll-estimate-over.t003"
++form = "sf.functions.hll-estimate.hll-estimate-over"
++kind = "error_parity"
++target = "SELECT HLL_ESTIMATE(st) OVER (PARTITION BY g) AS r FROM (SELECT g, HLL_ACCUMULATE(x) AS st FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) GROUP BY g) ORDER BY g"
++note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
++catches = "accepting the unsupported window call"
++reading = "Compare the direct Snowflake rejection."
++cases = ["cases/translation/functions/hll-estimate.hll-estimate-over.toml#direct_state"]
++required = true
++expects = "rejection"
++
++[[obligation]]
++id = "sf.functions.hll-export.hll-export-over.t003"
++form = "sf.functions.hll-export.hll-export-over"
++kind = "error_parity"
++target = "SELECT HLL_EXPORT(st) OVER (PARTITION BY g) AS r FROM (SELECT g, HLL_ACCUMULATE(x) AS st FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) GROUP BY g) ORDER BY g"
++note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
++catches = "accepting the unsupported window call"
++reading = "Compare the direct Snowflake rejection."
++cases = ["cases/translation/functions/hll-export.hll-export-over.toml#direct_state"]
++required = true
++expects = "rejection"
++
++[[obligation]]
++id = "sf.functions.hll-import.hll-import-over.t003"
++form = "sf.functions.hll-import.hll-import-over"
++kind = "error_parity"
++target = "SELECT HLL_IMPORT(st) OVER (PARTITION BY g) AS r FROM (SELECT g, HLL_EXPORT(HLL_ACCUMULATE(x)) AS st FROM (SELECT column1 AS g, column2 AS x FROM VALUES (1,3),(1,3),(1,-4),(2,7),(2,NULL)) GROUP BY g) ORDER BY g"
++note = "Read the direct result without an outer estimate, using duplicate and missing inputs."
++catches = "accepting the unsupported window call"
++reading = "Compare the direct Snowflake rejection."
++cases = ["cases/translation/functions/hll-import.hll-import-over.toml#direct_state"]
++required = true
++expects = "rejection"
++
++[[obligation]]
++id = "sf.functions.try-decrypt-raw.t004"
++form = "sf.functions.try-decrypt-raw"
++kind = "type_combination"
++target = "SELECT TRY_DECRYPT_RAW('0388DACE60B6A392F328C2B971B2FE78'::BINARY, '00000000000000000000000000000000'::BINARY, '000000000000000000000000'::BINARY, ''::BINARY, 'AES-GCM', 'AB6E47D42CEC13BDF53A67B21257BDDF'::BINARY) AS r"
++note = "Read the standard AES-GCM zero block without computing the ciphertext in the query."
++catches = "changing a direct result that a wrapping expression could hide"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/functions/try-decrypt-raw.toml#direct_block"]
++required = true
++expects = "rows"
+diff --git a/coverage/translation/obligations/query.toml b/coverage/translation/obligations/query.toml
+index 2674de032..7022d1ffa 100644
+--- a/coverage/translation/obligations/query.toml
++++ b/coverage/translation/obligations/query.toml
+@@ -1867,3 +1867,15 @@ catches = "NULL treated as TRUE, recursing forever"
+ reading = "with: WITH RECURSIVE cte (cols) AS (anchor UNION ALL recursive) repeats the recursive clause until it returns no rows"
+ cases = ["cases/translation/query/with.select.syntax.toml#t003_null_stop"]
+ required = true
++
++[[obligation]]
++id = "sf.query.constructs.t001"
++form = "sf.query.constructs"
++kind = "type_combination"
++target = "WITH orders AS (SELECT column1 AS id, column2 AS units FROM VALUES (1,3),(1,8),(2,6),(3,-4)) SELECT TOP 1 id, units FROM orders WHERE units > 0 QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY units DESC) = 1 ORDER BY units"
++note = "Filter before ranking, then apply the final sort and row limit."
++catches = "limiting the rows before filtering or ranking"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/query/constructs.toml#t001_rank"]
++required = true
++expects = "rows"
+diff --git a/coverage/translation/obligations/transaction_session.toml b/coverage/translation/obligations/transaction_session.toml
+index 774f1c67c..8236b2e6a 100644
+--- a/coverage/translation/obligations/transaction_session.toml
++++ b/coverage/translation/obligations/transaction_session.toml
+@@ -45,3 +45,39 @@ reading = "Compare the ordered rows of each recorded table before and after the
+ cases = ["cases/translation/transaction_session/rollback.toml#rows001", "cases/translation/transaction_session/rollback.toml#rows002", "cases/translation/transaction_session/rollback.toml#rows003"]
+ required = true
+ expects = "rows"
++
++[[obligation]]
++id = "sf.transaction_session.set.set.syntax.t001"
++form = "sf.transaction_session.set.set.syntax"
++kind = "type_combination"
++target = "SET (item, units) = (2, -13)"
++note = "Read two variables in reverse assignment order."
++catches = "swapping the two variable values"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/transaction_session/set.set.syntax.toml#t001_pair"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.transaction_session.set.set.t001"
++form = "sf.transaction_session.set.set"
++kind = "type_combination"
++target = "SET amount = -17"
++note = "Observe the signed value of a scalar assignment."
++catches = "losing the sign of the assigned number"
++reading = "Check the recorded result directly, including its type and NULL values."
++cases = ["cases/translation/transaction_session/set.set.toml#t001_scalar"]
++required = true
++expects = "rows"
++
++[[obligation]]
++id = "sf.transaction_session.unset.unset.t001"
++form = "sf.transaction_session.unset.unset"
++kind = "error_parity"
++target = "UNSET amount"
++note = "The removed variable is no longer defined."
++catches = "returning the old value after removal"
++reading = "Compare the direct Snowflake rejection."
++cases = ["cases/translation/transaction_session/unset.unset.toml#t001_removed"]
++required = true
++expects = "rejection"

@@ -1,0 +1,60 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs
+index 3272a7667..cc49a60ff 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs
+@@ -200,6 +200,16 @@ pub(crate) fn aggregate(
+     }
+     match name {
+         "count" => Ok((format!("toInt64(count({sql}){over})"), DuckdbType::BIGINT)),
++        "min" | "max"
++            if *ty == DuckdbType::Double
++                && input.values(arg, log).is_ok_and(|values| {
++                    values
++                        .iter()
++                        .any(|value| matches!(value, Constant::Double(n) if n.is_nan()))
++                }) =>
++        {
++            Ok((nan_greatest(name, &sql, over), *ty))
++        }
+         "min" => Ok((format!("minOrNull({sql}){over}"), *ty)),
+         "max" => Ok((format!("maxOrNull({sql}){over}"), *ty)),
+         "bit_and" | "bit_or" | "bit_xor" if matches!(ty, DuckdbType::Signed { .. }) => {
+@@ -243,6 +253,17 @@ fn orderable(ty: &DuckdbType) -> bool {
+     )
+ }
+ 
++/// DuckDB's `min` or `max` of a DOUBLE `sql` holding NaN, which DuckDB orders above every other value; ClickHouse keeps whichever NaN it meets first.
++fn nan_greatest(name: &str, sql: &str, over: &str) -> String {
++    let nans = format!("countIf(isNaN({sql})){over}");
++    match name {
++        "max" => format!("if({nans} > 0, nan, maxOrNull({sql}){over})"),
++        _ => format!(
++            "if(countIf(NOT isNaN({sql})){over} = 0 AND {nans} > 0, nan, minOrNull(if(isNaN({sql}), NULL, {sql})){over})"
++        ),
++    }
++}
++
+ /// Whether any of `values` is a DOUBLE -0, which ClickHouse hashes and sorts apart from 0 where DuckDB does not.
+ fn negative_zero(values: &[Constant]) -> bool {
+     values.iter().any(
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+index 4d0d0452c..ce3e5bfd2 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+@@ -19,6 +19,16 @@ const EFFECT_SETUP: [&str; 2] = [
+ #[test]
+ fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
+     let test_cases = [
++        ConvertTestCase {
++            description: "min of DOUBLE values holding NaN skips the NaN, which DuckDB orders above every value and ClickHouse keeps when it meets it first",
++            query: "WITH t(i,x) AS (VALUES (1,'nan'::DOUBLE),(2,'-inf'::DOUBLE)) SELECT min(x) AS r FROM t",
++            expected_sql: "if(countIf(NOT isNaN(`src`.`x`)) = 0 AND countIf(isNaN(`src`.`x`)) > 0, nan, minOrNull(if(isNaN(`src`.`x`), NULL, `src`.`x`)))",
++        },
++        ConvertTestCase {
++            description: "a running max of DOUBLE values is NaN once its frame holds a NaN",
++            query: "WITH t(i,x) AS (VALUES (1,'-inf'::DOUBLE),(2,'nan'::DOUBLE)) SELECT max(x) OVER (ORDER BY i) AS r FROM t ORDER BY i",
++            expected_sql: "if(countIf(isNaN(`src`.`x`)) OVER (ORDER BY `src`.`i` ASC NULLS LAST) > 0, nan, maxOrNull(`src`.`x`) OVER (ORDER BY `src`.`i` ASC NULLS LAST))",
++        },
+         ConvertTestCase {
+             description: "a Julian day before 1970 keeps its day's fraction, where an unsigned divisor would wrap the negative microseconds",
+             query: "WITH t(i,x) AS (VALUES (1,TIMESTAMP '1969-12-31 23:59:59.5')) SELECT julian(x) AS r FROM t ORDER BY i",

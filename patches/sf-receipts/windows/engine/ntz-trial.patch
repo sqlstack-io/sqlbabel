@@ -1,0 +1,36 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index ec183fcef..ec8b9c713 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -1847,7 +1847,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: FROM_PARTS,
+         constructs: FROM_PARTS_CONSTRUCTS,
+-        conditions: "NUMBER or FLOAT parts rounded half away from zero to integers; DATE_FROM_PARTS is January 1 of the year moved by the months and days past the first, so overflow carries. TIME_FROM_PARTS wraps hours, minutes, seconds and optional nanoseconds at midnight. TIMESTAMP_FROM_PARTS and TIMESTAMP_NTZ_FROM_PARTS of a DATE and a TIME, or of six or seven parts with hours, minutes, seconds and optional nanoseconds carried, produce TIMESTAMP_NTZ(9) under timestamp_range. TIMESTAMP_LTZ_FROM_PARTS and TIMESTAMP_TZ_FROM_PARTS take six numeric parts and optional nanoseconds under session_timezone_utc. TIMESTAMP_TZ_FROM_PARTS with an eighth zone argument interprets the wall clock there, choosing the earlier instant for a repeated hour. Fractions smaller than a whole microsecond raise timestamp_tz_submicro.",
++        conditions: "NUMBER or FLOAT parts rounded half away from zero to integers; DATE_FROM_PARTS is January 1 of the year moved by the months and days past the first, so overflow carries. TIME_FROM_PARTS wraps hours, minutes, seconds and optional nanoseconds at midnight. TIMESTAMP_FROM_PARTS and TIMESTAMP_NTZ_FROM_PARTS of six rounded numeric parts carry whole seconds in a microsecond timestamp. A DATE and a TIME or seven numeric parts produce TIMESTAMP_NTZ(9) under timestamp_range. TIMESTAMP_LTZ_FROM_PARTS and TIMESTAMP_TZ_FROM_PARTS take six numeric parts and optional nanoseconds under session_timezone_utc. TIMESTAMP_TZ_FROM_PARTS with an eighth zone argument interprets the wall clock there, choosing the earlier instant for a repeated hour. Fractions smaller than a whole microsecond raise timestamp_tz_submicro.",
+         failures: &[FailureMode {
+             kind: ErrorKind::NumericOverflow,
+             snowflake: &[NUMBER_OUT_OF_RANGE],
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal_functions.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal_functions.rs
+index afed3e940..7fd1571d6 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal_functions.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal_functions.rs
+@@ -1877,6 +1877,9 @@ pub(crate) fn timestamp_from_parts_call(
+     let data_type = match name {
+         "TIMESTAMP_LTZ_FROM_PARTS" => SnowflakeType::TimestampLtz { precision },
+         "TIMESTAMP_TZ_FROM_PARTS" => SnowflakeType::TimestampTz { precision },
++        _ if matches!(arguments.len(), 6) => SnowflakeType::TimestampNtz {
++            precision: MICROSECOND_DIGITS,
++        },
+         _ => SnowflakeType::TimestampNtz { precision },
+     };
+     let zoned = !matches!(data_type, SnowflakeType::TimestampNtz { .. });
+@@ -1919,7 +1922,7 @@ pub(crate) fn timestamp_from_parts_call(
+                 log,
+             );
+             let nanos = clock_nanos(clock, construct, site)?;
+-            if zoned {
++            if zoned || matches!(clock, [_, _, _]) {
+                 let micros = format!("(({nanos}) // 1000)::BIGINT");
+                 let micros = if matches!(clock, [_, _, _, _]) {
+                     diverge(site.context, TIMESTAMP_TZ_SUBMICRO, construct)?;

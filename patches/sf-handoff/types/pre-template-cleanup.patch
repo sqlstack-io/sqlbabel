@@ -1,0 +1,1132 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index 044d25f2e..0b7ad93bf 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -6,12 +6,12 @@ use sqlbabel_diagnostics::failures::constants::{
+     CLOCK_ARGUMENT_FAILURES, DATE_FORMAT_MISMATCH, DATE_NOT_RECOGNIZED, DIVISION_BY_ZERO,
+     DIVISION_FAILURES, FLATTEN_FAILURES, GEOMETRY_FAILURES, H3_FAILURES, HEX_DECODE_FAILED,
+     HEX_DECODE_FAILURES, INTERPOLATION_FRAME, INVALID_BUCKET, INVALID_IP, INVALID_PARAMETER_VALUE,
+-    INVALID_PERIOD, INVALID_POWER, INVALID_PREFIX, INVALID_UTF8_FAILURES, INVALID_WEEKDAY,
+-    JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES, NOT_AN_ARRAY_ARGUMENT,
+-    NOT_AN_ARRAY_FAILURES, NTH_POSITION_LIMIT, NUMBER_NOT_RECOGNIZED, NUMBER_OUT_OF_RANGE,
+-    NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM, RANGE_STEP_FAILURES,
+-    REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_TOO_LONG, STRUCTURED_FAILURES,
+-    TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
++    INVALID_PERIOD, INVALID_POWER, INVALID_PREFIX, INVALID_TEMPLATE, INVALID_UTF8_FAILURES,
++    INVALID_WEEKDAY, JSON_NOT_PARSED, KEY_EXISTS_FAILURES, LOGARITHM_FAILURES,
++    NOT_AN_ARRAY_ARGUMENT, NOT_AN_ARRAY_FAILURES, NTH_POSITION_LIMIT, NUMBER_NOT_RECOGNIZED,
++    NUMBER_OUT_OF_RANGE, NUMBER_TEXT_OUT_OF_RANGE, OBJECT_KEY_EXISTS, ORDERED_DISTINCT_SUM,
++    RANGE_STEP_FAILURES, REGEXP_PARAMETER_FAILURES as INVALID_PARAMETER_FAILURES, STRING_TOO_LONG,
++    STRUCTURED_FAILURES, TIME_TEXT_FAILURES, TIMESTAMP_FORMAT_MISMATCH, TIMESTAMP_NOT_RECOGNIZED,
+     UNEQUAL_BINARY_LENGTHS, VARIANT_CAST_FAILURES, VARIANT_NOT_CAST, ZONE_FAILURES,
+ };
+ use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
+@@ -101,8 +101,8 @@ pub const RULES: &[RuleSpec] = &[
+     },
+     RuleSpec {
+         id: FROM_RELATION,
+-        constructs: &["node:table"],
+-        conditions: "The relation is a CTE or has typed columns in the schema. A schema relation may be declared as TABLE, SCHEMA.TABLE or DATABASE.SCHEMA.TABLE, and a name reads the declared relation whose parts agree with the parts it writes, the longest agreement winning; it is written as the declared name. A name matching several declared relations equally, a qualified name a CTE of its declared name would capture, and two differently written names reading one declared relation are refused. A base table's VARIANT, OBJECT or ARRAY column the statement may read, by name, through a star other than COUNT(*)'s, a positional column, PIVOT, UNPIVOT or a NATURAL join, is guarded as PARSE_JSON's result is and relies on json_fidelity; a column it never reads is neither guarded nor relied on.",
++        constructs: &["node:table", "fn:IDENTIFIER"],
++        conditions: "Bernoulli and row samples at 0 or 100 percent select no rows or all rows. The relation, including a single unquoted name in a literal IDENTIFIER call, is a CTE or has typed columns in the schema. A schema relation may be declared as TABLE, SCHEMA.TABLE or DATABASE.SCHEMA.TABLE, and a name reads the declared relation whose parts agree with the parts it writes, the longest agreement winning; it is written as the declared name. A name matching several declared relations equally, a qualified name a CTE of its declared name would capture, and two differently written names reading one declared relation are refused. A base table's VARIANT, OBJECT or ARRAY column the statement may read, by name, through a star other than COUNT(*)'s, a positional column, PIVOT, UNPIVOT or a NATURAL join, is guarded as PARSE_JSON's result is and relies on json_fidelity; a column it never reads is neither guarded nor relied on.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -120,13 +120,20 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: COMMON_TABLE,
+         constructs: &["clause:with"],
+-        conditions: "Not recursive; a column list renames the query's columns in order and must match their number.",
++        conditions: "A single recursive UNION ALL can grow named whole-number columns from an integer anchor. A column list renames the query's columns in order and must match their number.",
+         failures: &[],
+     },
+     RuleSpec {
+         id: JOIN_USING,
+-        constructs: &["join:inner", "join:left", "join:right", "join:full"],
+-        conditions: "INNER, LEFT, RIGHT or FULL JOIN ... USING keys that are each one column of the earlier sources and a column of the joined source: each key compared as an ON equality would be. A bare key name reads the earlier side in INNER and LEFT joins or the joined side in RIGHT joins, a qualified one its own side's; a bare star leaves out the joined source's keys and converts only where the keys lead the first source's columns in order. In a FULL JOIN a bare key reads the first non-NULL side, as recorded, and a bare star refuses. Keys are of one type on both sides, or NUMBERs of one scale: in an INNER join the bare key and both qualified keys are of the earlier side's NUMBER; in a LEFT join the bare key is the earlier side's and each qualified key keeps its own; in a FULL join the bare key is the wider NUMBER and each qualified key keeps its own, as recorded per join kind. A RIGHT join keeps each qualified key's type and gives the bare key the right type. Its bare star refuses.",
++        constructs: &[
++            "join:inner",
++            "join:left",
++            "join:right",
++            "join:full",
++            "join:natural",
++            "join:natural_left",
++        ],
++        conditions: "A NATURAL inner or left join of two sources with one shared column uses it as the key. INNER, LEFT, RIGHT or FULL JOIN ... USING keys that are each one column of the earlier sources and a column of the joined source: each key compared as an ON equality would be. A bare key name reads the earlier side in INNER and LEFT joins or the joined side in RIGHT joins, a qualified one its own side's; a bare star leaves out the joined source's keys and puts a single shared key first for two sources, otherwise converting only where the keys lead the first source's columns in order. In a FULL JOIN a bare key reads the first non-NULL side, as recorded, and a bare star refuses. Keys are of one type on both sides, or NUMBERs of one scale: in an INNER join the bare key and both qualified keys are of the earlier side's NUMBER; in a LEFT join the bare key is the earlier side's and each qualified key keeps its own; in a FULL join the bare key is the wider NUMBER and each qualified key keeps its own, as recorded per join kind. A RIGHT join keeps each qualified key's type and gives the bare key the right type. Its bare star refuses.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -215,8 +222,8 @@ pub const RULES: &[RuleSpec] = &[
+     },
+     RuleSpec {
+         id: COLUMN,
+-        constructs: &["node:column"],
+-        conditions: "The name resolves to exactly one column.",
++        constructs: &["node:column", "fn:IDENTIFIER"],
++        conditions: "A column name, including a single unquoted name in a literal IDENTIFIER call, resolves to exactly one column.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -242,14 +249,14 @@ pub const RULES: &[RuleSpec] = &[
+     },
+     RuleSpec {
+         id: IN_LIST,
+-        constructs: &["node:in"],
+-        conditions: "Every item compares with the operand without implicit conversion.",
++        constructs: &["node:in", "node:variadic"],
++        conditions: "Every item compares with the operand without implicit conversion. Expand plain array constructors in IN lists, COALESCE, GREATEST and LEAST.",
+         failures: &[],
+     },
+     RuleSpec {
+         id: IN_SUBQUERY,
+-        constructs: &["node:in"],
+-        conditions: "IN or NOT IN; one column comparable with the operand.",
++        constructs: &["node:in", "node:all", "node:any"],
++        conditions: "IN or NOT IN; one column comparable with the operand. ANY and ALL in filters compare one fixed-point column of the same type.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -397,7 +404,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: LOGIC,
+         constructs: &["node:and", "node:or", "node:not"],
+-        conditions: "BOOLEAN operands.",
++        conditions: "BOOLEAN or fixed-point operands, or case-insensitive true and false strings. Other text raises.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -935,9 +942,15 @@ pub const RULES: &[RuleSpec] = &[
+             "fn:STRTOK_TO_ARRAY",
+             "fn:SOUNDEX",
+             "fn:SOUNDEX_P123",
++            "fn:SEARCH",
++            "fn:SEARCH_IP",
++            "fn:FORMAT_STRING_TEMPLATE",
+         ],
+-        conditions: "Character codes, UTF-8 lengths, character editing, tokenization by delimiter characters and phonetic keys on supported text inputs. SPACE takes a numeric count.",
+-        failures: &[],
++        conditions: "Character codes, UTF-8 lengths, character editing, tokenization by delimiter characters and phonetic keys on supported text inputs. SPACE takes a numeric count. SEARCH_IP compares whole space-separated addresses with a literal address or CIDR. SEARCH accepts ASCII words separated by single spaces or a literal no-op analyzer. FORMAT_STRING_TEMPLATE substitutes text and fixed-point values for plain {} placeholders.",
++        failures: &[FailureMode {
++            kind: ErrorKind::InvalidArgument,
++            snowflake: &[INVALID_TEMPLATE],
++        }],
+     },
+     RuleSpec {
+         id: ENCODING_RULE,
+@@ -1312,8 +1325,8 @@ pub const RULES: &[RuleSpec] = &[
+     },
+     RuleSpec {
+         id: PIVOT_RULE,
+-        constructs: &["node:pivot"],
+-        conditions: "A FROM source PIVOT(SUM or MAX(an unqualified column) FOR an unqualified column IN (distinct text literals)), with an alias column list naming every output column or none: one row per distinct combination of the source's other columns, NULL a group like any value, then for each listed key the aggregate over that group's rows whose key equals it exactly, NULL when none do; rows whose key is NULL or not listed only form their group. Over no rows, no rows. Without an alias column list the other columns keep their names and each key column is named by its text in single quotes, case and spaces as written, as recorded; a key holding a quote or backslash then refuses. With a partial alias list, with another aggregate, a computed key or measure, or no other column to group by, it is not converted.",
++        constructs: &["node:pivot", "node:unpivot"],
++        conditions: "UNPIVOT on fixed-point columns of one type in a subquery names each column and emits its value, skipping NULL unless INCLUDE NULLS is specified. A FROM source PIVOT(SUM or MAX(an unqualified column) FOR an unqualified column IN (distinct text literals)), with an alias column list naming every output column or none: one row per distinct combination of the source's other columns, NULL a group like any value, then for each listed key the aggregate over that group's rows whose key equals it exactly, NULL when none do; rows whose key is NULL or not listed only form their group. Over no rows, no rows. Without an alias column list the other columns keep their names and each key column is named by its text in single quotes, case and spaces as written, as recorded; a key holding a quote or backslash then refuses. With a partial alias list, with another aggregate, a computed key or measure, or no other column to group by, it is not converted.",
+         failures: &[],
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+index 0de4e6ece..e51fefd72 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+@@ -254,6 +254,10 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
+         return Ok(result);
+     }
+     match (name.as_str(), arguments) {
++        ("IDENTIFIER", args) => {
++            let column = super::super::support::tree::literal_identifier(args).ok_or_else(|| outside_conditions(construct, "expected one unquoted column name".to_owned()))?;
++            super::atoms::column(&column, site)
++        }
+         ("NULLIF", [left, right]) => nullif(left, right, site),
+         ("LTRIM" | "RTRIM", [text, rest @ ..]) if rest.len() <= 1 => {
+             let _rule = site.context.log.rule(TRIM);
+@@ -276,7 +280,7 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
+         (
+             "ASCII" | "UNICODE" | "BIT_LENGTH" | "OCTET_LENGTH" | "REVERSE" | "SPACE"
+             | "RTRIMMED_LENGTH" | "INSERT" | "STRTOK" | "STRTOK_TO_ARRAY" | "SOUNDEX"
+-            | "SOUNDEX_P123",
++            | "SOUNDEX_P123" | "SEARCH_IP" | "SEARCH" | "FORMAT_STRING_TEMPLATE",
+             parts,
+         ) => {
+             let _rule = site.context.log.rule(TEXT_SCALAR);
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/ip_addresses.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/ip_addresses.rs
+index 3387450c3..456a11a77 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/ip_addresses.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/ip_addresses.rs
+@@ -89,6 +89,52 @@ fn address_sql(input: &str, prefix: Option<&str>, trying: bool, ordered: bool) -
+     )
+ }
+ 
++/// Compare whole address tokens after masking both sides to the requested network.
++pub(super) fn search_ip(input: &str, query: &str) -> Option<String> {
++    use std::net::{IpAddr, Ipv4Addr};
++
++    let (address, prefix) = match query.split_once('/') {
++        Some((address, bits)) => (address, Some(bits.parse::<u8>().ok()?)),
++        None => (query, None),
++    };
++    let address = if address.contains(':') {
++        IpAddr::V6(address.parse().ok()?)
++    } else {
++        let mut parts = address.split('.');
++        let mut octets = [0; 4];
++        for octet in &mut octets {
++            let part = parts.next()?;
++            if part.len() > 3 || !part.bytes().all(|c| c.is_ascii_digit()) {
++                return None;
++            }
++            *octet = part.parse().ok()?;
++        }
++        if parts.next().is_some() {
++            return None;
++        }
++        IpAddr::V4(Ipv4Addr::from(octets))
++    };
++    let width = if address.is_ipv4() { 32 } else { 128 };
++    let bits = prefix.unwrap_or(width);
++    if bits > width || matches!(address, IpAddr::V6(ip) if ip.to_ipv4_mapped().is_some()) {
++        return None;
++    }
++    let masked = |sql: &str| address_sql(sql, Some(&bits.to_string()), true, false);
++    let target = masked(&format!("'{address}'"));
++    let candidate = masked("token");
++    let family = if address.is_ipv4() {
++        "NOT contains(token, ':')"
++    } else {
++        "NOT contains(token, '.')"
++    };
++    let outside = raised("SEARCH_IP requires space-separated address tokens");
++    Some(format!(
++        "list_transform([{input}], lambda data: CASE WHEN data IS NULL THEN NULL \
++        WHEN NOT regexp_full_match(data, '[A-Za-z0-9.: ]*') THEN {outside} ELSE \
++        list_contains(list_transform(list_filter(string_split(data, ' '), lambda token: {family}), lambda token: {candidate}), {target}) END)[1]"
++    ))
++}
++
+ /// PARSE_IP emits unsigned 32-bit fields, most significant first.
+ pub(super) fn parse_ip(input: &str, kind: &str, permissive: bool) -> String {
+     let unsupported = raised("json_fidelity: unsupported PARSE_IP spelling");
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs
+index ef3edd0d3..266b78ceb 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs
+@@ -1308,14 +1308,36 @@ pub(crate) fn boolean_operand(node: &Value, site: Site<'_>) -> Result<String, Re
+     }
+ }
+ 
++/// Logical operators accept fewer text spellings than explicit BOOLEAN casts.
++fn logical_operand(node: &Value, site: Site<'_>) -> Result<String, Refusal> {
++    let value = convert_expression(node, site)?;
++    let sql = value.sql;
++    match value.data_type {
++        SnowflakeType::Boolean | SnowflakeType::Null => Ok(sql),
++        SnowflakeType::Number { .. } => Ok(format!("({sql} <> 0)")),
++        SnowflakeType::Varchar => {
++            let invalid = sqlbabel_blocks::raises::main::raised::raised(
++                "Expected true or false in a logical expression",
++            );
++            Ok(format!(
++                "list_transform([{sql}], lambda b: CASE WHEN b IS NULL THEN NULL WHEN lower(b) IN ('true','false') THEN lower(b) = 'true' ELSE {invalid} END)[1]"
++            ))
++        }
++        other => Err(outside_conditions(
++            node_construct("and"),
++            format!("a condition of type {other} needs an implicit conversion"),
++        )),
++    }
++}
++
+ /// AND and OR.
+ pub(crate) fn logic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+     let construct = node_construct(kind);
+     let _rule = site.context.log.rule(LOGIC);
+     let payload = payload_object(payload, &construct)?;
+     require_understood(payload, &["left", "right"], &construct)?;
+-    let left = boolean_operand(field(payload, "left", &construct)?, site)?;
+-    let right = boolean_operand(field(payload, "right", &construct)?, site)?;
++    let left = logical_operand(field(payload, "left", &construct)?, site)?;
++    let right = logical_operand(field(payload, "right", &construct)?, site)?;
+     let keyword = match kind {
+         "and" => "AND",
+         _ => "OR",
+@@ -1332,7 +1354,7 @@ pub(crate) fn negation(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
+     let _rule = site.context.log.rule(LOGIC);
+     let payload = payload_object(payload, &construct)?;
+     require_understood(payload, &["this"], &construct)?;
+-    let inner = boolean_operand(field(payload, "this", &construct)?, site)?;
++    let inner = logical_operand(field(payload, "this", &construct)?, site)?;
+     Ok(Emitted::new(
+         format!("(NOT {inner})"),
+         SnowflakeType::Boolean,
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/predicates.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/predicates.rs
+index 0746df9c4..ab60f94e4 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/predicates.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/predicates.rs
+@@ -334,6 +334,53 @@ fn same_subquery(left: &Value, right: &Value) -> bool {
+     }
+ }
+ 
++pub(super) fn quantified(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
++    let construct = node_construct(kind);
++    let _rule = site.context.log.rule(IN_SUBQUERY);
++    let fields = payload_object(payload, &construct)?;
++    require_understood(fields, &["this", "op", "subquery"], &construct)?;
++    let refuse = || {
++        outside_conditions(
++            construct.clone(),
++            "expected a quantified filter over a single fixed-point column".to_owned(),
++        )
++    };
++    let symbol = match payload["op"].as_str() {
++        Some("Eq") => "=",
++        Some("Neq") => "<>",
++        Some("Lt") => "<",
++        Some("Lte") => "<=",
++        Some("Gt") => ">",
++        Some("Gte") => ">=",
++        _ => return Err(refuse()),
++    };
++    let query = payload
++        .pointer("/subquery/subquery/this/select")
++        .ok_or_else(refuse)?;
++    if !site.placement.filter || query.get("from").is_none_or(Value::is_null) {
++        return Err(refuse());
++    }
++    let value = convert_expression(field(fields, "this", &construct)?, site)?;
++    let (sql, columns) = convert_query(
++        &payload["subquery"]["subquery"]["this"],
++        Some(site.scope),
++        &site.context.projecting(false),
++        false,
++    )?;
++    let [column] = columns.as_slice() else {
++        return Err(refuse());
++    };
++    if !matches!(value.data_type, SnowflakeType::Number { .. })
++        || value.data_type != column.data_type
++    {
++        return Err(refuse());
++    }
++    Ok(Emitted::new(
++        format!("({} {symbol} {kind} ({sql}))", value.sql),
++        SnowflakeType::Boolean,
++    ))
++}
++
+ fn in_subquery(
+     value: Emitted,
+     (query, negated): (&Value, bool),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/scalar.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/scalar.rs
+index 73c273442..4212dbeee 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/scalar.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/scalar.rs
+@@ -334,7 +334,59 @@ fn held_construct(node: &Value) -> Construct {
+     }
+ }
+ 
++/// Expand plain array constructors before resolving argument types, without a JSON round trip.
++fn expanded(node: &Value, site: Site<'_>) -> Option<Value> {
++    let (kind, payload) = node_kind(node)?;
++    let key = match kind {
++        "in" => "expressions",
++        "function"
++            if matches!(
++                call_name(payload).as_str(),
++                "COALESCE" | "GREATEST" | "LEAST"
++            ) && super::temporal_functions::builtin(node, &call_name(payload), site)
++                .is_some() =>
++        {
++            "args"
++        }
++        _ => return None,
++    };
++    let args = payload.get(key)?.as_array()?;
++    if !args.iter().any(|arg| arg.get("variadic").is_some()) {
++        return None;
++    }
++    let mut result = Vec::new();
++    for arg in args {
++        if let Some(spread) = arg.get("variadic") {
++            let source = spread.get("this")?;
++            let items = if let Some(array) = source.get("array_func") {
++                array.get("bracket_notation")?.as_bool()?.then_some(())?;
++                array.get("expressions")?.as_array()?.as_slice()
++            } else {
++                super::temporal_functions::builtin(source, "ARRAY_CONSTRUCT", site)?
++            };
++            if items.is_empty()
++                || items.iter().any(|item| {
++                    !matches!(
++                        node_kind(item),
++                        Some(("column" | "literal" | "null" | "boolean", _))
++                    )
++                })
++            {
++                return None;
++            }
++            result.extend_from_slice(items);
++        } else {
++            result.push(arg.clone());
++        }
++    }
++    let mut expanded = node.clone();
++    expanded[kind][key] = Value::Array(result);
++    Some(expanded)
++}
++
+ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
++    let expanded = expanded(node, site);
++    let node = expanded.as_ref().unwrap_or(node);
+     let Some((kind, payload)) = node_kind(node) else {
+         return Err(missing(
+             node_construct("unknown"),
+@@ -342,6 +394,7 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+         ));
+     };
+     match kind {
++        "all" | "any" => super::predicates::quantified(kind, payload, site),
+         "column" => column(payload, site),
+         "parameter" => positional_column(payload, site),
+         "literal" => literal(payload, site),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/text_scalars.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/text_scalars.rs
+index 3edd64acf..7a6499d76 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/text_scalars.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/text_scalars.rs
+@@ -1,8 +1,11 @@
+ //! Character codes, lengths, editing, tokenization and phonetic keys on text.
+ 
+ use serde_json::Value;
++use sqlbabel_blocks::blocks::main::string_literal::string_literal;
+ use sqlbabel_blocks::raises::main::raised::raised;
+ use sqlbabel_diagnostics::classification::models::Construct;
++use sqlbabel_diagnostics::failures::constants::INVALID_TEMPLATE;
++use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
+ use sqlbabel_diagnostics::refusals::models::Refusal;
+ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+@@ -11,8 +14,122 @@ use crate::snowflake::conversion::_helpers::expressions::objects::semi_structure
+ use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+ use crate::snowflake::conversion::_helpers::expressions::strings::trim_call;
+ use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
+-use crate::snowflake::conversion::_helpers::support::scope::Emitted;
++use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
+ use crate::snowflake::conversion::_helpers::support::site::Site;
++use crate::snowflake::conversion::_helpers::support::tree::identifier_name;
++
++fn literal(node: &Value, construct: &Construct, site: Site<'_>) -> Result<String, Refusal> {
++    match convert_expression(node, site)?.literal {
++        Some(Literal::Text(value)) => Ok(value),
++        _ => Err(outside_conditions(
++            construct.clone(),
++            "expected a text literal".to_owned(),
++        )),
++    }
++}
++
++/// Split before substituting so braces inside an argument remain plain text.
++fn template(
++    pattern: &str,
++    values: &[Value],
++    construct: &Construct,
++    site: Site<'_>,
++) -> Result<String, Refusal> {
++    let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
++    let mut sql = Vec::new();
++    for part in pattern.split("{}") {
++        if part.contains(['{', '}']) {
++            if let Some((before, rest)) = part.split_once("{:.")
++                && let Some((digits, after)) = rest.split_once("f}")
++                && !digits.is_empty()
++                && digits.bytes().all(|c| c.is_ascii_digit())
++                && !before.contains(['{', '}'])
++                && !after.contains(['{', '}'])
++                && matches!(values, [value] if matches!(convert_expression(value, site)?.data_type, SnowflakeType::Number { .. }))
++            {
++                return Ok(raised(&tagged_message(
++                    INVALID_TEMPLATE,
++                    "Invalid format specifier",
++                )));
++            }
++            return Err(refuse("expected plain {} placeholders"));
++        }
++        sql.push(string_literal(part, site.context.log));
++    }
++    if sql.len() > values.len() + 1 {
++        return Ok(raised(&tagged_message(
++            INVALID_TEMPLATE,
++            "Format argument not found",
++        )));
++    }
++    if sql.len() != values.len() + 1 {
++        return Err(refuse("expected one value per placeholder"));
++    }
++    for (suffix, value) in sql.iter_mut().skip(1).zip(values) {
++        let value = convert_expression(value, site)?;
++        if !matches!(
++            value.data_type,
++            SnowflakeType::Varchar | SnowflakeType::Number { .. } | SnowflakeType::Null
++        ) {
++            return Err(refuse("expected text or fixed-point values"));
++        }
++        *suffix = format!("CAST({} AS VARCHAR) || {suffix}", value.sql);
++    }
++    Ok(format!("({})", sql.join(" || ")))
++}
++
++fn search(
++    input: &str,
++    query: &str,
++    options: &[Value],
++    construct: &Construct,
++    site: Site<'_>,
++) -> Result<String, Refusal> {
++    let refuse = || {
++        outside_conditions(
++            construct.clone(),
++            "expected ASCII search words and a supported literal mode or analyzer".to_owned(),
++        )
++    };
++    let mode = match options {
++        [] => "OR".to_owned(),
++        [option] => {
++            let named = option.get("named_argument").ok_or_else(refuse)?;
++            let value = literal(&named["value"], construct, site)?;
++            match identifier_name(&named["name"]).as_deref() {
++                Some("SEARCH_MODE") => value,
++                Some("ANALYZER") if value == "NO_OP_ANALYZER" => {
++                    return Ok(format!(
++                        "({input} = {})",
++                        string_literal(query, site.context.log)
++                    ));
++                }
++                _ => return Err(refuse()),
++            }
++        }
++        _ => return Err(refuse()),
++    };
++    if query
++        .split(' ')
++        .any(|word| word.is_empty() || !word.bytes().all(|b| b.is_ascii_alphanumeric()))
++    {
++        return Err(refuse());
++    }
++    let words = query.to_ascii_lowercase();
++    let test = match mode.as_str() {
++        "OR" | "AND" => words
++            .split(' ')
++            .map(|word| format!("contains(' ' || lower(s) || ' ', ' {word} ')"))
++            .collect::<Vec<_>>()
++            .join(&format!(" {mode} ")),
++        "PHRASE" | "EXACT" => format!("contains(' ' || lower(s) || ' ', ' {words} ')"),
++        _ => return Err(refuse()),
++    };
++    let unsupported = raised("SEARCH requires ASCII words separated by single spaces");
++    Ok(format!(
++        "list_transform([{input}], lambda s: CASE WHEN s IS NULL THEN NULL WHEN regexp_full_match(s, '([A-Za-z0-9]+( [A-Za-z0-9]+)*)?') THEN {test} ELSE {unsupported} END)[1]"
++    ))
++}
+ 
+ /// Character functions on text, with an implicit DATE conversion for REVERSE.
+ pub(crate) fn text_scalar(
+@@ -36,6 +153,24 @@ pub(crate) fn text_scalar(
+     let varchar = |sql| Emitted::new(sql, SnowflakeType::Varchar);
+     let integer = |node| integer_operand(node, construct, site);
+     let result = match (name, arguments) {
++        ("FORMAT_STRING_TEMPLATE", [pattern, values @ ..]) if !values.is_empty() => varchar(
++            template(&literal(pattern, construct, site)?, values, construct, site)?,
++        ),
++        ("SEARCH_IP", [input, query]) => Emitted::new(
++            super::ip_addresses::search_ip(&text(input)?, &literal(query, construct, site)?)
++                .ok_or_else(|| refuse("expected a literal IP address or network".to_owned()))?,
++            SnowflakeType::Boolean,
++        ),
++        ("SEARCH", [input, query, options @ ..]) => Emitted::new(
++            search(
++                &text(input)?,
++                &literal(query, construct, site)?,
++                options,
++                construct,
++                site,
++            )?,
++            SnowflakeType::Boolean,
++        ),
+         ("ASCII" | "UNICODE" | "BIT_LENGTH" | "OCTET_LENGTH" | "RTRIMMED_LENGTH", [arg]) => {
+             let value = convert_expression(arg, site)?;
+             let binary = value.data_type == SnowflakeType::Binary;
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/pivot.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/pivot.rs
+index b66cd6949..7fd2771c0 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/pivot.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/pivot.rs
+@@ -51,7 +51,23 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
+     let key_name = unqualified_column(key)
+         .ok_or_else(|| refuse("a PIVOT FOR other than an unqualified column"))?;
+     let keys = list(spread, "expressions");
+-    let texts: BTreeSet<&str> = keys.iter().filter_map(text_literal).collect();
++    let mut literals = Vec::with_capacity(keys.len());
++    let mut headings = Vec::with_capacity(keys.len());
++    for key in keys {
++        let (literal, alias) = if let Some(alias) = key.get("pivot_alias") {
++            let fields = payload_object(alias, &construct)?;
++            require_understood(fields, &["this", "alias", "alias_explicit_as"], &construct)?;
++            let heading = unqualified_column(&alias["alias"])
++                .ok_or_else(|| refuse("expected a simple PIVOT key alias"))?;
++            (&alias["this"], Some(heading))
++        } else {
++            (key, None)
++        };
++        let text = text_literal(literal).ok_or_else(|| refuse("expected a PIVOT text literal"))?;
++        literals.push(literal);
++        headings.push(alias.unwrap_or_else(|| format!("'{text}'")));
++    }
++    let texts: BTreeSet<&str> = literals.iter().filter_map(|literal| text_literal(literal)).collect();
+     if keys.is_empty() || texts.len() != keys.len() {
+         return Err(refuse(
+             "a PIVOT IN list of other than distinct text literals",
+@@ -80,11 +96,7 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
+         0 => groups
+             .iter()
+             .map(|group| group.name.clone())
+-            .chain(
+-                keys.iter()
+-                    .filter_map(text_literal)
+-                    .map(|text| format!("'{text}'")),
+-            )
++            .chain(headings)
+             .map(|name| json!({ "name": name, "quoted": true }))
+             .collect(),
+         count if count == groups.len() + keys.len() => listed.to_vec(),
+@@ -101,7 +113,7 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
+         expressions.push(json!({ "alias": { "this": column, "alias": name } }));
+         grouping.push(column);
+     }
+-    for (literal, name) in keys.iter().zip(&names[groups.len()..]) {
++    for (literal, name) in literals.iter().zip(&names[groups.len()..]) {
+         let case = json!({ "case": { "whens": [[{ "eq": { "left": key, "right": literal } }, measured]] } });
+         let mut keyed = call.clone();
+         keyed.insert("args".to_owned(), json!([case]));
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs
+index a683d0b54..35f5e0020 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs
+@@ -783,6 +783,82 @@ fn window_reads(select: &Payload, key: &str) -> bool {
+     seen
+ }
+ 
++/// DuckDB fixes the recursive column types from the anchor. Widen integer seeds before
++/// resolving the step, so a one-digit starting value can grow beyond nine.
++fn recursive_integers(
++    cte: &Payload,
++    name: &str,
++    context: &Context<'_>,
++) -> Result<ConvertedQuery, Refusal> {
++    let construct = node_construct("with");
++    let refuse = || {
++        outside_conditions(
++            construct.clone(),
++            "expected a recursive UNION ALL with named whole-number columns".to_owned(),
++        )
++    };
++    let union = cte
++        .get("this")
++        .and_then(|q| q.get("union"))
++        .and_then(Value::as_object)
++        .ok_or_else(refuse)?;
++    require_understood(union, &["left", "right", "all"], &construct)?;
++    if !flag(union, "all") || context.ctes.iter().any(|(existing, _)| existing == name) {
++        return Err(refuse());
++    }
++    let names = list(cte, "columns");
++    let branch = |side: &str, scope: &Context<'_>| {
++        let query = field(union, side, &construct)?;
++        let select = query.get("select").and_then(Value::as_object).ok_or_else(refuse)?;
++        require_understood(select, &["expressions", "from", "joins", "where_clause"], &construct)?;
++        let mut references = 0;
++        let mut pending: Vec<_> = select.values().collect();
++        while let Some(node) = pending.pop() {
++            if let Some(fields) = node.as_object() {
++                if ["select", "window", "aggregate_function", "subquery"].iter().any(|key| fields.contains_key(*key) && !fields[*key].is_null()) {
++                    return Err(refuse());
++                }
++                if let Some(table) = fields.get("table")
++                    && table.get("name").and_then(identifier_name).as_deref() == Some(name)
++                    && table["schema"].is_null() && table["catalog"].is_null()
++                {
++                    references += 1;
++                }
++                pending.extend(fields.values());
++            } else if let Some(items) = node.as_array() {
++                pending.extend(items);
++            }
++        }
++        if references != usize::from(side == "right") {
++            return Err(refuse());
++        }
++        let (sql, columns) = convert_query(query, None, scope, false)?;
++        if names.is_empty()
++            || names.len() != columns.len()
++            || !columns
++                .iter()
++                .all(|c| matches!(c.data_type, SnowflakeType::Number { scale: 0, .. }))
++        {
++            return Err(refuse());
++        }
++        Ok((sql, columns))
++    };
++    let (anchor, mut columns) = branch("left", context)?;
++    for (column, alias) in columns.iter_mut().zip(names) {
++        *column = ColumnSpec::new(identifier_name(alias).ok_or_else(refuse)?, SnowflakeType::Number {
++            precision: sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION,
++            scale: 0,
++        });
++    }
++    let mut step = context.clone();
++    step.ctes.push((name.to_owned(), columns.clone()));
++    let (recursive, _) = branch("right", &step)?;
++    Ok((
++        format!("SELECT COLUMNS(*)::DECIMAL(38,0) FROM ({anchor}) UNION ALL ({recursive})"),
++        columns,
++    ))
++}
++
+ /// WITH: each CTE converted in turn, each visible to the ones after it.
+ pub(crate) fn convert_with<'a>(
+     select: &Payload,
+@@ -795,7 +871,14 @@ pub(crate) fn convert_with<'a>(
+     };
+     let construct = node_construct("with");
+     let with = payload_object(with, &construct)?;
+-    require_understood(with, &["ctes"], &construct)?;
++    require_understood(with, &["ctes", "recursive"], &construct)?;
++    let recursive = flag(with, "recursive");
++    if recursive && list(with, "ctes").len() != 1 {
++        return Err(outside_conditions(
++            construct,
++            "expected a single recursive CTE".to_owned(),
++        ));
++    }
+     let fixture = |name: &str| {
+         outer.is_none()
+             && context
+@@ -818,21 +901,25 @@ pub(crate) fn convert_with<'a>(
+             .ok_or_else(|| missing(construct.clone(), "a CTE has no name".to_owned()))?;
+         let _muted = fixture(&name).then(|| context.log.muted());
+         let (delayed, clocks) = delayed_clocks(select).unzip();
+-        let (sql, mut columns) = convert_output(
+-            delayed.as_ref().unwrap_or(field(cte, "this", &construct)?),
+-            outer,
+-            &Context {
+-                fixture_body: extended.fixture_body || fixture(&name),
+-                ..extended.projecting(true)
+-            },
+-            Output {
+-                named: true,
+-                written: true,
+-                bare: 0,
+-                order_only: index + 1 == names.len() && window_key_only(select, cte, &name),
+-                key_only: false,
+-            },
+-        )?;
++        let (sql, mut columns) = if recursive {
++            recursive_integers(cte, &name, &extended)?
++        } else {
++            convert_output(
++                delayed.as_ref().unwrap_or(field(cte, "this", &construct)?),
++                outer,
++                &Context {
++                    fixture_body: extended.fixture_body || fixture(&name),
++                    ..extended.projecting(true)
++                },
++                Output {
++                    named: true,
++                    written: true,
++                    bare: 0,
++                    order_only: index + 1 == names.len() && window_key_only(select, cte, &name),
++                    key_only: false,
++                },
++            )?
++        };
+         extended.clock_columns = clocks.unwrap_or_default();
+         let renamed = list(cte, "columns");
+         let mut column_list = String::new();
+@@ -867,7 +954,8 @@ pub(crate) fn convert_with<'a>(
+         }
+         extended.ctes.push((name, columns));
+     }
+-    Ok((format!("WITH {} ", parts.join(", ")), extended))
++    let keyword = if recursive { "WITH RECURSIVE" } else { "WITH" };
++    Ok((format!("{keyword} {} ", parts.join(", ")), extended))
+ }
+ 
+ /// A case's input fixture stands in for a source table: its VARIANTs are trusted to hold JSON.
+@@ -1094,7 +1182,11 @@ pub(crate) fn star(
+     let merged = |relation: &ScopeRelation, name: &String| {
+         qualifier.is_none() && relation.merged.contains(name)
+     };
+-    if qualifier.is_none() {
++    let first_key = match relations.as_slice() {
++        [_, joined] if qualifier.is_none() && joined.merged.len() == 1 => joined.merged.first(),
++        _ => None,
++    };
++    if qualifier.is_none() && first_key.is_none() {
+         require_leading_keys(&relations, &construct)?;
+     }
+     let mut read: Vec<&String> = Vec::new();
+@@ -1182,12 +1274,16 @@ pub(crate) fn star(
+         }
+     }
+     let mut expanded: Vec<Projected> = Vec::new();
+-    for relation in relations {
+-        for column in relation
++    for relation in &relations {
++        let mut columns: Vec<_> = relation
+             .columns
+             .iter()
+             .filter(|column| !merged(relation, &column.name) && selected(&column.name))
+-        {
++            .collect();
++        if let Some(key) = first_key {
++            columns.sort_by_key(|column| column.name != *key);
++        }
++        for column in columns {
+             let name = renames
+                 .remove(&column.name)
+                 .unwrap_or_else(|| column.name.clone());
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
+index 913fc1d19..e1ff68f46 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
+@@ -296,6 +296,28 @@ fn convert_join(
+         false => convert_source(source, (earlier, outer), context),
+     };
+     let (source_sql, relation) = recovered(converted, source, (before, earlier.len()))?;
++    if let [left] = earlier
++        && matches!(kind, "Natural" | "NaturalLeft")
++        && using.is_empty()
++        && on.is_none()
++        && matching.is_none()
++    {
++        let keys: Vec<_> = left
++            .columns
++            .iter()
++            .filter(|column| readable(&relation, &column.name))
++            .map(|column| json!({"name":column.name,"quoted":true}))
++            .collect();
++        if keys.len() == 1 {
++            let kind = if kind == "Natural" { "Inner" } else { "Left" };
++            return using_join(
++                (kind, false, &keys),
++                (source_sql, relation),
++                (earlier, merging),
++                context,
++            );
++        }
++    }
+     if !using.is_empty() {
+         return using_join(
+             (kind, on.is_some(), using),
+@@ -720,6 +742,7 @@ fn convert_source_kind(
+ ) -> Result<(String, ScopeRelation), Refusal> {
+     match node_kind(source) {
+         Some(("table", payload)) => table_source(payload, context),
++        Some(("unpivot", payload)) => unpivot_source(payload, earlier, context),
+         Some(("subquery", payload)) => subquery_source(payload, earlier, context),
+         Some(("values", payload)) => {
+             let mut rows = payload.as_object().cloned().unwrap_or_default();
+@@ -733,6 +756,22 @@ fn convert_source_kind(
+             let wrapped = Value::Object(wrapped);
+             subquery_source(&wrapped, earlier, context)
+         }
++        Some(("function", call))
++            if call["name"]
++                .as_str()
++                .is_some_and(|n| n.eq_ignore_ascii_case("IDENTIFIER"))
++                && !context.schema.functions.contains_key("IDENTIFIER")
++                && !context.options.overrides.contains_key("IDENTIFIER") =>
++        {
++            let construct = function_construct("IDENTIFIER");
++            let fields = payload_object(call, &construct)?;
++            require_understood(fields, &["name", "args"], &construct)?;
++            let table = super::super::support::tree::literal_identifier(list(fields, "args"))
++                .ok_or_else(|| {
++                    outside_conditions(construct, "expected one unquoted relation name".to_owned())
++                })?;
++            table_source(&table, context)
++        }
+         Some(("function", _)) => table_function_source(source, None, context),
+         Some(("alias", payload)) => aliased_source(payload, context),
+         Some(("pivot", payload)) => pivot_source(payload, earlier, context),
+@@ -790,7 +829,11 @@ fn table_source(
+     let log = context.log;
+     let _rule = log.rule(FROM_RELATION);
+     let table = payload_object(payload, &construct)?;
+-    require_understood(table, &["name", "alias", "catalog", "schema"], &construct)?;
++    require_understood(
++        table,
++        &["name", "alias", "catalog", "schema", "table_sample"],
++        &construct,
++    )?;
+     let name = identifier_name(field(table, "name", &construct)?)
+         .ok_or_else(|| missing(construct.clone(), "a table has no name".to_owned()))?;
+     let mut parts: Vec<String> = ["catalog", "schema"]
+@@ -852,6 +895,34 @@ fn table_source(
+             guarded.join(", ")
+         ),
+     };
++    let relation = if let Some(sample) = table.get("table_sample").filter(|v| !v.is_null()) {
++        let fields = payload_object(sample, &construct)?;
++        require_understood(
++            fields,
++            &[
++                "method",
++                "size",
++                "use_sample_keyword",
++                "explicit_method",
++                "method_before_size",
++            ],
++            &construct,
++        )?;
++        match (sample["method"].as_str(), integer_literal(&sample["size"])) {
++            (Some("Bernoulli" | "Row"), Some(100)) => relation,
++            (Some("Bernoulli" | "Row"), Some(0)) => {
++                format!("(SELECT * FROM {relation} WHERE FALSE)")
++            }
++            _ => {
++                return Err(outside_conditions(
++                    construct,
++                    "expected a deterministic 0 or 100 percent row sample".to_owned(),
++                ));
++            }
++        }
++    } else {
++        relation
++    };
+     let columns = match is_cte {
+         true => columns,
+         false => stored_columns(columns),
+@@ -1083,6 +1154,80 @@ fn pivot_source(
+     subquery_source(&pivot_subquery(pivot, &columns)?, earlier, context)
+ }
+ 
++fn unpivot_source(
++    payload: &Value,
++    earlier: Earlier<'_, '_>,
++    context: &Context<'_>,
++) -> Result<(String, ScopeRelation), Refusal> {
++    let construct = node_construct("unpivot");
++    let _rule = context.log.rule(PIVOT_RULE);
++    let fields = payload_object(payload, &construct)?;
++    require_understood(
++        fields,
++        &[
++            "this",
++            "columns",
++            "value_column",
++            "name_column",
++            "include_nulls",
++        ],
++        &construct,
++    )?;
++    let refuse = || {
++        outside_conditions(
++            construct.clone(),
++            "expected distinct simple columns of one fixed-point type".to_owned(),
++        )
++    };
++    let source = payload["this"].get("subquery").ok_or_else(refuse)?;
++    let (sql, mut relation) = subquery_source(source, earlier, context)?;
++    let name = identifier_name(&payload["name_column"]).ok_or_else(refuse)?;
++    let value = identifier_name(&payload["value_column"]).ok_or_else(refuse)?;
++    let quote = |name: &str| quoted_identifier(name, context.log);
++    let mut inputs = Vec::new();
++    let mut data_type = None;
++    for input in list(fields, "columns") {
++        let key = super::super::support::tree::column(input).ok_or_else(refuse)?;
++        let index = relation
++            .columns
++            .iter()
++            .position(|c| c.name == key)
++            .ok_or_else(refuse)?;
++        let column = relation.columns.remove(index);
++        if !matches!(column.data_type, SnowflakeType::Number { .. })
++            || data_type.is_some_and(|ty| ty != column.data_type)
++            || column.unordered
++            || column.widened
++        {
++            return Err(refuse());
++        }
++        data_type = Some(column.data_type);
++        inputs.push(quote(&key));
++    }
++    if name == value || readable(&relation, &name) || readable(&relation, &value) {
++        return Err(refuse());
++    }
++    let nulls = if payload["include_nulls"] == true {
++        " INCLUDE NULLS"
++    } else {
++        ""
++    };
++    let sql = format!(
++        "(SELECT * FROM {sql} UNPIVOT{nulls} ({} FOR {} IN ({}))) AS {}",
++        quote(&value),
++        quote(&name),
++        inputs.join(", "),
++        quote(&relation.alias)
++    );
++    relation
++        .columns
++        .push(ColumnSpec::new(name, SnowflakeType::Varchar));
++    relation
++        .columns
++        .push(ColumnSpec::new(value, data_type.ok_or_else(refuse)?));
++    Ok((sql, relation))
++}
++
+ fn subquery_source(
+     payload: &Value,
+     (relations, outer): Earlier<'_, '_>,
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/tree.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/tree.rs
+index 8e55671fd..bd34d8947 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/tree.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/tree.rs
+@@ -190,6 +190,24 @@ pub(crate) fn identifier_name(identifier: &Value) -> Option<String> {
+     resolved_identifier(identifier, &SNOWFLAKE)
+ }
+ 
++/// A single unquoted name. Resolve it through the ordinary schema or CTE lookup.
++pub(crate) fn literal_identifier(args: &[Value]) -> Option<Value> {
++    let [arg] = args else { return None };
++    let literal = arg.get("literal")?;
++    if literal["literal_type"] != "string" {
++        return None;
++    }
++    let name = literal["value"].as_str()?;
++    let mut bytes = name.bytes();
++    let first = bytes.next()?;
++    if !(first.is_ascii_alphabetic() || first == b'_')
++        || !bytes.all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'$'))
++    {
++        return None;
++    }
++    Some(serde_json::json!({"name": {"name": name, "quoted": false}}))
++}
++
+ pub(crate) fn column(node: &Value) -> Option<String> {
+     let fields = node.get("column")?.as_object()?;
+     if !unexpected_fields(fields, &["name"]).is_empty() {
+diff --git a/crates/sqlbabel-diagnostics/src/failures/constants.rs b/crates/sqlbabel-diagnostics/src/failures/constants.rs
+index 84e244489..f47f23c32 100644
+--- a/crates/sqlbabel-diagnostics/src/failures/constants.rs
++++ b/crates/sqlbabel-diagnostics/src/failures/constants.rs
+@@ -146,6 +146,12 @@ pub const INVALID_CHARACTER_CODE: SnowflakeCode = SnowflakeCode {
+     sqlstate: "22021",
+ };
+ 
++/// A format string requiring a missing value or an incompatible specification.
++pub const INVALID_TEMPLATE: SnowflakeCode = SnowflakeCode {
++    errno: 100_572,
++    sqlstate: "22023",
++};
++
+ /// A regular expression Snowflake cannot read, such as a repetition operator with no argument.
+ pub const INVALID_REGULAR_EXPRESSION: SnowflakeCode = SnowflakeCode {
+     errno: 100_048,
+@@ -428,6 +434,7 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
+     (OBJECT_KEY_EXISTS, ErrorKind::InvalidArgument),
+     (NULL_MAP_VALUE, ErrorKind::InvalidArgument),
+     (INVALID_CHARACTER_CODE, ErrorKind::InvalidArgument),
++    (INVALID_TEMPLATE, ErrorKind::InvalidArgument),
+     (INVALID_REGULAR_EXPRESSION, ErrorKind::InvalidArgument),
+     (INVALID_UTF8, ErrorKind::InvalidArgument),
+     (INVALID_FLOAT_OPERATION, ErrorKind::InvalidArgument),
+diff --git a/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs b/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs
+index 2469873f9..8170ca1fe 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs
+@@ -81,6 +81,54 @@ fn given_a_far_window_key_when_read_as_a_value_then_conversion_refuses() {
+     }
+ }
+ 
++#[test]
++fn given_search_and_relation_readers_when_converting_then_boundaries_are_preserved() {
++    let test_cases = [
++        FirstValueTestCase {
++            description: "search ignores case but not token boundaries",
++            sql: "SELECT SEARCH('blueberry GREEN', 'blue green', SEARCH_MODE => 'AND') AS v",
++            expected_outcome: Ok("false"),
++        },
++        FirstValueTestCase {
++            description: "a partial octet mask rejects the next network",
++            sql: "SELECT SEARCH_IP('192.0.2.128', '192.0.2.0/25') AS v",
++            expected_outcome: Ok("false"),
++        },
++        FirstValueTestCase {
++            description: "recursive values can outgrow the seed precision",
++            sql: "WITH RECURSIVE seq(i) AS (SELECT 9 UNION ALL SELECT i + 1 FROM seq WHERE i < 11) SELECT MAX(i) AS v FROM seq",
++            expected_outcome: Ok("11"),
++        },
++        FirstValueTestCase {
++            description: "a natural join compares the shared customer key",
++            sql: "SELECT COUNT(*) AS v FROM orders NATURAL JOIN customers",
++            expected_outcome: Ok("3"),
++        },
++        FirstValueTestCase {
++            description: "a count of rows is not a percentage",
++            sql: "SELECT COUNT(*) AS v FROM orders SAMPLE (100 ROWS)",
++            expected_outcome: Err("unit_after_size"),
++        },
++        FirstValueTestCase {
++            description: "a literal identifier uses the declared column rather than its spelling",
++            sql: "SELECT MAX(IDENTIFIER('customer_id')) AS v FROM IDENTIFIER('orders')",
++            expected_outcome: Ok("2"),
++        },
++        FirstValueTestCase {
++            description: "a spread appends all values before choosing the largest",
++            sql: "SELECT GREATEST(1, ** [7, 2], 4) AS v",
++            expected_outcome: Ok("7"),
++        },
++    ];
++    for test_case in test_cases {
++        assert_eq!(
++            shop_first_outcome(test_case.sql, test_case.expected_outcome),
++            test_case.expected_outcome.map(str::to_owned).map_err(str::to_owned),
++            "{}", test_case.description
++        );
++    }
++}
++
+ #[test]
+ fn given_text_searches_when_converting_then_positions_count_characters_from_one() {
+     let test_cases = [
+@@ -1198,6 +1246,14 @@ fn given_pivot_in_from_when_converting_then_each_listed_key_aggregates_its_group
+             ),
+             expected_outcome: Ok("7.50/2.50"),
+         },
++        BuiltFirstValueTestCase {
++            description: "a key alias names the column without changing the comparison text",
++            sql: format!(
++                "SELECT p.large AS v FROM {} WHERE p.customer_id = 2",
++                pivoted("MAX", "'big' AS large", "")
++            ),
++            expected_outcome: Ok("7.50"),
++        },
+         BuiltFirstValueTestCase {
+             description: "a listed key without rows in the group is NULL",
+             sql: format!(
+diff --git a/crates/sqlbabel/src/analysis/tests/test_locations.rs b/crates/sqlbabel/src/analysis/tests/test_locations.rs
+index 1b3f5c832..06e5e1b20 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_locations.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_locations.rs
+@@ -97,12 +97,12 @@ fn given_refused_sql_when_analyzing_then_each_refusal_is_placed_at_its_construct
+         },
+         LocationTestCase {
+             description: "a join no rule converts is placed at the join",
+-            sql: "SELECT o.amount FROM orders o\nNATURAL JOIN customers c",
++            sql: "SELECT o.amount FROM orders o\nNATURAL FULL JOIN customers c",
+             declared: None,
+             budget: None,
+             expected_places: vec![(
+                 RefusalCategory::MissingRule,
+-                "NATURAL JOIN customers c",
++                "NATURAL FULL JOIN customers c",
+                 [2, 1],
+             )],
+         },

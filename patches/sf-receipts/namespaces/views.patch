@@ -1,0 +1,597 @@
+diff --git a/crates/sqlbabel-policy/src/config/models.rs b/crates/sqlbabel-policy/src/config/models.rs
+index d648e682d..52c7ccc97 100644
+--- a/crates/sqlbabel-policy/src/config/models.rs
++++ b/crates/sqlbabel-policy/src/config/models.rs
+@@ -16,6 +16,9 @@ pub struct UserConfig {
+     /// Known differences by name: `true` allows one, `false` refuses one.
+     #[serde(default)]
+     pub allow: BTreeMap<String, bool>,
++    /// Snowflake stage names mapped to local Parquet files or globs.
++    #[serde(default)]
++    pub bind: BTreeMap<String, String>,
+     /// The project's own DuckDB versions of Snowflake functions.
+     #[serde(default)]
+     pub replace: ReplaceConfig,
+diff --git a/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs b/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
+index 9f0000e7d..23334c9a5 100644
+--- a/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
++++ b/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
+@@ -1,8 +1,8 @@
+ //! Snowflake result types and isolated replay of Snowflake's local integer table and view fixtures.
+ 
+ use crate::analysis::constants::{
+-    ARGUMENT_SEPARATOR, MAX_SCRIPT_COMMENT, MAX_SCRIPT_DIGITS, NUMBER_SIGNATURE, SQL_NULL,
+-    TEXT_SIGNATURE,
++    ARGUMENT_SEPARATOR, MAX_SCRIPT_COMMENT, MAX_SCRIPT_DIGITS, MAX_STAGE_PARTS, NUMBER_SIGNATURE,
++    SQL_NULL, TEXT_SIGNATURE,
+ };
+ use crate::analysis::types::{MetricTable, MetricTables};
+ use sqlbabel_convert::snowflake::analysis::models::Analysis;
+@@ -1275,3 +1275,150 @@ pub(crate) fn metric_projection(
+         _ => None,
+     }
+ }
++
++pub(crate) fn stage_key(name: &str) -> Option<String> {
++    let key = name.strip_prefix('@')?.to_ascii_uppercase();
++    let mut count = 0;
++    for part in key.split('.') {
++        namespace_name(part)?;
++        count += 1;
++    }
++    (count <= MAX_STAGE_PARTS).then(|| format!("@{key}"))
++}
++
++fn external_column(words: &[&str]) -> Option<String> {
++    let [
++        name,
++        "INT",
++        "AS",
++        "(",
++        "VALUE",
++        ":",
++        field,
++        "::",
++        "INT",
++        ")",
++    ] = words
++    else {
++        return None;
++    };
++    let name = namespace_name(name)?;
++    let field = namespace_name(field)?;
++    Some(format!("{field}::DECIMAL(38,0) AS {name}"))
++}
++
++pub(crate) fn external_projection(
++    words: &[&str],
++    stage: &str,
++    table: &[&str],
++    tail: &[&str],
++) -> Option<String> {
++    match words {
++        [
++            "USING",
++            "TEMPLATE",
++            "(",
++            "SELECT",
++            "ARRAY_AGG",
++            "(",
++            "OBJECT_CONSTRUCT",
++            "(",
++            "*",
++            ")",
++            ")",
++            "FROM",
++            "TABLE",
++            "(",
++            "INFER_SCHEMA",
++            "(",
++            "LOCATION",
++            "=>",
++            source,
++            ",",
++            "FILE_FORMAT",
++            "=>",
++            format,
++            ")",
++            ")",
++            ")",
++        ] => {
++            let source = source.strip_prefix('\'')?.strip_suffix('\'')?;
++            let format = format.strip_prefix('\'')?.strip_suffix('\'')?;
++            if stage_key(source)? != stage
++                || stage_key(&format!("@{format}")).is_none()
++                || !matches!(tail, [] | ["AUTO_REFRESH", "=", "FALSE"])
++            {
++                return None;
++            }
++            Some("*".to_owned())
++        }
++        [
++            "(",
++            key,
++            "VARCHAR",
++            "AS",
++            "(",
++            "PARSE_JSON",
++            "(",
++            "METADATA$EXTERNAL_TABLE_PARTITION",
++            ")",
++            ":",
++            field,
++            "::",
++            "VARCHAR",
++            ")",
++            ",",
++            rest @ ..,
++            ")",
++            "PARTITION",
++            "BY",
++            "(",
++            partition,
++            ")",
++        ] => {
++            let rest_tail = tail
++                .strip_prefix(&[";", "ALTER", "EXTERNAL", "TABLE"])?
++                .strip_prefix(table)?;
++            let [
++                "ADD",
++                "PARTITION",
++                "(",
++                name,
++                "=",
++                value,
++                ")",
++                "LOCATION",
++                folder,
++            ] = rest_tail
++            else {
++                return None;
++            };
++            if key != field
++                || key != partition
++                || key != name
++                || rest.first()? == key
++                || !script_comment(value)
++                || !script_comment(folder)
++            {
++                return None;
++            }
++            Some(format!(
++                "{value} AS {}, {}",
++                namespace_name(key)?,
++                external_column(rest)?
++            ))
++        }
++        ["(", items @ .., ")"] if tail.is_empty() => {
++            let mut columns: BTreeSet<&str> = BTreeSet::new();
++            let mut output: Vec<String> = Vec::new();
++            for item in items.split(|s| *s == ARGUMENT_SEPARATOR) {
++                if !columns.insert(*item.first()?) {
++                    return None;
++                }
++                output.push(external_column(item)?);
++            }
++            Some(output.join(", "))
++        }
++        _ => None,
++    }
++}
+diff --git a/crates/sqlbabel/src/analysis/constants.rs b/crates/sqlbabel/src/analysis/constants.rs
+index 678070abe..f3b6790ea 100644
+--- a/crates/sqlbabel/src/analysis/constants.rs
++++ b/crates/sqlbabel/src/analysis/constants.rs
+@@ -7,6 +7,7 @@ pub(crate) const MAX_VARIABLE_LENGTH: usize = 255;
+ pub(crate) const VIEW: &str = "VIEW";
+ pub(crate) const MACRO_KIND: &str = "MACRO";
+ pub(crate) const TYPE_KIND: &str = "TYPE";
++pub(crate) const MAX_STAGE_PARTS: usize = 3;
+ pub(crate) const ARGUMENT_SEPARATOR: &str = ",";
+ pub(crate) const SQL_NULL: &str = "NULL";
+ pub(crate) const NUMBER_SIGNATURE: &str = "NUMBER";
+diff --git a/crates/sqlbabel/src/analysis/main/external_view.rs b/crates/sqlbabel/src/analysis/main/external_view.rs
+new file mode 100644
+index 000000000..b3644fc41
+--- /dev/null
++++ b/crates/sqlbabel/src/analysis/main/external_view.rs
+@@ -0,0 +1,91 @@
++//! Local Parquet projections. Never read a stage URL or infer membership from its name.
++
++use crate::analysis::_helpers::snowflake_conversion::{
++    external_projection, namespace_name, script_words, stage_key,
++};
++use std::collections::BTreeMap;
++
++pub(crate) fn external_view(
++    sql: &str,
++    options: (&BTreeMap<String, String>, &[String]),
++) -> Result<Option<(String, String)>, String> {
++    let bindings = stage_bindings(options.0, options.1)?;
++    Ok(projection(sql, &bindings))
++}
++
++/// Resolve names like Snowflake unquoted identifiers, independently for each binding source.
++fn stage_bindings(
++    config: &BTreeMap<String, String>,
++    flags: &[String],
++) -> Result<BTreeMap<String, String>, String> {
++    let mut files: BTreeMap<String, String> = BTreeMap::new();
++    for (name, path) in config {
++        let key = stage_key(name).ok_or("[bind] requires an unquoted @stage name")?;
++        if files.insert(key, path.clone()).is_some() {
++            return Err(format!("duplicate [bind] stage: {name}"));
++        }
++    }
++    for flag in flags {
++        let (name, path) = flag.split_once('=').ok_or("--bind requires @stage=file")?;
++        let key = stage_key(name).ok_or("--bind requires an unquoted @stage name")?;
++        files.insert(key, path.to_owned());
++    }
++    for (stage, path) in &files {
++        if path.trim().is_empty() || path.chars().any(char::is_control) || path.contains("://") {
++            return Err(format!("--bind needs a local file or glob for {stage}"));
++        }
++    }
++    Ok(files)
++}
++
++/// A manual partition's value comes only from a matching ADD in the same input.
++fn projection(sql: &str, bindings: &BTreeMap<String, String>) -> Option<(String, String)> {
++    let words = script_words(sql)?;
++    let words: Vec<&str> = words.iter().map(String::as_str).collect();
++    let words = words.strip_suffix(&[";"]).unwrap_or(&words);
++    let rest = words.strip_prefix(&["CREATE", "EXTERNAL", "TABLE"])?;
++    let start = rest.iter().position(|s| matches!(*s, "(" | "USING"))?;
++    let (table, rest) = rest.split_at(start);
++    let target = match table {
++        [t] => namespace_name(t)?,
++        [s, ".", t] => format!("{}.{}", namespace_name(s)?, namespace_name(t)?),
++        [d, ".", s, ".", t] => format!(
++            "{}.{}.{}",
++            namespace_name(d)?,
++            namespace_name(s)?,
++            namespace_name(t)?
++        ),
++        _ => return None,
++    };
++    let location = rest.windows(2).position(|p| p == ["LOCATION", "="])?;
++    let definition = &rest[..location];
++    let rest = &rest[location + 2..];
++    let (stage, mut options) = match rest {
++        [a, ".", b, ".", c, tail @ ..] => (stage_key(&format!("{a}.{b}.{c}"))?, tail),
++        [a, ".", b, tail @ ..] => (stage_key(&format!("{a}.{b}"))?, tail),
++        [a, tail @ ..] => (stage_key(a)?, tail),
++        _ => return None,
++    };
++    let path = bindings.get(&stage)?;
++    if matches!(definition, [.., "PARTITION", "BY", "(", _, ")"]) {
++        options = options.strip_prefix(&["PARTITION_TYPE", "=", "USER_SPECIFIED"])?;
++    } else if definition.first() == Some(&"(") {
++        options = options
++            .strip_prefix(&["REFRESH_ON_CREATE", "=", "FALSE"])
++            .unwrap_or(options);
++        options = options
++            .strip_prefix(&["AUTO_REFRESH", "=", "FALSE"])
++            .unwrap_or(options);
++    }
++    let tail = options.strip_prefix(&["FILE_FORMAT", "=", "(", "TYPE", "=", "PARQUET", ")"])?;
++    let select = external_projection(definition, &stage, table, tail)?;
++    let literal = path.replace('\'', "''");
++    Some((
++        format!(
++            "CREATE VIEW {target} AS SELECT {select} FROM read_parquet('{literal}', hive_partitioning = false)"
++        ),
++        format!(
++            "{stage} reads {path} directly; the file selection replaces Snowflake registration and refresh"
++        ),
++    ))
++}
+diff --git a/crates/sqlbabel/src/analysis/main/mod.rs b/crates/sqlbabel/src/analysis/main/mod.rs
+index c6b0e6b7e..06960c06e 100644
+--- a/crates/sqlbabel/src/analysis/main/mod.rs
++++ b/crates/sqlbabel/src/analysis/main/mod.rs
+@@ -6,6 +6,7 @@ pub mod check_equivalence_cases;
+ pub mod check_source;
+ pub mod collect_all_refusals;
+ pub mod dialect_rejections;
++pub mod external_view;
+ pub(crate) mod insert_cte;
+ pub mod local_script;
+ pub mod managed_script;
+diff --git a/crates/sqlbabel/src/cli/_helpers/convert_command.rs b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+index 00331330a..906714231 100644
+--- a/crates/sqlbabel/src/cli/_helpers/convert_command.rs
++++ b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+@@ -41,6 +41,7 @@ use std::collections::{BTreeMap, BTreeSet};
+ use crate::analysis::main::check_dialect_source::check_dialect_source;
+ use crate::analysis::main::check_source::check_source;
+ use crate::analysis::main::dialect_rejections::dialect_rejections;
++use crate::analysis::main::external_view::external_view;
+ use crate::analysis::main::local_script::local_script;
+ use crate::analysis::main::managed_script::managed_script;
+ use crate::analysis::main::namespace_script::namespace_script;
+@@ -1463,3 +1464,34 @@ fn override_listings(options: &ConversionOptions) -> Vec<OverrideListing> {
+         })
+         .collect()
+ }
++
++/// Limit local stage reads to complete supported declarations.
++pub(crate) fn apply_external_view(
++    sql: &str,
++    options: (&BTreeMap<String, String>, &[String]),
++    mut report: ConvertReport,
++    parsed: bool,
++) -> Result<ConvertReport, String> {
++    let projected = external_view(sql, options)?;
++    if !parsed || report.converted {
++        return Ok(report);
++    }
++    if let Some((view, warning)) = projected {
++        report.sql = view;
++        report.converted = true;
++        report.refusals.clear();
++        report.warnings.push(warning);
++    } else if sql
++        .split_whitespace()
++        .take(3)
++        .map(str::to_ascii_uppercase)
++        .eq(["CREATE", "EXTERNAL", "TABLE"].map(String::from))
++    {
++        for refusal in &mut report.refusals {
++            if let Some(diagnostic) = &mut refusal.diagnostic {
++                diagnostic.help = Some("use --bind @stage=file for supported Parquet views; manual partitions also need the matching ADD PARTITION".to_owned());
++            }
++        }
++    }
++    Ok(report)
++}
+diff --git a/crates/sqlbabel/src/cli/_helpers/project.rs b/crates/sqlbabel/src/cli/_helpers/project.rs
+index 806acb3b9..69d20b494 100644
+--- a/crates/sqlbabel/src/cli/_helpers/project.rs
++++ b/crates/sqlbabel/src/cli/_helpers/project.rs
+@@ -100,6 +100,7 @@ pub(crate) fn project_choices(
+         .map(|(name, hash)| format!("{name}={hash}"))
+         .collect();
+     Ok(ProjectChoices {
++        bindings: config.bind,
+         schema,
+         warnings,
+         session,
+diff --git a/crates/sqlbabel/src/cli/constants.rs b/crates/sqlbabel/src/cli/constants.rs
+index 9691d7937..a0d57a6ea 100644
+--- a/crates/sqlbabel/src/cli/constants.rs
++++ b/crates/sqlbabel/src/cli/constants.rs
+@@ -54,8 +54,8 @@ pub const DUCKDB_PROFILE: &str = "bigquery-default-v1";
+ pub const DUCKDB_OPTIONS_ERROR: &str = "--dialect duckdb takes no project, schema, override, verified-override or python-runtime option";
+ /// Why `convert` exits 2 for a source and target no rules convert between.
+ pub const TARGET_ERROR: &str = "--dialect duckdb takes --target bigquery or --target databricks";
+-/// Why `--bind` exits 2 with a dialect other than SQLite.
+-pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite";
++/// Only SQLite parameters and Snowflake stages have bindings.
++pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite or --dialect snowflake";
+ /// Why `--view` exits 2 with another source dialect.
+ pub const VIEW_DIALECT_ERROR: &str = "--view takes --dialect duckdb --target bigquery";
+ /// Why `--dialect postgres` exits 2 with a Snowflake-only option.
+diff --git a/crates/sqlbabel/src/cli/main/convert_report.rs b/crates/sqlbabel/src/cli/main/convert_report.rs
+index 0fe168653..374408b89 100644
+--- a/crates/sqlbabel/src/cli/main/convert_report.rs
++++ b/crates/sqlbabel/src/cli/main/convert_report.rs
+@@ -7,8 +7,8 @@ use sqlbabel_convert::snowflake::conversion::constants::{
+ };
+ 
+ use crate::cli::_helpers::convert_command::{
+-    analysis_report, bigquery_report, chosen_options, databricks_report, duckdb_report,
+-    postgres_report, refused_session, sqlite_report,
++    analysis_report, apply_external_view, bigquery_report, chosen_options, databricks_report,
++    duckdb_report, postgres_report, refused_session, sqlite_report,
+ };
+ use crate::cli::_helpers::project::project_choices;
+ use crate::cli::constants::{BIND_DIALECT_ERROR, TARGET_ERROR, VIEW_DIALECT_ERROR};
+@@ -19,7 +19,12 @@ use sqlbabel_convert::snowflake::session::main::session_conversion_options::sess
+ 
+ /// The report `convert` prints for `sql` under `arguments`, or why it cannot be made (exit 2); a BigQuery source converter added here must refuse `DataType::Range` with a named code.
+ pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertReport, String> {
+-    if !arguments.bindings.is_empty() && arguments.dialect != SourceDialect::Sqlite {
++    if !arguments.bindings.is_empty()
++        && !matches!(
++            arguments.dialect,
++            SourceDialect::Sqlite | SourceDialect::Snowflake
++        )
++    {
+         return Err(BIND_DIALECT_ERROR.to_owned());
+     }
+     if arguments.view
+@@ -90,11 +95,21 @@ fn snowflake_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertRe
+         (&schema, &options),
+         (&choices, &parameters, profile),
+     )?;
+-    Ok(with_warnings(report, warnings))
++    with_warnings(
++        (sql, analysis.parsed),
++        (&project.bindings, &arguments.bindings),
++        report,
++        warnings,
++    )
+ }
+ 
+ /// Warn once per opt-in even when several expressions use it.
+-fn with_warnings(report: ConvertReport, mut warnings: Vec<String>) -> ConvertReport {
++fn with_warnings(
++    (sql, parsed): (&str, bool),
++    bindings: (&std::collections::BTreeMap<String, String>, &[String]),
++    report: ConvertReport,
++    mut warnings: Vec<String>,
++) -> Result<ConvertReport, String> {
+     for name in [
+         FLOAT_SUM_ANY_ORDER,
+         ARRAY_AGG_ANY_ORDER,
+@@ -111,5 +126,5 @@ fn with_warnings(report: ConvertReport, mut warnings: Vec<String>) -> ConvertRep
+             warnings.push(format!("{name}: {reason}"));
+         }
+     }
+-    ConvertReport { warnings, ..report }
++    apply_external_view(sql, bindings, ConvertReport { warnings, ..report }, parsed)
+ }
+diff --git a/crates/sqlbabel/src/cli/models.rs b/crates/sqlbabel/src/cli/models.rs
+index f510d7938..77dbb4259 100644
+--- a/crates/sqlbabel/src/cli/models.rs
++++ b/crates/sqlbabel/src/cli/models.rs
+@@ -146,8 +146,8 @@ pub struct ConvertArguments {
+     /// A session parameter of the caller's session, `NAME=VALUE`: a Snowflake one, or `TIMEZONE` for Databricks; repeatable.
+     #[arg(long = "session", value_name = "NAME=VALUE")]
+     pub session: Vec<String>,
+-    /// A SQLite parameter marker and the one literal bound to it, `?1=5`, `:name='x'` or `@n=NULL`, written in place of the marker; repeatable, `--dialect sqlite` only.
+-    #[arg(long = "bind", value_name = "MARKER=LITERAL")]
++    /// A Snowflake stage and local Parquet file or glob, `@stage=data/*.parquet`, or a SQLite parameter and literal, `?1=5`, `:name='x'` or `@n=NULL`. Repeatable.
++    #[arg(long = "bind", value_name = "STAGE=FILE|MARKER=LITERAL")]
+     pub bindings: Vec<String>,
+     /// Print each converted statement on one line instead of one clause per line, in `--json` too.
+     #[arg(long)]
+@@ -753,6 +753,8 @@ pub(crate) struct Comparison {
+ /// What a command reads from the project once the caller's flags are applied.
+ #[derive(Debug)]
+ pub struct ProjectChoices {
++    /// Stage defaults from `[bind]`, before command-line overrides.
++    pub bindings: BTreeMap<String, String>,
+     /// The project's sources and functions, with any schema the caller passes in memory.
+     pub schema: Schema,
+     /// `[project.session]`, each parameter a `--session` flag gives replaced by the flag's value.
+diff --git a/tests/unit/scripts/compatibility/test_external_tables.py b/tests/unit/scripts/compatibility/test_external_tables.py
+index 5fac29970..5f7011bba 100644
+--- a/tests/unit/scripts/compatibility/test_external_tables.py
++++ b/tests/unit/scripts/compatibility/test_external_tables.py
+@@ -36,18 +36,31 @@ def test_given_external_tables_when_reading_parquet_then_registered_rows_match(
+ ) -> None:
+     root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+     external_receipt: Row = json.loads((root / EXTERNAL_RECEIPT).read_text())
+-    path: Path = tmp_path / "orders.parquet"
++    path: Path = tmp_path / "orders'2024.parquet"
+     pq.write_table(pa.table(external_receipt["fixture"]["columns"]), path)
+     observations: dict[int, list[list[str | None]]] = {
+         s["step"]: s.get("observation", []) for s in external_receipt["steps"]
+     }
++    steps: dict[int, str] = {s["step"]: s["sql"] for s in external_receipt["steps"]}
++    source: str = {16: steps[12], 20: steps[12], 31: steps[27] + "; " + steps[30], 36: steps[35]}[
++        test_case.expected_step
++    ]
++    config: Path = tmp_path / "sqlbabel.toml"
++    config.write_text('[bind]\n"@TEST_DATA.PUBLIC.LAKE" = "missing.parquet"\n')
++    conversion: sqlbabel.Conversion = sqlbabel.convert(
++        sql=source,
++        options=sqlbabel.ConvertOptions(
++            config=config, bindings={"@test_data.public.lake": str(path)}
++        ),
++    )
++    assert conversion.converted and not conversion.diagnostics
++    warning: str = conversion.report["warnings"][0]
++    assert "@TEST_DATA.PUBLIC.LAKE" in warning and str(path) in warning
+     with duckdb.connect() as db:
+-        db.read_parquet(str(path)).create_view("inferred")
+         db.execute(
+-            "CREATE VIEW orders AS SELECT ID::DECIMAL(38,0) AS ID, "
+-            "UNITS::DECIMAL(38,0) AS UNITS FROM inferred"
++            "ATTACH ':memory:' AS test_data; CREATE SCHEMA test_data.public; USE test_data.public"
+         )
+-        db.execute("CREATE VIEW parts AS SELECT 'west' AS region, ID FROM orders")
++        db.execute(conversion.sql)
+         rows: list[tuple[str | None, ...]] = db.execute(
+             f"SELECT COLUMNS(*)::VARCHAR FROM ({test_case.query})"
+         ).fetchall()
+@@ -58,6 +71,42 @@ def test_given_external_tables_when_reading_parquet_then_registered_rows_match(
+     assert observations[7] == [["COPY_STAGE", "External Named"], ["LAKE", "External Named"]]
+ 
+ 
++@pytest.mark.parametrize(
++    "test_case",
++    (CommandTestCase("default", False, "SBL0002"), CommandTestCase("strict", True, "SBL0002")),
++    ids=lambda case: case.description,
++)
++def test_given_configured_stage_when_ignoring_config_then_external_read_refuses(
++    test_case: CommandTestCase,
++    tmp_path: Path,
++) -> None:
++    config: Path = tmp_path / "sqlbabel.toml"
++    config.write_text('[bind]\n"@sales_stage" = "data/sales/*.parquet"\n')
++    source: str = (
++        "CREATE EXTERNAL TABLE orders (id INT AS (VALUE:ID::INT)) "
++        "LOCATION=@sales_stage FILE_FORMAT=(TYPE=PARQUET)"
++    )
++    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
++        config=config, strict=test_case.strict, bindings={"@other": "b.parquet"}
++    )
++    conversion: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
++    assert conversion.converted and "data/sales/*.parquet" in conversion.sql
++    conversion = sqlbabel.convert(
++        sql=source,
++        options=sqlbabel.ConvertOptions(project=tmp_path, no_config=True, strict=test_case.strict),
++    )
++    assert not conversion.converted and not conversion.sql
++    assert "--bind" in conversion.report["refusals"][0]["help"]
++    assert conversion.diagnostics[0].code == test_case.expected_code
++    for sql in (
++        source + "; DROP TABLE orders",
++        source.replace("PARQUET", "CSV"),
++        source.replace("@sales_stage", "@unbound"),
++    ):
++        conversion = sqlbabel.convert(sql=sql, options=options)
++        assert not conversion.converted and not conversion.sql
++
++
+ @pytest.mark.parametrize(
+     "test_case",
+     (CommandTestCase("default", False, "SBL0002"), CommandTestCase("strict", True, "SBL0002")),
+diff --git a/website/src/content/docs/docs/cli/convert.mdx b/website/src/content/docs/docs/cli/convert.mdx
+index f3e5aba56..969d17da4 100644
+--- a/website/src/content/docs/docs/cli/convert.mdx
++++ b/website/src/content/docs/docs/cli/convert.mdx
+@@ -162,6 +162,39 @@ error[SBL0002]: SQLBabel can't convert TABLE yet
+ sqlbabel convert: refused, 1 refusal
+ ```
+ 
++## Binding Snowflake stages
++
++To read a Snowflake external table from local Parquet files, bind its stage to a file or glob.
++SQLBabel emits a DuckDB view and warns you which stage and path it used.
++
++```sh
++sqlbabel convert --bind '@sales_stage=data/sales/*.parquet' orders.sql
++```
++
++For example, `orders.sql` can declare an integer column:
++
++```sql
++CREATE EXTERNAL TABLE orders (id INT AS (VALUE:ID::INT))
++  LOCATION = @sales_stage FILE_FORMAT = (TYPE = PARQUET);
++```
++
++To reuse the mapping, put it in `sqlbabel.toml`:
++
++```toml
++[bind]
++"@sales_stage" = "data/sales/*.parquet"
++```
++
++Repeat `--bind` for more stages. Each flag overrides just that stage. `--no-config` ignores
++the configured mappings. Use the same unquoted stage name and qualification as the SQL.
++Without a matching binding, conversion refuses the declaration.
++
++DuckDB resolves relative paths from its working directory. Choose files that contain exactly
++the rows you want: the view reads them directly without tracking Snowflake registration or
++refresh. A Parquet `INFER_SCHEMA` template uses the file columns. For a manual partition,
++include its matching `ADD PARTITION` immediately after the declaration and bind only that
++partition's files. The view assigns its partition value to every row.
++
+ ## Binding SQLite parameters
+ 
+ With `--dialect sqlite`, a parameter marker (`?`, `?N`, `:name`, `@name` or `$name`) converts only
+@@ -216,7 +249,8 @@ SQL that does not parse, or that Snowflake rejects, is refused with the same cod
+ | `--session NAME=VALUE` | A session parameter of your session: a Snowflake one, replacing the project's, or `TIMEZONE` with `--dialect databricks`. Repeatable. See [Sessions](/docs/sessions/). |
+ | `--overrides <path>` | [Replacements](/docs/policy/#replace): a `FUNCTION()` file, or a directory of them, each with `replaces` and `dialect duckdb`. Replaces the project's `overrides/` folder. |
+ | `--verified-override NAME=SHA256` | An override verified for the body with that hash, as `convert --json` reports. |
+-| `--bind MARKER=LITERAL` | A SQLite parameter's value, written in place of its marker. Repeatable; `--dialect sqlite` only. See [Binding SQLite parameters](#binding-sqlite-parameters). |
++| `--bind @STAGE=FILE` | A local Parquet file or glob for a [Snowflake stage](#binding-snowflake-stages). Repeatable. |
++| `--bind MARKER=LITERAL` | A [SQLite parameter's value](#binding-sqlite-parameters), written in place of its marker. Repeatable. |
+ | `--target duckdb\|bigquery\|databricks` | The dialect to write. Default `duckdb`. With `--dialect duckdb`, specify `bigquery` or `databricks`. |
+ | `--view` | The SQL becomes a view's body. A view cannot call a temporary function, so conversion refuses what needs one. `--dialect duckdb --target bigquery` only. |
+ | `--compact` | Print each statement on one line instead, in the JSON report too. |

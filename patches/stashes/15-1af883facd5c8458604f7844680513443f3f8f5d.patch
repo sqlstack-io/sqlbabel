@@ -1,0 +1,202 @@
+diff --git a/crates/sqlbabel-blocks/src/temporal/constants.rs b/crates/sqlbabel-blocks/src/temporal/constants.rs
+index c1d189a2bd..9ee6ec5931 100644
+--- a/crates/sqlbabel-blocks/src/temporal/constants.rs
++++ b/crates/sqlbabel-blocks/src/temporal/constants.rs
+@@ -156,6 +156,9 @@ pub const TIMESTAMP_FORMAT_ELEMENTS: &[(&str, TimestampField, &str)] = &[
+     ("DD", TimestampField::Day, "([0-9]{1,2})"),
+     ("MI", TimestampField::Minute, "([0-9]{1,2})"),
+     ("SS", TimestampField::Second, "([0-9]{1,2})"),
++    ("FF3", TimestampField::Fraction, "([0-9]{1,3})"),
++    ("FF9", TimestampField::Fraction, "([0-9]{1,9})"),
++    ("TZH:TZM", TimestampField::Offset, "([+-](?:0[0-9]|1[0-3]):[0-5][0-9]|[+-]14:00)"),
+     ("AM", TimestampField::Meridiem, "([AaPp][Mm])"),
+     ("PM", TimestampField::Meridiem, "([AaPp][Mm])"),
+ ];
+diff --git a/crates/sqlbabel-blocks/src/temporal/main/formatted_text_to_timestamp.rs b/crates/sqlbabel-blocks/src/temporal/main/formatted_text_to_timestamp.rs
+index af1c87dbec..53cb062634 100644
+--- a/crates/sqlbabel-blocks/src/temporal/main/formatted_text_to_timestamp.rs
++++ b/crates/sqlbabel-blocks/src/temporal/main/formatted_text_to_timestamp.rs
+@@ -117,7 +117,10 @@ fn read(
+             .fields
+             .iter()
+             .any(|field| matches!(field, TimestampField::ShortYear | TimestampField::MonthName));
++    let extended = field(TimestampField::Fraction).is_some() || field(TimestampField::Offset).is_some();
++    let made = field(TimestampField::Fraction).map_or_else(|| "made".to_owned(), |digits| format!("CAST(made AS VARCHAR) || '.' || {digits}"));
+     let misspelled = match strict {
++        _ if trying && extended => "NULL".to_owned(),
+         true => format!("CASE WHEN regexp_matches({sql}, '{UNTRIMMED_SPACE}') THEN {spelling} END"),
+         false => spelling,
+     };
+@@ -130,7 +133,7 @@ fn read(
+          WHEN regexp_full_match({sql}, '{pattern}') THEN \
+          coalesce(CASE WHEN {year} > 0 AND {hour} <= 23 AND {minute} <= 59 AND {second} <= 59 THEN \
+          list_transform([try(make_timestamp({year}, {month}, {day}, {hour}, {minute}, {second}))], \
+-         lambda made: CASE WHEN made IS NULL THEN NULL ELSE coalesce(TRY_CAST(made AS TIMESTAMP_NS), \
++         lambda made: CASE WHEN made IS NULL THEN NULL ELSE coalesce(TRY_CAST({made} AS TIMESTAMP_NS), \
+          {range}) END)[1] END, \
+          {impossible}) \
+          ELSE {misspelled} END)",
+diff --git a/crates/sqlbabel-blocks/src/temporal/main/timestamp_format.rs b/crates/sqlbabel-blocks/src/temporal/main/timestamp_format.rs
+index 56a7c8f60a..af047c4048 100644
+--- a/crates/sqlbabel-blocks/src/temporal/main/timestamp_format.rs
++++ b/crates/sqlbabel-blocks/src/temporal/main/timestamp_format.rs
+@@ -21,11 +21,11 @@ pub fn timestamp_format(written: &str) -> Result<TimestampFormat, String> {
+                 return Err(format!("the format element {name} twice"));
+             }
+             rest = &rest[name.len()..];
+-            let numeric = !matches!(field, TimestampField::Meridiem | TimestampField::MonthName);
++            let numeric = !matches!(field, TimestampField::Meridiem | TimestampField::MonthName | TimestampField::Offset);
+             let adjacent = numeric
+                 && (previous_numeric
+                     || TIMESTAMP_FORMAT_ELEMENTS.iter().any(|(other, kind, _)| {
+-                        !matches!(kind, TimestampField::Meridiem | TimestampField::MonthName)
++                        !matches!(kind, TimestampField::Meridiem | TimestampField::MonthName | TimestampField::Offset)
+                             && rest
+                                 .get(..other.len())
+                                 .is_some_and(|start| start.eq_ignore_ascii_case(other))
+@@ -68,6 +68,7 @@ pub fn timestamp_format(written: &str) -> Result<TimestampFormat, String> {
+         && (has(TimestampField::Month) != has(TimestampField::MonthName))
+         && has(TimestampField::Day);
+     let clock = !(has(TimestampField::Hour24) && has(TimestampField::Hour12))
++        && (has(TimestampField::Second) || !(has(TimestampField::Fraction) || has(TimestampField::Offset)))
+         && has(TimestampField::Hour12) == has(TimestampField::Meridiem)
+         && (has(TimestampField::Minute) || !has(TimestampField::Second))
+         && (has(TimestampField::Hour24)
+diff --git a/crates/sqlbabel-blocks/src/temporal/models.rs b/crates/sqlbabel-blocks/src/temporal/models.rs
+index 3145b38618..25fe0f4acb 100644
+--- a/crates/sqlbabel-blocks/src/temporal/models.rs
++++ b/crates/sqlbabel-blocks/src/temporal/models.rs
+@@ -38,6 +38,10 @@ pub enum TimestampField {
+     Minute,
+     /// Second, one or two digits.
+     Second,
++    /// Fractional seconds, retained as digits to avoid a microsecond round trip.
++    Fraction,
++    /// Signed offset validated but discarded when reading a wall clock as NTZ.
++    Offset,
+     /// AM or PM in any case.
+     Meridiem,
+ }
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index f046503222..38349760fd 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -1364,8 +1364,11 @@ pub const RULES: &[RuleSpec] = &[
+             "fn:PERCENTILE_CONT",
+             "fn:PERCENTILE_DISC",
+         ],
+-        conditions: "One NUMBER key and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; PERCENTILE_DISC keeps the key's type in either order. Alone or OVER (PARTITION BY ...).",
+-        failures: &[],
++        conditions: "One NUMBER key and a literal fraction from 0 to 1 in thousandths. PERCENTILE_CONT of NUMBER(p,s) with p at most 35 is NUMBER(p+3,s+3) and exact where the fraction lands on a value; between two different values it raises, relying on percentile_interpolation, since Snowflake interpolates with rounding error in the last digits; NUMBER(38,0) returns NUMBER(38,3) and also interpolates quarter steps between integers of magnitude below 10^12; PERCENTILE_DISC keeps the key's type in either order. Alone or OVER (PARTITION BY ...).",
++        failures: &[FailureMode {
++            kind: ErrorKind::NumericOverflow,
++            snowflake: &[NUMBER_OUT_OF_RANGE],
++        }],
+     },
+     RuleSpec {
+         id: TEXT_TRANSLATE,
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/ordered_aggregates.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/ordered_aggregates.rs
+index e7183b80d5..8f0add4653 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/ordered_aggregates.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/ordered_aggregates.rs
+@@ -329,7 +329,18 @@ impl Ordered<'_> {
+             return Err(refuse(format!("{name} of a {} key", key.data_type)));
+         };
+         let descending = flag(ordered, "desc");
++        let wide_integer = precision == PERCENTILE_MAX_PRECISION && scale == 0;
+         let (operand, data_type) = match continuous {
++            true if wide_integer => {
++                diverge(self.site.context, PERCENTILE_INTERPOLATION, &construct)?;
++                (
++                    key.sql,
++                    SnowflakeType::Number {
++                        precision,
++                        scale: PERCENTILE_EXTRA_DIGITS,
++                    },
++                )
++            }
+             true if precision + PERCENTILE_EXTRA_DIGITS > PERCENTILE_MAX_PRECISION => {
+                 return Err(refuse(format!(
+                     "PERCENTILE_CONT of NUMBER({precision},{scale}) overflows NUMBER(38)"
+@@ -355,6 +366,26 @@ impl Ordered<'_> {
+                 "{PERCENTILE_INTERPOLATION}: PERCENTILE_CONT between two different values, \
+                  which Snowflake interpolates inexactly"
+             ));
++            if wide_integer {
++                // Pick the neighbors before widening: an unused extreme need not fit NUMBER(38,3).
++                let value = cast("lo", data_type, log).map_err(refuse)?;
++                let sql = format!(
++                    "list_transform([list_sort(list({operand}) FILTER (WHERE {operand} IS NOT NULL){over}, 'ASC')], \
++                     lambda xs: list_transform([(len(xs)::HUGEINT - 1) * {fraction}], lambda p: \
++                     list_transform([xs[(p // {unit})::BIGINT + 1]], lambda lo: \
++                     list_transform([xs[(p // {unit})::BIGINT + 2]], lambda hi: \
++                     CASE WHEN xs IS NULL OR p % {unit} = 0 OR lo = hi THEN {value} \
++                     WHEN p % 250 = 0 AND abs(lo) < 1000000000000 AND abs(hi) < 1000000000000 \
++                     THEN CAST(CAST(lo AS DECIMAL(16,3)) + (CAST(hi AS DECIMAL(16,3)) - CAST(lo AS DECIMAL(16,3))) * CAST(p % {unit} AS DECIMAL(4,0)) * 0.001 AS DECIMAL(38,3)) \
++                     ELSE {between} END)[1])[1])[1])[1]",
++                    over = self.over,
++                    unit = PERCENTILE_DECIMALS
++                );
++                return Ok(Emitted::new(
++                    cast(&sql, data_type, log).map_err(refuse)?,
++                    data_type,
++                ));
++            }
+             format!(
+                 "list_transform([list_sort(list({operand}) FILTER (WHERE {operand} IS NOT NULL){over}, 'ASC')], \
+                  lambda xs: list_transform([(len(xs)::HUGEINT - 1) * {fraction}], lambda p: \
+diff --git a/crates/sqlbabel-policy/policy.toml b/crates/sqlbabel-policy/policy.toml
+index 967a210076..a51a24f225 100644
+--- a/crates/sqlbabel-policy/policy.toml
++++ b/crates/sqlbabel-policy/policy.toml
+@@ -404,7 +404,7 @@ constructs = ["fn:PERCENTILE_CONT", "fn:MEDIAN"]
+ replay = "warn"
+ default = "allow"
+ failure = "loud"
+-reason = "Snowflake's PERCENTILE_CONT interpolates between two different values with rounding error in the last digits that recordings do not reproduce from any exact or double formula. The converted SQL returns the value where the fraction lands on a row, or between equal values, and raises where it would interpolate. MEDIAN of NUMBER was recorded as a double average that loses digits for wide values; the converted SQL returns the exact median where both middle values are below 10^(12-s) for scale s. For NUMBER(38,0) with middle magnitudes below 2e34, it keeps an odd middle exactly or averages thousandths in double precision for even counts. Wider middles raise. The failure is loud, never a wrong value."
++reason = "Snowflake's PERCENTILE_CONT interpolates between two different values with rounding error in the last digits that recordings do not reproduce from any exact or double formula. The converted SQL returns the value where the fraction lands on a row, or between equal values, and raises where it would interpolate except for quarter steps between NUMBER(38,0) values below 10^12 in magnitude. MEDIAN of NUMBER was recorded as a double average that loses digits for wide values; the converted SQL returns the exact median where both middle values are below 10^(12-s) for scale s. For NUMBER(38,0) with middle magnitudes below 2e34, it keeps an odd middle exactly or averages thousandths in double precision for even counts. Wider middles raise. The failure is loud, never a wrong value."
+ 
+ [divergences.time_zone_spelling]
+ constructs = ["fn:CONVERT_TIMEZONE"]
+diff --git a/crates/sqlbabel-policy/src/known_differences/constants.rs b/crates/sqlbabel-policy/src/known_differences/constants.rs
+index 0deaf1cf59..41b1c7c6af 100644
+--- a/crates/sqlbabel-policy/src/known_differences/constants.rs
++++ b/crates/sqlbabel-policy/src/known_differences/constants.rs
+@@ -212,7 +212,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+                        NUMBER(38,0) below 2e34 in magnitude, it keeps an odd middle exactly or \
+                        averages thousandths in double precision for even counts.",
+         ),
+-        fine_when: "The percentile lands on a row or between equal values.",
++        fine_when: "The percentile lands on a row or between equal values, or at a quarter step between NUMBER(38,0) values below 10^12 in magnitude.",
+         wrong_when: "PERCENTILE_CONT would interpolate between different values, or MEDIAN's \
+                      middle values are too wide: DuckDB raises an error where Snowflake returns a \
+                      value, never a different value.",
+diff --git a/crates/sqlbabel/src/analysis/tests/test_swathe_values.rs b/crates/sqlbabel/src/analysis/tests/test_swathe_values.rs
+index 951a410471..57e69ec5e9 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_swathe_values.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_swathe_values.rs
+@@ -23,6 +23,11 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
+             sql: "SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY column1::NUMBER(20,0) DESC) OVER () AS q FROM VALUES (1),(9007199254740993),(9007199254740995),(NULL)",
+             expected_outcome: Ok("9007199254740993.000"),
+         },
++        FirstValueTestCase {
++            description: "a wide integer quartile uses its two neighbors, not the unused extreme",
++            sql: "SELECT PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY column1::NUMBER(38,0)) AS q FROM VALUES (-4),(1),(3),(99999999999999999999999999999999999999)",
++            expected_outcome: Ok("-0.250"),
++        },
+         FirstValueTestCase {
+             description: "a continuous percentile between distinct values still raises",
+             sql: "SELECT PERCENTILE_CONT(0.501) WITHIN GROUP (ORDER BY column1::NUMBER(20,0)) AS q FROM VALUES (1),(9007199254740993),(9007199254740995)",
+diff --git a/website/src/content/docs/docs/known-differences.mdx b/website/src/content/docs/docs/known-differences.mdx
+index 63c55c8612..c0232f742b 100644
+--- a/website/src/content/docs/docs/known-differences.mdx
++++ b/website/src/content/docs/docs/known-differences.mdx
+@@ -347,7 +347,7 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
+ **PERCENTILE_CONT and MEDIAN can raise an error instead of interpolating.** Allowed by default.
+ 
+ - **What differs:** Snowflake's PERCENTILE_CONT rounds its last digits in a way no formula reproduces, and its MEDIAN of NUMBER loses digits for wide values.
+-- **Fine when:** The percentile lands on a row or between equal values.
++- **Fine when:** The percentile lands on a row or between equal values, or at a quarter step between NUMBER(38,0) values below 10^12 in magnitude.
+ - **Wrong when:** PERCENTILE_CONT would interpolate between different values, or MEDIAN's middle values are too wide.
+ 
+ #### `mode_of_no_rows`

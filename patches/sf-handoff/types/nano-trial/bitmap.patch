@@ -1,0 +1,130 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/bitmap_projection.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/bitmap_projection.rs
+index 00e97f1af..4ceab697e 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/bitmap_projection.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/bitmap_projection.rs
+@@ -1,13 +1,88 @@
+ //! Push the sole bitmap reader down to its builder so the binary state never escapes.
+ 
+-use crate::snowflake::conversion::constants::{BITMAP_ARRAY, BITMAP_BUCKET, BITMAP_BUILD};
+ use serde_json::Value;
++use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
++use sqlbabel_diagnostics::refusals::models::Refusal;
++use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
++use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
+ 
+ use crate::snowflake::conversion::_helpers::expressions::scalar::call_name;
++use crate::snowflake::conversion::_helpers::queries::query::{ConvertedQuery, QueryRequest, convert_select};
+ use crate::snowflake::conversion::_helpers::support::scope::Context;
+ use crate::snowflake::conversion::_helpers::support::tree::{
+-    Payload, column, identifier_name, list, unexpected_fields,
++    Payload, column, flag, identifier_name, list, unexpected_fields,
+ };
++use crate::snowflake::conversion::constants::{BITMAP_ARRAY, BITMAP_BUCKET, BITMAP_BUILD, BITMAP_COUNT};
++
++/// A trailing NULL row contributes no positions to either bitmap aggregate.
++fn without_null(select: &Payload, bitmap: &str) -> Option<Payload> {
++    let [source] = list(select.get("from")?.as_object()?, "expressions") else { return None };
++    let subquery = source.get("subquery")?.as_object()?;
++    let Some(union) = subquery.get("this")?.get("union") else { return Some(select.clone()) };
++    let op = union.as_object()?;
++    let left = union.pointer("/left/select")?.as_object()?;
++    let right = union.pointer("/right/select")?.as_object()?;
++    let [projected] = list(left, "expressions") else { return None };
++    let [null] = list(right, "expressions") else { return None };
++    if !unexpected_fields(select, &["expressions", "from"]).is_empty()
++        || !unexpected_fields(subquery, &["this"]).is_empty()
++        || !unexpected_fields(op, &["left", "right", "distinct"]).is_empty()
++        || flag(op, "distinct")
++        || !unexpected_fields(left, &["expressions", "from", "where_clause"]).is_empty()
++        || !unexpected_fields(right, &["expressions"]).is_empty()
++        || column(projected)? != bitmap || null.get("null").is_none()
++    { return None; }
++    let mut rows = left.clone();
++    rows.insert("expressions".to_owned(), select.get("expressions")?.clone());
++    Some(rows)
++}
++
++/// Combine sorted one-based position sets only inside a single count or array reader.
++pub(super) fn combine(select: &Payload, request: QueryRequest<'_>) -> Option<Result<ConvertedQuery, Refusal>> {
++    let [item] = list(select, "expressions") else { return None };
++    let reader = item.pointer("/alias/this/function")?;
++    let name = call_name(reader);
++    if !matches!(name.as_str(), BITMAP_COUNT | BITMAP_ARRAY) || !request.output.written
++        || !unexpected_fields(reader.as_object()?, &["name", "args"]).is_empty()
++        || !unexpected_fields(select, &["expressions", "from", "where_clause", "with"]).is_empty()
++    { return None; }
++    let [input] = list(reader.as_object()?, "args") else { return None };
++    let operation = input.get("aggregate_function").or_else(|| input.get("function"))?;
++    let op = call_name(operation);
++    let context = request.context;
++    if !unexpected_fields(operation.as_object()?, &["name", "args"]).is_empty()
++        || [&name, &op].iter().any(|key| context.schema.functions.contains_key(*key) || context.options.overrides.contains_key(*key))
++    { return None; }
++    let args = list(operation.as_object()?, "args");
++    let (bitmap, reduction) = match (op.as_str(), args) {
++        ("BITMAP_AND_AGG", [state]) => (state, Some("list_intersect(a,b)")),
++        ("BITMAP_OR_AGG", [state]) => (state, Some("list_distinct(list_concat(a,b))")),
++        ("BITMAP_AND" | "BITMAP_OR", [null, state] | [state, null]) if null.get("null").is_some() => (state, None),
++        _ => return None,
++    };
++    let alias = identifier_name(item.pointer("/alias/alias")?)?;
++    let mut rows = match reduction {
++        Some(_) => without_null(select, &column(bitmap)?)?,
++        None => select.clone(),
++    };
++    let call = &mut rows.get_mut("expressions")?[0]["alias"]["this"]["function"];
++    call["name"] = Value::from(BITMAP_ARRAY);
++    call["args"][0] = bitmap.clone();
++    let pushed = read(&rows, context)?;
++    Some(convert_select(&pushed, request, false).map(|(sql, _)| {
++        let bits = match reduction {
++            Some(combine) => format!("list_reduce(list(bits::INTEGER[]),lambda a,b: {combine})"),
++            None => "NULL::INTEGER[]".to_owned(),
++        };
++        let (result, data_type) = if name == BITMAP_COUNT {
++            (format!("CAST(coalesce(len({bits}),0) AS DECIMAL(9,0))"), SnowflakeType::Number { precision: 9, scale: 0 })
++        } else {
++            (format!("to_json(list_sort({bits}))"), SnowflakeType::SemiStructured)
++        };
++        let output = quoted_identifier(&alias, context.log);
++        (format!("SELECT {result} AS {output} FROM ({sql}) AS states(bits)"), vec![ColumnSpec::new(alias, data_type)])
++    }))
++}
+ 
+ fn grouping_key(item: &Value) -> Option<(String, &Value)> {
+     if let Some(name) = column(item) {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs
+index 47d555362..f99c5a02a 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs
+@@ -211,16 +211,16 @@ fn convert_query_kind(
+             let construct = node_construct("select");
+             let select = payload_object(payload, &construct)?;
+             require_understood(select, SELECT_FIELDS, &construct)?;
++            let request = QueryRequest { outer, context, output };
++            if let Some(combined) = super::bitmap_projection::combine(select, request) {
++                return combined;
++            }
+             let bitmap = super::bitmap_projection::read(select, context);
+             let select = bitmap.as_ref().unwrap_or(select);
+             let indexed = super::sparse::indexed_input(select, context);
+             convert_select(
+                 indexed.as_ref().unwrap_or(select),
+-                QueryRequest {
+-                    outer,
+-                    context,
+-                    output,
+-                },
++                request,
+                 indexed.is_some(),
+             )
+         }
+@@ -359,7 +359,7 @@ fn union_all(left: Value, right: Value) -> Value {
+     Value::Object(Map::from_iter([("union".to_owned(), Value::Object(union))]))
+ }
+ 
+-fn convert_select(
++pub(super) fn convert_select(
+     select: &Payload,
+     QueryRequest {
+         outer,

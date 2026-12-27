@@ -1,0 +1,328 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
+index be67e411a..1f65c13b5 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
+@@ -42,7 +42,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_nanos::{
+     nano_call, nano_literal, nano_text,
+ };
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
+-    exact_decimal_comparison, float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
++    exact_decimal_comparison, float_arithmetic, integer_decimal, numeric_call, numeric_cast,
++    numeric_operator, wider,
+ };
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::{Ordering, order_all};
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_read};
+@@ -909,6 +910,21 @@ fn cast(
+     if matches!(ty, DuckdbType::Signed { .. }) && dest == DuckdbType::Double {
+         return Ok((typed(&format!("toFloat64({sql})"), dest)?, dest));
+     }
++    if input_open() {
++        match (ty, dest) {
++            (DuckdbType::Hugeint, DuckdbType::Decimal { precision, scale }) if !lenient => {
++                let checked = integer_decimal(&sql, precision, scale)?;
++                return Ok((typed(&checked, dest)?, dest));
++            }
++            (DuckdbType::Decimal { .. }, DuckdbType::Double) => {
++                return Ok((format!("{CLICKHOUSE_TEXT_DOUBLE}toString({sql}))"), dest));
++            }
++            (DuckdbType::Decimal { scale: 0, .. }, DuckdbType::Hugeint) => {
++                return Ok((typed(&sql, dest)?, dest));
++            }
++            _ => {}
++        }
++    }
+     if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
+         return Ok(converted);
+     }
+@@ -1378,6 +1394,9 @@ pub(crate) fn scalar(
+     }
+     if let Some(test) = node.get("is_null") {
+         let test = understood(test, "is_null", &["this", "not"])?;
++        if field(test, "this").get("null").is_some() {
++            return Ok(((!flag(test, "not")).to_string(), DuckdbType::Boolean));
++        }
+         let (sql, _) = scalar(field(test, "this"), input, log)?;
+         let op = if flag(test, "not") {
+             "IS NOT NULL"
+@@ -1579,8 +1598,8 @@ fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
+             &["left", "right", "all", "distinct", "with", "order_by"],
+         )?;
+         let with = field(op, "with");
+-        let (left, columns) = block(field(op, "left"), with, &[], log)?;
+-        let (right, other) = block(field(op, "right"), with, &[], log)?;
++        let (left, columns) = block(field(op, "left"), Some(with), &[], log)?;
++        let (right, other) = block(field(op, "right"), Some(with), &[], log)?;
+         if columns.iter().map(|c| c.1).ne(other.iter().map(|c| c.1)) {
+             return Err(unsupported("union types"));
+         }
+@@ -1592,9 +1611,9 @@ fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
+         return Ok((sql, columns));
+     }
+     if let Some((query, steps)) = output_steps(node, log)? {
+-        return block(query, &Value::Null, &steps, log);
++        return block(query, None, &steps, log);
+     }
+-    block(node, &Value::Null, &[], log)
++    block(node, None, &[], log)
+ }
+ 
+ fn joined(node: &Value, input: &Input, source: &str) -> Result<(String, Columns), Refusal> {
+@@ -1817,10 +1836,10 @@ fn projection(
+     })
+ }
+ 
+-/// One SELECT, with `steps` applied to the output columns they name.
++/// One SELECT, with the enclosing UNION's WITH clause, if any, and `steps` applied to their output columns.
+ fn block(
+     node: &Value,
+-    inherited: &Value,
++    union_with: Option<&Value>,
+     steps: &[OutputStep],
+     log: &ProvenanceLog,
+ ) -> Result<(String, Columns), Refusal> {
+@@ -1842,7 +1861,7 @@ fn block(
+             "offset",
+         ],
+     )?;
+-    let with = match (field(select, "with"), inherited) {
++    let with = match (field(select, "with"), union_with.unwrap_or(&Value::Null)) {
+         (own, Value::Null) => own,
+         (Value::Null, parent) => parent,
+         _ => return Err(unsupported("nested with")),
+@@ -1914,7 +1933,7 @@ fn block(
+         aggregates,
+         having,
+     };
+-    tail.push_str(&ordering.clause(order)?);
++    tail.push_str(&ordering.clause(order, union_with.is_none() && steps.is_empty())?);
+     let open =
+         order.is_null() && (aggregates == 0 || key.is_some()) && input.scope.relation.is_some();
+     tail.push_str(&bounds(select, open, log)?);
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs
+index fdfc0e0a2..ff6525f12 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs
+@@ -284,7 +284,9 @@ pub(crate) fn aggregate(
+         }
+         "min" => Ok((format!("minOrNull({sql}){over}"), *ty)),
+         "max" => Ok((format!("maxOrNull({sql}){over}"), *ty)),
+-        "bit_and" | "bit_or" | "bit_xor" if matches!(ty, DuckdbType::Signed { .. }) => {
++        "bit_and" | "bit_or" | "bit_xor"
++            if matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Hugeint) =>
++        {
+             let func = match name {
+                 "bit_and" => "groupBitAndOrNull",
+                 "bit_or" => "groupBitOrOrNull",
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_casts.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_casts.rs
+index b881bcada..bed5e80e0 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_casts.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_casts.rs
+@@ -306,9 +306,10 @@ pub(crate) fn computed_cast(
+             format!("accurateCast({sql}, 'Nullable(Int{bits})')")
+         }
+         (DuckdbType::Uuid, DuckdbType::Varchar) => format!("toString({sql})"),
+-        (DuckdbType::Signed { .. }, DuckdbType::Decimal { precision, scale }) => {
+-            integer_decimal(&sql, precision, scale)?
+-        }
++        (
++            DuckdbType::Signed { .. } | DuckdbType::Hugeint,
++            DuckdbType::Decimal { precision, scale },
++        ) => integer_decimal(&sql, precision, scale)?,
+         (DuckdbType::Bit, DuckdbType::Varchar) => sql,
+         (DuckdbType::Decimal { scale: 0, .. }, DuckdbType::Signed { bits }) => {
+             format!("accurateCast({sql}, 'Nullable(Int{bits})')")
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_numeric.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_numeric.rs
+index cd0f84474..d5c75cdc2 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_numeric.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_numeric.rs
+@@ -31,10 +31,14 @@ pub(crate) fn wider(a: DuckdbType, b: DuckdbType) -> Option<DuckdbType> {
+ pub(crate) fn integer_decimal(sql: &str, precision: u8, scale: u8) -> Result<String, Refusal> {
+     let whole = precision
+         .checked_sub(scale)
+-        .filter(|digits| *digits <= CLICKHOUSE_DECIMAL_OPERAND_PRECISION);
+-    let limit = whole
+-        .map(|digits| 10_i128.pow(u32::from(digits)))
++        .filter(|digits| *digits <= MAX_DECIMAL_PRECISION)
+         .ok_or_else(|| unsupported("cast"))?;
++    let bound = 10_u128.pow(u32::from(whole));
++    let limit = if whole > CLICKHOUSE_DECIMAL_OPERAND_PRECISION {
++        format!("toUInt128('{bound}')")
++    } else {
++        bound.to_string()
++    };
+     Ok(format!(
+         "if(throwIf(abs(toInt128({sql})) >= {limit}, 'Could not cast value to DECIMAL({precision},{scale})') = 0, toDecimal128({sql}, {scale}), NULL)"
+     ))
+@@ -431,6 +435,19 @@ pub(crate) fn numeric_operator(
+     let (a, b) = (field(pair, "left"), field(pair, "right"));
+     let (x, p) = scalar(a, input, log)?;
+     let (y, q) = scalar(b, input, log)?;
++    if p == DuckdbType::Hugeint && matches!(q, DuckdbType::Hugeint | DuckdbType::Signed { .. }) {
++        let sql = match kind {
++            "bitwise_and" => format!("bitAnd({x}, toInt128({y}))"),
++            "bitwise_right_shift" => {
++                let Some(Constant::Int(n @ 0..=127)) = literal(b, log)?.constant else {
++                    return Err(unsupported(kind));
++                };
++                format!("bitShiftRight({x}, {n})")
++            }
++            _ => return Err(unsupported(kind)),
++        };
++        return Ok((sql, p));
++    }
+     let ty @ DuckdbType::Signed { bits } = wider(p, q).ok_or_else(|| unsupported(kind))? else {
+         return Err(unsupported(kind));
+     };
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs
+index dbf4dce9e..065ffafd7 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs
+@@ -1,4 +1,4 @@
+-//! One SELECT's ORDER BY: keys read as input columns, SELECT positions or grouped SELECT items, held to an order both engines make total.
++//! One SELECT's ORDER BY: distinguish final presentation from orders that can change which rows survive.
+ 
+ use std::collections::BTreeSet;
+ 
+@@ -9,6 +9,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
+     Input, column_of, quoted, unsupported,
+ };
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_grouping::{Grouping, grouping_args};
++use crate::duckdb::conversion::_helpers::queries::clickhouse_results::holds_window;
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
+ use crate::duckdb::conversion::_helpers::support::open_input::input_open;
+ use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope};
+@@ -34,8 +35,8 @@ pub(crate) struct Ordering<'a> {
+ }
+ 
+ impl Ordering<'_> {
+-    /// The ORDER BY clause, refused unless it orders every row apart from rows equal in full. Under grouping sets a key distinct over the input may still tie, since a set leaves its other keys NULL, so only the sets decide.
+-    pub(crate) fn clause(&self, order: &Value) -> Result<String, Refusal> {
++    /// Only a plain final SELECT can leave ties unspecified. Grouping sets can introduce ties by replacing keys with NULL.
++    pub(crate) fn clause(&self, order: &Value, top_level: bool) -> Result<String, Refusal> {
+         if !order["all"].is_null() {
+             return order_all(order, self.columns);
+         }
+@@ -73,7 +74,25 @@ impl Ordering<'_> {
+             }
+             None => !input_open() && unique_keys(self.input, &names),
+         };
+-        if !unique || (self.aggregates != 0 && self.group.is_none()) {
++        let presentation = top_level
++            && self.group.is_none()
++            && !self.distinct
++            && ["limit", "offset", "qualify"]
++                .iter()
++                .all(|key| field(self.select, key).is_null())
++            && self.input.scope.columns.iter().all(|(name, ty)| {
++                !names.contains(name)
++                    || matches!(
++                        ty,
++                        DuckdbType::Signed { .. }
++                            | DuckdbType::Decimal { .. }
++                            | DuckdbType::Boolean
++                            | DuckdbType::Varchar
++                            | DuckdbType::Date
++                    )
++            })
++            && !holds_window(field(self.select, "expressions"));
++        if (!unique && !presentation) || (self.aggregates != 0 && self.group.is_none()) {
+             return Err(unsupported("order_by"));
+         }
+         Ok(format!(" ORDER BY {}", keys.join(", ")))
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
+index 5bdc584e5..22b892d4b 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
+@@ -113,7 +113,7 @@ fn unwrapped(mut node: &Value) -> &Value {
+ }
+ 
+ /// Whether `node` holds a window call outside any subquery.
+-fn holds_window(node: &Value) -> bool {
++pub(super) fn holds_window(node: &Value) -> bool {
+     match node {
+         Value::Object(fields) => fields.iter().any(|(kind, value)| {
+             matches!(kind.as_str(), "window_function")
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+index 90c08f163..9612139f4 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+@@ -1209,6 +1209,48 @@ fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay
+             expected_fixture: false,
+             expected_open: false,
+         },
++        InputFactsTestCase {
++            description: "a partition bit aggregate preserves bits above 64 and checks result precision",
++            query: "WITH t(k,x) AS (VALUES (1,18446744073709551617::DECIMAL(38,0)),(1,2::DECIMAL(38,0))) SELECT CAST(bit_or(x::HUGEINT) OVER (PARTITION BY k) AS DECIMAL(38,0)) AS r FROM t".into(),
++            expected_fixture: false,
++            expected_open: true,
++        },
++        InputFactsTestCase {
++            description: "the final bit of a signed wide column is its sign",
++            query: "WITH t(x) AS (VALUES ((-1)::DECIMAL(38,0))) SELECT ((x::HUGEINT >> 127) & 1)::DECIMAL(38,0) AS b FROM t".into(),
++            expected_fixture: false,
++            expected_open: true,
++        },
++        InputFactsTestCase {
++            description: "the full range of a scale-zero decimal fits HUGEINT",
++            query: "WITH t(x) AS (VALUES (1::DECIMAL(38,0))) SELECT x::HUGEINT AS h FROM t".into(),
++            expected_fixture: false,
++            expected_open: true,
++        },
++        InputFactsTestCase {
++            description: "an integral sample cannot justify truncating a scaled decimal",
++            query: "WITH t(x) AS (VALUES (1::DECIMAL(38,2))) SELECT x::HUGEINT AS h FROM t".into(),
++            expected_fixture: false,
++            expected_open: false,
++        },
++        InputFactsTestCase {
++            description: "case-insensitive ordering is not binary string ordering",
++            query: "WITH t(k,x) AS (VALUES ('A',1),('a',2)) SELECT x FROM t ORDER BY k COLLATE nocase".into(),
++            expected_fixture: false,
++            expected_open: false,
++        },
++        InputFactsTestCase {
++            description: "signed zeros cannot establish a floating presentation order",
++            query: "WITH t(k,x) AS (VALUES ('-0'::DOUBLE,1),(0::DOUBLE,2)) SELECT x FROM t ORDER BY k".into(),
++            expected_fixture: false,
++            expected_open: false,
++        },
++        InputFactsTestCase {
++            description: "a window result still requires a total outer order",
++            query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT count(*) OVER (PARTITION BY x) AS r FROM t ORDER BY k".into(),
++            expected_fixture: true,
++            expected_open: false,
++        },
+         InputFactsTestCase {
+             description: "only the fixture has a unique limit key",
+             query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT x FROM t ORDER BY k LIMIT 1".into(),
+@@ -1276,12 +1318,30 @@ fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
+                     FROM \"INPUT\" ORDER BY \"INPUT\".\"ORDINAL\" ASC NULLS LAST",
+             expected_ending: None,
+         },
++        OpenInputTestCase {
++            description: "ClickHouse parses the decimal digits precisely even when the sample fits a DOUBLE exactly",
++            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
++            query: "WITH t(x) AS (VALUES (1.25::DECIMAL(38,2))) SELECT x::DOUBLE AS f FROM t",
++            expected_ending: Some("SETTINGS precise_float_parsing = 1"),
++        },
+         OpenInputTestCase {
+             description: "ClickHouse cannot assume an ordered list has any input rows",
+             convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+             query: "WITH t(x) AS (VALUES (1),(2)) SELECT list(x ORDER BY x) AS r FROM t",
+             expected_ending: None,
+         },
++        OpenInputTestCase {
++            description: "plain presentation leaves tied values in either order and spells out NULL placement",
++            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
++            query: "WITH t(k,x) AS (VALUES (1,'a'),(1,'b'),(NULL,'c')) SELECT x FROM t ORDER BY k DESC NULLS FIRST",
++            expected_ending: Some("ORDER BY `src`.`k` DESC NULLS FIRST"),
++        },
++        OpenInputTestCase {
++            description: "tied rows agree on every projected key, even without a unique input key",
++            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
++            query: "WITH t(g,x) AS (VALUES ('a',2),('a',2),(NULL,1)) SELECT g,x FROM t ORDER BY 1 DESC NULLS FIRST, 2 ASC NULLS LAST",
++            expected_ending: Some("ORDER BY `src`.`g` DESC NULLS FIRST, `src`.`x` ASC NULLS LAST"),
++        },
+         OpenInputTestCase {
+             description: "ClickHouse cannot assume the pair of order keys is unique",
+             convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),

@@ -1,0 +1,93 @@
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
+index 7933ff687..b86273cf6 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
+@@ -17,11 +17,11 @@ use crate::bigquery::conversion::_helpers::support::tree::{
+     field, list, node_kind, outside_function, refused, refused_function, understood,
+ };
+ use crate::bigquery::conversion::constants::{
+-    AGGREGATE_RULE, ANY_VALUE_NAME, APPROXIMATE_AGGREGATES, ARRAY_AGG_ANY_ORDER, ARRAY_AGG_ORDER,
+-    CORR_ZERO_COVARIANCE_ERROR, ESTIMATE, ESTIMATE_REFUSAL, FLOAT_AGGREGATE_DIVERGENCE,
+-    FLOAT_AGGREGATE_OVERFLOW_ERROR, FLOAT_ORDER_ERROR, FLOAT_OVERFLOW_ERROR, FLOAT_SUM_ANY_ORDER,
+-    INTEGER_OVERFLOW_ERROR, LISTAGG_ANY_ORDER, LISTAGG_ORDER, MAX_BY_NAME, STRING_AGG_NAME,
+-    SUM_RANGE_DIVERGENCE,
++    AGGREGATE_RULE, ANY_VALUE_NAME, APPROX_QUANTILES_NAME, APPROXIMATE_AGGREGATES,
++    ARRAY_AGG_ANY_ORDER, ARRAY_AGG_ORDER, CORR_ZERO_COVARIANCE_ERROR, ESTIMATE, ESTIMATE_REFUSAL,
++    FLOAT_AGGREGATE_DIVERGENCE, FLOAT_AGGREGATE_OVERFLOW_ERROR, FLOAT_ORDER_ERROR,
++    FLOAT_OVERFLOW_ERROR, FLOAT_SUM_ANY_ORDER, INTEGER_OVERFLOW_ERROR, LISTAGG_ANY_ORDER,
++    LISTAGG_ORDER, MAX_BY_NAME, STRING_AGG_NAME, SUM_RANGE_DIVERGENCE,
+ };
+ use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, StructShape};
+ 
+@@ -124,7 +124,7 @@ pub(crate) fn aggregate_node(
+         ));
+     }
+     let ignore_nulls = field(call, "ignore_nulls").as_bool();
+-    if name == "APPROX_QUANTILES" && ignore_nulls == Some(false) {
++    if name == APPROX_QUANTILES_NAME && ignore_nulls == Some(false) {
+         return Err(outside_function(
+             &name,
+             "DuckDB's quantile_disc skips NULLs and cannot preserve RESPECT NULLS".to_owned(),
+@@ -185,7 +185,7 @@ fn estimate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
+     if !aggregate_options::current().estimate
+         || call.limit.is_some()
+         || call.order.is_some()
+-        || ((call.ignore_nulls || call.distinct) && !matches!(name, "APPROX_QUANTILES"))
++        || ((call.ignore_nulls || call.distinct) && name != APPROX_QUANTILES_NAME)
+     {
+         return Err(unsupported());
+     }
+@@ -196,7 +196,7 @@ fn estimate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
+     keyable(kind)?;
+     let result = match (name, rest) {
+         ("APPROX_COUNT_DISTINCT", []) => typed(format!("count(DISTINCT {x})"), BigqueryType::Int64),
+-        ("APPROX_QUANTILES", [size])
++        (APPROX_QUANTILES_NAME, [size])
+             if matches!(
+                 kind,
+                 BigqueryType::Int64 | BigqueryType::Float64 | BigqueryType::String
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+index 3c9fd4787..a988c4444 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+@@ -66,7 +66,7 @@ pub const WINDOW_PARTS: [&str; 3] = ["partition_by", "order_by", "frame"];
+ /// BigQuery's approximate aggregates, whose results are estimates from sketches BigQuery does not publish.
+ pub const APPROXIMATE_AGGREGATES: [&str; 4] = [
+     "APPROX_COUNT_DISTINCT",
+-    "APPROX_QUANTILES",
++    APPROX_QUANTILES_NAME,
+     "APPROX_TOP_COUNT",
+     "APPROX_TOP_SUM",
+ ];
+@@ -76,7 +76,7 @@ pub const ESTIMATE_REFUSAL: &str = "BigQuery returns an estimate from a sketch w
+ pub const AGGREGATE_FUNCTIONS: &[&str] = &[
+     "ANY_VALUE",
+     "APPROX_COUNT_DISTINCT",
+-    "APPROX_QUANTILES",
++    APPROX_QUANTILES_NAME,
+     "APPROX_TOP_COUNT",
+     "APPROX_TOP_SUM",
+     "ARRAY_AGG",
+@@ -702,6 +702,8 @@ pub const STRING_AGG_NAME: &str = "STRING_AGG";
+ pub const MAX_BY_NAME: &str = "MAX_BY";
+ /// The aggregate taking `HAVING MAX` or `HAVING MIN`.
+ pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
++/// The approximate aggregate with explicit NULL treatment.
++pub const APPROX_QUANTILES_NAME: &str = "APPROX_QUANTILES";
+ /// The function setting a STRING's collation.
+ pub const COLLATE_NAME: &str = "COLLATE";
+ /// The function building a STRUCT from its arguments.
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
+index 17df24a51..ad8fcd97b 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
+@@ -110,7 +110,8 @@ fn given_estimate_when_converting_then_each_sketch_has_an_explicit_substitute()
+     }
+     let query =
+         "SELECT APPROX_QUANTILES(x, 2 RESPECT NULLS) AS r FROM UNNEST([NULL, NULL, 1, 2]) AS x";
+-    let refusal = with_aggregate_options(options, || analyze(query)).unwrap_err();
++    let refusal = with_aggregate_options(options, || analyze(query))
++        .expect_err("quantile_disc cannot retain NULLs");
+     assert!(refusal.reason.contains("RESPECT NULLS"));
+ }
+ 

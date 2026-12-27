@@ -1,0 +1,59 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
+index 3d0cb05af..42aa468aa 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
+@@ -115,7 +115,7 @@ pub(crate) fn typed(value: &str, ty: DuckdbType) -> Result<String, Refusal> {
+         DuckdbType::Timestamp => "DateTime64(6, 'UTC')",
+         DuckdbType::TimestampTz => "DateTime64(6, 'Etc/UTC')",
+         DuckdbType::Varchar | DuckdbType::Json | DuckdbType::Blob => "String",
+-        _ => return Err(unsupported("type")),
++        other => return Err(refused("type", format!("no typed ClickHouse conversion for this DuckDB type DIAG[{other:?}]"))),
+     };
+     Ok(format!("CAST({value} AS Nullable({name}))"))
+ }
+@@ -126,8 +126,8 @@ pub(crate) fn literal(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refu
+     }
+     let mut inner = node;
+     while let Some(("cast" | "paren" | "neg", payload)) = node_kind(inner) {
+-        if unit_type(&payload["to"]).is_some() {
+-            return Err(unsupported("timestamp precision"));
++        if let Some(diag) = unit_type(&payload["to"]) {
++            return Err(refused("timestamp precision", format!("no typed ClickHouse conversion for this DuckDB timestamp precision DIAG[{diag:?}]")));
+         }
+         inner = &payload["this"];
+     }
+@@ -883,8 +883,8 @@ fn computed_cast(
+     log: &ProvenanceLog,
+ ) -> Result<(String, DuckdbType), Refusal> {
+     let node = understood(payload, "cast", &["this", "to"])?;
+-    if unit_type(field(node, "to")).is_some() {
+-        return Err(unsupported("timestamp precision"));
++    if let Some(diag) = unit_type(field(node, "to")) {
++        return Err(refused("timestamp precision", format!("no typed ClickHouse conversion for this DuckDB timestamp precision DIAG[{diag:?}]")));
+     }
+     let (sql, ty) = scalar(field(node, "this"), input, log)?;
+     let dest = target_type(field(node, "to"))?;
+@@ -911,8 +911,8 @@ fn cast(
+     let node = understood(payload, kind, &["this", "to"])?;
+     let arg = field(node, "this");
+     let (sql, ty) = scalar(arg, input, log)?;
+-    if unit_type(field(node, "to")).is_some() {
+-        return Err(unsupported("timestamp precision"));
++    if let Some(diag) = unit_type(field(node, "to")) {
++        return Err(refused("timestamp precision", format!("no typed ClickHouse conversion for this DuckDB timestamp precision DIAG[{diag:?}]")));
+     }
+     let dest = target_type(field(node, "to"))?;
+     if dest == ty || (dest == DuckdbType::Varchar && matches!(ty, DuckdbType::Signed { .. })) {
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/typed_input.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/typed_input.rs
+index ca96ac012..b6cc1b174 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/typed_input.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/typed_input.rs
+@@ -139,7 +139,7 @@ pub(super) fn input(
+             .iter()
+             .map(|row| row[index].data_type)
+             .filter(|ty| *ty != DuckdbType::Null);
+-        let ty = types.next().ok_or_else(|| unsupported("type"))?;
++        let ty = types.next().ok_or_else(|| unsupported("type DIAG[all-null column]"))?;
+         if ty == DuckdbType::Double {
+             let mut signs = rows.iter().filter_map(|row| match row[index].constant {
+                 Some(Constant::Double(value)) if value == DOUBLE_ZERO => {

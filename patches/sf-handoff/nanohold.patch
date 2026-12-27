@@ -1,0 +1,99 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index 0160a2fb7..185b42f17 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -1503,7 +1503,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: TEMPORAL_TEXT_FORMAT,
+         constructs: &["fn:TO_VARCHAR", "fn:TO_CHAR"],
+-        conditions: "Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for TO_TIME or a TIME cast of a projected explicit clock), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
++        conditions: "Double-quoted literal text in DATE and TIMESTAMP_NTZ masks keeps its spelling, including percent signs. Empty, adjacent and unclosed quoted segments refuse. FF9 and precision-nine FF must end the mask because DuckDB overwrites nanoseconds with a following field or literal. An explicit offset clock formats as YYYY-MM-DD HH24:MI:SS.FF9 TZH:TZM, including after local DATE_TRUNC, or with milliseconds and a compact offset by default. A TIME and a format of only HH24, MI, SS and FF1 to FF6 fields (also FF9 for TIME_FROM_PARTS and HH24:MI:SS.FF9 for TO_TIME or a TIME cast of a projected explicit clock), truncating, as recorded; a DATE or TIMESTAMP_NTZ and a literal format of YYYY, MM and DD and, for timestamps, HH24, MI, SS and FF, FF3, FF6 and FF9 fields (each truncating, as recorded; FF writes as many digits as the TIMESTAMP_NTZ precision, recorded for 0, 3, 6 and 9), in any case, between the separators - _ / : . and space: each field zero-padded, as strftime writes it. When LEAST compares two TIMESTAMP_NTZ(9) values whose COALESCE calls share a future literal outside the nanosecond range with no sub-microsecond part, formatting uses the fallback only when both inputs are NULL. MON and MMMM, written in upper case, write the English month's abbreviation (Jan) and full name (January) in title case, as recorded for every month; DY, written in upper case with no field directly after it, writes the English day's abbreviation (Mon) in title case, as recorded for every weekday. MMMM directly before DD writes the name then the day (MMMMDD is September05), as recorded. A format where two adjacent fields would spell a longer run of one letter (MMMMMM, DDDD, SSSS), where a field follows MON directly (MONMM writes the full name, as recorded), where a field other than DD follows MMMM directly, or where a month name directly follows another field, is not converted, nor any element other than these.",
+         failures: &[],
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/text_formats/main/_strftime_pattern.rs b/crates/sqlbabel-convert/src/snowflake/text_formats/main/_strftime_pattern.rs
+index 404d97fc1..f997fc9b4 100644
+--- a/crates/sqlbabel-convert/src/snowflake/text_formats/main/_strftime_pattern.rs
++++ b/crates/sqlbabel-convert/src/snowflake/text_formats/main/_strftime_pattern.rs
+@@ -1,5 +1,7 @@
+ //! `strftime_pattern`: a date or timestamp format as a strftime pattern, or None.
+ 
++use sqlbabel_blocks::blocks::constants::NANOSECOND_DIGITS;
++
+ use crate::snowflake::text_formats::_helpers::adjacency::{
+     bare_fraction, field_at, field_recorded, separator_at,
+ };
+@@ -15,6 +17,7 @@ fn quoted_text(quoted: &str) -> Option<(String, usize)> {
+ }
+ 
+ /// The strftime pattern of a format of known fields between separators, or None.
++/// DuckDB 2.0 writes a suffix over the last three digits of a nonterminal `%n`.
+ pub(in crate::snowflake) fn strftime_pattern(
+     format: &str,
+     precision: Option<u8>,
+@@ -26,6 +29,12 @@ pub(in crate::snowflake) fn strftime_pattern(
+     let mut last_letter: Option<char> = None;
+     let mut previous: Option<&str> = None;
+     while !rest.is_empty() {
++        if matches!(
++            (previous, precision),
++            (Some("FF9"), _) | (Some(BARE_FRACTION), Some(NANOSECOND_DIGITS))
++        ) {
++            return None;
++        }
+         let written = &format[format.len() - rest.len()..];
+         if let Some(quoted) = written.strip_prefix('"') {
+             let (literal, remaining) = quoted_text(quoted)?;
+diff --git a/crates/sqlbabel/tests/cli/test_run.rs b/crates/sqlbabel/tests/cli/test_run.rs
+index 1bcdb7d3a..e3760a92e 100644
+--- a/crates/sqlbabel/tests/cli/test_run.rs
++++ b/crates/sqlbabel/tests/cli/test_run.rs
+@@ -1,4 +1,4 @@
+-use crate::helpers::{converted_first_value, parquet_run, project_run};
++use crate::helpers::{convert_streams, converted_first_value, parquet_run, project_run};
+ use crate::test_types::{ParquetRunTestCase, ProjectFile, RunTestCase, ValueTestCase};
+ 
+ /// Orders with a decimal amount and a lower-case quoted column, in a qualified source.
+@@ -29,6 +29,11 @@ fn given_quoted_timestamp_fields_when_formatting_then_literal_text_keeps_its_cas
+             sql: r#"SELECT TO_CHAR('2025-02-03'::DATE, 'DD" days %Y MM"') AS v"#,
+             expected_value: "03 days %Y MM",
+         },
++        ValueTestCase {
++            description: "a literal percent-n before terminal nanoseconds remains text",
++            sql: r#"SELECT TO_CHAR('2025-02-03 05:06:07.123456789'::TIMESTAMP_NTZ, '"%n"SS.FF9') AS r"#,
++            expected_value: "%n07.123456789",
++        },
+     ];
+     for test_case in test_cases {
+         assert_eq!(
+@@ -40,6 +45,30 @@ fn given_quoted_timestamp_fields_when_formatting_then_literal_text_keeps_its_cas
+     }
+ }
+ 
++#[test]
++fn given_a_suffix_after_nanoseconds_when_formatting_then_conversion_refuses() {
++    let test_cases = [
++        ValueTestCase {
++            description: "a quoted suffix after FF9 would overwrite the last digits",
++            sql: r#"SELECT TO_CHAR('2025-02-03 05:06:07.123456789'::TIMESTAMP_NTZ, 'YYYY"t"HH24:MI:SS.FF9"Z"') AS r"#,
++            expected_value: "SBL0003",
++        },
++        ValueTestCase {
++            description: "bare FF inherits nanosecond precision before a separator",
++            sql: "SELECT TO_CHAR('2025-02-03 05:06:07.123456789'::TIMESTAMP_NTZ, 'SS.FF YYYY') AS r",
++            expected_value: "SBL0003",
++        },
++    ];
++    for test_case in test_cases {
++        let (stdout, stderr) = convert_streams(test_case.sql, &["--no-config"]);
++        assert!(
++            stdout.is_empty() && stderr.contains(test_case.expected_value),
++            "{}: {stdout}{stderr}",
++            test_case.description
++        );
++    }
++}
++
+ #[test]
+ fn given_offset_text_when_reading_fields_then_each_row_keeps_its_wall_clock() {
+     let test_cases = [

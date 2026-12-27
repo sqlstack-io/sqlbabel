@@ -1,0 +1,9 @@
+diff --git a/coverage/strict/snowflake.json b/coverage/strict/snowflake.json
+index 527fb819a..20a443ab7 100644
+--- a/coverage/strict/snowflake.json
++++ b/coverage/strict/snowflake.json
+@@ -10636,3 +10636,3 @@
+   "translation/functions/generator.generator-rowcount.toml#t001_rowcount": "translated",
+-  "translation/functions/generator.generator-rowcount.toml#t002_negative": "SBL0003",
++  "translation/functions/generator.generator-rowcount.toml#t002_negative": "translated",
+   "translation/functions/generator.generator-rowcount.toml#t003_null_count": "translated",

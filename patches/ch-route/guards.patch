@@ -1,0 +1,79 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_grouping.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_grouping.rs
+index 0870d0b1e..8aada9363 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_grouping.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_grouping.rs
+@@ -13,6 +13,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
+ };
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::positioned;
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_results::holds_aggregate;
++use crate::duckdb::conversion::_helpers::support::open_input::input_open;
+ use crate::duckdb::conversion::_helpers::support::scope::Scope;
+ use crate::duckdb::conversion::_helpers::support::tree::{
+     Payload, field, identifier, list, node_kind, understood,
+@@ -200,7 +201,7 @@ impl Grouping {
+         if shadowed.iter().any(|name| self.is_key(name)) {
+             return Err(unsupported("shadowed group key"));
+         }
+-        if self.totals() && (input.rows.is_empty() || filtered) {
++        if self.totals() && (input_open() || input.rows.is_empty() || filtered) {
+             return Err(unsupported("grand total over no rows"));
+         }
+         let mut conditions: Vec<String> = Vec::new();
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs
+index 18bb1f01a..d7a9ee01b 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs
+@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
+ };
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_grouping::{Grouping, grouping_args};
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
++use crate::duckdb::conversion::_helpers::support::open_input::input_open;
+ use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope};
+ use crate::duckdb::conversion::_helpers::support::tree::{
+     Payload, field, flag, identifier, list, understood,
+@@ -70,7 +71,7 @@ impl Ordering<'_> {
+                 names.extend(group.null_keys(self.having, &self.input.scope));
+                 group.ordered(&names, &marks)
+             }
+-            None => unique_keys(self.input, &names),
++            None => !input_open() && unique_keys(self.input, &names),
+         };
+         if !unique || (self.aggregates != 0 && self.group.is_none()) {
+             return Err(unsupported("order_by"));
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
+index 822c54222..5bdc584e5 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
+@@ -207,6 +207,9 @@ fn unknown(operand: &Operand) -> Emitted {
+ 
+ /// Every value a ranking window call can take, from 1 to the rows it could number, so a check on its result holds on every row; `None` for other window calls.
+ fn rank_values(payload: &Value, input: &Input) -> Option<Vec<Constant>> {
++    if input_open() {
++        return None;
++    }
+     let call = payload["this"].get("function")?;
+     let name = call["name"].as_str()?.to_ascii_lowercase();
+     let ranked = matches!(name.as_str(), "row_number" | "rank" | "dense_rank")
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+index 228b81dbf..9fcbf63d1 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+@@ -1249,6 +1270,18 @@ fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
+             query: "WITH t(x) AS (VALUES (1),(2)) SELECT list(x ORDER BY x) AS r FROM t",
+             expected_ending: None,
+         },
++        OpenInputTestCase {
++            description: "ClickHouse cannot assume the pair of order keys is unique",
++            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
++            query: "WITH t(i,g,x) AS (VALUES (1,'p',2),(2,'p',1),(3,'a',2)) SELECT i FROM t ORDER BY g, x LIMIT 1",
++            expected_ending: None,
++        },
++        OpenInputTestCase {
++            description: "ClickHouse cannot assume a grand total has input rows",
++            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
++            query: "WITH t(g) AS (VALUES ('a'),('b')) SELECT g, count(*) AS n FROM t GROUP BY ROLLUP(g)",
++            expected_ending: None,
++        },
+         OpenInputTestCase {
+             description: "ClickHouse bounds no sum by its operands' values",
+             convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),

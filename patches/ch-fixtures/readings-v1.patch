@@ -1,0 +1,261 @@
+diff --git a/coverage/syntax-clickhouse/limits.toml b/coverage/syntax-clickhouse/limits.toml
+index aca9c3530..2d30f279f 100644
+--- a/coverage/syntax-clickhouse/limits.toml
++++ b/coverage/syntax-clickhouse/limits.toml
+@@ -3680,3 +3680,59 @@ anchor = "doc.functions.date-time-functions / YYYYMMDDToDate32"
+ sql = "SELECT YYYYMMDDToDate32(20240229)"
+ context = "raw"
+ expect = "accept"
++
++[[reading]]
++form = "ch.functions.date-time.nowinblock"
++grammar_sha256 = "6c70994976a3760fd1fa6c738a2ecb1f78f1e5a7261f4d46984d876b621223d4"
++grammar = ["nowInBlock ( [ <timezone> ] )", "nowInBlock64 ( [ <scale> [ , <timezone> ] ] )"]
++reason = "The scale overload in src/Functions/nowInBlock64.cpp documents nowInBlock but registers nowInBlock64. Only nowInBlock64 takes scale; nowInBlock accepts an optional time zone."
++
++[[reading]]
++form = "ch.functions.date-time.servertimezone"
++grammar_sha256 = "a0c7a01b122e0fbbc8d5746955b34d8370cfc2d5b04fb4148c88fbb09085b4d2"
++grammar = ["serverTimeZone ( )", "serverTimezone ( )"]
++reason = "The page lists serverTimezone as the primary spelling and serverTimeZone as an alias. Exercise both spellings."
++
++[[reading]]
++form = "ch.functions.date-time.timezoneof"
++grammar_sha256 = "92249f4b4951623f840e3356ef81933e651f2688ca671993d23f327d75644b96"
++grammar = ["timeZoneOf ( <datetime> )", "timezoneOf ( <datetime> )"]
++reason = "The page lists timezoneOf as the primary spelling and timeZoneOf as an alias. Exercise both spellings."
++
++[[reading]]
++form = "ch.functions.date-time.timezoneoffset"
++grammar_sha256 = "2e8d760503faf90f6bb07cb7dbb84f37b3751b5db67238dec2458a08e07743ec"
++grammar = ["timeZoneOffset ( <datetime> )", "timezoneOffset ( <datetime> )"]
++reason = "The page lists timezoneOffset as the primary spelling and timeZoneOffset as an alias. Exercise both spellings."
++
++[[reading]]
++form = "ch.functions.date-time.totimezone"
++grammar_sha256 = "7d04efc9cdd6cbc9eff4e017072ae05e1380e3a990fb2d3b3f198b2244608f53"
++grammar = ["toTimeZone ( <datetime> , <timezone> )", "toTimezone ( <datetime> , <timezone> )"]
++reason = "The page lists toTimezone as the primary spelling and toTimeZone as an alias. Exercise both spellings."
++
++[[reading]]
++form = "ch.functions.tuple.tupleconcat"
++grammar_sha256 = "ed31c84aaeefecbaac41f645e527a9e6e530ea3b46fe77e135a7daaa476de1d7"
++grammar = ["tupleConcat ( <tuple1> [ , <tuple2> , ... , <tuple_n> ] )"]
++reason = "The comma before the ellipsis separates further tuples. Leaving the comma at the end of the argument list gives syntax error 62."
++
++[[limit]]
++form = "ch.functions.tuple.tupleconcat"
++kind = "positive"
++target = "tuple separator"
++note = "two tuple arguments"
++anchor = "doc.functions.tuple-functions / tupleConcat"
++sql = "SELECT tupleConcat((8, 9), (2, 3))"
++context = "raw"
++expect = "accept"
++
++[[limit]]
++form = "ch.functions.tuple.tupleconcat"
++kind = "negative_neighbour"
++target = "tuple separator"
++note = "a trailing comma without a further tuple"
++anchor = "doc.functions.tuple-functions / tupleConcat"
++sql = "SELECT tupleConcat((8, 9), (2, 3), )"
++context = "raw"
++expect = "reject"
+diff --git a/coverage/syntax-clickhouse/obligations/functions.toml b/coverage/syntax-clickhouse/obligations/functions.toml
+index b665f9053..b96944bc0 100644
+--- a/coverage/syntax-clickhouse/obligations/functions.toml
++++ b/coverage/syntax-clickhouse/obligations/functions.toml
+@@ -23588,6 +23588,13 @@ kind = "positive"
+ required = true
+ note = "the documented form with every required part and no optional part"
+ 
++[[obligation]]
++id = "ch.functions.date-time.servertimezone.o004"
++kind = "alternative"
++required = true
++target = "serverTimezone ( )"
++note = "a documented production with no option or operand of its own"
++
+ [[obligation]]
+ id = "ch.functions.date-time.servertimezone.o002"
+ kind = "negative_neighbour"
+@@ -24920,6 +24927,13 @@ required = true
+ target = "<datetime>"
+ note = "a valid operand"
+ 
++[[obligation]]
++id = "ch.functions.date-time.timezoneof.o005"
++kind = "operand_type_class"
++required = true
++target = "<datetime> #2"
++note = "a valid operand"
++
+ [[obligation]]
+ id = "ch.functions.date-time.timezoneof.o003"
+ kind = "negative_neighbour"
+@@ -24945,6 +24959,13 @@ required = true
+ target = "<datetime>"
+ note = "a valid operand"
+ 
++[[obligation]]
++id = "ch.functions.date-time.timezoneoffset.o005"
++kind = "operand_type_class"
++required = true
++target = "<datetime> #2"
++note = "a valid operand"
++
+ [[obligation]]
+ id = "ch.functions.date-time.timezoneoffset.o003"
+ kind = "negative_neighbour"
+@@ -26711,6 +26732,34 @@ required = true
+ target = "<timezone>"
+ note = "a valid operand"
+ 
++[[obligation]]
++id = "ch.functions.date-time.totimezone.o008"
++kind = "required_operand_missing"
++required = true
++target = "<datetime> #2"
++note = "omit <datetime>"
++
++[[obligation]]
++id = "ch.functions.date-time.totimezone.o009"
++kind = "operand_type_class"
++required = true
++target = "<datetime> #2"
++note = "a valid operand"
++
++[[obligation]]
++id = "ch.functions.date-time.totimezone.o010"
++kind = "required_operand_missing"
++required = true
++target = "<timezone> #2"
++note = "omit <timezone>"
++
++[[obligation]]
++id = "ch.functions.date-time.totimezone.o011"
++kind = "operand_type_class"
++required = true
++target = "<timezone> #2"
++note = "a valid operand"
++
+ [[obligation]]
+ id = "ch.functions.date-time.totimezone.o006"
+ kind = "negative_neighbour"
+@@ -75774,42 +75823,45 @@ target = "<tuple1>"
+ note = "a valid operand"
+ 
+ [[obligation]]
+-id = "ch.functions.tuple.tupleconcat.o003"
++id = "ch.functions.tuple.tupleconcat.o009"
+ kind = "option_present"
+ required = true
+-target = "[ , <tuple2> , [ ... ] ]"
++target = "[ , <tuple2> , ... , <tuple_n> ]"
++note = "the list continued at least once"
+ 
+ [[obligation]]
+-id = "ch.functions.tuple.tupleconcat.o004"
++id = "ch.functions.tuple.tupleconcat.o010"
+ kind = "option_absent"
+ required = true
+-target = "[ , <tuple2> , [ ... ] ]"
++target = "[ , <tuple2> , ... , <tuple_n> ]"
+ 
+ [[obligation]]
+-id = "ch.functions.tuple.tupleconcat.o005"
+-kind = "required_operand_missing"
++id = "ch.functions.tuple.tupleconcat.o007"
++kind = "negative_neighbour"
+ required = true
+-target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
+-note = "omit <tuple2>"
++note = "the form without its required ("
+ 
+ [[obligation]]
+-id = "ch.functions.tuple.tupleconcat.o006"
+-kind = "operand_type_class"
++id = "ch.functions.tuple.tupleconcat.o008"
++kind = "negative_neighbour"
+ required = true
+-target = "<tuple2> in [ , <tuple2> , [ ... ] ]"
+-note = "a valid operand"
++note = "the form without its required )"
+ 
+ [[obligation]]
+-id = "ch.functions.tuple.tupleconcat.o007"
+-kind = "negative_neighbour"
++id = "ch.functions.tuple.tupleconcat.o011"
++kind = "positive"
+ required = true
+-note = "the form without its required ("
++target = "tuple separator"
++anchor = "doc.functions.tuple-functions / tupleConcat"
++note = "two tuple arguments"
+ 
+ [[obligation]]
+-id = "ch.functions.tuple.tupleconcat.o008"
++id = "ch.functions.tuple.tupleconcat.o012"
+ kind = "negative_neighbour"
+ required = true
+-note = "the form without its required )"
++target = "tuple separator"
++anchor = "doc.functions.tuple-functions / tupleConcat"
++note = "a trailing comma without a further tuple"
+ 
+ [[obligation]]
+ id = "ch.functions.tuple.tupledivide.o001"
+diff --git a/coverage/syntax-clickhouse/receipt-disagreements.toml b/coverage/syntax-clickhouse/receipt-disagreements.toml
+index 522a6982a..f5a799082 100644
+--- a/coverage/syntax-clickhouse/receipt-disagreements.toml
++++ b/coverage/syntax-clickhouse/receipt-disagreements.toml
+@@ -5158,3 +5158,8 @@ other_receipts_contradicted = [
+ "ch.functions.tuple.vectorsum.k1a3567d1b37c" = "The collection fixtures now use arrays, maps, tuples and matching lambda arguments instead of generic operands. Both ClickHouse recordings agree on the replacement cases."
+ "ch.functions.tuple.vectorsum.k3684980d1d4d" = "The collection fixtures now use arrays, maps, tuples and matching lambda arguments instead of generic operands. Both ClickHouse recordings agree on the replacement cases."
+ "ch.functions.tuple.vectorsum.k813bea9db058" = "The collection fixtures now use arrays, maps, tuples and matching lambda arguments instead of generic operands. Both ClickHouse recordings agree on the replacement cases."
++"ch.functions.date-time.nowinblock.k9179addafb25" = "The scale overload belongs to nowInBlock64, and tupleConcat needs a tuple after each separator. The updated cases keep trailing commas as negative controls. Both ClickHouse recordings agree on the replacement cases."
++"ch.functions.tuple.tupleconcat.k02ccb13e5f96" = "The scale overload belongs to nowInBlock64, and tupleConcat needs a tuple after each separator. The updated cases keep trailing commas as negative controls. Both ClickHouse recordings agree on the replacement cases."
++"ch.functions.tuple.tupleconcat.k8076c3e8d972" = "The scale overload belongs to nowInBlock64, and tupleConcat needs a tuple after each separator. The updated cases keep trailing commas as negative controls. Both ClickHouse recordings agree on the replacement cases."
++"ch.functions.tuple.tupleconcat.k8e28489e4cf1" = "The scale overload belongs to nowInBlock64, and tupleConcat needs a tuple after each separator. The updated cases keep trailing commas as negative controls. Both ClickHouse recordings agree on the replacement cases."
++"ch.functions.tuple.tupleconcat.k9ac3a2c678d3" = "The scale overload belongs to nowInBlock64, and tupleConcat needs a tuple after each separator. The updated cases keep trailing commas as negative controls. Both ClickHouse recordings agree on the replacement cases."
+diff --git a/coverage/syntax-clickhouse/retired.toml b/coverage/syntax-clickhouse/retired.toml
+index c4b953830..063359ac9 100644
+--- a/coverage/syntax-clickhouse/retired.toml
++++ b/coverage/syntax-clickhouse/retired.toml
+@@ -2904,3 +2904,13 @@ ids = [
+   "ch.expressions.type.string.string.o031",
+   "ch.expressions.type.string.string-aliases.o009",
+ ]
++
++[[retired]]
++retired_in = "29ab7e89caa11cb1c967c39198825fef539e9453"
++reason = "The optional tupleConcat tail generated a trailing comma as a positive case. The replacement tail requires a tuple after the separator, with a separate rejection for the trailing comma."
++ids = [
++  "ch.functions.tuple.tupleconcat.o003",
++  "ch.functions.tuple.tupleconcat.o004",
++  "ch.functions.tuple.tupleconcat.o005",
++  "ch.functions.tuple.tupleconcat.o006",
++]
+diff --git a/scripts/syntax_obligations_clickhouse/constants.py b/scripts/syntax_obligations_clickhouse/constants.py
+index a2eaf59f3..4fbc7f4fb 100644
+--- a/scripts/syntax_obligations_clickhouse/constants.py
++++ b/scripts/syntax_obligations_clickhouse/constants.py
+@@ -395,6 +395,7 @@ DATE_TIME_FILLS: dict[str, dict[str, str]] = {
+         {"mode": "1"},
+     ),
+     "now64": {"scale": "3"},
++    "nowinblock": {"scale": "3"},
+     "totime": {"date": "now ( )"},
+     **dict.fromkeys(
+         (
+@@ -544,6 +545,9 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
+         "t": "( 8 , 9 )",
+         "t1": "( 8 , 9 )",
+         "t2": "( 2 , 3 )",
++        "tuple1": "( 8 , 9 )",
++        "tuple2": "( 2 , 3 )",
++        "tuple_n": "( 4 , 5 )",
+         "tuple_num": "( 8 , 9 )",
+         "tuple_div": "( 2 , 3 )",
+         "tuple_mod": "( 3 , 4 )",

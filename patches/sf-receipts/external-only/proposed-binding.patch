@@ -1,0 +1,473 @@
+From 41ac08ce23051a5ea51c54ec5e4ff276a77ce044 Mon Sep 17 00:00:00 2001
+From: Kevin Longe <273747162+kvlonge@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 03:39:22 +0000
+Subject: [PATCH] feat: translate explicitly bound Snowflake Parquet snapshots
+ into local views
+
+---
+ .../analysis/_helpers/snowflake_conversion.rs |  56 ++++++
+ .../src/analysis/main/external_view.rs        | 170 ++++++++++++++++++
+ crates/sqlbabel/src/analysis/main/mod.rs      |   1 +
+ .../src/cli/_helpers/convert_command.rs       |  25 +++
+ crates/sqlbabel/src/cli/constants.rs          |   4 +-
+ .../sqlbabel/src/cli/main/convert_report.rs   |  22 ++-
+ crates/sqlbabel/src/cli/models.rs             |   2 +-
+ .../unit/scripts/compatibility/_test_types.py |   2 +-
+ .../compatibility/test_external_tables.py     |  30 ++--
+ 9 files changed, 289 insertions(+), 23 deletions(-)
+ create mode 100644 crates/sqlbabel/src/analysis/main/external_view.rs
+
+diff --git a/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs b/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
+index f49408c64..dabaa47e9 100644
+--- a/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
++++ b/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
+@@ -723,3 +723,59 @@ pub(crate) fn alter_relation<'a>(
+     }
+     Some((objects, sql.to_owned()))
+ }
++pub(crate) fn external_identifier(word: &str) -> bool {
++    word.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
++        && word.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
++}
++
++pub(crate) fn external_name(words: &[&str]) -> Option<String> {
++    let names = match words {
++        [name] => vec![name],
++        [schema, ".", name] => vec![schema, name],
++        [database, ".", schema, ".", name] => vec![database, schema, name],
++        _ => return None,
++    };
++    names
++        .iter()
++        .all(|name| external_identifier(name))
++        .then(|| format!("\"{}\"", words.concat().replace('.', "\".\"")))
++}
++
++pub(crate) fn external_columns(words: &[&str], mut partition: Option<&str>) -> Option<String> {
++    let fields = words.strip_prefix(&["("])?.strip_suffix(&[")"])?;
++    let mut projections: Vec<String> = Vec::new();
++    let mut names: BTreeSet<&str> = BTreeSet::new();
++    for field in fields.split(|w| matches!(*w, ",")) {
++        let name = *field.first()?;
++        if !external_identifier(name) || !names.insert(name) {
++            return None;
++        }
++        projections.push(match field {
++            [_, "INT", "AS", "(", "VALUE", ":", key, "::", "INT", ")"]
++                if external_identifier(key) =>
++            {
++                format!("\"{key}\"::DECIMAL(38,0) AS \"{name}\"")
++            }
++            [
++                _,
++                "VARCHAR",
++                "AS",
++                "(",
++                "PARSE_JSON",
++                "(",
++                "METADATA$EXTERNAL_TABLE_PARTITION",
++                ")",
++                ":",
++                key,
++                "::",
++                "VARCHAR",
++                ")",
++            ] if partition == Some(name) && *key == name => {
++                partition = None;
++                format!("\"{name}\"::VARCHAR AS \"{name}\"")
++            }
++            _ => return None,
++        });
++    }
++    partition.is_none().then(|| projections.join(", "))
++}
+diff --git a/crates/sqlbabel/src/analysis/main/external_view.rs b/crates/sqlbabel/src/analysis/main/external_view.rs
+new file mode 100644
+index 000000000..bcce8c516
+--- /dev/null
++++ b/crates/sqlbabel/src/analysis/main/external_view.rs
+@@ -0,0 +1,170 @@
++//! A caller-supplied snapshot of the files registered for one external table.
++
++use crate::analysis::_helpers::snowflake_conversion::{
++    external_columns, external_identifier, external_name,
++};
++use sqlbabel_syntax::Dialect;
++use sqlbabel_syntax_snowflake::tokenize;
++use sqlbabel_tokenize::TokenKind;
++use std::path::Path;
++
++/// A stage name is never itself a filesystem path. Only the caller may supply one.
++pub(crate) fn external_view(sql: &str, binding: &str) -> Option<String> {
++    let (stage, path) = binding.split_once('=')?;
++    if !Path::new(path).is_absolute()
++        || !path.ends_with(".parquet")
++        || path.contains(['*', '?', '[', ']', '\\', '\0', '\n', '\r'])
++    {
++        return None;
++    }
++    let upper = sql.to_ascii_uppercase();
++    let Ok(tokens) = tokenize(&upper, Dialect::Snowflake) else {
++        return None;
++    };
++    let words = tokens
++        .iter()
++        .filter(|t| matches!(t.kind, TokenKind::Significant(_)))
++        .map(|t| t.text(&upper))
++        .collect::<Vec<_>>();
++    let words = words.strip_suffix(&[";"]).unwrap_or(&words);
++    snapshot_view(words, stage, path)
++}
++
++fn snapshot_view(words: &[&str], stage: &str, path: &str) -> Option<String> {
++    let rest = words.strip_prefix(&["CREATE", "EXTERNAL", "TABLE"])?;
++    let start = rest.iter().position(|w| matches!(*w, "(" | "USING"))?;
++    let table = external_name(&rest[..start])?;
++    let (definition, location) = rest[start..].split_at(
++        rest[start..]
++            .windows(2)
++            .position(|w| w == ["LOCATION", "="])?,
++    );
++    let end = location
++        .iter()
++        .position(|w| matches!(*w, "REFRESH_ON_CREATE" | "PARTITION_TYPE" | "FILE_FORMAT"))?;
++    let parts = location.get(2..end)?;
++    let [first, tail @ ..] = parts else {
++        return None;
++    };
++    if !external_identifier(first.strip_prefix('@')?)
++        || !matches!(tail, [] | [".", _] | [".", _, ".", _])
++        || !tail
++            .iter()
++            .skip(1)
++            .step_by(2)
++            .all(|part| external_identifier(part))
++        || !stage.eq_ignore_ascii_case(&parts.concat())
++    {
++        return None;
++    }
++    let (projection, hive) = read_projection(definition, &location[end..], (stage, path))?;
++    let file = path.replace('\'', "''");
++    Some(format!(
++        "CREATE VIEW {table} AS SELECT {projection} FROM read_parquet('{file}', hive_partitioning = {hive}, hive_types_autocast = false)"
++    ))
++}
++
++fn read_projection(
++    definition: &[&str],
++    options: &[&str],
++    (stage, path): (&str, &str),
++) -> Option<(String, bool)> {
++    match options {
++        [
++            "REFRESH_ON_CREATE",
++            "=",
++            "FALSE",
++            "AUTO_REFRESH",
++            "=",
++            "FALSE",
++            "FILE_FORMAT",
++            "=",
++            "(",
++            "TYPE",
++            "=",
++            "PARQUET",
++            ")",
++        ] => Some((external_columns(definition, None)?, false)),
++        [
++            "PARTITION_TYPE",
++            "=",
++            "USER_SPECIFIED",
++            "FILE_FORMAT",
++            "=",
++            "(",
++            "TYPE",
++            "=",
++            "PARQUET",
++            ")",
++        ] => {
++            let [fields @ .., "PARTITION", "BY", "(", key, ")"] = definition else {
++                return None;
++            };
++            let mut parts = path.split('/').filter_map(|part| part.split_once('='));
++            let (label, value) = parts.next()?;
++            if !label.eq_ignore_ascii_case(key)
++                || !external_identifier(value)
++                || value.eq_ignore_ascii_case("null")
++                || parts.next().is_some()
++            {
++                return None;
++            }
++            Some((external_columns(fields, Some(key))?, true))
++        }
++        [
++            "FILE_FORMAT",
++            "=",
++            "(",
++            "TYPE",
++            "=",
++            "PARQUET",
++            ")",
++            "AUTO_REFRESH",
++            "=",
++            "FALSE",
++        ] => {
++            let [
++                "USING",
++                "TEMPLATE",
++                "(",
++                "SELECT",
++                "ARRAY_AGG",
++                "(",
++                "OBJECT_CONSTRUCT",
++                "(",
++                "*",
++                ")",
++                ")",
++                "FROM",
++                "TABLE",
++                "(",
++                "INFER_SCHEMA",
++                "(",
++                "LOCATION",
++                "=>",
++                source,
++                ",",
++                "FILE_FORMAT",
++                "=>",
++                format,
++                ")",
++                ")",
++                ")",
++            ] = definition
++            else {
++                return None;
++            };
++            if !source.eq_ignore_ascii_case(&format!("'{stage}'"))
++                || !format
++                    .strip_prefix('\'')?
++                    .strip_suffix('\'')?
++                    .split('.')
++                    .all(external_identifier)
++            {
++                return None;
++            }
++            Some(("*".to_owned(), false))
++        }
++        _ => None,
++    }
++}
+diff --git a/crates/sqlbabel/src/analysis/main/mod.rs b/crates/sqlbabel/src/analysis/main/mod.rs
+index ee7aae74b..54833d7e4 100644
+--- a/crates/sqlbabel/src/analysis/main/mod.rs
++++ b/crates/sqlbabel/src/analysis/main/mod.rs
+@@ -6,6 +6,7 @@ pub mod check_equivalence_cases;
+ pub mod check_source;
+ pub mod collect_all_refusals;
+ pub mod dialect_rejections;
++pub mod external_view;
+ pub mod local_script;
+ pub mod override_macros;
+ pub mod python_functions;
+diff --git a/crates/sqlbabel/src/cli/_helpers/convert_command.rs b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+index e8919e4a3..e1c52e78f 100644
+--- a/crates/sqlbabel/src/cli/_helpers/convert_command.rs
++++ b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+@@ -41,6 +41,7 @@ use std::collections::{BTreeMap, BTreeSet};
+ use crate::analysis::main::check_dialect_source::check_dialect_source;
+ use crate::analysis::main::check_source::check_source;
+ use crate::analysis::main::dialect_rejections::dialect_rejections;
++use crate::analysis::main::external_view::external_view;
+ use crate::analysis::main::local_script::local_script;
+ use crate::analysis::main::override_macros::override_macros;
+ use crate::analysis::main::python_functions::python_functions;
+@@ -51,6 +52,7 @@ use crate::analysis::models::RuleDialect;
+ use crate::cli::_helpers::project::{
+     dialect_choices, every_policy, project_choices, refused_uses, unconfirmed_assumptions,
+ };
++use crate::cli::constants::BIND_DIALECT_ERROR;
+ use crate::cli::models::{
+     CheckArguments, CheckDialect, CheckReport, ColorArguments, ConvertArguments, ConvertRefusal,
+     ConvertReport, DialectChoices, DialectReporting, ExplainArguments, KnownDifferenceUse,
+@@ -1455,3 +1457,26 @@ fn override_listings(options: &ConversionOptions) -> Vec<OverrideListing> {
+         })
+         .collect()
+ }
++
++/// Interpret only a single explicit stage mapping, never a parameter substitution.
++pub(crate) fn bound_view(
++    sql: &str,
++    bindings: &[String],
++    (profile, warnings): (&str, &[String]),
++) -> Result<Option<ConvertReport>, String> {
++    let binding = match bindings {
++        [] => return Ok(None),
++        [binding] => binding,
++        _ => return Err(BIND_DIALECT_ERROR.to_owned()),
++    };
++    let view = external_view(sql, binding).ok_or_else(|| BIND_DIALECT_ERROR.to_owned())?;
++    let mut warnings = warnings.to_vec();
++    warnings.push("This view reads only the supplied Parquet snapshot. It does not track Snowflake registration, partitions or refresh.".into());
++    Ok(Some(ConvertReport {
++        converted: true,
++        profile: profile.to_owned(),
++        sql: view,
++        warnings,
++        ..empty_report()
++    }))
++}
+diff --git a/crates/sqlbabel/src/cli/constants.rs b/crates/sqlbabel/src/cli/constants.rs
+index 9691d7937..5cbc74c93 100644
+--- a/crates/sqlbabel/src/cli/constants.rs
++++ b/crates/sqlbabel/src/cli/constants.rs
+@@ -54,8 +54,8 @@ pub const DUCKDB_PROFILE: &str = "bigquery-default-v1";
+ pub const DUCKDB_OPTIONS_ERROR: &str = "--dialect duckdb takes no project, schema, override, verified-override or python-runtime option";
+ /// Why `convert` exits 2 for a source and target no rules convert between.
+ pub const TARGET_ERROR: &str = "--dialect duckdb takes --target bigquery or --target databricks";
+-/// Why `--bind` exits 2 with a dialect other than SQLite.
+-pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite";
++/// Supported parameter and snapshot bindings.
++pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite for parameters or one @STAGE=/path/to/snapshot.parquet for a supported Snowflake external table";
+ /// Why `--view` exits 2 with another source dialect.
+ pub const VIEW_DIALECT_ERROR: &str = "--view takes --dialect duckdb --target bigquery";
+ /// Why `--dialect postgres` exits 2 with a Snowflake-only option.
+diff --git a/crates/sqlbabel/src/cli/main/convert_report.rs b/crates/sqlbabel/src/cli/main/convert_report.rs
+index 0fe168653..2a008f566 100644
+--- a/crates/sqlbabel/src/cli/main/convert_report.rs
++++ b/crates/sqlbabel/src/cli/main/convert_report.rs
+@@ -7,7 +7,7 @@ use sqlbabel_convert::snowflake::conversion::constants::{
+ };
+ 
+ use crate::cli::_helpers::convert_command::{
+-    analysis_report, bigquery_report, chosen_options, databricks_report, duckdb_report,
++    analysis_report, bigquery_report, bound_view, chosen_options, databricks_report, duckdb_report,
+     postgres_report, refused_session, sqlite_report,
+ };
+ use crate::cli::_helpers::project::project_choices;
+@@ -19,7 +19,12 @@ use sqlbabel_convert::snowflake::session::main::session_conversion_options::sess
+ 
+ /// The report `convert` prints for `sql` under `arguments`, or why it cannot be made (exit 2); a BigQuery source converter added here must refuse `DataType::Range` with a named code.
+ pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertReport, String> {
+-    if !arguments.bindings.is_empty() && arguments.dialect != SourceDialect::Sqlite {
++    if !arguments.bindings.is_empty()
++        && !matches!(
++            arguments.dialect,
++            SourceDialect::Sqlite | SourceDialect::Snowflake
++        )
++    {
+         return Err(BIND_DIALECT_ERROR.to_owned());
+     }
+     if arguments.view
+@@ -57,14 +62,12 @@ fn snowflake_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertRe
+         ),
+     )?;
+     let (schema, warnings, choices) = (project.schema, project.warnings, project.choices);
++    let mut verified_overrides = project.verified_overrides;
++    verified_overrides.extend_from_slice(&arguments.verified_overrides);
+     let arguments = &ConvertArguments {
+         session: project.session,
+         overrides: project.overrides,
+-        verified_overrides: project
+-            .verified_overrides
+-            .into_iter()
+-            .chain(arguments.verified_overrides.iter().cloned())
+-            .collect(),
++        verified_overrides,
+         conversion: project.conversion,
+         ..arguments.clone()
+     };
+@@ -79,6 +82,11 @@ fn snowflake_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertRe
+         }
+     };
+     let options = chosen_options(arguments, options)?;
++    if let Some(view) = bound_view(sql, &arguments.bindings, (&profile, &warnings))?
++        && !choices.strict
++    {
++        return Ok(view);
++    }
+     let catalogue = builtin_catalogue();
+     let analysis = analyze(sql, &catalogue, (&schema, &options));
+     if analysis.parsed && analysis.statements == 0 {
+diff --git a/crates/sqlbabel/src/cli/models.rs b/crates/sqlbabel/src/cli/models.rs
+index f510d7938..19e139f98 100644
+--- a/crates/sqlbabel/src/cli/models.rs
++++ b/crates/sqlbabel/src/cli/models.rs
+@@ -146,7 +146,7 @@ pub struct ConvertArguments {
+     /// A session parameter of the caller's session, `NAME=VALUE`: a Snowflake one, or `TIMEZONE` for Databricks; repeatable.
+     #[arg(long = "session", value_name = "NAME=VALUE")]
+     pub session: Vec<String>,
+-    /// A SQLite parameter marker and the one literal bound to it, `?1=5`, `:name='x'` or `@n=NULL`, written in place of the marker; repeatable, `--dialect sqlite` only.
++    /// SQLite: a marker and literal, e.g. `?1=5` or `@n=NULL`; repeatable. Snowflake: `@STAGE=/path/to/snapshot.parquet` for one external table read.
+     #[arg(long = "bind", value_name = "MARKER=LITERAL")]
+     pub bindings: Vec<String>,
+     /// Print each converted statement on one line instead of one clause per line, in `--json` too.
+diff --git a/tests/unit/scripts/compatibility/_test_types.py b/tests/unit/scripts/compatibility/_test_types.py
+index 6c66bdde9..ba63a85ce 100644
+--- a/tests/unit/scripts/compatibility/_test_types.py
++++ b/tests/unit/scripts/compatibility/_test_types.py
+@@ -30,7 +30,7 @@ class ReviewTestCase:
+ class ReadTestCase:
+     description: str
+     expected_step: int
+-    query: str
++    create_step: int
+ 
+ 
+ @dataclass(frozen=True)
+diff --git a/tests/unit/scripts/compatibility/test_external_tables.py b/tests/unit/scripts/compatibility/test_external_tables.py
+index 5fac29970..fa02bb97b 100644
+--- a/tests/unit/scripts/compatibility/test_external_tables.py
++++ b/tests/unit/scripts/compatibility/test_external_tables.py
+@@ -24,10 +24,10 @@ from tests.unit.scripts.compatibility._test_types import (
+ @pytest.mark.parametrize(
+     "test_case",
+     (
+-        ReadTestCase("add files", 16, "SELECT ID, UNITS FROM orders ORDER BY ID"),
+-        ReadTestCase("refresh", 20, "SELECT ID, UNITS FROM orders ORDER BY ID"),
+-        ReadTestCase("manual partition", 31, "SELECT region, ID FROM parts ORDER BY ID"),
+-        ReadTestCase("inferred schema", 36, "SELECT ID, UNITS FROM inferred ORDER BY ID"),
++        ReadTestCase("add files", 16, 12),
++        ReadTestCase("refresh", 20, 12),
++        ReadTestCase("manual partition", 31, 27),
++        ReadTestCase("inferred schema", 36, 35),
+     ),
+     ids=lambda case: case.description,
+ )
+@@ -36,20 +36,26 @@ def test_given_external_tables_when_reading_parquet_then_registered_rows_match(
+ ) -> None:
+     root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
+     external_receipt: Row = json.loads((root / EXTERNAL_RECEIPT).read_text())
+-    path: Path = tmp_path / "orders.parquet"
++    path: Path = tmp_path / "REGION=west" / "customer's orders.parquet"
++    path.parent.mkdir()
+     pq.write_table(pa.table(external_receipt["fixture"]["columns"]), path)
+     observations: dict[int, list[list[str | None]]] = {
+         s["step"]: s.get("observation", []) for s in external_receipt["steps"]
+     }
++    statements: dict[int, str] = {s["step"]: s["sql"] for s in external_receipt["steps"]}
++    conversion: sqlbabel.Conversion = sqlbabel.convert(
++        sql=statements[test_case.create_step],
++        options=sqlbabel.ConvertOptions(
++            no_config=True, bindings={"@TEST_DATA.PUBLIC.LAKE": str(path)}
++        ),
++    )
++    assert conversion.converted and conversion.report["warnings"]
+     with duckdb.connect() as db:
+-        db.read_parquet(str(path)).create_view("inferred")
+-        db.execute(
+-            "CREATE VIEW orders AS SELECT ID::DECIMAL(38,0) AS ID, "
+-            "UNITS::DECIMAL(38,0) AS UNITS FROM inferred"
+-        )
+-        db.execute("CREATE VIEW parts AS SELECT 'west' AS region, ID FROM orders")
++        db.execute("ATTACH ':memory:' AS TEST_DATA")
++        db.execute("CREATE SCHEMA TEST_DATA.PUBLIC")
++        db.execute(conversion.sql)
+         rows: list[tuple[str | None, ...]] = db.execute(
+-            f"SELECT COLUMNS(*)::VARCHAR FROM ({test_case.query})"
++            f"SELECT COLUMNS(*)::VARCHAR FROM ({statements[test_case.expected_step]})"
+         ).fetchall()
+         assert len(rows) == 3
+         assert list(map(list, rows)) == observations[test_case.expected_step]
+-- 
+2.55.0
+

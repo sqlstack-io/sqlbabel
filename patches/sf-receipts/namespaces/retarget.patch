@@ -1,0 +1,1019 @@
+diff --git a/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs b/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
+index f49408c64..f0759f3fb 100644
+--- a/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
++++ b/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
+@@ -7,6 +7,9 @@ use sqlbabel_evidence::dialects::types::EvidenceProfile;
+ use sqlbabel_evidence::snowflake::profile::models::SnowflakeEvidence;
+ use sqlbabel_evidence::verify::models::EffectConversion;
+ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
++use sqlbabel_syntax::tokens::models::TokenType;
++use sqlbabel_syntax::{Dialect, Expression};
++use sqlbabel_syntax_snowflake::{dialect_tokens, parse_expressions};
+ 
+ use crate::analysis::constants::{STATEMENT_REFUSAL, VIEW};
+ use crate::analysis::main::local_script::local_script;
+@@ -723,3 +726,156 @@ pub(crate) fn alter_relation<'a>(
+     }
+     Some((objects, sql.to_owned()))
+ }
++
++/// Only unquoted names and numeric data are eligible, so case folding cannot alter literals.
++pub(crate) fn namespace_source(sql: &str) -> Option<String> {
++    let sql = sql.trim();
++    let sql = sql.strip_suffix(';').unwrap_or(sql);
++    if !sql.get(..6)?.eq_ignore_ascii_case("create")
++        || !sql.contains(';')
++        || sql.matches(';').count() >= crate::analysis::constants::NAMESPACE_STATEMENT_LIMIT
++    {
++        return None;
++    }
++    Some(sql.to_ascii_uppercase())
++}
++
++/// Ignore only whitespace. Strings, quoted names and comments must never become commands.
++pub(crate) fn namespace_words(sql: &str) -> Option<Vec<&str>> {
++    let Ok(tokens) = sqlbabel_syntax_snowflake::tokenize(sql, sqlbabel_syntax::Dialect::Snowflake)
++    else {
++        return None;
++    };
++    let words = tokens
++        .iter()
++        .filter(|token| token.kind != sqlbabel_tokenize::TokenKind::Whitespace)
++        .map(|token| token.text(sql))
++        .collect::<Vec<_>>();
++    (matches!(words.as_slice(), ["CREATE", "TRANSIENT", "DATABASE", ..]) && words.contains(&";"))
++        .then_some(words)
++}
++
++/// Move only to a fresh name, or exchange two distinct, known objects.
++pub(crate) fn exchange<'a, T>(
++    mut objects: BTreeMap<&'a str, T>,
++    (old, new): (&'a str, &'a str),
++    (action, prep): (&str, &str),
++) -> Option<(BTreeMap<&'a str, T>, bool)> {
++    let value = objects.remove(old)?;
++    match (action, prep, objects.insert(new, value)) {
++        ("RENAME", "TO", None) if old != new => Some((objects, false)),
++        ("SWAP", "WITH", Some(other)) => {
++            objects.insert(old, other);
++            Some((objects, true))
++        }
++        _ => None,
++    }
++}
++
++/// Quoting a literal or a bare context function would turn it into a column lookup.
++pub(crate) fn namespace_name(s: &str) -> Option<String> {
++    if s.len() > crate::analysis::constants::IDENTIFIER_LIMIT
++        || !s.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
++        || !s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
++        || s.starts_with("CURRENT_")
++        || matches!(
++            s,
++            "SYSTEM"
++                | "SYSDATE"
++                | "LOCALTIME"
++                | "LOCALTIMESTAMP"
++                | "USER"
++                | "SESSION_USER"
++                | "SYSTEM_USER"
++                | "TEMP"
++                | "MEMORY"
++                | "MAIN"
++                | "INFORMATION_SCHEMA"
++                | "PG_CATALOG"
++                | "SQLBABEL_SWAP"
++        )
++    {
++        return None;
++    }
++    let Ok(tokens) = dialect_tokens(s, Dialect::Snowflake) else {
++        return None;
++    };
++    if !matches!(tokens.as_slice(), [token] if matches!(token.token_type, TokenType::Var | TokenType::Identifier))
++    {
++        return None;
++    }
++    let Ok(expressions) = parse_expressions(tokens, Dialect::Snowflake) else {
++        return None;
++    };
++    matches!(expressions.as_slice(), [Expression::Column(_)]).then(|| format!("\"{s}\""))
++}
++
++pub(crate) fn create_or_drop_namespace<'a>(
++    mut databases: crate::analysis::types::LocalDatabases<'a>,
++    mut output: Vec<String>,
++    statement: &[&'a str],
++) -> Option<(crate::analysis::types::LocalDatabases<'a>, Vec<String>)> {
++    match statement {
++        ["CREATE", "TRANSIENT", "DATABASE", db, options @ ..] => {
++            let options = options
++                .strip_suffix(&["DATA_RETENTION_TIME_IN_DAYS", "=", "0"])
++                .unwrap_or(options);
++            let target = namespace_name(db)?;
++            output.push(format!("ATTACH ':memory:' AS {target}"));
++            let schemas = match options {
++                [] => {
++                    output.push(format!("CREATE SCHEMA {target}.\"PUBLIC\""));
++                    BTreeMap::from([("PUBLIC", BTreeMap::new())])
++                }
++                ["CLONE", source] => {
++                    output.push(format!(
++                        "COPY FROM DATABASE {} TO {target}",
++                        namespace_name(source)?
++                    ));
++                    databases.get(source).cloned()?
++                }
++                _ => return None,
++            };
++            if databases.insert(*db, schemas).is_some() {
++                return None;
++            }
++        }
++        [
++            "CREATE",
++            "TRANSIENT",
++            "SCHEMA",
++            db,
++            ".",
++            schema,
++            options @ ..,
++        ] => {
++            let schemas = databases.get_mut(db)?;
++            let target = format!("{}.{}", namespace_name(db)?, namespace_name(schema)?);
++            output.push(format!("CREATE SCHEMA {target}"));
++            let tables = match options {
++                [] | ["DATA_RETENTION_TIME_IN_DAYS", "=", "0"] => BTreeMap::new(),
++                ["CLONE", source_db, ".", source] if source_db == db => {
++                    let tables = schemas.get(source)?;
++                    for table in tables.keys() {
++                        output.push(format!("CREATE TABLE {target}.{table} AS SELECT * FROM \"{db}\".\"{source}\".{table}"));
++                    }
++                    tables.clone()
++                }
++                _ => return None,
++            };
++            if schemas.insert(*schema, tables).is_some() {
++                return None;
++            }
++        }
++        ["DROP", "SCHEMA", db, ".", schema] => {
++            databases.get_mut(db)?.remove(schema)?;
++            output.push(format!("DROP SCHEMA \"{db}\".\"{schema}\" CASCADE"));
++        }
++        ["DROP", "DATABASE", db] => {
++            databases.remove(db)?;
++            output.push(format!("DETACH \"{db}\""));
++        }
++        _ => return None,
++    }
++    Some((databases, output))
++}
+diff --git a/crates/sqlbabel/src/analysis/constants.rs b/crates/sqlbabel/src/analysis/constants.rs
+index 2d15b7c25..d6c01529b 100644
+--- a/crates/sqlbabel/src/analysis/constants.rs
++++ b/crates/sqlbabel/src/analysis/constants.rs
+@@ -149,3 +149,8 @@ pub const BOUND_STATEMENT: &str = "bound";
+ 
+ /// How the execution of a bound case's prepared statement starts.
+ pub const BOUND_EXECUTE: &str = "EXECUTE bound(";
++
++pub(crate) const IDENTIFIER_LIMIT: usize = 255;
++pub(crate) const TERMINATOR: &str = ";";
++/// Bound the catalogue and SQL expansion from nested clones and swaps.
++pub(crate) const NAMESPACE_STATEMENT_LIMIT: usize = 64;
+diff --git a/crates/sqlbabel/src/analysis/main/mod.rs b/crates/sqlbabel/src/analysis/main/mod.rs
+index ee7aae74b..64e9f8280 100644
+--- a/crates/sqlbabel/src/analysis/main/mod.rs
++++ b/crates/sqlbabel/src/analysis/main/mod.rs
+@@ -7,6 +7,7 @@ pub mod check_source;
+ pub mod collect_all_refusals;
+ pub mod dialect_rejections;
+ pub mod local_script;
++pub mod namespace_script;
+ pub mod override_macros;
+ pub mod python_functions;
+ pub mod refused_construct;
+diff --git a/crates/sqlbabel/src/analysis/main/namespace_script.rs b/crates/sqlbabel/src/analysis/main/namespace_script.rs
+new file mode 100644
+index 000000000..7b9d35164
+--- /dev/null
++++ b/crates/sqlbabel/src/analysis/main/namespace_script.rs
+@@ -0,0 +1,176 @@
++//! Session-local databases containing only plain, single-column integer tables.
++
++use crate::analysis::{
++    _helpers::snowflake_conversion::{
++        create_or_drop_namespace, exchange, namespace_name as name, namespace_source,
++        namespace_words,
++    },
++    constants::TERMINATOR,
++    types::LocalDatabases,
++};
++use std::collections::BTreeMap;
++
++/// Never attach a path or infer the contents of an existing namespace.
++pub(crate) fn namespace_script(sql: &str) -> Option<Vec<String>> {
++    let sql = namespace_source(sql)?;
++    let words = namespace_words(&sql)?;
++    let mut databases: LocalDatabases = BTreeMap::new();
++    let mut output: Vec<String> = Vec::new();
++    for statement in words.split(|word| *word == TERMINATOR) {
++        match statement {
++            ["CREATE", "TRANSIENT", ..] | ["DROP", ..] => {
++                (databases, output) = create_or_drop_namespace(databases, output, statement)?;
++            }
++            ["ALTER", ..] => {
++                (databases, output) = alter_namespace(databases, output, statement)?;
++            }
++            _ => {
++                (databases, output) = table_statement(databases, output, statement)?;
++            }
++        }
++    }
++    Some(output)
++}
++
++/// Rebuild plain tables because DuckDB cannot rename a schema in place.
++fn alter_namespace<'a>(
++    mut databases: LocalDatabases<'a>,
++    mut output: Vec<String>,
++    statement: &[&'a str],
++) -> Option<(LocalDatabases<'a>, Vec<String>)> {
++    match statement {
++        ["ALTER", "DATABASE", old, action, prep, new] => {
++            let swap;
++            (databases, swap) = exchange(databases, (old, new), (action, prep))?;
++            let move_db = |a: &str, b: &str| {
++                format!(
++                    "ATTACH ':memory:' AS \"{b}\"; COPY FROM DATABASE \"{a}\" TO \"{b}\"; DETACH \"{a}\""
++                )
++            };
++            name(new)?;
++            if swap {
++                output.push(move_db(new, "SQLBABEL_SWAP"));
++            }
++            output.push(move_db(old, new));
++            if swap {
++                output.push(move_db("SQLBABEL_SWAP", old));
++            }
++        }
++        [
++            "ALTER",
++            "SCHEMA",
++            db,
++            ".",
++            old,
++            action,
++            prep,
++            other,
++            ".",
++            new,
++        ] if db == other => {
++            let schemas = databases.get_mut(db)?;
++            name(new)?;
++            let swap;
++            (*schemas, swap) = exchange(std::mem::take(schemas), (old, new), (action, prep))?;
++            let mut move_schema = |a: &str, b: &str, tables: &BTreeMap<String, String>| {
++                output.push(format!("CREATE SCHEMA \"{db}\".\"{b}\""));
++                for table in tables.keys() {
++                    output.push(format!("CREATE TABLE \"{db}\".\"{b}\".{table} AS SELECT * FROM \"{db}\".\"{a}\".{table}"));
++                }
++                output.push(format!("DROP SCHEMA \"{db}\".\"{a}\" CASCADE"));
++            };
++            if swap {
++                move_schema(new, "SQLBABEL_SWAP", schemas.get(old)?);
++            }
++            move_schema(old, new, schemas.get(new)?);
++            if swap {
++                move_schema("SQLBABEL_SWAP", old, schemas.get(old)?);
++            }
++        }
++        _ => return None,
++    }
++    Some((databases, output))
++}
++
++fn table_statement<'a>(
++    mut databases: LocalDatabases<'a>,
++    mut output: Vec<String>,
++    statement: &[&'a str],
++) -> Option<(LocalDatabases<'a>, Vec<String>)> {
++    match statement {
++        [
++            "CREATE",
++            "TABLE",
++            db,
++            ".",
++            schema,
++            ".",
++            table,
++            "(",
++            column,
++            "INT" | "INTEGER",
++            ")",
++        ] => {
++            let tables = databases.get_mut(db)?.get_mut(schema)?;
++            let table = name(table)?;
++            let column = name(column)?;
++            if tables.insert(table.clone(), column.clone()).is_some() {
++                return None;
++            }
++            output.push(format!(
++                "CREATE TABLE \"{db}\".\"{schema}\".{table} ({column} DECIMAL(38,0))"
++            ));
++        }
++        [verb, arg, db, ".", schema, ".", table, tail @ ..] => {
++            let table = name(table)?;
++            let column = databases.get(db)?.get(schema)?.get(&table)?;
++            let path = format!("\"{db}\".\"{schema}\".{table}");
++            output.push(match (*verb, *arg, tail) {
++                ("INSERT", "INTO", ["VALUES", values @ ..]) => {
++                    let mut rows: Vec<String> = Vec::new();
++                    let mut rest = values;
++                    loop {
++                        let ["(", n, ")", more @ ..] = rest else {
++                            return None;
++                        };
++                        rows.push(format!("({})", n.parse::<u64>().ok()?));
++                        if more.is_empty() {
++                            break;
++                        }
++                        rest = more.strip_prefix(&[","])?;
++                    }
++                    format!("INSERT INTO {path} VALUES {}", rows.join(", "))
++                }
++                ("DELETE", "FROM", ["WHERE", key, "=", n]) if name(key)? == *column => format!(
++                    "DELETE FROM {path} WHERE {column} = {}",
++                    n.parse::<u64>().ok()?
++                ),
++                _ => return None,
++            });
++        }
++        [
++            "SELECT",
++            key,
++            "FROM",
++            db,
++            ".",
++            schema,
++            ".",
++            table,
++            "ORDER",
++            "BY",
++            order,
++        ] if key == order => {
++            let table = name(table)?;
++            let column = databases.get(db)?.get(schema)?.get(&table)?;
++            if name(key)? != *column {
++                return None;
++            }
++            output.push(format!(
++                "SELECT {column} FROM \"{db}\".\"{schema}\".{table} ORDER BY {column}"
++            ));
++        }
++        _ => return None,
++    }
++    Some((databases, output))
++}
+diff --git a/crates/sqlbabel/src/analysis/mod.rs b/crates/sqlbabel/src/analysis/mod.rs
+index 08adf4073..3ec66e949 100644
+--- a/crates/sqlbabel/src/analysis/mod.rs
++++ b/crates/sqlbabel/src/analysis/mod.rs
+@@ -5,6 +5,7 @@ pub mod constants;
+ pub(crate) mod errors;
+ pub mod main;
+ pub mod models;
++pub(crate) mod types;
+ 
+ #[cfg(test)]
+ mod tests;
+diff --git a/crates/sqlbabel/src/analysis/types.rs b/crates/sqlbabel/src/analysis/types.rs
+new file mode 100644
+index 000000000..188f292ec
+--- /dev/null
++++ b/crates/sqlbabel/src/analysis/types.rs
+@@ -0,0 +1,5 @@
++//! Local transient databases, schemas and their integer columns.
++
++use std::collections::BTreeMap;
++
++pub(crate) type LocalDatabases<'a> = BTreeMap<&'a str, BTreeMap<&'a str, BTreeMap<String, String>>>;
+diff --git a/crates/sqlbabel/src/cli/_helpers/convert_command.rs b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+index e8919e4a3..cb72e0b9d 100644
+--- a/crates/sqlbabel/src/cli/_helpers/convert_command.rs
++++ b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+@@ -42,6 +42,7 @@ use crate::analysis::main::check_dialect_source::check_dialect_source;
+ use crate::analysis::main::check_source::check_source;
+ use crate::analysis::main::dialect_rejections::dialect_rejections;
+ use crate::analysis::main::local_script::local_script;
++use crate::analysis::main::namespace_script::namespace_script;
+ use crate::analysis::main::override_macros::override_macros;
+ use crate::analysis::main::python_functions::python_functions;
+ use crate::analysis::main::refused_construct::refused_construct;
+@@ -848,10 +849,11 @@ pub(crate) fn analysis_report(
+     (schema, options): (&Schema, &ConversionOptions),
+     (choices, parameters, profile): (&ConversionChoices, &BTreeMap<String, String>, String),
+ ) -> Result<ConvertReport, String> {
+-    if analysis.parsed
+-        && analysis.statements > 1
+-        && let Some(statements) = local_script(sql, analysis.statements)
+-    {
++    let script = (analysis.parsed && analysis.statements > 1)
++        .then(|| local_script(sql, analysis.statements))
++        .flatten()
++        .or_else(|| namespace_script(sql));
++    if let Some(statements) = script {
+         return Ok(ConvertReport {
+             converted: true,
+             profile,
+diff --git a/evidence.toml b/evidence.toml
+index a05780db2..58073576f 100644
+--- a/evidence.toml
++++ b/evidence.toml
+@@ -24,8 +24,8 @@ commit = "a2ffdff048cb44bf09d0dbca81cfac553a763399"
+ content_sha256 = "5b14f812b396e114d7b2f833aaf64d30b1c2dc3c9aa190651d0b4b9d373474f7"
+ 
+ [pins.snowflake]
+-commit = "4a40bb25183f2ef100f504749bd4155fc2097d56"
+-content_sha256 = "7cbac0e2ef492522bbeab70187bc184f3ab7dcf8291e7f652fc7f63ffb307a75"
++commit = "90ba90bc010d4e03083e1da5c30bb288c74d4989"
++content_sha256 = "bf4ba9334eaec46441368dc9f15f9fe38885c689783fdd03b2f458fc0060dc3c"
+ 
+ [pins.sqlite]
+ commit = "63517d41343ff2ab900ca92de5eead7314748022"
+diff --git a/scripts/compatibility/_helpers/inputs.py b/scripts/compatibility/_helpers/inputs.py
+index f6a0edb1c..cf5c095a9 100644
+--- a/scripts/compatibility/_helpers/inputs.py
++++ b/scripts/compatibility/_helpers/inputs.py
+@@ -9,6 +9,13 @@ from pathlib import Path
+ 
+ from scripts.compatibility.constants import (
+     EXCLUDED,
++    EXTERNAL_DIGEST,
++    EXTERNAL_RECEIPT,
++    NAMESPACE_DIGEST,
++    NAMESPACE_RECEIPT,
++    NAMESPACE_REFUSALS,
++    NAMESPACE_SCRIPTS,
++    UNMEASURED,
+ )
+ from scripts.compatibility.exceptions import InputMismatch
+ from scripts.compatibility.types import Row
+@@ -18,6 +25,63 @@ def digest(path: Path) -> str:
+     return hashlib.sha256(path.read_bytes()).hexdigest()
+ 
+ 
++def external_assessments(*, snapshot: Path, forms: dict[str, str]) -> dict[str, Row]:
++    """Keep partial reads and named refusals outside the strict translation score."""
++    path: Path = snapshot / EXTERNAL_RECEIPT
++    if digest(path) != EXTERNAL_DIGEST:
++        raise InputMismatch("external table observations differ from the reviewed receipt")
++    assessments: dict[str, Row] = {}
++    for step in json.loads(path.read_text())["steps"]:
++        form: str | None = step.get("form")
++        if form is None:
++            continue
++        if forms.get(form) != UNMEASURED:
++            raise InputMismatch(
++                f"review external evidence after the strict outcome changed: {form}"
++            )
++        assessments[form] = {
++            "outcome": step["outcome"],
++            "reason": step["reason"],
++            "receipt": EXTERNAL_RECEIPT,
++            "step": step["step"],
++            "observed_at": step["observed_at"],
++            "command_refusals": step["refusals"],
++        }
++    return assessments
++
++
++def namespace_assessments(*, snapshot: Path, forms: dict[str, str]) -> dict[str, Row]:
++    """A syntax receipt identifies a refusal, never a successful catalogue change."""
++    path: Path = snapshot / NAMESPACE_RECEIPT
++    if digest(path) != NAMESPACE_DIGEST:
++        raise InputMismatch("namespace observations differ from the reviewed receipt")
++    packet: Row = json.loads(path.read_text())
++    assessments: dict[str, Row] = {}
++    for form, item in packet["offline"].items():
++        assessments[form] = {**item, "receipt": NAMESPACE_RECEIPT}
++    for form, item in packet["observed"].items():
++        first: int = item["steps"][0]
++        script: str | None = NAMESPACE_SCRIPTS.get(first)
++        assessments[form] = {
++            **item,
++            "receipt": NAMESPACE_RECEIPT,
++            "outcome": "partial" if script else "refused",
++            "sql": packet["steps"][first - 1]["sql"],
++            "reason": (
++                f"{script} Only in isolated transient integer scripts without comments or "
++                "service metadata. The standalone command refuses."
++                if script
++                else NAMESPACE_REFUSALS[first]
++            ),
++        }
++    for form in assessments:
++        if forms.get(form) != UNMEASURED:
++            raise InputMismatch(
++                f"review namespace evidence after the strict outcome changed: {form}"
++            )
++    return assessments
++
++
+ def pinned_snapshot(*, dialect: str, pin: Row) -> Path:
+     snapshot: Path = Path(".evidence/pinned") / pin["commit"]
+     marker: Path = snapshot.with_suffix(".verified")
+diff --git a/scripts/compatibility/_helpers/report.py b/scripts/compatibility/_helpers/report.py
+index 5bdf9b88a..0825d8cdb 100644
+--- a/scripts/compatibility/_helpers/report.py
++++ b/scripts/compatibility/_helpers/report.py
+@@ -10,6 +10,8 @@ from scripts.compatibility._helpers.inputs import (
+     case_index,
+     digest,
+     exclusions,
++    external_assessments,
++    namespace_assessments,
+     pinned_snapshot,
+     versions,
+ )
+@@ -18,6 +20,7 @@ from scripts.compatibility.constants import (
+     RESULTS_FORMAT,
+     SNOWFLAKE,
+     SYNTAX_FORMAT,
++    UNMEASURED,
+ )
+ from scripts.compatibility.exceptions import InputMismatch
+ from scripts.compatibility.types import Row
+@@ -52,6 +55,15 @@ def report(dialect: str) -> Row:
+     direct: dict[str, Row] = witnesses(baseline=baseline, obligations=obligations, cases=cases)
+     eligible: int = len(active) - len(baseline["not_translatable"])
+     states: Counter[str] = Counter(baseline["forms"].values())
++    external: dict[str, Row] = {}
++    namespaces: dict[str, Row] = {}
++    if dialect == SNOWFLAKE:
++        external = external_assessments(snapshot=snapshot, forms=baseline["forms"])
++        namespaces = namespace_assessments(snapshot=snapshot, forms=baseline["forms"])
++    assessed: Counter[str] = states.copy()
++    for assessments in (external, namespaces):
++        assessed[UNMEASURED] -= len(assessments)
++        assessed.update(item["outcome"] for item in assessments.values())
+     return {
+         "format": "sqlbabel-compatibility/1",
+         "source": dialect,
+@@ -62,6 +74,9 @@ def report(dialect: str) -> Row:
+         ),
+         "reviewed_exclusions": exclusions(root=root, baseline=baseline),
+         "states": dict(states),
++        "assessed_states": dict(assessed),
++        "external_tables": external,
++        "namespaces": namespaces,
+         "strict": fraction(numerator=states["matching"], denominator=eligible),
+         "direct_nonempty": fraction(numerator=len(direct), denominator=eligible),
+         "queries": query_counts(cases),
+@@ -86,13 +101,26 @@ def render(data: Row) -> str:
+         lines.append(f"{label}: {value['count']}/{value['total']} ({percent})")
+     lines.extend(
+         [
+-            f"Form states: {data['states']}",
++            f"Strict form states: {data['states']}",
+             f"Source outcomes: {queries['sources']}",
+             f"Row outcomes: {queries['row_outcomes']}",
+             f"Empty matches: {queries['empty_matches']}; "
+             f"distinct row hashes: {queries['distinct_row_hashes']}",
+         ]
+     )
++    if data["external_tables"]:
++        lines.append(f"Form states including supplemental evidence: {data['assessed_states']}")
++        for form, item in data["external_tables"].items():
++            lines.append(
++                f"{form}: {item['outcome']} (step {item['step']}, "
++                f"observations {item['observed_at']}): {item['reason']}"
++            )
++    for form, item in data["namespaces"].items():
++        source: str = item.get("case_id") or f"steps {item['steps']}"
++        lines.append(
++            f"{form}: {item['outcome']} ({source}, standalone {item['refusals'][0]}): "
++            f"{item['reason']}"
++        )
+     for group in data["reviewed_exclusions"]:
+         lines.append(f"Excluded: {group['id']} ({len(group['forms'])}): {group['reason']}")
+     return "\n".join(lines)
+diff --git a/scripts/compatibility/constants.py b/scripts/compatibility/constants.py
+index 59405c73e..6655af83c 100644
+--- a/scripts/compatibility/constants.py
++++ b/scripts/compatibility/constants.py
+@@ -12,3 +12,38 @@ ABSENT: str = "absent"
+ SNOWFLAKE: str = "snowflake"
+ SYNTAX_FORMAT: str = "sqlbabel-syntax-coverage-snapshot/1"
+ RESULTS_FORMAT: str = "sqlbabel-translation-results/1"
++EXTERNAL_RECEIPT: str = "convert/snowflake/external_tables/receipts/observations.json"
++EXTERNAL_DIGEST: str = "04174bd5021ecfc8fdb7899ac677f07ae79bf4759fd8bf15d461e5836a6077de"
++NAMESPACE_RECEIPT: str = "convert/snowflake/namespaces/receipts/observations.json"
++NAMESPACE_DIGEST: str = "e7b90ff45d28658c7c911c003accc7d5c3337bc64824c169d57a3ac31792e634"
++UNMEASURED: str = "unmeasured"
++
++NAMESPACE_SCRIPTS: dict[int, str] = {
++    1: "Attach an in-memory database with a PUBLIC schema.",
++    4: "Create a schema in the attached database.",
++    10: "Copy each local table into an independent schema.",
++    14: "Rebuild the schema under a fresh name and drop the original.",
++    16: "Exchange two schemas by copying their tables through a fresh schema.",
++    35: "Copy the attached database into a new in-memory database.",
++    40: "Copy the database under a fresh name and detach the original.",
++    42: "Exchange two attached databases through a fresh in-memory copy.",
++    54: "Drop a locally created schema and its tables.",
++    56: "Detach a database created in this script.",
++}
++NAMESPACE_REFUSALS: dict[int, str] = {
++    2: "DuckDB database listings lack Snowflake retention and database kind.",
++    3: "The attached database has different built-in schemas and description columns.",
++    5: "Schema listings lack Snowflake managed access and retention metadata.",
++    6: "DuckDB cannot describe Snowflake schema objects with their source kinds.",
++    19: "CREATE OR ALTER changes schema comments and retention on existing objects.",
++    21: "DuckDB does not implement schema comments.",
++    23: "DuckDB cannot clear a Snowflake schema comment.",
++    25: "Managed access changes who can grant privileges on schema objects.",
++    29: "CREATE OR ALTER changes database retention and comments in place.",
++    31: "Attached databases have no adjustable data extension period.",
++    33: "DuckDB cannot restore the inherited data extension period.",
++    46: "Schema tags require Snowflake tag metadata and lookup.",
++    48: "DuckDB has no corresponding schema tag association to remove.",
++    50: "Database tags require Snowflake tag metadata and lookup.",
++    52: "DuckDB has no corresponding database tag association to remove.",
++}
+diff --git a/tests/unit/scripts/compatibility/_test_types.py b/tests/unit/scripts/compatibility/_test_types.py
+index 245103ddd..42a587d58 100644
+--- a/tests/unit/scripts/compatibility/_test_types.py
++++ b/tests/unit/scripts/compatibility/_test_types.py
+@@ -24,3 +24,30 @@ class ReviewTestCase:
+     original: str
+     replacement: str
+     expected_message: str
++
++
++@dataclass(frozen=True)
++class ReadTestCase:
++    description: str
++    expected_step: int
++    query: str
++
++
++@dataclass(frozen=True)
++class CommandTestCase:
++    description: str
++    strict: bool
++    expected_code: str
++
++
++@dataclass(frozen=True)
++class NamespaceTestCase:
++    description: str
++    strict: bool
++    expected_database: str
++
++
++@dataclass(frozen=True)
++class ColumnTestCase:
++    description: str
++    expected_converted: bool
+diff --git a/tests/unit/scripts/compatibility/test_external_tables.py b/tests/unit/scripts/compatibility/test_external_tables.py
+new file mode 100644
+index 000000000..5fac29970
+--- /dev/null
++++ b/tests/unit/scripts/compatibility/test_external_tables.py
+@@ -0,0 +1,117 @@
++"""Compare local Parquet reads separately from Snowflake's external catalogue effects."""
++
++import json
++import os
++from pathlib import Path
++
++import duckdb
++import pyarrow as pa
++import pyarrow.parquet as pq
++import pytest
++
++import sqlbabel
++from scripts.compatibility._helpers.inputs import external_assessments
++from scripts.compatibility.constants import EXTERNAL_RECEIPT
++from scripts.compatibility.exceptions import InputMismatch
++from scripts.compatibility.types import Row
++from tests.unit.scripts.compatibility._test_types import (
++    CommandTestCase,
++    ReadTestCase,
++    StaleTestCase,
++)
++
++
++@pytest.mark.parametrize(
++    "test_case",
++    (
++        ReadTestCase("add files", 16, "SELECT ID, UNITS FROM orders ORDER BY ID"),
++        ReadTestCase("refresh", 20, "SELECT ID, UNITS FROM orders ORDER BY ID"),
++        ReadTestCase("manual partition", 31, "SELECT region, ID FROM parts ORDER BY ID"),
++        ReadTestCase("inferred schema", 36, "SELECT ID, UNITS FROM inferred ORDER BY ID"),
++    ),
++    ids=lambda case: case.description,
++)
++def test_given_external_tables_when_reading_parquet_then_registered_rows_match(
++    test_case: ReadTestCase, tmp_path: Path
++) -> None:
++    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
++    external_receipt: Row = json.loads((root / EXTERNAL_RECEIPT).read_text())
++    path: Path = tmp_path / "orders.parquet"
++    pq.write_table(pa.table(external_receipt["fixture"]["columns"]), path)
++    observations: dict[int, list[list[str | None]]] = {
++        s["step"]: s.get("observation", []) for s in external_receipt["steps"]
++    }
++    with duckdb.connect() as db:
++        db.read_parquet(str(path)).create_view("inferred")
++        db.execute(
++            "CREATE VIEW orders AS SELECT ID::DECIMAL(38,0) AS ID, "
++            "UNITS::DECIMAL(38,0) AS UNITS FROM inferred"
++        )
++        db.execute("CREATE VIEW parts AS SELECT 'west' AS region, ID FROM orders")
++        rows: list[tuple[str | None, ...]] = db.execute(
++            f"SELECT COLUMNS(*)::VARCHAR FROM ({test_case.query})"
++        ).fetchall()
++        assert len(rows) == 3
++        assert list(map(list, rows)) == observations[test_case.expected_step]
++    assert observations[14] == observations[18] == observations[29] == observations[33] == []
++    assert observations[5] == [["LAKE", "External Named"]]
++    assert observations[7] == [["COPY_STAGE", "External Named"], ["LAKE", "External Named"]]
++
++
++@pytest.mark.parametrize(
++    "test_case",
++    (CommandTestCase("default", False, "SBL0002"), CommandTestCase("strict", True, "SBL0002")),
++    ids=lambda case: case.description,
++)
++def test_given_external_commands_when_converting_then_no_local_read_replaces_a_remote_effect(
++    test_case: CommandTestCase,
++) -> None:
++    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
++    external_receipt: Row = json.loads((root / EXTERNAL_RECEIPT).read_text())
++    steps: dict[int, Row] = {s["step"]: s for s in external_receipt["steps"]}
++    baseline: Row = json.loads(Path("coverage/translation/results-baseline.json").read_text())
++    assessments: dict[str, Row] = external_assessments(snapshot=root, forms=baseline["forms"])
++    assert len(assessments) == 15
++    expected: dict[int, str] = dict.fromkeys((12, 27, 35), "measured_read")
++    for form, item in assessments.items():
++        command: Row = steps[item["step"]]
++        assert command["form"] == form
++        assert item["outcome"] == expected.get(item["step"], "refused")
++        assert command["reason"] and command["observed_at"]
++        assert all("observation" in steps[i] for i in command["observed_at"])
++        with pytest.raises(duckdb.ParserException):
++            duckdb.extract_statements(command["sql"])
++        conversion: sqlbabel.Conversion = sqlbabel.convert(
++            sql=command["sql"],
++            options=sqlbabel.ConvertOptions(strict=test_case.strict, no_config=True),
++        )
++        assert not conversion.converted and not conversion.sql, form
++        assert (
++            [d.code for d in conversion.diagnostics]
++            == item["command_refusals"]
++            == [test_case.expected_code]
++        )
++
++
++@pytest.mark.parametrize(
++    "test_case",
++    (
++        StaleTestCase("strict result", "matching", "strict outcome changed"),
++        StaleTestCase("strict refusal", "refused", "strict outcome changed"),
++    ),
++    ids=lambda case: case.description,
++)
++def test_given_external_evidence_when_inputs_change_then_report_rejects_stale_counts(
++    test_case: StaleTestCase, tmp_path: Path
++) -> None:
++    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
++    forms: dict[str, str] = {
++        "sf.ddl.create-stage.create-stage-externalstageparams-directorytableparams": test_case.outcome
++    }
++    with pytest.raises(InputMismatch, match=test_case.expected_message):
++        external_assessments(snapshot=root, forms=forms)
++    path: Path = tmp_path / EXTERNAL_RECEIPT
++    path.parent.mkdir(parents=True)
++    path.write_text("{}")
++    with pytest.raises(InputMismatch, match="reviewed receipt"):
++        external_assessments(snapshot=tmp_path, forms=forms)
+diff --git a/tests/unit/scripts/compatibility/test_namespaces.py b/tests/unit/scripts/compatibility/test_namespaces.py
+new file mode 100644
+index 000000000..0cbd4bd0d
+--- /dev/null
++++ b/tests/unit/scripts/compatibility/test_namespaces.py
+@@ -0,0 +1,211 @@
++"""A single command cannot inherit the state of a recorded namespace session."""
++
++import json
++import os
++from pathlib import Path
++
++import duckdb
++import pytest
++
++import sqlbabel
++from scripts.compatibility._helpers.inputs import namespace_assessments
++from scripts.compatibility.constants import NAMESPACE_RECEIPT
++from scripts.compatibility.exceptions import InputMismatch
++from scripts.compatibility.types import Row
++from tests.unit.scripts.compatibility._test_types import (
++    ColumnTestCase,
++    CommandTestCase,
++    NamespaceTestCase,
++    StaleTestCase,
++)
++
++
++@pytest.mark.parametrize(
++    "test_case",
++    (
++        ColumnTestCase("TRUE", False),
++        ColumnTestCase("false", False),
++        ColumnTestCase("NULL", False),
++        ColumnTestCase("CURRENT_DATE", False),
++        ColumnTestCase("Current_Timestamp", False),
++        ColumnTestCase("CURRENT_TIME", False),
++        ColumnTestCase("CURRENT_USER", False),
++        ColumnTestCase("CURRENT_ROLE", False),
++        ColumnTestCase("LOCALTIME", False),
++        ColumnTestCase("LOCALTIMESTAMP", False),
++        ColumnTestCase("SYSDATE", False),
++        ColumnTestCase("USER", False),
++        ColumnTestCase("SELECT", False),
++        ColumnTestCase("QUALIFY", False),
++        ColumnTestCase("ID", True),
++        ColumnTestCase("order_id", True),
++    ),
++    ids=lambda case: case.description,
++)
++def test_given_a_namespace_column_when_used_as_an_expression_then_only_names_convert(
++    test_case: ColumnTestCase,
++) -> None:
++    column: str = test_case.description
++    conversion: sqlbabel.Conversion = sqlbabel.convert(
++        sql=(
++            f"CREATE TRANSIENT DATABASE d; CREATE TABLE d.public.t ({column} INT); "
++            f"INSERT INTO d.public.t VALUES (7); SELECT {column} FROM d.public.t ORDER BY {column};"
++        ),
++        options=sqlbabel.ConvertOptions(no_config=True, strict=True),
++    )
++    assert conversion.converted == test_case.expected_converted
++    assert bool(conversion.sql) == test_case.expected_converted
++
++
++@pytest.mark.parametrize(
++    "test_case",
++    (CommandTestCase("default", False, "SBL0002"), CommandTestCase("strict", True, "SBL0002")),
++    ids=lambda case: case.description,
++)
++def test_given_namespace_commands_when_converting_alone_then_refusals_match(
++    test_case: CommandTestCase,
++) -> None:
++    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
++    baseline: Row = json.loads(Path("coverage/translation/results-baseline.json").read_text())
++    items: dict[str, Row] = namespace_assessments(snapshot=root, forms=baseline["forms"])
++    packet: Row = json.loads((root / NAMESPACE_RECEIPT).read_text())
++    assert len(items) == 41
++    assert sum(item["outcome"] == "partial" for item in items.values()) == 11
++    assert len(packet["offline"]) == 15
++    for form in packet["offline"]:
++        assert items[form]["case_id"] and items[form]["reason"]
++        assert items[form]["refusals"] == [test_case.expected_code]
++    for form, item in items.items():
++        conversion: sqlbabel.Conversion = sqlbabel.convert(
++            sql=item["sql"],
++            options=sqlbabel.ConvertOptions(strict=test_case.strict, no_config=True),
++        )
++        assert not conversion.converted and not conversion.sql, form
++        assert [d.code for d in conversion.diagnostics] == item["refusals"], form
++
++
++@pytest.mark.parametrize(
++    "test_case",
++    (
++        NamespaceTestCase("default", False, "ARCHIVE_DB"),
++        NamespaceTestCase("strict", True, "ARCHIVE_DB"),
++    ),
++    ids=lambda case: case.description,
++)
++def test_given_local_namespaces_when_cloned_and_swapped_then_recorded_rows_match(
++    test_case: NamespaceTestCase,
++) -> None:
++    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
++    packet: Row = json.loads((root / NAMESPACE_RECEIPT).read_text())
++    steps: dict[int, Row] = {s["step"]: s for s in packet["steps"]}
++    # Project out service settings, comments and metadata reads. Compare only table contents
++    # and the presence of user-created objects, never Snowflake's system schemas.
++    script: tuple[int, ...] = (
++        1,
++        4,
++        7,
++        8,
++        9,
++        10,
++        11,
++        12,
++        13,
++        14,
++        16,
++        17,
++        18,
++        35,
++        36,
++        37,
++        38,
++        39,
++        40,
++        42,
++        43,
++        44,
++        54,
++        56,
++    )
++    sql: str = ";\n".join(steps[i]["sql"].partition(" COMMENT =")[0] for i in script)
++    conversion: sqlbabel.Conversion = sqlbabel.convert(
++        sql=sql, options=sqlbabel.ConvertOptions(no_config=True, strict=test_case.strict)
++    )
++    assert conversion.converted and conversion.sql
++    statements: list[duckdb.Statement] = duckdb.extract_statements(conversion.sql)
++    by_type: dict[duckdb.StatementType, list[list[list[str]]]] = {}
++    with duckdb.connect() as db:
++        for statement in statements[:-1]:
++            db.execute(statement)
++            results: list[list[str]] = [[str(row[0])] for row in db.fetchall()]
++            by_type.setdefault(statement.type, []).append(results)
++        assert by_type[duckdb.StatementType.SELECT] == [
++            steps[i]["observation"] for i in (9, 12, 13, 17, 18, 36, 38, 39, 43, 44)
++        ]
++        schemas: list[tuple[str]] = db.execute(
++            "SELECT schema_name FROM duckdb_schemas() WHERE database_name='PRODUCTS' "
++            "AND schema_name <> 'main' ORDER BY 1"
++        ).fetchall()
++        assert [s[0] for s in schemas] == [s[0] for s in steps[55]["observation"]["rows"][1:]]
++        db.execute(statements[-1])
++        assert db.execute(
++            "SELECT database_name FROM duckdb_databases() WHERE NOT internal"
++            " AND database_name <> 'memory'"
++        ).fetchall() == [(test_case.expected_database,)]
++
++
++@pytest.mark.parametrize(
++    "test_case",
++    (CommandTestCase("default", False, "SBL0002"), CommandTestCase("strict", True, "SBL0002")),
++    ids=lambda case: case.description,
++)
++def test_given_untracked_or_unsupported_namespace_effects_when_converting_then_refuse_all(
++    test_case: CommandTestCase,
++) -> None:
++    for tail in (
++        "DROP DATABASE OTHER",
++        "CREATE TRANSIENT DATABASE ARCHIVE CLONE OTHER",
++        "CREATE TRANSIENT SCHEMA PRODUCTS.ORDERS COMMENT = 'important'",
++        "ALTER SCHEMA PRODUCTS.PUBLIC ENABLE MANAGED ACCESS",
++        "ALTER DATABASE PRODUCTS SWAP WITH OTHER",
++        "ALTER DATABASE PRODUCTS RENAME TO PRODUCTS",
++        "ALTER DATABASE PRODUCTS RENAME TO ARCHIVE; DROP DATABASE PRODUCTS",
++        "CREATE TRANSIENT SCHEMA PRODUCTS.PUBLIC",
++        "CREATE TRANSIENT SCHEMA PRODUCTS.SQLBABEL_SWAP",
++        "CREATE TABLE PRODUCTS.PUBLIC.ITEMS (ID INT NOT NULL)",
++        "DROP DATABASE PRODUCTS; CREATE TRANSIENT SCHEMA PRODUCTS.ORDERS",
++    ):
++        conversion: sqlbabel.Conversion = sqlbabel.convert(
++            sql=f"CREATE TRANSIENT DATABASE PRODUCTS; {tail}",
++            options=sqlbabel.ConvertOptions(no_config=True, strict=test_case.strict),
++        )
++        assert not conversion.converted and not conversion.sql, tail
++        assert test_case.expected_code in [d.code for d in conversion.diagnostics], tail
++    foreign: sqlbabel.Conversion = sqlbabel.convert(
++        sql="CREATE TRANSIENT DATABASE PRODUCTS; DROP SCHEMA OTHER.PUBLIC",
++        options=sqlbabel.ConvertOptions(no_config=True, strict=test_case.strict),
++    )
++    assert not foreign.converted and not foreign.sql
++    assert [d.code for d in foreign.diagnostics] == ["SBL0001"]
++
++
++@pytest.mark.parametrize(
++    "test_case",
++    (
++        StaleTestCase("strict result", "matching", "strict outcome changed"),
++        StaleTestCase("strict refusal", "refused", "strict outcome changed"),
++    ),
++    ids=lambda case: case.description,
++)
++def test_given_namespace_evidence_when_inputs_change_then_stale_counts_are_rejected(
++    test_case: StaleTestCase, tmp_path: Path
++) -> None:
++    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
++    baseline: Row = json.loads(Path("coverage/translation/results-baseline.json").read_text())
++    baseline["forms"]["sf.ddl.alter-database.primary"] = test_case.outcome
++    with pytest.raises(InputMismatch, match=test_case.expected_message):
++        namespace_assessments(snapshot=root, forms=baseline["forms"])
++    path: Path = tmp_path / NAMESPACE_RECEIPT
++    path.parent.mkdir(parents=True)
++    path.write_text("{}")
++    with pytest.raises(InputMismatch, match="reviewed receipt"):
++        namespace_assessments(snapshot=tmp_path, forms=baseline["forms"])

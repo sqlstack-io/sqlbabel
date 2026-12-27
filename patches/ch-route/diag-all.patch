@@ -1,0 +1,107 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
+index 9bc266d13..251b9db32 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
+@@ -1250,10 +1250,53 @@ fn subscript(
+ }
+ 
+ /// One scalar expression; `x.a` reads a STRUCT field only where no relation is named `x`.
++thread_local! {
++    pub(crate) static DIAG_ALL: std::cell::RefCell<Option<Vec<String>>> = const { std::cell::RefCell::new(None) };
++    pub(crate) static DIAG_STRICT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
++}
++
++pub(crate) fn diag_name(refusal: &Refusal) -> String {
++    let name = refusal.construct.as_ref().map(|c| c.name.clone()).unwrap_or_default();
++    format!("{name}~{}", refusal.reason)
++}
++
+ pub(crate) fn scalar(
+     node: &Value,
+     input: &Input,
+     log: &ProvenanceLog,
++) -> Result<(String, DuckdbType), Refusal> {
++    let result = scalar_inner(node, input, log);
++    let Err(refusal) = &result else {
++        return result;
++    };
++    if DIAG_STRICT.with(|s| s.get()) > 0 || DIAG_ALL.with(|d| d.borrow().is_none()) {
++        return result;
++    }
++    let typed = expression(
++        node,
++        Site {
++            scope: &input.scope,
++            log,
++            options: Default::default(),
++            outputs: false,
++            aggregates: true,
++            limits: Limits::ClickHouse,
++        },
++    );
++    match typed {
++        Ok(emitted) if emitted.data_type != DuckdbType::Null => {
++            let name = diag_name(refusal);
++            DIAG_ALL.with(|d| d.borrow_mut().as_mut().map(|v| v.push(name)));
++            Ok(("NULL".to_owned(), emitted.data_type))
++        }
++        _ => result,
++    }
++}
++
++fn scalar_inner(
++    node: &Value,
++    input: &Input,
++    log: &ProvenanceLog,
+ ) -> Result<(String, DuckdbType), Refusal> {
+     if let Some(column) = node.get("column")
+         && !column["table"].is_null()
+@@ -1545,6 +1588,28 @@ fn joins(node: &Value) -> bool {
+ 
+ /// A closed query; a list result holds no NULL list, since ClickHouse has no NULL array and every list the writer builds refuses one.
+ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
++    let active = std::env::var_os("SQLBABEL_DIAG_ALL").is_some();
++    if active {
++        DIAG_ALL.with(|d| *d.borrow_mut() = Some(Vec::new()));
++    }
++    let result = query_inner(node, log);
++    let found = DIAG_ALL.with(|d| d.borrow_mut().take()).unwrap_or_default();
++    if !active {
++        return result;
++    }
++    let mut all = found;
++    if let Err(refusal) = &result {
++        all.push(diag_name(refusal));
++    }
++    if all.is_empty() {
++        return result;
++    }
++    all.sort();
++    all.dedup();
++    Err(refused("diag", format!("DIAG-ALL[{}]", all.join(" || "))))
++}
++
++fn query_inner(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+     let (mut sql, columns) = statement(node, log)?;
+     if columns.iter().any(|(_, ty)| *ty == DuckdbType::Struct) && !row_results(node, &columns) {
+         return Err(unsupported("struct result"));
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
+index 253379ceb..a35eff85f 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
+@@ -44,7 +44,14 @@ pub(crate) fn projected(
+         return Err(unsupported("group_by"));
+     }
+     let aggregates = holds_aggregate(value);
+-    match scalar(value, input, log) {
++    let strict = {
++        use crate::duckdb::conversion::_helpers::queries::clickhouse::DIAG_STRICT;
++        DIAG_STRICT.with(|s| s.set(s.get() + 1));
++        let r = scalar(value, input, log);
++        DIAG_STRICT.with(|s| s.set(s.get() - 1));
++        r
++    };
++    match strict {
+         Ok((sql, ty)) => Ok((sql, ty, 0)),
+         Err(_) if key.is_none() && aggregates != holds_window(value) => {
+             let (sql, ty) = result_expression(value, input, log)?;

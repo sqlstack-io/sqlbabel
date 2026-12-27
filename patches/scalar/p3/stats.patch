@@ -1,0 +1,165 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs
+index 0cbeff570..31bdde6cd 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs
+@@ -26,7 +26,7 @@ use crate::duckdb::conversion::constants::{
+     LAST_FUNCTION, MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR,
+     NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE, QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR,
+     RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION, RESERVOIR_SIZE,
+-    ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, STATISTICS, SUM_ORDER_ERROR,
++    ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, STATISTICS, STATISTIC_ROUNDING, SUM_ORDER_ERROR,
+     WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
+ };
+ use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
+@@ -104,7 +104,8 @@ pub(crate) fn statistic(name: &str) -> Option<Refusal> {
+ 
+ /// Whether `name` is an aggregate this module converts.
+ pub(crate) fn is_aggregate(name: &str) -> bool {
+-    AGGREGATES.contains(&name.to_ascii_lowercase().as_str())
++    let name = name.to_ascii_lowercase();
++    AGGREGATES.contains(&name.as_str()) || STATISTICS.contains(&name.as_str())
+ }
+ 
+ /// Whether `node` computes an aggregate of a group outside any window, as `GROUP BY ALL` leaves such items out of the keys.
+@@ -296,6 +297,27 @@ fn aggregated(
+         ));
+     }
+     if let Some(refusal) = statistic(&name) {
++        if site.options.statistic_rounding && STATISTICS.contains(&name.as_str()) && !modifiers.distinct && modifiers.over.is_empty() {
++            let sql = match args.as_slice() {
++                [y, x] => paired_statistic(&name, &filtered(&doubled(&name, y)?, &modifiers), &filtered(&doubled(&name, x)?, &modifiers))?,
++                [x] => {
++                    let x = filtered(&doubled(&name, x)?, &modifiers);
++                    match name.as_str() {
++                        "stddev" | "stddev_samp" => format!("STDDEV_SAMP({x})"),
++                        "variance" | "var_samp" => format!("VAR_SAMP({x})"),
++                        "var_pop" | "stddev_pop" => format!("{}({x})", name.to_ascii_uppercase()),
++                        "fsum" | "sumkahan" | "kahan_sum" => format!("SUM({x})"),
++                        "favg" => format!("AVG({x})"),
++                        "geomean" | "geometric_mean" => format!("EXP(AVG(LN({x})))"),
++                        "sem" => format!("SAFE_DIVIDE(STDDEV_POP({x}), SQRT(COUNT({x})))"),
++                        _ => return Err(refusal),
++                    }
++                }
++                _ => return Err(refusal),
++            };
++            site.log.divergence(STATISTIC_ROUNDING, &name);
++            return Ok(computed(sql, DuckdbType::Double, true));
++        }
+         return Err(refusal);
+     }
+     match name.as_str() {
+@@ -367,6 +389,26 @@ fn aggregated(
+     }
+ }
+ 
++/// Regression drops the whole pair when either coordinate is NULL, including in the marginal means and variances.
++fn paired_statistic(name: &str, y: &str, x: &str) -> Result<String, Refusal> {
++    let px = format!("IF(({y}) IS NULL, NULL, {x})");
++    let py = format!("IF(({x}) IS NULL, NULL, {y})");
++    let cov = format!("COVAR_POP({y}, {x})");
++    let slope = format!("IEEE_DIVIDE({cov}, VAR_POP({px}))");
++    Ok(match name {
++        "covar_pop" => cov,
++        "covar_samp" => format!("COVAR_SAMP({y}, {x})"),
++        "corr" => format!("IF(COUNT({px}) = 1, CAST('NaN' AS FLOAT64), CORR({y}, {x}))"),
++        "regr_sxx" => format!("(COUNT({px}) * VAR_POP({px}))"),
++        "regr_syy" => format!("(COUNT({py}) * VAR_POP({py}))"),
++        "regr_sxy" => format!("(COUNT({px}) * {cov})"),
++        "regr_slope" => slope,
++        "regr_intercept" => format!("IF(VAR_POP({px}) = 0, NULL, AVG({py}) - {slope} * AVG({px}))"),
++        "regr_r2" => format!("CASE WHEN VAR_POP({px}) = 0 THEN NULL WHEN VAR_POP({py}) = 0 THEN 1 ELSE POW(CORR({y}, {x}), 2) END"),
++        _ => return Err(arity(name, 2)),
++    })
++}
++
+ /// `x` where the call's `FILTER` holds, else NULL, which every aggregate here skips.
+ fn filtered(x: &Emitted, modifiers: &Modifiers) -> String {
+     match &modifiers.filter {
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+index dba6fb6d1..26e036e66 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+@@ -196,7 +196,9 @@ pub const IN_KIND: &str = "in";
+ pub const CURRENT_ROW_BOUND: &str = "CurrentRow";
+ /// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
+ pub const WITHIN_GROUP_KIND: &str = "within_group";
+-/// The statistics DuckDB accumulates in floating point in an order of its own, also as `list_` and `array_` functions of a list's elements; BigQuery publishes no order for its counterparts, so no rule converts them.
++/// The caller accepts BigQuery's floating-point accumulation for grouped statistics.
++pub const STATISTIC_ROUNDING: &str = "statistic_rounding";
++/// Statistics with engine-specific accumulation, including their list and array variants.
+ pub const STATISTICS: &[&str] = &[
+     "corr",
+     "covar_pop",
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/models.rs b/crates/sqlbabel-convert/src/duckdb/conversion/models.rs
+index 7492db900..72a74852b 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/models.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/models.rs
+@@ -274,6 +274,8 @@ impl DuckdbType {
+ /// What the caller lets a DuckDB conversion rely on.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub struct DuckdbOptions {
++    /// Accept BigQuery's floating-point accumulation for statistical aggregates.
++    pub statistic_rounding: bool,
+     /// Write `lower` and `upper` as BigQuery's LOWER and UPPER with no guard, accepting BigQuery's case for the rare characters the engines map differently.
+     pub case_mapping: bool,
+     /// Read JSON numbers with the text they are stored as, where DuckDB re-prints them.
+diff --git a/crates/sqlbabel-policy/policy-duckdb.toml b/crates/sqlbabel-policy/policy-duckdb.toml
+index 91c8c786e..35d951da6 100644
+--- a/crates/sqlbabel-policy/policy-duckdb.toml
++++ b/crates/sqlbabel-policy/policy-duckdb.toml
+@@ -310,6 +310,13 @@ reason = "DuckDB's lower and upper map a few rare characters differently from Bi
+ kept_under_strict = true
+ native_errors = ["DuckDB and BigQuery lowercase this character differently*", "DuckDB and BigQuery uppercase this character differently*"]
+ 
++[divergences.statistic_rounding]
++constructs = ["fn:corr", "fn:covar_pop", "fn:covar_samp", "fn:stddev", "fn:stddev_pop", "fn:stddev_samp", "fn:variance", "fn:var_pop", "fn:var_samp", "fn:sem", "fn:fsum", "fn:sumkahan", "fn:kahan_sum", "fn:favg", "fn:geomean", "fn:geometric_mean", "fn:regr_slope", "fn:regr_intercept", "fn:regr_r2", "fn:regr_sxx", "fn:regr_syy", "fn:regr_sxy"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "Allowed, grouped statistics use BigQuery's floating-point aggregates. The order of addition can change results, especially where large values cancel. BigQuery uses ordinary SUM and AVG in place of DuckDB's compensated sums and averages."
++
+ [divergences.case_mapping]
+ constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
+ replay = "warn"
+diff --git a/crates/sqlbabel-policy/src/duckdb/constants.rs b/crates/sqlbabel-policy/src/duckdb/constants.rs
+index 719d463f7..5c6532d86 100644
+--- a/crates/sqlbabel-policy/src/duckdb/constants.rs
++++ b/crates/sqlbabel-policy/src/duckdb/constants.rs
+@@ -299,6 +299,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+                      value, never a different value.",
+         failure: DivergenceFailure::Loud,
+     },
++    KnownDifference {
++        name: "statistic_rounding",
++        title: "Grouped statistics use BigQuery's rounding",
++        differs: "BigQuery can combine rows in a different order. It uses ordinary SUM and AVG where DuckDB's fsum and favg compensate for rounding.",
++        details: Some("Set statistic_rounding = true under [allow] to use BigQuery's statistics. Regression uses only pairs where both inputs are present. With extreme inputs, intermediate products can overflow and raise an error."),
++        fine_when: "The inputs are well scaled and the calculation tolerates rounding.",
++        wrong_when: "Large values cancel or the variance is tiny: BigQuery can return a different value, with no error.",
++        failure: DivergenceFailure::Value,
++    },
+     KnownDifference {
+         name: "case_mapping",
+         title: "Plain LOWER and UPPER map a few rare characters differently",
+diff --git a/crates/sqlbabel/src/cli/_helpers/convert_command.rs b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+index 0ccce5feb..e4cafc827 100644
+--- a/crates/sqlbabel/src/cli/_helpers/convert_command.rs
++++ b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+@@ -80,7 +80,7 @@ use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb
+ use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
+ use sqlbabel_convert::duckdb::conversion::constants::{
+     CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
+-    JSON_NUMBER_TEXT_DIVERGENCE, LOWER_DIFFERENT_CHARACTERS, UPPER_DIFFERENT_CHARACTERS,
++    JSON_NUMBER_TEXT_DIVERGENCE, LOWER_DIFFERENT_CHARACTERS, STATISTIC_ROUNDING, UPPER_DIFFERENT_CHARACTERS,
+ };
+ use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
+ use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
+@@ -1036,6 +1036,7 @@ pub(crate) fn duckdb_report(
+         ),
+     )?;
+     let options = DuckdbOptions {
++        statistic_rounding: !choices.refused.contains(STATISTIC_ROUNDING),
+         case_mapping: !choices.refused.contains(CASE_MAPPING_DIVERGENCE),
+         json_number_text: !choices.refused.contains(JSON_NUMBER_TEXT_DIVERGENCE),
+         view: arguments.view,

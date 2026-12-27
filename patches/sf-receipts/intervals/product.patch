@@ -1,0 +1,75 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index 58c7eeffa..214fa4eee 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -1834,7 +1834,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: INTERVAL_ARITHMETIC,
+         constructs: &["node:add", "node:sub", "node:interval"],
+-        conditions: "A DATE or TIMESTAMP_NTZ plus or minus an INTERVAL literal of one whole number of months, days, hours, minutes or seconds, written '<n> <unit>' with the unit singular or plural in any case: DATEADD of n or -n of that unit. A DATE takes days or months: months and quoted days ('7 days') keep a DATE, and with DAY outside the quotes (INTERVAL '3' DAY) it becomes a TIMESTAMP_NTZ(9) at midnight, as recorded, relying on timestamp_range; a TIMESTAMP_NTZ of any precision becomes a TIMESTAMP_NTZ(9), relying on timestamp_range. Other intervals and operands stay refused.",
++        conditions: "A DATE or TIMESTAMP_NTZ plus or minus whole months, days, hours, minutes or seconds, or a signed YEAR TO MONTH literal counted in months. A DATE takes days or months: months and quoted days ('7 days') keep a DATE, and with DAY outside the quotes (INTERVAL '3' DAY) it becomes a TIMESTAMP_NTZ(9) at midnight. TIMESTAMP_NTZ also accepts signed DAY TO SECOND literals with up to six fractional digits. Timestamp results rely on timestamp_range and have precision 9. Other intervals and operands stay refused.",
+         failures: &[],
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/intervals.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/intervals.rs
+index f730fe038..bfa77d363 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/intervals.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/intervals.rs
+@@ -104,6 +104,36 @@ fn span_field(text: &str, start: Option<&str>, end: Option<&str>, unit: &str) ->
+     }
+ }
+ 
++/// Apply the sign once and move by the entire span, so month-end clamping happens once.
++fn span_amount(text: &str, spec: &Value) -> Option<(i64, &'static str)> {
++    let (sign, digits) = match text.strip_prefix('-') {
++        Some(rest) => (-1_i64, rest),
++        None => (1, text),
++    };
++    let start = spec["this"].as_str();
++    let end = spec["expression"].as_str();
++    let part = |unit| span_field(digits, start, end, unit).map(i64::from);
++    match (start?, end?) {
++        ("Year", "Month") => {
++            let months = part("YEAR")? * i64::from(MONTHS_PER_YEAR) + part("MONTH")?;
++            Some((sign * months, INTERVAL_MONTH))
++        }
++        ("Day", "Second") => {
++            let hours = part("DAY")? * i64::from(HOURS_PER_DAY) + part("HOUR")?;
++            let minutes = hours * i64::from(MINUTES_PER_HOUR) + part("MINUTE")?;
++            let seconds = minutes * 60 + part("SECOND")?;
++            let fraction = match digits.split_once('.') {
++                Some((_, tail)) if tail.len() <= 6 => format!("{tail:0<6}").parse::<i64>().ok()?,
++                Some(_) => return None,
++                None => 0,
++            };
++            let micros = seconds.checked_mul(1_000_000)?.checked_add(fraction)?;
++            Some((sign * micros, "MICROSECOND"))
++        }
++        _ => None,
++    }
++}
++
+ /// Whether `payload`, a `+` or `-`, adds an interval to its left operand.
+ pub(crate) fn adds_interval(payload: &Value) -> bool {
+     payload
+@@ -215,6 +245,7 @@ pub(crate) fn interval_literal(
+                 _ => None,
+             }
+         }
++        Some(spec) if spec["type"] == INTERVAL_SPAN => return Ok(span_amount(&text, spec)),
+         Some(spec) => spec
+             .get("unit")
+             .and_then(Value::as_str)
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+index 1c7125eac..38e377358 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+@@ -324,7 +324,7 @@ pub const GROUP_BY_ALL_REFUSED_KINDS: &[&str] = &["window_function", "subquery",
+ /// The node kind of a star.
+ pub const STAR_KIND: &str = "star";
+ /// Why an interval is refused.
+-pub const INTERVAL_REFUSAL: &str = "an INTERVAL other than a literal of one whole number of months, days, hours, minutes or seconds";
++pub const INTERVAL_REFUSAL: &str = "an INTERVAL outside whole months, days, hours, minutes or seconds, YEAR TO MONTH or microsecond-exact DAY TO SECOND";
+ /// The fields an interval literal the conversion reads may set.
+ pub const INTERVAL_FIELDS: &[&str] = &["this", "unit"];
+ /// The parser's kind of an interval unit written as one word, such as `DAY`.

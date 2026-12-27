@@ -1,0 +1,1046 @@
+diff --git a/coverage/sql-size/baseline.json b/coverage/sql-size/baseline.json
+index bfe9f1328..ea1b850a1 100644
+--- a/coverage/sql-size/baseline.json
++++ b/coverage/sql-size/baseline.json
+@@ -8583,6 +8583,7 @@
+     "translation/expressions/operators-subquery.in.toml#t002_not_in": 596,
+     "translation/expressions/operators-subquery.in.toml#t003_null_in_subquery": 596,
+     "translation/expressions/operators-subquery.in.toml#t004_null_expr": 592,
++    "translation/expressions/session-variables.toml#t001_use": 114,
+     "translation/functions/abs.toml#t001_int": 339,
+     "translation/functions/abs.toml#t002_dec": 348,
+     "translation/functions/abs.toml#t003_float": 320,
+@@ -12313,6 +12314,8 @@
+     "translation/query/with.select.syntax.toml#t003_null_stop": 1033,
+     "translation/query/with.select.toml#t001_chained": 881,
+     "translation/query/with.select.toml#t002_null_group": 807,
++    "translation/transaction_session/set.set.syntax.toml#t001_pair": 80,
++    "translation/transaction_session/set.set.toml#t001_scalar": 41,
+     "typing/array_agg.toml#array_agg_empty": 912,
+     "typing/array_agg.toml#array_agg_ordered": 1331,
+     "typing/array_construct.toml#array_construct_types": 1662,
+diff --git a/coverage/strict/snowflake.json b/coverage/strict/snowflake.json
+index 14b0e77ec..12324d5a9 100644
+--- a/coverage/strict/snowflake.json
++++ b/coverage/strict/snowflake.json
+@@ -8727,16 +8727,16 @@
+   "temporal/zoned_local_wall_time.toml#zoned_datediff_day_hour_mixed_offsets": "SBL0008",
+   "temporal/zoned_local_wall_time.toml#zoned_local_dates_and_parts": "SBL0008",
+   "temporal/zoned_local_wall_time.toml#zoned_to_varchar_formats": "SBL0003",
+-  "translation/ddl/alter-sequence.sequence-rename-to.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/alter-sequence.sequence-rename-to.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/alter-sequence.sequence-set.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/alter-sequence.sequence-set.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/alter-sequence.sequence-unset-comment.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/alter-sequence.sequence-unset-comment.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/alter-sequence.sequence.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/alter-sequence.sequence.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/alter-table-column.drop-default-set-default.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/alter-table-column.drop-default-set-default.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
++  "translation/ddl/alter-sequence.sequence-rename-to.toml#state001": "translated",
++  "translation/ddl/alter-sequence.sequence-rename-to.toml#state002": "translated",
++  "translation/ddl/alter-sequence.sequence-set.toml#state001": "translated",
++  "translation/ddl/alter-sequence.sequence-set.toml#state002": "translated",
++  "translation/ddl/alter-sequence.sequence-unset-comment.toml#state001": "translated",
++  "translation/ddl/alter-sequence.sequence-unset-comment.toml#state002": "translated",
++  "translation/ddl/alter-sequence.sequence.toml#state001": "translated",
++  "translation/ddl/alter-sequence.sequence.toml#state002": "translated",
++  "translation/ddl/alter-table-column.drop-default-set-default.toml#state001": "translated",
++  "translation/ddl/alter-table-column.drop-default-set-default.toml#state002": "translated",
+   "translation/ddl/alter-table.constraintaction.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002",
+   "translation/ddl/alter-table.constraintaction.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002",
+   "translation/ddl/alter-table.rename-to.toml#e001": "translated",
+@@ -8772,10 +8772,10 @@
+   "translation/ddl/create-clone.table-clone.toml#rows001": "translated",
+   "translation/ddl/create-clone.table-clone.toml#rows002": "translated",
+   "translation/ddl/create-clone.table-clone.toml#rows003": "translated",
+-  "translation/ddl/create-sequence.create-or-alter-sequence.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/create-sequence.create-or-alter-sequence.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/create-sequence.create-sequence.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/create-sequence.create-sequence.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002",
++  "translation/ddl/create-sequence.create-or-alter-sequence.toml#state001": "translated",
++  "translation/ddl/create-sequence.create-or-alter-sequence.toml#state002": "translated",
++  "translation/ddl/create-sequence.create-sequence.toml#state001": "translated",
++  "translation/ddl/create-sequence.create-sequence.toml#state002": "translated",
+   "translation/ddl/create-table-constraint.alter-table-add-column.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+   "translation/ddl/create-table-constraint.alter-table-add-column.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+   "translation/ddl/create-table-constraint.alter-table-add-outoflineuniquepk.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002",
+@@ -8784,8 +8784,8 @@
+   "translation/ddl/create-table-constraint.create-table-inlineuniquepk-inlinefk.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+   "translation/ddl/create-table-constraint.create-table.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+   "translation/ddl/create-table-constraint.create-table.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/create-table.create-or-alter-table.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/create-table.create-or-alter-table.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
++  "translation/ddl/create-table.create-or-alter-table.toml#state001": "translated",
++  "translation/ddl/create-table.create-or-alter-table.toml#state002": "translated",
+   "translation/ddl/create-table.create-table-as.toml#e001": "translated",
+   "translation/ddl/create-table.create-table-as.toml#e002": "translated",
+   "translation/ddl/create-table.create-table-as.toml#e003": "translated",
+@@ -8808,16 +8808,16 @@
+   "translation/ddl/create-table.create-table.toml#rows002": "translated",
+   "translation/ddl/create-table.create-table.toml#rows003": "translated",
+   "translation/ddl/create-type.toml#t001_cost": "SBL0002,SBL0003",
+-  "translation/ddl/create-view.create-or-alter-view.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/create-view.create-or-alter-view.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
++  "translation/ddl/create-view.create-or-alter-view.toml#state001": "translated",
++  "translation/ddl/create-view.create-or-alter-view.toml#state002": "translated",
+   "translation/ddl/create-view.create-view-as.toml#e001": "translated",
+   "translation/ddl/create-view.create-view-as.toml#e002": "translated",
+   "translation/ddl/create-view.create-view-as.toml#e003": "translated",
+   "translation/ddl/create-view.create-view-as.toml#rows001": "translated",
+   "translation/ddl/create-view.create-view-as.toml#rows002": "translated",
+   "translation/ddl/create-view.create-view-as.toml#rows003": "translated",
+-  "translation/ddl/drop-sequence.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/ddl/drop-sequence.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
++  "translation/ddl/drop-sequence.toml#state001": "translated",
++  "translation/ddl/drop-sequence.toml#state002": "translated",
+   "translation/ddl/drop-table.toml#e001": "translated",
+   "translation/ddl/drop-table.toml#e002": "translated",
+   "translation/ddl/drop-table.toml#e003": "translated",
+@@ -8833,15 +8833,15 @@
+   "translation/dml/delete.toml#e001": "translated",
+   "translation/dml/delete.toml#e002": "translated",
+   "translation/dml/delete.toml#e003": "translated",
+-  "translation/dml/insert-multi-table.all-intoclause.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/dml/insert-multi-table.all-intoclause.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/dml/insert-multi-table.first-all-when-then.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/dml/insert-multi-table.first-all-when-then.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
++  "translation/dml/insert-multi-table.all-intoclause.toml#state001": "translated",
++  "translation/dml/insert-multi-table.all-intoclause.toml#state002": "translated",
++  "translation/dml/insert-multi-table.first-all-when-then.toml#state001": "translated",
++  "translation/dml/insert-multi-table.first-all-when-then.toml#state002": "translated",
+   "translation/dml/insert.toml#e001": "translated",
+   "translation/dml/insert.toml#e002": "translated",
+   "translation/dml/insert.toml#e003": "translated",
+-  "translation/dml/merge.toml#state001": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
+-  "translation/dml/merge.toml#state002": "SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002,SBL0002",
++  "translation/dml/merge.toml#state001": "translated",
++  "translation/dml/merge.toml#state002": "translated",
+   "translation/dml/truncate-table.truncate.toml#e001": "translated",
+   "translation/dml/truncate-table.truncate.toml#e002": "translated",
+   "translation/dml/truncate-table.truncate.toml#e003": "translated",
+@@ -9115,7 +9115,7 @@
+   "translation/expressions/operators-subquery.in.toml#t002_not_in": "translated",
+   "translation/expressions/operators-subquery.in.toml#t003_null_in_subquery": "translated",
+   "translation/expressions/operators-subquery.in.toml#t004_null_expr": "translated",
+-  "translation/expressions/session-variables.toml#t001_use": "SBL0002,SBL0002,SBL0002",
++  "translation/expressions/session-variables.toml#t001_use": "translated",
+   "translation/functions/abs.toml#t001_int": "translated",
+   "translation/functions/abs.toml#t002_dec": "translated",
+   "translation/functions/abs.toml#t003_float": "translated",
+@@ -13179,8 +13179,8 @@
+   "translation/transaction_session/rollback.toml#rows001": "translated",
+   "translation/transaction_session/rollback.toml#rows002": "translated",
+   "translation/transaction_session/rollback.toml#rows003": "translated",
+-  "translation/transaction_session/set.set.syntax.toml#t001_pair": "SBL0002,SBL0002",
+-  "translation/transaction_session/set.set.toml#t001_scalar": "SBL0002,SBL0002",
++  "translation/transaction_session/set.set.syntax.toml#t001_pair": "translated",
++  "translation/transaction_session/set.set.toml#t001_scalar": "translated",
+   "translation/transaction_session/unset.unset.toml#t001_removed": "SBL0002,SBL0002,SBL0002",
+   "typing/array_agg.toml#array_agg_empty": "SBL0008",
+   "typing/array_agg.toml#array_agg_ordered": "SBL0008",
+diff --git a/coverage/translation/results-baseline.json b/coverage/translation/results-baseline.json
+index b7b583eae..b62f3ab0b 100644
+--- a/coverage/translation/results-baseline.json
++++ b/coverage/translation/results-baseline.json
+@@ -8648,16 +8648,16 @@
+     "temporal/zoned_local_wall_time.toml#zoned_datediff_day_hour_mixed_offsets": "matching",
+     "temporal/zoned_local_wall_time.toml#zoned_local_dates_and_parts": "refused",
+     "temporal/zoned_local_wall_time.toml#zoned_to_varchar_formats": "refused",
+-    "translation/ddl/alter-sequence.sequence-rename-to.toml#state001": "refused",
+-    "translation/ddl/alter-sequence.sequence-rename-to.toml#state002": "refused",
+-    "translation/ddl/alter-sequence.sequence-set.toml#state001": "refused",
+-    "translation/ddl/alter-sequence.sequence-set.toml#state002": "refused",
+-    "translation/ddl/alter-sequence.sequence-unset-comment.toml#state001": "refused",
+-    "translation/ddl/alter-sequence.sequence-unset-comment.toml#state002": "refused",
+-    "translation/ddl/alter-sequence.sequence.toml#state001": "refused",
+-    "translation/ddl/alter-sequence.sequence.toml#state002": "refused",
+-    "translation/ddl/alter-table-column.drop-default-set-default.toml#state001": "refused",
+-    "translation/ddl/alter-table-column.drop-default-set-default.toml#state002": "refused",
++    "translation/ddl/alter-sequence.sequence-rename-to.toml#state001": "matching",
++    "translation/ddl/alter-sequence.sequence-rename-to.toml#state002": "matching",
++    "translation/ddl/alter-sequence.sequence-set.toml#state001": "matching",
++    "translation/ddl/alter-sequence.sequence-set.toml#state002": "matching",
++    "translation/ddl/alter-sequence.sequence-unset-comment.toml#state001": "matching",
++    "translation/ddl/alter-sequence.sequence-unset-comment.toml#state002": "matching",
++    "translation/ddl/alter-sequence.sequence.toml#state001": "matching",
++    "translation/ddl/alter-sequence.sequence.toml#state002": "matching",
++    "translation/ddl/alter-table-column.drop-default-set-default.toml#state001": "matching",
++    "translation/ddl/alter-table-column.drop-default-set-default.toml#state002": "matching",
+     "translation/ddl/alter-table.constraintaction.toml#state001": "refused",
+     "translation/ddl/alter-table.constraintaction.toml#state002": "refused",
+     "translation/ddl/alter-table.rename-to.toml#e001": "shape_only",
+@@ -8693,10 +8693,10 @@
+     "translation/ddl/create-clone.table-clone.toml#rows001": "matching",
+     "translation/ddl/create-clone.table-clone.toml#rows002": "matching",
+     "translation/ddl/create-clone.table-clone.toml#rows003": "matching",
+-    "translation/ddl/create-sequence.create-or-alter-sequence.toml#state001": "refused",
+-    "translation/ddl/create-sequence.create-or-alter-sequence.toml#state002": "refused",
+-    "translation/ddl/create-sequence.create-sequence.toml#state001": "refused",
+-    "translation/ddl/create-sequence.create-sequence.toml#state002": "refused",
++    "translation/ddl/create-sequence.create-or-alter-sequence.toml#state001": "matching",
++    "translation/ddl/create-sequence.create-or-alter-sequence.toml#state002": "matching",
++    "translation/ddl/create-sequence.create-sequence.toml#state001": "matching",
++    "translation/ddl/create-sequence.create-sequence.toml#state002": "matching",
+     "translation/ddl/create-table-constraint.alter-table-add-column.toml#state001": "refused",
+     "translation/ddl/create-table-constraint.alter-table-add-column.toml#state002": "refused",
+     "translation/ddl/create-table-constraint.alter-table-add-outoflineuniquepk.toml#state001": "refused",
+@@ -8705,8 +8705,8 @@
+     "translation/ddl/create-table-constraint.create-table-inlineuniquepk-inlinefk.toml#state002": "refused",
+     "translation/ddl/create-table-constraint.create-table.toml#state001": "refused",
+     "translation/ddl/create-table-constraint.create-table.toml#state002": "refused",
+-    "translation/ddl/create-table.create-or-alter-table.toml#state001": "refused",
+-    "translation/ddl/create-table.create-or-alter-table.toml#state002": "refused",
++    "translation/ddl/create-table.create-or-alter-table.toml#state001": "matching",
++    "translation/ddl/create-table.create-or-alter-table.toml#state002": "matching",
+     "translation/ddl/create-table.create-table-as.toml#e001": "shape_only",
+     "translation/ddl/create-table.create-table-as.toml#e002": "shape_only",
+     "translation/ddl/create-table.create-table-as.toml#e003": "shape_only",
+@@ -8729,16 +8729,16 @@
+     "translation/ddl/create-table.create-table.toml#rows002": "matching",
+     "translation/ddl/create-table.create-table.toml#rows003": "matching",
+     "translation/ddl/create-type.toml#t001_cost": "refused",
+-    "translation/ddl/create-view.create-or-alter-view.toml#state001": "refused",
+-    "translation/ddl/create-view.create-or-alter-view.toml#state002": "refused",
++    "translation/ddl/create-view.create-or-alter-view.toml#state001": "matching",
++    "translation/ddl/create-view.create-or-alter-view.toml#state002": "matching",
+     "translation/ddl/create-view.create-view-as.toml#e001": "shape_only",
+     "translation/ddl/create-view.create-view-as.toml#e002": "shape_only",
+     "translation/ddl/create-view.create-view-as.toml#e003": "shape_only",
+     "translation/ddl/create-view.create-view-as.toml#rows001": "matching",
+     "translation/ddl/create-view.create-view-as.toml#rows002": "matching",
+     "translation/ddl/create-view.create-view-as.toml#rows003": "matching",
+-    "translation/ddl/drop-sequence.toml#state001": "refused",
+-    "translation/ddl/drop-sequence.toml#state002": "refused",
++    "translation/ddl/drop-sequence.toml#state001": "matching",
++    "translation/ddl/drop-sequence.toml#state002": "matching",
+     "translation/ddl/drop-table.toml#e001": "shape_only",
+     "translation/ddl/drop-table.toml#e002": "shape_only",
+     "translation/ddl/drop-table.toml#e003": "shape_only",
+@@ -8754,15 +8754,15 @@
+     "translation/dml/delete.toml#e001": "matching",
+     "translation/dml/delete.toml#e002": "matching",
+     "translation/dml/delete.toml#e003": "matching",
+-    "translation/dml/insert-multi-table.all-intoclause.toml#state001": "refused",
+-    "translation/dml/insert-multi-table.all-intoclause.toml#state002": "refused",
+-    "translation/dml/insert-multi-table.first-all-when-then.toml#state001": "refused",
+-    "translation/dml/insert-multi-table.first-all-when-then.toml#state002": "refused",
++    "translation/dml/insert-multi-table.all-intoclause.toml#state001": "matching",
++    "translation/dml/insert-multi-table.all-intoclause.toml#state002": "matching",
++    "translation/dml/insert-multi-table.first-all-when-then.toml#state001": "matching",
++    "translation/dml/insert-multi-table.first-all-when-then.toml#state002": "matching",
+     "translation/dml/insert.toml#e001": "matching",
+     "translation/dml/insert.toml#e002": "matching",
+     "translation/dml/insert.toml#e003": "matching",
+-    "translation/dml/merge.toml#state001": "refused",
+-    "translation/dml/merge.toml#state002": "refused",
++    "translation/dml/merge.toml#state001": "matching",
++    "translation/dml/merge.toml#state002": "matching",
+     "translation/dml/truncate-table.truncate.toml#e001": "matching",
+     "translation/dml/truncate-table.truncate.toml#e002": "matching",
+     "translation/dml/truncate-table.truncate.toml#e003": "matching",
+@@ -9036,7 +9036,7 @@
+     "translation/expressions/operators-subquery.in.toml#t002_not_in": "matching",
+     "translation/expressions/operators-subquery.in.toml#t003_null_in_subquery": "matching",
+     "translation/expressions/operators-subquery.in.toml#t004_null_expr": "matching",
+-    "translation/expressions/session-variables.toml#t001_use": "refused",
++    "translation/expressions/session-variables.toml#t001_use": "matching",
+     "translation/functions/abs.toml#t001_int": "matching",
+     "translation/functions/abs.toml#t002_dec": "matching",
+     "translation/functions/abs.toml#t003_float": "matching",
+@@ -13100,8 +13100,8 @@
+     "translation/transaction_session/rollback.toml#rows001": "matching",
+     "translation/transaction_session/rollback.toml#rows002": "matching",
+     "translation/transaction_session/rollback.toml#rows003": "matching",
+-    "translation/transaction_session/set.set.syntax.toml#t001_pair": "refused",
+-    "translation/transaction_session/set.set.toml#t001_scalar": "refused",
++    "translation/transaction_session/set.set.syntax.toml#t001_pair": "matching",
++    "translation/transaction_session/set.set.toml#t001_scalar": "matching",
+     "translation/transaction_session/unset.unset.toml#t001_removed": "refused",
+     "typing/array_agg.toml#array_agg_empty": "shape_only",
+     "typing/array_agg.toml#array_agg_ordered": "shape_only",
+@@ -13665,10 +13665,10 @@
+     "sf.ddl.alter-semantic-view.suspend-materialization": "not_translatable",
+     "sf.ddl.alter-semantic-view.unset-comment-max-staleness": "not_translatable",
+     "sf.ddl.alter-semantic-view.unset-tag": "not_translatable",
+-    "sf.ddl.alter-sequence.sequence": "refused",
+-    "sf.ddl.alter-sequence.sequence-rename-to": "refused",
+-    "sf.ddl.alter-sequence.sequence-set": "refused",
+-    "sf.ddl.alter-sequence.sequence-unset-comment": "refused",
++    "sf.ddl.alter-sequence.sequence": "matching",
++    "sf.ddl.alter-sequence.sequence-rename-to": "matching",
++    "sf.ddl.alter-sequence.sequence-set": "matching",
++    "sf.ddl.alter-sequence.sequence-unset-comment": "matching",
+     "sf.ddl.alter-service.fromspecification-fromspecificationtemplate": "not_translatable",
+     "sf.ddl.alter-service.restore-volume-instances-from": "not_translatable",
+     "sf.ddl.alter-service.set": "not_translatable",
+@@ -13710,7 +13710,7 @@
+     "sf.ddl.alter-streamlit.set.syntax": "not_translatable",
+     "sf.ddl.alter-streamlit.unset-secrets-external-access-integrations-query-warehouse": "not_translatable",
+     "sf.ddl.alter-table-column.datagovnpolicytagaction": "unmeasured",
+-    "sf.ddl.alter-table-column.drop-default-set-default": "refused",
++    "sf.ddl.alter-table-column.drop-default-set-default": "matching",
+     "sf.ddl.alter-table-event-table.set": "not_translatable",
+     "sf.ddl.alter-table-event-table.unset-data-retention-time-in-days-max-data-extension-time-in-days-change-tracking": "not_translatable",
+     "sf.ddl.alter-table.add-storage-lifecycle-policy": "unmeasured",
+@@ -13937,8 +13937,8 @@
+     "sf.ddl.create-semantic-view.create-or-alter-semantic": "not_translatable",
+     "sf.ddl.create-semantic-view.create-semantic-view-tables": "not_translatable",
+     "sf.ddl.create-semantic-view.define-semantic-view": "not_translatable",
+-    "sf.ddl.create-sequence.create-or-alter-sequence": "refused",
+-    "sf.ddl.create-sequence.create-sequence": "refused",
++    "sf.ddl.create-sequence.create-or-alter-sequence": "matching",
++    "sf.ddl.create-sequence.create-sequence": "matching",
+     "sf.ddl.create-sequence.define-sequence": "unmeasured",
+     "sf.ddl.create-service": "not_translatable",
+     "sf.ddl.create-snapshot": "not_translatable",
+@@ -13967,7 +13967,7 @@
+     "sf.ddl.create-table-constraint.alter-table-add-outoflineuniquepk": "refused",
+     "sf.ddl.create-table-constraint.create-table": "refused",
+     "sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk": "refused",
+-    "sf.ddl.create-table.create-or-alter-table": "refused",
++    "sf.ddl.create-table.create-or-alter-table": "matching",
+     "sf.ddl.create-table.create-table": "matching",
+     "sf.ddl.create-table.create-table-as": "matching",
+     "sf.ddl.create-table.create-table-clone": "matching",
+@@ -13990,7 +13990,7 @@
+     "sf.ddl.create-type": "refused",
+     "sf.ddl.create-variable": "not_translatable",
+     "sf.ddl.create-versioned-schema": "not_translatable",
+-    "sf.ddl.create-view.create-or-alter-view": "refused",
++    "sf.ddl.create-view.create-or-alter-view": "matching",
+     "sf.ddl.create-view.create-view-as": "matching",
+     "sf.ddl.create-view.define-view": "unmeasured",
+     "sf.ddl.create-warehouse.create-or-alter-warehouse": "not_translatable",
+@@ -14102,7 +14102,7 @@
+     "sf.ddl.drop-restricted-session-scope": "not_translatable",
+     "sf.ddl.drop-schema": "unmeasured",
+     "sf.ddl.drop-semantic-view": "not_translatable",
+-    "sf.ddl.drop-sequence": "refused",
++    "sf.ddl.drop-sequence": "matching",
+     "sf.ddl.drop-service": "not_translatable",
+     "sf.ddl.drop-snapshot": "not_translatable",
+     "sf.ddl.drop-snapshot-set": "not_translatable",
+@@ -14285,11 +14285,11 @@
+     "sf.dml.delete": "matching",
+     "sf.dml.get": "unmeasured",
+     "sf.dml.insert": "matching",
+-    "sf.dml.insert-multi-table.all-intoclause": "refused",
+-    "sf.dml.insert-multi-table.first-all-when-then": "refused",
++    "sf.dml.insert-multi-table.all-intoclause": "matching",
++    "sf.dml.insert-multi-table.first-all-when-then": "matching",
+     "sf.dml.list.internalstage-externalstage": "unmeasured",
+     "sf.dml.list.repositoryclone": "not_translatable",
+-    "sf.dml.merge": "refused",
++    "sf.dml.merge": "matching",
+     "sf.dml.put": "unmeasured",
+     "sf.dml.remove": "unmeasured",
+     "sf.dml.truncate-table.truncate": "matching",
+@@ -16487,8 +16487,8 @@
+     "sf.transaction_session.commit": "matching",
+     "sf.transaction_session.desc-result": "not_translatable",
+     "sf.transaction_session.rollback": "matching",
+-    "sf.transaction_session.set.set": "refused",
+-    "sf.transaction_session.set.set.syntax": "refused",
++    "sf.transaction_session.set.set": "matching",
++    "sf.transaction_session.set.set.syntax": "matching",
+     "sf.transaction_session.show-locks": "not_translatable",
+     "sf.transaction_session.show-parameters": "not_translatable",
+     "sf.transaction_session.show-transactions": "not_translatable",
+@@ -16535,11 +16535,11 @@
+     "sf.utility.explain": "not_translatable"
+   },
+   "obligations": {
+-    "sf.ddl.alter-sequence.sequence-rename-to.t001": "unmet",
+-    "sf.ddl.alter-sequence.sequence-set.t001": "unmet",
+-    "sf.ddl.alter-sequence.sequence-unset-comment.t001": "unmet",
+-    "sf.ddl.alter-sequence.sequence.t001": "unmet",
+-    "sf.ddl.alter-table-column.drop-default-set-default.t001": "unmet",
++    "sf.ddl.alter-sequence.sequence-rename-to.t001": "met",
++    "sf.ddl.alter-sequence.sequence-set.t001": "met",
++    "sf.ddl.alter-sequence.sequence-unset-comment.t001": "met",
++    "sf.ddl.alter-sequence.sequence.t001": "met",
++    "sf.ddl.alter-table-column.drop-default-set-default.t001": "met",
+     "sf.ddl.alter-table.constraintaction.t001": "unmet",
+     "sf.ddl.alter-table.rename-to.t001": "met",
+     "sf.ddl.alter-table.set.t001": "met",
+@@ -16552,28 +16552,28 @@
+     "sf.ddl.comment.column-is.t001": "met",
+     "sf.ddl.comment.is.t001": "met",
+     "sf.ddl.create-clone.table-clone.t001": "met",
+-    "sf.ddl.create-sequence.create-or-alter-sequence.t001": "unmet",
+-    "sf.ddl.create-sequence.create-sequence.t001": "unmet",
++    "sf.ddl.create-sequence.create-or-alter-sequence.t001": "met",
++    "sf.ddl.create-sequence.create-sequence.t001": "met",
+     "sf.ddl.create-table-constraint.alter-table-add-column.t001": "unmet",
+     "sf.ddl.create-table-constraint.alter-table-add-outoflineuniquepk.t001": "unmet",
+     "sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk.t001": "unmet",
+     "sf.ddl.create-table-constraint.create-table.t001": "unmet",
+-    "sf.ddl.create-table.create-or-alter-table.t001": "unmet",
++    "sf.ddl.create-table.create-or-alter-table.t001": "met",
+     "sf.ddl.create-table.create-table-as.t001": "met",
+     "sf.ddl.create-table.create-table-clone.t001": "met",
+     "sf.ddl.create-table.create-table-like.t001": "met",
+     "sf.ddl.create-table.create-table.t001": "met",
+     "sf.ddl.create-type.t001": "unmet",
+-    "sf.ddl.create-view.create-or-alter-view.t001": "unmet",
++    "sf.ddl.create-view.create-or-alter-view.t001": "met",
+     "sf.ddl.create-view.create-view-as.t001": "met",
+-    "sf.ddl.drop-sequence.t001": "unmet",
++    "sf.ddl.drop-sequence.t001": "met",
+     "sf.ddl.drop-table.t001": "met",
+     "sf.ddl.drop-view.t001": "met",
+     "sf.dml.delete.t001": "met",
+-    "sf.dml.insert-multi-table.all-intoclause.t001": "unmet",
+-    "sf.dml.insert-multi-table.first-all-when-then.t001": "unmet",
++    "sf.dml.insert-multi-table.all-intoclause.t001": "met",
++    "sf.dml.insert-multi-table.first-all-when-then.t001": "met",
+     "sf.dml.insert.t001": "met",
+-    "sf.dml.merge.t001": "unmet",
++    "sf.dml.merge.t001": "met",
+     "sf.dml.truncate-table.truncate.t001": "met",
+     "sf.dml.update.t001": "met",
+     "sf.expressions.data-types-datetime.date.t001": "met",
+@@ -16846,7 +16846,7 @@
+     "sf.expressions.operators-subquery.in.t002": "met",
+     "sf.expressions.operators-subquery.in.t003": "met",
+     "sf.expressions.operators-subquery.in.t004": "met",
+-    "sf.expressions.session-variables.t001": "unmet",
++    "sf.expressions.session-variables.t001": "met",
+     "sf.functions.abs.t001": "met",
+     "sf.functions.abs.t002": "met",
+     "sf.functions.abs.t003": "met",
+@@ -20317,8 +20317,8 @@
+     "sf.transaction_session.begin.start-transaction.t001": "met",
+     "sf.transaction_session.commit.t001": "met",
+     "sf.transaction_session.rollback.t001": "met",
+-    "sf.transaction_session.set.set.syntax.t001": "unmet",
+-    "sf.transaction_session.set.set.t001": "unmet",
++    "sf.transaction_session.set.set.syntax.t001": "met",
++    "sf.transaction_session.set.set.t001": "met",
+     "sf.transaction_session.unset.unset.t001": "unmet"
+   },
+   "retired": [
+diff --git a/crates/sqlbabel/src/analysis/_helpers/mod.rs b/crates/sqlbabel/src/analysis/_helpers/mod.rs
+index f149f28d3..46fce28eb 100644
+--- a/crates/sqlbabel/src/analysis/_helpers/mod.rs
++++ b/crates/sqlbabel/src/analysis/_helpers/mod.rs
+@@ -9,5 +9,4 @@ pub(crate) mod override_definition;
+ pub(crate) mod postgres_conversion;
+ pub(crate) mod python_signature;
+ pub(crate) mod snowflake_conversion;
+-pub(crate) mod snowflake_writes;
+ pub(crate) mod sqlite_conversion;
+diff --git a/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs b/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
+index 1224f78e3..f49408c64 100644
+--- a/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
++++ b/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
+@@ -11,7 +11,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+ use crate::analysis::constants::{STATEMENT_REFUSAL, VIEW};
+ use crate::analysis::main::local_script::local_script;
+ use crate::analysis::models::{LocalRelation, LocalSequence};
+-use std::collections::BTreeMap;
++use std::collections::{BTreeMap, BTreeSet};
+ 
+ /// Resolve a local CREATE, refusing LIKE and CLONE when CTAS would lose a NOT NULL constraint.
+ pub(crate) fn local_relation<'a>(
+@@ -57,7 +57,7 @@ pub(crate) fn local_relation<'a>(
+         }
+         ["CREATE", "TABLE", _, ..] | ["CREATE", "OR", "ALTER", "TABLE", _, ..] => {
+             let (_, definitions) = sql.split_once(" (")?;
+-            let mut columns = Vec::new();
++            let mut columns: Vec<&str> = Vec::new();
+             let mut default_column = None;
+             for definition in definitions.split(", ") {
+                 let (column, details) = definition.split_once(' ')?;
+@@ -126,8 +126,11 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
+         .iter()
+         .map(|probe| match (probe.catalogue, probe.table.as_deref()) {
+             (Some(CatalogueKind::Sequences), None) => {
+-                let names = probe.names.iter().map(|name| format!("'{}'", name.replace('\'', "''"))).collect::<Vec<_>>().join(", ");
+-                // Only untouched ORDER sequences enter the script. Never advance one to read it.
++                let mut names: Vec<String> = Vec::new();
++                for name in &probe.names {
++                    names.push(format!("'{}'", name.replace('\'', "''")));
++                }
++                let names = names.join(", ");
+                 Ok(format!(
+                     "SELECT LOWER(sequence_name) AS name, start_value::VARCHAR AS start_value, increment_by::VARCHAR AS increment, \
+                      CASE WHEN last_value IS NULL THEN start_value ELSE last_value + increment_by END::VARCHAR AS next_value, 'YES' AS ordered, comment \
+@@ -193,7 +196,7 @@ pub(crate) fn local_write(
+ }
+ 
+ /// Exchange two local table shapes. The grammar excludes the temporary name's leading underscore.
+-pub(crate) fn swap_tables<'a>(
++fn swap_tables<'a>(
+     mut objects: BTreeMap<&'a str, LocalRelation<'a>>,
+     name: &'a str,
+     other: &'a str,
+@@ -253,7 +256,9 @@ pub(crate) fn local_statements(sql: &str, count: usize) -> Option<Vec<String>> {
+                     .replacen("CREATE TABLE", "CREATE OR ALTER TABLE", 1),
+                     ["CREATE", "TABLE", _, ..] if head.contains(" DEFAULT ") => {
+                         let (prefix, value) = head.split_once(" DEFAULT ")?;
+-                        let value = value.strip_suffix(')')?.parse::<i64>().ok()?;
++                        let Ok(value) = value.strip_suffix(')')?.parse::<i64>() else {
++                            return None;
++                        };
+                         let plain = local_sql(&format!("{prefix})"))?;
+                         format!("{} DEFAULT {value})", plain.strip_suffix(')')?)
+                     }
+@@ -273,7 +278,7 @@ pub(crate) fn local_statements(sql: &str, count: usize) -> Option<Vec<String>> {
+                     ] => format!("ALTER TABLE \"{name}\" ALTER COLUMN \"{column}\" DROP DEFAULT"),
+                     ["CREATE" | "ALTER" | "DROP", "SEQUENCE", ..]
+                     | ["CREATE", "OR", "ALTER", "SEQUENCE", ..] => {
+-                        if value == "NULL" {
++                        if matches!(value.as_str(), "NULL") {
+                             head
+                         } else {
+                             format!("{head}{value}")
+@@ -423,14 +428,37 @@ fn connector_name(data_type: SnowflakeType) -> Option<&'static str> {
+         SnowflakeType::SemiStructured | SnowflakeType::Null => return None,
+     })
+ }
+-/// DuckDB cannot rename or change the step in place. Only rebuild sequences created
+-/// in this script: none of the admitted statements can advance or reference them.
++
++/// A replacement shape must preserve all existing columns in order.
++fn appended_column<'a>(object: &LocalRelation<'a>, shape: LocalRelation<'a>) -> Option<&'a str> {
++    let (new, previous) = shape.columns.split_last()?;
++    (previous == object.columns
++        && !object.columns.contains(new)
++        && !object.not_null
++        && object.default_column.is_none()
++        && object.view_source.is_none())
++    .then_some(*new)
++}
++
++fn signed_integer(text: &str) -> Option<i128> {
++    let Ok(value) = text.parse() else {
++        return None;
++    };
++    Some(value)
++}
++
++/// Rebuild only ordered sequences created here, which no admitted expression can advance.
+ pub(crate) fn sequence_statement<'a>(
+-    sequences: &mut BTreeMap<&'a str, LocalSequence<'a>>,
++    mut sequences: BTreeMap<&'a str, LocalSequence<'a>>,
+     sql: &'a str,
+     words: &[&'a str],
+-) -> Option<String> {
+-    let positive = |value: &str| value.parse::<i64>().ok().filter(|n| *n > 0);
++) -> Option<(BTreeMap<&'a str, LocalSequence<'a>>, String)> {
++    let positive = |value: &str| {
++        let Ok(n) = value.parse::<i64>() else {
++            return None;
++        };
++        (n > 0).then_some(n)
++    };
+     let (name, sequence, replaced) = match words {
+         [
+             "CREATE",
+@@ -474,14 +502,17 @@ pub(crate) fn sequence_statement<'a>(
+         | ["ALTER", "SEQUENCE", name, "UNSET", "COMMENT"] => {
+             let comment = sql.split_once(" = ").map(|(_, text)| text);
+             sequences.get_mut(name)?.comment = comment;
+-            return Some(format!(
+-                "COMMENT ON SEQUENCE \"{name}\" IS {}",
+-                comment.unwrap_or("NULL")
++            return Some((
++                sequences,
++                format!(
++                    "COMMENT ON SEQUENCE \"{name}\" IS {}",
++                    comment.unwrap_or("NULL")
++                ),
+             ));
+         }
+         ["DROP", "SEQUENCE", name] => {
+             sequences.remove(name)?;
+-            return Some(format!("DROP SEQUENCE \"{name}\""));
++            return Some((sequences, format!("DROP SEQUENCE \"{name}\"")));
+         }
+         _ => return None,
+     };
+@@ -496,9 +527,199 @@ pub(crate) fn sequence_statement<'a>(
+         return None;
+     }
+     if let Some(old) = replaced {
+-        return Some(format!(
+-            "BEGIN TRANSACTION; DROP SEQUENCE \"{old}\"; {create}; COMMIT"
++        return Some((
++            sequences,
++            format!("BEGIN TRANSACTION; DROP SEQUENCE \"{old}\"; {create}; COMMIT"),
+         ));
+     }
+-    Some(create)
++    Some((sequences, create))
++}
++
++/// Prove uniqueness from the literal first column, before any other kind of write.
++fn unique_source(prior: &[String], source: &str, key: &str) -> Option<()> {
++    let mut keys: BTreeSet<i128> = BTreeSet::new();
++    let mut declared = false;
++    for statement in prior {
++        if let Some(columns) = statement.strip_prefix(&format!("CREATE TABLE {source} (")) {
++            declared = columns.split_once(' ')?.0 == key;
++        } else if let Some(row) = statement.strip_prefix(&format!("INSERT INTO {source} VALUES ("))
++        {
++            let key = signed_integer(row.split_once(',')?.0.trim())?;
++            if !keys.insert(key) {
++                return None;
++            }
++        } else if statement.starts_with(&format!("INSERT INTO {source} "))
++            || (!statement.starts_with("CREATE TABLE ") && !statement.starts_with("INSERT INTO "))
++        {
++            return None;
++        }
++    }
++    declared.then_some(())
++}
++
++/// Only newly created destinations let us measure the rows written by both branches, including duplicates.
++pub(crate) fn routed_write(
++    sql: &str,
++    objects: &BTreeMap<&str, LocalRelation<'_>>,
++    prior: &[String],
++) -> Option<String> {
++    let table = |name: &str| {
++        let quoted = format!("\"{name}\"");
++        let relation = objects.get(quoted.as_str())?;
++        (relation.view_source.is_none() && matches!(relation.columns.as_slice(), [_, _]))
++            .then_some(quoted)
++    };
++    if let Some(merge) = sql.strip_prefix("MERGE INTO ") {
++        let (target, rest) = merge.split_once(" USING ")?;
++        let (source, _) = rest.split_once(" ON ")?;
++        let (key, value) = merge
++            .split_once(" INSERT (")?
++            .1
++            .split_once(") VALUES ")?
++            .0
++            .split_once(", ")?;
++        let render = |target: &str, source: &str, key: &str, value: &str| {
++            format!(
++                "MERGE INTO {target} USING {source} ON {target}.{key} = {source}.{key} WHEN MATCHED THEN UPDATE SET {value} = {source}.{value} WHEN NOT MATCHED THEN INSERT ({key}, {value}) VALUES ({source}.{key}, {source}.{value})"
++            )
++        };
++        if target == source || key == value || sql != render(target, source, key, value) {
++            return None;
++        }
++        let (source, target) = (table(source)?, table(target)?);
++        let (key, value) = (format!("\"{key}\""), format!("\"{value}\""));
++        for name in [&source, &target] {
++            let columns = &objects.get(name.as_str())?.columns;
++            if !columns.contains(&key.as_str()) || !columns.contains(&value.as_str()) {
++                return None;
++            }
++        }
++        unique_source(prior, &source, &key)?;
++        return Some(render(&target, &source, &key, &value));
++    }
++    let (branches, selection) = sql.split_once(" SELECT ")?;
++    let (projection, source) = selection.split_once(" FROM ")?;
++    let source = table(source)?;
++    let (x, y) = projection.split_once(", ")?;
++    let column = |name: &str| {
++        let quoted = format!("\"{name}\"");
++        objects
++            .get(source.as_str())?
++            .columns
++            .contains(&quoted.as_str())
++            .then_some(quoted)
++    };
++    column(x)?;
++    column(y)?;
++    if x == y {
++        return None;
++    }
++    let [.., left, right] = prior else {
++        return None;
++    };
++    let created = |sql: &String| {
++        sql.strip_prefix("CREATE TABLE ")?
++            .split_once(" (")
++            .map(|(name, _)| name.to_owned())
++    };
++    let (left, right) = (created(left)?, created(right)?);
++    let mut targets = [left.as_str(), right.as_str()]
++        .into_iter()
++        .collect::<BTreeSet<_>>();
++    let mut insert = |branch: &str| {
++        let (name, pair) = branch.split_once(" VALUES (")?;
++        let name = table(name)?;
++        let (a, b) = pair.strip_suffix(')')?.split_once(", ")?;
++        (name != source && targets.remove(name.as_str())).then_some(format!(
++            "INSERT INTO {name} SELECT {}, {} FROM {source}",
++            column(a)?,
++            column(b)?
++        ))
++    };
++    let (first, second) = if let Some(all) = branches.strip_prefix("INSERT ALL INTO ") {
++        let (a, b) = all.split_once(" INTO ")?;
++        (insert(a)?, insert(b)?)
++    } else {
++        let (a, b) = branches
++            .strip_prefix("INSERT FIRST WHEN ")?
++            .split_once(" WHEN ")?;
++        let (left, a) = a.split_once(" THEN INTO ")?;
++        let (right, b) = b.split_once(" THEN INTO ")?;
++        let (key, eq) = left.split_once(" = ")?;
++        let (other, gt) = right.split_once(" > ")?;
++        let first = format!("{} = {}", column(key)?, signed_integer(eq)?);
++        let second = format!("{} > {}", column(other)?, signed_integer(gt)?);
++        (
++            format!("{} WHERE {first}", insert(a)?),
++            format!("{} WHERE ({first}) IS NOT TRUE AND {second}", insert(b)?),
++        )
++    };
++    Some(format!(
++        "BEGIN TRANSACTION; {first}; {second}; COMMIT; SELECT (SELECT count(*) FROM {left}) + (SELECT count(*) FROM {right}) AS \"Count\""
++    ))
++}
++
++/// Apply a schema change only while no local view depends on the old shape.
++pub(crate) fn alter_relation<'a>(
++    mut objects: BTreeMap<&'a str, LocalRelation<'a>>,
++    sql: &'a str,
++    words: &[&'a str],
++) -> Option<(BTreeMap<&'a str, LocalRelation<'a>>, String)> {
++    let referenced = |name: &str| objects.values().any(|item| item.view_source == Some(name));
++    match words {
++        ["CREATE", "OR", "ALTER", "TABLE", name, ..] => {
++            let shape = local_relation(sql, words, &objects)?;
++            if referenced(name) {
++                return None;
++            }
++            let object = objects.get_mut(name)?;
++            let new = appended_column(object, shape)?;
++            object.columns.push(new);
++            return Some((
++                objects,
++                format!("ALTER TABLE {name} ADD COLUMN {new} DECIMAL(38,0)"),
++            ));
++        }
++        [
++            "ALTER",
++            "TABLE",
++            name,
++            "ALTER",
++            "COLUMN",
++            column,
++            "DROP",
++            "DEFAULT",
++        ] if !referenced(name) && objects.get(name)?.default_column == Some(*column) => {
++            objects.get_mut(name)?.default_column = None;
++        }
++        ["ALTER", "TABLE", name, "SWAP", "WITH", other] => {
++            if referenced(name) || referenced(other) {
++                return None;
++            }
++            return swap_tables(objects, name, other);
++        }
++        ["ALTER", kind, name, "RENAME", "TO", _] | ["DROP", kind, name] => {
++            if referenced(name) {
++                return None;
++            }
++            let object = objects.remove(name)?;
++            if (*kind == VIEW) != object.view_source.is_some() {
++                return None;
++            }
++            if let ["ALTER", _, _, "RENAME", "TO", new] = words
++                && objects.insert(new, object).is_some()
++            {
++                return None;
++            }
++        }
++        ["ALTER", "TABLE", name, "ADD", "COLUMN", column, _]
++            if !referenced(name)
++                && objects.get(name)?.view_source.is_none()
++                && !objects.get(name)?.columns.contains(column) =>
++        {
++            objects.get_mut(name)?.columns.push(column);
++        }
++        _ => return None,
++    }
++    Some((objects, sql.to_owned()))
+ }
+diff --git a/crates/sqlbabel/src/analysis/_helpers/snowflake_writes.rs b/crates/sqlbabel/src/analysis/_helpers/snowflake_writes.rs
+deleted file mode 100644
+index 3cd323539..000000000
+--- a/crates/sqlbabel/src/analysis/_helpers/snowflake_writes.rs
++++ /dev/null
+@@ -1,130 +0,0 @@
+-//! Row routing in the closed Snowflake integer script grammar.
+-
+-use std::collections::{BTreeMap, BTreeSet};
+-
+-use crate::analysis::models::LocalRelation;
+-
+-/// A second source row matching the same target can make MERGE nondeterministic.
+-/// Prove uniqueness from the literal first column, before any other kind of write.
+-fn unique_source(prior: &[String], source: &str, key: &str) -> Option<()> {
+-    let mut keys = BTreeSet::new();
+-    let mut declared = false;
+-    for statement in prior {
+-        if let Some(columns) = statement.strip_prefix(&format!("CREATE TABLE {source} (")) {
+-            declared = columns.split_once(' ')?.0 == key;
+-        } else if let Some(row) = statement.strip_prefix(&format!("INSERT INTO {source} VALUES ("))
+-        {
+-            if !keys.insert(row.split_once(',')?.0.trim().parse::<i128>().ok()?) {
+-                return None;
+-            }
+-        } else if statement.starts_with(&format!("INSERT INTO {source} "))
+-            || (!statement.starts_with("CREATE TABLE ") && !statement.starts_with("INSERT INTO "))
+-        {
+-            return None;
+-        }
+-    }
+-    declared.then_some(())
+-}
+-
+-/// The source grammar already fixes the operators, separators and number of destinations.
+-pub(crate) fn routed_write(
+-    sql: &str,
+-    objects: &BTreeMap<&str, LocalRelation<'_>>,
+-    prior: &[String],
+-) -> Option<String> {
+-    let table = |name: &str| {
+-        let quoted = format!("\"{name}\"");
+-        let relation = objects.get(quoted.as_str())?;
+-        (relation.view_source.is_none() && relation.columns.len() == 2).then_some(quoted)
+-    };
+-    if let Some(merge) = sql.strip_prefix("MERGE INTO ") {
+-        let (target, rest) = merge.split_once(" USING ")?;
+-        let (source, _) = rest.split_once(" ON ")?;
+-        let (key, value) = merge
+-            .split_once(" INSERT (")?
+-            .1
+-            .split_once(") VALUES ")?
+-            .0
+-            .split_once(", ")?;
+-        let render = |target: &str, source: &str, key: &str, value: &str| {
+-            format!(
+-                "MERGE INTO {target} USING {source} ON {target}.{key} = {source}.{key} WHEN MATCHED THEN UPDATE SET {value} = {source}.{value} WHEN NOT MATCHED THEN INSERT ({key}, {value}) VALUES ({source}.{key}, {source}.{value})"
+-            )
+-        };
+-        if target == source || key == value || sql != render(target, source, key, value) {
+-            return None;
+-        }
+-        let (source, target) = (table(source)?, table(target)?);
+-        let (key, value) = (format!("\"{key}\""), format!("\"{value}\""));
+-        for name in [&source, &target] {
+-            let columns = &objects.get(name.as_str())?.columns;
+-            if !columns.contains(&key.as_str()) || !columns.contains(&value.as_str()) {
+-                return None;
+-            }
+-        }
+-        unique_source(prior, &source, &key)?;
+-        return Some(render(&target, &source, &key, &value));
+-    }
+-    let (branches, selection) = sql.split_once(" SELECT ")?;
+-    let (projection, source) = selection.split_once(" FROM ")?;
+-    let source = table(source)?;
+-    let (x, y) = projection.split_once(", ")?;
+-    let column = |name: &str| {
+-        let quoted = format!("\"{name}\"");
+-        objects
+-            .get(source.as_str())?
+-            .columns
+-            .contains(&quoted.as_str())
+-            .then_some(quoted)
+-    };
+-    column(x)?;
+-    column(y)?;
+-    if x == y {
+-        return None;
+-    }
+-    // The targets must still be empty, so their actual cardinalities after commit
+-    // measure the rows written by both branches, including duplicates.
+-    let [.., left, right] = prior else {
+-        return None;
+-    };
+-    let created = |sql: &String| {
+-        sql.strip_prefix("CREATE TABLE ")?
+-            .split_once(" (")
+-            .map(|(name, _)| name.to_owned())
+-    };
+-    let (left, right) = (created(left)?, created(right)?);
+-    let mut targets = [left.as_str(), right.as_str()]
+-        .into_iter()
+-        .collect::<std::collections::BTreeSet<_>>();
+-    let mut insert = |branch: &str| {
+-        let (name, pair) = branch.split_once(" VALUES (")?;
+-        let name = table(name)?;
+-        let (a, b) = pair.strip_suffix(')')?.split_once(", ")?;
+-        (name != source && targets.remove(name.as_str())).then_some(format!(
+-            "INSERT INTO {name} SELECT {}, {} FROM {source}",
+-            column(a)?,
+-            column(b)?
+-        ))
+-    };
+-    let (first, second) = if let Some(all) = branches.strip_prefix("INSERT ALL INTO ") {
+-        let (a, b) = all.split_once(" INTO ")?;
+-        (insert(a)?, insert(b)?)
+-    } else {
+-        let (a, b) = branches
+-            .strip_prefix("INSERT FIRST WHEN ")?
+-            .split_once(" WHEN ")?;
+-        let (left, a) = a.split_once(" THEN INTO ")?;
+-        let (right, b) = b.split_once(" THEN INTO ")?;
+-        let (key, eq) = left.split_once(" = ")?;
+-        let (other, gt) = right.split_once(" > ")?;
+-        let first = format!("{} = {}", column(key)?, eq.parse::<i128>().ok()?);
+-        let second = format!("{} > {}", column(other)?, gt.parse::<i128>().ok()?);
+-        (
+-            format!("{} WHERE {first}", insert(a)?),
+-            format!("{} WHERE ({first}) IS NOT TRUE AND {second}", insert(b)?),
+-        )
+-    };
+-    Some(format!(
+-        "BEGIN TRANSACTION; {first}; {second}; COMMIT; SELECT (SELECT count(*) FROM {left}) + (SELECT count(*) FROM {right}) AS \"Count\""
+-    ))
+-}
+diff --git a/crates/sqlbabel/src/analysis/main/local_script.rs b/crates/sqlbabel/src/analysis/main/local_script.rs
+index 8c389706a..93c8bb345 100644
+--- a/crates/sqlbabel/src/analysis/main/local_script.rs
++++ b/crates/sqlbabel/src/analysis/main/local_script.rs
+@@ -4,10 +4,8 @@ use std::collections::BTreeMap;
+ 
+ use crate::analysis::_helpers::case_functions::variable_script;
+ use crate::analysis::_helpers::snowflake_conversion::{
+-    local_relation, local_statements, local_write, sequence_statement, swap_tables,
++    alter_relation, local_relation, local_statements, local_write, routed_write, sequence_statement,
+ };
+-use crate::analysis::_helpers::snowflake_writes::routed_write;
+-use crate::analysis::constants::VIEW;
+ use crate::analysis::models::LocalRelation;
+ 
+ /// Convert a complete integer script. Never infer an existing table or session variable's type.
+@@ -16,44 +14,12 @@ pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
+         return variable_script(sql, count);
+     };
+     let mut objects: BTreeMap<&str, LocalRelation<'_>> = BTreeMap::new();
+-    let mut sequences = BTreeMap::new();
++    let mut sequences: BTreeMap<&str, crate::analysis::models::LocalSequence<'_>> = BTreeMap::new();
+     let mut converted = Vec::with_capacity(count);
+     let mut commented = false;
+     for sql in &statements {
+         let words = sql.split_ascii_whitespace().collect::<Vec<_>>();
+-        let referenced = |name: &str| objects.values().any(|item| item.view_source == Some(name));
+         match words.as_slice() {
+-            ["CREATE", "OR", "ALTER", "TABLE", name, ..] => {
+-                let shape = local_relation(sql, &words, &objects)?;
+-                if referenced(name) {
+-                    return None;
+-                }
+-                let object = objects.get_mut(name)?;
+-                let (new, previous) = shape.columns.split_last()?;
+-                if previous != object.columns
+-                    || object.columns.contains(new)
+-                    || object.not_null
+-                    || object.default_column.is_some()
+-                    || object.view_source.is_some()
+-                {
+-                    return None;
+-                }
+-                object.columns.push(new);
+-                converted.push(format!("ALTER TABLE {name} ADD COLUMN {new} DECIMAL(38,0)"));
+-                continue;
+-            }
+-            [
+-                "ALTER",
+-                "TABLE",
+-                name,
+-                "ALTER",
+-                "COLUMN",
+-                column,
+-                "DROP",
+-                "DEFAULT",
+-            ] if !referenced(name) && objects.get(name)?.default_column == Some(*column) => {
+-                objects.get_mut(name)?.default_column = None;
+-            }
+             ["INSERT", "ALL" | "FIRST", ..] | ["MERGE", ..] => {
+                 let write = routed_write(sql, &objects, &converted)?;
+                 converted.push(write);
+@@ -61,7 +27,9 @@ pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
+             }
+             ["CREATE" | "ALTER" | "DROP", "SEQUENCE", ..]
+             | ["CREATE", "OR", "ALTER", "SEQUENCE", ..] => {
+-                converted.push(sequence_statement(&mut sequences, sql, &words)?);
++                let (updated, statement) = sequence_statement(sequences, sql, &words)?;
++                sequences = updated;
++                converted.push(statement);
+                 continue;
+             }
+             ["BEGIN", "TRANSACTION"] | ["COMMIT"] | ["ROLLBACK"] => {}
+@@ -71,12 +39,9 @@ pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
+             }
+             ["CREATE", "TABLE", _, "CLONE", _] if commented => return None,
+             ["CREATE", "TABLE", _, "AS", .., "LIMIT", "0"] if commented => return None,
+-            ["ALTER", "TABLE", name, "SWAP", "WITH", other] => {
+-                if referenced(name) || referenced(other) {
+-                    return None;
+-                }
+-                let (swapped, statement) = swap_tables(objects, name, other)?;
+-                objects = swapped;
++            ["ALTER" | "DROP", ..] | ["CREATE", "OR", "ALTER", "TABLE", ..] => {
++                let (updated, statement) = alter_relation(objects, sql, &words)?;
++                objects = updated;
+                 converted.push(statement);
+                 continue;
+             }
+@@ -92,27 +57,6 @@ pub(crate) fn local_script(sql: &str, count: usize) -> Option<Vec<String>> {
+                     continue;
+                 }
+             }
+-            ["ALTER", kind, name, "RENAME", "TO", _] | ["DROP", kind, name] => {
+-                if referenced(name) {
+-                    return None;
+-                }
+-                let object = objects.remove(name)?;
+-                if (*kind == VIEW) != object.view_source.is_some() {
+-                    return None;
+-                }
+-                if let ["ALTER", _, _, "RENAME", "TO", new] = words.as_slice()
+-                    && objects.insert(new, object).is_some()
+-                {
+-                    return None;
+-                }
+-            }
+-            ["ALTER", "TABLE", name, "ADD", "COLUMN", column, _]
+-                if !referenced(name)
+-                    && objects.get(name)?.view_source.is_none()
+-                    && !objects.get(name)?.columns.contains(column) =>
+-            {
+-                objects.get_mut(name)?.columns.push(column);
+-            }
+             _ => local_write(sql, &words, &objects)?,
+         }
+         converted.push(sql.clone());
+diff --git a/crates/sqlbabel/src/analysis/models.rs b/crates/sqlbabel/src/analysis/models.rs
+index 7b82f8696..56c0b31cc 100644
+--- a/crates/sqlbabel/src/analysis/models.rs
++++ b/crates/sqlbabel/src/analysis/models.rs
+@@ -403,6 +403,7 @@ impl SourceDialect {
+ }
+ 
+ /// A script-local ordered sequence. Local expressions cannot consume sequence values.
++#[derive(Debug)]
+ pub(crate) struct LocalSequence<'a> {
+     pub(crate) start: i64,
+     pub(crate) increment: i64,
+diff --git a/evidence.toml b/evidence.toml
+index 9a82e8ce8..a05780db2 100644
+--- a/evidence.toml
++++ b/evidence.toml
+@@ -24,8 +24,8 @@ commit = "a2ffdff048cb44bf09d0dbca81cfac553a763399"
+ content_sha256 = "5b14f812b396e114d7b2f833aaf64d30b1c2dc3c9aa190651d0b4b9d373474f7"
+ 
+ [pins.snowflake]
+-commit = "9457483e45499a6161fd0782e6a16ab47800ed66"
+-content_sha256 = "cd8e22c1c9d3773124f7b0bbc056b3edd52883b58fee2a2065ee24025ea5a0d4"
++commit = "4a40bb25183f2ef100f504749bd4155fc2097d56"
++content_sha256 = "7cbac0e2ef492522bbeab70187bc184f3ab7dcf8291e7f652fc7f63ffb307a75"
+ 
+ [pins.sqlite]
+ commit = "63517d41343ff2ab900ca92de5eead7314748022"

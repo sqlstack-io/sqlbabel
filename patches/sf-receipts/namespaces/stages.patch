@@ -1,0 +1,981 @@
+diff --git a/crates/sqlbabel-evidence/src/cases/_helpers/effects.rs b/crates/sqlbabel-evidence/src/cases/_helpers/effects.rs
+index 2e06a3c7a..1f1879caf 100644
+--- a/crates/sqlbabel-evidence/src/cases/_helpers/effects.rs
++++ b/crates/sqlbabel-evidence/src/cases/_helpers/effects.rs
+@@ -58,12 +58,19 @@ pub(crate) fn effect_problems(
+ /// Why a probe does not name what its kind reads, a table as `name` or `schema.name`: a table for rows, columns, comments, constraints and indexes, and names for constraints, indexes, sequences, types and settings.
+ fn probe_problem(label: &str, probe: &StateProbe) -> Option<String> {
+     let (table, names) = match probe.catalogue {
+-        None | Some(CatalogueKind::Columns | CatalogueKind::Comments) => (true, false),
++        None
++        | Some(CatalogueKind::Columns | CatalogueKind::Comments | CatalogueKind::StageRows) => {
++            (true, false)
++        }
+         Some(CatalogueKind::Tables) => (false, false),
+         Some(CatalogueKind::Constraints | CatalogueKind::Indexes) => (true, true),
+-        Some(CatalogueKind::Sequences | CatalogueKind::Types | CatalogueKind::Session) => {
+-            (false, true)
+-        }
++        Some(
++            CatalogueKind::Stages
++            | CatalogueKind::FileFormats
++            | CatalogueKind::Sequences
++            | CatalogueKind::Types
++            | CatalogueKind::Session,
++        ) => (false, true),
+     };
+     let table_parts = probe
+         .table
+diff --git a/crates/sqlbabel-evidence/src/cases/models.rs b/crates/sqlbabel-evidence/src/cases/models.rs
+index 6ddcc8323..4c6e1e0e8 100644
+--- a/crates/sqlbabel-evidence/src/cases/models.rs
++++ b/crates/sqlbabel-evidence/src/cases/models.rs
+@@ -171,6 +171,12 @@ pub enum CatalogueKind {
+     Indexes,
+     /// Named sequences: their state, read without advancing them, and their options.
+     Sequences,
++    /// Named stages: stage kind and comment.
++    Stages,
++    /// Named file formats: format type, delimiter, header count and comment.
++    FileFormats,
++    /// Integer pairs in a local stage's CSV files.
++    StageRows,
+     /// Named types: enum labels in order, composite attributes.
+     Types,
+     /// Named session settings, as the engine reports them.
+@@ -188,6 +194,9 @@ impl CatalogueKind {
+             Self::Constraints => "constraints",
+             Self::Indexes => "indexes",
+             Self::Sequences => "sequences",
++            Self::Stages => "stages",
++            Self::FileFormats => "file_formats",
++            Self::StageRows => "stage_rows",
+             Self::Types => "types",
+             Self::Session => "session",
+             Self::Comments => "comments",
+diff --git a/crates/sqlbabel-evidence/src/cases/tests/test_effect_case_reads.rs b/crates/sqlbabel-evidence/src/cases/tests/test_effect_case_reads.rs
+index 0f820385b..74d318419 100644
+--- a/crates/sqlbabel-evidence/src/cases/tests/test_effect_case_reads.rs
++++ b/crates/sqlbabel-evidence/src/cases/tests/test_effect_case_reads.rs
+@@ -425,6 +425,30 @@ fn given_a_snowflake_sequence_when_pending_then_the_increment_column_is_quoted()
+ #[test]
+ fn given_snowflake_effects_when_loading_then_metadata_is_local_and_transactions_balance() {
+     let test_cases = [
++        LoadTestCase {
++            description: "A local stage can be read before and after copying files",
++            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
++            with: "setup = [\"CREATE STAGE inbox\", \"CREATE STAGE archive\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COPY FILES INTO @archive FROM @inbox\"]\nstate = [{ catalogue = \"stage_rows\", table = \"archive\" }]",
++            expected_problem: None,
++        },
++        LoadTestCase {
++            description: "A copy cannot remove files outside its own schema",
++            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
++            with: "setup = [\"CREATE STAGE inbox\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"REMOVE @other.inbox/rows\"]\nstate = [{ catalogue = \"stage_rows\", table = \"inbox\" }]",
++            expected_problem: Some("outside the local table and view grammar"),
++        },
++        LoadTestCase {
++            description: "Local file formats and stages can be observed by name",
++            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
++            with: "setup = [\"CREATE FILE FORMAT csv_in TYPE = CSV\", \"CREATE STAGE inbox\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER FILE FORMAT csv_in SET FIELD_DELIMITER = '|'\", \"ALTER STAGE inbox RENAME TO archive\"]\nstate = [{ catalogue = \"file_formats\", names = [\"csv_in\"] }, { catalogue = \"stages\", names = [\"inbox\", \"archive\"] }]",
++            expected_problem: None,
++        },
++        LoadTestCase {
++            description: "A case cannot supply an arbitrary stage URL",
++            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
++            with: "setup = [\"CREATE TABLE t (i INT)\"]\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE STAGE inbox URL = 's3://example/other'\"]\nstate = [{ catalogue = \"stages\", names = [\"inbox\"] }]",
++            expected_problem: Some("outside the local table and view grammar"),
++        },
+         LoadTestCase {
+             description: "Snowflake can observe a named local key, sequence and comment",
+             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+diff --git a/crates/sqlbabel-evidence/src/snowflake/profile/constants.rs b/crates/sqlbabel-evidence/src/snowflake/profile/constants.rs
+index 667845ee6..de1937c9b 100644
+--- a/crates/sqlbabel-evidence/src/snowflake/profile/constants.rs
++++ b/crates/sqlbabel-evidence/src/snowflake/profile/constants.rs
+@@ -25,6 +25,16 @@ pub const SOURCE_STATEMENTS: &str = r"(?i-u)\A(?:
+     CREATE (?:OR ALTER )?SEQUENCE @ (?:START = -?[0-9]+ )?INCREMENT = -?[0-9]+(?: ORDER)?
+     |ALTER SEQUENCE @ (?:RENAME TO @|SET INCREMENT = -?[0-9]+|SET COMMENT = '[a-z0-9_ ]+'|UNSET COMMENT)
+     |DROP SEQUENCE @
++    |CREATE (?:OR ALTER )?FILE FORMAT @ TYPE = (?:CSV|JSON|PARQUET)
++    |ALTER FILE FORMAT @ (?:RENAME TO @|SET FIELD_DELIMITER = '\|'|SET SKIP_HEADER = 1)
++    |DROP FILE FORMAT @
++    |CREATE (?:OR ALTER )?STAGE @(?: DIRECTORY = \(ENABLE = TRUE\)| COMMENT = '[a-z0-9_ ]+')?
++    |ALTER STAGE @ (?:RENAME TO @|SET COMMENT = '[a-z0-9_ ]+'|SET DIRECTORY = \(ENABLE = TRUE\)|REFRESH)
++    |DROP STAGE @
++    |COPY INTO \x40@/rows FROM @ FILE_FORMAT = \(TYPE = CSV COMPRESSION = NONE\) SINGLE = TRUE
++    |COPY INTO @ FROM (?:\x40@|\(SELECT \$2::INT, \$1::INT FROM \x40@\))
++    |COPY FILES INTO \x40@ FROM \x40@
++    |REMOVE \x40@/rows
+     |ALTER (?:TABLE|VIEW) @ (?:SET COMMENT = '[a-z0-9_ ]+'|UNSET COMMENT)
+     |COMMENT ON (?:TABLE @|COLUMN @\.@) IS '[a-z0-9_ ]+'
+     |CREATE OR ALTER VIEW @ AS SELECT \* FROM @
+diff --git a/crates/sqlbabel-evidence/src/snowflake/profile/models.rs b/crates/sqlbabel-evidence/src/snowflake/profile/models.rs
+index 0a39765d6..fb769c18d 100644
+--- a/crates/sqlbabel-evidence/src/snowflake/profile/models.rs
++++ b/crates/sqlbabel-evidence/src/snowflake/profile/models.rs
+@@ -134,6 +134,19 @@ impl EvidenceProfile for SnowflakeEvidence {
+                  WHERE table_schema = CURRENT_SCHEMA() AND LOWER(table_name) = '{table}' AND LOWER(constraint_name) IN ({}) ORDER BY 1",
+                 names()
+             )),
++            (Some(CatalogueKind::Stages), None) => Ok(format!(
++                "SELECT LOWER(stage_name) AS name, stage_type, comment FROM information_schema.stages \
++                 WHERE stage_schema = CURRENT_SCHEMA() AND LOWER(stage_name) IN ({}) ORDER BY 1",
++                names()
++            )),
++            (Some(CatalogueKind::FileFormats), None) => Ok(format!(
++                "SELECT LOWER(file_format_name) AS name, file_format_type, field_delimiter, skip_header, comment FROM information_schema.file_formats \
++                 WHERE file_format_schema = CURRENT_SCHEMA() AND LOWER(file_format_name) IN ({}) ORDER BY 1",
++                names()
++            )),
++            (Some(CatalogueKind::StageRows), Some(stage)) if !stage.contains('.') => Ok(format!(
++                "SELECT $1::INT AS id, $2::INT AS units FROM @{stage} ORDER BY 1, 2"
++            )),
+             (Some(CatalogueKind::Sequences), None) => Ok(format!(
+                 "SELECT LOWER(sequence_name) AS name, \"START_VALUE\", \"INCREMENT\", \"NEXT_VALUE\", \"ORDERED\", \"COMMENT\" FROM information_schema.sequences \
+                  WHERE sequence_schema = CURRENT_SCHEMA() AND LOWER(sequence_name) IN ({}) ORDER BY 1",
+diff --git a/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs b/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
+index 23334c9a5..a346ca143 100644
+--- a/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
++++ b/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
+@@ -18,9 +18,12 @@ use sqlbabel_syntax_snowflake::tokenize;
+ use sqlbabel_syntax_snowflake::{dialect_tokens, parse_expressions};
+ use sqlbabel_tokenize::TokenKind;
+ 
+-use crate::analysis::constants::{STATEMENT_REFUSAL, VIEW};
++use crate::analysis::constants::{
++    INTEGER_DIGITS, MAX_STAGE_NAME, STAGE_FIELDS, STAGE_SCHEMA, STATEMENT_REFUSAL, VIEW,
++};
+ use crate::analysis::main::local_script::local_script;
+-use crate::analysis::models::{LocalRelation, LocalSequence};
++use crate::analysis::main::stage_script::stage_script;
++use crate::analysis::models::{LocalRelation, LocalSequence, StageCatalog, StageFile, StageTable};
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+ /// Resolve a local CREATE, refusing LIKE and CLONE when CTAS would lose a NOT NULL constraint.
+@@ -112,6 +115,33 @@ pub(crate) fn snowflake_effect_conversion(case: &LoadedCase) -> EffectConversion
+         .chain(&effect.statements)
+         .map(String::as_str)
+         .collect();
++    if let Some(mut setup) = stage_script(&source.join(";\n"), source.len()) {
++        let probes = effect
++            .state
++            .iter()
++            .map(|probe| match (probe.catalogue, probe.table.as_deref()) {
++                (Some(CatalogueKind::Stages), None) => Some(stage_probe(&probe.names)),
++                (Some(CatalogueKind::StageRows), Some(name)) => Some(format!(
++                    "{} ORDER BY 1, 2",
++                    stage_rows(&stage_name(name)?, false)
++                )),
++                (None, Some(name)) => {
++                    Some(format!("SELECT * FROM {} ORDER BY 1", local_name(name)?))
++                }
++                _ => None,
++            })
++            .collect::<Option<Vec<_>>>();
++        let Some(probes) = probes else {
++            return refused();
++        };
++        let statements = setup.split_off(case.setup.len());
++        return EffectConversion::Converted {
++            setup,
++            statements,
++            probes,
++            provenance: Box::default(),
++        };
++    }
+     let converted = if effect
+         .state
+         .iter()
+@@ -1422,3 +1452,245 @@ pub(crate) fn external_projection(
+         _ => None,
+     }
+ }
++
++/// Accept only complete scripts. The literal grammar rules out embedded separators.
++pub(crate) fn stage_statements(sql: &str, count: usize) -> Option<Vec<&str>> {
++    if count <= 1
++        || !sql
++            .split_ascii_whitespace()
++            .any(|word| word.eq_ignore_ascii_case("stage"))
++    {
++        return None;
++    }
++    let statements = sql
++        .trim_end()
++        .trim_end_matches(';')
++        .split(';')
++        .map(str::trim)
++        .collect::<Vec<_>>();
++    (statements.len() == count).then_some(statements)
++}
++
++/// The accompanying table must declare its own columns without reading an existing object.
++pub(crate) fn stage_table(sql: &str) -> Option<(String, String)> {
++    let table = local_sql(sql)?;
++    let parts = table.split_ascii_whitespace().collect::<Vec<_>>();
++    let relation = local_relation(&table, &parts, &BTreeMap::new())?;
++    if relation.columns.len() != STAGE_FIELDS || relation.not_null {
++        return None;
++    }
++    Some((parts.get(2)?.to_string(), table))
++}
++
++/// Only unqualified names. The schema keeps stage files outside the local table grammar.
++fn simple_name(name: &str) -> Option<&str> {
++    (name.starts_with(|c: char| c.is_ascii_alphabetic())
++        && name.len() <= MAX_STAGE_NAME
++        && name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_'))
++    .then_some(name)
++}
++
++fn local_name(name: &str) -> Option<String> {
++    Some(format!("\"{}\"", simple_name(name)?.to_ascii_uppercase()))
++}
++
++pub(crate) fn stage_name(name: &str) -> Option<String> {
++    Some(format!("stage_{}", simple_name(name)?.to_ascii_lowercase()))
++}
++
++/// Normalize only the statement head. A literal comment must have no escapes or expressions.
++pub(crate) fn stage_head(sql: &str) -> Option<(String, Option<&str>)> {
++    let Some((head, text)) = sql.split_once('\'') else {
++        return Some((sql.to_ascii_uppercase(), None));
++    };
++    let value = text.strip_suffix('\'')?;
++    (!value.is_empty()
++        && value
++            .bytes()
++            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b' ')))
++    .then(|| (head.to_ascii_uppercase(), Some(value)))
++}
++
++/// Read the actual file stores and their comments, including absence after a rename or drop.
++fn stage_probe(names: &[String]) -> String {
++    let stores = names
++        .iter()
++        .map(|name| format!("'stage_{}'", name.to_ascii_lowercase().replace('\'', "''")))
++        .collect::<Vec<_>>()
++        .join(", ");
++    format!(
++        "SELECT substr(table_name, 7) AS name, 'Internal Named' AS stage_type, comment FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = '{STAGE_SCHEMA}' AND table_name IN ({stores}) ORDER BY 1"
++    )
++}
++
++/// The only accepted file contains two non-null signed decimal integers per line.
++fn stage_rows(name: &str, swap: bool) -> String {
++    let (first, second) = if swap { (2, 1) } else { (1, 2) };
++    format!(
++        "SELECT split_part(line, ',', {first})::DECIMAL(38,0) AS id, split_part(line, ',', {second})::DECIMAL(38,0) AS units FROM (SELECT unnest(string_split(rtrim(decode(content), chr(10)), chr(10))) AS line FROM {STAGE_SCHEMA}.{name})"
++    )
++}
++
++/// Stage paths are case sensitive even though their unquoted stage names are not.
++fn rows_file(statement: &str, path: &str) -> Option<String> {
++    if !statement.contains("/rows") {
++        return None;
++    }
++    stage_name(path.strip_prefix('@')?.strip_suffix("/ROWS")?)
++}
++
++/// Accept literal integer pairs only. A NULL or a third column would need a different CSV codec.
++fn pair_insert(statement: &str) -> Option<String> {
++    let sql = local_sql(statement)?;
++    let (_, values) = sql.split_once('(')?;
++    let (left, right) = values.strip_suffix(')')?.split_once(',')?;
++    for value in [left, right] {
++        let digits = value.trim().trim_start_matches('-');
++        if !digits.bytes().all(|c| c.is_ascii_digit()) || digits.len() > INTEGER_DIGITS {
++            return None;
++        }
++    }
++    Some(sql)
++}
++
++/// Check all destination names before the first mutation. A schema collision must never reuse files.
++pub(crate) fn stage_preflight(catalog: &StageCatalog) -> String {
++    let names = catalog
++        .tables
++        .keys()
++        .map(|key| format!("'{}'", key.trim_matches('"')))
++        .collect::<Vec<_>>();
++    let tables = if names.is_empty() {
++        String::new()
++    } else {
++        format!(
++            " OR EXISTS (SELECT 1 FROM information_schema.tables WHERE upper(table_name) IN ({}))",
++            names.join(", ")
++        )
++    };
++    format!(
++        "SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '{STAGE_SCHEMA}'){tables}; CREATE SCHEMA {STAGE_SCHEMA}"
++    )
++}
++
++/// The file bytes, not the directory projection, own the file size.
++pub(crate) fn create_stage(name: &str, directory: bool, comment: Option<&str>) -> String {
++    let size = if directory {
++        ", size_bytes BIGINT GENERATED ALWAYS AS (octet_length(content))"
++    } else {
++        ""
++    };
++    let create = format!(
++        "CREATE TABLE {STAGE_SCHEMA}.{name} (path VARCHAR PRIMARY KEY, content BLOB NOT NULL, written_at TIMESTAMPTZ DEFAULT current_timestamp{size})"
++    );
++    match comment {
++        Some(value) => format!(
++            "BEGIN TRANSACTION; {create}; COMMENT ON TABLE {STAGE_SCHEMA}.{name} IS '{value}'; COMMIT"
++        ),
++        None => create,
++    }
++}
++
++/// Track the file and destination separately: Snowflake may skip a file already loaded into a table.
++pub(crate) fn stage_transfer(
++    statement: &str,
++    words: &[&str],
++    mut catalog: StageCatalog,
++) -> Option<(StageCatalog, String)> {
++    let change = match words {
++        ["INSERT", "INTO", table, ..] => {
++            let state = catalog.tables.get_mut(&local_name(table)?)?;
++            if *state == StageTable::Loaded {
++                return None;
++            }
++            *state = StageTable::Populated;
++            return Some((catalog, pair_insert(statement)?));
++        }
++        ["TRUNCATE", "TABLE", table] => {
++            let state = catalog.tables.get_mut(&local_name(table)?)?;
++            if *state != StageTable::Populated {
++                return None;
++            }
++            *state = StageTable::Empty;
++            return Some((catalog, local_sql(statement)?));
++        }
++        [
++            "COPY",
++            "INTO",
++            path,
++            "FROM",
++            table,
++            "FILE_FORMAT",
++            "=",
++            "(TYPE",
++            "=",
++            "CSV",
++            "COMPRESSION",
++            "=",
++            "NONE)",
++            "SINGLE",
++            "=",
++            "TRUE",
++        ] => {
++            let name = rows_file(statement, path)?;
++            let table = local_name(table)?;
++            if catalog.tables.get(&table)? != &StageTable::Populated
++                || catalog.stages.insert(name.clone(), StageFile::Written) != Some(StageFile::Empty)
++            {
++                return None;
++            }
++            format!(
++                "INSERT INTO {STAGE_SCHEMA}.{name} (path, content) SELECT 'rows', encode(string_agg(a::VARCHAR || ',' || b::VARCHAR || chr(10), '')) FROM {table} AS source(a, b)"
++            )
++        }
++        ["COPY", "FILES", "INTO", target, "FROM", source] => {
++            let from = stage_name(source.strip_prefix('@')?)?;
++            let to = stage_name(target.strip_prefix('@')?)?;
++            if catalog.stages.get(&from)? != &StageFile::Written
++                || catalog.stages.insert(to.clone(), StageFile::Written) != Some(StageFile::Empty)
++            {
++                return None;
++            }
++            format!(
++                "INSERT INTO {STAGE_SCHEMA}.{to} (path, content) SELECT path, content FROM {STAGE_SCHEMA}.{from}"
++            )
++        }
++        ["COPY", "INTO", table, "FROM", source]
++        | [
++            "COPY",
++            "INTO",
++            table,
++            "FROM",
++            "(SELECT",
++            "$2::INT,",
++            "$1::INT",
++            "FROM",
++            source,
++        ] => {
++            let swap = words.contains(&"(SELECT");
++            let source = if swap {
++                source.strip_suffix(')')?
++            } else {
++                source
++            };
++            let name = stage_name(source.strip_prefix('@')?)?;
++            let table = local_name(table)?;
++            if catalog.stages.get(&name)? != &StageFile::Written
++                || catalog.tables.insert(table.clone(), StageTable::Loaded)
++                    != Some(StageTable::Empty)
++            {
++                return None;
++            }
++            format!("INSERT INTO {table} {}", stage_rows(&name, swap))
++        }
++        ["REMOVE", path] => {
++            let name = rows_file(statement, path)?;
++            if catalog.stages.insert(name.clone(), StageFile::Removed) != Some(StageFile::Written) {
++                return None;
++            }
++            format!("DELETE FROM {STAGE_SCHEMA}.{name} WHERE path = 'rows'")
++        }
++        _ => return None,
++    };
++    Some((catalog, format!("BEGIN TRANSACTION; {change}; COMMIT")))
++}
+diff --git a/crates/sqlbabel/src/analysis/constants.rs b/crates/sqlbabel/src/analysis/constants.rs
+index f3b6790ea..32d4ffbe0 100644
+--- a/crates/sqlbabel/src/analysis/constants.rs
++++ b/crates/sqlbabel/src/analysis/constants.rs
+@@ -2,6 +2,15 @@
+ 
+ /// Keep variable names within the identifier length supported by this conversion.
+ pub(crate) const MAX_VARIABLE_LENGTH: usize = 255;
++/// A closed stage script claims a fresh schema before it touches any user table.
++pub(crate) const STAGE_SCHEMA: &str = "_sqlbabel";
++
++/// The supported CSV shape has two Snowflake INT fields.
++pub(crate) const STAGE_FIELDS: usize = 2;
++pub(crate) const INTEGER_DIGITS: usize = 38;
++
++/// Snowflake's identifier limit, in bytes for the unquoted ASCII subset.
++pub(crate) const MAX_STAGE_NAME: usize = 255;
+ 
+ /// The normalized object kind of a view in a local script.
+ pub(crate) const VIEW: &str = "VIEW";
+diff --git a/crates/sqlbabel/src/analysis/main/mod.rs b/crates/sqlbabel/src/analysis/main/mod.rs
+index 06960c06e..0e8479a90 100644
+--- a/crates/sqlbabel/src/analysis/main/mod.rs
++++ b/crates/sqlbabel/src/analysis/main/mod.rs
+@@ -15,5 +15,6 @@ pub mod override_macros;
+ pub mod python_functions;
+ pub mod refused_construct;
+ pub mod routine_script;
++pub(crate) mod stage_script;
+ pub mod with_helpers;
+ pub mod with_overrides;
+diff --git a/crates/sqlbabel/src/analysis/main/stage_script.rs b/crates/sqlbabel/src/analysis/main/stage_script.rs
+new file mode 100644
+index 000000000..605a93541
+--- /dev/null
++++ b/crates/sqlbabel/src/analysis/main/stage_script.rs
+@@ -0,0 +1,86 @@
++//! Internal named stages in closed scripts. Each stage owns its files, keyed by relative path.
++
++use crate::analysis::_helpers::snowflake_conversion::{
++    create_stage, stage_head, stage_name, stage_preflight, stage_statements, stage_table,
++    stage_transfer,
++};
++use crate::analysis::constants::STAGE_SCHEMA;
++use crate::analysis::models::{StageCatalog, StageFile, StageTable};
++
++/// Resolve every stage mutation against a store created in this script, never an existing object.
++pub(crate) fn stage_script(sql: &str, count: usize) -> Option<Vec<String>> {
++    let mut catalog = StageCatalog::default();
++    let mut converted: Vec<String> = Vec::new();
++    let mut created = false;
++    for statement in stage_statements(sql, count)? {
++        let (head, literal) = stage_head(statement)?;
++        let words = head.split_ascii_whitespace().collect::<Vec<_>>();
++        let target = match (words.as_slice(), literal) {
++            (["CREATE", "TABLE", ..], None) => {
++                let (name, table) = stage_table(statement)?;
++                if catalog.tables.insert(name, StageTable::Empty).is_some() {
++                    return None;
++                }
++                table
++            }
++            (["CREATE", "STAGE", name], None)
++            | (
++                [
++                    "CREATE",
++                    "STAGE",
++                    name,
++                    "DIRECTORY",
++                    "=",
++                    "(ENABLE",
++                    "=",
++                    "TRUE)",
++                ],
++                None,
++            )
++            | (["CREATE", "OR", "ALTER", "STAGE", name, "COMMENT", "="], Some(_)) => {
++                let name = stage_name(name)?;
++                if catalog
++                    .stages
++                    .insert(name.clone(), StageFile::Empty)
++                    .is_some()
++                {
++                    return None;
++                }
++                created = true;
++                create_stage(&name, words.get(3) == Some(&"DIRECTORY"), literal)
++            }
++            (["ALTER", "STAGE", name, "SET", "COMMENT", "="], Some(value)) => {
++                let name = stage_name(name)?;
++                catalog.stages.get(&name)?;
++                format!("COMMENT ON TABLE {STAGE_SCHEMA}.{name} IS '{value}'")
++            }
++            (["ALTER", "STAGE", name, "RENAME", "TO", new], None) => {
++                let name = stage_name(name)?;
++                let new = stage_name(new)?;
++                let file = catalog.stages.remove(&name)?;
++                if name == new || catalog.stages.insert(new.clone(), file).is_some() {
++                    return None;
++                }
++                format!("ALTER TABLE {STAGE_SCHEMA}.{name} RENAME TO {new}")
++            }
++            (["DROP", "STAGE", name], None) => {
++                let name = stage_name(name)?;
++                catalog.stages.remove(&name)?;
++                format!("DROP TABLE {STAGE_SCHEMA}.{name}")
++            }
++            (_, None) => {
++                let (next, sql) = stage_transfer(statement, &words, catalog)?;
++                catalog = next;
++                sql
++            }
++            _ => return None,
++        };
++        converted.push(target);
++    }
++    if !created {
++        return None;
++    }
++    let first = converted.first_mut()?;
++    *first = format!("{}; {first}", stage_preflight(&catalog));
++    Some(converted)
++}
+diff --git a/crates/sqlbabel/src/analysis/models.rs b/crates/sqlbabel/src/analysis/models.rs
+index 56c0b31cc..ba05ce05b 100644
+--- a/crates/sqlbabel/src/analysis/models.rs
++++ b/crates/sqlbabel/src/analysis/models.rs
+@@ -5,7 +5,7 @@ use sqlbabel_convert::databricks::analysis::main::typed_calls::typed_calls as da
+ use sqlbabel_convert::duckdb::analysis::main::typed_calls::typed_calls as duckdb_typed_calls;
+ use sqlbabel_convert::postgres::analysis::main::typed_calls::typed_calls as postgres_typed_calls;
+ use sqlbabel_convert::sqlite::analysis::main::typed_calls::typed_calls as sqlite_typed_calls;
+-use std::collections::BTreeSet;
++use std::collections::{BTreeMap, BTreeSet};
+ use std::path::PathBuf;
+ 
+ use crate::analysis::errors::CasePreparationError;
+@@ -63,6 +63,29 @@ use crate::analysis::main::override_macros::override_macros;
+ use crate::analysis::main::refused_construct::refused_construct;
+ use crate::analysis::main::with_helpers::with_helpers;
+ 
++/// The two namespaces owned by a closed transfer script.
++#[derive(Debug, Default)]
++pub(crate) struct StageCatalog {
++    pub(crate) stages: BTreeMap<String, StageFile>,
++    pub(crate) tables: BTreeMap<String, StageTable>,
++}
++
++/// A stage can receive one file. Removal does not authorize an overwrite.
++#[derive(Debug, PartialEq, Eq)]
++pub(crate) enum StageFile {
++    Empty,
++    Written,
++    Removed,
++}
++
++/// A load consumes a fresh destination. Never infer whether Snowflake skips a repeat load.
++#[derive(Debug, PartialEq, Eq)]
++pub(crate) enum StageTable {
++    Empty,
++    Populated,
++    Loaded,
++}
++
+ /// A relation created in a local integer script. A view depends on its immediate source.
+ #[derive(Debug)]
+ pub(crate) struct LocalRelation<'a> {
+diff --git a/crates/sqlbabel/src/analysis/tests/test_effect_replay.rs b/crates/sqlbabel/src/analysis/tests/test_effect_replay.rs
+index 123e8d422..b4bfd756f 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_effect_replay.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_effect_replay.rs
+@@ -4,9 +4,11 @@ use sqlbabel_evidence::replay::main::replay_effect::replay_effect;
+ use sqlbabel_evidence::replay::models::{ReplaySettings, ReplayedStatement};
+ 
+ use crate::analysis::_helpers::snowflake_conversion::local_sql;
++use crate::analysis::constants::STAGE_SCHEMA;
+ use crate::analysis::main::local_script::local_script;
++use crate::analysis::main::stage_script::stage_script;
+ use crate::analysis::tests::test_types::{
+-    LocalScriptTestCase, ReplaceReplayTestCase, SnowflakeReplayTestCase,
++    LocalScriptTestCase, ReplaceReplayTestCase, SnowflakeReplayTestCase, StageReplayTestCase,
+ };
+ 
+ #[test]
+@@ -185,6 +187,175 @@ fn given_a_local_script_when_a_relation_changes_then_only_its_current_shape_is_w
+     }
+ }
+ 
++#[test]
++fn given_a_stage_when_reopened_then_the_second_connection_can_load_and_remove_the_file() {
++    let test_cases = [
++        StageReplayTestCase {
++            description: "the direct load preserves both signed pairs",
++            probe: "SELECT string_agg(id || ':' || units, ',' ORDER BY id) FROM direct_load",
++            expected_value: "2:11,7:-3",
++        },
++        StageReplayTestCase {
++            description: "the projected load exchanges the columns",
++            probe: "SELECT string_agg(id || ':' || units, ',' ORDER BY id) FROM swapped",
++            expected_value: "-3:7,11:2",
++        },
++    ];
++    let first = "CREATE STAGE inbox DIRECTORY = (ENABLE = TRUE); CREATE TABLE orders (id INT, units INT); INSERT INTO orders VALUES (7, -3); INSERT INTO orders VALUES (2, 11); COPY INTO @inbox/rows FROM orders FILE_FORMAT = (TYPE = CSV COMPRESSION = NONE) SINGLE = TRUE; ALTER STAGE inbox SET COMMENT = 'New Files'; ALTER STAGE INBOX RENAME TO archive";
++    let sql = format!(
++        "{first}; CREATE TABLE direct_load (id INT, units INT); CREATE TABLE swapped (id INT, units INT); COPY INTO direct_load FROM @archive; COPY INTO swapped FROM (SELECT $2::INT, $1::INT FROM @archive); REMOVE @archive/rows"
++    );
++    let script = stage_script(&sql, sql.split(';').count()).expect("closed script");
++    let (write, read) = script.split_at(first.split(';').count());
++    let directory = tempfile::tempdir().expect("temporary database");
++    let path = directory.path().join("files.db");
++    let open = || duckdb::Connection::open(&path).expect("open database");
++    open().execute_batch(&write.join("; ")).expect("stage file");
++    let second = open();
++    let listing = format!(
++        "SELECT path || ':' || size_bytes || ':' || comment FROM {STAGE_SCHEMA}.stage_archive CROSS JOIN duckdb_tables() WHERE schema_name = '{STAGE_SCHEMA}' AND table_name = 'stage_archive'"
++    );
++    let file: String = second
++        .query_row(&listing, [], |row| row.get(0))
++        .expect("list file");
++    second
++        .execute_batch(&read.join("; "))
++        .expect("load and remove");
++    drop(second);
++    let reopened = open();
++    let remaining: i64 = reopened
++        .query_row(
++            &format!("SELECT count(*) FROM {STAGE_SCHEMA}.stage_archive"),
++            [],
++            |row| row.get(0),
++        )
++        .expect("list after removal");
++    for test_case in test_cases {
++        let rows: String = reopened
++            .query_row(test_case.probe, [], |row| row.get(0))
++            .expect("read destination");
++        assert_eq!(
++            (file.as_str(), remaining, rows.as_str()),
++            ("rows:10:New Files", 0, test_case.expected_value),
++            "{}",
++            test_case.description
++        );
++    }
++}
++
++#[test]
++fn given_a_stage_schema_when_it_exists_then_no_statement_mutates_the_database() {
++    let test_cases = [
++        StageReplayTestCase {
++            description: "an earlier table creation never ran",
++            probe: "SELECT count(*)::VARCHAR FROM duckdb_tables() WHERE lower(table_name) = 'orders'",
++            expected_value: "0",
++        },
++        StageReplayTestCase {
++            description: "the existing store remains intact",
++            probe: "SELECT marker FROM stage_inbox",
++            expected_value: "original",
++        },
++    ];
++    let script = stage_script(
++        "CREATE TABLE orders (id INT, units INT); CREATE STAGE inbox; DROP STAGE inbox",
++        3,
++    )
++    .expect("stage script");
++    let db = duckdb::Connection::open_in_memory().expect("database");
++    db.execute_batch(&format!("CREATE SCHEMA {STAGE_SCHEMA}; CREATE TABLE {STAGE_SCHEMA}.stage_inbox AS SELECT 'original' AS marker")).expect("existing store");
++    db.execute_batch(&script.join("; "))
++        .expect_err("schema collision");
++    db.execute_batch(&format!("SET schema = '{STAGE_SCHEMA}'"))
++        .expect("read existing store");
++    for test_case in test_cases {
++        let value: String = db
++            .query_row(test_case.probe, [], |row| row.get(0))
++            .expect("read unchanged database");
++        assert_eq!(value, test_case.expected_value, "{}", test_case.description);
++    }
++}
++
++#[test]
++fn given_a_stage_script_when_a_name_changes_then_only_local_objects_are_writable() {
++    let test_cases = [
++        LocalScriptTestCase {
++            description: "drop uses the new name",
++            steps: "ALTER STAGE inbox RENAME TO archive; DROP STAGE archive",
++            expected_converted: true,
++        },
++        LocalScriptTestCase {
++            description: "a second session can still read the renamed stage",
++            steps: "ALTER STAGE inbox RENAME TO archive",
++            expected_converted: true,
++        },
++        LocalScriptTestCase {
++            description: "dropping one stage leaves the other persistent",
++            steps: "CREATE STAGE archive; DROP STAGE inbox",
++            expected_converted: true,
++        },
++        LocalScriptTestCase {
++            description: "a local listing cannot reproduce Snowflake file metadata",
++            steps: "LIST @inbox",
++            expected_converted: false,
++        },
++        LocalScriptTestCase {
++            description: "a repeat load may be skipped",
++            steps: "CREATE TABLE t (a INT, b INT); INSERT INTO t VALUES (2, 9); COPY INTO @inbox/rows FROM t FILE_FORMAT = (TYPE = CSV COMPRESSION = NONE) SINGLE = TRUE; TRUNCATE TABLE t; COPY INTO t FROM @inbox; COPY INTO t FROM @inbox",
++            expected_converted: false,
++        },
++        LocalScriptTestCase {
++            description: "an unknown stage cannot be dropped",
++            steps: "DROP STAGE other",
++            expected_converted: false,
++        },
++        LocalScriptTestCase {
++            description: "the old name is gone",
++            steps: "ALTER STAGE inbox RENAME TO archive; DROP STAGE inbox",
++            expected_converted: false,
++        },
++        LocalScriptTestCase {
++            description: "renaming cannot overwrite another stage",
++            steps: "CREATE STAGE archive; ALTER STAGE inbox RENAME TO ARCHIVE",
++            expected_converted: false,
++        },
++        LocalScriptTestCase {
++            description: "a dropped stage cannot be altered",
++            steps: "DROP STAGE inbox; ALTER STAGE inbox SET COMMENT = 'gone'",
++            expected_converted: false,
++        },
++        LocalScriptTestCase {
++            description: "create or alter cannot replace existing files",
++            steps: "CREATE OR ALTER STAGE inbox COMMENT = 'existing'; DROP STAGE inbox",
++            expected_converted: false,
++        },
++        LocalScriptTestCase {
++            description: "external storage is outside local scripts",
++            steps: "CREATE STAGE external_data URL = 's3://example.invalid/files'",
++            expected_converted: false,
++        },
++        LocalScriptTestCase {
++            description: "a comment cannot be an expression",
++            steps: "ALTER STAGE inbox SET COMMENT = 'a' || 'b'; DROP STAGE inbox",
++            expected_converted: false,
++        },
++        LocalScriptTestCase {
++            description: "a named file format needs a reader",
++            steps: "CREATE FILE FORMAT csv_in TYPE = CSV; DROP STAGE inbox",
++            expected_converted: false,
++        },
++    ];
++    for test_case in test_cases {
++        let sql = format!("CREATE STAGE inbox; {}", test_case.steps);
++        assert_eq!(
++            stage_script(&sql, sql.split(';').count()).is_some(),
++            test_case.expected_converted,
++            "{}",
++            test_case.description
++        );
++    }
++}
++
+ #[test]
+ fn given_snowflake_integers_when_replaying_an_update_then_only_the_matching_row_changes() {
+     let test_cases = [
+diff --git a/crates/sqlbabel/src/analysis/tests/test_types.rs b/crates/sqlbabel/src/analysis/tests/test_types.rs
+index eb0f2198e..e1f089dd5 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_types.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_types.rs
+@@ -7,6 +7,12 @@ pub(crate) struct LocalScriptTestCase {
+     pub(crate) expected_converted: bool,
+ }
+ 
++pub(crate) struct StageReplayTestCase {
++    pub(crate) description: &'static str,
++    pub(crate) probe: &'static str,
++    pub(crate) expected_value: &'static str,
++}
++
+ pub(crate) struct JsonReaderTestCase {
+     pub(crate) description: &'static str,
+     pub(crate) document: &'static str,
+diff --git a/crates/sqlbabel/src/cli/_helpers/convert_command.rs b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+index 906714231..a82c78a36 100644
+--- a/crates/sqlbabel/src/cli/_helpers/convert_command.rs
++++ b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+@@ -38,6 +38,7 @@ use sqlbabel_semantics::snowflake::typing::types::Schema;
+ use sqlbabel_syntax::tokens::models::SourceLocation;
+ use std::collections::{BTreeMap, BTreeSet};
+ 
++use crate::analysis::constants::STAGE_SCHEMA;
+ use crate::analysis::main::check_dialect_source::check_dialect_source;
+ use crate::analysis::main::check_source::check_source;
+ use crate::analysis::main::dialect_rejections::dialect_rejections;
+@@ -49,6 +50,7 @@ use crate::analysis::main::override_macros::override_macros;
+ use crate::analysis::main::python_functions::python_functions;
+ use crate::analysis::main::refused_construct::refused_construct;
+ use crate::analysis::main::routine_script::routine_script;
++use crate::analysis::main::stage_script::stage_script;
+ use crate::analysis::main::with_helpers::with_helpers;
+ use crate::analysis::main::with_overrides::with_overrides;
+ use crate::analysis::models::RuleDialect;
+@@ -852,6 +854,22 @@ pub(crate) fn analysis_report(
+     (schema, options): (&Schema, &ConversionOptions),
+     (choices, parameters, profile): (&ConversionChoices, &BTreeMap<String, String>, String),
+ ) -> Result<ConvertReport, String> {
++    if analysis.parsed
++        && analysis.statements > 1
++        && let Some(statements) = stage_script(sql, analysis.statements)
++    {
++        let notice = format!(
++            "Run the whole script in a fresh file-backed DuckDB database. It creates the {STAGE_SCHEMA} schema with one persistent table per stage (for example, @inbox uses {STAGE_SCHEMA}.stage_inbox). Stop on the first error."
++        );
++        return Ok(ConvertReport {
++            converted: true,
++            profile,
++            sql: statements.join(";\n"),
++            notes: vec![notice.clone()],
++            session_notes: vec![notice],
++            ..empty_report()
++        });
++    }
+     let script = (analysis.parsed && analysis.statements > 1)
+         .then(|| {
+             local_script(sql, analysis.statements)
+diff --git a/recorder/src/sqlbabel_record/pending/_helpers/parsing.py b/recorder/src/sqlbabel_record/pending/_helpers/parsing.py
+index ed3d0b58e..a01ae2091 100644
+--- a/recorder/src/sqlbabel_record/pending/_helpers/parsing.py
++++ b/recorder/src/sqlbabel_record/pending/_helpers/parsing.py
+@@ -16,6 +16,7 @@ from sqlbabel_record.recording.constants import (
+     EFFECT_KEY,
+     EVIDENCE_FORMAT,
+     EXPECTED_ERROR_KEY,
++    FILE_FORMATS_PROBE,
+     HASH_NAME_LENGTH,
+     HEX_DIGITS,
+     OPTIONAL_PENDING_KEYS,
+@@ -24,6 +25,7 @@ from sqlbabel_record.recording.constants import (
+     SEQUENCES_PROBE,
+     SETUP_KEY,
+     SNOWFLAKE_DIALECT,
++    STAGES_PROBE,
+     TABLES_PROBE,
+     VALUES_KEY,
+ )
+@@ -125,6 +127,11 @@ def _probe_state(sql: str) -> dict[str, object]:
+     )
+     if table:
+         return {"table": table[1]}
++    stage: re.Match[str] | None = re.fullmatch(
++        r"SELECT \$1::INT AS id, \$2::INT AS units FROM @([a-z][a-z0-9_]*) ORDER BY 1, 2", sql
++    )
++    if stage:
++        return {"catalogue": "stage_rows", "table": stage[1]}
+     if sql == TABLES_PROBE:
+         return {"catalogue": "tables"}
+     names: list[str] = re.findall(r"'([a-z][a-z0-9_]*)'", sql)
+@@ -136,6 +143,10 @@ def _probe_state(sql: str) -> dict[str, object]:
+             table=names[0], names=", ".join(quoted[1:])
+         ):
+             return {"catalogue": "constraints", "table": names[0], "names": names[1:]}
++        if sql == STAGES_PROBE.format(names=", ".join(quoted)):
++            return {"catalogue": "stages", "names": names}
++        if sql == FILE_FORMATS_PROBE.format(names=", ".join(quoted)):
++            return {"catalogue": "file_formats", "names": names}
+         if sql == SEQUENCES_PROBE.format(names=", ".join(quoted)):
+             return {"catalogue": "sequences", "names": names}
+     raise RecorderError("unsupported Snowflake effect probe")
+diff --git a/recorder/src/sqlbabel_record/recording/constants.py b/recorder/src/sqlbabel_record/recording/constants.py
+index bf09e1a24..6bab4b62a 100644
+--- a/recorder/src/sqlbabel_record/recording/constants.py
++++ b/recorder/src/sqlbabel_record/recording/constants.py
+@@ -128,6 +128,15 @@ CONSTRAINTS_PROBE: str = (
+     "FROM information_schema.table_constraints WHERE table_schema = CURRENT_SCHEMA() "
+     "AND LOWER(table_name) = '{table}' AND LOWER(constraint_name) IN ({names}) ORDER BY 1"
+ )
++STAGES_PROBE: str = (
++    "SELECT LOWER(stage_name) AS name, stage_type, comment FROM information_schema.stages WHERE "
++    "stage_schema = CURRENT_SCHEMA() AND LOWER(stage_name) IN ({names}) ORDER BY 1"
++)
++FILE_FORMATS_PROBE: str = (
++    "SELECT LOWER(file_format_name) AS name, file_format_type, field_delimiter, skip_header, "
++    "comment FROM information_schema.file_formats WHERE file_format_schema = CURRENT_SCHEMA() "
++    "AND LOWER(file_format_name) IN ({names}) ORDER BY 1"
++)
+ SEQUENCES_PROBE: str = (
+     'SELECT LOWER(sequence_name) AS name, "START_VALUE", "INCREMENT", '
+     '"NEXT_VALUE", "ORDERED", "COMMENT" '
+diff --git a/tests/unit/recorder/src/sqlbabel_record/pending/helpers.py b/tests/unit/recorder/src/sqlbabel_record/pending/helpers.py
+index 8b750b15d..b6a0f1297 100644
+--- a/tests/unit/recorder/src/sqlbabel_record/pending/helpers.py
++++ b/tests/unit/recorder/src/sqlbabel_record/pending/helpers.py
+@@ -25,6 +25,27 @@ PENDING_FILE: str = """{
+ }
+ """
+ 
++STORAGE_EFFECT: str = """
++  "setup": ["CREATE FILE FORMAT csv_in TYPE = CSV", "CREATE STAGE inbox"],
++  "source_sql": "ALTER FILE FORMAT csv_in SET FIELD_DELIMITER = '|'",
++  "effect": {
++    "statements": ["ALTER FILE FORMAT csv_in SET FIELD_DELIMITER = '|'"],
++    "probes": [
++      "SELECT LOWER(file_format_name) AS name, file_format_type, field_delimiter, skip_header, \
++comment FROM information_schema.file_formats WHERE file_format_schema = CURRENT_SCHEMA() \
++AND LOWER(file_format_name) IN ('csv_in', 'bar_in') ORDER BY 1",
++      "SELECT LOWER(stage_name) AS name, stage_type, comment FROM information_schema.stages \
++WHERE stage_schema = CURRENT_SCHEMA() AND LOWER(stage_name) IN ('inbox') ORDER BY 1",
++      "SELECT $1::INT AS id, $2::INT AS units FROM @inbox ORDER BY 1, 2"
++    ],
++    "parts": {
++      "statements_sha256": "dc4c5ccced05777deee555e0cd06b46d23b0a388fe099af321206fe1a9c06481",
++      "setup_sha256": "00d8c74bc0b1085675bde19abbf37c4bb77c2d94736afc8a1ccc2ac1dfbac60d",
++      "state_sha256": "8fd74898a8c4a94ca29681f07fac99606db0a6dbe61d1b4cbf9bd894b44840f5",
++      "parameters_sha256": "36fc486c60c75074e924b789b2169463612777f76bdb79b3f4ee5d4e4a6ada86"
++    }
++  }"""
++
+ CONSTRAINT_EFFECT: str = """
+   "setup": ["CREATE TABLE orders (id INT, units INT)",
+             "INSERT INTO orders VALUES (1, 4)", "INSERT INTO orders VALUES (2, -2)"],
+diff --git a/tests/unit/recorder/src/sqlbabel_record/pending/test_load_pending.py b/tests/unit/recorder/src/sqlbabel_record/pending/test_load_pending.py
+index 4f626a7b9..174c36b2c 100644
+--- a/tests/unit/recorder/src/sqlbabel_record/pending/test_load_pending.py
++++ b/tests/unit/recorder/src/sqlbabel_record/pending/test_load_pending.py
+@@ -11,6 +11,7 @@ from tests.unit.recorder.src.sqlbabel_record.pending.helpers import (
+     CASE_HASH,
+     CONSTRAINT_EFFECT,
+     PENDING_FILE,
++    STORAGE_EFFECT,
+     references,
+ )
+ 
+@@ -32,6 +33,20 @@ from tests.unit.recorder.src.sqlbabel_record.pending.helpers import (
+             with_text=CONSTRAINT_EFFECT,
+             expected_references=("numeric/addition.toml#mixed_scales",),
+         ),
++        LoadPendingTestCase(
++            description="the builder binds format metadata, stage metadata and staged rows in order",
++            file_name=f"{CASE_HASH}.json",
++            replace='"source_sql": "SELECT 1 AS ordinal"',
++            with_text=STORAGE_EFFECT,
++            expected_references=("numeric/addition.toml#mixed_scales",),
++        ),
++        LoadPendingTestCase(
++            description="a changed stage invalidates the row probe even with the same metadata",
++            file_name=f"{CASE_HASH}.json",
++            replace='"source_sql": "SELECT 1 AS ordinal"',
++            with_text=STORAGE_EFFECT.replace("@inbox", "@archive"),
++            expected_references=None,
++        ),
+         LoadPendingTestCase(
+             description="a different key invalidates the state hash",
+             file_name=f"{CASE_HASH}.json",

@@ -1,0 +1,345 @@
+diff --git a/crates/sqlbabel-blocks/src/blocks/_helpers/types_map.rs b/crates/sqlbabel-blocks/src/blocks/_helpers/types_map.rs
+index a6b450be3b..e33e68229a 100644
+--- a/crates/sqlbabel-blocks/src/blocks/_helpers/types_map.rs
++++ b/crates/sqlbabel-blocks/src/blocks/_helpers/types_map.rs
+@@ -9,6 +9,8 @@ pub(crate) fn duckdb_type(data_type: SnowflakeType, log: &ProvenanceLog) -> Resu
+     log.building_block(TYPE_NAME);
+     match data_type {
+         SnowflakeType::Number { precision, scale } => Ok(format!("DECIMAL({precision},{scale})")),
++        SnowflakeType::SpatialDimension => Ok("TINYINT".to_owned()),
++        SnowflakeType::SpatialPointCount => Ok("BIGINT".to_owned()),
+         SnowflakeType::Float => Ok("DOUBLE".to_owned()),
+         SnowflakeType::Vector { integer, dimension } => {
+             let element = if integer { "INTEGER" } else { "FLOAT" };
+diff --git a/crates/sqlbabel-compare/src/comparison/_helpers/columns.rs b/crates/sqlbabel-compare/src/comparison/_helpers/columns.rs
+index b07674b10f..2fe583fee1 100644
+--- a/crates/sqlbabel-compare/src/comparison/_helpers/columns.rs
++++ b/crates/sqlbabel-compare/src/comparison/_helpers/columns.rs
+@@ -47,7 +47,16 @@ pub(crate) fn check_columns(
+             });
+         }
+         let duckdb_type = duckdb_type_name(field.data_type());
+-        let matches = if column.snowflake_type == crate::comparison::constants::VECTOR_TYPE {
++        let matches = if column.snowflake_type == "NUMBER(0,0)" {
++            matching_type_equality(
++                &comparator.type_equality,
++                &column.snowflake_type,
++                "SPATIAL_INTEGER",
++            )
++            .is_some()
++                && matches!(field.data_type(), DataType::Int8 | DataType::Int64)
++                && recorded.rows.schema.field(index).data_type() == field.data_type()
++        } else if column.snowflake_type == crate::comparison::constants::VECTOR_TYPE {
+             matching_type_equality(
+                 &comparator.type_equality,
+                 crate::comparison::constants::VECTOR_TYPE,
+diff --git a/crates/sqlbabel-compare/src/comparison/tests/test_compare_with_replay.rs b/crates/sqlbabel-compare/src/comparison/tests/test_compare_with_replay.rs
+index 83c2e03853..49b44742e3 100644
+--- a/crates/sqlbabel-compare/src/comparison/tests/test_compare_with_replay.rs
++++ b/crates/sqlbabel-compare/src/comparison/tests/test_compare_with_replay.rs
+@@ -16,6 +16,18 @@ fn given_recorded_and_replayed_results_when_comparing_then_only_exact_agreement_
+         )
+     };
+     let test_cases = [
++        ReplayTestCase {
++            description: "a NULL spatial dimension cannot be widened to the point count type",
++            recorded: vec![column(
++                "D",
++                "NUMBER(0,0)",
++                arrow::array::new_null_array(&DataType::Int8, 1),
++            )],
++            replayed: vec![column("d", "", int64(&[None]))],
++            order: RowOrder::Ordered,
++            float64_ulps: 0,
++            expected_mismatch: Some(MismatchKind::ColumnType),
++        },
+         ReplayTestCase {
+             description: "a NULL vector still has a fixed dimension",
+             recorded: vec![column("V", "VECTOR", vector(DataType::Float32, 3))],
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+index 3f1a678dec..bc6fb9ad15 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/calls.rs
+@@ -600,10 +600,11 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
+             construct,
+             "MINHASH requires a supported similarity reader and non-null inputs; nullable tuples need Snowflake's hash functions".to_owned(),
+         )),
+-        ("ST_NPOINTS" | "ST_DIMENSION", _) => Err(missing(
+-            construct,
+-            format!("Snowflake reports {name} as NUMBER(0,0), which has no matching DuckDB decimal precision"),
+-        )),
++        ("ST_NPOINTS" | "ST_DIMENSION", [shape]) => {
++            super::spatial_counts::read(&name, shape, site)?.ok_or_else(|| {
++                missing(construct, format!("{name} requires a supported shape"))
++            })
++        }
+         ("ENCRYPT_RAW" | "DECRYPT_RAW" | "TRY_DECRYPT_RAW", _) => Err(missing(
+             construct,
+             format!("{name} needs compatible encryption and authentication tags, which DuckDB does not provide as scalar functions"),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/h3_native.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/h3_native.rs
+index d6452b6d90..e6b89a50d9 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/h3_native.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/h3_native.rs
+@@ -80,7 +80,7 @@ fn spatial(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<Emitted>
+     let point = matches!(name, "ST_X" | "ST_Y" | "IS_NULL")
+         .then(|| builtin(first, POINT, site))
+         .flatten();
+-    let boundary = matches!(name, "ST_CONTAINS" | "IS_NULL")
++    let boundary = matches!(name, "ST_CONTAINS" | "ST_NPOINTS" | "IS_NULL")
+         .then(|| builtin(first, BOUNDARY, site))
+         .flatten();
+     let Some([input]) = point.or(boundary) else {
+@@ -91,6 +91,10 @@ fn spatial(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<Emitted>
+     let (sql, ty) = match (name, args) {
+         ("ST_X", [_]) => (format!("h3_cell_to_lng({id})"), SnowflakeType::Float),
+         ("ST_Y", [_]) => (format!("h3_cell_to_lat({id})"), SnowflakeType::Float),
++        ("ST_NPOINTS", [_]) => (
++            format!("len(string_split(h3_cell_to_boundary_wkt({id}), ','))"),
++            SnowflakeType::SpatialPointCount,
++        ),
+         ("ST_CONTAINS", [_, other]) if matches!(builtin(other,POINT,site),Some([centre]) if centre == input) => {
+             (
+                 format!("IF(({id}) IS NULL,NULL,true)"),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/mod.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/mod.rs
+index d56cbfdc75..573348bcbe 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/mod.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/mod.rs
+@@ -30,6 +30,7 @@ pub(crate) mod result_types;
+ pub(crate) mod scalar;
+ pub(crate) mod semi_structured;
+ pub(crate) mod sketches;
++pub(crate) mod spatial_counts;
+ pub(crate) mod spatial_readers;
+ pub(crate) mod spellings;
+ pub(crate) mod statistics;
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_readers.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_readers.rs
+index 88a76b229b..2e84cfbd21 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_readers.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/spatial_readers.rs
+@@ -206,6 +206,17 @@ pub(super) fn read(reader: &str, node: &Value, site: Site<'_>) -> Result<Option<
+         return Ok(None);
+     };
+     let guard = raised("Outside the supported derived shape domain");
++    match (reader, name.as_str(), args) {
++        ("ST_X", "ST_STARTPOINT" | "ST_ENDPOINT", [line]) => {
++            if let Some([a, b]) = builtin(line, "ST_MAKELINE", site) {
++                return super::spatial_counts::line_read(&name, [a, b], site);
++            }
++        }
++        ("ST_SRID", "ST_MAKELINE", [a, b]) => {
++            return super::spatial_counts::line_read(reader, [a, b], site);
++        }
++        _ => {}
++    }
+     if matches!(reader, "IS_NULL")
+         && let Some(result) = null_operand(&name, args, site, &guard)?
+     {
+@@ -485,7 +496,7 @@ fn centre_or_box(reader: &str, name: &str, spherical: bool, guard: &str) -> Opti
+         _ => "0",
+     };
+     if spherical {
+-        if !matches!(reader, "IS_NULL") {
++        if !matches!(reader, "IS_NULL") && !(name == "ST_ENVELOPE" && reader == "ST_X") {
+             return None;
+         }
+         return Some(format!(
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/shapes.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/shapes.rs
+index 771af24fa5..0dc2df20e3 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/shapes.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/shapes.rs
+@@ -37,7 +37,9 @@ pub(crate) fn shape_argument(node: &Value, emitted: &Emitted) -> ShapeArgument {
+ /// The type family hazards and domains name for a Snowflake type.
+ pub(crate) fn type_family(data_type: SnowflakeType) -> &'static str {
+     match data_type {
+-        SnowflakeType::Number { scale: 0, .. } => "integer",
++        SnowflakeType::SpatialDimension
++        | SnowflakeType::SpatialPointCount
++        | SnowflakeType::Number { scale: 0, .. } => "integer",
+         SnowflakeType::Number { .. } => "decimal",
+         SnowflakeType::Float => "float",
+         SnowflakeType::Vector { .. } => "vector",
+diff --git a/crates/sqlbabel-policy/policy.toml b/crates/sqlbabel-policy/policy.toml
+index 00740e0d28..934820a6b7 100644
+--- a/crates/sqlbabel-policy/policy.toml
++++ b/crates/sqlbabel-policy/policy.toml
+@@ -31,6 +31,11 @@ snowflake = "NUMBER(p,s)"
+ duckdb = "DECIMAL(p,s)"
+ reason = "Fixed-point numbers with the same precision and scale hold the same values."
+ 
++[[comparator.type_equality]]
++snowflake = "NUMBER(0,0)"
++duckdb = "SPATIAL_INTEGER"
++reason = "Snowflake reports zero precision for spatial dimensions and point counts. Require the exact recorded signed integer width (8 or 64 bits), including on NULL results."
++
+ [[comparator.type_equality]]
+ snowflake = "FLOAT"
+ duckdb = "DOUBLE"
+diff --git a/crates/sqlbabel-semantics/src/snowflake/profile/_helpers/sets.rs b/crates/sqlbabel-semantics/src/snowflake/profile/_helpers/sets.rs
+index 98abe077a0..ee37ea1d76 100644
+--- a/crates/sqlbabel-semantics/src/snowflake/profile/_helpers/sets.rs
++++ b/crates/sqlbabel-semantics/src/snowflake/profile/_helpers/sets.rs
+@@ -92,7 +92,10 @@ fn set_type(spelling: &str) -> Option<SetType> {
+         SnowflakeType::SemiStructured if canonical_type(spelling) == SNOWFLAKE_VARIANT_TYPE => {
+             (Kind::Variant, None, 0)
+         }
+-        SnowflakeType::SemiStructured | SnowflakeType::Vector { .. } => return None,
++        SnowflakeType::SpatialDimension
++        | SnowflakeType::SpatialPointCount
++        | SnowflakeType::SemiStructured
++        | SnowflakeType::Vector { .. } => return None,
+         SnowflakeType::Null | SnowflakeType::Binary => return None,
+     };
+     Some(SetType {
+diff --git a/crates/sqlbabel-semantics/src/snowflake/typing/models.rs b/crates/sqlbabel-semantics/src/snowflake/typing/models.rs
+index 0ac49a03a5..fcd372004c 100644
+--- a/crates/sqlbabel-semantics/src/snowflake/typing/models.rs
++++ b/crates/sqlbabel-semantics/src/snowflake/typing/models.rs
+@@ -16,6 +16,10 @@ pub enum SnowflakeType {
+         /// Digits after the point.
+         scale: u8,
+     },
++    /// Spatial readers report NUMBER(0,0), an integer with no decimal precision.
++    SpatialDimension,
++    /// Point counts have the same metadata but a signed 64-bit physical result.
++    SpatialPointCount,
+     /// `FLOAT`, a 64-bit double.
+     Float,
+     /// `VARCHAR`; the declared length never changes a value.
+@@ -79,6 +83,7 @@ impl Display for SnowflakeType {
+     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+         match self {
+             Self::Number { precision, scale } => write!(formatter, "NUMBER({precision},{scale})"),
++            Self::SpatialDimension | Self::SpatialPointCount => formatter.write_str("NUMBER(0,0)"),
+             Self::Float => formatter.write_str("FLOAT"),
+             Self::Varchar => formatter.write_str("VARCHAR"),
+             Self::Binary => formatter.write_str("BINARY"),
+diff --git a/crates/sqlbabel/src/analysis/_helpers/case_functions.rs b/crates/sqlbabel/src/analysis/_helpers/case_functions.rs
+index 17918e3dd5..3598a73dde 100644
+--- a/crates/sqlbabel/src/analysis/_helpers/case_functions.rs
++++ b/crates/sqlbabel/src/analysis/_helpers/case_functions.rs
+@@ -190,6 +190,69 @@ fn items(text: &str) -> Option<Vec<&str>> {
+     }
+ }
+ 
++/// Resolve a case-local declaration into one Snowflake query. No recorded DDL reaches DuckDB.
++pub(crate) fn isolated_read(case: &LoadedCase) -> Option<String> {
++    let query = case.query_sql.trim().to_ascii_uppercase();
++    match case.setup.as_slice() {
++        [create] => {
++            let create = create.trim().to_ascii_uppercase();
++            let (name, base) = create.strip_prefix("CREATE TYPE ")?.split_once(" AS ")?;
++            let digits = base.strip_prefix("NUMBER(")?.strip_suffix(",0)")?;
++            let precision = integer(digits)?.parse::<u8>().ok()?;
++            if !(1..=38).contains(&precision) || identifier(name).is_none() {
++                return None;
++            }
++            let (number, rest) = query.strip_prefix("SELECT CAST('")?.split_once("' AS ")?;
++            let alias = identifier(rest.strip_prefix(name)?.strip_prefix(") AS ")?)?;
++            Some(format!(
++                "SELECT CAST('{}' AS {base}) AS {alias}",
++                integer(number)?
++            ))
++        }
++        [create, insert] => {
++            let create = create.trim().to_ascii_uppercase();
++            let insert = insert.trim().to_ascii_uppercase();
++            let (table, definitions) = create.strip_prefix("CREATE TABLE ")?.split_once(" (")?;
++            if identifier(table)?.eq_ignore_ascii_case(INPUT_RELATION) {
++                return None;
++            }
++            let mut names = Vec::new();
++            let mut typed = Vec::new();
++            for definition in definitions.strip_suffix(')')?.split(',') {
++                let name = identifier(definition.trim().strip_suffix(" INT")?)?;
++                if names.contains(&name) {
++                    return None;
++                }
++                names.push(name);
++                typed.push(format!("COLUMN{}::INT AS {name}", names.len()));
++            }
++            let rows = insert
++                .strip_prefix("INSERT INTO ")?
++                .strip_prefix(table)?
++                .strip_prefix(" VALUES (")?
++                .strip_suffix(')')?;
++            for row in rows.split("), (") {
++                let mut fields = row.split(',').map(str::trim);
++                if fields.clone().count() != names.len()
++                    || fields.any(|v| v != "NULL" && integer(v).is_none())
++                {
++                    return None;
++                }
++            }
++            let (fields, source) = query.strip_prefix("SELECT ")?.split_once(" FROM ")?;
++            let key = source.strip_prefix(table)?.strip_prefix(" ORDER BY ")?;
++            if !names.contains(&key) || !fields.split(',').all(|f| names.contains(&f.trim())) {
++                return None;
++            }
++            Some(format!(
++                "WITH {table} AS (SELECT {} FROM VALUES ({rows})) {query}",
++                typed.join(", ")
++            ))
++        }
++        _ => None,
++    }
++}
++
+ /// Preserve session writes and resolve reads only from literals assigned by this script.
+ pub(crate) fn assigned_projection(setup: &[&str], query: &str) -> Option<(Vec<String>, String)> {
+     let mut values: BTreeMap<String, Option<String>> = BTreeMap::new();
+diff --git a/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs b/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
+index f6f5f005bd..b2623a0c24 100644
+--- a/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
++++ b/crates/sqlbabel/src/analysis/_helpers/snowflake_conversion.rs
+@@ -458,7 +458,9 @@ pub(crate) fn snowflake_source_types(analysis: &Analysis) -> Option<Vec<String>>
+ /// The name the Snowflake connector reports for `data_type`, `None` for a semi-structured or untyped one.
+ fn connector_name(data_type: SnowflakeType) -> Option<&'static str> {
+     Some(match data_type {
+-        SnowflakeType::Number { .. } => "FIXED",
++        SnowflakeType::SpatialDimension
++        | SnowflakeType::SpatialPointCount
++        | SnowflakeType::Number { .. } => "FIXED",
+         SnowflakeType::Float => "REAL",
+         SnowflakeType::Vector { .. } => "VECTOR",
+         SnowflakeType::Varchar => "TEXT",
+diff --git a/crates/sqlbabel/src/analysis/models.rs b/crates/sqlbabel/src/analysis/models.rs
+index d6a703c0fc..041979ae0f 100644
+--- a/crates/sqlbabel/src/analysis/models.rs
++++ b/crates/sqlbabel/src/analysis/models.rs
+@@ -36,7 +36,7 @@ use crate::analysis::_helpers::bigquery_conversion::{
+     bigquery_conversion, bigquery_effect_conversion, bigquery_source_types,
+ };
+ use crate::analysis::_helpers::case_functions::{
+-    assigned_projection, case_functions, physical_input,
++    assigned_projection, case_functions, isolated_read, physical_input,
+ };
+ use crate::analysis::_helpers::clickhouse_conversion::{
+     clickhouse_conversion, clickhouse_source_types,
+@@ -187,6 +187,11 @@ impl PipelineConverter {
+             functions.setup = writes;
+             projection = query;
+             sql = &projection;
++        } else if !case.setup.is_empty()
++            && let Some(query) = isolated_read(case)
++        {
++            projection = query;
++            sql = &projection;
+         } else if !case.setup.is_empty() {
+             functions = physical_input(case, &options, functions)
+                 .ok_or_else(|| CasePreparationError::Invalid(CASE_SETUP_UNREPLAYED.to_owned()))?;
+diff --git a/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs b/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs
+index ebddb328f4..744902c9a2 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_coverage_batch.rs
+@@ -1292,9 +1292,9 @@ fn given_exact_numeric_readers_when_converting_then_precision_and_rounding_are_p
+             expected_outcome: Err("Expected bounded half-unit observations"),
+         },
+         FirstValueTestCase {
+-            description: "dimension output cannot claim an unrecorded positive precision",
++            description: "point dimension returns a signed byte without inventing a decimal precision",
+             sql: "SELECT ST_DIMENSION(TO_GEOGRAPHY('POINT(1 1)')) AS v",
+-            expected_outcome: Err("ST_DIMENSION as NUMBER(0,0)"),
++            expected_outcome: Ok("0"),
+         },
+         FirstValueTestCase {
+             description: "large float endpoints are weighted before adding",

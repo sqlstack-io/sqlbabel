@@ -1,0 +1,316 @@
+diff --git a/coverage/translation-bigquery/obligations/expressions.toml b/coverage/translation-bigquery/obligations/expressions.toml
+index 2ff85636..b8313cc8 100644
+--- a/coverage/translation-bigquery/obligations/expressions.toml
++++ b/coverage/translation-bigquery/obligations/expressions.toml
+@@ -5912,6 +5912,17 @@ reading = "the argument types the generator read from the function's page"
+ cases = ["cases/translation/expressions/window-function-calls.referencing-a-named-window.toml#t002_type"]
+ required = true
+ 
++[[obligation]]
++id = "bq.expressions.window-function-calls.window-function-syntax.t004"
++form = "bq.expressions.window-function-calls.window-function-syntax"
++kind = "type_combination"
++target = "INT64"
++note = "The window average keeps the integer sum exact through cancellation above 2^53, unlike plain AVG."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/expressions/window-function-calls.window-function-syntax.hand.toml#h001"]
++required = true
++
+ [[obligation]]
+ id = "bq.expressions.window-function-calls.window-function-syntax.t001"
+ form = "bq.expressions.window-function-calls.window-function-syntax"
+diff --git a/coverage/translation-bigquery/obligations/functions.toml b/coverage/translation-bigquery/obligations/functions.toml
+index d154e45d..00fd766f 100644
+--- a/coverage/translation-bigquery/obligations/functions.toml
++++ b/coverage/translation-bigquery/obligations/functions.toml
+@@ -1523,6 +1523,17 @@ reading = "the argument types the generator read from the function's page"
+ cases = ["cases/translation/functions/bqml.ml-distance.hand.toml#h001"]
+ required = true
+ 
++[[obligation]]
++id = "bq.functions.bqml.ml-lp-norm.t001"
++form = "bq.functions.bqml.ml-lp-norm"
++kind = "type_combination"
++target = "ARRAY<INT64>"
++note = "Sum absolute values for signed, zero, empty and NULL vectors."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/bqml.ml-lp-norm.hand.toml#h001"]
++required = true
++
+ [[obligation]]
+ id = "bq.functions.bqml.ml-max-abs-scaler.t001"
+ form = "bq.functions.bqml.ml-max-abs-scaler"
+@@ -1556,6 +1567,17 @@ reading = "the argument types the generator read from the function's page"
+ cases = ["cases/translation/functions/bqml.ml-ngrams.hand.toml#h001"]
+ required = true
+ 
++[[obligation]]
++id = "bq.functions.bqml.ml-normalizer.t001"
++form = "bq.functions.bqml.ml-normalizer"
++kind = "type_combination"
++target = "ARRAY<INT64>"
++note = "Normalize signed values by their L1 norm, including zero, empty and NULL vectors."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/bqml.ml-normalizer.hand.toml#h001"]
++required = true
++
+ [[obligation]]
+ id = "bq.functions.compression.zstd-compress.t001"
+ form = "bq.functions.compression.zstd-compress"
+diff --git a/coverage/translation-bigquery/results-baseline.json b/coverage/translation-bigquery/results-baseline.json
+index c382471d..89d61a14 100644
+--- a/coverage/translation-bigquery/results-baseline.json
++++ b/coverage/translation-bigquery/results-baseline.json
+@@ -790,9 +790,11 @@
+     "translation/expressions/window-function-calls.referencing-a-named-window.hand.toml#h001": "matching",
+     "translation/expressions/window-function-calls.referencing-a-named-window.toml#t001_type": "matching",
+     "translation/expressions/window-function-calls.referencing-a-named-window.toml#t002_type": "matching",
++    "translation/expressions/window-function-calls.window-function-syntax.hand.toml#h001": "matching",
++    "translation/expressions/window-function-calls.window-function-syntax.hand.toml#h002": "matching",
+     "translation/expressions/window-function-calls.window-function-syntax.toml#t001_type": "matching",
+     "translation/expressions/window-function-calls.window-function-syntax.toml#t002_type": "matching",
+-    "translation/expressions/window-function-calls.window-function-syntax.toml#t003_type": "refused",
++    "translation/expressions/window-function-calls.window-function-syntax.toml#t003_type": "matching",
+     "translation/functions/aggregate.any-value.hand.toml#h001": "matching",
+     "translation/functions/aggregate.any-value.hand.toml#h002": "matching",
+     "translation/functions/aggregate.any-value.toml#t001_type": "matching",
+@@ -963,12 +965,16 @@
+     "translation/functions/bqml.ml-bucketize.hand.toml#h002": "matching",
+     "translation/functions/bqml.ml-distance.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-distance.hand.toml#h002": "matching",
++    "translation/functions/bqml.ml-lp-norm.hand.toml#h001": "matching",
++    "translation/functions/bqml.ml-lp-norm.hand.toml#h002": "matching",
+     "translation/functions/bqml.ml-max-abs-scaler.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-max-abs-scaler.hand.toml#h002": "matching",
+     "translation/functions/bqml.ml-min-max-scaler.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-min-max-scaler.hand.toml#h002": "matching",
+     "translation/functions/bqml.ml-ngrams.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-ngrams.hand.toml#h002": "matching",
++    "translation/functions/bqml.ml-normalizer.hand.toml#h001": "matching",
++    "translation/functions/bqml.ml-normalizer.hand.toml#h002": "matching",
+     "translation/functions/compression.zstd-compress.toml#t001_types": "refused",
+     "translation/functions/compression.zstd-compress.toml#t002_null": "refused",
+     "translation/functions/compression.zstd-compress.toml#t003_boundary": "refused",
+@@ -2724,16 +2730,16 @@
+     "translation/functions/string.soundex.toml#t002_null": "matching",
+     "translation/functions/string.soundex.toml#t003_boundary": "matching",
+     "translation/functions/string.soundex.toml#t004_boundary": "matching",
+-    "translation/functions/string.split.toml#t001_types": "refused",
+-    "translation/functions/string.split.toml#t002_null": "refused",
+-    "translation/functions/string.split.toml#t003_boundary": "refused",
+-    "translation/functions/string.split.toml#t004_boundary": "refused",
+-    "translation/functions/string.split.toml#t005_types": "refused",
+-    "translation/functions/string.split.toml#t006_types": "refused",
+-    "translation/functions/string.split.toml#t007_null": "refused",
+-    "translation/functions/string.split.toml#t008_null": "refused",
+-    "translation/functions/string.split.toml#t009_boundary": "refused",
+-    "translation/functions/string.split.toml#t010_boundary": "refused",
++    "translation/functions/string.split.toml#t001_types": "matching",
++    "translation/functions/string.split.toml#t002_null": "matching",
++    "translation/functions/string.split.toml#t003_boundary": "matching",
++    "translation/functions/string.split.toml#t004_boundary": "matching",
++    "translation/functions/string.split.toml#t005_types": "matching",
++    "translation/functions/string.split.toml#t006_types": "matching",
++    "translation/functions/string.split.toml#t007_null": "matching",
++    "translation/functions/string.split.toml#t008_null": "matching",
++    "translation/functions/string.split.toml#t009_boundary": "matching",
++    "translation/functions/string.split.toml#t010_boundary": "matching",
+     "translation/functions/string.starts-with.toml#t001_types": "matching",
+     "translation/functions/string.starts-with.toml#t002_types": "matching",
+     "translation/functions/string.starts-with.toml#t003_null": "matching",
+@@ -3594,7 +3600,7 @@
+     "bq.expressions.time.current-time": "matching",
+     "bq.expressions.timestamp.current-timestamp": "matching",
+     "bq.expressions.window-function-calls.referencing-a-named-window": "matching",
+-    "bq.expressions.window-function-calls.window-function-syntax": "unmet_obligations",
++    "bq.expressions.window-function-calls.window-function-syntax": "matching",
+     "bq.functions.aead-encryption.aead-decrypt-bytes": "not_translatable",
+     "bq.functions.aead-encryption.aead-decrypt-string": "not_translatable",
+     "bq.functions.aead-encryption.aead-encrypt": "not_translatable",
+@@ -3708,13 +3714,13 @@
+     "bq.functions.bqml.ml-holiday-info": "not_translatable",
+     "bq.functions.bqml.ml-imputer": "unmeasured",
+     "bq.functions.bqml.ml-label-encoder": "unmeasured",
+-    "bq.functions.bqml.ml-lp-norm": "unmeasured",
++    "bq.functions.bqml.ml-lp-norm": "matching",
+     "bq.functions.bqml.ml-max-abs-scaler": "matching",
+     "bq.functions.bqml.ml-metrics": "unmeasured",
+     "bq.functions.bqml.ml-min-max-scaler": "matching",
+     "bq.functions.bqml.ml-multi-hot-encoder": "unmeasured",
+     "bq.functions.bqml.ml-ngrams": "matching",
+-    "bq.functions.bqml.ml-normalizer": "unmeasured",
++    "bq.functions.bqml.ml-normalizer": "matching",
+     "bq.functions.bqml.ml-one-hot-encoder": "unmeasured",
+     "bq.functions.bqml.ml-polynomial-expand": "unmeasured",
+     "bq.functions.bqml.ml-predict": "not_translatable",
+@@ -4057,7 +4063,7 @@
+     "bq.functions.string.rtrim": "matching",
+     "bq.functions.string.safe-convert-bytes-to-string": "matching",
+     "bq.functions.string.soundex": "matching",
+-    "bq.functions.string.split": "refused",
++    "bq.functions.string.split": "matching",
+     "bq.functions.string.starts-with": "matching",
+     "bq.functions.string.strpos": "matching",
+     "bq.functions.string.substr": "matching",
+@@ -4841,7 +4847,8 @@
+     "bq.expressions.window-function-calls.referencing-a-named-window.t003": "met",
+     "bq.expressions.window-function-calls.window-function-syntax.t001": "met",
+     "bq.expressions.window-function-calls.window-function-syntax.t002": "met",
+-    "bq.expressions.window-function-calls.window-function-syntax.t003": "unmet",
++    "bq.expressions.window-function-calls.window-function-syntax.t003": "met",
++    "bq.expressions.window-function-calls.window-function-syntax.t004": "met",
+     "bq.functions.aggregate.any-value.t001": "met",
+     "bq.functions.aggregate.any-value.t002": "met",
+     "bq.functions.aggregate.any-value.t003": "met",
+@@ -4980,9 +4987,11 @@
+     "bq.functions.bit.bit-count.t003": "met",
+     "bq.functions.bqml.ml-bucketize.t001": "met",
+     "bq.functions.bqml.ml-distance.t001": "met",
++    "bq.functions.bqml.ml-lp-norm.t001": "met",
+     "bq.functions.bqml.ml-max-abs-scaler.t001": "met",
+     "bq.functions.bqml.ml-min-max-scaler.t001": "met",
+     "bq.functions.bqml.ml-ngrams.t001": "met",
++    "bq.functions.bqml.ml-normalizer.t001": "met",
+     "bq.functions.compression.zstd-compress.t001": "unmet",
+     "bq.functions.compression.zstd-compress.t002": "unmet",
+     "bq.functions.compression.zstd-compress.t003": "unmet",
+@@ -6103,12 +6112,12 @@
+     "bq.functions.string.soundex.t001": "met",
+     "bq.functions.string.soundex.t002": "met",
+     "bq.functions.string.soundex.t003": "met",
+-    "bq.functions.string.split.t001": "unmet",
+-    "bq.functions.string.split.t002": "unmet",
+-    "bq.functions.string.split.t003": "unmet",
+-    "bq.functions.string.split.t004": "unmet",
+-    "bq.functions.string.split.t005": "unmet",
+-    "bq.functions.string.split.t006": "unmet",
++    "bq.functions.string.split.t001": "met",
++    "bq.functions.string.split.t002": "met",
++    "bq.functions.string.split.t003": "met",
++    "bq.functions.string.split.t004": "met",
++    "bq.functions.string.split.t005": "met",
++    "bq.functions.string.split.t006": "met",
+     "bq.functions.string.starts-with.t001": "met",
+     "bq.functions.string.starts-with.t002": "met",
+     "bq.functions.string.starts-with.t003": "met",
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
+index 4acb39ed..3a3c5537 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
+@@ -391,6 +391,14 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
+                 array,
+             ))
+         }
++        // Unlike plain AVG, integer windows round the exact sum before division.
++        // DuckDB's direct HUGEINT to DOUBLE cast loses low bits on negative sums.
++        ("AVG", BigqueryType::Int64, []) if !over.is_empty() => Ok(typed(
++            format!(
++                "(CAST(CAST(sum({argument}){over} AS VARCHAR) AS DOUBLE) / count({argument}){over})"
++            ),
++            BigqueryType::Float64,
++        )),
+         ("AVG", BigqueryType::Int64 | BigqueryType::Float64, []) => Err(outside_function(
+             name,
+             "BigQuery's AVG matches a FLOAT64 running mean, which can differ from DuckDB's average beyond the last digits"
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/preprocessing.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/preprocessing.rs
+index 585182e9..6cff43f8 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/preprocessing.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/preprocessing.rs
+@@ -30,9 +30,40 @@ pub(crate) fn scale(name: &str, column: &Emitted) -> Option<Emitted> {
+     ))
+ }
+ 
+-/// Default bucket labels and fixed-width n-grams with literal options.
++/// Model-free transformations with literal options.
+ pub(crate) fn preprocess(name: &str, values: &[Emitted]) -> Option<Emitted> {
+     match (name, values) {
++        ("ML.LP_NORM" | "ML.NORMALIZER", [vector, degree])
++            if vector.data_type == BigqueryType::ArrayInt64
++                && degree.constant == Some(Constant::Int(1)) =>
++        {
++            let x = &vector.sql;
++            // Round before taking the magnitude, then add from left to right.
++            let norm = format!(
++                "list_reduce(list_transform({x}, lambda v: abs(CAST(v AS DOUBLE))), lambda s, v: s + v, CAST(0 AS DOUBLE))"
++            );
++            let (sql, kind) = if name == "ML.LP_NORM" {
++                (norm, BigqueryType::Float64)
++            } else {
++                // Bind the norm once per vector, outside the element loop.
++                let divisor = fresh(&x.to_ascii_lowercase(), "divisor");
++                (
++                    format!(
++                        "list_transform([{norm}], lambda {divisor}: list_transform({x}, lambda v: v / coalesce(nullif({divisor}, 0), 1)))[1]"
++                    ),
++                    BigqueryType::ArrayFloat64,
++                )
++            };
++            Some(guarded(
++                vec![(
++                    Some(vec![format!("list_count({x}) < len({x})")]),
++                    DISTANCE_NULL_ERROR,
++                )],
++                sql,
++                kind,
++                false,
++            ))
++        }
+         ("ML.BUCKETIZE", [point, splits]) if point.data_type == BigqueryType::Int64 => {
+             let Some(Constant::Array(items)) = &splits.constant else {
+                 return None;
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/strings.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/strings.rs
+index af394adc..fa3cc775 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/strings.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/strings.rs
+@@ -70,6 +70,36 @@ pub(crate) fn string_call(
+         ("UPPER" | "LOWER", [Bytes], [x]) => Ok(bytes_case(name, x)),
+         ("REVERSE", [Text], [x]) => Ok(text_reverse(x)),
+         ("SOUNDEX", [Text], [x]) => Ok(soundex(x)),
++        ("SPLIT", [Text], [x]) => Ok(typed(
++            format!("string_split({}, ',')", x.sql),
++            BigqueryType::ArrayString,
++        )),
++        ("SPLIT", [Text, Text] | [Bytes, Bytes], [x, delimiter]) => {
++            let (parts, kind) = if x.data_type == Bytes {
++                (
++                    format!(
++                        "list_transform(string_split({}, {}), lambda piece: {})",
++                        latin1(x),
++                        latin1(delimiter),
++                        from_latin1("piece".to_owned())
++                    ),
++                    BigqueryType::ArrayBytes,
++                )
++            } else {
++                (
++                    format!("string_split({}, {})", x.sql, delimiter.sql),
++                    BigqueryType::ArrayString,
++                )
++            };
++            // DuckDB returns the unsplit input for a NULL delimiter.
++            Ok(typed(
++                format!(
++                    "(CASE WHEN {} IS NULL THEN NULL ELSE {parts} END)",
++                    delimiter.sql
++                ),
++                kind,
++            ))
++        }
+         ("REVERSE", [Bytes], [x]) => Ok(from_pairs(format!("list_reverse({})", pairs(&x.sql)))),
+         ("STARTS_WITH" | "ENDS_WITH", [Text, Text], [x, y]) => Ok(typed(
+             format!("{}({}, {})", name.to_ascii_lowercase(), x.sql, y.sql),
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+index 3512eb35..9e531620 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+@@ -244,6 +244,7 @@ pub const STRING_RULE: &str = "bigquery.string";
+ pub const STRING_FUNCTIONS: &[&str] = &[
+     "LENGTH",
+     "SOUNDEX",
++    "SPLIT",
+     "CHAR_LENGTH",
+     "CHARACTER_LENGTH",
+     "BYTE_LENGTH",

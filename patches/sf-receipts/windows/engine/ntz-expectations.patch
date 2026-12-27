@@ -1,0 +1,24 @@
+diff --git a/convert/snowflake/cases/translation/functions/timestamp-from-parts.timestamp-from-parts.toml b/convert/snowflake/cases/translation/functions/timestamp-from-parts.timestamp-from-parts.toml
+index d53d143659..c2766899bf 100644
+--- a/convert/snowflake/cases/translation/functions/timestamp-from-parts.timestamp-from-parts.toml
++++ b/convert/snowflake/cases/translation/functions/timestamp-from-parts.timestamp-from-parts.toml
+@@ -48,7 +48,6 @@ rows = [
+ ]
+ query = "SELECT TIMESTAMP_FROM_PARTS(v, 1, 1, 0, 0, 0) AS r FROM input ORDER BY ordinal"
+ order = "ordered"
+-expected_divergence = "timestamp_range"
+ tags = ["null"]
+ 
+ [[case]]
+diff --git a/convert/snowflake/cases/translation/functions/timestamp-from-parts.timestamp-ntz-from-parts.toml b/convert/snowflake/cases/translation/functions/timestamp-from-parts.timestamp-ntz-from-parts.toml
+index e67ee9f21c..03c51a4279 100644
+--- a/convert/snowflake/cases/translation/functions/timestamp-from-parts.timestamp-ntz-from-parts.toml
++++ b/convert/snowflake/cases/translation/functions/timestamp-from-parts.timestamp-ntz-from-parts.toml
+@@ -48,7 +48,6 @@ rows = [
+ ]
+ query = "SELECT TIMESTAMP_NTZ_FROM_PARTS(v, 1, 1, 0, 0, 0) AS r FROM input ORDER BY ordinal"
+ order = "ordered"
+-expected_divergence = "timestamp_range"
+ tags = ["null"]
+ 
+ [[case]]

@@ -1,0 +1,308 @@
+diff --git a/corpora/everyday/queries.toml b/corpora/everyday/queries.toml
+index 4e7161ff8..9ab8029be 100644
+--- a/corpora/everyday/queries.toml
++++ b/corpora/everyday/queries.toml
+@@ -287,8 +287,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "select_star"
+ sql = '''SELECT * RENAME (total AS order_total) FROM orders'''
+-expect = "refused SBL0002 node:star at 0..50"
+-expect_repository = "refused SBL0002 node:star at 0..50"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "select_star"
+@@ -825,8 +825,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "aggregates"
+ sql = '''SELECT channel, SUM(total) AS revenue FROM orders GROUP BY ROLLUP (channel)'''
+-expect = "refused SBL0002 fn:ROLLUP at 67..74"
+-expect_repository = "refused SBL0002 fn:ROLLUP at 67..74"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "aggregates"
+@@ -1240,14 +1240,14 @@ expect_repository = "translated"
+ [[query]]
+ category = "windows"
+ sql = '''SELECT order_id, PERCENT_RANK() OVER (ORDER BY total) AS pr FROM orders'''
+-expect = "refused SBL0002 fn:PERCENT_RANK at 17..53"
+-expect_repository = "refused SBL0002 fn:PERCENT_RANK at 17..53"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "windows"
+ sql = '''SELECT order_id, CUME_DIST() OVER (ORDER BY total) AS cd FROM orders'''
+-expect = "refused SBL0002 fn:CUME_DIST at 17..50"
+-expect_repository = "refused SBL0002 fn:CUME_DIST at 17..50"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "windows"
+@@ -1300,8 +1300,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "windows"
+ sql = '''SELECT order_id, CONDITIONAL_TRUE_EVENT(status = 'cancelled') OVER (ORDER BY ordered_at) AS grp FROM orders'''
+-expect = "refused SBL0002 fn:CONDITIONAL_TRUE_EVENT at 17..88"
+-expect_repository = "refused SBL0002 fn:CONDITIONAL_TRUE_EVENT at 17..88"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "dates"
+@@ -1422,8 +1422,8 @@ snowflake = "compiles"
+ [[query]]
+ category = "dates"
+ sql = '''SELECT DAYOFWEEK(ordered_at) AS dow FROM orders'''
+-expect = "refused SBL0002 fn:DAYOFWEEK at 7..28"
+-expect_repository = "refused SBL0002 fn:DAYOFWEEK at 7..28"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "dates"
+@@ -1434,8 +1434,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "dates"
+ sql = '''SELECT MONTHNAME(ordered_at) AS month_name FROM orders'''
+-expect = "refused SBL0002 fn:MONTHNAME at 7..28"
+-expect_repository = "refused SBL0002 fn:MONTHNAME at 7..28"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "dates"
+@@ -1446,8 +1446,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "dates"
+ sql = '''SELECT WEEKOFYEAR(ordered_at) AS w FROM orders'''
+-expect = "refused SBL0002 fn:WEEKOFYEAR at 7..29"
+-expect_repository = "refused SBL0002 fn:WEEKOFYEAR at 7..29"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "dates"
+@@ -1554,20 +1554,20 @@ expect_repository = "translated"
+ [[query]]
+ category = "dates"
+ sql = '''SELECT TIME_SLICE(ordered_at, 15, 'MINUTE') AS slot FROM orders'''
+-expect = "refused SBL0002 fn:TIME_SLICE at 7..43"
+-expect_repository = "refused SBL0002 fn:TIME_SLICE at 7..43"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "dates"
+ sql = '''SELECT SYSDATE() AS now'''
+-expect = "refused SBL0002 fn:SYSDATE at 7..16"
+-expect_repository = "refused SBL0002 fn:SYSDATE at 7..16"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "dates"
+ sql = '''SELECT GETDATE() AS now'''
+-expect = "refused SBL0002 fn:GETDATE at 7..16"
+-expect_repository = "refused SBL0002 fn:GETDATE at 7..16"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "dates"
+@@ -1897,8 +1897,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "strings"
+ sql = '''SELECT REVERSE(sku) AS r FROM products'''
+-expect = "refused SBL0002 fn:REVERSE at 7..19"
+-expect_repository = "refused SBL0002 fn:REVERSE at 7..19"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "strings"
+@@ -1933,14 +1933,14 @@ expect_repository = "translated"
+ [[query]]
+ category = "strings"
+ sql = '''SELECT STRTOK(email, '@', 1) AS local_part FROM customers'''
+-expect = "refused SBL0002 fn:STRTOK at 7..28"
+-expect_repository = "refused SBL0002 fn:STRTOK at 7..28"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "strings"
+ sql = '''SELECT ASCII(first_name) AS code FROM customers'''
+-expect = "refused SBL0002 fn:ASCII at 7..24"
+-expect_repository = "refused SBL0002 fn:ASCII at 7..24"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "strings"
+@@ -1963,8 +1963,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "strings"
+ sql = '''SELECT COLLATE(email, 'en-ci') AS e FROM customers'''
+-expect = "refused SBL0002 fn:COLLATE at 7..30"
+-expect_repository = "refused SBL0002 fn:COLLATE at 7..30"
++expect = "translated"
++expect_repository = "translated"
+ snowflake = "compiles"
+ 
+ [[query]]
+@@ -2036,8 +2036,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "numeric"
+ sql = '''SELECT LOG(10, total) AS l FROM orders WHERE total > 0'''
+-expect = "refused SBL0002 fn:LOG at 7..21"
+-expect_repository = "refused SBL0002 fn:LOG at 7..21"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "numeric"
+@@ -2132,8 +2132,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "numeric"
+ sql = '''SELECT WIDTH_BUCKET(total, 0, 1000, 10) AS bucket FROM orders'''
+-expect = "refused SBL0002 fn:WIDTH_BUCKET at 7..39"
+-expect_repository = "refused SBL0002 fn:WIDTH_BUCKET at 7..39"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "semi_structured"
+@@ -2664,8 +2664,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "misc"
+ sql = '''SELECT order_id FROM orders WHERE status LIKE ANY ('ship%', 'deliv%')'''
+-expect = "refused SBL0003 node:like at 34..69"
+-expect_repository = "refused SBL0003 node:like at 34..69"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "misc"
+@@ -2938,8 +2938,8 @@ expect_repository = "parse SBL0001 at 28..33"
+ [[query]]
+ category = "invalid_syntax"
+ sql = '''SELECT order_id FROM orders LIMIT'''
+-expect = "refused SBL0003 node:limit at 0..33"
+-expect_repository = "refused SBL0003 node:limit at 0..33"
++expect = "translated"
++expect_repository = "translated"
+ snowflake = "compiles"
+ 
+ [[query]]
+@@ -3069,8 +3069,8 @@ snowflake = "compiles"
+ [[query]]
+ category = "invalid_syntax"
+ sql = '''SELECT order_id AS FROM orders'''
+-expect = "parse SBL0001 at 24..30"
+-expect_repository = "parse SBL0001 at 24..30"
++expect = "parse SBL0001 at 19..23"
++expect_repository = "parse SBL0001 at 19..23"
+ 
+ [[query]]
+ category = "invalid_syntax"
+@@ -3118,8 +3118,8 @@ expect_repository = "refused SBL0004 statement at 7..20"
+ [[query]]
+ category = "invalid_semantics"
+ sql = '''SELECT order_id FROM order'''
+-expect = "refused SBL0004 statement at 21..26"
+-expect_repository = "refused SBL0004 statement at 21..26"
++expect = "parse SBL0001 at 21..26"
++expect_repository = "parse SBL0001 at 21..26"
+ 
+ [[query]]
+ category = "invalid_semantics"
+@@ -3385,8 +3385,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "aggregates"
+ sql = '''SELECT channel, status, SUM(total) AS revenue FROM orders GROUP BY CUBE (channel, status)'''
+-expect = "refused SBL0002 fn:CUBE at 73..88"
+-expect_repository = "refused SBL0002 fn:CUBE at 73..88"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "aggregates"
+@@ -3397,8 +3397,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "aggregates"
+ sql = '''SELECT CORR(total, discount) AS c, COVAR_SAMP(total, discount) AS cv FROM orders'''
+-expect = "refused SBL0002 fn:CORR at 7..28"
+-expect_repository = "refused SBL0002 fn:CORR at 7..28"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "aggregates"
+@@ -3445,8 +3445,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "aggregates"
+ sql = '''SELECT customer_id, ARRAY_UNIQUE_AGG(channel) AS channels FROM orders GROUP BY customer_id'''
+-expect = "refused SBL0002 fn:ARRAY_UNIQUE_AGG at 20..45"
+-expect_repository = "refused SBL0002 fn:ARRAY_UNIQUE_AGG at 20..45"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "aggregates"
+@@ -3547,8 +3547,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "strings"
+ sql = '''SELECT customer_id, SOUNDEX(last_name) AS sx FROM customers'''
+-expect = "refused SBL0002 fn:SOUNDEX at 20..38"
+-expect_repository = "refused SBL0002 fn:SOUNDEX at 20..38"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "strings"
+@@ -3583,8 +3583,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "strings"
+ sql = '''SELECT customer_id FROM customers WHERE email LIKE ANY ('%@gmail.com', '%@yahoo.com')'''
+-expect = "refused SBL0003 node:like at 40..85"
+-expect_repository = "refused SBL0003 node:like at 40..85"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "strings"
+@@ -3613,8 +3613,8 @@ expect_repository = "translated"
+ [[query]]
+ category = "dates"
+ sql = '''SELECT order_id, YEAROFWEEK(ordered_at) AS iso_year, WEEKOFYEAR(ordered_at) AS week FROM orders'''
+-expect = "refused SBL0002 fn:YEAROFWEEK at 17..39"
+-expect_repository = "refused SBL0002 fn:YEAROFWEEK at 17..39"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "dates"
+@@ -3697,14 +3697,14 @@ expect_repository = "translated"
+ [[query]]
+ category = "dates"
+ sql = '''SELECT order_id, TIME_SLICE(ordered_at, 15, 'MINUTE') AS slot FROM orders'''
+-expect = "refused SBL0002 fn:TIME_SLICE at 17..53"
+-expect_repository = "refused SBL0002 fn:TIME_SLICE at 17..53"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "dates"
+ sql = '''SELECT order_id, LAST_DAY(ordered_at::DATE, 'week') AS week_end FROM orders'''
+-expect = "refused SBL0003 fn:LAST_DAY at 17..51"
+-expect_repository = "refused SBL0003 fn:LAST_DAY at 17..51"
++expect = "translated"
++expect_repository = "translated"
+ 
+ [[query]]
+ category = "semi_structured"

@@ -1,0 +1,90 @@
+diff --git a/.github/workflows/release-please.yml b/.github/workflows/release-please.yml
+index f4d3f8e7d9..0827a36c5a 100644
+--- a/.github/workflows/release-please.yml
++++ b/.github/workflows/release-please.yml
+@@ -53,7 +53,9 @@ jobs:
+         if: steps.delivery-token.outputs.token != ''
+         continue-on-error: true
+         with:
+-          sparse-checkout: scripts/release_freeze.sh
++          sparse-checkout: |
++            scripts/release_freeze.sh
++            scripts/prebuilt_wheels/
+           sparse-checkout-cone-mode: false
+ 
+       - name: Return held pull requests to the merge queue
+@@ -63,14 +65,21 @@ jobs:
+           GH_TOKEN: ${{ steps.delivery-token.outputs.token }}
+         run: scripts/release_freeze.sh requeue
+ 
++      - name: Refresh a release branch missing wheel inputs from main
++        id: refresh
++        if: github.event_name == 'push' && steps.release.outputs.prs_created != 'true' && steps.release.outputs.release_created != 'true' && steps.delivery-token.outputs.token != ''
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: bash scripts/prebuilt_wheels/refresh_release.sh
++
+       # The release pull request's required checks are dispatched on its branch, since a pull request
+       # github.token opens starts no pull_request runs: CI replays every recorded case before the
+       # release, alongside the distribution build.
+       - name: Check the release pull request and build its distributions
+-        if: steps.release.outputs.prs_created == 'true'
++        if: steps.release.outputs.prs_created == 'true' || steps.refresh.outputs.prs != ''
+         env:
+           GH_TOKEN: ${{ github.token }}
+-          RELEASE_PRS: ${{ steps.release.outputs.prs }}
++          RELEASE_PRS: ${{ steps.refresh.outputs.prs || steps.release.outputs.prs }}
+         run: |
+           release_branch="$(jq -r '.[0].headBranchName // empty' <<< "${RELEASE_PRS}")"
+           release_pr="$(jq -r '.[0].number // empty' <<< "${RELEASE_PRS}")"
+@@ -88,13 +97,14 @@ jobs:
+       # armed the way it would arm it: squash, at this head, joining the merge queue once its
+       # dispatched checks pass.
+       - name: Arm the release pull request to merge
+-        if: steps.release.outputs.prs_created == 'true' && steps.delivery-token.outputs.token != ''
++        if: (steps.release.outputs.prs_created == 'true' || steps.refresh.outputs.prs != '') && steps.delivery-token.outputs.token != ''
+         env:
+           GH_TOKEN: ${{ steps.delivery-token.outputs.token }}
+-          RELEASE_PRS: ${{ steps.release.outputs.prs }}
++          RELEASE_PRS: ${{ steps.refresh.outputs.prs || steps.release.outputs.prs }}
++          REFRESHED_HEAD: ${{ steps.refresh.outputs.head }}
+         run: |
+           release_pr="$(jq -r '.[0].number // empty' <<< "${RELEASE_PRS}")"
+-          head_sha="$(gh pr view "${release_pr}" --repo "${GITHUB_REPOSITORY}" --json headRefOid --jq .headRefOid)"
++          head_sha="${REFRESHED_HEAD:-$(gh pr view "${release_pr}" --repo "${GITHUB_REPOSITORY}" --json headRefOid --jq .headRefOid)}"
+           gh pr merge "${release_pr}" --repo "${GITHUB_REPOSITORY}" --auto --squash \
+             --match-head-commit "${head_sha}"
+ 
+diff --git a/scripts/prebuilt_wheels/refresh_release.sh b/scripts/prebuilt_wheels/refresh_release.sh
+new file mode 100644
+index 0000000000..6a8e02ad82
+--- /dev/null
++++ b/scripts/prebuilt_wheels/refresh_release.sh
+@@ -0,0 +1,27 @@
++#!/usr/bin/env bash
++# Release Please can leave the changelog and release branch unchanged after a push to main.
++# Compare only what main added, excluding the release's own version and changelog edits.
++set -euo pipefail
++
++branch=release-please--branches--main--components--sqlbabel
++pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
++  --state open --label 'autorelease: pending' --json number,headRefOid,isCrossRepository,isDraft \
++  --jq 'map(select(.isCrossRepository == false and .isDraft == false)) | .[0] // empty')"
++[[ -n "$pr" ]] || exit 0
++head="$(jq -er .headRefOid <<< "$pr")"
++base="$(gh api "repos/$GITHUB_REPOSITORY/compare/$head...$GITHUB_SHA" --jq .merge_base_commit.sha)"
++[[ "$base" != "$GITHUB_SHA" ]] || exit 0
++git fetch -q --no-tags --depth=1 --filter=blob:none origin "$base"
++if scripts/prebuilt_wheels/check_prebuilt_wheels.sh "$base" "$GITHUB_SHA"; then
++  exit 0
++else
++  status=$?
++  [[ $status == 1 ]] || exit "$status"
++fi
++
++# The repository token does not start pull_request checks. Reuse the ordinary dispatch step
++# only once GitHub has merged this push into the release branch (204 means already current).
++merged="$(gh api --method POST "repos/$GITHUB_REPOSITORY/merges" -f base="$branch" -f head="$GITHUB_SHA" --jq .sha)"
++[[ -n "$merged" ]] || exit 0
++echo "head=$merged" >> "$GITHUB_OUTPUT"
++echo "prs=$(jq -c --arg branch "$branch" '[{number, headBranchName: $branch}]' <<< "$pr")" >> "$GITHUB_OUTPUT"

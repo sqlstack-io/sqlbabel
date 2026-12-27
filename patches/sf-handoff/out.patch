@@ -1,0 +1,100 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/metric_statistics.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/metric_statistics.rs
+index 38fd3d846..3a3ca8842 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/metric_statistics.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/metric_statistics.rs
+@@ -10,7 +10,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+ use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
+ 
+ use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
+-use crate::snowflake::conversion::constants::{AVERAGE, MEDIAN_RULE, SUM, VARIANCE_RULE};
++use crate::snowflake::conversion::constants::{AVERAGE, COUNT, MEDIAN_RULE, SUM, VARIANCE_RULE};
+ 
+ /// Keep the observed decimal scales in the intermediate means and variances.
+ pub(crate) fn statistic_metric(
+@@ -96,6 +96,27 @@ pub(crate) fn statistic_metric(
+             VARIANCE_RULE,
+         ),
+         ("SKEW" | "KURTOSIS", [_]) if decimal => (moments(name, &source), VARIANCE_RULE),
++        (_, [_]) if decimal => {
++            let Some((hits, sample)) = outliers(name, &source) else {
++                return Ok(None);
++            };
++            if name.ends_with("_COUNT") {
++                let _rule = log.rule(COUNT);
++                let result = Number {
++                    precision: 13,
++                    scale: 0,
++                };
++                let total = cast(&hits, result, log)?;
++                return Ok(Some(Emitted::new(
++                    format!("(SELECT {total} FROM {sample})"),
++                    result,
++                )));
++            }
++            (
++                format!("SELECT 100 * {hits} / nullif(count(*), 0) FROM {sample}"),
++                COUNT,
++            )
++        }
+         (_, [_, second]) if decimal && second.data_type == input => {
+             let expression = match name {
+                 "ACCURACY" => "100 * avg(CASE WHEN prediction = actual THEN 1 ELSE 0 END)",
+@@ -124,6 +145,43 @@ pub(crate) fn statistic_metric(
+     Ok(Some(Emitted::new(query, Float)))
+ }
+ 
++/// NULLs count towards the percentage denominator but not the 100-observation minimum.
++fn outliers(name: &str, source: &str) -> Option<(String, String)> {
++    let measure = name
++        .strip_suffix("_COUNT")
++        .or_else(|| name.strip_suffix("_PERCENT"))?;
++    let extreme = measure.strip_prefix("EXTREME_");
++    let (stats, predicate) = match extreme.unwrap_or(measure) {
++        "OUTLIER_ZSCORE" => {
++            let limit = if extreme.is_some() { "4.5" } else { "3" };
++            (
++                "avg(v) OVER () AS center, stddev_samp(v) OVER () AS spread",
++                format!("spread > 0 AND abs(v - center) > {limit} * spread"),
++            )
++        }
++        kind @ ("OUTLIER_IQR" | "OUTLIER") => {
++            let fences = if kind == "OUTLIER_IQR" {
++                let k = if extreme.is_some() { "3" } else { "1.5" };
++                format!("v NOT BETWEEN q1 - {k} * (q3 - q1) AND q3 + {k} * (q3 - q1)")
++            } else {
++                let k = if extreme.is_some() { "6" } else { "3" };
++                format!("v NOT BETWEEN q1 - {k} * (q2 - q1) AND q3 + {k} * (q3 - q2)")
++            };
++            (
++                "quantile_cont(v, 0.25) OVER () AS q1, median(v) OVER () AS q2, quantile_cont(v, 0.75) OVER () AS q3",
++                fences,
++            )
++        }
++        _ => return None,
++    };
++    let rows = format!("(SELECT CAST(v AS DOUBLE) AS v FROM {source}) AS observations");
++    let sample = format!("(SELECT v, count(v) OVER () AS n, {stats} FROM {rows}) AS measured_rows");
++    Some((
++        format!("count(CASE WHEN n >= 100 AND ({predicate}) THEN 1 END)"),
++        sample,
++    ))
++}
++
+ /// Bias-corrected sample moments of standardized observations, excluding NULLs.
+ fn moments(name: &str, source: &str) -> String {
+     let expression = match name {
+diff --git a/evidence.toml b/evidence.toml
+index 184f8c214..51038af0b 100644
+--- a/evidence.toml
++++ b/evidence.toml
+@@ -24,8 +24,8 @@ commit = "a2ffdff048cb44bf09d0dbca81cfac553a763399"
+ content_sha256 = "5b14f812b396e114d7b2f833aaf64d30b1c2dc3c9aa190651d0b4b9d373474f7"
+ 
+ [pins.snowflake]
+-commit = "96df80fdc83efaa6887ee6799d8ade6507394207"
+-content_sha256 = "710c886a87b6fa7bb5c3f7fed32c2f2308ed918884ac2348013cc25f27476161"
++commit = "549d50e47bd05d9f03e92d9b0f1198a1251f156d"
++content_sha256 = "6c2e8eef423557c32c008c5348523e8a06412897a8f7ccfa58bf68f986bf10d2"
+ 
+ [pins.sqlite]
+ commit = "63517d41343ff2ab900ca92de5eead7314748022"

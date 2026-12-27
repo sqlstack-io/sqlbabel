@@ -1,0 +1,659 @@
+diff --git a/coverage/translation-bigquery/obligations/functions.toml b/coverage/translation-bigquery/obligations/functions.toml
+index b652eb90c..6118346b6 100644
+--- a/coverage/translation-bigquery/obligations/functions.toml
++++ b/coverage/translation-bigquery/obligations/functions.toml
+@@ -1435,6 +1435,17 @@ reading = "the argument types the generator read from the function's page"
+ cases = ["cases/translation/functions/bit.bit-count.toml#t003_null"]
+ required = true
+ 
++[[obligation]]
++id = "bq.functions.bqml.ml-bag-of-words.t001"
++form = "bq.functions.bqml.ml-bag-of-words"
++kind = "type_combination"
++target = "ARRAY<STRING>"
++note = "Rank terms by document count and combine unknown and NULL tokens in index order."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/bqml.ml-bag-of-words.hand.toml#h001"]
++required = true
++
+ [[obligation]]
+ id = "bq.functions.bqml.ml-bucketize.t001"
+ form = "bq.functions.bqml.ml-bucketize"
+@@ -1468,6 +1479,28 @@ reading = "the argument types the generator read from the function's page"
+ cases = ["cases/translation/functions/bqml.ml-feature-cross.hand.toml#h001"]
+ required = true
+ 
++[[obligation]]
++id = "bq.functions.bqml.ml-imputer.t001"
++form = "bq.functions.bqml.ml-imputer"
++kind = "type_combination"
++target = "STRING"
++note = "Fill a missing word with the greater of two equally frequent strings."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/bqml.ml-imputer.hand.toml#h001"]
++required = true
++
++[[obligation]]
++id = "bq.functions.bqml.ml-imputer.t002"
++form = "bq.functions.bqml.ml-imputer"
++kind = "null_argument"
++target = "STRING"
++note = "Leave missing words NULL without a replacement."
++catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/bqml.ml-imputer.hand.toml#h002"]
++required = true
++
+ [[obligation]]
+ id = "bq.functions.bqml.ml-label-encoder.t001"
+ form = "bq.functions.bqml.ml-label-encoder"
+@@ -1567,6 +1600,28 @@ reading = "the argument types the generator read from the function's page"
+ cases = ["cases/translation/functions/bqml.ml-polynomial-expand.hand.toml#h001"]
+ required = true
+ 
++[[obligation]]
++id = "bq.functions.bqml.ml-quantile-bucketize.t001"
++form = "bq.functions.bqml.ml-quantile-bucketize"
++kind = "type_combination"
++target = "INT64"
++note = "Start the second bucket at the lower median, ignoring missing values."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/bqml.ml-quantile-bucketize.hand.toml#h001"]
++required = true
++
++[[obligation]]
++id = "bq.functions.bqml.ml-robust-scaler.t001"
++form = "bq.functions.bqml.ml-robust-scaler"
++kind = "type_combination"
++target = "INT64"
++note = "Center on the lower median and divide by the discrete interquartile range."
++catches = "the argument types read another way, or the result typed otherwise"
++reading = "the argument types the generator read from the function's page"
++cases = ["cases/translation/functions/bqml.ml-robust-scaler.hand.toml#h001"]
++required = true
++
+ [[obligation]]
+ id = "bq.functions.compression.zstd-compress.t001"
+ form = "bq.functions.compression.zstd-compress"
+diff --git a/coverage/translation-bigquery/results-baseline.json b/coverage/translation-bigquery/results-baseline.json
+index 41c6714f0..36052411d 100644
+--- a/coverage/translation-bigquery/results-baseline.json
++++ b/coverage/translation-bigquery/results-baseline.json
+@@ -961,11 +961,14 @@
+     "translation/functions/bit.bit-count.toml#t003_null": "matching",
+     "translation/functions/bit.bit-count.toml#t004_boundary": "matching",
+     "translation/functions/bit.bit-count.toml#t005_boundary": "matching",
++    "translation/functions/bqml.ml-bag-of-words.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-bucketize.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-bucketize.hand.toml#h002": "matching",
+     "translation/functions/bqml.ml-distance.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-distance.hand.toml#h002": "matching",
+     "translation/functions/bqml.ml-feature-cross.hand.toml#h001": "matching",
++    "translation/functions/bqml.ml-imputer.hand.toml#h001": "matching",
++    "translation/functions/bqml.ml-imputer.hand.toml#h002": "matching",
+     "translation/functions/bqml.ml-label-encoder.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-lp-norm.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-lp-norm.hand.toml#h002": "matching",
+@@ -980,6 +983,11 @@
+     "translation/functions/bqml.ml-normalizer.hand.toml#h002": "matching",
+     "translation/functions/bqml.ml-one-hot-encoder.hand.toml#h001": "matching",
+     "translation/functions/bqml.ml-polynomial-expand.hand.toml#h001": "matching",
++    "translation/functions/bqml.ml-quantile-bucketize.hand.toml#h001": "matching",
++    "translation/functions/bqml.ml-quantile-bucketize.hand.toml#h002": "matching",
++    "translation/functions/bqml.ml-quantile-bucketize.hand.toml#h003": "matching",
++    "translation/functions/bqml.ml-robust-scaler.hand.toml#h001": "matching",
++    "translation/functions/bqml.ml-robust-scaler.hand.toml#h002": "matching",
+     "translation/functions/compression.zstd-compress.toml#t001_types": "refused",
+     "translation/functions/compression.zstd-compress.toml#t002_null": "refused",
+     "translation/functions/compression.zstd-compress.toml#t003_boundary": "refused",
+@@ -3691,7 +3699,7 @@
+     "bq.functions.bqml.ml-annotate-image": "not_translatable",
+     "bq.functions.bqml.ml-arima-coefficients": "not_translatable",
+     "bq.functions.bqml.ml-arima-evaluate": "not_translatable",
+-    "bq.functions.bqml.ml-bag-of-words": "unmeasured",
++    "bq.functions.bqml.ml-bag-of-words": "matching",
+     "bq.functions.bqml.ml-bucketize": "matching",
+     "bq.functions.bqml.ml-centroids": "not_translatable",
+     "bq.functions.bqml.ml-confusion-matrix": "not_translatable",
+@@ -3718,7 +3726,7 @@
+     "bq.functions.bqml.ml-global-explain": "not_translatable",
+     "bq.functions.bqml.ml-hash-bucketize": "unmeasured",
+     "bq.functions.bqml.ml-holiday-info": "not_translatable",
+-    "bq.functions.bqml.ml-imputer": "unmeasured",
++    "bq.functions.bqml.ml-imputer": "matching",
+     "bq.functions.bqml.ml-label-encoder": "matching",
+     "bq.functions.bqml.ml-lp-norm": "matching",
+     "bq.functions.bqml.ml-max-abs-scaler": "matching",
+@@ -3733,11 +3741,11 @@
+     "bq.functions.bqml.ml-principal-component-info": "not_translatable",
+     "bq.functions.bqml.ml-principal-components": "not_translatable",
+     "bq.functions.bqml.ml-process-document": "not_translatable",
+-    "bq.functions.bqml.ml-quantile-bucketize": "unmeasured",
++    "bq.functions.bqml.ml-quantile-bucketize": "matching",
+     "bq.functions.bqml.ml-recommend": "not_translatable",
+     "bq.functions.bqml.ml-reconstruction-loss": "not_translatable",
+     "bq.functions.bqml.ml-resize-image": "not_translatable",
+-    "bq.functions.bqml.ml-robust-scaler": "unmeasured",
++    "bq.functions.bqml.ml-robust-scaler": "matching",
+     "bq.functions.bqml.ml-roc-curve": "not_translatable",
+     "bq.functions.bqml.ml-seasonality": "not_translatable",
+     "bq.functions.bqml.ml-standard-scaler": "unmeasured",
+@@ -4985,9 +4993,12 @@
+     "bq.functions.bit.bit-count.t001": "met",
+     "bq.functions.bit.bit-count.t002": "met",
+     "bq.functions.bit.bit-count.t003": "met",
++    "bq.functions.bqml.ml-bag-of-words.t001": "met",
+     "bq.functions.bqml.ml-bucketize.t001": "met",
+     "bq.functions.bqml.ml-distance.t001": "met",
+     "bq.functions.bqml.ml-feature-cross.t001": "met",
++    "bq.functions.bqml.ml-imputer.t001": "met",
++    "bq.functions.bqml.ml-imputer.t002": "met",
+     "bq.functions.bqml.ml-label-encoder.t001": "met",
+     "bq.functions.bqml.ml-lp-norm.t001": "met",
+     "bq.functions.bqml.ml-max-abs-scaler.t001": "met",
+@@ -4997,6 +5008,8 @@
+     "bq.functions.bqml.ml-normalizer.t001": "met",
+     "bq.functions.bqml.ml-one-hot-encoder.t001": "met",
+     "bq.functions.bqml.ml-polynomial-expand.t001": "met",
++    "bq.functions.bqml.ml-quantile-bucketize.t001": "met",
++    "bq.functions.bqml.ml-robust-scaler.t001": "met",
+     "bq.functions.compression.zstd-compress.t001": "unmet",
+     "bq.functions.compression.zstd-compress.t002": "unmet",
+     "bq.functions.compression.zstd-compress.t003": "unmet",
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/preprocessing.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/preprocessing.rs
+index abf3ce9c0..842c8c3f9 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/preprocessing.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/preprocessing.rs
+@@ -4,7 +4,7 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::int_constant;
+ use crate::bigquery::conversion::_helpers::support::guards::{guarded, typed};
+ use crate::bigquery::conversion::_helpers::support::tree::fresh;
+ use crate::bigquery::conversion::constants::{
+-    DISTANCE_NULL_ERROR, LABEL_ENCODER, MULTI_HOT_ENCODER,
++    DISTANCE_NULL_ERROR, LABEL_ENCODER, ML_BAG_OF_WORDS, MULTI_HOT_ENCODER,
+ };
+ use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, StructShape};
+ 
+@@ -20,11 +20,11 @@ fn pairs(first: (&str, BigqueryType), second: (&str, BigqueryType)) -> Option<Bi
+ }
+ 
+ /// Rank by document frequency to cut the vocabulary, then assign indices alphabetically from one.
+-pub(crate) fn encode(name: &str, column: &Emitted, options: &[Emitted]) -> Option<Emitted> {
++fn encode(name: &str, column: &Emitted, options: &[Emitted]) -> Option<Emitted> {
+     let x = &column.sql;
+     let options = match (name, column.data_type, options) {
+         (LABEL_ENCODER, BigqueryType::String, _)
+-        | (MULTI_HOT_ENCODER, BigqueryType::ArrayString, _)
++        | (MULTI_HOT_ENCODER | ML_BAG_OF_WORDS, BigqueryType::ArrayString, _)
+         | ("ONE_HOT_ENCODER", BigqueryType::String, []) => options,
+         ("ONE_HOT_ENCODER", BigqueryType::String, [drop, rest @ ..]) if matches!(&drop.constant, Some(Constant::Text(mode)) if mode == "none") => {
+             rest
+@@ -40,7 +40,7 @@ pub(crate) fn encode(name: &str, column: &Emitted, options: &[Emitted]) -> Optio
+     if !(1..1000000).contains(&limit) || threshold < 0 {
+         return None;
+     }
+-    let multi = name == MULTI_HOT_ENCODER;
++    let multi = column.data_type == BigqueryType::ArrayString;
+     let frequencies = if multi {
+         format!("list_histogram(flatten(list(list_distinct({x})) OVER ()))")
+     } else {
+@@ -58,21 +58,25 @@ pub(crate) fn encode(name: &str, column: &Emitted, options: &[Emitted]) -> Optio
+     if name == LABEL_ENCODER {
+         return Some(typed(index, BigqueryType::Int64));
+     }
+-    let indices = if multi {
++    let vector = if multi {
+         let vocab = fresh(&x.to_ascii_lowercase(), "vocab");
+         let mapped = format!(
+             "list_transform([{vocabulary}], lambda {vocab}: list_transform({x}, lambda token: coalesce(list_position({vocab}, token), 0::BIGINT)))[1]"
+         );
+-        format!(
+-            "list_transform([{mapped}], lambda ids: list_filter(ids, lambda id, pos: list_position(ids, id) = pos))[1]"
+-        )
++        if name == ML_BAG_OF_WORDS {
++            format!(
++                "list_transform([{mapped}], lambda ids: CASE WHEN ids IS NOT NULL THEN list_transform(coalesce(map_entries(list_histogram(ids)), []), lambda e: struct_pack(f1 := struct_extract(e, 'key'), f2 := CAST(struct_extract(e, 'value') AS DOUBLE))) END)[1]"
++            )
++        } else {
++            format!(
++                "list_transform([{mapped}], lambda ids: list_transform(list_filter(ids, lambda id, pos: list_position(ids, id) = pos), lambda id: struct_pack(f1 := id, f2 := CAST(1 AS DOUBLE))))[1]"
++            )
++        }
+     } else {
+-        format!("[{index}]")
++        format!("[struct_pack(f1 := {index}, f2 := CAST(1 AS DOUBLE))]")
+     };
+     Some(typed(
+-        format!(
+-            "list_transform({indices}, lambda id: struct_pack(f1 := id, f2 := CAST(1 AS DOUBLE)))"
+-        ),
++        vector,
+         pairs(
+             ("index", BigqueryType::Int64),
+             ("value", BigqueryType::Float64),
+@@ -148,15 +152,41 @@ fn features(name: &str, input: &Emitted) -> Option<Emitted> {
+     ))
+ }
+ 
+-/// The scalers convert each input to FLOAT64 before computing the extrema, even above 2^53.
+-pub(crate) fn scale(name: &str, column: &Emitted) -> Option<Emitted> {
++/// BigQuery takes discrete quantiles on small inputs but sketches large ones.
++pub(crate) fn transform(name: &str, column: &Emitted, options: &[Emitted]) -> Option<Emitted> {
++    let x = &column.sql;
++    if let ("IMPUTER", BigqueryType::String, [strategy]) = (name, column.data_type, options)
++        && matches!(&strategy.constant, Some(Constant::Text(mode)) if mode == "most_frequent")
++    {
++        return Some(typed(
++            format!("coalesce({x}, mode({x} ORDER BY {x} DESC) OVER ())"),
++            BigqueryType::String,
++        ));
++    }
+     if column.data_type != BigqueryType::Int64 {
+-        return None;
++        return encode(name, column, options);
+     }
+     let x = format!("CAST({} AS DOUBLE)", column.sql);
+-    let (numerator, denominator) = match name {
+-        "MAX_ABS_SCALER" => (x.clone(), format!("max(abs({x})) OVER ()")),
+-        "MIN_MAX_SCALER" => {
++    let quantile = |q: &str| format!("quantile_disc({x}, {q}) OVER ()");
++    let (numerator, denominator) = match (name, options) {
++        ("QUANTILE_BUCKETIZE", [bins]) if int_constant(bins) == Some(2) => {
++            let median = quantile("0.5");
++            let split = format!(
++                "CASE WHEN {median} = min({x}) OVER () THEN max({x}) OVER () ELSE {median} END"
++            );
++            return Some(typed(
++                format!(
++                    "CASE WHEN {x} IS NULL THEN NULL WHEN {x} < {split} THEN 'bin_1' ELSE 'bin_2' END"
++                ),
++                BigqueryType::String,
++            ));
++        }
++        ("ROBUST_SCALER", []) => (
++            format!("({x} - {})", quantile("0.5")),
++            format!("({} - {})", quantile("0.75"), quantile("0.25")),
++        ),
++        ("MAX_ABS_SCALER", []) => (x.clone(), format!("max(abs({x})) OVER ()")),
++        ("MIN_MAX_SCALER", []) => {
+             let minimum = format!("min({x}) OVER ()");
+             (
+                 format!("({x} - {minimum})"),
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/windows.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/windows.rs
+index 3dbf81dda..0461a5de7 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/windows.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/windows.rs
+@@ -6,16 +6,19 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
+ use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
+ use crate::bigquery::conversion::_helpers::functions::aggregates::windowed_aggregate;
+ use crate::bigquery::conversion::_helpers::functions::percentiles::percentile;
+-use crate::bigquery::conversion::_helpers::functions::preprocessing::{encode, scale};
++use crate::bigquery::conversion::_helpers::functions::preprocessing::transform;
+ use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
+ use crate::bigquery::conversion::_helpers::queries::query::key_order;
++use crate::bigquery::conversion::_helpers::support::bigquery_options;
+ use crate::bigquery::conversion::_helpers::support::guards::typed;
+ use crate::bigquery::conversion::_helpers::support::scope::Site;
+ use crate::bigquery::conversion::_helpers::support::tree::{
+     Payload, field, identifier, list, node_kind, outside, outside_function, quoted, refused,
+     refused_function, understood,
+ };
+-use crate::bigquery::conversion::constants::{ML_QUALIFIER, WINDOW_PARTS, WINDOW_RULE};
++use crate::bigquery::conversion::constants::{
++    ESTIMATE, ML_QUALIFIER, SMALL_QUANTILE_ROWS, WINDOW_PARTS, WINDOW_RULE,
++};
+ use crate::bigquery::conversion::models::{BigqueryType, Emitted};
+ 
+ /// A converted window: the DuckDB text after `OVER`, and whether it orders and frames its rows.
+@@ -67,13 +70,24 @@ pub(crate) fn window_node(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
+                 .iter()
+                 .map(|arg| expression(arg, site))
+                 .collect::<Result<Vec<_>, _>>()?;
+-            if options.is_empty()
+-                && let Some(scaled) = scale(&function, &column)
+-            {
+-                return Ok(scaled);
+-            }
+-            if let Some(encoded) = encode(&function, &column, &options) {
+-                return Ok(encoded);
++            if let Some(result) = transform(&function, &column, &options) {
++                if matches!(function.as_str(), "QUANTILE_BUCKETIZE" | "ROBUST_SCALER")
++                    && site
++                        .scope
++                        .input_rows
++                        .is_none_or(|n| n > SMALL_QUANTILE_ROWS)
++                {
++                    if !bigquery_options::current().estimate {
++                        return Err(outside_function(
++                            &name,
++                            format!(
++                                "the input may exceed {SMALL_QUANTILE_ROWS} rows and BigQuery can approximate quantiles; allow estimate to use discrete quantiles"
++                            ),
++                        ));
++                    }
++                    site.log.divergence(ESTIMATE, &format!("fn:{name}"));
++                }
++                return Ok(result);
+             }
+         }
+         return Err(refused_function(
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pipe.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pipe.rs
+index 1725b4685..19c427c7f 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pipe.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pipe.rs
+@@ -365,7 +365,7 @@ fn finish(mut block: Block, cx: Context<'_>) -> Result<(String, Columns), Refusa
+         .payload
+         .entry("expressions")
+         .or_insert_with(|| json!([{ "star": {} }]));
+-    let (sql, columns) = select(&Value::Object(block.payload), Some(block.source), cx)?;
++    let (sql, columns) = select(&Value::Object(block.payload), Some(block.source), cx, None)?;
+     match block.with.is_empty() {
+         true => Ok((sql, columns)),
+         false => Ok((format!("WITH {} {sql}", block.with.join(", ")), columns)),
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pivot.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pivot.rs
+index 3a9ebefcf..5e49c36e9 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pivot.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/pivot.rs
+@@ -131,7 +131,7 @@ fn pivot(op: &Payload, source: Source, cx: Context<'_>) -> Result<Source, Refusa
+         items.push(json!({"alias": {"this": sum, "alias": {"name": literal["value"]}}}));
+     }
+     block["expressions"] = Value::Array(items);
+-    let (sql, columns) = select(&block, Some(source), cx)?;
++    let (sql, columns) = select(&block, Some(source), cx, None)?;
+     Ok(Source::subquery(&sql, columns))
+ }
+ 
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/query.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/query.rs
+index abdf588af..7639cac85 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/query.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/queries/query.rs
+@@ -81,9 +81,9 @@ impl Source {
+ /// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part.
+ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+     let mut node = node.clone();
+-    let (prefix, relations) = match leading_with(&mut node) {
++    let (prefix, relations, rows) = match leading_with(&mut node) {
+         Some(with) if !with.is_null() => common_tables(&with, log)?,
+-        _ => (String::new(), Vec::new()),
++        _ => (String::new(), Vec::new(), None),
+     };
+     let cx = Context {
+         log,
+@@ -93,7 +93,10 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
+         outer: None,
+         top: true,
+     };
+-    let (sql, mut columns) = query(&node, cx)?;
++    let (sql, mut columns) = match node_kind(&node) {
++        Some(("select", payload)) => select(payload, None, cx, rows)?,
++        _ => query(&node, cx)?,
++    };
+     for (_, data_type) in &mut columns {
+         if let BigqueryType::Struct(shape) = data_type {
+             let fields = (1..).zip(&shape.fields).map(|(i, (name, kind))| {
+@@ -167,7 +170,7 @@ fn leading_with(node: &mut Value) -> Option<Value> {
+ /// A query: one block, a pipe of operators, or a set operation of two queries.
+ pub(crate) fn query(node: &Value, cx: Context<'_>) -> Result<(String, Columns), Refusal> {
+     match node_kind(node) {
+-        Some(("select", payload)) => select(payload, None, cx),
++        Some(("select", payload)) => select(payload, None, cx, None),
+         Some(("pipe_operator", _)) => pipe(node, cx),
+         Some((kind @ ("union" | "except" | "intersect"), payload)) => {
+             set_operation(kind, payload, cx)
+@@ -188,6 +191,7 @@ pub(crate) fn select(
+     payload: &Value,
+     source: Option<Source>,
+     cx: Context<'_>,
++    input_rows: Option<usize>,
+ ) -> Result<(String, Columns), Refusal> {
+     let log = cx.log;
+     let select = understood(
+@@ -232,6 +236,16 @@ pub(crate) fn select(
+         variables: cx.parameters.to_vec(),
+         ..Scope::default()
+     };
++    if joins.is_empty()
++        && field(select, "group_by").is_null()
++        && let Some([table]) = field(select, "from")
++            .get("expressions")
++            .and_then(Value::as_array)
++            .map(Vec::as_slice)
++        && matches!(node_kind(table), Some(("table", _)))
++    {
++        scope.input_rows = input_rows;
++    }
+     if let Some(source) = &source {
+         scope.columns = source.columns.clone();
+         scope.qualifier = source.qualifier.clone();
+@@ -1009,6 +1023,7 @@ fn set_operation(
+         &Value::Object(outer),
+         Some(Source::subquery(&sql, columns)),
+         cx,
++        None,
+     )
+ }
+ 
+@@ -1079,7 +1094,10 @@ pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal>
+ }
+ 
+ /// The statement's leading WITH: the input fixture, then tables each defined by a query over those before it.
+-fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relation>), Refusal> {
++fn common_tables(
++    with: &Value,
++    log: &ProvenanceLog,
++) -> Result<(String, Vec<Relation>, Option<usize>), Refusal> {
+     let with = understood(with, "with", &["ctes", "alias_first", "recursive"])?;
+     if flag(with, "recursive") {
+         let (cte, inputs) = list(with, "ctes")
+@@ -1087,13 +1105,14 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
+             .ok_or_else(|| refused("with", "the WITH clause names no table".to_owned()))?;
+         let (series, relation) = counter(cte)?;
+         match inputs {
+-            [] => return Ok((format!("WITH {series} "), vec![relation])),
++            [] => return Ok((format!("WITH {series} "), vec![relation], None)),
+             [fixture] => {
+-                let (sql, name, columns) = input_fixture(fixture, log)?;
++                let (sql, (name, columns), _) = input_fixture(fixture, log)?;
+                 if !name.eq_ignore_ascii_case(&relation.0) {
+                     return Ok((
+                         format!("WITH {sql}, {series} "),
+                         vec![(name, columns), relation],
++                        None,
+                     ));
+                 }
+             }
+@@ -1108,9 +1127,9 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
+     let [fixture, rest @ ..] = list(with, "ctes") else {
+         return Err(refused("with", "the WITH clause names no table".to_owned()));
+     };
+-    let (sql, name, columns) = input_fixture(fixture, log)?;
++    let (sql, input, rows) = input_fixture(fixture, log)?;
+     let mut tables = vec![sql];
+-    let mut relations = vec![(name, columns)];
++    let mut relations = vec![input];
+     for cte in rest {
+         let cx = Context {
+             log,
+@@ -1124,7 +1143,11 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
+         tables.push(sql);
+         relations.push(relation);
+     }
+-    Ok((format!("WITH {} ", tables.join(", ")), relations))
++    Ok((
++        format!("WITH {} ", tables.join(", ")),
++        relations,
++        rest.is_empty().then_some(rows),
++    ))
+ }
+ 
+ /// `name AS (query)`, its query reading the tables before it.
+@@ -1136,7 +1159,7 @@ pub(crate) fn common_table(cte: &Value, cx: Context<'_>) -> Result<(String, Rela
+ }
+ 
+ /// The input fixture `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL SELECT 2, ...)` as DuckDB `VALUES`, each column of its one BigQuery type.
+-fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, String, Columns), Refusal> {
++fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, Relation, usize), Refusal> {
+     let cte = understood(cte, "cte", &["alias", "this", "alias_first"])?;
+     let name = identifier(field(cte, "alias"))?;
+     let _rule = log.rule(FIXTURE_RULE);
+@@ -1196,8 +1219,8 @@ fn input_fixture(cte: &Value, log: &ProvenanceLog) -> Result<(String, String, Co
+             quoted_names.join(", "),
+             values.join(", ")
+         ),
+-        name,
+-        columns,
++        (name, columns),
++        rows.len(),
+     ))
+ }
+ 
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/scope.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/scope.rs
+index 048c65f67..93f39f0ef 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/scope.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/scope.rs
+@@ -54,6 +54,8 @@ pub(crate) fn macro_name(dataset: Option<&str>, name: &str) -> String {
+ /// The columns a query block reads, its outputs and the variables around an expression.
+ #[derive(Clone, Debug, Default)]
+ pub(crate) struct Scope {
++    /// Upper bound for a direct read of a literal table, unknown after joins or reshaping.
++    pub(crate) input_rows: Option<usize>,
+     /// The columns of the one relation the block reads, in order.
+     pub(crate) columns: Columns,
+     /// The block's own output names and expressions, which `ORDER BY` may name.
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+index 9562c602c..93052e66a 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+@@ -140,6 +140,10 @@ pub const ML_QUALIFIER: &str = "ML";
+ pub const LABEL_ENCODER: &str = "LABEL_ENCODER";
+ /// The encoder counting each distinct token once per row.
+ pub const MULTI_HOT_ENCODER: &str = "MULTI_HOT_ENCODER";
++/// The encoder returning counts in vocabulary order.
++pub const ML_BAG_OF_WORDS: &str = "BAG_OF_WORDS";
++/// Largest literal input checked against BigQuery's discrete quartiles.
++pub const SMALL_QUANTILE_ROWS: usize = 64;
+ /// The prefix of the functions that return NULL instead of raising.
+ pub const SAFE_PREFIX: &str = "SAFE_";
+ /// The syntax key of a refused CAST of a number to STRING with a FORMAT clause.
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
+index d49ee7066..a736cc42e 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
+@@ -1230,6 +1230,18 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
+             expected_construct: "fn:ML.MIN_MAX_SCALER",
+             expected_reason: "qualified window call",
+         },
++        RefuseTestCase {
++            description: "a derived input has no proven upper bound for discrete quartiles",
++            query: ", expanded AS (SELECT x1 FROM input UNION ALL SELECT x1 FROM input) SELECT ML.ROBUST_SCALER(x1) OVER () AS r FROM expanded",
++            expected_construct: "fn:ML.ROBUST_SCALER",
++            expected_reason: "allow estimate",
++        },
++        RefuseTestCase {
++            description: "a third quantile bucket needs additional boundaries",
++            query: "SELECT ML.QUANTILE_BUCKETIZE(x1, 3) OVER () AS r FROM input",
++            expected_construct: "fn:ML.QUANTILE_BUCKETIZE",
++            expected_reason: "qualified window call",
++        },
+         RefuseTestCase {
+             description: "a zero vocabulary limit is not the default",
+             query: ", labels AS (SELECT CAST(x1 AS STRING) AS s FROM input) SELECT ML.LABEL_ENCODER(s, 0) OVER () AS r FROM labels",
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
+index a382b93a4..f89ab5602 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
+@@ -115,6 +115,61 @@ fn given_estimate_when_converting_then_each_sketch_has_an_explicit_substitute()
+     assert!(refusal.reason.contains("RESPECT NULLS"));
+ }
+ 
++#[test]
++fn given_quantile_windows_when_input_exceeds_the_limit_then_estimate_is_required() {
++    let test_cases = [
++        ConvertTestCase {
++            description: "two buckets use a discrete median",
++            query: "ML.QUANTILE_BUCKETIZE(x1, 2)",
++            expected_select: "quantile_disc(CAST(\"x1\" AS DOUBLE), 0.5)",
++        },
++        ConvertTestCase {
++            description: "robust scaling uses discrete quartiles",
++            query: "ML.ROBUST_SCALER(x1)",
++            expected_select: "quantile_disc(CAST(\"x1\" AS DOUBLE), 0.75)",
++        },
++    ];
++    let options = BigqueryOptions {
++        estimate: true,
++        ..BigqueryOptions::default()
++    };
++    for test_case in test_cases {
++        for rows in [64, 65] {
++            let mut input = "SELECT 1 AS ordinal, CAST(1 AS INT64) AS x1".to_owned();
++            for n in 2..=rows {
++                input.push_str(&format!(" UNION ALL SELECT {n}, {n}"));
++            }
++            let query = format!(
++                "WITH input AS ({input}) SELECT {} OVER () AS r FROM input",
++                test_case.query
++            );
++            let result =
++                with_bigquery_options(options, || analyze(&query)).expect(test_case.description);
++            assert!(
++                result.sql.contains(test_case.expected_select),
++                "{}: {}",
++                test_case.description,
++                result.sql
++            );
++            assert_eq!(
++                result.provenance.divergences.contains_key("estimate"),
++                rows > 64,
++                "{}: {rows}",
++                test_case.description
++            );
++            assert_eq!(
++                analyze(&query).is_ok(),
++                rows <= 64,
++                "{}: {rows}",
++                test_case.description
++            );
++        }
++    }
++    let unsupported =
++        format!("{FIXTURE} SELECT ML.QUANTILE_BUCKETIZE(x1, 3) OVER () AS r FROM input");
++    assert!(with_bigquery_options(options, || analyze(&unsupported)).is_err());
++}
++
+ #[test]
+ fn given_array_agg_any_order_when_converting_then_the_float_guard_still_applies() {
+     let options = BigqueryOptions {
+diff --git a/crates/sqlbabel-policy/policy-bigquery.toml b/crates/sqlbabel-policy/policy-bigquery.toml
+index f56f6ef0c..ce764c87e 100644
+--- a/crates/sqlbabel-policy/policy-bigquery.toml
++++ b/crates/sqlbabel-policy/policy-bigquery.toml
+@@ -227,11 +227,11 @@ failure = "value"
+ reason = "Without ORDER BY, DuckDB can concatenate strings in a different order. A comparison can flip, a join can match different rows and LIMIT can select different values."
+ 
+ [divergences.estimate]
+-constructs = ["fn:APPROX_COUNT_DISTINCT", "fn:APPROX_QUANTILES", "fn:APPROX_TOP_COUNT", "fn:APPROX_TOP_SUM"]
++constructs = ["fn:APPROX_COUNT_DISTINCT", "fn:APPROX_QUANTILES", "fn:APPROX_TOP_COUNT", "fn:APPROX_TOP_SUM", "fn:ML.QUANTILE_BUCKETIZE", "fn:ML.ROBUST_SCALER"]
+ replay = "warn"
+ default = "refuse"
+ failure = "value"
+-reason = "DuckDB computes distinct counts, discrete quantiles and top groups from all rows instead of BigQuery's sketches. A threshold comparison can flip and different groups can make the top list. Exact aggregation can use more memory."
++reason = "DuckDB computes distinct counts, discrete quantiles and top groups from all rows instead of BigQuery's sketches. A threshold comparison can flip and different groups can make the top list. For windows that may exceed 64 rows, different quantiles can switch a row between two bins or change its scaled value. No numeric error bound is guaranteed. Exact aggregation can use more memory."
+ 
+ [divergences.float_format]
+ constructs = ["fn:FORMAT"]
+diff --git a/website/src/content/docs/docs/known-differences.mdx b/website/src/content/docs/docs/known-differences.mdx
+index 378a53be7..d90731261 100644
+--- a/website/src/content/docs/docs/known-differences.mdx
++++ b/website/src/content/docs/docs/known-differences.mdx
+@@ -402,7 +402,7 @@ SQLBabel refuses the alternatives below by default. Set a name to `true` under `
+ | `float_sum_any_order` | DuckDB uses its own accumulation order for `SUM`, `AVG`, variance, standard deviation, covariance and correlation. This also removes the usual 16-ULP bound on statistical differences. Adding 1 between 1e16 and −1e16 can lose the 1. A comparison or `HAVING` filter can flip, and joins or groups based on the total can change row counts. |
+ | `array_agg_any_order` | `ARRAY_AGG` and `ARRAY_CONCAT_AGG` can reorder tied rows. An index can return another element, a comparison can flip and `LIMIT` can select different rows. |
+ | `listagg_any_order` | `STRING_AGG` can concatenate tied strings in another order. A comparison can flip or a join on the result can match different rows. |
+-| `estimate` | DuckDB counts distinct values, finds discrete quantiles and ranks groups using all rows. BigQuery estimates them. A threshold comparison can flip or a different group can enter the top results. Exact aggregation can use more memory. |
++| `estimate` | DuckDB counts distinct values, finds discrete quantiles and ranks groups using all rows. BigQuery estimates them. A threshold comparison can flip or a different group can enter the top results. Exact aggregation can use more memory. If SQLBabel cannot prove the input has at most 64 rows, this option also allows two-bin `ML.QUANTILE_BUCKETIZE` and `ML.ROBUST_SCALER`. A different split can move a row between the two bins. Different quartiles can change scaled values. SQLBabel guarantees no numeric error bound for either difference. |
+ | `float_format` | `FORMAT` with `%f`, `%e`, `%g` or their uppercase forms can round `FLOAT64` differently or spell special values differently. For example, `FORMAT('%.2f', 0.125)` returns `0.12` in DuckDB and `0.13` in BigQuery. Comparisons and groups based on that text can change. |
+ 
+ {/* Generated by website/scripts/generate_known_differences.py from

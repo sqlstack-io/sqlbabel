@@ -1,0 +1,52 @@
+diff --git a/crates/sqlbabel-syntax-snowflake/src/parser/_helpers/support/calls.rs b/crates/sqlbabel-syntax-snowflake/src/parser/_helpers/support/calls.rs
+index ba8e3b0d6..27ffe5253 100644
+--- a/crates/sqlbabel-syntax-snowflake/src/parser/_helpers/support/calls.rs
++++ b/crates/sqlbabel-syntax-snowflake/src/parser/_helpers/support/calls.rs
+@@ -8,6 +8,8 @@ use sqlbabel_syntax::expressions::tree::models::Expression;
+ use sqlbabel_syntax::tokens::models::{SourceSpan, TokenType};
+ use sqlbabel_syntax::tokens::types::Result;
+ 
++thread_local! { static TAKEN: std::cell::RefCell<std::collections::HashSet<(usize, usize, usize)>> = Default::default(); }
++
+ impl Parser {
+     pub(crate) fn parse_method_call_expression(
+         &self,
+@@ -92,10 +94,19 @@ impl Parser {
+         quoted: bool,
+     ) -> Result<Expression> {
+         let saved = self.current;
+-        if let Some((expr, end)) = self.faithful_calls.get(&saved) {
+-            let expr = expr.clone();
+-            self.current = *end;
++        if std::env::var_os("OLD_CALLS").is_some() {
++            if let Some((expr, end)) = self.faithful_calls.get(&saved) {
++                let expr = expr.clone();
++                self.current = *end;
++                return Ok(expr);
++            }
++        } else if let Some((expr, end)) = self.faithful_calls.remove(&saved) {
++            if std::env::var_os("MEMO_TRACE").is_some() { eprintln!("HIT {} {}", saved, name); }
++            TAKEN.with(|t| t.borrow_mut().insert((self.tokens.as_ptr() as usize, self.tokens.len(), saved)));
++            self.current = end;
+             return Ok(expr);
++        } else if TAKEN.with(|t| t.borrow().contains(&(self.tokens.as_ptr() as usize, self.tokens.len(), saved))) {
++            eprintln!("RETAKEN {} {}", saved, name);
+         }
+         let comments = self.call_comments(saved);
+         let typed = self.parse_typed_function_lowered(name, upper_name, quoted)?;
+@@ -108,6 +119,7 @@ impl Parser {
+             }
+             _ => {
+                 let typed_end = self.current;
++                if std::env::var_os("MEMO_TRACE").is_some() { eprintln!("REWIND {} {}", saved, name); }
+                 let typed_comments = self.call_comments(saved);
+                 self.restore_comments(comments);
+                 self.current = saved;
+@@ -121,6 +133,7 @@ impl Parser {
+                 }
+             }
+         };
++        if std::env::var_os("MEMO_TRACE").is_some() { eprintln!("INSERT {} {}", saved, name); }
+         self.faithful_calls
+             .insert(saved, (expr.clone(), self.current));
+         Ok(expr)

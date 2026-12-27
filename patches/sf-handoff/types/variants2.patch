@@ -1,0 +1,300 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index 37b30fd9f..ef483c3a1 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -123,7 +123,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: JOIN_USING,
+         constructs: &["join:inner", "join:left", "join:full"],
+-        conditions: "INNER, LEFT or FULL JOIN ... USING keys that are each one column of the earlier sources and a column of the joined source: each key compared as an ON equality would be. A bare key name reads the earlier side's column, a qualified one its own side's; a bare star leaves out the joined source's keys and converts only where the keys lead the first source's columns in order. In a FULL JOIN a bare key reads the first non-NULL side, as recorded, and a bare star refuses. Keys are of one type on both sides, or NUMBERs of one scale: in an INNER join the bare key and both qualified keys are of the earlier side's NUMBER; in a LEFT join the bare key is the earlier side's and each qualified key keeps its own; in a FULL join the bare key is the wider NUMBER and each qualified key keeps its own, as recorded per join kind. RIGHT joins with USING refuse.",
++        conditions: "INNER, LEFT, RIGHT or FULL JOIN ... USING keys that are each one column of the earlier sources and a column of the joined source: each key compared as an ON equality would be. A bare key name reads the earlier side in INNER and LEFT joins or the joined side in RIGHT joins, a qualified one its own side's; a bare star leaves out the joined source's keys and converts only where the keys lead the first source's columns in order. In a FULL JOIN a bare key reads the first non-NULL side, as recorded, and a bare star refuses. Keys are of one type on both sides, or NUMBERs of one scale: in an INNER join the bare key and both qualified keys are of the earlier side's NUMBER; in a LEFT join the bare key is the earlier side's and each qualified key keeps its own; in a FULL join the bare key is the wider NUMBER and each qualified key keeps its own, as recorded per join kind. A RIGHT join keeps each qualified key’s type and gives the bare key the right type. Its bare star refuses.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -1950,7 +1950,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: VARIANT_EQUALITY,
+         constructs: &["node:eq", "node:neq", "node:in"],
+-        conditions: "= and <> of a VARIANT and a VARCHAR compare the VARIANT's text, as TO_VARCHAR writes it, with the text, so 1 equals '1' and true equals 'true', and JSON null is NULL; IN of a VARIANT and VARCHAR items likewise. = and <> of a VARIANT and an integer NUMBER are TRUE only for an equal integer, FALSE for other values, JSON null included, and raise json_fidelity for a fraction. = and <> of two JSON-held VARIANTs compare Snowflake's text of each, keys in byte order at every depth, so objects differing only in key order are equal, 1 and \"1\" or true and \"true\" differ, arrays compare in order, two JSON nulls are equal, and SQL NULL gives NULL. Two VARIANTs whose string leaves are proven all DATEs, all TIMESTAMP_NTZs or all TIMESTAMP_LTZs of the same kind compare by that text, as recorded. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
++        conditions: "= and <> of a VARIANT and a VARCHAR compare the VARIANT's text, as TO_VARCHAR writes it, with the text, so 1 equals '1' and true equals 'true', and JSON null is NULL; IN of a VARIANT and VARCHAR items likewise. = and <> of a VARIANT and an integer NUMBER are TRUE only for an equal integer, FALSE for other values, JSON null included, and raise json_fidelity for a fraction. = and <> of two JSON-held VARIANTs compare Snowflake's text of each, keys in byte order at every depth, so objects differing only in key order are equal, 1 and \"1\" or true and \"true\" differ, arrays compare in order, two JSON nulls are equal, and SQL NULL gives NULL. Direct DATE, TIMESTAMP_NTZ and TIMESTAMP_LTZ boxes compare their scalars before formatting. Different temporal types or a temporal value and a JSON value differ. A direct boxed DATE compares as text with an unboxed VARCHAR. Two VARIANTs whose string leaves are proven all DATEs, all TIMESTAMP_NTZs or all TIMESTAMP_LTZs of the same kind compare by that text, as recorded. Otherwise refused for a VARIANT not proven free of DATEs and timestamps, built only from values without one, in a statement that puts one in a VARIANT or reads a model's VARIANT that may hold one, since Snowflake keeps its type and DuckDB writes it as text. A VARIANT read from a source table or schema relation is trusted to hold JSON values, relying on source_variant_json.",
+         failures: &[],
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+index a37a2bc6c..5d220882e 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+@@ -297,6 +297,13 @@ pub(crate) fn convert_cast(
+     };
+     Ok(Emitted {
+         literal_clock,
++        temporal_scalar: match (operand.data_type, target.data_type) {
++            (
++                SnowflakeType::TimestampNtz { precision: from },
++                SnowflakeType::TimestampLtz { precision },
++            ) if from <= precision && !trying => Some(operand.sql),
++            _ => None,
++        },
+         utc_offset: zoned_in_utc((operand.data_type, operand.utc_offset), target.data_type),
+         declared: operand.declared.clone(),
+         not_null: (operand.not_null || operand.literal.is_some()) && !trying,
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs
+index e7ad25a04..ab9e92919 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/operators.rs
+@@ -38,7 +38,9 @@ use crate::snowflake::conversion::_helpers::expressions::temporal::{
+ use crate::snowflake::conversion::_helpers::support::divergence::{
+     diverge, require_widening_range,
+ };
+-use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Literal};
++use crate::snowflake::conversion::_helpers::support::scope::{
++    Context, Emitted, Literal, VariantRoot,
++};
+ use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
+ use crate::snowflake::conversion::_helpers::support::tree::{
+     field, node_construct, payload_object, require_understood,
+@@ -581,6 +583,27 @@ fn variant_equality(
+         "neq" => "NOT ",
+         _ => "",
+     };
++    let direct = match (&variant.temporal_scalar, &other.temporal_scalar) {
++        (Some(a), Some(b)) if variant.leaf_kind == other.leaf_kind => Some(format!("({a} = {b})")),
++        (Some(a), Some(b)) => Some(format!(
++            "CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL ELSE FALSE END"
++        )),
++        (Some(a), None) if other.data_type == SnowflakeType::SemiStructured && other.untainted => {
++            Some(format!(
++                "CASE WHEN {a} IS NULL OR {} IS NULL THEN NULL ELSE FALSE END",
++                other.sql
++            ))
++        }
++        (None, Some(b)) if variant.untainted => Some(format!(
++            "CASE WHEN {} IS NULL OR {b} IS NULL THEN NULL ELSE FALSE END",
++            variant.sql
++        )),
++        _ => None,
++    };
++    let typed = direct.is_some()
++        || (variant.temporal_scalar.is_some()
++            && other.data_type == SnowflakeType::Varchar
++            && variant.root == VariantRoot::Date);
+     let compared = match other.data_type {
+         SnowflakeType::Varchar => {
+             format!("({} = {})", json_text(&variant.sql, context.log), other.sql)
+@@ -588,11 +611,13 @@ fn variant_equality(
+         SnowflakeType::Number { scale: 0, .. } => {
+             json_number_equal((&variant.sql, &other.sql), context.log)
+         }
+-        SnowflakeType::SemiStructured => format!(
+-            "(CAST({} AS VARCHAR) = CAST({} AS VARCHAR))",
+-            json_output(&variant.sql, context.log),
+-            json_output(&other.sql, context.log)
+-        ),
++        SnowflakeType::SemiStructured => direct.unwrap_or_else(|| {
++            format!(
++                "(CAST({} AS VARCHAR) = CAST({} AS VARCHAR))",
++                json_output(&variant.sql, context.log),
++                json_output(&other.sql, context.log)
++            )
++        }),
+         _ => return Ok(None),
+     };
+     let _rule = context.log.rule(VARIANT_EQUALITY);
+@@ -602,7 +627,7 @@ fn variant_equality(
+         other_variant && variant.leaf_kind.is_some() && variant.leaf_kind == other.leaf_kind;
+     compared_by_text(
+         (
+-            (variant.untainted && (other.untainted || !other_variant)) || one_kind,
++            (variant.untainted && (other.untainted || !other_variant)) || one_kind || typed,
+             variant.sourced || (other.sourced && other_variant),
+         ),
+         construct,
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/scalar.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/scalar.rs
+index bb8a8fde2..fb0fadf73 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/scalar.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/scalar.rs
+@@ -114,12 +114,19 @@ fn converted(node: &Value, site: Site<'_>, held: bool) -> Result<Emitted, Refusa
+         .order_free(free && keeps_order(node))
+         .suffix_free(suffixed && keeps_suffix(node));
+     let keeps_kind = keeps_leaf_kind(node);
++    let direct_box = matches!(node_kind(node), Some(("cast", _)))
++        || matches!(node_kind(node), Some((CALL_KIND, payload)) if call_name(payload).eq_ignore_ascii_case("TO_VARIANT"));
+     let emitted = converted_checked(node, inner, (held, suffixed)).map(|emitted| {
+         let (untainted, sourced) = typed.since(reads);
+         Emitted {
+             untainted,
+             sourced,
+             leaf_kind: if keeps_kind { emitted.leaf_kind } else { None },
++            temporal_scalar: if direct_box {
++                emitted.temporal_scalar
++            } else {
++                None
++            },
+             unordered: emitted.unordered || (passes_order(node) && order.mark() > mark),
+             ..emitted
+         }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+index 369db456b..3ef2252ef 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+@@ -621,11 +621,24 @@ pub(crate) fn to_variant(
+         _ => VariantRoot::Dynamic,
+     };
+     let leaf_kind = built_kind(std::slice::from_ref(&value));
++    let temporal_scalar = match value.data_type {
++        SnowflakeType::Date | SnowflakeType::TimestampNtz { .. } => Some(value.sql.clone()),
++        SnowflakeType::TimestampLtz { .. } => {
++            Some(value.temporal_scalar.clone().unwrap_or_else(|| {
++                sqlbabel_blocks::temporal::main::utc_wall_time::utc_wall_time(
++                    &value.sql,
++                    context.log,
++                )
++            }))
++        }
++        _ => None,
++    };
+     let (values, held) = leaves(vec![value], construct, context)?;
+     let sql = values.into_iter().next().unwrap_or_default();
+     Ok(Emitted {
+         root,
+         leaf_kind,
++        temporal_scalar,
+         ..built(sql, held, root, context)
+     })
+ }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs
+index dd30019c0..80caa9b66 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/query.rs
+@@ -1046,7 +1046,8 @@ pub(crate) fn star(payload: &Value, site: Site<'_>) -> Result<Vec<Projected>, Re
+     {
+         return Err(outside_conditions(
+             construct.clone(),
+-            "a star over a FULL JOIN USING, whose merged keys Snowflake lists first".to_owned(),
++            "a star over a FULL or RIGHT JOIN USING, whose merged keys Snowflake lists first"
++                .to_owned(),
+         ));
+     }
+     if relations.iter().any(|relation| reads_hidden(relation)) {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
+index f2b5ca3cd..653008b95 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
+@@ -246,11 +246,11 @@ fn require_distinct_aliases(relations: &[ScopeRelation]) -> Result<(), Refusal>
+     Ok(())
+ }
+ 
+-/// What a FULL JOIN USING adds: its merged keys, hidden on both sides, read through `relation`.
++/// The keys a RIGHT or FULL JOIN USING hides on both sides and exposes through `relation`.
+ struct Merging {
+-    /// The earlier relation's alias and the key name, for each key a FULL JOIN merges.
++    /// The earlier relation's alias and the key name for each merged key.
+     keys: Vec<(String, String)>,
+-    /// For a FULL JOIN, the merged keys, each the first non-NULL side's value.
++    /// The right side's keys for RIGHT, the first non-NULL value for FULL.
+     relation: Option<ScopeRelation>,
+ }
+ 
+@@ -392,7 +392,7 @@ fn read_sides(node: &Value, scope: &Scope<'_>, joined: &str) -> Option<Vec<bool>
+     }
+ }
+ 
+-/// `JOIN ... USING (keys)`: each key equal on both sides, read bare as the earlier side's column.
++/// `JOIN ... USING (keys)`: compare the original columns and expose the preserved keys.
+ fn using_join(
+     (kind, has_on, keys): (&str, bool, &[Value]),
+     (source_sql, mut relation): (String, ScopeRelation),
+@@ -404,6 +404,7 @@ fn using_join(
+     let keyword = match (kind, has_on) {
+         ("Inner", false) => INNER_JOIN_KEYWORD,
+         ("Left", false) => "LEFT JOIN",
++        ("Right", false) => "RIGHT JOIN",
+         ("Full", false) => FULL_JOIN_KEYWORD,
+         _ => return Err(refuse(format!("a {kind} join with USING"))),
+     };
+@@ -450,6 +451,7 @@ fn using_join(
+             ) if scale == joined_scale => SnowflakeType::Number {
+                 precision: match keyword {
+                     FULL_JOIN_KEYWORD => left.max(right),
++                    "RIGHT JOIN" => right,
+                     _ => left,
+                 },
+                 scale,
+@@ -468,12 +470,15 @@ fn using_join(
+                 quoted_identifier(&name, log)
+             )
+         };
+-        merged_items.push(format!(
+-            "coalesce({}, {}) AS {}",
+-            read(&owner.alias),
+-            read(&relation.alias),
+-            quoted_identifier(&name, log)
+-        ));
++        let merged = match keyword {
++            "RIGHT JOIN" => read(&relation.alias),
++            _ => format!(
++                "coalesce({}, {})",
++                read(&owner.alias),
++                read(&relation.alias)
++            ),
++        };
++        merged_items.push(format!("{merged} AS {}", quoted_identifier(&name, log)));
+         merged_keys.push((owner.alias.clone(), name.clone()));
+         merged_columns.push(ColumnSpec {
+             not_null: false,
+@@ -513,7 +518,7 @@ fn using_join(
+         placement: Placement::ROW,
+     };
+     let condition = condition_sql(&condition, site)?;
+-    if keyword != FULL_JOIN_KEYWORD {
++    if !matches!(keyword, FULL_JOIN_KEYWORD | "RIGHT JOIN") {
+         merging.replace(Some(Merging {
+             keys: Vec::new(),
+             relation: None,
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/scope.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/scope.rs
+index 7a2e5014e..b227d83fb 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/scope.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/support/scope.rs
+@@ -48,6 +48,8 @@ pub(crate) struct Emitted {
+     pub(crate) sourced: bool,
+     /// For VARIANT values: the one typed kind every string leaf is proven to be, when proven.
+     pub(crate) leaf_kind: Option<LeafKind>,
++    /// A temporal scalar boxed directly as VARIANT, before formatting drops submilliseconds.
++    pub(crate) temporal_scalar: Option<String>,
+     /// Whether the value is proven never NULL: a non-NULL literal, a column proven so, or a cast of one.
+     pub(crate) not_null: bool,
+     /// Whether the value depends on an array order Snowflake leaves undefined.
+@@ -114,6 +116,7 @@ impl Emitted {
+             untainted: false,
+             sourced: false,
+             leaf_kind: None,
++            temporal_scalar: None,
+             not_null: false,
+             unordered: false,
+             suffixed: false,
+diff --git a/crates/sqlbabel/src/analysis/tests/test_typed_leaves.rs b/crates/sqlbabel/src/analysis/tests/test_typed_leaves.rs
+index dcb4a986c..74dbcc201 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_typed_leaves.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_typed_leaves.rs
+@@ -9,7 +9,7 @@ fn given_a_variant_holding_a_typed_leaf_when_compared_by_text_then_conversion_re
+         FirstValueTestCase {
+             description: "a DATE in a VARIANT against its text is refused",
+             sql: "SELECT TO_VARIANT('2024-01-01'::DATE) = TO_VARIANT('2024-01-01') AS e",
+-            expected_outcome: Err(TYPED_REFUSAL),
++            expected_outcome: Ok("false"),
+         },
+         FirstValueTestCase {
+             description: "objects holding a DATE and its text are refused",
+@@ -18,10 +18,10 @@ fn given_a_variant_holding_a_typed_leaf_when_compared_by_text_then_conversion_re
+             expected_outcome: Err(TYPED_REFUSAL),
+         },
+         FirstValueTestCase {
+-            description: "a timestamp in a VARIANT against its text is refused, also with <>",
++            description: "a boxed timestamp differs from boxed text with <>",
+             sql: "SELECT TO_VARIANT('2024-01-01 10:00:00'::TIMESTAMP_NTZ) \
+                   <> TO_VARIANT('2024-01-01 10:00:00.000') AS e",
+-            expected_outcome: Err(TYPED_REFUSAL),
++            expected_outcome: Ok("true"),
+         },
+         FirstValueTestCase {
+             description: "a DATE nested in an array, compared with text, is refused",

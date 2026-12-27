@@ -1,0 +1,181 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal.rs
+index 82df8109a..e7c475750 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal.rs
+@@ -26,7 +26,7 @@ use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{bu
+ use crate::snowflake::conversion::_helpers::support::divergence::diverge;
+ use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Literal};
+ use crate::snowflake::conversion::_helpers::support::site::Site;
+-use crate::snowflake::conversion::_helpers::support::tree::function_construct;
++use crate::snowflake::conversion::_helpers::support::tree::{function_construct, integer_literal};
+ 
+ use crate::snowflake::conversion::constants::{
+     CURRENT_TIME_RULE, HOURS_PER_DAY, MAX_FRACTION_DIGITS, MAX_OFFSET_HOURS, MICROSECOND_DIGITS,
+@@ -507,7 +507,7 @@ pub(super) fn clock_format_column(
+         },
+     ))
+ }
+-/// Statement clocks without a precision, in the session's time zone except for UTC SYSDATE.
++/// Statement clocks in the session's time zone except for UTC SYSDATE.
+ pub(crate) fn current_time(
+     name: &str,
+     arguments: &[Value],
+@@ -517,7 +517,7 @@ pub(crate) fn current_time(
+     let _rule = site.context.log.rule(CURRENT_TIME_RULE);
+     if let [arg] = arguments
+         && matches!(name, "GETDATE" | "SYSDATE" | "SYSTIMESTAMP")
+-        && crate::snowflake::conversion::_helpers::support::tree::integer_literal(arg).is_some()
++        && integer_literal(arg).is_some()
+     {
+         let error = raised(&tagged_message(
+             sqlbabel_diagnostics::failures::constants::TOO_MANY_ARGUMENTS,
+@@ -535,12 +535,42 @@ pub(crate) fn current_time(
+             )
+         });
+     }
+-    if !arguments.is_empty() {
+-        return Err(outside_conditions(
+-            construct.clone(),
+-            format!("{name} with a precision"),
+-        ));
+-    }
++    let precision = match arguments {
++        [] => NANOSECOND_DIGITS,
++        [arg]
++            if matches!(
++                name,
++                "CURRENT_TIME" | "CURRENT_TIMESTAMP" | "LOCALTIMESTAMP"
++            ) && let Some(n) = integer_literal(arg)
++                && let Ok(digits) = u8::try_from(n) =>
++        {
++            if digits > NANOSECOND_DIGITS {
++                if !matches!(name, "CURRENT_TIME") {
++                    return Err(outside_conditions(
++                        construct.clone(),
++                        format!("{name} precision outside 0 to 9"),
++                    ));
++                }
++                let error = raised(&tagged_message(
++                    sqlbabel_diagnostics::failures::constants::INVALID_CLOCK_PRECISION,
++                    "CURRENT_TIME precision outside 0 to 9",
++                ));
++                return Ok(Emitted::new(
++                    format!("CAST({error} AS TIME_NS)"),
++                    SnowflakeType::Time {
++                        precision: NANOSECOND_DIGITS,
++                    },
++                ));
++            }
++            digits
++        }
++        _ => {
++            return Err(outside_conditions(
++                construct.clone(),
++                format!("{name} with a precision"),
++            ));
++        }
++    };
+     diverge(site.context, CURRENT_TIME, construct)?;
+     if name == SYSDATE_NAME {
+         return Ok(Emitted::new(
+@@ -549,17 +579,18 @@ pub(crate) fn current_time(
+         ));
+     }
+     diverge(site.context, SESSION_TIMEZONE_UTC, construct)?;
++    // Snowflake declares the requested precision but FF9 still sees milliseconds at precision zero.
++    let instant = if arguments.is_empty() {
++        DUCKDB_CURRENT_TIMESTAMP.to_owned()
++    } else {
++        format!("date_trunc('milliseconds', {DUCKDB_CURRENT_TIMESTAMP})")
++    };
+     Ok(match name {
+         "CURRENT_DATE" => Emitted::new(DUCKDB_CURRENT_DATE.to_owned(), SnowflakeType::Date),
+         "CURRENT_TIME" | "LOCALTIME" => Emitted::new(
+-            format!(
+-                "CAST(CAST({DUCKDB_CURRENT_TIMESTAMP} AT TIME ZONE 'UTC' AS TIMESTAMP_NS) AS TIME_NS)"
+-            ),
+-            SnowflakeType::Time { precision: 9 },
+-        ),
+-        _ => Emitted::new(
+-            DUCKDB_CURRENT_TIMESTAMP.to_owned(),
+-            SnowflakeType::TimestampLtz { precision: 9 },
++            format!("CAST(CAST({instant} AT TIME ZONE 'UTC' AS TIMESTAMP_NS) AS TIME_NS)"),
++            SnowflakeType::Time { precision },
+         ),
++        _ => Emitted::new(instant, SnowflakeType::TimestampLtz { precision }),
+     })
+ }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal_functions.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal_functions.rs
+index 16487d4bc..f9bdb4e7e 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal_functions.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/temporal_functions.rs
+@@ -1513,6 +1513,20 @@ pub(crate) fn temporal_text(
+         Some(clock) => clock,
+         None => convert_expression(value, site)?,
+     };
++    if matches!(written.as_str(), "FF9")
++        && ["CURRENT_TIME", "CURRENT_TIMESTAMP", "LOCALTIMESTAMP"]
++            .iter()
++            .any(|name| builtin(value, name, site).is_some())
++    {
++        let stamp = match operand.data_type {
++            SnowflakeType::Time { .. } => format!("make_timestamp_ns(epoch_ns({}))", operand.sql),
++            _ => utc_wall_time(&operand.sql, site.context.log),
++        };
++        return Ok(Emitted::new(
++            format!("strftime({stamp}, '%n')"),
++            SnowflakeType::Varchar,
++        ));
++    }
+     if let SnowflakeType::Time { precision } = operand.data_type {
+         let from_parts = builtin(value, "TIME_FROM_PARTS", site).is_some();
+         let clock = match builtin(value, "TO_TIME", site) {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/text_functions.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/text_functions.rs
+index 3e5162593..5d1a33b8d 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/text_functions.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/text_functions.rs
+@@ -1858,6 +1858,14 @@ pub(crate) fn type_name(
+     });
+     let suffix = match data_type {
+         SnowflakeType::Varchar | SnowflakeType::Null => Some("[LOB]"),
++        SnowflakeType::TimestampLtz { precision: 9 }
++            if matches!(
++                super::temporal_functions::builtin(operand, "CURRENT_TIMESTAMP", site),
++                Some([])
++            ) =>
++        {
++            Some("[SB16]")
++        }
+         SnowflakeType::Float if !aggregated || statistic => Some("[DOUBLE]"),
+         SnowflakeType::Number { scale: 0, .. } if !statistic => integer_suffix(operand),
+         SnowflakeType::Number {
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index a3118483c..f5052f7a3 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -1789,3 +1795,3 @@ pub const RULES: &[RuleSpec] = &[
+         constructs: STATEMENT_CLOCKS,
+-        conditions: "Without arguments, CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). GETDATE, SYSDATE and SYSTIMESTAMP reject a literal precision. Clock values differ between engines and runs, so they convert under the current_time divergence.",
++        conditions: "Without arguments, CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). CURRENT_TIME, CURRENT_TIMESTAMP and LOCALTIMESTAMP accept a literal precision from 0 to 9 and FF9 formatting. GETDATE, SYSDATE and SYSTIMESTAMP reject a literal precision. Clock values differ between engines and runs, so they convert under the current_time divergence.",
+         failures: CLOCK_ARGUMENT_FAILURES,
+diff --git a/crates/sqlbabel-diagnostics/src/failures/constants.rs b/crates/sqlbabel-diagnostics/src/failures/constants.rs
+index 088fd4c41..ba1f36840 100644
+--- a/crates/sqlbabel-diagnostics/src/failures/constants.rs
++++ b/crates/sqlbabel-diagnostics/src/failures/constants.rs
+@@ -379,2 +384,7 @@ pub const TOO_MANY_ARGUMENTS: SnowflakeCode = SnowflakeCode {
+ };
++/// CURRENT_TIME accepts at most nine fractional digits.
++pub const INVALID_CLOCK_PRECISION: SnowflakeCode = SnowflakeCode {
++    errno: 1_815,
++    sqlstate: "42601",
++};
+ /// A calendar unit cannot be applied to a clock without a date.
+@@ -467,2 +478,3 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
+     (TOO_MANY_ARGUMENTS, ErrorKind::Compilation),
++    (INVALID_CLOCK_PRECISION, ErrorKind::Compilation),
+     (INVALID_TIME_COMPONENT, ErrorKind::Compilation),
+@@ -724,3 +736,3 @@ pub const CLOCK_ARGUMENT_FAILURES: &[FailureMode] = &[FailureMode {
+     kind: ErrorKind::Compilation,
+-    snowflake: &[TOO_MANY_ARGUMENTS],
++    snowflake: &[TOO_MANY_ARGUMENTS, INVALID_CLOCK_PRECISION],
+ }];

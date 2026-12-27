@@ -1,0 +1,423 @@
+diff --git a/coverage/domains/casts.toml b/coverage/domains/casts.toml
+index 2ee52e3ef..7cc4e67a9 100644
+--- a/coverage/domains/casts.toml
++++ b/coverage/domains/casts.toml
+@@ -742,6 +742,7 @@ id = "rule.variant_cast"
+ 
+ [[rule.form]]
+ construct = "node:cast"
++also = ["fn:TO_DOUBLE"]
+ arguments = [
+   { families = ["variant"] },
+ ]
+diff --git a/coverage/domains/text.toml b/coverage/domains/text.toml
+index cdeb03236..d1f1fa4cd 100644
+--- a/coverage/domains/text.toml
++++ b/coverage/domains/text.toml
+@@ -39,15 +39,17 @@ arguments = [{ families = ["text"] }]
+ template = "INITCAP({0})"
+ category = "string"
+ 
++alone = ["0.text.dollar_prefix", "0.text.slash_prefix", "0.text.dots_brackets", "0.text.quotes_backslashes", "0.text.whitespace", "0.text.number_text"]
+ # The delimiters convert first, so they are the first argument shapes record.
+-divergences = { "text.dollar_prefix" = "initcap_text", "text.slash_prefix" = "initcap_text", "text.dots_brackets" = "initcap_text", "text.quotes_backslashes" = "initcap_text", "text.non_ascii" = "initcap_text", "text.title_case_digraph" = "initcap_text", "text.whitespace" = "initcap_text", "text.number_text" = "initcap_text" }
++divergences = { "text.non_ascii" = "initcap_text", "text.title_case_digraph" = "initcap_text" }
+ [[rule.form]]
+ construct = "fn:INITCAP"
+ arguments = [{ families = ["text"], kinds = ["literal"], grammar = true }, { families = ["text"] }]
+ template = "INITCAP({1}, {0})"
+ benign = { 0 = "'-'" }
+ category = "string"
+-divergences = { "text.dollar_prefix" = "initcap_text", "text.slash_prefix" = "initcap_text", "text.dots_brackets" = "initcap_text", "text.quotes_backslashes" = "initcap_text", "text.non_ascii" = "initcap_text", "text.title_case_digraph" = "initcap_text", "text.whitespace" = "initcap_text", "text.number_text" = "initcap_text" }
++alone = ["1.text.dollar_prefix", "1.text.slash_prefix", "1.text.dots_brackets", "1.text.quotes_backslashes", "1.text.whitespace", "1.text.number_text"]
++divergences = { "text.non_ascii" = "initcap_text", "text.title_case_digraph" = "initcap_text" }
+ 
+ [[rule]]
+ id = "rule.ilike_folding"
+diff --git a/crates/sqlbabel-blocks/src/floats/main/exponential.rs b/crates/sqlbabel-blocks/src/floats/main/exponential.rs
+index 6496d6c33..3013b93c2 100644
+--- a/crates/sqlbabel-blocks/src/floats/main/exponential.rs
++++ b/crates/sqlbabel-blocks/src/floats/main/exponential.rs
+@@ -1,17 +1,11 @@
+-//! `exponential`: EXP as a double, raising where the result leaves the double range.
++//! `exponential`: EXP as a double, including overflow to positive infinity.
+ 
+ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+ 
+ use crate::floats::constants::EXPONENTIAL;
+-use crate::raises::main::raised::raised;
+ 
+-/// EXP of a value as a double; a result beyond the double range raises numeric_range.
++/// EXP overflows to infinity and underflows to zero in both engines.
+ pub fn exponential(value: &str, log: &ProvenanceLog) -> String {
+     log.building_block(EXPONENTIAL);
+-    let beyond =
+-        raised("numeric_range: an EXP beyond the range of a FLOAT, which no recording shows");
+-    format!(
+-        "list_transform([CAST({value} AS DOUBLE)], lambda x: CASE WHEN x > 0 AND isinf(exp(x)) \
+-         THEN CAST({beyond} AS DOUBLE) ELSE exp(x) END)[1]"
+-    )
++    format!("exp(CAST({value} AS DOUBLE))")
+ }
+diff --git a/crates/sqlbabel-blocks/src/text/constants.rs b/crates/sqlbabel-blocks/src/text/constants.rs
+index 104082856..12b718af2 100644
+--- a/crates/sqlbabel-blocks/src/text/constants.rs
++++ b/crates/sqlbabel-blocks/src/text/constants.rs
+@@ -123,7 +123,7 @@ pub const HEX_PAIRS_PATTERN: &str = "(?:[0-9A-Fa-f]{2})*";
+ pub const INITCAP_TEXT: &str = "initcap_text";
+ 
+ /// The regular expression class of characters INITCAP is recorded reading.
+-pub const TITLE_CASE_KNOWN: &str = "\\p{L}\\p{N} _'-";
++pub const TITLE_CASE_KNOWN: &str = r#"\p{L}\p{N} _'@.$/+*\[\]"\\\t\n-"#;
+ 
+ /// Letters whose title case differs from their upper case, which INITCAP raises for.
+ pub const TITLE_CASE_DIGRAPHS: &str = "\u{1C4}\u{1C5}\u{1C6}\u{1C7}\u{1C8}\u{1C9}\u{1CA}\u{1CB}\u{1CC}\u{1F1}\u{1F2}\u{1F3}\u{10D0}-\u{10FA}\u{10FD}-\u{10FF}";
+@@ -138,7 +138,7 @@ pub const SURROGATE_CODE_POINTS: (u32, u32) = (0xD800, 0xDFFF);
+ pub const CHARACTER_CODE_MESSAGE: &str = "Invalid character code in the CHR input";
+ 
+ /// What INITCAP capitalises after without a delimiter argument, as recorded.
+-pub const INITCAP_DEFAULT_DELIMITERS: &str = " _-";
++pub const INITCAP_DEFAULT_DELIMITERS: &str = " _-@.$/+*[]\"\\\t\n";
+ /// HEX_ENCODE's case argument for lower-case digits.
+ pub const HEX_LOWER_CASE: &str = "0";
+ /// HEX_ENCODE's case argument for upper-case digits.
+diff --git a/crates/sqlbabel-blocks/src/text/main/character_similarity.rs b/crates/sqlbabel-blocks/src/text/main/character_similarity.rs
+index a096b9866..5ba56523f 100644
+--- a/crates/sqlbabel-blocks/src/text/main/character_similarity.rs
++++ b/crates/sqlbabel-blocks/src/text/main/character_similarity.rs
+@@ -9,7 +9,7 @@ use crate::text::constants::{CHARACTER_SIMILARITY, SIMILARITY_ALPHABET, TEXT_SIM
+ pub fn character_similarity(left: &str, right: &str, log: &ProvenanceLog) -> String {
+     log.building_block(CHARACTER_SIMILARITY);
+     let folded = raised(&format!(
+-        "{TEXT_SIMILARITY}: a text holding a cased letter outside ASCII, whose folding no recording shows"
++        "{TEXT_SIMILARITY}: a cased letter outside the recorded alphabet"
+     ));
+     let wide = raised(&format!(
+         "{TEXT_SIMILARITY}: texts with more than {SIMILARITY_ALPHABET} distinct characters"
+@@ -17,6 +17,7 @@ pub fn character_similarity(left: &str, right: &str, log: &ProvenanceLog) -> Str
+     let cased = |side: &str| {
+         format!(
+             "len(list_filter(string_split(p['{side}'], ''), lambda c: ascii(c) > 127 \
++             AND NOT contains('ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß', c) \
+              AND (lower(c) <> c OR upper(c) <> c))) > 0"
+         )
+     };
+diff --git a/crates/sqlbabel-blocks/src/variants/main/json_array_construct.rs b/crates/sqlbabel-blocks/src/variants/main/json_array_construct.rs
+index 32f9e995f..14db15658 100644
+--- a/crates/sqlbabel-blocks/src/variants/main/json_array_construct.rs
++++ b/crates/sqlbabel-blocks/src/variants/main/json_array_construct.rs
+@@ -5,6 +5,17 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+ use crate::semi_structured::constants::JSON_ARRAY_CONSTRUCT;
+ use crate::variants::_helpers::objects::{bound, fidelity_error, json_list};
+ 
++/// Resolve undefined elements before serialising, while SQL NULL and JSON null still differ.
++pub fn array_for_reader(values: &[String], flatten: bool, log: &ProvenanceLog) -> String {
++    log.building_block(JSON_ARRAY_CONSTRUCT);
++    let body = if flatten {
++        "CASE WHEN len(a) <> list_count(a) THEN NULL ELSE to_json(a) END"
++    } else {
++        "to_json(list_filter(a, lambda e: e IS NOT NULL))"
++    };
++    bound(&json_list(values), "a", body)
++}
++
+ /// A JSON array of the values; a SQL NULL element, undefined in Snowflake, raises unless `counted`.
+ pub fn json_array_construct(values: &[String], counted: bool, log: &ProvenanceLog) -> String {
+     log.building_block(JSON_ARRAY_CONSTRUCT);
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index 5b7f139bf..2f43dc2b5 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -862,8 +862,8 @@ pub const RULES: &[RuleSpec] = &[
+     },
+     RuleSpec {
+         id: VARIANT_CAST,
+-        constructs: &["node:cast"],
+-        conditions: "A directly boxed TIMESTAMP_NTZ reads back at precision 9 or 0 from the original value and renders to milliseconds in VARCHAR. A VARIANT to VARIANT, VARCHAR, VARCHAR(n), NUMBER, FLOAT, BOOLEAN, DATE, TIMESTAMP_NTZ(9) or TIMESTAMP_TZ(9): strings and numbers read as their text, a string cast to TIMESTAMP_TZ(9) as TRY_TO_TIMESTAMP_TZ reads it but raising where that is NULL, whole numbers as epoch seconds, text longer than VARCHAR(n) raises, JSON null is NULL; objects, arrays and other kinds raise; written as text, object keys are in byte order at every depth and an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. A FLOAT read by a path out of a VARIANT built from typed values is written as the FLOAT's own text, as recorded from one row and many; a FLOAT at the root raises float_text, since Snowflake writes it as Java does when it folds a constant. A VARIANT built from typed values, a FLOAT among them, casts to VARCHAR, FLOAT and DATE only: to DATE through its JSON as a VARIANT of strings does, a number or boolean raising.",
++        constructs: &["node:cast", "fn:TO_DOUBLE"],
++        conditions: "TO_DOUBLE of parsed JSON reads booleans as 1 or 0, otherwise as a FLOAT cast. A directly boxed TIMESTAMP_NTZ reads back at precision 9 or 0 from the original value and renders to milliseconds in VARCHAR. A VARIANT to VARIANT, VARCHAR, VARCHAR(n), NUMBER, FLOAT, BOOLEAN, DATE, TIMESTAMP_NTZ(9) or TIMESTAMP_TZ(9): strings and numbers read as their text, a string cast to TIMESTAMP_TZ(9) as TRY_TO_TIMESTAMP_TZ reads it but raising where that is NULL, whole numbers as epoch seconds, text longer than VARCHAR(n) raises, JSON null is NULL; objects, arrays and other kinds raise; written as text, object keys are in byte order at every depth and an object DuckDB could sort only by rewriting a number raises, relying on json_fidelity. A FLOAT read by a path out of a VARIANT built from typed values is written as the FLOAT's own text, as recorded from one row and many; a FLOAT at the root raises float_text, since Snowflake writes it as Java does when it folds a constant. A VARIANT built from typed values, a FLOAT among them, casts to VARCHAR, FLOAT and DATE only: to DATE through its JSON as a VARIANT of strings does, a number or boolean raising.",
+         failures: VARIANT_CAST_FAILURES,
+     },
+     RuleSpec {
+@@ -1105,7 +1105,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: LOGARITHM,
+         constructs: &["fn:LN", "fn:EXP", "fn:SQRT"],
+-        conditions: "LN, EXP and SQRT of a NUMBER or FLOAT, as a FLOAT computed in double precision. LN of zero or a negative number fails with error 100043 and SQRT of a negative number with error 100044, as recorded; EXP beyond the double range raises numeric_range, as no recording shows what Snowflake returns.",
++        conditions: "LN, EXP and SQRT of a NUMBER or FLOAT, as a FLOAT computed in double precision. LN of zero or a negative number fails with error 100043 and SQRT of a negative number with error 100044, as recorded; EXP overflows to positive infinity and underflows to zero.",
+         failures: LOGARITHM_FAILURES,
+     },
+     RuleSpec {
+@@ -1475,7 +1475,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: JARO_WINKLER,
+         constructs: &["fn:JAROWINKLER_SIMILARITY"],
+-        conditions: "Two VARCHAR operands: the Jaro-Winkler similarity of their characters (code points) ignoring case, prefix scale 0.1 over at most 4 characters, times 100 rounded down, as NUMBER(4,0); 0 when either is empty and NULL when either is NULL, as recorded. A text holding any cased letter outside ASCII, or a pair of more than 127 distinct characters, raises text_similarity.",
++        conditions: "Two VARCHAR operands: the Jaro-Winkler similarity of their characters (code points) ignoring case, prefix scale 0.1 over at most 4 characters, times 100 rounded down, as NUMBER(4,0); 0 when either is empty and NULL when either is NULL, as recorded. A text holding cased letters outside ASCII and the recorded Latin letters ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß, or a pair of more than 127 distinct folded characters, raises text_similarity.",
+         failures: &[],
+     },
+     RuleSpec {
+@@ -1687,7 +1687,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: TEXT_INITCAP,
+         constructs: &["fn:INITCAP"],
+-        conditions: "A VARCHAR operand; each character first or after a space, '_' or '-', or after the literal delimiters given from those, is upper-cased and every other one lower-cased with full case mapping. Text with any character other than a letter, digit, space, '_', '-' or apostrophe, or a word starting with a character whose upper case is several characters, raises initcap_text.",
++        conditions: "INITCAP of VARCHAR capitalises after recorded whitespace and punctuation. Literal delimiters from space, underscore and hyphen replace the defaults; NULL delimiters yield NULL. Unrecorded characters, title-case digraphs, Georgian letters and initials with multi-character uppercase mappings raise initcap_text.",
+         failures: &[],
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/arrays.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/arrays.rs
+index b523ed863..2e70f6c24 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/arrays.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/arrays.rs
+@@ -28,7 +28,7 @@ use crate::snowflake::conversion::_helpers::expressions::objects::{
+ use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+ use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
+ use crate::snowflake::conversion::_helpers::expressions::variants::{
+-    array_construct, counted_array,
++    array_construct, counted_array, reader_array,
+ };
+ use crate::snowflake::conversion::_helpers::support::divergence::diverge;
+ use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+@@ -57,7 +57,7 @@ pub(crate) fn array_function(
+         }
+         ("ARRAY_FLATTEN", [array]) => {
+             let _rule = log.rule(ARRAY_FLATTEN_RULE);
+-            variant(array, construct, site)
++            reader_array(array, name, construct, site)
+                 .map(|array| semi_structured(json_array_flatten(&array, log)))
+         }
+         ("TO_ARRAY", [value]) => to_array(value, construct, site),
+@@ -86,8 +86,8 @@ pub(crate) fn array_function(
+         ("ARRAY_MAX" | "ARRAY_MIN", [array]) => {
+             let _rule = log.rule(ARRAY_EXTREME_RULE);
+             diverge(site.context, ARRAY_SORT_ORDER, construct)
+-                .and_then(|()| free_variant(array, construct, site))
+-                .map(|(array, _)| {
++                .and_then(|()| reader_array(array, name, construct, site))
++                .map(|array| {
+                     semi_structured(json_array_extreme(&array, name == ARRAY_MAX_NAME, log))
+                 })
+         }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+index d05a1fd27..09e1b7983 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+@@ -923,6 +923,27 @@ pub(crate) fn to_double_call(
+         let _rule = site.context.log.rule(FLOAT_TO_DOUBLE);
+         return Ok(operand);
+     }
++    if name == "TO_DOUBLE"
++        && operand.data_type == SnowflakeType::SemiStructured
++        && super::temporal_functions::builtin(value, "PARSE_JSON", site).is_some()
++    {
++        let log = site.context.log;
++        let _rule = log.rule(VARIANT_CAST);
++        let input = operand.sql;
++        let cast = sqlbabel_blocks::semi_structured::main::json_scalar::json_scalar(
++            "j",
++            SnowflakeType::Float,
++            log,
++        )
++        .map_err(refuse)?;
++        return Ok(Emitted::new(
++            format!(
++                "list_transform([{input}], lambda j: CASE WHEN json_type(j) = 'BOOLEAN' \
++                     THEN CAST(CAST(j AS BOOLEAN) AS DOUBLE) ELSE {cast} END)[1]"
++            ),
++            SnowflakeType::Float,
++        ));
++    }
+     if !matches!(
+         operand.data_type,
+         SnowflakeType::Varchar | SnowflakeType::Null
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs
+index c1f9efd26..e1fadb82c 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/numeric_functions.rs
+@@ -39,7 +39,7 @@ use crate::snowflake::conversion::constants::{
+     POSITION_PRECISION, POWER_RULE, ROUND_FUNCTION, ROUND_WITH_MODE_ARGUMENTS, ROUNDING, SIGN_RULE,
+     SQRT_NAME, VECTOR_DIMENSION_LIMIT, VECTOR_METRIC,
+ };
+-use sqlbabel_policy::policy::constants::{CBRT_ROUNDING, NUMERIC_RANGE};
++use sqlbabel_policy::policy::constants::CBRT_ROUNDING;
+ 
+ fn vector_input(
+     node: &Value,
+@@ -233,10 +233,7 @@ pub(crate) fn logarithm(
+     let sql = match name {
+         LN_NAME => natural_logarithm(&operand.sql, site.context.log),
+         SQRT_NAME => square_root(&operand.sql, site.context.log),
+-        _ => {
+-            diverge(site.context, NUMERIC_RANGE, construct)?;
+-            exponential(&operand.sql, site.context.log)
+-        }
++        _ => exponential(&operand.sql, site.context.log),
+     };
+     Ok(Emitted::new(sql, SnowflakeType::Float))
+ }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs
+index 8950b4a1f..1e3bb50b5 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs
+@@ -48,9 +48,9 @@ use crate::snowflake::conversion::_helpers::support::tree::{
+ };
+ use crate::snowflake::conversion::constants::{
+     BASE64_BINARY, BASE64_DECODER, CASE_MAPPING, CONCAT, CONCAT_WS, EDIT_DISTANCE,
+-    HEX_DECODE_MESSAGE, JARO_WINKLER, LITERAL_KIND, SHA2_DEFAULT_BITS, TEXT_AFFIX, TEXT_CHR,
+-    TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_POSITION_LIMIT,
+-    TEXT_REPEAT, TEXT_SHA2, TRIM, TRYING_HEX_DECODE, VARIANT_TO_VARCHAR,
++    HEX_DECODE_MESSAGE, JARO_WINKLER, LITERAL_KIND, NULL_KIND, SHA2_DEFAULT_BITS, TEXT_AFFIX,
++    TEXT_CHR, TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5,
++    TEXT_POSITION_LIMIT, TEXT_REPEAT, TEXT_SHA2, TRIM, TRYING_HEX_DECODE, VARIANT_TO_VARCHAR,
+ };
+ 
+ /// What TRIM removes without a character list: spaces only, as in Snowflake.
+@@ -494,11 +494,18 @@ pub(crate) fn initcap(
+     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
+     let (text, delimiters) = match arguments {
+         [text] => (text, INITCAP_DEFAULT_DELIMITERS.to_owned()),
++        [text, delimiters] if node_kind(delimiters).is_some_and(|(kind, _)| kind == NULL_KIND) => {
++            let text = text_operand(text, construct, site)?;
++            return Ok(Emitted::new(
++                format!("({text} || CAST(NULL AS VARCHAR))"),
++                SnowflakeType::Varchar,
++            ));
++        }
+         [text, delimiters] => match convert_expression(delimiters, site)?.literal {
+             Some(Literal::Text(delimiters))
+                 if delimiters
+                     .chars()
+-                    .all(|character| INITCAP_DEFAULT_DELIMITERS.contains(character)) =>
++                    .all(|character| " _-".contains(character)) =>
+             {
+                 (text, delimiters)
+             }
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+index ca08706b9..e19c127be 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+@@ -14,7 +14,9 @@ use sqlbabel_blocks::text::main::json_parse_url::json_parse_url;
+ use sqlbabel_blocks::times::main::time_text::time_text;
+ use sqlbabel_blocks::variants::main::json_array_cat::json_array_cat;
+ use sqlbabel_blocks::variants::main::json_array_compact::json_array_compact;
+-use sqlbabel_blocks::variants::main::json_array_construct::json_array_construct;
++use sqlbabel_blocks::variants::main::json_array_construct::{
++    array_for_reader, json_array_construct,
++};
+ use sqlbabel_blocks::variants::main::json_array_construct_compact::json_array_construct_compact;
+ use sqlbabel_blocks::variants::main::json_array_contains::json_array_contains;
+ use sqlbabel_blocks::variants::main::json_array_except::json_array_except;
+@@ -719,7 +721,7 @@ pub(crate) fn variant_function(
+         }
+         ("ARRAY_COMPACT", [array]) => {
+             let _rule = log.rule(ARRAY_COMPACT_RULE);
+-            let array = variant(array, construct, site)?;
++            let array = reader_array(array, "ARRAY_COMPACT", construct, site)?;
+             Ok(semi_structured(json_array_compact(&array, log)))
+         }
+         ("ARRAY_SIZE", [array])
+@@ -967,6 +969,28 @@ fn array_size(node: &Value, construct: &Construct, site: Site<'_>) -> Result<Str
+     Ok(json_array_size(&counted_array(node, construct, site)?, log))
+ }
+ 
++/// Only a direct constructor can distinguish undefined elements from JSON nulls.
++pub(super) fn reader_array(
++    node: &Value,
++    reader: &str,
++    construct: &Construct,
++    site: Site<'_>,
++) -> Result<String, Refusal> {
++    if let Some(values) = builtin(node, ARRAY_CONSTRUCT_NAME, site) {
++        let _rule = site.context.log.rule(ARRAY_CONSTRUCT_RULE);
++        let values = counted_values(values, &function_construct(ARRAY_CONSTRUCT_NAME), site)?;
++        return Ok(array_for_reader(
++            &values,
++            reader == "ARRAY_FLATTEN",
++            site.context.log,
++        ));
++    }
++    if matches!(reader, "ARRAY_MIN" | "ARRAY_MAX") {
++        return free_variant(node, construct, site).map(|(array, _)| array);
++    }
++    variant(node, construct, site)
++}
++
+ /// Preserve undefined positions as JSON nulls where ARRAY_SIZE counts them or ARRAYS_ZIP writes them as null.
+ pub(crate) fn counted_array(
+     node: &Value,
+diff --git a/crates/sqlbabel-policy/policy.toml b/crates/sqlbabel-policy/policy.toml
+index 9d0540b5f..88277be76 100644
+--- a/crates/sqlbabel-policy/policy.toml
++++ b/crates/sqlbabel-policy/policy.toml
+@@ -310,7 +310,7 @@ minimum_bytes = 4194304
+ # it, "refuse" refuses it. `default` is the built-in default users get: "allow" or "refuse".
+ 
+ [divergences.numeric_range]
+-constructs = ["fn:SUM", "fn:AVG", "node:add", "node:sub", "node:mul", "node:div", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:null_safe_eq", "node:null_safe_neq", "node:in", "fn:EQUAL_NULL", "fn:NULLIF", "node:union", "node:except", "node:intersect", "node:case", "fn:COALESCE", "node:coalesce", "fn:DECODE", "fn:GREATEST", "fn:LEAST", "fn:GREATEST_IGNORE_NULLS", "fn:LEAST_IGNORE_NULLS", "node:nvl", "fn:NVL2", "fn:IFF", "node:if_func", "fn:IFNULL", "fn:ZEROIFNULL", "fn:EXP", "fn:VARIANCE", "fn:VAR_SAMP", "fn:VAR_POP", "fn:VARIANCE_POP", "fn:STDDEV", "fn:STDDEV_SAMP", "fn:STDDEV_POP"]
++constructs = ["fn:SUM", "fn:AVG", "node:add", "node:sub", "node:mul", "node:div", "node:eq", "node:neq", "node:lt", "node:lte", "node:gt", "node:gte", "node:null_safe_eq", "node:null_safe_neq", "node:in", "fn:EQUAL_NULL", "fn:NULLIF", "node:union", "node:except", "node:intersect", "node:case", "fn:COALESCE", "node:coalesce", "fn:DECODE", "fn:GREATEST", "fn:LEAST", "fn:GREATEST_IGNORE_NULLS", "fn:LEAST_IGNORE_NULLS", "node:nvl", "fn:NVL2", "fn:IFF", "node:if_func", "fn:IFNULL", "fn:ZEROIFNULL", "fn:VARIANCE", "fn:VAR_SAMP", "fn:VAR_POP", "fn:VARIANCE_POP", "fn:STDDEV", "fn:STDDEV_SAMP", "fn:STDDEV_POP"]
+ replay = "warn"
+ default = "allow"
+ failure = "loud"
+@@ -322,7 +322,7 @@ constructs = ["fn:JAROWINKLER_SIMILARITY"]
+ replay = "warn"
+ default = "allow"
+ failure = "loud"
+-reason = "Snowflake's JAROWINKLER_SIMILARITY was recorded ignoring case and counting characters, not bytes. How it folds letters outside ASCII has no recording, so the converted SQL raises for any text holding a cased letter outside ASCII, such as É or é; it also raises for pairs holding more than 127 distinct characters, which it cannot encode. The failure is loud, never a wrong value."
++reason = "JAROWINKLER_SIMILARITY compares characters ignoring case. DuckDB raises for cased letters outside ASCII and the recorded Latin letters ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß, or for more than 127 distinct characters after folding."
+ 
+ [divergences.array_sort_order]
+ constructs = ["fn:ARRAY_SORT", "node:max", "fn:ARRAY_MAX", "fn:ARRAY_MIN", "node:ordered", "node:min", "fn:MIN_BY", "fn:MAX_BY", "fn:ARRAY_AGG", "node:array_agg", "node:within_group", "node:window", "fn:MIN", "fn:MAX"]
+@@ -599,7 +599,7 @@ constructs = ["fn:INITCAP"]
+ replay = "warn"
+ default = "allow"
+ failure = "loud"
+-reason = "Snowflake's INITCAP capitalises after whitespace and many punctuation characters, but recordings show only letters, digits, space, underscore, hyphen and apostrophe. The converted SQL raises for text with any other character, and for a word starting with a character whose upper case is several characters. The failure is loud, never a wrong value."
++reason = "INITCAP supports letters and digits, apostrophes, spaces, tabs, line feeds and the recorded punctuation. Other characters, title-case digraphs, Georgian letters and word initials with multi-character uppercase mappings raise an error."
+ 
+ [divergences.current_time]
+ constructs = ["fn:CURRENT_DATE", "fn:CURRENT_TIMESTAMP", "fn:CURRENT_TIME", "fn:LOCALTIME", "fn:LOCALTIMESTAMP", "fn:GETDATE", "fn:SYSTIMESTAMP", "fn:SYSDATE"]
+diff --git a/crates/sqlbabel-policy/src/known_differences/constants.rs b/crates/sqlbabel-policy/src/known_differences/constants.rs
+index 135317dfa..ed4434897 100644
+--- a/crates/sqlbabel-policy/src/known_differences/constants.rs
++++ b/crates/sqlbabel-policy/src/known_differences/constants.rs
+@@ -25,15 +25,13 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+     KnownDifference {
+         name: "text_similarity",
+         title: "JAROWINKLER_SIMILARITY raises an error for some text",
+-        differs: "Snowflake's JAROWINKLER_SIMILARITY ignores case and counts characters. How it \
+-                  folds letters outside ASCII has not been checked against Snowflake.",
++        differs: "JAROWINKLER_SIMILARITY ignores case and compares characters rather than bytes.",
+         details: Some(
+             "The converted SQL also raises an error for a pair of texts holding more \
+                        than 127 distinct characters, which it cannot encode.",
+         ),
+-        fine_when: "Text whose cased letters are all ASCII.",
+-        wrong_when: "Text holding a cased letter outside ASCII, such as É: DuckDB raises an error \
+-                     where Snowflake returns a value, never a different value.",
++        fine_when: "Cased letters are ASCII or one of ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß.",
++        wrong_when: "Other cased letters or more than 127 distinct folded characters raise an error.",
+         failure: DivergenceFailure::Loud,
+     },
+     KnownDifference {
+@@ -552,17 +550,13 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+     KnownDifference {
+         name: "initcap_text",
+         title: "INITCAP raises an error for text with unusual characters",
+-        differs: "Snowflake's INITCAP capitalises after whitespace and many punctuation \
+-                  characters. Only letters, digits, spaces, underscores, hyphens and apostrophes \
+-                  have been checked against Snowflake.",
++        differs: "INITCAP recognises spaces, tabs, line feeds and a subset of punctuation as word boundaries.",
+         details: Some(
+             "A word starting with a character whose upper case is several characters \
+                        raises an error too.",
+         ),
+-        fine_when: "Text holds only letters, digits, spaces, underscores, hyphens and \
+-                    apostrophes.",
+-        wrong_when: "Text with any other character: DuckDB raises an error where Snowflake \
+-                     returns a value, never a different value.",
++        fine_when: "Words contain ordinary letters, digits and apostrophes, separated by spaces, underscores, hyphens, dots or at signs.",
++        wrong_when: "Unrecorded characters, title-case digraphs and Georgian letters raise an error.",
+         failure: DivergenceFailure::Loud,
+     },
+     KnownDifference {

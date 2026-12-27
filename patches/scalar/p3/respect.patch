@@ -1,0 +1,38 @@
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
+index cbb2a538c..7933ff687 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
+@@ -123,11 +123,18 @@ pub(crate) fn aggregate_node(
+             format!("no rule converts the aggregate {name}"),
+         ));
+     }
++    let ignore_nulls = field(call, "ignore_nulls").as_bool();
++    if name == "APPROX_QUANTILES" && ignore_nulls == Some(false) {
++        return Err(outside_function(
++            &name,
++            "DuckDB's quantile_disc skips NULLs and cannot preserve RESPECT NULLS".to_owned(),
++        ));
++    }
+     aggregate(
+         &Call {
+             distinct: field(call, "set_quantifier").as_str() == Some("distinct"),
+             limit: Some(field(call, "limit")).filter(|limit| !limit.is_null()),
+-            ignore_nulls: field(call, "ignore_nulls").as_bool() == Some(true),
++            ignore_nulls: ignore_nulls == Some(true),
+             args: list(call, "args"),
+             order,
+             name,
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
+index f10e69be4..0867dd90d 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
+@@ -108,6 +108,9 @@ fn given_estimate_when_converting_then_each_sketch_has_an_explicit_substitute()
+         );
+         assert!(analyze(&query).is_err(), "{}", test_case.description);
+     }
++    let query = "SELECT APPROX_QUANTILES(x, 2 RESPECT NULLS) AS r FROM UNNEST([NULL, NULL, 1, 2]) AS x";
++    let refusal = with_aggregate_options(options, || analyze(query)).unwrap_err();
++    assert!(refusal.reason.contains("RESPECT NULLS"));
+ }
+ 
+ #[test]

@@ -1,0 +1,80 @@
+diff --git a/coverage/domains/text.toml b/coverage/domains/text.toml
+index cdeb03236..d1f1fa4cd 100644
+--- a/coverage/domains/text.toml
++++ b/coverage/domains/text.toml
+@@ -39,15 +39,17 @@ arguments = [{ families = ["text"] }]
+ template = "INITCAP({0})"
+ category = "string"
+ 
++alone = ["0.text.dollar_prefix", "0.text.slash_prefix", "0.text.dots_brackets", "0.text.quotes_backslashes", "0.text.whitespace", "0.text.number_text"]
+ # The delimiters convert first, so they are the first argument shapes record.
+-divergences = { "text.dollar_prefix" = "initcap_text", "text.slash_prefix" = "initcap_text", "text.dots_brackets" = "initcap_text", "text.quotes_backslashes" = "initcap_text", "text.non_ascii" = "initcap_text", "text.title_case_digraph" = "initcap_text", "text.whitespace" = "initcap_text", "text.number_text" = "initcap_text" }
++divergences = { "text.non_ascii" = "initcap_text", "text.title_case_digraph" = "initcap_text" }
+ [[rule.form]]
+ construct = "fn:INITCAP"
+ arguments = [{ families = ["text"], kinds = ["literal"], grammar = true }, { families = ["text"] }]
+ template = "INITCAP({1}, {0})"
+ benign = { 0 = "'-'" }
+ category = "string"
+-divergences = { "text.dollar_prefix" = "initcap_text", "text.slash_prefix" = "initcap_text", "text.dots_brackets" = "initcap_text", "text.quotes_backslashes" = "initcap_text", "text.non_ascii" = "initcap_text", "text.title_case_digraph" = "initcap_text", "text.whitespace" = "initcap_text", "text.number_text" = "initcap_text" }
++alone = ["1.text.dollar_prefix", "1.text.slash_prefix", "1.text.dots_brackets", "1.text.quotes_backslashes", "1.text.whitespace", "1.text.number_text"]
++divergences = { "text.non_ascii" = "initcap_text", "text.title_case_digraph" = "initcap_text" }
+ 
+ [[rule]]
+ id = "rule.ilike_folding"
+diff --git a/crates/sqlbabel-blocks/src/text/constants.rs b/crates/sqlbabel-blocks/src/text/constants.rs
+index 104082856..12b718af2 100644
+--- a/crates/sqlbabel-blocks/src/text/constants.rs
++++ b/crates/sqlbabel-blocks/src/text/constants.rs
+@@ -123,7 +123,7 @@ pub const HEX_PAIRS_PATTERN: &str = "(?:[0-9A-Fa-f]{2})*";
+ pub const INITCAP_TEXT: &str = "initcap_text";
+ 
+ /// The regular expression class of characters INITCAP is recorded reading.
+-pub const TITLE_CASE_KNOWN: &str = "\\p{L}\\p{N} _'-";
++pub const TITLE_CASE_KNOWN: &str = r#"\p{L}\p{N} _'@.$/+*\[\]"\\\t\n-"#;
+ 
+ /// Letters whose title case differs from their upper case, which INITCAP raises for.
+ pub const TITLE_CASE_DIGRAPHS: &str = "\u{1C4}\u{1C5}\u{1C6}\u{1C7}\u{1C8}\u{1C9}\u{1CA}\u{1CB}\u{1CC}\u{1F1}\u{1F2}\u{1F3}\u{10D0}-\u{10FA}\u{10FD}-\u{10FF}";
+@@ -138,7 +138,7 @@ pub const SURROGATE_CODE_POINTS: (u32, u32) = (0xD800, 0xDFFF);
+ pub const CHARACTER_CODE_MESSAGE: &str = "Invalid character code in the CHR input";
+ 
+ /// What INITCAP capitalises after without a delimiter argument, as recorded.
+-pub const INITCAP_DEFAULT_DELIMITERS: &str = " _-";
++pub const INITCAP_DEFAULT_DELIMITERS: &str = " _-@.$/+*[]\"\\\t\n";
+ /// HEX_ENCODE's case argument for lower-case digits.
+ pub const HEX_LOWER_CASE: &str = "0";
+ /// HEX_ENCODE's case argument for upper-case digits.
+diff --git a/crates/sqlbabel-blocks/src/text/main/character_similarity.rs b/crates/sqlbabel-blocks/src/text/main/character_similarity.rs
+index a096b9866..5ba56523f 100644
+--- a/crates/sqlbabel-blocks/src/text/main/character_similarity.rs
++++ b/crates/sqlbabel-blocks/src/text/main/character_similarity.rs
+@@ -9,7 +9,7 @@ use crate::text::constants::{CHARACTER_SIMILARITY, SIMILARITY_ALPHABET, TEXT_SIM
+ pub fn character_similarity(left: &str, right: &str, log: &ProvenanceLog) -> String {
+     log.building_block(CHARACTER_SIMILARITY);
+     let folded = raised(&format!(
+-        "{TEXT_SIMILARITY}: a text holding a cased letter outside ASCII, whose folding no recording shows"
++        "{TEXT_SIMILARITY}: a cased letter outside the recorded alphabet"
+     ));
+     let wide = raised(&format!(
+         "{TEXT_SIMILARITY}: texts with more than {SIMILARITY_ALPHABET} distinct characters"
+@@ -17,6 +17,7 @@ pub fn character_similarity(left: &str, right: &str, log: &ProvenanceLog) -> Str
+     let cased = |side: &str| {
+         format!(
+             "len(list_filter(string_split(p['{side}'], ''), lambda c: ascii(c) > 127 \
++             AND NOT contains('ÇçÉéËëÑñØøÚúÜüĘęŚśŽžß', c) \
+              AND (lower(c) <> c OR upper(c) <> c))) > 0"
+         )
+     };
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs
+index 8950b4a1f..ff0356ee7 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/strings.rs
+@@ -498,7 +498,7 @@ pub(crate) fn initcap(
+             Some(Literal::Text(delimiters))
+                 if delimiters
+                     .chars()
+-                    .all(|character| INITCAP_DEFAULT_DELIMITERS.contains(character)) =>
++                    .all(|character| " _-".contains(character)) =>
+             {
+                 (text, delimiters)
+             }

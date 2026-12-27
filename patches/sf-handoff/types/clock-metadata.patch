@@ -1,0 +1,30 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index a3118483c..f5052f7a3 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -1789,3 +1795,3 @@ pub const RULES: &[RuleSpec] = &[
+         constructs: STATEMENT_CLOCKS,
+-        conditions: "Without arguments, CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). GETDATE, SYSDATE and SYSTIMESTAMP reject a literal precision. Clock values differ between engines and runs, so they convert under the current_time divergence.",
++        conditions: "Without arguments, CURRENT_DATE is a DATE, CURRENT_TIME and LOCALTIME are TIME(9), and CURRENT_TIMESTAMP, LOCALTIMESTAMP, GETDATE and SYSTIMESTAMP are TIMESTAMP_LTZ(9), fixed for the statement in the session time zone. SYSDATE is a UTC TIMESTAMP_NTZ(9). CURRENT_TIME, CURRENT_TIMESTAMP and LOCALTIMESTAMP accept a literal precision from 0 to 9 and FF9 formatting. GETDATE, SYSDATE and SYSTIMESTAMP reject a literal precision. Clock values differ between engines and runs, so they convert under the current_time divergence.",
+         failures: CLOCK_ARGUMENT_FAILURES,
+diff --git a/crates/sqlbabel-diagnostics/src/failures/constants.rs b/crates/sqlbabel-diagnostics/src/failures/constants.rs
+index 088fd4c41..ba1f36840 100644
+--- a/crates/sqlbabel-diagnostics/src/failures/constants.rs
++++ b/crates/sqlbabel-diagnostics/src/failures/constants.rs
+@@ -379,2 +384,7 @@ pub const TOO_MANY_ARGUMENTS: SnowflakeCode = SnowflakeCode {
+ };
++/// CURRENT_TIME accepts at most nine fractional digits.
++pub const INVALID_CLOCK_PRECISION: SnowflakeCode = SnowflakeCode {
++    errno: 1_815,
++    sqlstate: "42601",
++};
+ /// A calendar unit cannot be applied to a clock without a date.
+@@ -467,2 +478,3 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
+     (TOO_MANY_ARGUMENTS, ErrorKind::Compilation),
++    (INVALID_CLOCK_PRECISION, ErrorKind::Compilation),
+     (INVALID_TIME_COMPONENT, ErrorKind::Compilation),
+@@ -724,3 +736,3 @@ pub const CLOCK_ARGUMENT_FAILURES: &[FailureMode] = &[FailureMode {
+     kind: ErrorKind::Compilation,
+-    snowflake: &[TOO_MANY_ARGUMENTS],
++    snowflake: &[TOO_MANY_ARGUMENTS, INVALID_CLOCK_PRECISION],
+ }];

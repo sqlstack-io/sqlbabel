@@ -1,0 +1,262 @@
+diff --git a/crates/sqlbabel-blocks/src/macros/_helpers/reading.rs b/crates/sqlbabel-blocks/src/macros/_helpers/reading.rs
+index 4f6efaaec..d04edabef 100644
+--- a/crates/sqlbabel-blocks/src/macros/_helpers/reading.rs
++++ b/crates/sqlbabel-blocks/src/macros/_helpers/reading.rs
+@@ -103,17 +103,42 @@ pub(crate) fn checked_body_v4() -> String {
+     )
+ }
+ 
++const BARE_KEY_INTEGER: &str =
++    r"^\s*\{\s*([A-Za-z_][A-Za-z_0-9]*)\s*:\s*(0|-?[1-9][0-9]{0,17})\s*\}\s*$";
++
+ /// Quote only a complete single-key object, never a substring inside a JSON string.
+ pub(crate) fn checked_body_v5() -> String {
+-    let pattern = r"^\s*\{\s*([A-Za-z_][A-Za-z_0-9]*)\s*:\s*(0|-?[1-9][0-9]{0,17})\s*\}\s*$";
+     let text = format!(
+-        r#"CASE WHEN {TRYING_PARAMETER} THEN regexp_replace({TEXT_PARAMETER}, '{pattern}', '{{"\1":\2}}') ELSE {TEXT_PARAMETER} END"#
++        r#"CASE WHEN {TRYING_PARAMETER} THEN regexp_replace({TEXT_PARAMETER}, '{BARE_KEY_INTEGER}', '{{"\1":\2}}') ELSE {TEXT_PARAMETER} END"#
++    );
++    checked_token(&text)
++}
++
++/// Only rewrite a complete input: an array's undefined slot, for example, is not SQL NULL.
++pub(crate) fn checked_body_v6() -> String {
++    let text = bound(
++        TEXT_PARAMETER,
++        "token",
++        &format!(
++            r#"CASE WHEN token = 'undefined' THEN NULL
++            WHEN regexp_full_match(token, '(?i:true|false|null)') THEN lower(token)
++            WHEN regexp_full_match(token, '\+[1-9][0-9]{{0,17}}') THEN token[2:]
++            WHEN regexp_full_match(token, '[1-9][0-9]{{0,17}}\.') THEN token[:-2]
++            WHEN regexp_full_match(token, '\.[0-9]{{0,4}}[1-9]') THEN '0' || token
++            WHEN regexp_full_match(token, '\{{''[A-Za-z_][A-Za-z_0-9]*'':''[A-Za-z_0-9 ]*''\}}')
++                THEN replace(token, '''', '"')
++            ELSE regexp_replace(token, '{BARE_KEY_INTEGER}', '{{"\1":\2}}') END"#
++        ),
+     );
++    checked_token(&text)
++}
++
++fn checked_token(text: &str) -> String {
+     helper_call(
+         JSON_CHECKED_V4,
+         &[
+             SITE_PARAMETER,
+-            &text,
++            text,
+             TRYING_PARAMETER,
+             OBJECTS_PARAMETER,
+             VALUES_PARAMETER,
+diff --git a/crates/sqlbabel-blocks/src/macros/_helpers/registry.rs b/crates/sqlbabel-blocks/src/macros/_helpers/registry.rs
+index 4a705abd4..a2b6572f5 100644
+--- a/crates/sqlbabel-blocks/src/macros/_helpers/registry.rs
++++ b/crates/sqlbabel-blocks/src/macros/_helpers/registry.rs
+@@ -7,8 +7,8 @@ use crate::blocks::models::TextFailure;
+ use crate::macros::_helpers::ordering::order_body;
+ use crate::macros::_helpers::reading::{
+     checked_body, checked_body_v2, checked_body_v3, checked_body_v4, checked_body_v5,
+-    databricks_array_checked_body, databricks_array_read_body, databricks_checked_body,
+-    databricks_read_body, exponent_body, read_body, read_body_v2,
++    checked_body_v6, databricks_array_checked_body, databricks_array_read_body,
++    databricks_checked_body, databricks_read_body, exponent_body, read_body, read_body_v2,
+ };
+ use crate::macros::_helpers::scalars::{number_body, quotient_body, scalar_body};
+ use crate::macros::_helpers::temporal::{
+@@ -21,10 +21,10 @@ use crate::macros::constants::{
+     COMPARE_PARAMETER, DATABRICKS_JSON_CHECKED_V1, DATABRICKS_JSON_CHECKED_V2,
+     DATABRICKS_JSON_READ_V1, DATABRICKS_JSON_READ_V2, DATE_TEXT_V1, DECIMAL_QUOTIENT_V1,
+     DIVIDEND_PARAMETER, DIVISOR_PARAMETER, HELPER_CALL_PREFIX, JSON_CHECKED_V1, JSON_CHECKED_V2,
+-    JSON_CHECKED_V3, JSON_CHECKED_V4, JSON_CHECKED_V5, JSON_ESCAPED_V1, JSON_EXPONENT_V1,
+-    JSON_READ_V1, JSON_READ_V2, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER, NUMBER_TYPE_PARAMETER,
+-    OBJECTS_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER,
+-    TIME_ZONE_V1, TIMESTAMP_TEXT_V1, TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1,
++    JSON_CHECKED_V3, JSON_CHECKED_V4, JSON_CHECKED_V5, JSON_CHECKED_V6, JSON_ESCAPED_V1,
++    JSON_EXPONENT_V1, JSON_READ_V1, JSON_READ_V2, LIMIT_PARAMETER, NUMBER_LARGEST_PARAMETER,
++    NUMBER_TYPE_PARAMETER, OBJECTS_PARAMETER, POWER_PARAMETER, ROUNDED_PARAMETER, SITE_PARAMETER,
++    TEXT_PARAMETER, TIME_ZONE_V1, TIMESTAMP_TEXT_V1, TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1,
+     TRY_UTC_ZONED_TEXT_V1, TRY_ZONED_TEXT_V1, TRYING_PARAMETER, UTC_ZONED_TEXT_V1, VALUE_PARAMETER,
+     VALUES_PARAMETER, VARIANT_BOOLEAN_V1, VARIANT_DATE_V1, VARIANT_FLOAT_V1, VARIANT_JSON_TEXT_V1,
+     VARIANT_JSON_TEXT_V2, VARIANT_NUMBER_V1, VARIANT_ORDER_V1, VARIANT_TEXT_V1, VARIANT_TEXT_V2,
+@@ -33,7 +33,7 @@ use crate::macros::constants::{
+ use crate::macros::models::HelperMacro;
+ 
+ /// The helper macros, dependencies first.
+-pub(crate) fn helper_macros() -> [HelperMacro; 34] {
++pub(crate) fn helper_macros() -> [HelperMacro; 35] {
+     [
+         HelperMacro {
+             name: VARIANT_ORDER_V1,
+@@ -137,6 +137,18 @@ pub(crate) fn helper_macros() -> [HelperMacro; 34] {
+             body: checked_body_v5,
+             explain: "When trying, read a single unquoted identifier key with an integer value. Otherwise use json_checked_v4.",
+         },
++        HelperMacro {
++            name: JSON_CHECKED_V6,
++            parameters: &[
++                SITE_PARAMETER,
++                TEXT_PARAMETER,
++                TRYING_PARAMETER,
++                OBJECTS_PARAMETER,
++                VALUES_PARAMETER,
++            ],
++            body: checked_body_v6,
++            explain: "Read whole boolean and null tokens without regard to case, undefined as SQL NULL, simple numbers and single-entry objects. Other text goes through json_checked_v4.",
++        },
+         HelperMacro {
+             name: DATABRICKS_JSON_READ_V1,
+             parameters: &[SITE_PARAMETER, TEXT_PARAMETER, TRYING_PARAMETER],
+diff --git a/crates/sqlbabel-blocks/src/macros/constants.rs b/crates/sqlbabel-blocks/src/macros/constants.rs
+index 5ed361840..2ec8a9307 100644
+--- a/crates/sqlbabel-blocks/src/macros/constants.rs
++++ b/crates/sqlbabel-blocks/src/macros/constants.rs
+@@ -68,6 +68,8 @@ pub const JSON_CHECKED_V3: &str = "json_checked_v3";
+ pub const JSON_CHECKED_V4: &str = "json_checked_v4";
+ /// The fast read check for a single bare key with an integer value.
+ pub const JSON_CHECKED_V5: &str = "json_checked_v5";
++/// A guarded read after normalizing whole Snowflake tokens and single-entry objects.
++pub const JSON_CHECKED_V6: &str = "json_checked_v6";
+ /// The full read check of JSON text for Databricks's reader.
+ pub const DATABRICKS_JSON_READ_V1: &str = "databricks_json_read_v1";
+ /// The fast read check of JSON text, falling back to `databricks_json_read_v1`.
+diff --git a/crates/sqlbabel-blocks/src/macros/tests/test_helper_statements.rs b/crates/sqlbabel-blocks/src/macros/tests/test_helper_statements.rs
+index be30e1ae6..9d0bb498a 100644
+--- a/crates/sqlbabel-blocks/src/macros/tests/test_helper_statements.rs
++++ b/crates/sqlbabel-blocks/src/macros/tests/test_helper_statements.rs
+@@ -195,6 +195,11 @@ fn given_a_released_helper_when_defined_then_its_definition_is_unchanged() {
+             name: "json_checked_v5",
+             expected_md5: Some("429e44821d26f1b14f37332637796af9"),
+         },
++        PinnedDefinitionTestCase {
++            description: "json_checked_v6's definition is unchanged; a change takes a new version",
++            name: "json_checked_v6",
++            expected_md5: Some("21a4d043da41274cfa7a1c24f7ebe8c5"),
++        },
+         PinnedDefinitionTestCase {
+             description: "json_escaped_v1's released definition is unchanged; a change takes a new version",
+             name: "json_escaped_v1",
+diff --git a/crates/sqlbabel-blocks/src/macros/tests/test_json_read.rs b/crates/sqlbabel-blocks/src/macros/tests/test_json_read.rs
+index 1182b1121..79e73861d 100644
+--- a/crates/sqlbabel-blocks/src/macros/tests/test_json_read.rs
++++ b/crates/sqlbabel-blocks/src/macros/tests/test_json_read.rs
+@@ -161,6 +161,49 @@ fn given_unquoted_keys_when_trying_json_then_only_a_single_integer_field_is_norm
+     }
+ }
+ 
++#[test]
++fn given_lenient_json_when_normalizing_then_quoted_and_nested_tokens_are_not_rewritten() {
++    let test_cases = [
++        JsonReadTestCase {
++            description: "a leading decimal point gains the zero",
++            text: ".25",
++            expected_outcome: Ok(Some("0.25")),
++        },
++        JsonReadTestCase {
++            description: "a quoted token stays text",
++            text: r#""undefined""#,
++            expected_outcome: Ok(Some(r#""undefined""#)),
++        },
++        JsonReadTestCase {
++            description: "only the complete token becomes SQL NULL",
++            text: "undefined",
++            expected_outcome: Ok(None),
++        },
++        JsonReadTestCase {
++            description: "an undefined slot is not JSON null",
++            text: "[undefined]",
++            expected_outcome: Err(
++                "json_fidelity#s: text DuckDB does not read as JSON, which Snowflake may read",
++            ),
++        },
++    ];
++    let connection = helpers();
++    for call in [
++        "sqlbabel.json_checked_v6('#s', ?, true, []::VARCHAR[], []::VARCHAR[])",
++        "sqlbabel.json_checked_v6('#s', ?, false, []::VARCHAR[], []::VARCHAR[])",
++    ] {
++        for test_case in &test_cases {
++            let outcome = read(&connection, (call, test_case.text));
++            assert_eq!(
++                shown(&[outcome]),
++                [test_case.expected_outcome],
++                "{}",
++                test_case.description
++            );
++        }
++    }
++}
++
+ #[test]
+ fn given_json_numbers_when_read_for_databricks_then_exponents_and_zero_fractions_read_as_duckdb_reads_them()
+  {
+diff --git a/crates/sqlbabel-blocks/src/semi_structured/main/json_guarded.rs b/crates/sqlbabel-blocks/src/semi_structured/main/json_guarded.rs
+index 07c760956..d36b32204 100644
+--- a/crates/sqlbabel-blocks/src/semi_structured/main/json_guarded.rs
++++ b/crates/sqlbabel-blocks/src/semi_structured/main/json_guarded.rs
+@@ -3,7 +3,7 @@
+ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+ 
+ use crate::macros::constants::{
+-    DATABRICKS_JSON_CHECKED_V1, DATABRICKS_JSON_CHECKED_V2, JSON_CHECKED_V2, JSON_CHECKED_V5,
++    DATABRICKS_JSON_CHECKED_V1, DATABRICKS_JSON_CHECKED_V2, JSON_CHECKED_V6,
+ };
+ use crate::semi_structured::_helpers::guarded::{guarded_read, guarded_whole_read};
+ use crate::semi_structured::models::{CheckedRead, JsonCheck};
+@@ -11,8 +11,7 @@ use crate::semi_structured::models::{CheckedRead, JsonCheck};
+ /// Text as DuckDB `JSON`, raising where `check`'s reader may read it differently, a literal the fast check clears read by `json`.
+ pub fn json_guarded(sql: &str, trying: bool, check: JsonCheck<'_>, log: &ProvenanceLog) -> String {
+     let (checked, reads) = match check {
+-        JsonCheck::Snowflake(reads) if trying => (JSON_CHECKED_V5, reads),
+-        JsonCheck::Snowflake(reads) => (JSON_CHECKED_V2, reads),
++        JsonCheck::Snowflake(reads) => (JSON_CHECKED_V6, reads),
+         JsonCheck::Jackson(reads) => (DATABRICKS_JSON_CHECKED_V1, reads),
+         JsonCheck::JacksonArray => {
+             let read = CheckedRead {
+diff --git a/scripts/case_generators/_helpers/json_texts.py b/scripts/case_generators/_helpers/json_texts.py
+index d00d7d781..0e99811fd 100644
+--- a/scripts/case_generators/_helpers/json_texts.py
++++ b/scripts/case_generators/_helpers/json_texts.py
+@@ -51,6 +51,7 @@ from scripts.case_generators.constants import (
+     MIXED_NUMBER_DOCUMENTS,
+     NESTED_LEVELS,
+     NESTED_TEMPORAL_DOCUMENTS,
++    NORMALIZED_JSON_TEXTS,
+     NULL_CELL,
+     NUMBER_PROJECTIONS,
+     NUMBER_TOKENS,
+@@ -89,7 +90,9 @@ def lenient_parse_case(index: int) -> Case:
+         rows=((text_literal(text),),),
+         expression=f"{projection}(PARSE_JSON(x))",
+         tags=("invalid",),
+-        expected_divergence=divergence_for(text=text, accepted=False),
++        expected_divergence=None
++        if text in NORMALIZED_JSON_TEXTS
++        else divergence_for(text=text, accepted=False),
+     )
+ 
+ 
+@@ -120,6 +123,10 @@ def lenient_guard_cases() -> list[Case]:
+     matched: dict[str, str] = {
+         BARE_UNDEFINED: "TRY_PARSE_JSON of bare undefined returns SQL NULL.",
+         BARE_KEY_OBJECT: "TRY_PARSE_JSON of a single bare key and integer returns an object.",
++        **{
++            token: f"TRY_PARSE_JSON reads the complete text {text_literal(token)}."
++            for token in NORMALIZED_JSON_TEXTS - {BARE_UNDEFINED, BARE_KEY_OBJECT}
++        },
+     }
+     return [
+         Case(
+diff --git a/scripts/case_generators/constants.py b/scripts/case_generators/constants.py
+index ead76b0a8..fe4ec4037 100644
+--- a/scripts/case_generators/constants.py
++++ b/scripts/case_generators/constants.py
+@@ -452,6 +452,9 @@ INVALID_JSON_TEXTS: tuple[str, ...] = (
+ )
+ BARE_UNDEFINED: str = "undefined"
+ BARE_KEY_OBJECT: str = "{a:1}"
++NORMALIZED_JSON_TEXTS: frozenset[str] = frozenset(
++    {BARE_UNDEFINED, BARE_KEY_OBJECT, "{'a':'x'}", "+1", ".5", "5.", "TRUE", "Null"}
++)
+ LENIENT_JSON_TEXTS: tuple[str, ...] = (
+     "{'a':'x'}",
+     BARE_KEY_OBJECT,

@@ -1,0 +1,163 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
+index c4c6aeb42..a584396e2 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse.rs
+@@ -755,6 +755,8 @@ fn arithmetic(
+ }
+ 
+ /// DuckDB binary arithmetic of operands `a` and `b`, written as an operator or a function.
++/// A step may produce a DOUBLE the writer cannot enumerate. The four basic operations
++/// on it and another DOUBLE or signed integer use IEEE arithmetic in both engines.
+ fn binary(
+     (kind, op): (&str, Arith),
+     (a, b): (&Value, &Value),
+@@ -816,7 +818,18 @@ fn binary(
+             Arith::Mod => "modulo",
+             Arith::Pow => "pow",
+         };
+-        return float_arithmetic(func, (&ops.left, ty), (&right, other), &ops.pairs()?);
++        let ieee = log.step_calls()
++            && matches!(op, Arith::Add | Arith::Sub | Arith::Mul | Arith::Div)
++            && (ty == DuckdbType::Double || other == DuckdbType::Double)
++            && [ty, other]
++                .iter()
++                .all(|t| matches!(t, DuckdbType::Double | DuckdbType::Signed { .. }));
++        let pairs = match ops.pairs() {
++            Ok(pairs) => pairs,
++            Err(_) if ieee => Vec::new(),
++            Err(reason) => return Err(reason),
++        };
++        return float_arithmetic(func, (&ops.left, ty), (&right, other), &pairs);
+     }
+     if let DuckdbType::Decimal { precision, scale } = ty
+         && ty == other
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs
+index 67a97e15d..30dc81789 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_aggregates.rs
+@@ -11,6 +11,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
+ };
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::bit_aggregate;
+ use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::order_key;
++use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{aggregate_step, step_call};
+ use crate::duckdb::conversion::_helpers::support::tree::{
+     Payload, field, flag, list, node_kind, refused, understood,
+ };
+@@ -65,7 +66,7 @@ pub(crate) const AGGREGATES: [&str; 32] = [
+ /// Whether `node` calls one of the aggregates the writer converts.
+ pub(crate) fn is_aggregate(node: &Value) -> bool {
+     matches!(node_kind(node), Some(("function" | "aggregate_function", payload))
+-        if payload["name"].as_str().is_some_and(|n| AGGREGATES.contains(&n.to_ascii_lowercase().as_str())))
++        if payload["name"].as_str().is_some_and(|n| AGGREGATES.contains(&n.to_ascii_lowercase().as_str())) || aggregate_step(payload))
+ }
+ 
+ /// A VARCHAR cast of an aggregate's BIT, the text it already holds; `None` when `node` casts no aggregate.
+@@ -178,6 +179,9 @@ pub(crate) fn aggregate(
+     if !list(call, "order_by").is_empty() {
+         return Err(unsupported(name));
+     }
++    if log.step_calls() && filter.is_none() && aggregate_step(payload) {
++        return step_call(list(call, "args"), Some(over), input, log);
++    }
+     if matches!(
+         name,
+         "quantile" | "quantile_disc" | "quantile_cont" | "median" | "regr_count"
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_raises.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_raises.rs
+index be2c502ba..607d0823d 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_raises.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_raises.rs
+@@ -43,6 +43,9 @@ fn branch(
+     if raise_message(result).is_some() {
+         return Ok((None, ty));
+     }
++    if result.is_null() || matches!(node_kind(result), Some(("null", _))) {
++        return Ok((Some("NULL".to_owned()), ty));
++    }
+     let (sql, other) = scalar(result, input, log)?;
+     if ty.is_some_and(|known| known != other) {
+         return Err(unsupported("case"));
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
+index 70179b07f..1b391a7d9 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_results.rs
+@@ -254,7 +254,10 @@ fn operands(
+     let window_call = node.get("window_function");
+     if window_call.is_some() || is_aggregate(&node) {
+         let ((sql, ty), values) = match window_call {
+-            Some(payload) => (window(payload, input, log)?, rank_values(payload, input)),
++            Some(payload) => (
++                window(payload, input, log)?,
++                rank_values(payload, input).or(count_values(&payload["this"], input, log)?),
++            ),
+             None => (
+                 aggregate(&node, input, log, "")?,
+                 count_values(&node, input, log)?,
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_steps.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_steps.rs
+index 780317cb7..a97e297f7 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_steps.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_steps.rs
+@@ -116,8 +116,8 @@ pub(crate) fn step_call(
+         .filter(|step| called(step) + step.guards.len() == operands.len())
+         .ok_or_else(|| unsupported("step call"))?;
+     let aggregate = called(step) < step.operands.len();
+-    if over.is_some() && !aggregate {
+-        return Err(unsupported("windowed step call"));
++    if over.is_some() != aggregate {
++        return Err(unsupported("aggregate step call"));
+     }
+     let (operands, guards) = operands.split_at(called(step));
+     let operands = operands
+@@ -128,13 +128,21 @@ pub(crate) fn step_call(
+         .iter()
+         .map(|node| text(node, log))
+         .collect::<Result<Vec<_>, _>>()?;
+-    lowered(
+-        &id,
+-        &operands,
+-        aggregate.then(|| over.unwrap_or("")),
+-        &guards,
+-        log,
+-    )
++    lowered(&id, &operands, over, &guards, log)
++}
++
++/// Whether the registered step takes a window, including the empty window for a grouped call.
++pub(super) fn aggregate_step(call: &Value) -> bool {
++    if !call["name"]
++        .as_str()
++        .is_some_and(|name| name.eq_ignore_ascii_case(STEP_CALL))
++    {
++        return false;
++    }
++    let id = call["args"][0]["literal"]["value"].as_str();
++    all_steps()
++        .iter()
++        .any(|step| Some(step.id) == id && called(step) < step.operands.len())
+ }
+ 
+ /// How many operands a call of `step` takes as arguments: all but an aggregate step's window.
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+index 793c3ee71..074b5ed2f 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+@@ -1097,6 +1097,20 @@ fn given_rows_an_effect_may_hold_when_guarding_values_then_refuse_what_any_could
+ #[test]
+ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowered() {
+     let test_cases = [
++        StepCallTestCase {
++            writer: Dialect::ClickHouse,
++            description: "a grouped sum of complete pairs divided by their count keeps the NULL arm",
++            query: "WITH t(i,x) AS (VALUES (1,2::DOUBLE),(1,NULL)) SELECT i, CASE WHEN count(x) < 1 THEN NULL ELSE sqlbabel_step('snowflake.float_sum', CASE WHEN i IS NOT NULL THEN x END, 'g#?: a') / count(x) END AS r FROM t GROUP BY i ORDER BY i",
++            placed: true,
++            expected_mention: "divide(",
++        },
++        StepCallTestCase {
++            writer: Dialect::ClickHouse,
++            description: "a windowed step keeps its partition inside arithmetic",
++            query: "WITH t(i,x) AS (VALUES (1,2::DOUBLE),(2,NULL)) SELECT i, sqlbabel_step('snowflake.float_sum', x, 'g#?: a') OVER (PARTITION BY i) / count(x) OVER (PARTITION BY i) AS r FROM t ORDER BY i",
++            placed: true,
++            expected_mention: "sum((`src`.`x`)) OVER (PARTITION BY `src`.`i`)",
++        },
+         StepCallTestCase {
+             writer: Dialect::ClickHouse,
+             description: "a placed ARRAY_SIZE call lowers over its VARIANT operand under the setting its proof ran with",

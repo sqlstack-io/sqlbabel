@@ -1,0 +1,1521 @@
+diff --git a/crates/sqlbabel-diagnostics/src/snowflake/classification/main/cast_type_name.rs b/crates/sqlbabel-diagnostics/src/snowflake/classification/main/cast_type_name.rs
+index d1722ae23..5ed448d6b 100644
+--- a/crates/sqlbabel-diagnostics/src/snowflake/classification/main/cast_type_name.rs
++++ b/crates/sqlbabel-diagnostics/src/snowflake/classification/main/cast_type_name.rs
+@@ -61,7 +61,8 @@ pub fn cast_type_name(data_type: &DataType) -> String {
+         | DataType::Range { .. }
+         | DataType::Vertica { .. }
+         | DataType::Oracle { .. }
+-        | DataType::Hana { .. } => "UNKNOWN",
++        | DataType::Hana { .. }
++        | DataType::ClickHouse { .. } => "UNKNOWN",
+     };
+     name.to_owned()
+ }
+diff --git a/crates/sqlbabel-semantics/src/clickhouse/profile/_helpers/type_names.rs b/crates/sqlbabel-semantics/src/clickhouse/profile/_helpers/type_names.rs
+index bea9fbfd4..d695f5a13 100644
+--- a/crates/sqlbabel-semantics/src/clickhouse/profile/_helpers/type_names.rs
++++ b/crates/sqlbabel-semantics/src/clickhouse/profile/_helpers/type_names.rs
+@@ -1,10 +1,15 @@
+ //! `clickhouse_type`: a type spelling as ClickHouse 26.1 names the type it denotes.
+ 
++use sqlbabel_syntax::expressions::names::models::Literal;
++use sqlbabel_syntax::expressions::types::models::ClickHouseTypeArgument;
++use sqlbabel_syntax::{DataType, Expression};
++
+ use crate::clickhouse::profile::_helpers::type_parts::{decimal, family, listed};
+ use crate::clickhouse::profile::constants::{
+     CLICKHOUSE_DECIMAL_DEFAULT, CLICKHOUSE_DECIMAL_WIDTHS, CLICKHOUSE_NUMBER_FAMILIES,
+     CLICKHOUSE_WRAPPERS,
+ };
++use crate::lineage::main::rendered_type::rendered_type;
+ 
+ /// The type `spelling` denotes, as `toTypeName` spells it; `None` for a spelling it does not know.
+ pub(crate) fn clickhouse_type(spelling: &str) -> Option<String> {
+@@ -48,3 +53,69 @@ pub(crate) fn clickhouse_type(spelling: &str) -> Option<String> {
+         }
+     }
+ }
++
++/// A parsed type spelled back as ClickHouse writes it; `None` for an argument it cannot spell.
++pub(crate) fn written_type(data_type: &DataType) -> Option<String> {
++    match data_type {
++        DataType::ClickHouse { clickhouse_type } => {
++            let mut text: String = clickhouse_type.name.clone();
++            if let Some(width) = &clickhouse_type.display_width {
++                text.push_str(&format!("({width})"));
++            }
++            for word in &clickhouse_type.words {
++                text.push_str(&format!(" {word}"));
++            }
++            if let Some(arguments) = &clickhouse_type.arguments {
++                let written: Vec<String> = arguments
++                    .iter()
++                    .map(written_argument)
++                    .collect::<Option<_>>()?;
++                text.push_str(&format!("({})", written.join(",")));
++            }
++            Some(text)
++        }
++        DataType::Nullable { inner } => Some(format!("Nullable({})", written_type(inner)?)),
++        DataType::Array { element_type, .. } => {
++            Some(format!("Array({})", written_type(element_type)?))
++        }
++        DataType::Map {
++            key_type,
++            value_type,
++        } => Some(format!(
++            "Map({},{})",
++            written_type(key_type)?,
++            written_type(value_type)?
++        )),
++        DataType::Struct { fields, .. } => {
++            let written: Vec<String> = fields
++                .iter()
++                .map(|field| {
++                    written_type(&field.data_type).map(|element| match field.name.is_empty() {
++                        true => element,
++                        false => format!("{} {element}", field.name),
++                    })
++                })
++                .collect::<Option<_>>()?;
++            Some(format!("Tuple({})", written.join(",")))
++        }
++        _ => rendered_type(data_type),
++    }
++}
++
++/// A type argument as written: a nested type, or a number or string literal.
++fn written_argument(argument: &ClickHouseTypeArgument) -> Option<String> {
++    match argument {
++        ClickHouseTypeArgument::Type { data_type } => written_type(data_type),
++        ClickHouseTypeArgument::Value {
++            value: Expression::Literal(literal),
++        } => match literal.as_ref() {
++            Literal::Number(text) => Some(text.clone()),
++            Literal::String(text) => Some(format!(
++                "'{}'",
++                text.replace('\\', "\\\\").replace('\'', "\\'")
++            )),
++            _ => None,
++        },
++        _ => None,
++    }
++}
+diff --git a/crates/sqlbabel-semantics/src/clickhouse/profile/_helpers/typing.rs b/crates/sqlbabel-semantics/src/clickhouse/profile/_helpers/typing.rs
+index 88a16ac03..4eefaa3f9 100644
+--- a/crates/sqlbabel-semantics/src/clickhouse/profile/_helpers/typing.rs
++++ b/crates/sqlbabel-semantics/src/clickhouse/profile/_helpers/typing.rs
+@@ -7,12 +7,12 @@ use sqlbabel_syntax::Expression;
+ use sqlbabel_syntax::expressions::names::models::Literal;
+ 
+ use crate::clickhouse::profile::_helpers::type_names::clickhouse_type as canonical;
++use crate::clickhouse::profile::_helpers::type_names::written_type;
+ use crate::clickhouse::profile::constants::{
+     CLICKHOUSE_BOOLEAN_RESULT, CLICKHOUSE_COUNT_TYPE, CLICKHOUSE_DATETIME_TYPE,
+     CLICKHOUSE_DECIMAL_PREFIX, CLICKHOUSE_FIXED_RESULTS, CLICKHOUSE_FIXED_STRING_PREFIX,
+     CLICKHOUSE_HEX_PREFIX, CLICKHOUSE_NULLABLE_WRAPPERS, CLICKHOUSE_STRING_TYPE,
+ };
+-use crate::lineage::main::rendered_type::rendered_type;
+ use crate::lineage::models::{Lineage, LineageContext};
+ 
+ /// ClickHouse's numeric types up to 64 bits, by their width.
+@@ -293,7 +293,13 @@ pub(crate) fn clickhouse_type(
+         }
+         Expression::Concat(_) => CLICKHOUSE_STRING_TYPE.to_owned(),
+         Expression::Paren(paren) => operand(&paren.this, parts)?,
+-        Expression::Cast(cast) => inner(&rendered_type(&cast.to)?)?,
++        Expression::Cast(cast) => inner(&written_type(&cast.to)?)?,
++        Expression::Heredoc(heredoc) => operand(&heredoc.this, parts)?,
++        Expression::IfFunc(function) => {
++            let mut values: Vec<&Expression> = vec![&function.true_value];
++            values.extend(function.false_value.iter());
++            common(&values, parts)?
++        }
+         Expression::Case(case) => {
+             let mut values: Vec<&Expression> = case.whens.iter().map(|(_, value)| value).collect();
+             values.extend(case.else_.iter());
+diff --git a/crates/sqlbabel-semantics/src/clickhouse/profile/models.rs b/crates/sqlbabel-semantics/src/clickhouse/profile/models.rs
+index c91b671c2..d79ee6cec 100644
+--- a/crates/sqlbabel-semantics/src/clickhouse/profile/models.rs
++++ b/crates/sqlbabel-semantics/src/clickhouse/profile/models.rs
+@@ -5,6 +5,7 @@ use std::rc::Rc;
+ use sqlbabel_syntax::{DataType, Dialect, Expression};
+ 
+ use crate::clickhouse::profile::_helpers::type_names::clickhouse_type as canonical;
++use crate::clickhouse::profile::_helpers::type_names::written_type;
+ use crate::clickhouse::profile::_helpers::typing::{
+     clickhouse_common_type, clickhouse_literal_type, clickhouse_type,
+ };
+@@ -13,9 +14,8 @@ use crate::dialects::types::DialectProfile;
+ use crate::lineage::constants::{
+     DATE_PART_FUNCTIONS, SNOWFLAKE_VALUES_COLUMN, WINDOW_ONLY_FUNCTIONS,
+ };
+-use crate::lineage::main::rendered_type::rendered_type;
+ use crate::lineage::models::{Engine, JoinConditionReach};
+-use crate::lineage::models::{Lineage, LineageContext};
++use crate::lineage::models::{Lineage, LineageContext, Nullability};
+ use crate::lineage::types::DialectRules;
+ use crate::lineage::types::ValueType;
+ 
+@@ -232,7 +232,11 @@ impl DialectRules for ClickHouseRules {
+         context: LineageContext<'_>,
+         generic: ValueType,
+     ) -> ValueType {
+-        (clickhouse_type(expression, parts, context), generic.1)
++        let nullability: Nullability = match expression {
++            Expression::Heredoc(_) => Nullability::NonNull,
++            _ => generic.1,
++        };
++        (clickhouse_type(expression, parts, context), nullability)
+     }
+ 
+     /// ClickHouse's common type of merged branches, each as ClickHouse names its type.
+@@ -245,6 +249,6 @@ impl DialectRules for ClickHouseRules {
+     }
+ 
+     fn cast_spelling(&self, data_type: &DataType) -> Option<String> {
+-        rendered_type(data_type).and_then(|written| canonical(&written))
++        written_type(data_type).and_then(|written| canonical(&written))
+     }
+ }
+diff --git a/crates/sqlbabel-semantics/src/clickhouse/profile/tests/test_lineage.rs b/crates/sqlbabel-semantics/src/clickhouse/profile/tests/test_lineage.rs
+index b2d1429e1..edd1edf96 100644
+--- a/crates/sqlbabel-semantics/src/clickhouse/profile/tests/test_lineage.rs
++++ b/crates/sqlbabel-semantics/src/clickhouse/profile/tests/test_lineage.rs
+@@ -53,6 +53,16 @@ fn given_clickhouse_values_when_typing_outputs_then_each_has_the_engine_type() {
+             sql: "SELECT quantity + 1 AS v FROM orders",
+             expected_output: ("v", Some("Int64"), Unknown),
+         },
++        ClickhouseTypeTestCase {
++            description: "a heredoc is a String that is never NULL (26.1: String)",
++            sql: "SELECT $h$abc$h$ AS v FROM orders",
++            expected_output: ("v", Some("String"), NonNull),
++        },
++        ClickhouseTypeTestCase {
++            description: "a ternary of two literals is their common type and never NULL (26.1: UInt16)",
++            sql: "SELECT quantity > 1 ? 1 : 300 AS v FROM orders",
++            expected_output: ("v", Some("UInt16"), NonNull),
++        },
+         ClickhouseTypeTestCase {
+             description: "subtracting unsigned literals is signed",
+             sql: "SELECT 1 - 1 AS v FROM orders",
+@@ -190,6 +200,11 @@ fn given_clickhouse_names_when_checking_a_query_then_only_engine_errors_are_foun
+             sql: "SELECT Status AS v FROM orders",
+             expected_findings: &[("E201", "Unknown column 'Status' in table 'orders'", 7)],
+         },
++        QueryFindingsTestCase {
++            description: "a tuple index on an unknown name still reports the name (26.1: UNKNOWN_IDENTIFIER)",
++            sql: "SELECT nosuch.1 AS v FROM orders",
++            expected_findings: &[("E201", "Unknown column 'nosuch' in table 'orders'", 7)],
++        },
+         QueryFindingsTestCase {
+             description: "WHERE reads an output alias (26.1: accepted)",
+             sql: "SELECT quantity AS q FROM orders WHERE q > 1",
+diff --git a/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/tree/cursor.rs b/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/tree/cursor.rs
+index 86fff4e08..ae0cfbf58 100644
+--- a/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/tree/cursor.rs
++++ b/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/tree/cursor.rs
+@@ -291,11 +291,6 @@ impl<'sql> Parser<'sql> {
+         self.depth = mark.depth;
+     }
+ 
+-    /// Whether `parse` reads here, rewinding when it does not.
+-    pub(crate) fn parses<T>(&mut self, parse: impl FnOnce(&mut Self) -> Parsing<T>) -> bool {
+-        self.optional(parse).is_some()
+-    }
+-
+     /// Skips to the `;` ending the statement at this depth; a lexical error stops it.
+     pub(crate) fn skip_statement_rest(&mut self) -> Parsing<()> {
+         let mut depth: usize = 0;
+diff --git a/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/values/data_types.rs b/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/values/data_types.rs
+index b318d0eeb..23b610854 100644
+--- a/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/values/data_types.rs
++++ b/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/values/data_types.rs
+@@ -1,33 +1,27 @@
+-//! `ParserDataType`; a type is kept as its source text, since type names are case-sensitive.
++//! `ParserDataType`: a type kept with its name as written, since type names are case-sensitive.
+ 
+ use sqlbabel_syntax::DataType;
++use sqlbabel_syntax::Expression;
++use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
++use sqlbabel_syntax::expressions::types::models::{
++    ClickHouseDataType, ClickHouseTypeArgument, StructField,
++};
+ 
+ use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
+-use crate::parse::constants::{TYPE_NAME_REFUSED, TYPE_SUFFIXES, VERSIONED_AGGREGATE_TYPE};
++use crate::parse::_helpers::tree::nodes::{binary, boolean, column_from, literal, null, string};
++use crate::parse::constants::{
++    ENUM_TYPE_NAMES, TYPE_NAME_REFUSED, TYPE_SUFFIXES, VERSIONED_AGGREGATE_TYPE,
++};
+ use crate::scan::main::unquote::unquote;
+ use crate::scan::models::TokenKind;
+ 
+ impl Parser<'_> {
+     /// `ParserDataType`: a type name, its suffix words, and its arguments in brackets.
+     pub(crate) fn data_type(&mut self) -> Parsing<DataType> {
+-        let start: usize = self.offset();
+-        self.type_tokens()?;
+-        let end: usize = self
+-            .at
+-            .checked_sub(1)
+-            .and_then(|last| self.tokens.get(last))
+-            .map_or(start, |token| token.end);
+-        Ok(DataType::Custom {
+-            name: self.sql[start..end].to_owned(),
+-        })
+-    }
+-
+-    /// The tokens of one type, consumed, one level deeper.
+-    fn type_tokens(&mut self) -> Parsing<()> {
+-        self.deeper(|parser| parser.type_tokens_inner())
++        self.deeper(|parser| parser.data_type_inner())
+     }
+ 
+-    fn type_tokens_inner(&mut self) -> Parsing<()> {
++    fn data_type_inner(&mut self) -> Parsing<DataType> {
+         let Some(token) = self.peek().cloned().filter(is_identifier) else {
+             return Err(self.error());
+         };
+@@ -43,147 +37,341 @@ impl Parser<'_> {
+             return Err(self.error());
+         }
+         self.at += 1;
+-        self.type_suffix(&upper)?;
++        let (words, display_width) = self.type_suffix(&upper)?;
+         if self.is(TokenKind::Comma) && self.kind_at(1, TokenKind::ClosingRoundBracket) {
+             self.at += 1;
+         }
+-        if ["ENUM", "ENUM8", "ENUM16"].contains(&upper.as_str())
+-            && self.is(TokenKind::OpeningRoundBracket)
+-        {
+-            let enumeration: bool = self.parses(|parser| {
++        let mut written: ClickHouseDataType = ClickHouseDataType {
++            name,
++            words,
++            display_width,
++            arguments: None,
++        };
++        if ENUM_TYPE_NAMES.contains(&upper.as_str()) && self.is(TokenKind::OpeningRoundBracket) {
++            let elements = self.optional(|parser| {
+                 parser.at += 1;
+-                parser.comma_list(|parser| parser.enum_element())?;
+-                parser.expect_kind(TokenKind::ClosingRoundBracket)
++                let elements = parser.comma_list(|parser| parser.enum_element())?;
++                parser.expect_kind(TokenKind::ClosingRoundBracket)?;
++                Ok(elements)
+             });
+-            if enumeration {
+-                return Ok(());
++            if let Some(elements) = elements {
++                written.arguments = Some(elements);
++                return Ok(shared_or_written(written));
+             }
+         }
+         if !self.eat(TokenKind::OpeningRoundBracket) {
+-            return Ok(());
++            return Ok(shared_or_written(written));
++        }
++        let mut arguments: Vec<ClickHouseTypeArgument> = Vec::new();
++        let versioned: bool =
++            written.name == VERSIONED_AGGREGATE_TYPE && self.is(TokenKind::Number);
++        if versioned {
++            let version: String = self.tokens[self.at].value.clone();
++            self.at += 1;
++            arguments.push(ClickHouseTypeArgument::Value {
++                value: literal(Literal::Number(version)),
++            });
+         }
+-        let versioned: bool = name == VERSIONED_AGGREGATE_TYPE && self.eat(TokenKind::Number);
+-        let mut index: usize = usize::from(versioned);
+         loop {
+-            if index > 0 && !self.eat(TokenKind::Comma) {
++            if !arguments.is_empty() && !self.eat(TokenKind::Comma) {
+                 break;
+             }
+-            let parsed: bool = self.type_argument(&name, index, versioned);
+-            if !parsed {
++            let Some(argument) = self.type_argument(&written.name, arguments.len(), versioned)
++            else {
+                 break;
+-            }
+-            index += 1;
++            };
++            arguments.push(argument);
+         }
+-        self.expect_kind(TokenKind::ClosingRoundBracket)
++        self.expect_kind(TokenKind::ClosingRoundBracket)?;
++        written.arguments = Some(arguments);
++        Ok(shared_or_written(written))
+     }
+ 
+-    /// The words some type names take after them: `DOUBLE PRECISION`, `INT UNSIGNED`, ….
+-    fn type_suffix(&mut self, upper: &str) -> Parsing<()> {
++    /// The words some type names take after them: `DOUBLE PRECISION`, `INT(11) UNSIGNED`, ….
++    fn type_suffix(&mut self, upper: &str) -> Parsing<(Vec<String>, Option<String>)> {
+         if let Some((_, suffixes)) = TYPE_SUFFIXES.iter().find(|(name, _)| *name == upper) {
+-            if let Some(words) = suffixes.iter().find(|words| self.kws(words)) {
+-                self.at += words.len();
++            let mut words: Vec<String> = Vec::new();
++            if let Some(found) = suffixes.iter().find(|found| self.kws(found)) {
++                words = self.tokens[self.at..self.at + found.len()]
++                    .iter()
++                    .map(|token| token.value.clone())
++                    .collect();
++                self.at += found.len();
+             }
+-            return Ok(());
++            return Ok((words, None));
+         }
+         if !upper.contains("INT") {
+-            return Ok(());
++            return Ok((Vec::new(), None));
+         }
++        let mut display_width: Option<String> = None;
+         if self.eat(TokenKind::OpeningRoundBracket) {
+-            self.eat(TokenKind::Number);
++            if self.is(TokenKind::Number) {
++                display_width = Some(self.tokens[self.at].value.clone());
++                self.at += 1;
++            }
+             self.expect_kind(TokenKind::ClosingRoundBracket)?;
+         }
+-        if !self.eat_kw("SIGNED") {
+-            self.eat_kw("UNSIGNED");
+-        }
+-        Ok(())
++        let words: Vec<String> = self
++            .peek()
++            .filter(|_| self.kw_in(0, &["SIGNED", "UNSIGNED"]))
++            .map(|token| vec![token.value.clone()])
++            .unwrap_or_default();
++        self.at += words.len();
++        Ok((words, display_width))
+     }
+ 
+     /// `'name' = [-]number` of an enum type.
+-    fn enum_element(&mut self) -> Parsing<()> {
+-        let name = self.peek().filter(|token| {
++    fn enum_element(&mut self) -> Parsing<ClickHouseTypeArgument> {
++        let Some(name) = self.peek().cloned().filter(|token| {
+             token.kind == TokenKind::StringLiteral && !token.value.starts_with(['b', 'B', 'x', 'X'])
+-        });
+-        if name.is_none() {
++        }) else {
+             return Err(self.error());
+-        }
++        };
+         self.at += 1;
+         self.expect_kind(TokenKind::Equals)?;
+-        self.eat(TokenKind::Minus);
+-        self.expect_kind(TokenKind::Number)
++        let negative: bool = self.eat(TokenKind::Minus);
++        let digits: String = self
++            .peek()
++            .filter(|token| token.kind == TokenKind::Number)
++            .map(|token| token.value.clone())
++            .ok_or_else(|| self.error())?;
++        self.at += 1;
++        let value: String = match negative {
++            true => format!("-{digits}"),
++            false => digits,
++        };
++        Ok(ClickHouseTypeArgument::EnumElement {
++            label: string(&unquote(&name.value)),
++            value: Some(literal(Literal::Number(value))),
++        })
+     }
+ 
+-    /// One argument of type `name` at `index`; whether one parsed, as each parser tries in turn.
+-    fn type_argument(&mut self, name: &str, index: usize, versioned: bool) -> bool {
++    /// One argument of type `name` at `index`, as each parser tries in turn; none when none parses.
++    fn type_argument(
++        &mut self,
++        name: &str,
++        index: usize,
++        versioned: bool,
++    ) -> Option<ClickHouseTypeArgument> {
+         match name {
+-            "Nested" => self.parses(|parser| parser.name_type_pair()),
+-            "Tuple" => {
+-                self.parses(|parser| parser.name_type_pair())
+-                    || self.parses(|parser| parser.type_tokens())
+-            }
+-            "Dynamic" => self.parses(|parser| {
+-                parser.ident()?;
++            "Nested" => self.optional(|parser| parser.name_type_pair()),
++            "Tuple" => self
++                .optional(|parser| parser.name_type_pair())
++                .or_else(|| self.optional(|parser| parser.type_only())),
++            "Dynamic" => self.optional(|parser| {
++                let setting: Identifier = parser.ident()?;
+                 parser.expect_kind(TokenKind::Equals)?;
+-                parser.expect_kind(TokenKind::Number)
++                Ok(ClickHouseTypeArgument::Setting {
++                    name: vec![setting],
++                    value: parser.type_number()?,
++                })
+             }),
+             "AggregateFunction" | "SimpleAggregateFunction" => {
+                 match index == usize::from(versioned) {
+-                    true => self.parses(|parser| {
+-                        let parts = parser.compound_identifier()?;
+-                        if parser.eat(TokenKind::OpeningRoundBracket) {
+-                            parser.function_layer(parts)?;
+-                        }
+-                        Ok(())
++                    true => self.optional(|parser| {
++                        let parts: Vec<Identifier> = parser.compound_identifier()?;
++                        let function: Expression = match parser.eat(TokenKind::OpeningRoundBracket)
++                        {
++                            true => parser.function_layer(parts)?,
++                            false => column_from(parts),
++                        };
++                        Ok(ClickHouseTypeArgument::Function { function })
+                     }),
+-                    false => self.parses(|parser| parser.type_tokens()),
++                    false => self.optional(|parser| parser.type_only()),
+                 }
+             }
+-            _ if name.eq_ignore_ascii_case("json") => self.parses(|parser| parser.json_argument()),
+-            _ => {
+-                self.parses(|parser| {
+-                    parser.type_literal()?;
+-                    while parser.eat(TokenKind::Equals) {
+-                        parser.type_literal()?;
+-                    }
+-                    Ok(())
+-                }) || self.parses(|parser| parser.type_tokens())
++            _ if name.eq_ignore_ascii_case("json") => {
++                self.optional(|parser| parser.json_argument())
+             }
++            _ => self
++                .optional(|parser| parser.literal_argument(name))
++                .or_else(|| self.optional(|parser| parser.type_only())),
+         }
+     }
+ 
++    /// A literal argument; `label = value` and an enum's bare label are enum elements, `a = b = c` as `(a = b) = c`.
++    fn literal_argument(&mut self, name: &str) -> Parsing<ClickHouseTypeArgument> {
++        let first: Expression = self.type_literal()?;
++        if !self.eat(TokenKind::Equals) {
++            return Ok(
++                match ENUM_TYPE_NAMES.contains(&name.to_ascii_uppercase().as_str()) {
++                    true => ClickHouseTypeArgument::EnumElement {
++                        label: first,
++                        value: None,
++                    },
++                    false => ClickHouseTypeArgument::Value { value: first },
++                },
++            );
++        }
++        let mut label: Expression = first;
++        let mut value: Expression = self.type_literal()?;
++        while self.eat(TokenKind::Equals) {
++            label = binary(Expression::Eq, label, value);
++            value = self.type_literal()?;
++        }
++        Ok(ClickHouseTypeArgument::EnumElement {
++            label,
++            value: Some(value),
++        })
++    }
++
++    /// A nested type as an argument.
++    fn type_only(&mut self) -> Parsing<ClickHouseTypeArgument> {
++        Ok(ClickHouseTypeArgument::Type {
++            data_type: Box::new(self.data_type()?),
++        })
++    }
++
+     /// `ParserNameTypePair`: `name Type`.
+-    fn name_type_pair(&mut self) -> Parsing<()> {
+-        self.ident()?;
+-        self.type_tokens()
++    fn name_type_pair(&mut self) -> Parsing<ClickHouseTypeArgument> {
++        let name: Identifier = self.ident()?;
++        Ok(ClickHouseTypeArgument::Field {
++            name,
++            data_type: Box::new(self.data_type()?),
++        })
+     }
+ 
+     /// `ParserLiteral` in a type's arguments: a number, string, `NULL`, `TRUE` or `FALSE`.
+-    fn type_literal(&mut self) -> Parsing<()> {
++    fn type_literal(&mut self) -> Parsing<Expression> {
+         if self.is(TokenKind::Minus) || self.is(TokenKind::Plus) {
++            let sign: &str = if self.is(TokenKind::Minus) { "-" } else { "+" };
+             self.at += 1;
+-            return self.expect_kind(TokenKind::Number);
++            let number: Expression = self.type_number()?;
++            return Ok(match number {
++                Expression::Literal(written) => match *written {
++                    Literal::Number(digits) => literal(Literal::Number(format!("{sign}{digits}"))),
++                    other => Expression::Literal(Box::new(other)),
++                },
++                other => other,
++            });
+         }
+-        if self.is(TokenKind::Number)
+-            || self.is(TokenKind::StringLiteral)
+-            || self.kw_in(0, &["NULL", "TRUE", "FALSE"])
+-        {
++        let Some(token) = self.peek().cloned() else {
++            return Err(self.error());
++        };
++        if token.kind == TokenKind::Number {
++            return self.type_number();
++        }
++        if token.kind == TokenKind::StringLiteral {
++            self.at += 1;
++            return Ok(string(&unquote(&token.value)));
++        }
++        if self.kw_in(0, &["NULL"]) {
+             self.at += 1;
+-            return Ok(());
++            return Ok(null());
++        }
++        if self.kw_in(0, &["TRUE", "FALSE"]) {
++            self.at += 1;
++            return Ok(boolean(token.value.eq_ignore_ascii_case("TRUE")));
+         }
+         Err(self.error())
+     }
+ 
++    /// A number token as a literal.
++    fn type_number(&mut self) -> Parsing<Expression> {
++        let digits: String = self
++            .peek()
++            .filter(|token| token.kind == TokenKind::Number)
++            .map(|token| token.value.clone())
++            .ok_or_else(|| self.error())?;
++        self.at += 1;
++        Ok(literal(Literal::Number(digits)))
++    }
++
+     /// `ObjectArgumentParser`: `SKIP REGEXP 'r'`, `SKIP path`, `path = n` or `path Type`.
+-    fn json_argument(&mut self) -> Parsing<()> {
++    fn json_argument(&mut self) -> Parsing<ClickHouseTypeArgument> {
+         if self.eat_kw("SKIP") {
+             if self.eat_kw("REGEXP") {
+-                return self.expect_kind(TokenKind::StringLiteral);
++                let pattern = self
++                    .peek()
++                    .filter(|token| token.kind == TokenKind::StringLiteral)
++                    .map(|token| unquote(&token.value))
++                    .ok_or_else(|| self.error())?;
++                self.at += 1;
++                return Ok(ClickHouseTypeArgument::SkipRegexp { pattern });
+             }
+-            return self.compound_identifier().map(|_| ());
++            return Ok(ClickHouseTypeArgument::Skip {
++                segments: self.compound_identifier()?,
++            });
+         }
+-        self.compound_identifier()?;
++        let segments: Vec<Identifier> = self.compound_identifier()?;
+         if self.eat(TokenKind::Equals) {
+-            return self.expect_kind(TokenKind::Number);
++            return Ok(ClickHouseTypeArgument::Setting {
++                name: segments,
++                value: self.type_number()?,
++            });
+         }
+-        self.type_tokens()
++        Ok(ClickHouseTypeArgument::TypedPath {
++            segments,
++            data_type: Box::new(self.data_type()?),
++        })
++    }
++}
++
++/// The shared type for the exact spellings `Nullable`, `Array`, `Map` and `Tuple`, else the type as written.
++fn shared_or_written(written: ClickHouseDataType) -> DataType {
++    if !written.words.is_empty() || written.display_width.is_some() {
++        return clickhouse(written);
++    }
++    let Some(arguments) = written.arguments.as_deref() else {
++        return clickhouse(written);
++    };
++    let types: Vec<&DataType> = arguments
++        .iter()
++        .filter_map(|argument| match argument {
++            ClickHouseTypeArgument::Type { data_type } => Some(data_type.as_ref()),
++            _ => None,
++        })
++        .collect();
++    let all_types: bool = types.len() == arguments.len();
++    match (written.name.as_str(), types.as_slice()) {
++        ("Nullable", [inner]) if all_types => DataType::Nullable {
++            inner: Box::new((*inner).clone()),
++        },
++        ("Array", [element]) if all_types => DataType::Array {
++            element_type: Box::new((*element).clone()),
++            dimension: None,
++        },
++        ("Map", [key, value]) if all_types => DataType::Map {
++            key_type: Box::new((*key).clone()),
++            value_type: Box::new((*value).clone()),
++        },
++        ("Tuple", _) if !arguments.is_empty() => match tuple_fields(arguments) {
++            Some(fields) => DataType::Struct {
++                fields,
++                nested: true,
++            },
++            None => clickhouse(written),
++        },
++        _ => clickhouse(written),
++    }
++}
++
++/// A `Tuple`'s elements as struct fields: a named one by its name as written, an unnamed one as "".
++fn tuple_fields(arguments: &[ClickHouseTypeArgument]) -> Option<Vec<StructField>> {
++    arguments
++        .iter()
++        .map(|argument| match argument {
++            ClickHouseTypeArgument::Type { data_type } => {
++                Some(StructField::new(String::new(), (**data_type).clone()))
++            }
++            ClickHouseTypeArgument::Field { name, data_type } => {
++                Some(StructField::new(written_name(name), (**data_type).clone()))
++            }
++            _ => None,
++        })
++        .collect()
++}
++
++/// A name as written: a quoted one in double quotes, as a delimited identifier.
++fn written_name(name: &Identifier) -> String {
++    match name.quoted {
++        true => format!("\"{}\"", name.name.replace('"', "\"\"")),
++        false => name.name.clone(),
++    }
++}
++
++fn clickhouse(written: ClickHouseDataType) -> DataType {
++    DataType::ClickHouse {
++        clickhouse_type: Box::new(written),
+     }
+ }
+diff --git a/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/values/expressions.rs b/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/values/expressions.rs
+index 82f668b56..af9197571 100644
+--- a/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/values/expressions.rs
++++ b/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/values/expressions.rs
+@@ -3,8 +3,9 @@
+ use sqlbabel_syntax::Expression;
+ use sqlbabel_syntax::expressions::names::models::Identifier;
+ use sqlbabel_syntax::expressions::operators::models::{
+-    BinaryOp, LikeOp, QuantifiedExpr, QuantifiedOp, UnaryOp,
++    BinaryOp, LikeOp, OperatorSpelling, QuantifiedExpr, QuantifiedOp, UnaryOp,
+ };
++use sqlbabel_syntax::expressions::typed_functions::models::IfFunc;
+ 
+ use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
+ use crate::parse::_helpers::tree::nodes::{
+@@ -23,7 +24,7 @@ enum Form {
+     Lambda,
+     Ternary,
+     Binary(fn(Box<sqlbabel_syntax::expressions::operators::models::BinaryOp>) -> Expression),
+-    Compare(Comparison),
++    Compare(Comparison, Option<OperatorSpelling>),
+     Named(&'static str),
+     NotDistinct(bool),
+     IsNull(bool),
+@@ -38,6 +39,14 @@ enum Form {
+ /// An operator at the cursor: its priority, how many tokens it spans and what it builds.
+ type Operator = (u8, usize, Form);
+ 
++/// A comparison recorded with the spelling it was written in, when another spelling shares its node.
++fn spelled(mut node: Expression, written_as: Option<OperatorSpelling>) -> Expression {
++    if let Expression::Eq(op) | Expression::Neq(op) | Expression::NullSafeEq(op) = &mut node {
++        op.written_as = written_as;
++    }
++    node
++}
++
+ fn unary(kind: fn(Box<UnaryOp>) -> Expression, this: Expression) -> Expression {
+     kind(Box::new(UnaryOp::new(this)))
+ }
+@@ -76,7 +85,12 @@ enum Comparison {
+ }
+ 
+ impl Comparison {
+-    fn node(self, left: Expression, right: Expression) -> Expression {
++    fn node(
++        self,
++        left: Expression,
++        right: Expression,
++        written_as: Option<OperatorSpelling>,
++    ) -> Expression {
+         let kind: fn(Box<BinaryOp>) -> Expression = match self {
+             Self::Eq => Expression::Eq,
+             Self::Neq => Expression::Neq,
+@@ -86,7 +100,7 @@ impl Comparison {
+             Self::Gte => Expression::Gte,
+             Self::NullSafe => Expression::NullSafeEq,
+         };
+-        binary(kind, left, right)
++        spelled(binary(kind, left, right), written_as)
+     }
+ 
+     /// `x op ANY (query)` or `x op ALL (query)`; `<=>` has none, as `modifyAST` refuses it.
+@@ -171,13 +185,37 @@ impl Parser<'_> {
+         let operator: Operator = match token.kind {
+             TokenKind::Arrow => (PRIORITY_LAMBDA, 1, Form::Lambda),
+             TokenKind::QuestionMark => (PRIORITY_TERNARY, 1, Form::Ternary),
+-            TokenKind::Equals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Eq)),
+-            TokenKind::NotEquals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Neq)),
+-            TokenKind::Spaceship => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::NullSafe)),
+-            TokenKind::LessOrEquals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Lte)),
+-            TokenKind::GreaterOrEquals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Gte)),
+-            TokenKind::Less => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Lt)),
+-            TokenKind::Greater => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Gt)),
++            TokenKind::Equals => {
++                let written_as: Option<OperatorSpelling> = (&self.sql[token.start..token.end]
++                    == "==")
++                    .then_some(OperatorSpelling::DoubleEquals);
++                (
++                    PRIORITY_COMPARE,
++                    1,
++                    Form::Compare(Comparison::Eq, written_as),
++                )
++            }
++            TokenKind::NotEquals => {
++                let written_as: Option<OperatorSpelling> = (&self.sql[token.start..token.end]
++                    == "!=")
++                    .then_some(OperatorSpelling::BangEquals);
++                (
++                    PRIORITY_COMPARE,
++                    1,
++                    Form::Compare(Comparison::Neq, written_as),
++                )
++            }
++            TokenKind::Spaceship => (
++                PRIORITY_COMPARE,
++                1,
++                Form::Compare(Comparison::NullSafe, None),
++            ),
++            TokenKind::LessOrEquals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Lte, None)),
++            TokenKind::GreaterOrEquals => {
++                (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Gte, None))
++            }
++            TokenKind::Less => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Lt, None)),
++            TokenKind::Greater => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Gt, None)),
+             TokenKind::Concatenation => (PRIORITY_CONCAT, 1, Form::Binary(Expression::Concat)),
+             TokenKind::Plus => (PRIORITY_ADD, 1, Form::Binary(Expression::Add)),
+             TokenKind::Minus => (PRIORITY_ADD, 1, Form::Binary(Expression::Sub)),
+@@ -245,7 +283,7 @@ impl Parser<'_> {
+             after_ternary = matches!(form, Form::Ternary);
+             if !matches!(
+                 form,
+-                Form::Binary(_) | Form::Compare(_) | Form::NotDistinct(_)
++                Form::Binary(_) | Form::Compare(..) | Form::NotDistinct(_)
+             ) {
+                 links += 1;
+                 self.within_depth(links)?;
+@@ -272,7 +310,13 @@ impl Parser<'_> {
+                 self.expect_kind(TokenKind::Colon)?;
+                 let otherwise: Expression =
+                     self.deeper(|parser| parser.climb(PRIORITY_TERNARY_ELSE))?;
+-                Ok(call("if", vec![left, then, otherwise]))
++                Ok(Expression::IfFunc(Box::new(IfFunc {
++                    condition: left,
++                    true_value: then,
++                    false_value: Some(otherwise),
++                    original_name: None,
++                    inferred_type: None,
++                })))
+             }
+             Form::IsNull(not) => Ok(null_test(left, not)),
+             Form::Between(not) => {
+@@ -282,13 +326,13 @@ impl Parser<'_> {
+                     self.deeper(|parser| parser.climb(PRIORITY_FINISH_BETWEEN))?;
+                 Ok(between(left, low, high, not))
+             }
+-            Form::Compare(comparison) => match self.quantified_subquery() {
++            Form::Compare(comparison, written_as) => match self.quantified_subquery() {
+                 Some((all, query)) => comparison
+                     .quantified(left, query, all)
+                     .ok_or_else(|| self.error()),
+                 None => {
+                     let right: Expression = self.deeper(|parser| parser.climb(priority))?;
+-                    Ok(comparison.node(left, right))
++                    Ok(comparison.node(left, right, written_as))
+                 }
+             },
+             Form::Dot => self.tuple_element(left),
+@@ -320,7 +364,10 @@ impl Parser<'_> {
+         match form {
+             Form::Binary(kind) => binary(kind, left, right),
+             Form::Named(name) => call(name, vec![left, right]),
+-            Form::NotDistinct(true) => binary(Expression::NullSafeEq, left, right),
++            Form::NotDistinct(true) => spelled(
++                binary(Expression::NullSafeEq, left, right),
++                Some(OperatorSpelling::IsNotDistinctFrom),
++            ),
+             Form::NotDistinct(false) => binary(Expression::NullSafeNeq, left, right),
+             Form::Like(ilike, not) => like(left, right, ilike, not),
+             Form::In(not, global) => {
+@@ -354,7 +401,7 @@ impl Parser<'_> {
+         })
+     }
+ 
+-    /// After `.`: `*`, a field name, or any operand, as `tupleElement`.
++    /// After `.`: `*`, a field name, or any operand, as `tupleElement` written with a dot.
+     fn tuple_element(&mut self, left: Expression) -> Parsing<Expression> {
+         if self.is(TokenKind::Asterisk) {
+             self.at += 1;
+@@ -370,7 +417,11 @@ impl Parser<'_> {
+             return Ok(crate::parse::_helpers::tree::nodes::dot(left, field));
+         }
+         let index: Expression = self.deeper(|parser| parser.climb(PRIORITY_ACCESS))?;
+-        Ok(call("tupleElement", vec![left, index]))
++        let mut element: Expression = call("tupleElement", vec![left, index]);
++        if let Expression::Function(function) = &mut element {
++            function.written_as = Some(OperatorSpelling::TupleIndex);
++        }
++        Ok(element)
+     }
+ 
+     /// The unary operators: leading `+` ignored, `NOT` (5) and `-` (13); `NOT (` is a call.
+diff --git a/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/values/primary.rs b/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/values/primary.rs
+index 274e3f2cd..78be33b95 100644
+--- a/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/values/primary.rs
++++ b/crates/sqlbabel-syntax-clickhouse/src/parse/_helpers/values/primary.rs
+@@ -3,12 +3,13 @@
+ use sqlbabel_syntax::Expression;
+ use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, Star};
+ use sqlbabel_syntax::expressions::operators::models::Alias;
++use sqlbabel_syntax::expressions::statements::models::Heredoc;
+ use sqlbabel_syntax::expressions::types::models::{Interval, IntervalUnit, IntervalUnitSpec};
+ use sqlbabel_syntax::tokens::models::{SeparatorSpans, SourceSpan};
+ 
+ use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
+ use crate::parse::_helpers::tree::nodes::{
+-    boolean, call, case, column_from, literal, null, star, string, subquery, tuple,
++    boolean, call, case, column_from, literal, null, star, string, subquery, tuple, var,
+ };
+ use crate::parse::constants::{
+     COLUMN_NAME_PARTS, IDENTIFIER_PARAMETER_TYPE, INTERVAL_UNITS, TRUE_KEYWORD,
+@@ -116,9 +117,13 @@ impl Parser<'_> {
+             }
+             TokenKind::HereDoc => {
+                 self.at += 1;
+-                Ok(string(&crate::scan::main::heredoc::heredoc_body(
+-                    &token.value,
+-                )))
++                let tag: &str = crate::scan::main::heredoc::heredoc_tag(&token.value);
++                Ok(Expression::Heredoc(Box::new(Heredoc {
++                    this: Box::new(string(&crate::scan::main::heredoc::heredoc_body(
++                        &token.value,
++                    ))),
++                    tag: (!tag.is_empty()).then(|| Box::new(var(tag))),
++                })))
+             }
+             TokenKind::Asterisk => {
+                 self.at += 1;
+@@ -313,7 +318,7 @@ impl Parser<'_> {
+         self.expect_kind(TokenKind::Colon)?;
+         let data_type = self.data_type()?;
+         self.expect_kind(TokenKind::ClosingCurlyBrace)?;
+-        if matches!(&data_type, sqlbabel_syntax::DataType::Custom { name } if name == IDENTIFIER_PARAMETER_TYPE)
++        if matches!(&data_type, sqlbabel_syntax::DataType::ClickHouse { clickhouse_type } if clickhouse_type.name == IDENTIFIER_PARAMETER_TYPE && clickhouse_type.arguments.is_none())
+         {
+             self.gap("identifier_parameter", start);
+         }
+diff --git a/crates/sqlbabel-syntax-clickhouse/src/parse/constants.rs b/crates/sqlbabel-syntax-clickhouse/src/parse/constants.rs
+index 411891d75..7e49afafa 100644
+--- a/crates/sqlbabel-syntax-clickhouse/src/parse/constants.rs
++++ b/crates/sqlbabel-syntax-clickhouse/src/parse/constants.rs
+@@ -178,6 +178,9 @@ pub(crate) const TRUE_KEYWORD: &str = "TRUE";
+ /// The aggregate-state type whose first argument may be a version number.
+ pub(crate) const VERSIONED_AGGREGATE_TYPE: &str = "AggregateFunction";
+ 
++/// The enum type names, upper-cased: ClickHouse reads them in any case.
++pub(crate) const ENUM_TYPE_NAMES: [&str; 3] = ["ENUM", "ENUM8", "ENUM16"];
++
+ /// The type of a query parameter that stands for a name, as `{t: Identifier}`.
+ pub(crate) const IDENTIFIER_PARAMETER_TYPE: &str = "Identifier";
+ 
+diff --git a/crates/sqlbabel-syntax-clickhouse/src/parse/tests/test_parse.rs b/crates/sqlbabel-syntax-clickhouse/src/parse/tests/test_parse.rs
+index f6657d801..5a055e739 100644
+--- a/crates/sqlbabel-syntax-clickhouse/src/parse/tests/test_parse.rs
++++ b/crates/sqlbabel-syntax-clickhouse/src/parse/tests/test_parse.rs
+@@ -5,14 +5,14 @@ use serde_json::Value;
+ use crate::parse::main::parse::parse;
+ use crate::parse::main::parse_strict::parse_strict;
+ use crate::parse::tests::test_types::{
+-    DepthTestCase, ExpectedVerdict, SMALL_STACK, ValueTestCase, VerdictTestCase,
++    DepthTestCase, ExpectedVerdict, SMALL_STACK, SpellingTestCase, ValueTestCase, VerdictTestCase,
+ };
+ 
+ #[test]
+ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
+     let test_cases = [
+         VerdictTestCase {
+-            description: "the ternary operator is a call to if",
++            description: "the ternary operator is accepted",
+             sql: "SELECT a ? b : c FROM t",
+             expected_verdict: ExpectedVerdict::Accepted { gap: None },
+         },
+@@ -482,11 +482,59 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
+             expected_json: "\"b\"",
+         },
+         ValueTestCase {
+-            description: "the ternary operator is a call to if",
++            description: "the ternary operator is an IF node, apart from an if call",
+             sql: "SELECT a ? b : c",
+-            pointer: "/0/select/expressions/0/function/args/2/column/name/name",
++            pointer: "/0/select/expressions/0/if_func/false_value/column/name/name",
+             expected_json: "\"c\"",
+         },
++        ValueTestCase {
++            description: "a heredoc keeps its tag",
++            sql: "SELECT $h$a 'b'$h$",
++            pointer: "/0/select/expressions/0/heredoc/tag/var/this",
++            expected_json: "\"h\"",
++        },
++        ValueTestCase {
++            description: "a heredoc keeps its text as a string",
++            sql: "SELECT $h$a 'b'$h$",
++            pointer: "/0/select/expressions/0/heredoc/this/literal/value",
++            expected_json: "\"a 'b'\"",
++        },
++        ValueTestCase {
++            description: "a heredoc without a tag has none",
++            sql: "SELECT $$a$$",
++            pointer: "/0/select/expressions/0/heredoc/tag",
++            expected_json: "null",
++        },
++        ValueTestCase {
++            description: "t.N is the tupleElement call written with a dot",
++            sql: "SELECT t.1 FROM x",
++            pointer: "/0/select/expressions/0/function/written_as",
++            expected_json: "\".\"",
++        },
++        ValueTestCase {
++            description: "t.N keeps the call's name and index",
++            sql: "SELECT t.1 FROM x",
++            pointer: "/0/select/expressions/0/function/args/1/literal/value",
++            expected_json: "\"1\"",
++        },
++        ValueTestCase {
++            description: "== records its spelling",
++            sql: "SELECT a == b",
++            pointer: "/0/select/expressions/0/eq/written_as",
++            expected_json: "\"==\"",
++        },
++        ValueTestCase {
++            description: "!= records its spelling",
++            sql: "SELECT a != b",
++            pointer: "/0/select/expressions/0/neq/written_as",
++            expected_json: "\"!=\"",
++        },
++        ValueTestCase {
++            description: "IS NOT DISTINCT FROM records its spelling, apart from <=>",
++            sql: "SELECT a IS NOT DISTINCT FROM b",
++            pointer: "/0/select/expressions/0/null_safe_eq/written_as",
++            expected_json: "\"IS NOT DISTINCT FROM\"",
++        },
+         ValueTestCase {
+             description: "a keyword alias after AS keeps its name",
+             sql: "SELECT 1 AS from FROM t",
+@@ -532,14 +580,14 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
+         ValueTestCase {
+             description: "a query parameter keeps its type",
+             sql: "SELECT {p1: UInt32}",
+-            pointer: "/0/select/expressions/0/parameter/data_type/name",
++            pointer: "/0/select/expressions/0/parameter/data_type/clickhouse_type/name",
+             expected_json: "\"UInt32\"",
+         },
+         ValueTestCase {
+-            description: "a nested query parameter type is kept whole",
++            description: "a nested query parameter type keeps its structure",
+             sql: "SELECT {p: Array(Nullable(String))}",
+-            pointer: "/0/select/expressions/0/parameter/data_type/name",
+-            expected_json: "\"Array(Nullable(String))\"",
++            pointer: "/0/select/expressions/0/parameter/data_type/element_type/inner/clickhouse_type/name",
++            expected_json: "\"String\"",
+         },
+         ValueTestCase {
+             description: "!= ALL keeps its operator",
+@@ -590,10 +638,10 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
+             expected_json: "\"1\"",
+         },
+         ValueTestCase {
+-            description: "a :: cast keeps its type as written",
++            description: "a :: cast keeps its nested type",
+             sql: "SELECT 1::Array(Nullable(Int8))",
+-            pointer: "/0/select/expressions/0/cast/to/name",
+-            expected_json: "\"Array(Nullable(Int8))\"",
++            pointer: "/0/select/expressions/0/cast/to/element_type/inner/clickhouse_type/name",
++            expected_json: "\"Int8\"",
+         },
+         ValueTestCase {
+             description: "LIMIT n BY keeps its columns",
+@@ -677,6 +725,65 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
+     }
+ }
+ 
++#[test]
++fn given_two_spellings_when_parsing_then_only_the_same_spelling_gives_the_same_tree() {
++    let test_cases = [
++        SpellingTestCase {
++            description: "spacing alone leaves the tree as it is",
++            sql: "SELECT a = b",
++            other_sql: "SELECT a  =  b",
++            expected_same_tree: true,
++        },
++        SpellingTestCase {
++            description: "t.N differs from the tupleElement call it means",
++            sql: "SELECT t.1 FROM x",
++            other_sql: "SELECT tupleElement(t, 1) FROM x",
++            expected_same_tree: false,
++        },
++        SpellingTestCase {
++            description: "== differs from =",
++            sql: "SELECT a == b",
++            other_sql: "SELECT a = b",
++            expected_same_tree: false,
++        },
++        SpellingTestCase {
++            description: "!= differs from <>",
++            sql: "SELECT a != b",
++            other_sql: "SELECT a <> b",
++            expected_same_tree: false,
++        },
++        SpellingTestCase {
++            description: "IS NOT DISTINCT FROM differs from <=>",
++            sql: "SELECT a IS NOT DISTINCT FROM b",
++            other_sql: "SELECT a <=> b",
++            expected_same_tree: false,
++        },
++        SpellingTestCase {
++            description: "a heredoc differs from the quoted string it holds",
++            sql: "SELECT $$a$$",
++            other_sql: "SELECT 'a'",
++            expected_same_tree: false,
++        },
++        SpellingTestCase {
++            description: "the ternary differs from the if call",
++            sql: "SELECT a ? b : c",
++            other_sql: "SELECT if(a, b, c)",
++            expected_same_tree: false,
++        },
++    ];
++
++    for test_case in test_cases {
++        let parsed = parse_strict(test_case.sql).expect(test_case.description);
++        let other = parse_strict(test_case.other_sql).expect(test_case.description);
++        assert_eq!(
++            parsed.statements == other.statements,
++            test_case.expected_same_tree,
++            "{}",
++            test_case.description
++        );
++    }
++}
++
+ #[test]
+ fn given_nesting_on_a_2_mb_stack_when_parsing_and_serializing_then_deep_input_is_refused_cleanly() {
+     let test_cases = [
+diff --git a/crates/sqlbabel-syntax-clickhouse/src/parse/tests/test_types.rs b/crates/sqlbabel-syntax-clickhouse/src/parse/tests/test_types.rs
+index 20120a5cf..bcec84dcc 100644
+--- a/crates/sqlbabel-syntax-clickhouse/src/parse/tests/test_types.rs
++++ b/crates/sqlbabel-syntax-clickhouse/src/parse/tests/test_types.rs
+@@ -24,6 +24,14 @@ pub(crate) struct ValueTestCase {
+     pub(crate) expected_json: &'static str,
+ }
+ 
++/// Two spellings and whether their trees are equal, source spans aside.
++pub(crate) struct SpellingTestCase {
++    pub(crate) description: &'static str,
++    pub(crate) sql: &'static str,
++    pub(crate) other_sql: &'static str,
++    pub(crate) expected_same_tree: bool,
++}
++
+ /// The stack each depth case parses on: 2 MB, a common thread default.
+ pub(crate) const SMALL_STACK: usize = 2 * 1024 * 1024;
+ 
+diff --git a/crates/sqlbabel-syntax-clickhouse/src/scan/main/heredoc.rs b/crates/sqlbabel-syntax-clickhouse/src/scan/main/heredoc.rs
+index 98a49da9e..a54f7e7ac 100644
+--- a/crates/sqlbabel-syntax-clickhouse/src/scan/main/heredoc.rs
++++ b/crates/sqlbabel-syntax-clickhouse/src/scan/main/heredoc.rs
+@@ -11,3 +11,10 @@ pub fn heredoc_body(text: &str) -> String {
+         false => text.to_owned(),
+     }
+ }
++
++/// The tag of a `$tag$...$tag$` token, empty for `$$...$$`.
++pub fn heredoc_tag(text: &str) -> &str {
++    text.get(1..)
++        .and_then(|rest| rest.find('$').map(|end| &rest[..end]))
++        .unwrap_or_default()
++}
+diff --git a/crates/sqlbabel-syntax/src/expressions/operators/models.rs b/crates/sqlbabel-syntax/src/expressions/operators/models.rs
+index ebcf5cba0..fc19fa7ae 100644
+--- a/crates/sqlbabel-syntax/src/expressions/operators/models.rs
++++ b/crates/sqlbabel-syntax/src/expressions/operators/models.rs
+@@ -239,6 +239,9 @@ pub enum OperatorSpelling {
+     /// Databricks: no `=` written between a property's key and its value.
+     #[serde(rename = "omitted")]
+     Omitted,
++    /// ClickHouse: `t.N` for the `tupleElement` call.
++    #[serde(rename = ".")]
++    TupleIndex,
+ }
+ 
+ /// The payload of every binary operator variant: arithmetic, comparison, logical, bitwise.
+diff --git a/crates/sqlbabel-syntax/src/expressions/tree/tests/helpers.rs b/crates/sqlbabel-syntax/src/expressions/tree/tests/helpers.rs
+index 26b2ff459..60705e474 100644
+--- a/crates/sqlbabel-syntax/src/expressions/tree/tests/helpers.rs
++++ b/crates/sqlbabel-syntax/src/expressions/tree/tests/helpers.rs
+@@ -5,6 +5,8 @@ use crate::expressions::names::models::Column;
+ use crate::expressions::names::models::Identifier;
+ use crate::expressions::statements::models::Annotated;
+ use crate::expressions::tree::models::Expression;
++use crate::expressions::types::models::ClickHouseDataType;
++use crate::expressions::types::models::ClickHouseTypeArgument;
+ use crate::expressions::types::models::DataType;
+ use crate::expressions::types::models::StructField;
+ use crate::tokens::models::Span;
+@@ -71,3 +73,22 @@ pub(crate) fn struct_of(a: DataType, b: DataType) -> DataType {
+         nested: true,
+     }
+ }
++
++pub(crate) fn clickhouse_type(
++    name: &str,
++    arguments: Option<Vec<ClickHouseTypeArgument>>,
++) -> DataType {
++    DataType::ClickHouse {
++        clickhouse_type: Box::new(ClickHouseDataType {
++            name: name.into(),
++            words: Vec::new(),
++            display_width: None,
++            arguments,
++        }),
++    }
++}
++
++pub(crate) fn data_type_round_trip(data_type: &DataType) -> (Value, Option<DataType>) {
++    let json = serde_json::to_value(data_type).expect("data types serialize");
++    (json.clone(), serde_json::from_value(json).ok())
++}
+diff --git a/crates/sqlbabel-syntax/src/expressions/tree/tests/test_annotations.rs b/crates/sqlbabel-syntax/src/expressions/tree/tests/test_annotations.rs
+index d78f3618a..81bccb521 100644
+--- a/crates/sqlbabel-syntax/src/expressions/tree/tests/test_annotations.rs
++++ b/crates/sqlbabel-syntax/src/expressions/tree/tests/test_annotations.rs
+@@ -1,3 +1,4 @@
++use crate::expressions::names::models::Identifier;
+ use crate::expressions::names::models::Null;
+ use crate::expressions::statements::models::Annotated;
+ use crate::expressions::tree::main::_type_assertion_result::type_assertion_result;
+@@ -5,11 +6,16 @@ use crate::expressions::tree::models::Expression;
+ use crate::expressions::tree::tests::helpers::annotation_round_trip;
+ use crate::expressions::tree::tests::helpers::array_of;
+ use crate::expressions::tree::tests::helpers::bigint;
++use crate::expressions::tree::tests::helpers::clickhouse_type;
++use crate::expressions::tree::tests::helpers::data_type_round_trip;
+ use crate::expressions::tree::tests::helpers::struct_of;
+ use crate::expressions::tree::tests::helpers::varchar;
+ use crate::expressions::tree::tests::test_types::AnnotationTestCase;
++use crate::expressions::tree::tests::test_types::ClickHouseArgumentTestCase;
++use crate::expressions::tree::tests::test_types::NestingDepthTestCase;
+ use crate::expressions::tree::tests::test_types::TypeAssertionTestCase;
+ use crate::expressions::tree::tests::test_types::UnknownTypeTestCase;
++use crate::expressions::types::models::ClickHouseTypeArgument;
+ use crate::expressions::types::models::DataType;
+ 
+ #[test]
+@@ -123,3 +129,131 @@ fn given_a_data_type_when_checking_for_unknown_parts_then_nested_unknowns_count(
+         );
+     }
+ }
++
++#[test]
++fn given_a_clickhouse_type_argument_when_serializing_then_it_names_its_kind_and_reads_back_equal() {
++    let test_cases = [
++        ClickHouseArgumentTestCase {
++            description: "a nested type",
++            argument: ClickHouseTypeArgument::Type {
++                data_type: Box::new(clickhouse_type("String", None)),
++            },
++            expected_kind: "type",
++        },
++        ClickHouseArgumentTestCase {
++            description: "a named field",
++            argument: ClickHouseTypeArgument::Field {
++                name: Identifier::new("n1"),
++                data_type: Box::new(bigint()),
++            },
++            expected_kind: "field",
++        },
++        ClickHouseArgumentTestCase {
++            description: "a literal value",
++            argument: ClickHouseTypeArgument::Value {
++                value: Expression::string("UTC"),
++            },
++            expected_kind: "value",
++        },
++        ClickHouseArgumentTestCase {
++            description: "an enum element without a value",
++            argument: ClickHouseTypeArgument::EnumElement {
++                label: Expression::string("a"),
++                value: None,
++            },
++            expected_kind: "enum_element",
++        },
++        ClickHouseArgumentTestCase {
++            description: "an aggregate function",
++            argument: ClickHouseTypeArgument::Function {
++                function: Expression::column("sum"),
++            },
++            expected_kind: "function",
++        },
++        ClickHouseArgumentTestCase {
++            description: "a setting",
++            argument: ClickHouseTypeArgument::Setting {
++                name: vec![Identifier::new("max_types")],
++                value: Expression::number(8),
++            },
++            expected_kind: "setting",
++        },
++        ClickHouseArgumentTestCase {
++            description: "a typed JSON path",
++            argument: ClickHouseTypeArgument::TypedPath {
++                segments: vec![Identifier::new("a"), Identifier::new("b")],
++                data_type: Box::new(clickhouse_type("UInt32", None)),
++            },
++            expected_kind: "typed_path",
++        },
++        ClickHouseArgumentTestCase {
++            description: "a skipped JSON path",
++            argument: ClickHouseTypeArgument::Skip {
++                segments: vec![Identifier::new("a"), Identifier::new("c")],
++            },
++            expected_kind: "skip",
++        },
++        ClickHouseArgumentTestCase {
++            description: "a skipped JSON path pattern",
++            argument: ClickHouseTypeArgument::SkipRegexp {
++                pattern: "x.*".into(),
++            },
++            expected_kind: "skip_regexp",
++        },
++    ];
++
++    for test_case in test_cases {
++        let data_type: DataType = clickhouse_type("T", Some(vec![test_case.argument]));
++        let (json, read_back) = data_type_round_trip(&data_type);
++        assert_eq!(
++            json.pointer("/clickhouse_type/arguments/0/argument")
++                .and_then(serde_json::Value::as_str),
++            Some(test_case.expected_kind),
++            "{}",
++            test_case.description
++        );
++        assert_eq!(read_back, Some(data_type), "{}", test_case.description);
++    }
++}
++
++#[test]
++fn given_a_clickhouse_type_when_measuring_nesting_then_its_type_arguments_count() {
++    let test_cases = [
++        NestingDepthTestCase {
++            description: "a bare ClickHouse type is a leaf",
++            data_type: clickhouse_type("UInt32", None),
++            expected_depth: 0,
++        },
++        NestingDepthTestCase {
++            description: "LowCardinality(Nullable(String)) counts both wrappers",
++            data_type: clickhouse_type(
++                "LowCardinality",
++                Some(vec![ClickHouseTypeArgument::Type {
++                    data_type: Box::new(DataType::Nullable {
++                        inner: Box::new(clickhouse_type("String", None)),
++                    }),
++                }]),
++            ),
++            expected_depth: 2,
++        },
++        NestingDepthTestCase {
++            description: "a value argument adds no depth",
++            data_type: clickhouse_type(
++                "DateTime64",
++                Some(vec![ClickHouseTypeArgument::Value {
++                    value: Expression::number(3),
++                }]),
++            ),
++            expected_depth: 0,
++        },
++    ];
++
++    for test_case in test_cases {
++        assert_eq!(
++            test_case.data_type.nesting_depth(),
++            test_case.expected_depth,
++            "{}",
++            test_case.description
++        );
++    }
++}
+diff --git a/crates/sqlbabel-syntax/src/expressions/tree/tests/test_types.rs b/crates/sqlbabel-syntax/src/expressions/tree/tests/test_types.rs
+index aea50fa88..a85fb7ea3 100644
+--- a/crates/sqlbabel-syntax/src/expressions/tree/tests/test_types.rs
++++ b/crates/sqlbabel-syntax/src/expressions/tree/tests/test_types.rs
+@@ -3,6 +3,7 @@ use serde_json::Value;
+ use crate::expressions::names::models::Identifier;
+ use crate::expressions::statements::models::Annotated;
+ use crate::expressions::tree::models::Expression;
++use crate::expressions::types::models::ClickHouseTypeArgument;
+ use crate::expressions::types::models::DataType;
+ 
+ pub(crate) struct ExpressionEqualityTestCase {
+@@ -40,6 +41,18 @@ pub(crate) struct TypeAssertionTestCase {
+     pub(crate) expected_result: DataType,
+ }
+ 
++pub(crate) struct ClickHouseArgumentTestCase {
++    pub(crate) description: &'static str,
++    pub(crate) argument: ClickHouseTypeArgument,
++    pub(crate) expected_kind: &'static str,
++}
++
++pub(crate) struct NestingDepthTestCase {
++    pub(crate) description: &'static str,
++    pub(crate) data_type: DataType,
++    pub(crate) expected_depth: usize,
++}
++
+ pub(crate) struct UnknownTypeTestCase {
+     pub(crate) description: &'static str,
+     pub(crate) data_type: DataType,
+diff --git a/crates/sqlbabel-syntax/src/expressions/types/models.rs b/crates/sqlbabel-syntax/src/expressions/types/models.rs
+index 0d059a93a..61e70441d 100644
+--- a/crates/sqlbabel-syntax/src/expressions/types/models.rs
++++ b/crates/sqlbabel-syntax/src/expressions/types/models.rs
+@@ -252,6 +252,14 @@ pub enum DataType {
+         oracle_type: OracleDataType,
+     },
+ 
++    /// A ClickHouse type kept as written, whose family the common types cannot hold.
++    #[serde(rename = "clickhouse")]
++    ClickHouse {
++        #[serde(
++            serialize_with = "crate::expressions::tree::main::_serialize_on_grown_stack::serialize_on_grown_stack"
++        )]
++        clickhouse_type: Box<ClickHouseDataType>,
++    },
+     /// A HANA type whose domain or syntax is not represented by a common type.
+     Hana {
+         hana_type: HanaDataType,
+@@ -452,6 +460,70 @@ pub enum DataType {
+     Unknown,
+ }
+ 
++/// A ClickHouse type: its name as written (families are case-sensitive), suffix words and arguments.
++#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
++pub struct ClickHouseDataType {
++    /// The family's name as written, with its case, such as `LowCardinality` or `INT`.
++    pub name: String,
++    /// The words written after the name, such as `PRECISION`, `UNSIGNED` or `CHARACTER LARGE OBJECT`.
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    pub words: Vec<String>,
++    /// The display width written after an integer name, the `11` of `INT(11)`.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub display_width: Option<String>,
++    /// The arguments in brackets: none when no brackets are written, empty for `DateTime()`.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub arguments: Option<Vec<ClickHouseTypeArgument>>,
++}
++
++/// One argument of a ClickHouse type.
++#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
++#[serde(tag = "argument", rename_all = "snake_case")]
++pub enum ClickHouseTypeArgument {
++    /// A nested type, as `LowCardinality(String)` or a `Variant` member.
++    Type {
++        #[serde(
++            serialize_with = "crate::expressions::tree::main::_serialize_on_grown_stack::serialize_on_grown_stack"
++        )]
++        data_type: Box<DataType>,
++    },
++    /// A named element with its type, as `Nested(n1 Int32)`.
++    Field {
++        name: Identifier,
++        #[serde(
++            serialize_with = "crate::expressions::tree::main::_serialize_on_grown_stack::serialize_on_grown_stack"
++        )]
++        data_type: Box<DataType>,
++    },
++    /// A literal, as a precision, a scale, a time zone or `FixedString`'s length.
++    Value { value: Expression },
++    /// An enum element: its label and, when written, its value.
++    EnumElement {
++        label: Expression,
++        #[serde(default, skip_serializing_if = "Option::is_none")]
++        value: Option<Expression>,
++    },
++    /// An aggregate function, as the `sum` or `quantiles(0.5)` of `AggregateFunction`.
++    Function { function: Expression },
++    /// A setting written `name = value`, as `max_types = 8` or JSON's `max_dynamic_paths = 10`.
++    Setting {
++        name: Vec<Identifier>,
++        value: Expression,
++    },
++    /// A JSON path with its type hint, as `a.b UInt32`.
++    TypedPath {
++        segments: Vec<Identifier>,
++        #[serde(
++            serialize_with = "crate::expressions::tree::main::_serialize_on_grown_stack::serialize_on_grown_stack"
++        )]
++        data_type: Box<DataType>,
++    },
++    /// A JSON path to skip, as `SKIP a.b`.
++    Skip { segments: Vec<Identifier> },
++    /// A JSON path pattern to skip, as `SKIP REGEXP 'a.*'`.
++    SkipRegexp { pattern: String },
++}
++
+ /// Source-specific HANA type, retained until a target is selected.
+ #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+ pub struct HanaDataType {
+@@ -459,6 +531,18 @@ pub struct HanaDataType {
+     pub parameters: Vec<u32>,
+ }
+ 
++impl ClickHouseTypeArgument {
++    /// The type this argument holds, when it holds one.
++    pub fn data_type(&self) -> Option<&DataType> {
++        match self {
++            ClickHouseTypeArgument::Type { data_type }
++            | ClickHouseTypeArgument::Field { data_type, .. }
++            | ClickHouseTypeArgument::TypedPath { data_type, .. } => Some(data_type),
++            _ => None,
++        }
++    }
++}
++
+ impl DataType {
+     /// The longest chain of types nested inside this one: 0 for `INT`, 2 for `INT[][]`.
+     pub fn nesting_depth(&self) -> usize {
+@@ -502,6 +586,16 @@ impl DataType {
+                 DataType::Union { fields } => {
+                     pending.extend(fields.iter().map(|(_, field)| (field, next)));
+                 }
++                DataType::ClickHouse { clickhouse_type } => {
++                    pending.extend(
++                        clickhouse_type
++                            .arguments
++                            .iter()
++                            .flatten()
++                            .filter_map(ClickHouseTypeArgument::data_type)
++                            .map(|argument| (argument, next)),
++                    );
++                }
+                 DataType::Vertica { vertica_type } => match vertica_type.as_ref() {
+                     VerticaDataType::Array { element_type, .. }
+                     | VerticaDataType::Set { element_type, .. } => {

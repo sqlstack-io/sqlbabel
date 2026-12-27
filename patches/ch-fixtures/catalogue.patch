@@ -1,0 +1,47 @@
+diff --git a/coverage/syntax-clickhouse/catalogue/expressions.toml b/coverage/syntax-clickhouse/catalogue/expressions.toml
+index 2a95c0b69..be75890c9 100644
+--- a/coverage/syntax-clickhouse/catalogue/expressions.toml
++++ b/coverage/syntax-clickhouse/catalogue/expressions.toml
+@@ -817,9 +817,9 @@ source = "doc.data-types.dynamic"
+ anchor = "Syntax"
+ kind = "special"
+ grammar = [
+-  "<column_name> Dynamic ( <max_types> = <n> )",
++  "<column_name> Dynamic [ ( max_types = <n> ) ]",
+ ]
+-grammar_sha256 = "9d98f370f137c8cde2ad057f9acf54dfc79e373ec36578c421ba05fb20bfdca3"
++grammar_sha256 = "6112feb40c9a6e439939347c414d3d77ee71b7eb2d0bb5f96e186a3ba5c5dd46"
+ uses = []
+ status = "catalogued"
+ 
+diff --git a/coverage/syntax-clickhouse/retired.toml b/coverage/syntax-clickhouse/retired.toml
+index 0f84a3a31..7c083dce6 100644
+--- a/coverage/syntax-clickhouse/retired.toml
++++ b/coverage/syntax-clickhouse/retired.toml
+@@ -2863,3 +2863,26 @@ ids = [
+   "ch.expressions.type.newjson.select-from.o016",
+   "ch.expressions.type.newjson.select-from.o026",
+ ]
++
++[[retired]]
++retired_in = "443d26c1a7e329bf85bd743dc843036c39c1eb8d"
++reason = "withdrawn: SimpleAggregateFunction's first argument is an aggregate function's name, which the page spells as a call name, as it does for AggregateFunction; the identifier obligations (a valid, quoted, keyword or numeric name) gave names no aggregate function has, which ClickHouse refuses as UNKNOWN_AGGREGATE_FUNCTION"
++ids = [
++  "ch.expressions.type.simpleaggregatefunction.o003",
++  "ch.expressions.type.simpleaggregatefunction.o009",
++  "ch.expressions.type.simpleaggregatefunction.o011",
++  "ch.expressions.type.simpleaggregatefunction.o012",
++]
++
++[[retired]]
++retired_in = "443d26c1a7e329bf85bd743dc843036c39c1eb8d"
++reason = "withdrawn: the Dynamic page writes max_types as the setting's own name and says N is optional with a default of 32, so the form is read as Dynamic [ ( max_types = <n> ) ]; the obligations that treated max_types as a placeholder and the brackets as required have no place, and those on <n> are issued again inside the optional group"
++ids = [
++  "ch.expressions.type.dynamic.o005",
++  "ch.expressions.type.dynamic.o006",
++  "ch.expressions.type.dynamic.o007",
++  "ch.expressions.type.dynamic.o008",
++  "ch.expressions.type.dynamic.o009",
++  "ch.expressions.type.dynamic.o011",
++  "ch.expressions.type.dynamic.o012",
++]

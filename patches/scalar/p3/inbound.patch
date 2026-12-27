@@ -1,0 +1,254 @@
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
+index 47f300abb..54d3e7383 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
+@@ -10,7 +10,7 @@ use crate::bigquery::conversion::_helpers::expressions::literals::bytes;
+ use crate::bigquery::conversion::_helpers::functions::windows::count;
+ use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
+ use crate::bigquery::conversion::_helpers::queries::query::key_order;
+-use crate::bigquery::conversion::_helpers::support::float_order;
++use crate::bigquery::conversion::_helpers::support::aggregate_options;
+ use crate::bigquery::conversion::_helpers::support::guards::{quoted_text, typed};
+ use crate::bigquery::conversion::_helpers::support::scope::Site;
+ use crate::bigquery::conversion::_helpers::support::tree::{
+@@ -497,7 +497,7 @@ fn floating_total(call: &Call<'_>, x: &str, distinct: &str, site: Site<'_>) -> E
+     let name = call.name.as_str();
+     let over = call.over;
+     let native = format!("{name}({distinct}{x}){over}");
+-    if float_order::allowed() {
++    if aggregate_options::current().float_sum_any_order {
+         site.log
+             .divergence(FLOAT_SUM_ANY_ORDER, &format!("fn:{name}"));
+         return typed(native, BigqueryType::Float64);
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/aggregate_options.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/aggregate_options.rs
+new file mode 100644
+index 000000000..12e739123
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/aggregate_options.rs
+@@ -0,0 +1,27 @@
++//! Aggregate allowances scoped to the current script.
++
++use std::cell::Cell;
++use crate::bigquery::conversion::models::AggregateOptions;
++
++thread_local! {
++    static OPTIONS: Cell<AggregateOptions> = Cell::default();
++}
++
++/// Restore the outer conversion's choice even when a conversion unwinds.
++pub(crate) struct Restore(AggregateOptions);
++
++impl Drop for Restore {
++    fn drop(&mut self) {
++        OPTIONS.set(self.0);
++    }
++}
++
++/// Set the choice until the returned guard drops.
++pub(crate) fn replaced(allowed: AggregateOptions) -> Restore {
++    Restore(OPTIONS.replace(allowed))
++}
++
++/// The allowances in effect for this conversion.
++pub(crate) fn current() -> AggregateOptions {
++    OPTIONS.get()
++}
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/float_order.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/float_order.rs
+deleted file mode 100644
+index 5a23ba2da..000000000
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/float_order.rs
++++ /dev/null
+@@ -1,26 +0,0 @@
+-//! The current script's choice of accumulation order, scoped like Databricks zone rules.
+-
+-use std::cell::Cell;
+-
+-thread_local! {
+-    static ANY_ORDER: Cell<bool> = const { Cell::new(false) };
+-}
+-
+-/// Restore the outer conversion's choice even when a conversion unwinds.
+-pub(crate) struct Restore(bool);
+-
+-impl Drop for Restore {
+-    fn drop(&mut self) {
+-        ANY_ORDER.set(self.0);
+-    }
+-}
+-
+-/// Set the choice until the returned guard drops.
+-pub(crate) fn replaced(allowed: bool) -> Restore {
+-    Restore(ANY_ORDER.replace(allowed))
+-}
+-
+-/// Whether this conversion may emit an unguarded floating sum or average.
+-pub(crate) fn allowed() -> bool {
+-    ANY_ORDER.get()
+-}
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/mod.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/mod.rs
+index 5b909d03e..6fc784beb 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/mod.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/mod.rs
+@@ -1,4 +1,4 @@
+-pub(crate) mod float_order;
++pub(crate) mod aggregate_options;
+ pub(crate) mod guards;
+ pub(crate) mod json_text;
+ pub(crate) mod numbers;
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+index 7268e78d1..07d116d3c 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+@@ -300,6 +300,10 @@ pub const UNICODE_NORMALIZATION_DIVERGENCE: &str = "unicode_normalization";
+ pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
+ /// The divergence SUM of INT64 or NUMERIC relies on: it raises where a running total leaves the range in some order of the rows, or DuckDB's accumulator.
+ pub const SUM_RANGE_DIVERGENCE: &str = "sum_range";
++/// Explicit permission to collect elements in DuckDB's input order.
++pub const COLLECT_ANY_ORDER: &str = "collect_any_order";
++/// Explicit permission to substitute exact aggregates for sketch estimates.
++pub const EXACT_FOR_ESTIMATE: &str = "exact_for_estimate";
+ /// Explicit permission to use DuckDB's own accumulation order for floating results.
+ pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
+ /// A running average may round even when the sum itself is exact.
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/main/mod.rs b/crates/sqlbabel-convert/src/bigquery/conversion/main/mod.rs
+index 3465037d7..3d2fcfb01 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/main/mod.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/main/mod.rs
+@@ -1,3 +1,3 @@
+ pub(in crate::bigquery) mod _convert_effect;
+ pub(in crate::bigquery) mod _convert_statement;
+-pub mod with_float_sum_any_order;
++pub mod with_aggregate_options;
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/main/with_aggregate_options.rs b/crates/sqlbabel-convert/src/bigquery/conversion/main/with_aggregate_options.rs
+new file mode 100644
+index 000000000..0165e594e
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/main/with_aggregate_options.rs
+@@ -0,0 +1,10 @@
++//! `with_aggregate_options`: select the accumulation policy for one conversion.
++
++use crate::bigquery::conversion::_helpers::support::aggregate_options::replaced;
++use crate::bigquery::conversion::models::AggregateOptions;
++
++/// Apply the caller's choices only while converting this script.
++pub fn with_aggregate_options<T>(allowed: AggregateOptions, convert: impl FnOnce() -> T) -> T {
++    let _restore = replaced(allowed);
++    convert()
++}
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/main/with_float_sum_any_order.rs b/crates/sqlbabel-convert/src/bigquery/conversion/main/with_float_sum_any_order.rs
+deleted file mode 100644
+index 4c099078f..000000000
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/main/with_float_sum_any_order.rs
++++ /dev/null
+@@ -1,9 +0,0 @@
+-//! `with_float_sum_any_order`: select the accumulation policy for one conversion.
+-
+-use crate::bigquery::conversion::_helpers::support::float_order::replaced;
+-
+-/// Allow DuckDB's own SUM and AVG when the caller accepts their possible change of value.
+-pub fn with_float_sum_any_order<T>(allowed: bool, convert: impl FnOnce() -> T) -> T {
+-    let _restore = replaced(allowed);
+-    convert()
+-}
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/models.rs b/crates/sqlbabel-convert/src/bigquery/conversion/models.rs
+index d95afdc7e..ee8d69522 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/models.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/models.rs
+@@ -8,6 +8,17 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
+ 
+ use crate::bigquery::conversion::constants::JSON_CAST_KEY;
+ 
++/// The differences a caller accepts in aggregate results for one BigQuery script.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct AggregateOptions {
++    /// Accept DuckDB's floating accumulation order.
++    pub float_sum_any_order: bool,
++    /// Accept DuckDB's choice of row order where the call specifies none.
++    pub collect_any_order: bool,
++    /// Use exact aggregates instead of BigQuery's sketch estimates.
++    pub exact_for_estimate: bool,
++}
++
+ /// A BigQuery type a converted value is known to have.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Hash)]
+ #[serde(rename_all = "snake_case")]
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
+index 91a4dfc32..ef806761a 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
+@@ -1,7 +1,8 @@
+ //! The statistical aggregates: DuckDB's aggregate of the same name, whose FLOAT64 last bits may differ, and only the result columns that read one relying on that.
+ 
+ use crate::bigquery::analysis::main::analyze::analyze;
+-use crate::bigquery::conversion::main::with_float_sum_any_order::with_float_sum_any_order;
++use crate::bigquery::conversion::main::with_aggregate_options::with_aggregate_options;
++use crate::bigquery::conversion::models::AggregateOptions;
+ use crate::bigquery::conversion::tests::test_types::{
+     ColumnDivergenceTestCase, ConvertTestCase, RefuseTestCase,
+ };
+@@ -84,7 +85,7 @@ fn given_a_floating_total_when_any_order_is_allowed_then_only_that_conversion_dr
+     for test_case in test_cases {
+         let query = format!("{FIXTURE}{}", test_case.query);
+         let approximate =
+-            with_float_sum_any_order(true, || analyze(&query)).expect(test_case.description);
++            with_aggregate_options(AggregateOptions { float_sum_any_order: true, ..AggregateOptions::default() }, || analyze(&query)).expect(test_case.description);
+         assert!(
+             approximate.sql.contains(test_case.expected_select),
+             "{}: {}",
+diff --git a/crates/sqlbabel-policy/policy-bigquery.toml b/crates/sqlbabel-policy/policy-bigquery.toml
+index c395967ad..1697f05a6 100644
+--- a/crates/sqlbabel-policy/policy-bigquery.toml
++++ b/crates/sqlbabel-policy/policy-bigquery.toml
+@@ -194,6 +194,20 @@ kept_under_strict = true
+ reason = "BigQuery can add FLOAT64 values in a different order and round a running average even when the sum is exact. DuckDB returns a finite order-independent sum or a proven average and raises otherwise. Set float_sum_any_order = true under [allow] to accept DuckDB's result instead."
+ native_errors = ["Invalid Input Error: float_sum_order: *"]
+ 
++[divergences.collect_any_order]
++constructs = ["fn:STRING_AGG", "fn:ARRAY_AGG", "fn:ARRAY_CONCAT_AGG"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "Without ORDER BY, DuckDB can collect rows in a different order from BigQuery. A LIMIT can also change which values appear. Specify ORDER BY when the sequence matters."
++
++[divergences.exact_for_estimate]
++constructs = ["fn:APPROX_COUNT_DISTINCT", "fn:APPROX_QUANTILES", "fn:APPROX_TOP_COUNT", "fn:APPROX_TOP_SUM"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "DuckDB computes distinct counts, discrete quantiles and top groups from all rows instead of BigQuery's sketches. Values, ties and rankings may differ. Exact aggregation can use more memory."
++
+ [divergences.float_sum_any_order]
+ constructs = ["fn:SUM", "fn:AVG"]
+ replay = "warn"
+diff --git a/crates/sqlbabel/src/cli/_helpers/convert_command.rs b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+index 913fc3eee..704e18fa4 100644
+--- a/crates/sqlbabel/src/cli/_helpers/convert_command.rs
++++ b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+@@ -70,8 +70,9 @@ use crate::cli::constants::{
+ use crate::cli::main::convert_report::convert_report;
+ use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
+ use sqlbabel_convert::bigquery::analysis::main::analyze_effect::analyze_effect as analyze_bigquery_effect;
+-use sqlbabel_convert::bigquery::conversion::constants::FLOAT_SUM_ANY_ORDER;
+-use sqlbabel_convert::bigquery::conversion::main::with_float_sum_any_order::with_float_sum_any_order;
++use sqlbabel_convert::bigquery::conversion::constants::{COLLECT_ANY_ORDER, EXACT_FOR_ESTIMATE, FLOAT_SUM_ANY_ORDER};
++use sqlbabel_convert::bigquery::conversion::models::AggregateOptions;
++use sqlbabel_convert::bigquery::conversion::main::with_aggregate_options::with_aggregate_options;
+ use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
+ use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
+ use sqlbabel_convert::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
+@@ -1014,9 +1015,13 @@ pub(crate) fn bigquery_report(
+             BIGQUERY_REPORTING.declared,
+         ),
+     )?;
+-    let any_order = !choices.refused.contains(FLOAT_SUM_ANY_ORDER);
++    let options = AggregateOptions {
++        float_sum_any_order: !choices.refused.contains(FLOAT_SUM_ANY_ORDER),
++        collect_any_order: !choices.refused.contains(COLLECT_ANY_ORDER),
++        exact_for_estimate: !choices.refused.contains(EXACT_FOR_ESTIMATE),
++    };
+     dialect_report(arguments, sql, &BIGQUERY_REPORTING, || {
+-        Ok(with_float_sum_any_order(any_order, || {
++        Ok(with_aggregate_options(options, || {
+             script_conversion(sql, &BIGQUERY_SCRIPTS)
+         }))
+     })

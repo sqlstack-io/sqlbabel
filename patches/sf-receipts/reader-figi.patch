@@ -1,0 +1,54 @@
+diff --git a/coverage/translation/obligations/functions.toml b/coverage/translation/obligations/functions.toml
+index 76995f7e2..625ea1164 100644
+--- a/coverage/translation/obligations/functions.toml
++++ b/coverage/translation/obligations/functions.toml
+@@ -34869,6 +34869,24 @@ cases = [
+ required = true
+ expects = "rows"
+ 
++[[obligation]]
++id = "sf.functions.dmf-invalid-figi-count.t001"
++form = "sf.functions.dmf-invalid-figi-count"
++kind = "type_combination"
++target = "VARCHAR"
++note = "Compare INVALID_FIGI_COUNT on accepted and malformed identifiers, duplicates and SQL NULL."
++catches = "counting distinct strings instead of rows, or checking only the length of the identifier"
++reading = "SNOWFLAKE.CORE.INVALID_FIGI_COUNT takes a query projecting one VARCHAR column from a table."
++cases = [
++  "cases/translation/functions/dmf-invalid-figi-count.toml#t001_type",
++  "cases/translation/functions/dmf-invalid-figi-count.toml#t002_boundary",
++  "cases/translation/functions/dmf-invalid-figi-count.toml#t003_null",
++  "cases/translation/functions/dmf-invalid-figi-count-formats.toml#s001_accepted",
++  "cases/translation/functions/dmf-invalid-figi-count-formats.toml#s002_rejected",
++]
++required = true
++expects = "rows"
++
+ [[obligation]]
+ id = "sf.functions.dmf-invalid-latitude-count.t001"
+ form = "sf.functions.dmf-invalid-latitude-count"
+@@ -35305,6 +35323,24 @@ cases = [
+ required = true
+ expects = "rows"
+ 
++[[obligation]]
++id = "sf.functions.dmf-invalid-figi-percent.t001"
++form = "sf.functions.dmf-invalid-figi-percent"
++kind = "type_combination"
++target = "VARCHAR"
++note = "Compare INVALID_FIGI_PERCENT on accepted and malformed identifiers, duplicates and SQL NULL."
++catches = "returning the invalid count instead of its percentage, or omitting NULL rows from the denominator"
++reading = "SNOWFLAKE.CORE.INVALID_FIGI_PERCENT takes a query projecting one VARCHAR column from a table."
++cases = [
++  "cases/translation/functions/dmf-invalid-figi-percent.toml#t001_type",
++  "cases/translation/functions/dmf-invalid-figi-percent.toml#t002_boundary",
++  "cases/translation/functions/dmf-invalid-figi-percent.toml#t003_null",
++  "cases/translation/functions/dmf-invalid-figi-percent-formats.toml#s001_accepted",
++  "cases/translation/functions/dmf-invalid-figi-percent-formats.toml#s002_rejected",
++]
++required = true
++expects = "rows"
++
+ [[obligation]]
+ id = "sf.functions.dmf-invalid-latitude-percent.t001"
+ form = "sf.functions.dmf-invalid-latitude-percent"

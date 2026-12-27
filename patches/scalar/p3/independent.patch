@@ -1,0 +1,1991 @@
+diff --git a/coverage/translation-bigquery/declared-refusals.toml b/coverage/translation-bigquery/declared-refusals.toml
+index 1aecf765c..aa8dfc77a 100644
+--- a/coverage/translation-bigquery/declared-refusals.toml
++++ b/coverage/translation-bigquery/declared-refusals.toml
+@@ -339,3 +339,18 @@ statements = [
+   "translation/functions/aggregate.avg.toml#t002_type",
+   "translation/functions/aggregate.avg.toml#t007_type",
+ ]
++
++[[declared]]
++id = "array-agg-order"
++divergence = "array_agg_order"
++reason = "Without ORDER BY all input rows tie. The recorded array contains different elements, so DuckDB raises rather than choose an order that changes element positions."
++statements = ["translation/functions/aggregate.array-agg.hand.toml#h001"]
++
++[[declared]]
++id = "listagg-order"
++divergence = "listagg_order"
++reason = "Without ORDER BY all input rows tie. Both recorded groups contain different non-NULL strings, so DuckDB raises rather than choose a concatenation order."
++statements = [
++  "translation/functions/aggregate.string-agg.hand.toml#h001",
++  "translation/functions/aggregate.string-agg.hand.toml#h002",
++]
+diff --git a/coverage/translation-bigquery/obligations/functions.toml b/coverage/translation-bigquery/obligations/functions.toml
+index ef5a281a3..6d5e87025 100644
+--- a/coverage/translation-bigquery/obligations/functions.toml
++++ b/coverage/translation-bigquery/obligations/functions.toml
+@@ -38,17 +38,6 @@ reading = "the argument types the generator read from the function's page"
+ cases = ["cases/translation/functions/aggregate.any-value.toml#t001_type"]
+ required = true
+ 
+-[[obligation]]
+-id = "bq.functions.aggregate.array-agg.t008"
+-form = "bq.functions.aggregate.array-agg"
+-kind = "type_combination"
+-target = "INT64"
+-note = "ARRAY_AGG without ORDER BY: the elements' order is unstated, so only their multiset is fixed. Hand-written."
+-catches = "the argument types read another way, or the result typed otherwise"
+-reading = "the argument types the generator read from the function's page"
+-cases = ["cases/translation/functions/aggregate.array-agg.hand.toml#h001"]
+-required = true
+-
+ [[obligation]]
+ id = "bq.functions.aggregate.array-agg.t001"
+ form = "bq.functions.aggregate.array-agg"
+@@ -819,17 +808,6 @@ reading = "the argument types the generator read from the function's page"
+ cases = ["cases/translation/functions/aggregate.min-by.toml#t002_type"]
+ required = true
+ 
+-[[obligation]]
+-id = "bq.functions.aggregate.string-agg.t008"
+-form = "bq.functions.aggregate.string-agg"
+-kind = "type_combination"
+-target = "STRING"
+-note = "STRING_AGG without ORDER BY: the rows' order is unstated, so only the multiset of the pieces between delimiters is fixed. Hand-written."
+-catches = "the argument types read another way, or the result typed otherwise"
+-reading = "the argument types the generator read from the function's page"
+-cases = ["cases/translation/functions/aggregate.string-agg.hand.toml#h001"]
+-required = true
+-
+ [[obligation]]
+ id = "bq.functions.aggregate.string-agg.t001"
+ form = "bq.functions.aggregate.string-agg"
+diff --git a/coverage/translation-bigquery/results-baseline.json b/coverage/translation-bigquery/results-baseline.json
+index 771991870..f35175d53 100644
+--- a/coverage/translation-bigquery/results-baseline.json
++++ b/coverage/translation-bigquery/results-baseline.json
+@@ -799,7 +799,7 @@
+     "translation/functions/aggregate.any-value.hand.toml#h002": "matching",
+     "translation/functions/aggregate.any-value.toml#t001_type": "matching",
+     "translation/functions/aggregate.any-value.toml#t002_boundary": "matching",
+-    "translation/functions/aggregate.array-agg.hand.toml#h001": "refused",
++    "translation/functions/aggregate.array-agg.hand.toml#h001": "declared_divergence",
+     "translation/functions/aggregate.array-agg.toml#t001_type": "matching",
+     "translation/functions/aggregate.array-agg.toml#t002_type": "matching",
+     "translation/functions/aggregate.array-agg.toml#t003_type": "matching",
+@@ -811,7 +811,7 @@
+     "translation/functions/aggregate.array-agg.toml#t009_boundary": "matching_error",
+     "translation/functions/aggregate.array-concat-agg.toml#t001_type": "matching",
+     "translation/functions/aggregate.array-concat-agg.toml#t002_type": "matching",
+-    "translation/functions/aggregate.array-concat-agg.toml#t003_boundary": "refused",
++    "translation/functions/aggregate.array-concat-agg.toml#t003_boundary": "matching",
+     "translation/functions/aggregate.avg.hand.toml#h001": "declared_divergence",
+     "translation/functions/aggregate.avg.hand.toml#h002": "declared_divergence",
+     "translation/functions/aggregate.avg.hand.toml#h003": "declared_divergence",
+@@ -893,8 +893,8 @@
+     "translation/functions/aggregate.min.toml#t008_null": "matching",
+     "translation/functions/aggregate.min.toml#t009_boundary": "matching",
+     "translation/functions/aggregate.min.toml#t010_type": "matching",
+-    "translation/functions/aggregate.string-agg.hand.toml#h001": "refused",
+-    "translation/functions/aggregate.string-agg.hand.toml#h002": "refused",
++    "translation/functions/aggregate.string-agg.hand.toml#h001": "declared_divergence",
++    "translation/functions/aggregate.string-agg.hand.toml#h002": "declared_divergence",
+     "translation/functions/aggregate.string-agg.toml#t001_type": "matching",
+     "translation/functions/aggregate.string-agg.toml#t002_type": "matching",
+     "translation/functions/aggregate.string-agg.toml#t003_type": "matching",
+@@ -3623,8 +3623,8 @@
+     "bq.functions.aggregate-dp.sum": "not_translatable",
+     "bq.functions.aggregate.agg": "unmeasured",
+     "bq.functions.aggregate.any-value": "matching",
+-    "bq.functions.aggregate.array-agg": "refused",
+-    "bq.functions.aggregate.array-concat-agg": "refused",
++    "bq.functions.aggregate.array-agg": "matching_with_declared_refusals",
++    "bq.functions.aggregate.array-concat-agg": "matching",
+     "bq.functions.aggregate.avg": "refused",
+     "bq.functions.aggregate.bit-and": "matching",
+     "bq.functions.aggregate.bit-or": "matching",
+@@ -3638,7 +3638,7 @@
+     "bq.functions.aggregate.max-by": "matching",
+     "bq.functions.aggregate.min": "matching",
+     "bq.functions.aggregate.min-by": "matching",
+-    "bq.functions.aggregate.string-agg": "refused",
++    "bq.functions.aggregate.string-agg": "matching_with_declared_refusals",
+     "bq.functions.aggregate.sum": "refused",
+     "bq.functions.approximate-aggregate.approx-count-distinct": "unmeasured",
+     "bq.functions.approximate-aggregate.approx-quantiles": "unmeasured",
+@@ -4859,7 +4859,6 @@
+     "bq.functions.aggregate.array-agg.t005": "met",
+     "bq.functions.aggregate.array-agg.t006": "met",
+     "bq.functions.aggregate.array-agg.t007": "met",
+-    "bq.functions.aggregate.array-agg.t008": "unmet",
+     "bq.functions.aggregate.array-concat-agg.t001": "met",
+     "bq.functions.aggregate.array-concat-agg.t002": "met",
+     "bq.functions.aggregate.avg.t003": "unmet",
+@@ -4930,7 +4929,6 @@
+     "bq.functions.aggregate.string-agg.t005": "met",
+     "bq.functions.aggregate.string-agg.t006": "met",
+     "bq.functions.aggregate.string-agg.t007": "met",
+-    "bq.functions.aggregate.string-agg.t008": "unmet",
+     "bq.functions.aggregate.sum.t001": "met",
+     "bq.functions.aggregate.sum.t002": "met",
+     "bq.functions.aggregate.sum.t003": "met",
+@@ -6506,10 +6504,12 @@
+   },
+   "retired": [
+     "bq.expressions.functions-reference.named-arguments.t001",
++    "bq.functions.aggregate.array-agg.t008",
+     "bq.functions.aggregate.avg.t001",
+     "bq.functions.aggregate.avg.t002",
+     "bq.functions.aggregate.avg.t006",
+     "bq.functions.aggregate.avg.t007",
++    "bq.functions.aggregate.string-agg.t008",
+     "bq.functions.json.json-query.t007",
+     "bq.functions.json.parse-json.t005",
+     "bq.functions.string.normalize-and-casefold.t006",
+@@ -6519,6 +6519,7 @@
+   ],
+   "declared_refusals": [
+     "translation/expressions/functions-reference.named-arguments.toml#t001_type",
++    "translation/functions/aggregate.array-agg.hand.toml#h001",
+     "translation/functions/aggregate.avg.hand.toml#h001",
+     "translation/functions/aggregate.avg.hand.toml#h002",
+     "translation/functions/aggregate.avg.hand.toml#h003",
+@@ -6526,6 +6527,8 @@
+     "translation/functions/aggregate.avg.toml#t001_type",
+     "translation/functions/aggregate.avg.toml#t002_type",
+     "translation/functions/aggregate.avg.toml#t007_type",
++    "translation/functions/aggregate.string-agg.hand.toml#h001",
++    "translation/functions/aggregate.string-agg.hand.toml#h002",
+     "translation/functions/json.json-query.hand.toml#h001",
+     "translation/functions/json.parse-json.hand.toml#h001",
+     "translation/functions/string.edit-distance.hand.toml#h003",
+diff --git a/coverage/translation-bigquery/retired-obligations.toml b/coverage/translation-bigquery/retired-obligations.toml
+index ce0d05f23..32910206c 100644
+--- a/coverage/translation-bigquery/retired-obligations.toml
++++ b/coverage/translation-bigquery/retired-obligations.toml
+@@ -56,3 +56,13 @@ reason = "The signed float-sum-order group sets aside aggregate.avg.toml#t007_ty
+ id = "bq.functions.aggregate.avg.t007"
+ form = "bq.functions.aggregate.avg"
+ reason = "The signed float-sum-order group sets aside aggregate.avg.hand.toml#h001. Replay still checks the guard against its recorded result."
++
++[[retired]]
++id = "bq.functions.aggregate.array-agg.t008"
++form = "bq.functions.aggregate.array-agg"
++reason = "The signed array-agg-order group sets aside aggregate.array-agg.hand.toml#h001. Replay still checks the guard against its recorded result."
++
++[[retired]]
++id = "bq.functions.aggregate.string-agg.t008"
++form = "bq.functions.aggregate.string-agg"
++reason = "The signed listagg-order group sets aside aggregate.string-agg.hand.toml#h001. Replay still checks the guard against its recorded result."
+diff --git a/coverage/translation-bigquery/reviews/results.toml b/coverage/translation-bigquery/reviews/results.toml
+index c0e65adc1..1ff3d3fb1 100644
+--- a/coverage/translation-bigquery/reviews/results.toml
++++ b/coverage/translation-bigquery/reviews/results.toml
+@@ -475,3 +475,15 @@ subject = "declared-refusal:float-sum-order"
+ sha256 = "aa8382c06b17dbd0f69d05b6c1dc07eb680672116b8e5d7d4455e76feaf8aab3"
+ scope = "full"
+ reviewed_utc = "2026-12-15T08:09:24Z"
++
++[[signoff]]
++subject = "declared-refusal:array-agg-order"
++sha256 = "ae83f4333f89c8bf5000d0b7d1a5dcf62ef009c087efa14255be3144268689bc"
++scope = "full"
++reviewed_utc = "2026-12-15T10:13:19Z"
++
++[[signoff]]
++subject = "declared-refusal:listagg-order"
++sha256 = "410273380725ad2ac2c572bdb4a3025ad5027d279bee03e302eb74cfe0ab7f25"
++scope = "full"
++reviewed_utc = "2026-12-15T10:13:19Z"
+diff --git a/coverage/translation-duckdb/declared-refusals.toml b/coverage/translation-duckdb/declared-refusals.toml
+index 1f0f41e38..5284ba653 100644
+--- a/coverage/translation-duckdb/declared-refusals.toml
++++ b/coverage/translation-duckdb/declared-refusals.toml
+@@ -431,6 +431,16 @@ statements = [
+   "translation/functions/text.string-split-regex.toml#t017_boundary",
+ ]
+ 
++[[declared]]
++id = "mode-ties"
++divergence = "mode_ties"
++reason = "DuckDB can return any of several distinct values tied for most frequent. The converted SQL counts non-NULL values and raises when the highest frequency has more than one winner. It returns the unique winner or NULL when no value votes."
++statements = [
++  "translation/functions/aggregates.mode.toml#t001_types",
++  "translation/functions/aggregates.mode.toml#t002_types",
++  "translation/functions/aggregates.mode.toml#t003_types",
++]
++
+ [[declared]]
+ id = "arg-max-ties"
+ divergence = "arg_max_ties"
+diff --git a/coverage/translation-duckdb/results-baseline.json b/coverage/translation-duckdb/results-baseline.json
+index c4cbe86b9..b62c6d2e5 100644
+--- a/coverage/translation-duckdb/results-baseline.json
++++ b/coverage/translation-duckdb/results-baseline.json
+@@ -1359,10 +1359,10 @@
+     "translation/functions/aggregates.min.toml#t003_types": "matching",
+     "translation/functions/aggregates.min.toml#t004_types": "matching",
+     "translation/functions/aggregates.min.toml#t005_null": "matching",
+-    "translation/functions/aggregates.mode.toml#t001_types": "refused",
+-    "translation/functions/aggregates.mode.toml#t002_types": "refused",
+-    "translation/functions/aggregates.mode.toml#t003_types": "refused",
+-    "translation/functions/aggregates.mode.toml#t004_null": "refused",
++    "translation/functions/aggregates.mode.toml#t001_types": "declared_divergence",
++    "translation/functions/aggregates.mode.toml#t002_types": "declared_divergence",
++    "translation/functions/aggregates.mode.toml#t003_types": "declared_divergence",
++    "translation/functions/aggregates.mode.toml#t004_null": "matching",
+     "translation/functions/aggregates.product.toml#t001_types": "refused",
+     "translation/functions/aggregates.product.toml#t002_types": "refused",
+     "translation/functions/aggregates.product.toml#t003_types": "refused",
+@@ -4773,7 +4773,7 @@
+     "dd.functions.aggregates.max": "matching_with_declared_refusals",
+     "dd.functions.aggregates.median": "matching",
+     "dd.functions.aggregates.min": "matching_with_declared_refusals",
+-    "dd.functions.aggregates.mode": "refused",
++    "dd.functions.aggregates.mode": "matching_with_declared_refusals",
+     "dd.functions.aggregates.product": "refused",
+     "dd.functions.aggregates.quantile": "matching_with_declared_refusals",
+     "dd.functions.aggregates.quantile-cont": "refused",
+@@ -6514,10 +6514,10 @@
+     "dd.functions.aggregates.min.t005": "met",
+     "dd.functions.aggregates.min.t006": "declared_refusal",
+     "dd.functions.aggregates.min.t007": "declared_refusal",
+-    "dd.functions.aggregates.mode.t001": "unmet",
+-    "dd.functions.aggregates.mode.t002": "unmet",
+-    "dd.functions.aggregates.mode.t003": "unmet",
+-    "dd.functions.aggregates.mode.t004": "unmet",
++    "dd.functions.aggregates.mode.t001": "declared_refusal",
++    "dd.functions.aggregates.mode.t002": "declared_refusal",
++    "dd.functions.aggregates.mode.t003": "declared_refusal",
++    "dd.functions.aggregates.mode.t004": "met",
+     "dd.functions.aggregates.product.t001": "unmet",
+     "dd.functions.aggregates.product.t002": "unmet",
+     "dd.functions.aggregates.product.t003": "unmet",
+@@ -8522,6 +8522,9 @@
+     "translation/functions/aggregates.max.hand.toml#h002",
+     "translation/functions/aggregates.min.hand.toml#h001",
+     "translation/functions/aggregates.min.hand.toml#h002",
++    "translation/functions/aggregates.mode.toml#t001_types",
++    "translation/functions/aggregates.mode.toml#t002_types",
++    "translation/functions/aggregates.mode.toml#t003_types",
+     "translation/functions/aggregates.quantile-disc.toml#t010_null",
+     "translation/functions/aggregates.quantile.toml#t010_null",
+     "translation/functions/array.array-cross-product.toml#t002_null",
+diff --git a/coverage/translation-duckdb/reviews/results.toml b/coverage/translation-duckdb/reviews/results.toml
+index 1116f736b..61dda0cdc 100644
+--- a/coverage/translation-duckdb/reviews/results.toml
++++ b/coverage/translation-duckdb/reviews/results.toml
+@@ -170,6 +170,12 @@ sha256 = "01229deceded68ab14369f067478a8e8c1d9666227c8442ded35510a3921c18c"
+ scope = "full"
+ reviewed_utc = "2026-12-10T08:16:05Z"
+ 
++[[signoff]]
++subject = "declared-refusal:mode-ties"
++sha256 = "39029efdf42dad09164e9b72bdb26c46e6c13cb7a5a4f869e39373f1a75f6359"
++scope = "full"
++reviewed_utc = "2026-12-15T10:34:26Z"
++
+ [[signoff]]
+ subject = "declared-refusal:arg-max-ties"
+ sha256 = "2d04090a5f3f496e639e1156f572319b043488f2be49045dc508b03216abd26c"
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
+index 47f300abb..cbb2a538c 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/aggregates.rs
+@@ -10,19 +10,20 @@ use crate::bigquery::conversion::_helpers::expressions::literals::bytes;
+ use crate::bigquery::conversion::_helpers::functions::windows::count;
+ use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
+ use crate::bigquery::conversion::_helpers::queries::query::key_order;
+-use crate::bigquery::conversion::_helpers::support::float_order;
++use crate::bigquery::conversion::_helpers::support::aggregate_options;
+ use crate::bigquery::conversion::_helpers::support::guards::{quoted_text, typed};
+ use crate::bigquery::conversion::_helpers::support::scope::Site;
+ use crate::bigquery::conversion::_helpers::support::tree::{
+     field, list, node_kind, outside_function, refused, refused_function, understood,
+ };
+ use crate::bigquery::conversion::constants::{
+-    AGGREGATE_RULE, ANY_VALUE_NAME, APPROXIMATE_AGGREGATES, CORR_ZERO_COVARIANCE_ERROR,
+-    ESTIMATE_REFUSAL, FLOAT_AGGREGATE_DIVERGENCE, FLOAT_AGGREGATE_OVERFLOW_ERROR,
+-    FLOAT_ORDER_ERROR, FLOAT_OVERFLOW_ERROR, FLOAT_SUM_ANY_ORDER, INTEGER_OVERFLOW_ERROR,
+-    MAX_BY_NAME, STRING_AGG_NAME, SUM_RANGE_DIVERGENCE,
++    AGGREGATE_RULE, ANY_VALUE_NAME, APPROXIMATE_AGGREGATES, ARRAY_AGG_ANY_ORDER, ARRAY_AGG_ORDER,
++    CORR_ZERO_COVARIANCE_ERROR, ESTIMATE, ESTIMATE_REFUSAL, FLOAT_AGGREGATE_DIVERGENCE,
++    FLOAT_AGGREGATE_OVERFLOW_ERROR, FLOAT_ORDER_ERROR, FLOAT_OVERFLOW_ERROR, FLOAT_SUM_ANY_ORDER,
++    INTEGER_OVERFLOW_ERROR, LISTAGG_ANY_ORDER, LISTAGG_ORDER, MAX_BY_NAME, STRING_AGG_NAME,
++    SUM_RANGE_DIVERGENCE,
+ };
+-use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
++use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, StructShape};
+ 
+ /// One aggregate call as the parser writes it, its modifiers gathered from the nodes around it.
+ struct Call<'a> {
+@@ -43,10 +44,7 @@ pub(crate) fn plain_aggregate(
+     site: Site<'_>,
+ ) -> Option<Result<Emitted, Refusal>> {
+     let name = name.to_ascii_uppercase();
+-    if let Some(refusal) = estimated(&name) {
+-        return Some(Err(refusal));
+-    }
+-    known(&name).then(|| {
++    (known(&name) || APPROXIMATE_AGGREGATES.contains(&name.as_str())).then(|| {
+         aggregate(
+             &Call {
+                 name,
+@@ -92,13 +90,6 @@ pub(crate) fn windowed_aggregate(
+     })
+ }
+ 
+-/// The refusal of an approximate aggregate, `None` for any other name.
+-fn estimated(name: &str) -> Option<Refusal> {
+-    APPROXIMATE_AGGREGATES
+-        .contains(&name)
+-        .then(|| outside_function(name, ESTIMATE_REFUSAL.to_owned()))
+-}
+-
+ /// An `aggregate_function` node, or a `within_group` node holding one with its ORDER BY.
+ pub(crate) fn aggregate_node(
+     kind: &str,
+@@ -126,10 +117,7 @@ pub(crate) fn aggregate_node(
+         .as_str()
+         .unwrap_or_default()
+         .to_ascii_uppercase();
+-    if let Some(refusal) = estimated(&name) {
+-        return Err(refusal);
+-    }
+-    if !known(&name) {
++    if !known(&name) && !APPROXIMATE_AGGREGATES.contains(&name.as_str()) {
+         return Err(refused_function(
+             &name,
+             format!("no rule converts the aggregate {name}"),
+@@ -183,10 +171,92 @@ fn known(name: &str) -> bool {
+     )
+ }
+ 
++/// Collect pairs before counting top groups to retain NULL keys inside each outer group.
++fn estimate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
++    let name = call.name.as_str();
++    let unsupported = || outside_function(name, ESTIMATE_REFUSAL.to_owned());
++    if !aggregate_options::current().estimate
++        || call.limit.is_some()
++        || call.order.is_some()
++        || ((call.ignore_nulls || call.distinct) && !matches!(name, "APPROX_QUANTILES"))
++    {
++        return Err(unsupported());
++    }
++    let (first, rest) = call.args.split_first().ok_or_else(unsupported)?;
++    let value = expression(first, site)?;
++    let x = sql_of(&value);
++    let kind = value.data_type;
++    keyable(kind)?;
++    let result = match (name, rest) {
++        ("APPROX_COUNT_DISTINCT", []) => typed(format!("count(DISTINCT {x})"), BigqueryType::Int64),
++        ("APPROX_QUANTILES", [size])
++            if matches!(
++                kind,
++                BigqueryType::Int64 | BigqueryType::Float64 | BigqueryType::String
++            ) =>
++        {
++            let n = count(size)
++                .filter(|n| *n > 0 && *n < i64::MAX as u64)
++                .ok_or_else(unsupported)?;
++            let distinct = if call.distinct { "DISTINCT " } else { "" };
++            let array = BigqueryType::array_of(kind).ok_or_else(unsupported)?;
++            typed(
++                format!(
++                    "quantile_disc({distinct}{x}, list_transform(range({}), lambda i: i / {n}))",
++                    n + 1
++                ),
++                array,
++            )
++        }
++        ("APPROX_TOP_COUNT", [_]) | ("APPROX_TOP_SUM", [_, _]) => {
++            let n = rest
++                .last()
++                .and_then(count)
++                .filter(|n| *n > 0 && *n <= i64::MAX as u64)
++                .ok_or_else(unsupported)?;
++            let (field, pair, total) = match rest {
++                [weight, _] => {
++                    let weight = expression(weight, site)?;
++                    if weight.data_type != BigqueryType::Int64 {
++                        return Err(unsupported());
++                    }
++                    let w = sql_of(&weight);
++                    (
++                        "sum",
++                        format!(
++                            ", w := CASE WHEN ({w}) < 0 THEN error('APPROX_TOP_SUM requires nonnegative weights') ELSE {w} END"
++                        ),
++                        "CAST(sum(item.w) AS BIGINT)",
++                    )
++                }
++                _ => ("count", String::new(), "count(*)"),
++            };
++            let BigqueryType::Struct(shape) = StructShape::of(vec![
++                (Some("value".to_owned()), kind),
++                (Some(field.to_owned()), BigqueryType::Int64),
++            ]) else {
++                return Err(unsupported());
++            };
++            typed(
++                format!(
++                    "(SELECT list(struct_pack(f1 := v, f2 := total) ORDER BY total DESC NULLS LAST, v NULLS LAST)[:{n}] FROM (SELECT item.v AS v, {total} AS total FROM unnest(list(struct_pack(v := {x}{pair}))) AS entries(item) GROUP BY item.v))"
++                ),
++                BigqueryType::ArrayStruct(shape),
++            )
++        }
++        _ => return Err(unsupported()),
++    };
++    site.log.divergence(ESTIMATE, &format!("fn:{name}"));
++    Ok(result)
++}
++
+ /// One aggregate call as DuckDB SQL: DuckDB's any_value skips NULLs as BigQuery's does, which value of several it returns being unspecified in both; DuckDB orders NaN above every number, so its FLOAT64 max is NaN for a NaN input as BigQuery's MIN and MAX are; BigQuery's LIMIT counts the values left once NULLs are skipped, and DuckDB's string_agg takes no BLOB.
+ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
+     let _rule = site.log.rule(AGGREGATE_RULE);
+     let name = call.name.as_str();
++    if APPROXIMATE_AGGREGATES.contains(&name) {
++        return estimate(call, site);
++    }
+     let collects = matches!(name, "ARRAY_AGG" | "ARRAY_CONCAT_AGG");
+     let limit = match (call.limit, collects || name == STRING_AGG_NAME) {
+         (None, _) => String::new(),
+@@ -212,12 +282,6 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
+             format!("no rule converts {name} with IGNORE NULLS"),
+         ));
+     }
+-    if call.order.is_none() && (collects || matches!(name, "STRING_AGG")) {
+-        return Err(outside_function(
+-            name,
+-            format!("BigQuery's {name} without ORDER BY collects its values in no stated order"),
+-        ));
+-    }
+     if call.order.is_some() && !collects && !matches!(name, "STRING_AGG") {
+         return Err(outside_function(
+             name,
+@@ -277,7 +341,7 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
+         Some(keys) => format!(" ORDER BY {}", key_order(keys, site)?),
+         None => String::new(),
+     };
+-    match (name, data_type, rest) {
++    let result = match (name, data_type, rest) {
+         ("COUNT", _, []) => Ok(typed(
+             format!("COUNT({distinct}{argument}){over}"),
+             BigqueryType::Int64,
+@@ -346,24 +410,25 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
+                 _ => return Err(mismatch()),
+             };
+             if data_type == BigqueryType::String && limit.is_empty() {
+-                return Ok(typed(
++                Ok(typed(
+                     format!("string_agg({distinct}{argument}, {delimiter}{ordering})"),
+                     data_type,
+-                ));
++                ))
++            } else {
++                let values = collected(
++                    format!(
++                        "list({distinct}{argument}{ordering}) FILTER (WHERE {argument} IS NOT NULL)"
++                    ),
++                    &limit,
++                );
++                Ok(typed(
++                    match data_type {
++                        BigqueryType::String => format!("array_to_string({values}, {delimiter})"),
++                        _ => format!("list_reduce({values}, lambda a, b: a || {delimiter} || b)"),
++                    },
++                    data_type,
++                ))
+             }
+-            let values = collected(
+-                format!(
+-                    "list({distinct}{argument}{ordering}) FILTER (WHERE {argument} IS NOT NULL)"
+-                ),
+-                &limit,
+-            );
+-            Ok(typed(
+-                match data_type {
+-                    BigqueryType::String => format!("array_to_string({values}, {delimiter})"),
+-                    _ => format!("list_reduce({values}, lambda a, b: a || {delimiter} || b)"),
+-                },
+-                data_type,
+-            ))
+         }
+         ("ARRAY_AGG", element, []) if BigqueryType::array_of(element).is_some() => {
+             let kept = match call.ignore_nulls {
+@@ -432,7 +497,73 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
+             Ok(typed(format!("GROUPING({argument})"), BigqueryType::Int64))
+         }
+         _ => Err(mismatch()),
++    }?;
++    if collects || name == STRING_AGG_NAME {
++        return collection_order(call, value, result, site);
++    }
++    Ok(result)
++}
++
++/// Adding values to the order keys increases the distinct tuple count exactly when tied rows contribute different values. A row wrapper retains NULL elements.
++fn collection_order(
++    call: &Call<'_>,
++    value: &Emitted,
++    mut result: Emitted,
++    site: Site<'_>,
++) -> Result<Emitted, Refusal> {
++    let x = sql_of(value);
++    let mut keys: Vec<String> = Vec::new();
++    if let Some(order) = call.order.and_then(Value::as_array) {
++        for key in order {
++            keys.push(sql_of(&expression(&key["this"], site)?));
++        }
++    }
++    let floating = matches!(
++        value.data_type,
++        BigqueryType::Float64 | BigqueryType::ArrayFloat64
++    );
++    if !floating && keys.contains(&x) {
++        return Ok(result);
+     }
++    let options = aggregate_options::current();
++    let (allowed, relaxed, guarded) = if call.name == STRING_AGG_NAME {
++        (options.listagg_any_order, LISTAGG_ANY_ORDER, LISTAGG_ORDER)
++    } else {
++        (
++            options.array_agg_any_order,
++            ARRAY_AGG_ANY_ORDER,
++            ARRAY_AGG_ORDER,
++        )
++    };
++    site.log.divergence(
++        if allowed { relaxed } else { guarded },
++        &format!("fn:{}", call.name),
++    );
++    if allowed {
++        return Ok(result);
++    }
++    let filter = if matches!(call.name.as_str(), "ARRAY_AGG") && !call.ignore_nulls {
++        String::new()
++    } else {
++        format!(" FILTER (WHERE {x} IS NOT NULL)")
++    };
++    let count = |fields: &str| format!("count(DISTINCT row({fields})){filter}{}", call.over);
++    let groups = if keys.is_empty() {
++        "1".to_owned()
++    } else {
++        count(&keys.join(", "))
++    };
++    keys.push(if floating {
++        format!("CAST({x} AS VARCHAR)")
++    } else {
++        x
++    });
++    let pairs = count(&keys.join(", "));
++    result.sql = format!(
++        "CASE WHEN {pairs} > {groups} THEN error('{guarded}: tied rows have different values; add a unique ORDER BY key or allow {relaxed}') ELSE {} END",
++        result.sql
++    );
++    Ok(result)
+ }
+ 
+ /// `ANY_VALUE(x HAVING MAX y)` or `HAVING MIN y`: `x` of a row where `y` is greatest or least, as MAX_BY and MIN_BY are.
+@@ -497,7 +628,7 @@ fn floating_total(call: &Call<'_>, x: &str, distinct: &str, site: Site<'_>) -> E
+     let name = call.name.as_str();
+     let over = call.over;
+     let native = format!("{name}({distinct}{x}){over}");
+-    if float_order::allowed() {
++    if aggregate_options::current().float_sum_any_order {
+         site.log
+             .divergence(FLOAT_SUM_ANY_ORDER, &format!("fn:{name}"));
+         return typed(native, BigqueryType::Float64);
+@@ -538,8 +669,13 @@ fn float_aggregate(
+     call: &Call<'_>,
+ ) -> Emitted {
+     let distinct = ["", "DISTINCT "][usize::from(call.distinct)];
++    let difference = if aggregate_options::current().float_sum_any_order {
++        FLOAT_SUM_ANY_ORDER
++    } else {
++        FLOAT_AGGREGATE_DIVERGENCE
++    };
+     site.log
+-        .divergence(FLOAT_AGGREGATE_DIVERGENCE, &format!("fn:{}", call.name));
++        .divergence(difference, &format!("fn:{}", call.name));
+     let over = call.over;
+     let values: Vec<String> = arguments.iter().map(|argument| sql_of(argument)).collect();
+     let value = format!("{duckdb}({distinct}{}){over}", values.join(", "));
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/aggregate_options.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/aggregate_options.rs
+new file mode 100644
+index 000000000..8c26054b3
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/aggregate_options.rs
+@@ -0,0 +1,27 @@
++//! Aggregate allowances scoped to the current script.
++
++use crate::bigquery::conversion::models::AggregateOptions;
++use std::cell::Cell;
++
++thread_local! {
++    static OPTIONS: Cell<AggregateOptions> = Cell::default();
++}
++
++/// Restore the outer conversion's choice even when a conversion unwinds.
++pub(crate) struct Restore(AggregateOptions);
++
++impl Drop for Restore {
++    fn drop(&mut self) {
++        OPTIONS.set(self.0);
++    }
++}
++
++/// Set the choice until the returned guard drops.
++pub(crate) fn replaced(allowed: AggregateOptions) -> Restore {
++    Restore(OPTIONS.replace(allowed))
++}
++
++/// The allowances in effect for this conversion.
++pub(crate) fn current() -> AggregateOptions {
++    OPTIONS.get()
++}
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/float_order.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/float_order.rs
+deleted file mode 100644
+index 5a23ba2da..000000000
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/float_order.rs
++++ /dev/null
+@@ -1,26 +0,0 @@
+-//! The current script's choice of accumulation order, scoped like Databricks zone rules.
+-
+-use std::cell::Cell;
+-
+-thread_local! {
+-    static ANY_ORDER: Cell<bool> = const { Cell::new(false) };
+-}
+-
+-/// Restore the outer conversion's choice even when a conversion unwinds.
+-pub(crate) struct Restore(bool);
+-
+-impl Drop for Restore {
+-    fn drop(&mut self) {
+-        ANY_ORDER.set(self.0);
+-    }
+-}
+-
+-/// Set the choice until the returned guard drops.
+-pub(crate) fn replaced(allowed: bool) -> Restore {
+-    Restore(ANY_ORDER.replace(allowed))
+-}
+-
+-/// Whether this conversion may emit an unguarded floating sum or average.
+-pub(crate) fn allowed() -> bool {
+-    ANY_ORDER.get()
+-}
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/mod.rs b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/mod.rs
+index 5b909d03e..6fc784beb 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/mod.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/_helpers/support/mod.rs
+@@ -1,4 +1,4 @@
+-pub(crate) mod float_order;
++pub(crate) mod aggregate_options;
+ pub(crate) mod guards;
+ pub(crate) mod json_text;
+ pub(crate) mod numbers;
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+index 7268e78d1..3c9fd4787 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/constants.rs
+@@ -300,6 +300,16 @@ pub const UNICODE_NORMALIZATION_DIVERGENCE: &str = "unicode_normalization";
+ pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
+ /// The divergence SUM of INT64 or NUMERIC relies on: it raises where a running total leaves the range in some order of the rows, or DuckDB's accumulator.
+ pub const SUM_RANGE_DIVERGENCE: &str = "sum_range";
++/// Raise when ties can change the returned array.
++pub const ARRAY_AGG_ORDER: &str = "array_agg_order";
++/// Raise when ties can change the concatenated string.
++pub const LISTAGG_ORDER: &str = "listagg_order";
++/// Explicit permission to collect elements in DuckDB's input order.
++pub const ARRAY_AGG_ANY_ORDER: &str = "array_agg_any_order";
++/// Accept a different concatenation order.
++pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
++/// Explicit permission to substitute exact aggregates for sketch estimates.
++pub const ESTIMATE: &str = "estimate";
+ /// Explicit permission to use DuckDB's own accumulation order for floating results.
+ pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
+ /// A running average may round even when the sum itself is exact.
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/main/mod.rs b/crates/sqlbabel-convert/src/bigquery/conversion/main/mod.rs
+index 3465037d7..3d2fcfb01 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/main/mod.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/main/mod.rs
+@@ -1,3 +1,3 @@
+ pub(in crate::bigquery) mod _convert_effect;
+ pub(in crate::bigquery) mod _convert_statement;
+-pub mod with_float_sum_any_order;
++pub mod with_aggregate_options;
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/main/with_aggregate_options.rs b/crates/sqlbabel-convert/src/bigquery/conversion/main/with_aggregate_options.rs
+new file mode 100644
+index 000000000..0165e594e
+--- /dev/null
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/main/with_aggregate_options.rs
+@@ -0,0 +1,10 @@
++//! `with_aggregate_options`: select the accumulation policy for one conversion.
++
++use crate::bigquery::conversion::_helpers::support::aggregate_options::replaced;
++use crate::bigquery::conversion::models::AggregateOptions;
++
++/// Apply the caller's choices only while converting this script.
++pub fn with_aggregate_options<T>(allowed: AggregateOptions, convert: impl FnOnce() -> T) -> T {
++    let _restore = replaced(allowed);
++    convert()
++}
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/main/with_float_sum_any_order.rs b/crates/sqlbabel-convert/src/bigquery/conversion/main/with_float_sum_any_order.rs
+deleted file mode 100644
+index 4c099078f..000000000
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/main/with_float_sum_any_order.rs
++++ /dev/null
+@@ -1,9 +0,0 @@
+-//! `with_float_sum_any_order`: select the accumulation policy for one conversion.
+-
+-use crate::bigquery::conversion::_helpers::support::float_order::replaced;
+-
+-/// Allow DuckDB's own SUM and AVG when the caller accepts their possible change of value.
+-pub fn with_float_sum_any_order<T>(allowed: bool, convert: impl FnOnce() -> T) -> T {
+-    let _restore = replaced(allowed);
+-    convert()
+-}
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/models.rs b/crates/sqlbabel-convert/src/bigquery/conversion/models.rs
+index d95afdc7e..3bbe742db 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/models.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/models.rs
+@@ -8,6 +8,19 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
+ 
+ use crate::bigquery::conversion::constants::JSON_CAST_KEY;
+ 
++/// The differences a caller accepts in aggregate results for one BigQuery script.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct AggregateOptions {
++    /// Accept DuckDB's floating accumulation order.
++    pub float_sum_any_order: bool,
++    /// Accept DuckDB's choice of row order where the call specifies none.
++    pub array_agg_any_order: bool,
++    /// Accept the target order for string aggregation.
++    pub listagg_any_order: bool,
++    /// Use exact aggregates instead of BigQuery's sketch estimates.
++    pub estimate: bool,
++}
++
+ /// A BigQuery type a converted value is known to have.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Hash)]
+ #[serde(rename_all = "snake_case")]
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
+index 182db9321..a4c572c73 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_convert.rs
+@@ -88,7 +88,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
+         ConvertTestCase {
+             description: "ARRAY_AGG with IGNORE NULLS, ORDER BY and LIMIT filters, orders, then keeps the first rows",
+             query: "SELECT ARRAY_LENGTH(ARRAY_AGG(x1 IGNORE NULLS ORDER BY ordinal DESC LIMIT 2)) AS r FROM input",
+-            expected_select: "len((list(\"x1\" ORDER BY \"ordinal\" DESC NULLS LAST) FILTER (WHERE \"x1\" IS NOT NULL))[1:2]) AS \"r\"",
++            expected_select: "ELSE (list(\"x1\" ORDER BY \"ordinal\" DESC NULLS LAST) FILTER (WHERE \"x1\" IS NOT NULL))[1:2] END) AS \"r\"",
+         },
+         ConvertTestCase {
+             description: "an array literal takes its elements' supertype, and the length of a known array folds",
+@@ -153,7 +153,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
+         ConvertTestCase {
+             description: "STRING_AGG with LIMIT keeps that many non-NULL values; of BYTES it joins them with BYTES",
+             query: "SELECT STRING_AGG(CAST(x1 AS STRING), '-' ORDER BY ordinal LIMIT 1) AS r, STRING_AGG(CAST(CAST(x1 AS STRING) AS BYTES) ORDER BY ordinal) AS b FROM input",
+-            expected_select: "SELECT array_to_string((list(CAST(\"x1\" AS VARCHAR) ORDER BY \"ordinal\" NULLS FIRST) FILTER (WHERE CAST(\"x1\" AS VARCHAR) IS NOT NULL))[1:1], '-') AS \"r\"",
++            expected_select: "ELSE array_to_string((list(CAST(\"x1\" AS VARCHAR) ORDER BY \"ordinal\" NULLS FIRST) FILTER (WHERE CAST(\"x1\" AS VARCHAR) IS NOT NULL))[1:1], '-') END AS \"r\"",
+         },
+         ConvertTestCase {
+             description: "RANGE_BUCKET counts the elements at most the point; a known sorted array needs no check",
+@@ -173,7 +173,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
+         ConvertTestCase {
+             description: "STRING_AGG keeps its ORDER BY and writes BigQuery's default delimiter",
+             query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY ordinal DESC) AS r FROM input",
+-            expected_select: "string_agg(CAST(\"x1\" AS VARCHAR), ',' ORDER BY \"ordinal\" DESC NULLS LAST) AS \"r\"",
++            expected_select: "string_agg(CAST(\"x1\" AS VARCHAR), ',' ORDER BY \"ordinal\" DESC NULLS LAST) END AS \"r\"",
+         },
+         ConvertTestCase {
+             description: "GROUP BY a select alias that shadows a column groups by the alias, as BigQuery reads the name",
+@@ -877,12 +877,6 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
+             expected_construct: "node:limit",
+             expected_reason: "without ORDER BY",
+         },
+-        RefuseTestCase {
+-            description: "ARRAY_AGG without ORDER BY, whose elements BigQuery collects in no stated order",
+-            query: "SELECT ARRAY_AGG(x1 IGNORE NULLS) AS r FROM input",
+-            expected_construct: "fn:ARRAY_AGG",
+-            expected_reason: "without ORDER BY",
+-        },
+         RefuseTestCase {
+             description: "APPROX_COUNT_DISTINCT, whose estimate comes from a sketch BigQuery does not publish",
+             query: "SELECT APPROX_COUNT_DISTINCT(x1) AS r FROM input",
+diff --git a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
+index 91a4dfc32..f10e69be4 100644
+--- a/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
++++ b/crates/sqlbabel-convert/src/bigquery/conversion/tests/test_float_aggregates.rs
+@@ -1,7 +1,8 @@
+ //! The statistical aggregates: DuckDB's aggregate of the same name, whose FLOAT64 last bits may differ, and only the result columns that read one relying on that.
+ 
+ use crate::bigquery::analysis::main::analyze::analyze;
+-use crate::bigquery::conversion::main::with_float_sum_any_order::with_float_sum_any_order;
++use crate::bigquery::conversion::main::with_aggregate_options::with_aggregate_options;
++use crate::bigquery::conversion::models::AggregateOptions;
+ use crate::bigquery::conversion::tests::test_types::{
+     ColumnDivergenceTestCase, ConvertTestCase, RefuseTestCase,
+ };
+@@ -62,6 +63,105 @@ fn given_a_statistical_aggregate_when_converted_then_duckdb_computes_it_guarded_
+     }
+ }
+ 
++#[test]
++fn given_estimate_when_converting_then_each_sketch_has_an_explicit_substitute() {
++    let options = AggregateOptions {
++        estimate: true,
++        ..AggregateOptions::default()
++    };
++    let test_cases = [
++        ConvertTestCase {
++            description: "distinct values skip NULL",
++            query: "SELECT APPROX_COUNT_DISTINCT(x1) AS r FROM input",
++            expected_select: "count(DISTINCT \"x1\")",
++        },
++        ConvertTestCase {
++            description: "two intervals have three boundaries",
++            query: "SELECT APPROX_QUANTILES(x1, 2 IGNORE NULLS) AS r FROM input",
++            expected_select: "quantile_disc(\"x1\", list_transform(range(3), lambda i: i / 2))",
++        },
++        ConvertTestCase {
++            description: "count includes the NULL key",
++            query: "SELECT APPROX_TOP_COUNT(x1, 2) AS r FROM input",
++            expected_select: "count(*) AS total",
++        },
++        ConvertTestCase {
++            description: "a negative weight must not silently subtract",
++            query: "SELECT APPROX_TOP_SUM(ordinal, x1, 2) AS r FROM input",
++            expected_select: "APPROX_TOP_SUM requires nonnegative weights",
++        },
++    ];
++    for test_case in test_cases {
++        let query = format!("{FIXTURE}{}", test_case.query);
++        let result =
++            with_aggregate_options(options, || analyze(&query)).expect(test_case.description);
++        assert!(
++            result.sql.contains(test_case.expected_select),
++            "{}: {}",
++            test_case.description,
++            result.sql
++        );
++        assert!(
++            result.provenance.divergences.contains_key("estimate"),
++            "{}",
++            test_case.description
++        );
++        assert!(analyze(&query).is_err(), "{}", test_case.description);
++    }
++}
++
++#[test]
++fn given_array_agg_any_order_when_converting_then_the_float_guard_still_applies() {
++    let options = AggregateOptions {
++        array_agg_any_order: true,
++        listagg_any_order: true,
++        ..AggregateOptions::default()
++    };
++    let test_cases = [
++        ConvertTestCase {
++            description: "an unordered array keeps its NULL filter",
++            query: "SELECT ARRAY_AGG(x1 IGNORE NULLS) AS r, SUM(f) AS s FROM input",
++            expected_select: "list(\"x1\") FILTER (WHERE \"x1\" IS NOT NULL)",
++        },
++        ConvertTestCase {
++            description: "an unordered string keeps its delimiter",
++            query: "SELECT STRING_AGG(CAST(x1 AS STRING), '|') AS r, SUM(f) AS s FROM input",
++            expected_select: "string_agg(",
++        },
++    ];
++    for test_case in test_cases {
++        let query = format!("{FIXTURE}{}", test_case.query);
++        let result =
++            with_aggregate_options(options, || analyze(&query)).expect(test_case.description);
++        assert!(
++            result.sql.contains(test_case.expected_select),
++            "{}: {}",
++            test_case.description,
++            result.sql
++        );
++        assert!(
++            result
++                .provenance
++                .divergences
++                .keys()
++                .any(|name| matches!(name.as_str(), "array_agg_any_order" | "listagg_any_order")),
++            "{}",
++            test_case.description
++        );
++        assert!(
++            result.sql.contains("float_sum_order:"),
++            "{}",
++            test_case.description
++        );
++        let guarded = analyze(&query).expect(test_case.description);
++        assert!(
++            guarded.sql.contains("tied rows have different values"),
++            "{}",
++            test_case.description
++        );
++    }
++}
++
+ #[test]
+ fn given_a_floating_total_when_any_order_is_allowed_then_only_that_conversion_drops_the_guard() {
+     let test_cases = [
+@@ -83,8 +183,14 @@ fn given_a_floating_total_when_any_order_is_allowed_then_only_that_conversion_dr
+     ];
+     for test_case in test_cases {
+         let query = format!("{FIXTURE}{}", test_case.query);
+-        let approximate =
+-            with_float_sum_any_order(true, || analyze(&query)).expect(test_case.description);
++        let approximate = with_aggregate_options(
++            AggregateOptions {
++                float_sum_any_order: true,
++                ..AggregateOptions::default()
++            },
++            || analyze(&query),
++        )
++        .expect(test_case.description);
+         assert!(
+             approximate.sql.contains(test_case.expected_select),
+             "{}: {}",
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs
+index 0b3d26643..94c348b76 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/aggregates.rs
+@@ -19,14 +19,15 @@ use crate::duckdb::conversion::_helpers::support::tree::{
+ };
+ use crate::duckdb::conversion::constants::{
+     ACCUMULATION_ORDER_REASON, AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR,
+-    AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE,
+-    DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT, EXACT_SUM_LIMIT,
+-    EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, JSON_GROUP_NULL_KEY_ERROR,
+-    LAST_FUNCTION, MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR,
++    ARRAY_AGG_ANY_ORDER, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR, AVERAGE_MAX_SCALE,
++    AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE, EXACT_HALF_LIMIT,
++    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FLOAT_SUM_ANY_ORDER, FUNCTION_KIND,
++    INT64_RAISE_DIVERGENCE, JAVASCRIPT_RULE, JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, LISTAGG_ANY_ORDER,
++    MEDIAN_BIGINT_DIGITS, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR, MODE_TIES_DIVERGENCE,
+     NUMERIC_RANGE_DIVERGENCE, NUMERIC_SCALE, QUANTILE_ZERO_SIGN_ERROR, RESERVOIR_DENOMINATOR,
+     RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION, RESERVOIR_SIZE,
+-    ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, STATISTICS, SUM_ORDER_ERROR,
+-    WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
++    ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, STATISTIC_ROUNDING, STATISTICS,
++    SUM_ORDER_ERROR, UNCOMPENSATED_SUM, WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
+ };
+ use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
+ use sqlbabel_blocks::floats::constants::{EXACT_DOUBLE_INTEGER, FLOAT_SUM_ORDER};
+@@ -102,7 +103,8 @@ pub(crate) fn statistic(name: &str) -> Option<Refusal> {
+ 
+ /// Whether `name` is an aggregate this module converts.
+ pub(crate) fn is_aggregate(name: &str) -> bool {
+-    AGGREGATES.contains(&name.to_ascii_lowercase().as_str())
++    let name = name.to_ascii_lowercase();
++    AGGREGATES.contains(&name.as_str()) || STATISTICS.contains(&name.as_str())
+ }
+ 
+ /// Whether `node` computes an aggregate of a group outside any window, as `GROUP BY ALL` leaves such items out of the keys.
+@@ -292,21 +294,100 @@ fn aggregated(
+             "no rule converts ORDER BY in this aggregate, whose result it cannot change".to_owned(),
+         ));
+     }
++    if site.options.statistic_rounding && !modifiers.distinct && modifiers.over.is_empty() {
++        let helper = match (name.as_str(), args.as_slice()) {
++            ("entropy", [x]) if x.data_type == DuckdbType::Varchar || x.data_type.integer_range().is_some() => {
++                let value = filtered(x, &modifiers);
++                Some(format!("sqlbabel_entropy(ARRAY_AGG(CAST({value} AS STRING) IGNORE NULLS))"))
++            }
++            ("product" | "kurtosis" | "kurtosis_pop" | "skewness" | "mad", [x])
++                if x.data_type == DuckdbType::Double || x.data_type.integer_range().is_some() => {
++                let value = filtered(&doubled(&name, x)?, &modifiers);
++                Some(format!("sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), '{name}', 0.5)"))
++            }
++            ("quantile_cont", [x, q])
++                if (x.data_type == DuckdbType::Double || x.data_type.integer_range().is_some())
++                    && fraction(q).is_some_and(|ratio| ratio != HALF) => {
++                let value = filtered(&doubled(&name, x)?, &modifiers);
++                Some(format!("sqlbabel_statistic(ARRAY_AGG({value} IGNORE NULLS), 'quantile_cont', {})", doubled(&name, q)?.sql))
++            }
++            _ => None,
++        };
++        if let Some(sql) = helper {
++            let _rule = site.log.rule(JAVASCRIPT_RULE);
++            site.log.divergence(STATISTIC_ROUNDING, &name);
++            return Ok(computed(sql, DuckdbType::Double, true));
++        }
++    }
+     if let Some(refusal) = statistic(&name) {
++        let (allowed, difference) = match name.as_str() {
++            "fsum" | "sumkahan" | "kahan_sum" | "favg" => {
++                (site.options.uncompensated_sum, UNCOMPENSATED_SUM)
++            }
++            "sem" | "geomean" | "geometric_mean" => {
++                (site.options.statistic_rounding, STATISTIC_ROUNDING)
++            }
++            _ => (site.options.float_sum_any_order, FLOAT_SUM_ANY_ORDER),
++        };
++        if allowed
++            && STATISTICS.contains(&name.as_str())
++            && !modifiers.distinct
++            && modifiers.over.is_empty()
++        {
++            let sql = match args.as_slice() {
++                [y, x] => paired_statistic(
++                    &name,
++                    &filtered(&doubled(&name, y)?, &modifiers),
++                    &filtered(&doubled(&name, x)?, &modifiers),
++                )?,
++                [x] => {
++                    let x = filtered(&doubled(&name, x)?, &modifiers);
++                    match name.as_str() {
++                        "stddev" | "stddev_samp" => format!("STDDEV_SAMP({x})"),
++                        "variance" | "var_samp" => format!("VAR_SAMP({x})"),
++                        "var_pop" | "stddev_pop" => format!("{}({x})", name.to_ascii_uppercase()),
++                        "fsum" | "sumkahan" | "kahan_sum" => format!("SUM({x})"),
++                        "favg" => format!("AVG({x})"),
++                        "geomean" | "geometric_mean" => format!("EXP(AVG(LN({x})))"),
++                        "sem" => format!("SAFE_DIVIDE(STDDEV_POP({x}), SQRT(COUNT({x})))"),
++                        _ => return Err(refusal),
++                    }
++                }
++                _ => return Err(refusal),
++            };
++            site.log.divergence(difference, &name);
++            return Ok(computed(sql, DuckdbType::Double, true));
++        }
+         return Err(refusal);
+     }
+     match name.as_str() {
+         "grouping" | "grouping_id" => grouping(&name, &args, &modifiers),
+         "countif" | "count_if" => counted_if(&name, &args, &modifiers),
+-        "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
++        "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers, site),
+         "json_group_array" | "json_group_object" => json_grouped(&name, &args, &modifiers, site),
+         "quantile_disc" | "quantile" | "percentile_disc" => {
+             quantiled(&name, (&args, raw), &modifiers, inner)
+         }
+         "first" | "arbitrary" | "last" => picked(&name, &args, &modifiers, site),
+-        "list" | "array_agg" => collected(&name, &args, &modifiers),
++        "list" | "array_agg" => collected(&name, &args, &modifiers, site),
+         "median" => interpolated(&name, args.first(), &modifiers, site),
+-        "mode" | "mad" => Err(refused_function(
++        "mode" => {
++            let [x] = args.as_slice() else {
++                return Err(arity(&name, args.len()));
++            };
++            let integer = x.data_type.integer_range().is_some_and(|(low, high)| {
++                low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX)
++            });
++            if (!integer && x.data_type != DuckdbType::Varchar) || modifiers.distinct || !modifiers.over.is_empty() {
++                return Err(outside_function(&name, "unordered mode requires text or INT64 values without DISTINCT or a window".to_owned()));
++            }
++            let _rule = site.log.rule(JAVASCRIPT_RULE);
++            site.log.divergence(MODE_TIES_DIVERGENCE, &name);
++            let value = filtered(x, &modifiers);
++            let sql = format!("sqlbabel_mode(ARRAY_AGG(CAST({value} AS STRING) IGNORE NULLS))");
++            Ok(computed(if integer { format!("CAST({sql} AS INT64)") } else { sql }, x.data_type, true))
++        }
++        "mad" => Err(refused_function(
+             &name,
+             "no rule converts this aggregate: it computes over a group's values once collected, which BigQuery does only in a second query level, as it refuses an aggregate inside UNNEST, and no rule writes that level".to_owned(),
+         )),
+@@ -364,6 +445,28 @@ fn aggregated(
+     }
+ }
+ 
++/// Regression drops the whole pair when either coordinate is NULL, including in the marginal means and variances.
++fn paired_statistic(name: &str, y: &str, x: &str) -> Result<String, Refusal> {
++    let px = format!("IF(({y}) IS NULL, NULL, {x})");
++    let py = format!("IF(({x}) IS NULL, NULL, {y})");
++    let cov = format!("COVAR_POP({y}, {x})");
++    let slope = format!("IEEE_DIVIDE({cov}, VAR_POP({px}))");
++    Ok(match name {
++        "covar_pop" => cov,
++        "covar_samp" => format!("COVAR_SAMP({y}, {x})"),
++        "corr" => format!("IF(COUNT({px}) = 1, CAST('NaN' AS FLOAT64), CORR({y}, {x}))"),
++        "regr_sxx" => format!("(COUNT({px}) * VAR_POP({px}))"),
++        "regr_syy" => format!("(COUNT({py}) * VAR_POP({py}))"),
++        "regr_sxy" => format!("(COUNT({px}) * {cov})"),
++        "regr_slope" => slope,
++        "regr_intercept" => format!("IF(VAR_POP({px}) = 0, NULL, AVG({py}) - {slope} * AVG({px}))"),
++        "regr_r2" => format!(
++            "CASE WHEN VAR_POP({px}) = 0 THEN NULL WHEN VAR_POP({py}) = 0 THEN 1 ELSE POW(CORR({y}, {x}), 2) END"
++        ),
++        _ => return Err(arity(name, 2)),
++    })
++}
++
+ /// `x` where the call's `FILTER` holds, else NULL, which every aggregate here skips.
+ fn filtered(x: &Emitted, modifiers: &Modifiers) -> String {
+     match &modifiers.filter {
+@@ -451,7 +554,12 @@ fn grouping(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitt
+ }
+ 
+ /// `string_agg(x[, separator] ORDER BY ...)`: the text joined in an order ties cannot change.
+-fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted, Refusal> {
++fn joined(
++    name: &str,
++    args: &[Emitted],
++    modifiers: &Modifiers,
++    site: Site<'_>,
++) -> Result<Emitted, Refusal> {
+     let (x, separator) = match args {
+         [x] => (x, DEFAULT_SEPARATOR.to_owned()),
+         [x, separator] => match known_text(separator) {
+@@ -471,15 +579,21 @@ fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted
+             "no rule converts string_agg of DISTINCT or of a value other than VARCHAR".to_owned(),
+         ));
+     }
+-    let Some(order) = &modifiers.order else {
+-        return Err(refused_function(
+-            name,
+-            "DuckDB joins the text in the order rows arrive, which no rule fixes; add ORDER BY"
+-                .to_owned(),
+-        ));
+-    };
++    let ordering =
++        match &modifiers.order {
++            Some(order) => format!(" ORDER BY {order}"),
++            None if site.options.listagg_any_order => {
++                site.log.divergence(LISTAGG_ANY_ORDER, name);
++                String::new()
++            }
++            None => return Err(refused_function(
++                name,
++                "DuckDB joins the text in the order rows arrive, which no rule fixes; add ORDER BY"
++                    .to_owned(),
++            )),
++        };
+     let sql = format!(
+-        "STRING_AGG({}, {} ORDER BY {order})",
++        "STRING_AGG({}, {}{ordering})",
+         filtered(x, modifiers),
+         string_literal(&separator)
+     );
+@@ -677,7 +791,12 @@ fn picked(
+ }
+ 
+ /// `list(x ORDER BY k)`: the group's values, NULLs among them, in an order ties cannot change; a result column's list raises on a NULL element, as BigQuery's arrays hold none.
+-fn collected(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted, Refusal> {
++fn collected(
++    name: &str,
++    args: &[Emitted],
++    modifiers: &Modifiers,
++    site: Site<'_>,
++) -> Result<Emitted, Refusal> {
+     let [x] = args else {
+         return Err(arity(name, args.len()));
+     };
+@@ -696,6 +815,14 @@ fn collected(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emit
+         ));
+     };
+     let Some(order) = &modifiers.order else {
++        if site.options.array_agg_any_order {
++            site.log.divergence(ARRAY_AGG_ANY_ORDER, name);
++            return Ok(computed(
++                format!("ARRAY_AGG({})", x.sql),
++                DuckdbType::List(element),
++                true,
++            ));
++        }
+         return Err(refused_function(
+             name,
+             "DuckDB lists the values in the order rows arrive, which no rule fixes; add ORDER BY"
+@@ -1150,6 +1277,15 @@ fn summed(
+         .integer_range()
+         .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
+     let (scale, bound) = match x.data_type {
++        DuckdbType::Double if site.options.float_sum_any_order => {
++            site.log.divergence(FLOAT_SUM_ANY_ORDER, name);
++            let sql = if average {
++                format!("AVG({quantifier}{value}){over}")
++            } else {
++                sum
++            };
++            return Ok(computed(sql, DuckdbType::Double, true));
++        }
+         DuckdbType::Double => {
+             site.log.divergence(FLOAT_SUM_ORDER, name);
+             let exact = format!(
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/list_functions.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/list_functions.rs
+index 42269ccfe..3acb6e1f3 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/list_functions.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/expressions/list_functions.rs
+@@ -24,9 +24,9 @@ use crate::duckdb::conversion::_helpers::support::tree::{
+     field, list as items, node_kind, outside_function, refused_function, understood,
+ };
+ use crate::duckdb::conversion::constants::{
+-    FUNCTION_KIND, GENERATE_ARRAY_LIMIT, INT64_RAISE_DIVERGENCE, LIST_HASH_ORDER_REASON, LIST_RULE,
+-    LIST_SIZE_DIVERGENCE, MAX_VECTOR_SIZE, NULL_MASK_ERROR, REPEAT_FOLD_LIMIT,
+-    RESIZE_NEGATIVE_ERROR,
++    FUNCTION_KIND, GENERATE_ARRAY_LIMIT, INT64_RAISE_DIVERGENCE, LIST_ANY_ORDER,
++    LIST_HASH_ORDER_REASON, LIST_RULE, LIST_SIZE_DIVERGENCE, MAX_VECTOR_SIZE, NULL_MASK_ERROR,
++    REPEAT_FOLD_LIMIT, RESIZE_NEGATIVE_ERROR,
+ };
+ use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+ 
+@@ -323,6 +323,14 @@ pub(crate) fn list_function(
+             graded(name, list, rest, site)
+         }
+         ("list_unique" | "array_unique", [list]) => unique(name, list, site),
++        ("list_distinct" | "array_distinct", [list]) if site.options.list_any_order => {
++            site.log.divergence(LIST_ANY_ORDER, name);
++            distinct(name, list, site)
++        }
++        ("list_intersect" | "array_intersect", [left, right]) if site.options.list_any_order => {
++            site.log.divergence(LIST_ANY_ORDER, name);
++            intersected(name, left, right, site)
++        }
+         ("list_distinct" | "array_distinct", [_])
+         | ("list_intersect" | "array_intersect", [_, _]) => {
+             Err(refused_function(name, LIST_HASH_ORDER_REASON.to_owned()))
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+index 31640e734..90ae7ed72 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/constants.rs
+@@ -193,7 +193,19 @@ pub const IN_KIND: &str = "in";
+ pub const CURRENT_ROW_BOUND: &str = "CurrentRow";
+ /// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
+ pub const WITHIN_GROUP_KIND: &str = "within_group";
+-/// The statistics DuckDB accumulates in floating point in an order of its own, also as `list_` and `array_` functions of a list's elements; BigQuery publishes no order for its counterparts, so no rule converts them.
++/// The caller accepts BigQuery's order for unordered collections.
++pub const ARRAY_AGG_ANY_ORDER: &str = "array_agg_any_order";
++/// The caller accepts BigQuery's order for unordered concatenation.
++pub const LISTAGG_ANY_ORDER: &str = "listagg_any_order";
++/// The caller accepts ordinary summation instead of compensated summation.
++pub const UNCOMPENSATED_SUM: &str = "uncompensated_sum";
++/// The caller accepts the target's floating accumulation order.
++pub const FLOAT_SUM_ANY_ORDER: &str = "float_sum_any_order";
++/// The caller accepts any order for distinct and intersected lists.
++pub const LIST_ANY_ORDER: &str = "list_any_order";
++/// The caller accepts BigQuery's floating-point accumulation for grouped statistics.
++pub const STATISTIC_ROUNDING: &str = "statistic_rounding";
++/// Statistics with engine-specific accumulation, including their list and array variants.
+ pub const STATISTICS: &[&str] = &[
+     "corr",
+     "covar_pop",
+@@ -399,6 +411,8 @@ pub const ROW_CHOICE_DIVERGENCE: &str = "row_choice";
+ pub const LAST_FUNCTION: &str = "last";
+ /// The divergence of arg_max and arg_min raising where rows of several values tie on the value that decides the result.
+ pub const ARG_TIES_DIVERGENCE: &str = "arg_max_ties";
++/// Unordered MODE can choose any of several distinct, equally frequent values.
++pub const MODE_TIES_DIVERGENCE: &str = "mode_ties";
+ /// The divergence of `signbit` of a NaN, whose sign DuckDB reads and BigQuery cannot.
+ pub const NAN_SIGN_DIVERGENCE: &str = "nan_sign_raise";
+ /// The guard's message where `signbit` reads a NaN.
+@@ -714,8 +728,69 @@ pub const JAVASCRIPT_HELPERS: &[(&str, &str)] = &[
+     ("sqlbabel_jaro_similarity", JARO_HELPER),
+     ("sqlbabel_jaro_winkler_similarity", JARO_WINKLER_HELPER),
+     ("sqlbabel_nextafter", NEXTAFTER_HELPER),
++    ("sqlbabel_statistic", STATISTIC_HELPER),
++    ("sqlbabel_entropy", ENTROPY_HELPER),
++    ("sqlbabel_mode", MODE_HELPER),
+     (GAMMA_NAME, GAMMA_HELPER),
+ ];
++/// Only ties at the final maximum matter. A later observation can break an earlier tie.
++const MODE_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_mode(xs ARRAY<STRING>) RETURNS STRING LANGUAGE js AS r"""
++if (!xs || !xs.length) return null;
++const counts = new Map();
++let winner = null, best = 0;
++for (const x of xs) {
++  const count = (counts.get(x) || 0) + 1;
++  counts.set(x, count);
++  if (count > best) {
++    best = count;
++    winner = x;
++  } else if (count === best) {
++    winner = null;
++  }
++}
++if (winner === null) throw new Error('mode_ties: several values tie for most frequent');
++return winner;
++""""#;
++/// Center before taking powers so a large common offset does not dominate the moments.
++const STATISTIC_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_statistic(xs ARRAY<FLOAT64>, op STRING, q FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""
++if (!xs || !xs.length) return null;
++const n = xs.length;
++if (op === 'product') return xs.reduce((a, b) => a * b, 1);
++if (op === 'mad' || op === 'quantile_cont') {
++  function quantile(values) {
++    values.sort((a, b) => a - b);
++    const rank = q * (n - 1), i = Math.floor(rank);
++    return rank === i ? values[i] : values[i] + (values[i+1] - values[i]) * (rank - i);
++  }
++  const center = quantile(xs);
++  return op === 'mad' ? quantile(xs.map(x => Math.abs(x - center))) : center;
++}
++if (n < (op === 'kurtosis' ? 4 : op === 'skewness' ? 3 : 2)) return null;
++const mean = xs.reduce((sum, x) => sum + x, 0) / n;
++let second = 0, third = 0, fourth = 0;
++for (const x of xs) {
++  const d = x - mean, square = d * d;
++  second += square;
++  third += square * d;
++  fourth += square * square;
++}
++if (second === 0) return null;
++if (op === 'skewness') return n * Math.sqrt(n - 1) * third / ((n - 2) * Math.pow(second, 1.5));
++const excess = n * fourth / (second * second) - 3;
++return op === 'kurtosis_pop' ? excess : (n - 1) * ((n + 1) * excess + 6) / ((n - 2) * (n - 3));
++""""#;
++/// Count integer keys as text so neighbouring BIGINT values stay distinct in JavaScript.
++const ENTROPY_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_entropy(xs ARRAY<STRING>) RETURNS FLOAT64 LANGUAGE js AS r"""
++if (!xs || !xs.length) return 0;
++const counts = new Map();
++for (const x of xs) counts.set(x, (counts.get(x) || 0) + 1);
++let bits = 0;
++for (const count of counts.values()) {
++  const p = count / xs.length;
++  bits -= p * Math.log2(p);
++}
++return bits;
++""""#;
+ /// With z in [-1/2, 1/2], evaluate 1/Gamma(1+z) in fixed point and use the recurrence to reach x. The descending coefficients are round(2^160 c_n), c_0 = 1 and n c_n = sum(k g_k c_(n-k), k=1..n), where g_1 is Euler's constant and g_k = (-1)^(k+1) zeta(k)/k from the series for -log Gamma(1+z).
+ const GAMMA_HELPER: &str = r#"CREATE TEMP FUNCTION sqlbabel_gamma(x FLOAT64, logarithm BOOL) RETURNS FLOAT64 LANGUAGE js AS r"""
+ if (x === null || Number.isNaN(x) || x === Infinity) return x;
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/models.rs b/crates/sqlbabel-convert/src/duckdb/conversion/models.rs
+index 7492db900..cf722d2db 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/models.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/models.rs
+@@ -274,6 +274,18 @@ impl DuckdbType {
+ /// What the caller lets a DuckDB conversion rely on.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub struct DuckdbOptions {
++    /// Accept any order for list aggregates without ORDER BY.
++    pub array_agg_any_order: bool,
++    /// Accept any order for string aggregates without ORDER BY.
++    pub listagg_any_order: bool,
++    /// Use ordinary sums and averages in place of compensated ones.
++    pub uncompensated_sum: bool,
++    /// Accept the target's order of floating accumulation.
++    pub float_sum_any_order: bool,
++    /// Accept any order for list set operations.
++    pub list_any_order: bool,
++    /// Accept BigQuery's floating-point accumulation for statistical aggregates.
++    pub statistic_rounding: bool,
+     /// Write `lower` and `upper` as BigQuery's LOWER and UPPER with no guard, accepting BigQuery's case for the rare characters the engines map differently.
+     pub case_mapping: bool,
+     /// Read JSON numbers with the text they are stored as, where DuckDB re-prints them.
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_aggregates.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_aggregates.rs
+index 28fe17820..b84bb126a 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_aggregates.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_aggregates.rs
+@@ -9,6 +9,80 @@ const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST('a' AS VARCHAR)
+ /// The fixture as BigQuery SQL.
+ const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, 'a' AS g, 3 AS x, 1.5 AS d), STRUCT(2, 'a', CAST(NULL AS INT64), CAST(NULL AS FLOAT64)), STRUCT(3, 'b', -7, 0.5)])) ";
+ 
++#[test]
++fn given_statistic_rounding_allowed_when_grouping_then_only_complete_pairs_contribute() {
++    let options = DuckdbOptions {
++        statistic_rounding: true,
++        float_sum_any_order: true,
++        uncompensated_sum: true,
++        array_agg_any_order: true,
++        listagg_any_order: true,
++        ..DuckdbOptions::default()
++    };
++    let test_cases = [
++        ReliedTestCase {
++            description: "a NULL response removes the corresponding predictor from the variance",
++            query: "SELECT regr_slope(d, ordinal) AS r FROM input",
++            expected_sql: "SELECT IEEE_DIVIDE(COVAR_POP(d, CAST(ordinal AS FLOAT64)), VAR_POP(IF((d) IS NULL, NULL, CAST(ordinal AS FLOAT64)))) AS r FROM input",
++            expected_divergences: &["float_sum_any_order"],
++        },
++        ReliedTestCase {
++            description: "entropy keeps distinct large integer keys and filters before collecting them",
++            query: "SELECT entropy(x) FILTER (WHERE ordinal > 1) AS r FROM input",
++            expected_sql: "SELECT sqlbabel_entropy(ARRAY_AGG(CAST(IF(ordinal > 1, x, NULL) AS STRING) IGNORE NULLS)) AS r FROM input",
++            expected_divergences: &["statistic_rounding"],
++        },
++        ReliedTestCase {
++            description: "the upper endpoint takes the last sample without interpolating beyond it",
++            query: "SELECT quantile_cont(d, 1) AS r FROM input",
++            expected_sql: "SELECT sqlbabel_statistic(ARRAY_AGG(d IGNORE NULLS), 'quantile_cont', 1.0) AS r FROM input",
++            expected_divergences: &["statistic_rounding"],
++        },
++        ReliedTestCase {
++            description: "sem divides the population standard deviation by the square root of the non-null count",
++            query: "SELECT sem(d) AS r FROM input",
++            expected_sql: "SELECT SAFE_DIVIDE(STDDEV_POP(d), SQRT(COUNT(d))) AS r FROM input",
++            expected_divergences: &["statistic_rounding"],
++        },
++        ReliedTestCase {
++            description: "compensated sums use the target's ordinary sum only when allowed",
++            query: "SELECT fsum(d) AS r FROM input",
++            expected_sql: "SELECT SUM(d) AS r FROM input",
++            expected_divergences: &["uncompensated_sum"],
++        },
++        ReliedTestCase {
++            description: "an unordered string accepts concatenation order",
++            query: "SELECT string_agg(g) AS r FROM input",
++            expected_sql: "SELECT STRING_AGG(g, ',') AS r FROM input",
++            expected_divergences: &["listagg_any_order"],
++        },
++    ];
++    for test_case in test_cases {
++        let sql = format!("{FIXTURE}{}", test_case.query);
++        assert!(
++            analyze(&sql, DuckdbOptions::default()).is_err(),
++            "{}",
++            test_case.description
++        );
++        let converted = analyze(&sql, options)
++            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
++        assert_eq!(
++            converted.sql,
++            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
++            "{}",
++            test_case.description
++        );
++        assert!(
++            converted
++                .provenance
++                .divergences
++                .contains_key(test_case.expected_divergences[0]),
++            "{}",
++            test_case.description
++        );
++    }
++}
++
+ #[test]
+ fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_keep_duckdbs_rows() {
+     let test_cases = [
+@@ -192,8 +266,8 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
+             expected_reason: "at most 18 digits",
+         },
+         RefuseTestCase {
+-            description: "mode and mad as aggregates, which need a second query level BigQuery's UNNEST cannot replace",
+-            query: "SELECT mode(x) AS a, mad(d) AS b FROM input",
++            description: "mad stays refused without the rounding opt-in",
++            query: "SELECT mad(d) AS b FROM input",
+             expected_reason: "refuses an aggregate inside UNNEST",
+         },
+         RefuseTestCase {
+@@ -313,6 +387,12 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
+             expected_sql: "SELECT IF(IFNULL(MIN(IF(IS_NAN(d), NULL, d)), MAX(d)) = 0 AND MIN(IF(d = 0, IEEE_DIVIDE(1, d), NULL)) <> MAX(IF(d = 0, IEEE_DIVIDE(1, d), NULL)), ERROR('DuckDB returns either signed zero where min or max reaches a zero the values hold with both signs'), IFNULL(MIN(IF(IS_NAN(d), NULL, d)), MAX(d))) AS r FROM input",
+             expected_divergences: &["zero_sign_ties"],
+         },
++        ReliedTestCase {
++            description: "unordered mode preserves BIGINT keys as text and raises on distinct tied winners",
++            query: "SELECT mode(x) AS r FROM input",
++            expected_sql: "SELECT CAST(sqlbabel_mode(ARRAY_AGG(CAST(x AS STRING) IGNORE NULLS)) AS INT64) AS r FROM input",
++            expected_divergences: &["mode_ties"],
++        },
+         ReliedTestCase {
+             description: "arg_max skips a NULL value and arg_min_null keeps it, deciding by distinct values with no guard",
+             query: "SELECT arg_max(x, ordinal) AS a, arg_min_null(x, ordinal) AS b FROM input",
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_lists.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_lists.rs
+index cedf2c250..b5c8f2016 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_lists.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_lists.rs
+@@ -1,7 +1,7 @@
+ use crate::duckdb::analysis::main::analyze::analyze;
+ use crate::duckdb::conversion::models::DuckdbOptions;
+ use crate::duckdb::conversion::tests::test_types::{
+-    ConvertTestCase, ListSizeTestCase, RefuseTestCase,
++    ConvertTestCase, ListOrderTestCase, ListSizeTestCase, RefuseTestCase,
+ };
+ 
+ /// A list never NULL, a NULL list, a list of DOUBLEs, a BIGINT column named `e`, the name an element's alias would take, and text.
+@@ -12,6 +12,62 @@ const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, [1, 2] AS l,
+ const NULL_LIST: &str =
+     "ERROR('BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned')";
+ 
++#[test]
++fn given_list_any_order_allowed_when_order_matters_then_only_unordered_calls_rely_on_it() {
++    let options = DuckdbOptions {
++        list_any_order: true,
++        ..DuckdbOptions::default()
++    };
++    let test_cases = [
++        ListOrderTestCase {
++            description: "distinct exposes hash order",
++            query: "list_distinct(l)",
++            expected_unordered: true,
++        },
++        ListOrderTestCase {
++            description: "intersection exposes hash order",
++            query: "list_intersect(l, l)",
++            expected_unordered: true,
++        },
++        ListOrderTestCase {
++            description: "the explicit key fixes order",
++            query: "list(ordinal ORDER BY ordinal)",
++            expected_unordered: false,
++        },
++        ListOrderTestCase {
++            description: "sorting hides hash order",
++            query: "list_sort(list_distinct(l))",
++            expected_unordered: false,
++        },
++    ];
++    for test_case in test_cases {
++        let sql = format!("{FIXTURE}SELECT {} AS r FROM input", test_case.query);
++        let strict = analyze(&sql, DuckdbOptions::default());
++        assert_eq!(
++            strict.is_err(),
++            test_case.expected_unordered,
++            "{}",
++            test_case.description
++        );
++        let converted = analyze(&sql, options)
++            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
++        assert_eq!(
++            converted
++                .provenance
++                .divergences
++                .contains_key("list_any_order"),
++            test_case.expected_unordered,
++            "{}",
++            test_case.description
++        );
++        assert!(
++            strict.ok().is_none_or(|exact| exact.sql == converted.sql),
++            "{}",
++            test_case.description
++        );
++    }
++}
++
+ #[test]
+ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements_order_and_nulls() {
+     let null_transform = format!(
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_types.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_types.rs
+index cdaffbf05..66b03cc59 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_types.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_types.rs
+@@ -27,6 +27,13 @@ pub(crate) struct SessionZoneTestCase {
+     pub(crate) expected_assumed: bool,
+ }
+ 
++/// A list operation and whether its output exposes an unspecified element order.
++pub(crate) struct ListOrderTestCase {
++    pub(crate) description: &'static str,
++    pub(crate) query: &'static str,
++    pub(crate) expected_unordered: bool,
++}
++
+ /// A query over the shared fixture and whether its conversion may raise where a list outgrows GENERATE_ARRAY.
+ pub(crate) struct ListSizeTestCase {
+     pub(crate) description: &'static str,
+diff --git a/crates/sqlbabel-policy/policy-bigquery.toml b/crates/sqlbabel-policy/policy-bigquery.toml
+index c395967ad..439f6c7ae 100644
+--- a/crates/sqlbabel-policy/policy-bigquery.toml
++++ b/crates/sqlbabel-policy/policy-bigquery.toml
+@@ -194,12 +194,51 @@ kept_under_strict = true
+ reason = "BigQuery can add FLOAT64 values in a different order and round a running average even when the sum is exact. DuckDB returns a finite order-independent sum or a proven average and raises otherwise. Set float_sum_any_order = true under [allow] to accept DuckDB's result instead."
+ native_errors = ["Invalid Input Error: float_sum_order: *"]
+ 
++[divergences.array_agg_order]
++constructs = ["fn:ARRAY_AGG", "fn:ARRAY_CONCAT_AGG"]
++replay = "warn"
++default = "allow"
++kept_under_strict = true
++failure = "loud"
++reason = "DuckDB raises when rows tied on every ORDER BY key contribute different array elements or arrays. Without ORDER BY all rows tie. Add a unique key or allow array_agg_any_order."
++native_errors = ["Invalid Input Error: array_agg_order: *"]
++
++[divergences.listagg_order]
++constructs = ["fn:STRING_AGG"]
++replay = "warn"
++default = "allow"
++kept_under_strict = true
++failure = "loud"
++reason = "DuckDB raises when rows tied on every ORDER BY key contribute different non-NULL strings. Without ORDER BY all rows tie. Add a unique key or allow listagg_any_order."
++native_errors = ["Invalid Input Error: listagg_order: *"]
++
++[divergences.array_agg_any_order]
++constructs = ["fn:ARRAY_AGG", "fn:ARRAY_CONCAT_AGG"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "Without ORDER BY, DuckDB can collect rows in a different order. An array lookup can return a different element, a comparison can flip and LIMIT can select different values."
++
++[divergences.listagg_any_order]
++constructs = ["fn:STRING_AGG"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "Without ORDER BY, DuckDB can concatenate strings in a different order. A comparison can flip, a join can match different rows and LIMIT can select different values."
++
++[divergences.estimate]
++constructs = ["fn:APPROX_COUNT_DISTINCT", "fn:APPROX_QUANTILES", "fn:APPROX_TOP_COUNT", "fn:APPROX_TOP_SUM"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "DuckDB computes distinct counts, discrete quantiles and top groups from all rows instead of BigQuery's sketches. A threshold comparison can flip and different groups can make the top list. Exact aggregation can use more memory."
++
+ [divergences.float_sum_any_order]
+-constructs = ["fn:SUM", "fn:AVG"]
++constructs = ["fn:SUM", "fn:AVG", "fn:VARIANCE", "fn:VAR_POP", "fn:VAR_SAMP", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:CORR"]
+ replay = "warn"
+ default = "refuse"
+ failure = "value"
+-reason = "DuckDB computes SUM of FLOAT64 and AVG of INT64 or FLOAT64 in its own order. Rounding, cancellation and overflow can change the result without an error. Integer window averages retain their existing sum and count rule. --strict keeps the guard."
++reason = "DuckDB uses its own order for floating sums and averages, variance, standard deviation, covariance and correlation without the usual 16-ULP bound on statistics. Cancellation can flip a comparison or HAVING filter. Joining or grouping on the result can change row counts. Integer window averages retain their existing sum and count rule. --strict keeps the guard."
+ 
+ [divergences.float_aggregate_order]
+ constructs = ["fn:VARIANCE", "fn:VAR_POP", "fn:VAR_SAMP", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:CORR"]
+@@ -210,6 +249,9 @@ float64_ulps = 16
+ reason = "BigQuery computes the statistical aggregates of INT64 or FLOAT64 from running sums whose algorithm and order of rows it does not publish; DuckDB sums in its own order, so the FLOAT64 results can differ in their last bits. The converted SQL computes each with DuckDB's aggregate of the same name, NaN where a FLOAT64 input is infinite or NaN as BigQuery documents; a result differs by at most 16 units in the last place in every recorded case, and is never counted as an exact match. This allowance does not apply to AVG. Integer window averages round the exact sum before division."
+ 
+ [expected_divergences]
++"translation/functions/aggregate.array-agg.hand.toml#h001" = "array_agg_order"
++"translation/functions/aggregate.string-agg.hand.toml#h001" = "listagg_order"
++"translation/functions/aggregate.string-agg.hand.toml#h002" = "listagg_order"
+ "translation/functions/aggregate.avg.hand.toml#h001" = "float_sum_order"
+ "translation/functions/aggregate.avg.hand.toml#h002" = "float_sum_order"
+ "translation/functions/aggregate.avg.hand.toml#h003" = "float_sum_order"
+diff --git a/crates/sqlbabel-policy/policy-duckdb.toml b/crates/sqlbabel-policy/policy-duckdb.toml
+index e2d0f398a..7d3ee29aa 100644
+--- a/crates/sqlbabel-policy/policy-duckdb.toml
++++ b/crates/sqlbabel-policy/policy-duckdb.toml
+@@ -294,6 +294,48 @@ reason = "DuckDB's lower and upper map a few rare characters differently from Bi
+ kept_under_strict = true
+ native_errors = ["DuckDB and BigQuery lowercase this character differently*", "DuckDB and BigQuery uppercase this character differently*"]
+ 
++[divergences.array_agg_any_order]
++constructs = ["fn:list", "fn:array_agg"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "DuckDB collects rows in input order. BigQuery can return them in any order for list or array_agg without ORDER BY. Reading by position returns another element or an array comparison flips, with no error."
++
++[divergences.listagg_any_order]
++constructs = ["fn:string_agg", "fn:listagg", "fn:group_concat"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "BigQuery can concatenate strings in a different order for string_agg, listagg and group_concat without ORDER BY. A string comparison flips or a join on the result matches different rows, with no error."
++
++[divergences.list_any_order]
++constructs = ["fn:list_distinct", "fn:array_distinct", "fn:list_intersect", "fn:array_intersect"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "DuckDB reads distinct or shared elements in hash table order. BigQuery can return those elements in any order. Reading by position returns another element or a list comparison flips, with no error."
++
++[divergences.float_sum_any_order]
++constructs = ["fn:sum", "fn:avg", "fn:mean", "fn:corr", "fn:covar_pop", "fn:covar_samp", "fn:stddev", "fn:stddev_pop", "fn:stddev_samp", "fn:variance", "fn:var_pop", "fn:var_samp", "fn:regr_slope", "fn:regr_intercept", "fn:regr_r2", "fn:regr_sxx", "fn:regr_syy", "fn:regr_sxy", "fn:regr_avgx", "fn:regr_avgy"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "BigQuery can add floating values in a different order for sums, averages, variance, covariance, correlation and regression. Cancellation can lose an entire term. A comparison or HAVING filter flips, or grouping or joining on the result changes row counts, with no error."
++
++[divergences.uncompensated_sum]
++constructs = ["fn:fsum", "fn:sumkahan", "fn:kahan_sum", "fn:favg"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "BigQuery uses ordinary SUM and AVG where DuckDB compensates for rounding in fsum and favg. Small terms can disappear when larger terms cancel. A comparison flips or a HAVING filter drops a group, with no error."
++
++[divergences.statistic_rounding]
++constructs = ["fn:sem", "fn:geomean", "fn:geometric_mean", "fn:entropy", "fn:product", "fn:kurtosis", "fn:kurtosis_pop", "fn:skewness", "fn:mad", "fn:quantile_cont"]
++replay = "warn"
++default = "refuse"
++failure = "value"
++reason = "Rounding and multiplication order can change standard errors and geometric means. The same applies to products, entropy, skewness, kurtosis, median absolute deviations and interpolated quantiles computed by temporary JavaScript functions. A comparison against a threshold flips or a filter selects different rows, with no error."
++
+ [divergences.case_mapping]
+ constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
+ replay = "warn"
+@@ -410,6 +452,14 @@ failure = "loud"
+ reason = "DuckDB's min and max of DOUBLE values order NaN after every number, which the converted SQL follows, and treat 0.0 and -0.0 as equal, returning the one the order DuckDB reads rows in reaches; BigQuery returns its own pick. The converted SQL returns the same value everywhere else and raises where the result is zero and the values hold zeros of both signs. A DOUBLE median or quantile picks its values in the same order, and the converted SQL raises where it picks only zeros and the values hold both signs. The failure is loud, never a wrong value."
+ native_errors = ["DuckDB returns either signed zero where min or max reaches a zero*", "DuckDB returns either signed zero where the median reaches a zero*", "DuckDB returns either signed zero where a quantile picks a zero*"]
+ 
++[divergences.mode_ties]
++constructs = ["fn:mode"]
++replay = "warn"
++default = "allow"
++failure = "loud"
++reason = "DuckDB can choose any of several equally frequent values. BigQuery returns the unique most frequent non-NULL value or NULL for no values. It raises mode_ties when distinct values tie for first place."
++native_errors = ["Error: mode_ties: several values tie for most frequent*"]
++
+ [divergences.arg_max_ties]
+ constructs = ["fn:arg_max", "fn:arg_min", "fn:max_by", "fn:min_by", "fn:arg_max_null", "fn:arg_min_null", "fn:arg_max_nulls_last", "fn:arg_min_nulls_last"]
+ replay = "warn"
+diff --git a/crates/sqlbabel-policy/src/duckdb/constants.rs b/crates/sqlbabel-policy/src/duckdb/constants.rs
+index 62d213d93..49efa75c5 100644
+--- a/crates/sqlbabel-policy/src/duckdb/constants.rs
++++ b/crates/sqlbabel-policy/src/duckdb/constants.rs
+@@ -279,6 +279,60 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+                      value, never a different value.",
+         failure: DivergenceFailure::Loud,
+     },
++    KnownDifference {
++        name: "array_agg_any_order",
++        title: "BigQuery can reorder the elements of an unordered list",
++        differs: "DuckDB collects rows in input order. BigQuery can return them in any order for list or array_agg without ORDER BY.",
++        details: None,
++        fine_when: "You treat the result as a multiset.",
++        wrong_when: "Reading by position returns another element or an array comparison flips, with no error.",
++        failure: DivergenceFailure::Value,
++    },
++    KnownDifference {
++        name: "listagg_any_order",
++        title: "BigQuery can join strings in another order",
++        differs: "BigQuery can concatenate strings in a different order for string_agg, listagg and group_concat without ORDER BY.",
++        details: None,
++        fine_when: "Any permutation of the strings is acceptable.",
++        wrong_when: "A string comparison flips or a join on the result matches different rows, with no error.",
++        failure: DivergenceFailure::Value,
++    },
++    KnownDifference {
++        name: "list_any_order",
++        title: "BigQuery chooses the order of distinct and shared elements",
++        differs: "DuckDB reads distinct or shared elements in hash table order. BigQuery can return those elements in any order.",
++        details: None,
++        fine_when: "Only membership matters or you sort the result before reading it.",
++        wrong_when: "Reading by position returns another element or a list comparison flips, with no error.",
++        failure: DivergenceFailure::Value,
++    },
++    KnownDifference {
++        name: "float_sum_any_order",
++        title: "Floating totals and statistics can change with input order",
++        differs: "BigQuery can add floating values in a different order for sums, averages, variance, covariance, correlation and regression. Cancellation can lose an entire term.",
++        details: None,
++        fine_when: "Your calculation tolerates changes in the result.",
++        wrong_when: "A comparison or HAVING filter flips, or grouping or joining on the result changes row counts, with no error.",
++        failure: DivergenceFailure::Value,
++    },
++    KnownDifference {
++        name: "uncompensated_sum",
++        title: "Ordinary sums and averages can lose small terms",
++        differs: "BigQuery uses ordinary SUM and AVG where DuckDB compensates for rounding in fsum and favg. Small terms can disappear when larger terms cancel.",
++        details: None,
++        fine_when: "The values have similar magnitudes and rounding is acceptable.",
++        wrong_when: "A comparison flips or a HAVING filter drops a group, with no error.",
++        failure: DivergenceFailure::Value,
++    },
++    KnownDifference {
++        name: "statistic_rounding",
++        title: "Statistical calculations can round differently",
++        differs: "Rounding and multiplication order can change standard errors and geometric means. The same applies to products, entropy, skewness, kurtosis, median absolute deviations and interpolated quantiles computed by temporary JavaScript functions.",
++        details: None,
++        fine_when: "Your calculation tolerates rounding.",
++        wrong_when: "A comparison against a threshold flips or a filter selects different rows, with no error.",
++        failure: DivergenceFailure::Value,
++    },
+     KnownDifference {
+         name: "case_mapping",
+         title: "Plain LOWER and UPPER map a few rare characters differently",
+@@ -481,6 +535,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+                      raises an error where DuckDB returns a value, never a different value.",
+         failure: DivergenceFailure::Loud,
+     },
++    KnownDifference {
++        name: "mode_ties",
++        title: "MODE raises when distinct values tie for first place",
++        differs: "DuckDB can choose any of several equally frequent values. BigQuery returns the unique most frequent non-NULL value or NULL for no values.",
++        details: None,
++        fine_when: "One value wins or all values are NULL.",
++        wrong_when: "Distinct values tie for first place: the converted SQL raises an error where DuckDB returns a value, never a different value.",
++        failure: DivergenceFailure::Loud,
++    },
+     KnownDifference {
+         name: "arg_max_ties",
+         title: "arg_max and arg_min raise where tied rows hold several values",
+diff --git a/crates/sqlbabel/src/cli/_helpers/convert_command.rs b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+index 0ccce5feb..1d417deb2 100644
+--- a/crates/sqlbabel/src/cli/_helpers/convert_command.rs
++++ b/crates/sqlbabel/src/cli/_helpers/convert_command.rs
+@@ -70,8 +70,11 @@ use crate::cli::constants::{
+ use crate::cli::main::convert_report::convert_report;
+ use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
+ use sqlbabel_convert::bigquery::analysis::main::analyze_effect::analyze_effect as analyze_bigquery_effect;
+-use sqlbabel_convert::bigquery::conversion::constants::FLOAT_SUM_ANY_ORDER;
+-use sqlbabel_convert::bigquery::conversion::main::with_float_sum_any_order::with_float_sum_any_order;
++use sqlbabel_convert::bigquery::conversion::constants::{
++    ARRAY_AGG_ANY_ORDER, ESTIMATE, FLOAT_SUM_ANY_ORDER, LISTAGG_ANY_ORDER,
++};
++use sqlbabel_convert::bigquery::conversion::main::with_aggregate_options::with_aggregate_options;
++use sqlbabel_convert::bigquery::conversion::models::AggregateOptions;
+ use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
+ use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
+ use sqlbabel_convert::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
+@@ -80,7 +83,8 @@ use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb
+ use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
+ use sqlbabel_convert::duckdb::conversion::constants::{
+     CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
+-    JSON_NUMBER_TEXT_DIVERGENCE, LOWER_DIFFERENT_CHARACTERS, UPPER_DIFFERENT_CHARACTERS,
++    JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, STATISTIC_ROUNDING,
++    UNCOMPENSATED_SUM, UPPER_DIFFERENT_CHARACTERS,
+ };
+ use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
+ use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
+@@ -1013,9 +1017,14 @@ pub(crate) fn bigquery_report(
+             BIGQUERY_REPORTING.declared,
+         ),
+     )?;
+-    let any_order = !choices.refused.contains(FLOAT_SUM_ANY_ORDER);
++    let options = AggregateOptions {
++        float_sum_any_order: !choices.refused.contains(FLOAT_SUM_ANY_ORDER),
++        array_agg_any_order: !choices.refused.contains(ARRAY_AGG_ANY_ORDER),
++        listagg_any_order: !choices.refused.contains(LISTAGG_ANY_ORDER),
++        estimate: !choices.refused.contains(ESTIMATE),
++    };
+     dialect_report(arguments, sql, &BIGQUERY_REPORTING, || {
+-        Ok(with_float_sum_any_order(any_order, || {
++        Ok(with_aggregate_options(options, || {
+             script_conversion(sql, &BIGQUERY_SCRIPTS)
+         }))
+     })
+@@ -1036,6 +1045,12 @@ pub(crate) fn duckdb_report(
+         ),
+     )?;
+     let options = DuckdbOptions {
++        list_any_order: !choices.refused.contains(LIST_ANY_ORDER),
++        listagg_any_order: !choices.refused.contains(LISTAGG_ANY_ORDER),
++        array_agg_any_order: !choices.refused.contains(ARRAY_AGG_ANY_ORDER),
++        float_sum_any_order: !choices.refused.contains(FLOAT_SUM_ANY_ORDER),
++        uncompensated_sum: !choices.refused.contains(UNCOMPENSATED_SUM),
++        statistic_rounding: !choices.refused.contains(STATISTIC_ROUNDING),
+         case_mapping: !choices.refused.contains(CASE_MAPPING_DIVERGENCE),
+         json_number_text: !choices.refused.contains(JSON_NUMBER_TEXT_DIVERGENCE),
+         view: arguments.view,
+diff --git a/evidence.toml b/evidence.toml
+index 54d5ac029..e1431be74 100644
+--- a/evidence.toml
++++ b/evidence.toml
+@@ -16,8 +16,8 @@ commit = "e0e0c2e0039d2656f13e117b9b59c4572f0b7dc7"
+ content_sha256 = "f228db24e3d3b160e7a5da559f82631afc282fc9439bff08737b3efc7bdfa493"
+ 
+ [pins.duckdb]
+-commit = "e8d7daa7d59f1c0c5e1d496587415e9c1b59fc19"
+-content_sha256 = "de075740d7a7de17dc2d74e88cfdb4993920fbc04b094238877a2e83a3bef705"
++commit = "144e0ff01020b681efce05483941b9ddfe6de52b"
++content_sha256 = "41ae00e842c859aa1e3764e2849771e24ad3da0a3dca8345c2949279e1c660d7"
+ 
+ [pins.postgres]
+ commit = "a2ffdff048cb44bf09d0dbca81cfac553a763399"
+diff --git a/website/src/content/docs/docs/known-differences.mdx b/website/src/content/docs/docs/known-differences.mdx
+index f32e1f6de..f99c52051 100644
+--- a/website/src/content/docs/docs/known-differences.mdx
++++ b/website/src/content/docs/docs/known-differences.mdx
+@@ -5,8 +5,8 @@ tableOfContents:
+   maxHeadingLevel: 3
+ ---
+ 
+-A known difference is behaviour a conversion can't match exactly: Snowflake behaviour DuckDB can't
+-match, or, in [its own section](#duckdb--bigquery), DuckDB behaviour BigQuery can't. Each entry says
++A known difference is behaviour a conversion can't match exactly. See the Snowflake entries below,
++[BigQuery → DuckDB](#bigquery--duckdb) or [DuckDB → BigQuery](#duckdb--bigquery). Each entry says
+ what differs, when relying on it gives the source engine's result and when it doesn't, and whether
+ the defaults refuse or allow it. To change that, or to replace a function with your own DuckDB SQL, see
+ [Refuse, allow or replace](/docs/policy/). `sqlbabel explain <name>` prints one entry with its
+@@ -346,6 +346,19 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
+ 
+ {/* End of the generated known differences. */}
+ 
++## BigQuery → DuckDB
++
++By default, `array_agg_order` and `listagg_order` raise an error when tied rows contribute different values. Without `ORDER BY`, all rows tie. Add a unique key to fix the order. `STRING_AGG` skips NULL strings before checking ties.
++
++SQLBabel refuses the alternatives below by default. Set a name to `true` under `[allow]` only if the change is acceptable. `--strict` keeps the guards and refusals.
++
++| Name | What can change |
++|------|-----------------|
++| `float_sum_any_order` | DuckDB uses its own accumulation order for `SUM`, `AVG`, variance, standard deviation, covariance and correlation. This also removes the usual 16-ULP bound on statistical differences. Adding 1 between 1e16 and −1e16 can lose the 1. A comparison or `HAVING` filter can flip, and joins or groups based on the total can change row counts. |
++| `array_agg_any_order` | `ARRAY_AGG` and `ARRAY_CONCAT_AGG` can reorder tied rows. An index can return another element, a comparison can flip and `LIMIT` can select different rows. |
++| `listagg_any_order` | `STRING_AGG` can concatenate tied strings in another order. A comparison can flip or a join on the result can match different rows. |
++| `estimate` | DuckDB counts distinct values, finds discrete quantiles and ranks groups using all rows. BigQuery estimates them. A threshold comparison can flip or a different group can enter the top results. Exact aggregation can use more memory. |
++
+ {/* Generated by website/scripts/generate_known_differences.py from
+     crates/sqlbabel-policy/src/duckdb/constants.rs. Edit the entries, then rerun it. */}
+ 
+@@ -373,6 +386,12 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
+ | [JSON number reads raise on a few doubles BigQuery cannot print as DuckDB does](#json_number_raise) | `json_number_raise` | allowed | an error |
+ | [Plain JSON reads keep each number's text as stored](#json_number_text) | `json_number_text` | refused | a different value |
+ | [lower and upper raise on a few rare characters](#case_raise) | `case_raise` | allowed | an error |
++| [BigQuery can reorder the elements of an unordered list](#array_agg_any_order) | `array_agg_any_order` | refused | a different value |
++| [BigQuery can join strings in another order](#listagg_any_order) | `listagg_any_order` | refused | a different value |
++| [BigQuery chooses the order of distinct and shared elements](#list_any_order) | `list_any_order` | refused | a different value |
++| [Floating totals and statistics can change with input order](#float_sum_any_order) | `float_sum_any_order` | refused | a different value |
++| [Ordinary sums and averages can lose small terms](#uncompensated_sum) | `uncompensated_sum` | refused | a different value |
++| [Statistical calculations can round differently](#statistic_rounding) | `statistic_rounding` | refused | a different value |
+ | [Plain LOWER and UPPER map a few rare characters differently](#case_mapping) | `case_mapping` | refused | a different value |
+ | [A few DOUBLE values raise when written as text](#double_text_raise) | `double_text_raise` | allowed | an error |
+ | [Grapheme functions and reverse raise on joined characters](#grapheme_raise) | `grapheme_raise` | allowed | an error |
+@@ -385,6 +404,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
+ | [signbit raises for a NaN](#nan_sign_raise) | `nan_sign_raise` | allowed | an error |
+ | [regexp_full_match raises for a column pattern that quotes or escapes past its end](#pattern_quote_raise) | `pattern_quote_raise` | allowed | an error |
+ | [min and max of DOUBLE values raise where zeros of both signs tie](#zero_sign_ties) | `zero_sign_ties` | allowed | an error |
++| [MODE raises when distinct values tie for first place](#mode_ties) | `mode_ties` | allowed | an error |
+ | [arg_max and arg_min raise where tied rows hold several values](#arg_max_ties) | `arg_max_ties` | allowed | an error |
+ | [json_group_array and json_group_object raise where a group's values differ](#row_order_raise) | `row_order_raise` | allowed | an error |
+ | [reservoir_quantile raises past its sample size](#reservoir_raise) | `reservoir_raise` | allowed | an error |
+@@ -544,6 +564,54 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
+ - **Wrong when:** The text holds one: the converted SQL raises an error where DuckDB returns a value, never a different value.
+ - **Details:** The guard tests a short class of code points that holds every character the engines map differently; the few extra characters it holds only raise and never change a value. Set case_mapping = true under [allow] in sqlbabel.toml to write BigQuery's LOWER and UPPER instead.
+ 
++### `array_agg_any_order`
++
++**BigQuery can reorder the elements of an unordered list.** Refused by default.
++
++- **What differs:** DuckDB collects rows in input order. BigQuery can return them in any order for list or array_agg without ORDER BY.
++- **Fine when:** You treat the result as a multiset.
++- **Wrong when:** Reading by position returns another element or an array comparison flips, with no error.
++
++### `listagg_any_order`
++
++**BigQuery can join strings in another order.** Refused by default.
++
++- **What differs:** BigQuery can concatenate strings in a different order for string_agg, listagg and group_concat without ORDER BY.
++- **Fine when:** Any permutation of the strings is acceptable.
++- **Wrong when:** A string comparison flips or a join on the result matches different rows, with no error.
++
++### `list_any_order`
++
++**BigQuery chooses the order of distinct and shared elements.** Refused by default.
++
++- **What differs:** DuckDB reads distinct or shared elements in hash table order. BigQuery can return those elements in any order.
++- **Fine when:** Only membership matters or you sort the result before reading it.
++- **Wrong when:** Reading by position returns another element or a list comparison flips, with no error.
++
++### `float_sum_any_order`
++
++**Floating totals and statistics can change with input order.** Refused by default.
++
++- **What differs:** BigQuery can add floating values in a different order for sums, averages, variance, covariance, correlation and regression. Cancellation can lose an entire term.
++- **Fine when:** Your calculation tolerates changes in the result.
++- **Wrong when:** A comparison or HAVING filter flips, or grouping or joining on the result changes row counts, with no error.
++
++### `uncompensated_sum`
++
++**Ordinary sums and averages can lose small terms.** Refused by default.
++
++- **What differs:** BigQuery uses ordinary SUM and AVG where DuckDB compensates for rounding in fsum and favg. Small terms can disappear when larger terms cancel.
++- **Fine when:** The values have similar magnitudes and rounding is acceptable.
++- **Wrong when:** A comparison flips or a HAVING filter drops a group, with no error.
++
++### `statistic_rounding`
++
++**Statistical calculations can round differently.** Refused by default.
++
++- **What differs:** Rounding and multiplication order can change standard errors and geometric means. The same applies to products, entropy, skewness, kurtosis, median absolute deviations and interpolated quantiles computed by temporary JavaScript functions.
++- **Fine when:** Your calculation tolerates rounding.
++- **Wrong when:** A comparison against a threshold flips or a filter selects different rows, with no error.
++
+ ### `case_mapping`
+ 
+ **Plain LOWER and UPPER map a few rare characters differently.** Refused by default.
+@@ -651,6 +719,14 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
+ - **Wrong when:** The result is zero and the values hold both 0.0 and -0.0: the converted SQL raises an error where DuckDB returns a value, never a different value.
+ - **Details:** The converted SQL orders NaN after every number, as DuckDB does, and raises "DuckDB returns either signed zero where min or max reaches a zero" where the result is zero and the values hold zeros of both signs.
+ 
++### `mode_ties`
++
++**MODE raises when distinct values tie for first place.** Allowed by default.
++
++- **What differs:** DuckDB can choose any of several equally frequent values. BigQuery returns the unique most frequent non-NULL value or NULL for no values.
++- **Fine when:** One value wins or all values are NULL.
++- **Wrong when:** Distinct values tie for first place: the converted SQL raises an error where DuckDB returns a value, never a different value.
++
+ ### `arg_max_ties`
+ 
+ **arg_max and arg_min raise where tied rows hold several values.** Allowed by default.

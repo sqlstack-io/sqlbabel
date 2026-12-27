@@ -1,0 +1,157 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/query.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/query.rs
+index 8792acf2..b89f1a9d 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/query.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/query.rs
+@@ -37,7 +37,14 @@ pub(crate) fn statement(
+     log: &ProvenanceLog,
+     options: DuckdbOptions,
+ ) -> Result<(String, Columns), Refusal> {
+-    query(node, log, options, None)
++    let (sql, columns) = query(node, log, options, None)?;
++    if let Some((name, _)) = columns.iter().find(|(name, _)| name.contains(['(', ')'])) {
++        return Err(outside(
++            "alias",
++            format!("BigQuery does not allow parentheses in the result column name {name:?}"),
++        ));
++    }
++    Ok((sql, columns))
+ }
+ 
+ /// A query as BigQuery SQL with its result columns: one block, or a set operation over two queries, reading the input fixture its own `WITH` defines or else `fixture`.
+@@ -1018,7 +1025,7 @@ fn keyed(
+     Ok((keys.join(", "), emitted))
+ }
+ 
+-/// The input fixture's CTE `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)` as BigQuery reads it, its rows written as [`constant_relation`] writes them, and the relation it defines.
++/// The input fixture's CTE `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)`, or `input AS (SELECT * FROM (VALUES ...) AS input(ordinal, x1))`, as BigQuery reads it, its rows written as [`constant_relation`] writes them, and the relation it defines.
+ pub(crate) fn fixture_cte(
+     cte: &Value,
+     log: &ProvenanceLog,
+@@ -1027,7 +1034,6 @@ pub(crate) fn fixture_cte(
+     let cte = understood(cte, "cte", &["alias", "this", "alias_first"])?;
+     let name = identifier(field(cte, "alias"))?;
+     let _rule = log.rule(FIXTURE_RULE);
+-    let selects = union_rows(field(cte, "this"))?;
+     let cells = Scope::default();
+     let site = Site {
+         log,
+@@ -1038,6 +1044,30 @@ pub(crate) fn fixture_cte(
+     };
+     let mut names: Vec<String> = Vec::new();
+     let mut rows: Vec<Vec<Emitted>> = Vec::new();
++    if let Some((aliases, tuples)) = values_fixture(field(cte, "this")) {
++        names = aliases.iter().map(identifier).collect::<Result<_, _>>()?;
++        for tuple in tuples {
++            let tuple = understood(tuple, "tuple", &["expressions"])?;
++            let mut row: Vec<Emitted> = Vec::new();
++            for cell in list(tuple, "expressions") {
++                let value = expression(cell, site)?;
++                if value.constant.is_none() {
++                    return Err(not_fixture(&name));
++                }
++                row.push(value);
++            }
++            rows.push(row);
++        }
++        let (sql, scope) = constant_relation(&names, &rows, &not_fixture(&name))?;
++        return Ok((
++            format!("{} AS ({sql})", quoted(&name)),
++            Scope {
++                relation: Some(name),
++                ..scope
++            },
++        ));
++    }
++    let selects = union_rows(field(cte, "this"))?;
+     for (index, select) in selects.iter().enumerate() {
+         let select = understood(select, "select", &["expressions"])?;
+         let mut row: Vec<Emitted> = Vec::new();
+@@ -1132,6 +1162,37 @@ pub(crate) fn constant_relation(
+     Ok((sql, scope))
+ }
+ 
++/// The column list and rows of an input fixture written `SELECT * FROM (VALUES (...), ...) AS t(c1, ...)`, as the PostgreSQL and Databricks conversions write one; `None` for a query of any other shape.
++fn values_fixture(node: &Value) -> Option<(&[Value], &[Value])> {
++    let Some(("select", select)) = node_kind(node) else {
++        return None;
++    };
++    let select = understood(select, "select", &["expressions", "from"]).ok()?;
++    let [star] = list(select, "expressions") else {
++        return None;
++    };
++    let Some(("star", star)) = node_kind(star) else {
++        return None;
++    };
++    understood(star, "star", &[]).ok()?;
++    let from = understood(field(select, "from"), "from", &["expressions"]).ok()?;
++    let [item] = list(from, "expressions") else {
++        return None;
++    };
++    let Some(("subquery", subquery)) = node_kind(item) else {
++        return None;
++    };
++    let subquery = understood(subquery, "subquery", &["this", "alias", "column_aliases"]).ok()?;
++    let Some(("values", values)) = node_kind(field(subquery, "this")) else {
++        return None;
++    };
++    let values = understood(values, "values", &["expressions"]).ok()?;
++    Some((
++        list(subquery, "column_aliases"),
++        list(values, "expressions"),
++    ))
++}
++
+ /// The `SELECT`s a `UNION ALL` chain joins, in order.
+ fn union_rows(node: &Value) -> Result<Vec<&Value>, Refusal> {
+     match node_kind(node) {
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs
+index 1034ed5a..0c434d9a 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_convert.rs
+@@ -827,6 +827,11 @@ fn given_rows_of_literals_when_converted_then_they_read_as_unnest_of_structs_whi
+             query: "WITH input AS (SELECT 1 AS ordinal, CAST('-0.0' AS DOUBLE) AS x1 UNION ALL SELECT 2, CAST('0.0' AS DOUBLE)) SELECT x1 AS r FROM input",
+             expected_sql: "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, CAST('-0' AS FLOAT64) AS x1), STRUCT(2, 0.0)])) SELECT x1 AS r FROM input",
+         },
++        ConvertTestCase {
++            description: "an input fixture written as VALUES under a column list, as the PostgreSQL and Databricks conversions write it, reads as the same rows",
++            query: r#"WITH "input" AS (SELECT * FROM (VALUES (1, CAST('-0.0' AS DOUBLE)), (2, CAST(NULL AS DOUBLE)), (3, CAST('0.0' AS DOUBLE))) AS "input"("ordinal", "x1")) SELECT "x1" AS "r" FROM "input" ORDER BY "ordinal" ASC NULLS LAST"#,
++            expected_sql: "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, CAST('-0' AS FLOAT64) AS x1), STRUCT(2, CAST(NULL AS FLOAT64)), STRUCT(3, 0.0)])) SELECT x1 AS r FROM input ORDER BY ordinal",
++        },
+         ConvertTestCase {
+             description: "VALUES rows of 0.0, NULL and -0.0",
+             query: "SELECT r FROM (VALUES (CAST('0.0' AS DOUBLE)), (CAST(NULL AS DOUBLE)), (CAST('-0.0' AS DOUBLE))) AS v(r)",
+@@ -882,6 +887,18 @@ fn given_rows_of_literals_when_converted_then_they_read_as_unnest_of_structs_whi
+             test_case.description
+         );
+     }
++    for query in [
++        "WITH input AS (SELECT * FROM (VALUES (1, random())) AS input(ordinal, x1)) SELECT x1 AS r FROM input",
++        "WITH input AS (SELECT * FROM (VALUES (1, 2)) AS input(ordinal)) SELECT ordinal AS r FROM input",
++    ] {
++        let refusal = analyze(query, DuckdbOptions::default())
++            .expect_err("a VALUES fixture of a computed cell or a short column list refuses");
++        assert!(
++            refusal.reason.contains("is no input fixture"),
++            "{query}: {}",
++            refusal.reason
++        );
++    }
+ }
+ 
+ #[test]
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_queries.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_queries.rs
+index 7c57e897..94b7e1c1 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_queries.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_queries.rs
+@@ -832,6 +832,11 @@ fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_r
+             query: "SELECT g AS unnested, unnest([x]) AS r FROM input",
+             expected_reason: "the name unnest's rows are read under",
+         },
++        RefuseTestCase {
++            description: "a quoted window expression is not a valid BigQuery result name",
++            query: r#"SELECT cume_dist() OVER (ORDER BY x) AS "cume_dist() OVER (ORDER BY x)" FROM input"#,
++            expected_reason: "parentheses in the result column name",
++        },
+         RefuseTestCase {
+             description: "a table function no rule reads",
+             query: "SELECT * FROM read_csv('f.csv')",

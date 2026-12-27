@@ -1,0 +1,155 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index 88d097f084..1701761f52 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -1276,7 +1276,7 @@ pub const RULES: &[RuleSpec] = &[
+             "fn:ARRAY_DISTINCT",
+             "fn:ARRAY_REMOVE",
+         ],
+-        conditions: "VARIANT arrays whose elements are equal where Snowflake writes them alike, keys in byte order, so objects differing only in key order are equal and JSON nulls equal each other, relying on json_fidelity. ARRAY_INTERSECTION keeps the first array's elements as often as both hold them, in its order; ARRAYS_OVERLAP is whether one element is in both; ARRAY_DISTINCT keeps each element's first place; ARRAY_REMOVE of a VARIANT value drops every element equal to it. NULL when an operand is NULL, as recorded.",
++        conditions: "VARIANT arrays whose elements are equal where Snowflake writes them alike, keys in byte order, so objects differing only in key order are equal and JSON nulls equal each other, relying on json_fidelity. For two direct arrays built from text or whole-number columns and literals, undefined elements compare equal but cannot leave an intersection, and ARRAY_SIZE counts them once after ARRAY_DISTINCT. ARRAY_INTERSECTION keeps the first array's elements as often as both hold them, in its order; ARRAYS_OVERLAP is whether one element is in both; ARRAY_DISTINCT keeps each element's first place; ARRAY_REMOVE of a VARIANT value drops every element equal to it. NULL when an operand is NULL, as recorded.",
+         failures: NOT_AN_ARRAY_FAILURES,
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/arrays.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/arrays.rs
+index b523ed863f..7a43247f81 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/arrays.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/arrays.rs
+@@ -28,7 +28,7 @@ use crate::snowflake::conversion::_helpers::expressions::objects::{
+ use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+ use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
+ use crate::snowflake::conversion::_helpers::expressions::variants::{
+-    array_construct, counted_array,
++    array_construct, counted_array, scalar_array,
+ };
+ use crate::snowflake::conversion::_helpers::support::divergence::diverge;
+ use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+@@ -37,7 +37,7 @@ use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_t
+ use crate::snowflake::conversion::constants::{
+     ARRAY_APPEND_RULE, ARRAY_EXTREME_RULE, ARRAY_FLATTEN_RULE, ARRAY_MAX_NAME, ARRAY_RANGE_RULE,
+     ARRAY_REMOVE_AT_RULE, ARRAY_REVERSE_RULE, ARRAY_SET_RULE, ARRAY_SLICE_RULE, ARRAY_SORT_RULE,
+-    ARRAYS_ZIP_RULE, TO_ARRAY_RULE,
++    ARRAYS_OVERLAP_NAME, ARRAYS_ZIP_RULE, TO_ARRAY_RULE,
+ };
+ 
+ /// One of this module's array functions, or `None` for another name or arity.
+@@ -91,7 +91,7 @@ pub(crate) fn array_function(
+                     semi_structured(json_array_extreme(&array, name == ARRAY_MAX_NAME, log))
+                 })
+         }
+-        ("ARRAY_INTERSECTION" | "ARRAYS_OVERLAP", [left, right]) => {
++        ("ARRAY_INTERSECTION" | ARRAYS_OVERLAP_NAME, [left, right]) => {
+             compared_arrays(name, (left, Some(right)), construct, site)
+         }
+         ("ARRAY_DISTINCT", [array]) => compared_arrays(name, (array, None), construct, site),
+@@ -146,6 +146,24 @@ fn compared_arrays(
+     let log = site.context.log;
+     let _rule = log.rule(ARRAY_SET_RULE);
+     diverge(site.context, JSON_FIDELITY, construct)?;
++    if let Some(other) = right
++        && let Some(a) = scalar_array(left, site)?
++        && let Some(b) = scalar_array(other, site)?
++    {
++        if name == ARRAYS_OVERLAP_NAME {
++            return Ok(Emitted::new(
++                json_arrays_overlap((&a, &b), log),
++                SnowflakeType::Boolean,
++            ));
++        }
++        let common = json_array_intersection((&a, &b), log);
++        let error = raised(&format!(
++            "{JSON_FIDELITY}: an array element Snowflake keeps as undefined"
++        ));
++        return Ok(semi_structured(format!(
++            "list_transform([{common}], lambda items: CASE WHEN json_contains(items, 'null'::JSON) THEN CAST({error} AS JSON) ELSE items END)[1]"
++        )));
++    }
+     let reads = site.context.typed.reads();
+     let (left, left_unordered) = free_variant(left, construct, site)?;
+     let right = right
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+index 369db456b1..49b3961399 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/variants.rs
+@@ -1,6 +1,7 @@
+ //! OBJECT_PICK, OBJECT_KEYS, ARRAY_ functions, SPLIT, TO_VARIANT and IS_OBJECT-style checks.
+ 
+ use serde_json::Value;
++use sqlbabel_blocks::arrays::main::json_array_distinct::json_array_distinct;
+ use sqlbabel_blocks::arrays::main::json_array_written::json_array_written;
+ use sqlbabel_blocks::blocks::constants::NUMBER_RANGE_MESSAGE;
+ use sqlbabel_blocks::blocks::main::cast::cast;
+@@ -59,7 +60,7 @@ use crate::snowflake::conversion::constants::DUPLICATE_VARIANTS;
+ use crate::snowflake::conversion::constants::{
+     ARRAY_AGG_RULE, ARRAY_APPEND_RULE, ARRAY_CAT_RULE, ARRAY_COMPACT_RULE,
+     ARRAY_CONSTRUCT_COMPACT_RULE, ARRAY_CONSTRUCT_NAME, ARRAY_CONSTRUCT_RULE, ARRAY_CONTAINS_RULE,
+-    ARRAY_EXCEPT_RULE, ARRAY_POSITION_RULE, ARRAY_POSITION_TYPE, ARRAY_SIZE_RULE,
++    ARRAY_EXCEPT_RULE, ARRAY_POSITION_RULE, ARRAY_POSITION_TYPE, ARRAY_SET_RULE, ARRAY_SIZE_RULE,
+     ARRAY_TO_STRING_RULE, AS_VARIANT_RULE, COUNTED_ARRAY_FUNCTIONS, DATE_NAME, FUNCTION_KIND,
+     OBJECT_KEYS_RULE, OBJECT_PICK_RULE, PARSE_URL_RULE, PICKED_ARRAY_FUNCTIONS,
+     SORTED_ARRAY_FUNCTION, SPLIT_RULE, TO_VARIANT_RULE, TYPED_CHECKS, VARCHAR_NAME,
+@@ -660,9 +661,51 @@ pub(crate) fn written_array(
+     )
+ }
+ 
++/// Only SQL NULL can produce a null marker in arrays of direct text and whole numbers.
++pub(crate) fn scalar_array(node: &Value, site: Site<'_>) -> Result<Option<String>, Refusal> {
++    let Some(values) = builtin(node, ARRAY_CONSTRUCT_NAME, site) else {
++        return Ok(None);
++    };
++    if !values
++        .iter()
++        .all(|value| matches!(node_kind(value), Some(("literal" | "column" | "null", _))))
++    {
++        return Ok(None);
++    }
++    let values = values
++        .iter()
++        .map(|value| convert_held(value, site))
++        .collect::<Result<Vec<_>, _>>()?;
++    if !values.iter().all(|v| {
++        matches!(
++            v.data_type,
++            SnowflakeType::Varchar | SnowflakeType::Null | SnowflakeType::Number { scale: 0, .. }
++        )
++    }) {
++        return Ok(None);
++    }
++    let log = site.context.log;
++    let _rule = log.rule(ARRAY_CONSTRUCT_RULE);
++    let called = function_construct(ARRAY_CONSTRUCT_NAME);
++    diverge(site.context, JSON_FIDELITY, &called)?;
++    let (values, _) = leaves(values, &called, site.context)?;
++    Ok(Some(json_array_construct(&values, true, log)))
++}
++
+ /// Count sparse positions without materialising padding or losing undefined elements.
+ fn array_size(node: &Value, construct: &Construct, site: Site<'_>) -> Result<String, Refusal> {
+     let log = site.context.log;
++    if let Some([array]) = builtin(node, "ARRAY_DISTINCT", site)
++        && let Some(array) = scalar_array(array, site)?
++    {
++        let _rule = log.rule(ARRAY_SET_RULE);
++        diverge(
++            site.context,
++            JSON_FIDELITY,
++            &function_construct("ARRAY_DISTINCT"),
++        )?;
++        return Ok(json_array_size(&json_array_distinct(&array, log), log));
++    }
+     if let Some([array, position, value]) = builtin(node, "ARRAY_INSERT", site) {
+         let _rule = log.rule(ARRAY_APPEND_RULE);
+         let called = function_construct("ARRAY_INSERT");
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+index ff7ef1bdda..19ec6f4a24 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/constants.rs
+@@ -1665,6 +1665,8 @@ pub const ARRAY_EXTREME_RULE: &str = "rule.array_extreme";
+ pub(crate) const ARRAY_MAX_NAME: &str = "ARRAY_MAX";
+ /// ARRAY_INTERSECTION, ARRAYS_OVERLAP and ARRAY_DISTINCT.
+ pub const ARRAY_SET_RULE: &str = "rule.array_set";
++/// Whether two arrays share a value.
++pub(crate) const ARRAYS_OVERLAP_NAME: &str = "ARRAYS_OVERLAP";
+ /// ARRAY_APPEND.
+ pub const ARRAY_APPEND_RULE: &str = "rule.array_append";
+ /// ARRAY_SLICE.

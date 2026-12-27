@@ -1,0 +1,42 @@
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs
+index d7a9ee01b..ff1475b28 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_orders.rs
+@@ -71,7 +71,19 @@ impl Ordering<'_> {
+                 names.extend(group.null_keys(self.having, &self.input.scope));
+                 group.ordered(&names, &marks)
+             }
+-            None => !input_open() && unique_keys(self.input, &names),
++            None => {
++                self.columns.iter().all(|(name, ty)| {
++                    names.contains(name)
++                        && matches!(
++                            ty,
++                            DuckdbType::Signed { .. }
++                                | DuckdbType::Decimal { .. }
++                                | DuckdbType::Boolean
++                                | DuckdbType::Varchar
++                                | DuckdbType::Date
++                        )
++                }) || (!input_open() && unique_keys(self.input, &names))
++            }
+         };
+         if !unique || (self.aggregates != 0 && self.group.is_none()) {
+             return Err(unsupported("order_by"));
+diff --git a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+index da714d293..9593952e2 100644
+--- a/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
++++ b/crates/sqlbabel-convert/src/duckdb/conversion/tests/test_clickhouse.rs
+@@ -1249,6 +1249,12 @@ fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
+             query: "WITH t(x) AS (VALUES (1),(2)) SELECT list(x ORDER BY x) AS r FROM t",
+             expected_ending: None,
+         },
++        OpenInputTestCase {
++            description: "tied rows agree on every projected key, even without a unique input key",
++            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
++            query: "WITH t(g,x) AS (VALUES ('a',2),('a',2),(NULL,1)) SELECT g,x FROM t ORDER BY 1 DESC NULLS FIRST, 2 ASC NULLS LAST",
++            expected_ending: Some("ORDER BY `src`.`g` DESC NULLS FIRST, `src`.`x` ASC NULLS LAST"),
++        },
+         OpenInputTestCase {
+             description: "ClickHouse cannot assume the pair of order keys is unique",
+             convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),

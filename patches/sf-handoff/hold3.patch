@@ -1,0 +1,18 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/data_metrics.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/data_metrics.rs
+index def0fbbb5..462483e8a 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/data_metrics.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/data_metrics.rs
+@@ -117,12 +117,9 @@ fn metric(
+         ("ALL_SPACE", Varchar) => r"regexp_full_match(v, '[\x09-\x0d \x{a0}]+')",
+         ("UNTRIMMED_STRING", Varchar) => "v <> trim(v, ' ')",
+         ("SPECIAL_CHARACTER", Varchar) => "regexp_matches(v, '[^A-Za-z0-9]')",
+-        ("NULL_KEYWORD", Varchar) => {
++        ("NULL_KEYWORD", Varchar) if percentage.is_none() => {
+             r"regexp_full_match(lower(v), '[\x09-\x0d \x{a0}]*(none|null|nil|nothing|n/a)[\x09-\x0d \x{a0}]*')"
+         }
+-        ("CASE_FORMAT_VIOLATION", Varchar) => {
+-            r"v <> upper(v) AND v <> lower(v) AND regexp_matches(v, '(^|[^\p{L}])\p{Ll}|\p{L}\p{Lu}')"
+-        }
+         ("CONTAINS_SPACES", Varchar) => {
+             "contains(v, ' ') OR contains(v, chr(9)) OR contains(v, chr(160))"
+         }

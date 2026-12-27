@@ -1,0 +1,81 @@
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/statistics.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/statistics.rs
+index 5ff5e1446..aba4ba3a3 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/statistics.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/statistics.rs
+@@ -127,6 +127,11 @@ pub(crate) fn statistic(
+         .iter()
+         .find(|(known, _)| *known == name);
+     match (variance, covariance, arguments) {
++        (_, _, [value]) if name == "KURTOSIS" && !distinct && !over.is_empty()
++            && matches!(value.data_type, SnowflakeType::Number { scale: 0, .. }) => {
++            let _rule = context.log.rule(HIGHER_MOMENT);
++            Ok(window_kurtosis(&value.sql, over))
++        }
+         (_, _, [value]) if matches!(name, "SKEW" | "KURTOSIS") && !distinct && over.is_empty() => {
+             let _rule = context.log.rule(HIGHER_MOMENT);
+             let (input, fixed) = match value.data_type {
+@@ -249,6 +254,27 @@ pub(crate) fn statistic(
+     }
+ }
+ 
++/// Fixed-point windows center fourth powers on the mean truncated to thousandths.
++/// The sample variance instead uses the exact sum and rounds to millionths.
++fn window_kurtosis(input: &str, over: &str) -> Emitted {
++    let guard = raised("Expected at most 1024 whole values within ±32 and nonzero variance");
++    let sql = format!(
++        "list_transform([list_filter(list({input}){over}, lambda x: x IS NOT NULL)], lambda xs: \
++         CASE WHEN len(xs)<4 THEN NULL WHEN len(xs)>1024 THEN {guard} ELSE \
++         list_transform([list_transform(xs, lambda x: CASE WHEN x BETWEEN -32 AND 32 THEN x::HUGEINT ELSE {guard} END)], lambda u: \
++         list_transform([len(u)::HUGEINT], lambda n: list_transform([list_sum(u)], lambda s: \
++         list_transform([row(n * list_sum(list_transform(u,lambda x: x*x)) - s*s, n*(n-1), (n-2)*(n-3))], lambda a: \
++         CASE WHEN a[1]=0 THEN {guard} ELSE \
++         list_transform([row((a[1]*1000000 + a[2]//2)//a[2], (n-1)*a[3], s*1000//n)], lambda b: \
++         list_transform([list_transform(u, lambda x: x*1000-b[3])], lambda d: \
++         list_transform([row(list_sum(list_transform(d, lambda z: z*z*z*z)), \
++         (n*(n+1)*1000000000000+b[2]//2)//b[2], b[1]*b[1])], lambda q: \
++         CAST((q[1]*q[2]+q[3]//2)//q[3] - (3000000000000*(n-1)*(n-1)+a[3]//2)//a[3] AS DECIMAL(38,0)) * 0.000000000001)[1])[1])[1] \
++         END)[1])[1])[1])[1] END)[1]"
++    );
++    Emitted::new(sql, SnowflakeType::Number { precision: MAX_PRECISION, scale: 12 })
++}
++
+ /// Center in half units, so neither the mean nor the powers depend on row order.
+ fn higher_moment(name: &str, input: &str, fixed: bool) -> Emitted {
+     let skew = matches!(name, "SKEW");
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs
+index d59875f2d..0df2610fe 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/windows.rs
+@@ -266,7 +266,7 @@ pub(crate) fn convert_window(payload: &Value, site: Site<'_>) -> Result<Emitted,
+         "function" | "aggregate_function" => {
+             let name = call_name(function_payload);
+             let statistic = is_statistic(&name);
+-            if is_regression(&name) && (!over.order.is_empty() || over.frame.is_some()) {
++            if (is_regression(&name) || name == "KURTOSIS") && (!over.order.is_empty() || over.frame.is_some()) {
+                 return Err(outside_conditions(
+                     function_construct(&name),
+                     format!("{name} requires an unordered partition without a frame"),
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
+index f1e0d1a1f..d377f226a 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/queries/sources.rs
+@@ -971,6 +971,19 @@ fn table_function_source(
+ ) -> Result<(String, ScopeRelation), Refusal> {
+     let construct = node_construct("table_function");
+     let log = context.log;
++    if let Some(wrapper) = table.get("function").and_then(Value::as_object)
++        && wrapper.get("name").and_then(Value::as_str).is_some_and(|n| n.eq_ignore_ascii_case(TABLE_WRAPPER))
++        && !context.schema.functions.contains_key(TABLE_WRAPPER)
++        && !context.options.overrides.contains_key(TABLE_WRAPPER)
++        && let Some(mut relation) = super::super::support::tree::literal_identifier(list(wrapper, "args"))
++    {
++        require_understood(wrapper, &["name", "args"], &construct)?;
++        let _rule = log.rule(PROJECT_TABLE_FUNCTION);
++        if let Some(name) = alias {
++            relation["alias"] = json!({"name": name, "quoted": true});
++        }
++        return table_source(&relation, context);
++    }
+     let call = table_call(table)
+         .ok_or_else(|| missing(construct.clone(), "TABLE() of other than a call".to_owned()))?;
+     let name = call

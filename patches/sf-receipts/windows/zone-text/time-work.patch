@@ -1,0 +1,143 @@
+diff --git a/coverage/strict/snowflake.json b/coverage/strict/snowflake.json
+index cf7b978a5..89f036cec 100644
+--- a/coverage/strict/snowflake.json
++++ b/coverage/strict/snowflake.json
+@@ -8687,9 +8687,9 @@
+   "temporal/zone_spellings.toml#zone_spelling_target_utc_lower": "SBL0003",
+   "temporal/zone_spellings.toml#zone_spelling_target_utc_upper": "SBL0008",
+   "temporal/zone_spellings.toml#zone_spelling_target_zulu": "SBL0003",
+-  "temporal/zone_spellings.toml#zone_spelling_two_args_etc_utc": "SBL0003",
++  "temporal/zone_spellings.toml#zone_spelling_two_args_etc_utc": "translated",
+   "temporal/zone_spellings.toml#zone_spelling_two_args_etc_utc_lower": "SBL0003",
+-  "temporal/zone_spellings.toml#zone_spelling_two_args_gmt": "SBL0003",
++  "temporal/zone_spellings.toml#zone_spelling_two_args_gmt": "translated",
+   "temporal/zone_spellings.toml#zone_spelling_two_args_london": "SBL0008",
+   "temporal/zone_spellings.toml#zone_spelling_two_args_london_lower": "SBL0003",
+   "temporal/zone_spellings.toml#zone_spelling_two_args_london_upper": "SBL0003",
+@@ -8697,7 +8697,7 @@
+   "temporal/zone_spellings.toml#zone_spelling_two_args_new_york_lower": "SBL0003",
+   "temporal/zone_spellings.toml#zone_spelling_two_args_utc_capitalised": "SBL0003",
+   "temporal/zone_spellings.toml#zone_spelling_two_args_utc_lower": "SBL0003",
+-  "temporal/zone_spellings.toml#zone_spelling_two_args_utc_upper": "SBL0003",
++  "temporal/zone_spellings.toml#zone_spelling_two_args_utc_upper": "translated",
+   "temporal/zone_spellings.toml#zone_spelling_two_args_zulu": "SBL0003",
+   "temporal/zoned_batch2.toml#convert_timezone_bad_zone": "SBL0008",
+   "temporal/zoned_batch2.toml#convert_timezone_source_coalesce": "SBL0008",
+diff --git a/coverage/translation/results-baseline.json b/coverage/translation/results-baseline.json
+index ba94f8ddf..60277df3f 100644
+--- a/coverage/translation/results-baseline.json
++++ b/coverage/translation/results-baseline.json
+@@ -8687,17 +8687,17 @@
+     "temporal/zone_spellings.toml#zone_spelling_target_utc_lower": "refused",
+     "temporal/zone_spellings.toml#zone_spelling_target_utc_upper": "matching",
+     "temporal/zone_spellings.toml#zone_spelling_target_zulu": "refused",
+-    "temporal/zone_spellings.toml#zone_spelling_two_args_etc_utc": "refused",
++    "temporal/zone_spellings.toml#zone_spelling_two_args_etc_utc": "matching",
+     "temporal/zone_spellings.toml#zone_spelling_two_args_etc_utc_lower": "refused",
+-    "temporal/zone_spellings.toml#zone_spelling_two_args_gmt": "refused",
+-    "temporal/zone_spellings.toml#zone_spelling_two_args_london": "refused",
++    "temporal/zone_spellings.toml#zone_spelling_two_args_gmt": "matching",
++    "temporal/zone_spellings.toml#zone_spelling_two_args_london": "matching",
+     "temporal/zone_spellings.toml#zone_spelling_two_args_london_lower": "refused",
+     "temporal/zone_spellings.toml#zone_spelling_two_args_london_upper": "refused",
+-    "temporal/zone_spellings.toml#zone_spelling_two_args_new_york": "refused",
++    "temporal/zone_spellings.toml#zone_spelling_two_args_new_york": "matching",
+     "temporal/zone_spellings.toml#zone_spelling_two_args_new_york_lower": "refused",
+     "temporal/zone_spellings.toml#zone_spelling_two_args_utc_capitalised": "refused",
+     "temporal/zone_spellings.toml#zone_spelling_two_args_utc_lower": "refused",
+-    "temporal/zone_spellings.toml#zone_spelling_two_args_utc_upper": "refused",
++    "temporal/zone_spellings.toml#zone_spelling_two_args_utc_upper": "matching",
+     "temporal/zone_spellings.toml#zone_spelling_two_args_zulu": "refused",
+     "temporal/zoned_batch2.toml#convert_timezone_bad_zone": "declared_divergence",
+     "temporal/zoned_batch2.toml#convert_timezone_source_coalesce": "matching",
+diff --git a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+index 7cfdaa2fb..0e27ead65 100644
+--- a/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
++++ b/crates/sqlbabel-convert/src/snowflake/catalogue/constants.rs
+@@ -540,7 +540,7 @@ pub const RULES: &[RuleSpec] = &[
+     RuleSpec {
+         id: CAST_TO_TEXT,
+         constructs: &["node:cast"],
+-        conditions: "From TO_UUID or TRY_TO_UUID of standard dashed hex text, lower-cased (a final group one digit short survives TO_UUID and becomes NULL with TRY_TO_UUID); from NUMBER, BOOLEAN, DATE or VARCHAR; from FLOAT as recorded: max(10, min(15, whole digits + 9)) significant digits as %.{n}g writes them, so ten below 10, one more per whole digit, fifteen from 1e5, plain from 1e-4 to below 1e15 and an exponent outside, NaN, inf, -inf, 0 and -0; from TIMESTAMP_LTZ(9) at whole milliseconds unless a projected CTE column may have lost nanoseconds in the UTC session with a trailing Z, raising on finer fractions; from TIMESTAMP_NTZ(9) in the output format YYYY-MM-DD HH24:MI:SS.FF3 where the dropped digits are below half a millisecond, so truncating and rounding agree, raising timestamp_text_rounding otherwise; a length is enforced by raising an error; not TRY_CAST unless from VARCHAR.",
++        conditions: "From TO_UUID or TRY_TO_UUID of standard dashed hex text, lower-cased (a final group one digit short survives TO_UUID and becomes NULL with TRY_TO_UUID); from NUMBER, BOOLEAN, DATE or VARCHAR; from FLOAT as recorded: max(10, min(15, whole digits + 9)) significant digits as %.{n}g writes them, so ten below 10, one more per whole digit, fifteen from 1e5, plain from 1e-4 to below 1e15 and an exponent outside, NaN, inf, -inf, 0 and -0; from two-argument CONVERT_TIMEZONE returning TIMESTAMP_TZ(9) with the local clock and Z or a signed HHMM offset, raising for fractional milliseconds or offsets with seconds; from TIMESTAMP_LTZ(9) at whole milliseconds unless a projected CTE column may have lost nanoseconds in the UTC session with a trailing Z, raising on finer fractions; from TIMESTAMP_NTZ(9) in the output format YYYY-MM-DD HH24:MI:SS.FF3 where the dropped digits are below half a millisecond, so truncating and rounding agree, raising timestamp_text_rounding otherwise; a length is enforced by raising an error; not TRY_CAST unless from VARCHAR.",
+         failures: STRING_LENGTH_FAILURES,
+     },
+     RuleSpec {
+diff --git a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+index 0d36d5393..86e8fc428 100644
+--- a/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
++++ b/crates/sqlbabel-convert/src/snowflake/conversion/_helpers/expressions/casts.rs
+@@ -653,6 +653,16 @@ fn cast_sql(
+             SnowflakeType::Varchar,
+             _,
+         ) => timestamp_text(operand, target, (context, construct)),
++        (SnowflakeType::TimestampTz { precision: 9 }, SnowflakeType::Varchar, _)
++            if let Some(zone) = &operand.zone =>
++        {
++            let _rule = cast_rule(CAST_TO_TEXT, log);
++            Ok(bounded(
++                zoned_clock_text(&operand.sql, zone, log),
++                target,
++                log,
++            ))
++        }
+         (
+             SnowflakeType::TimestampLtz { precision },
+             SnowflakeType::TimestampNtz { .. }
+@@ -1452,6 +1462,30 @@ fn timestamp_text(
+         ))
+     }
+ }
++/// Derive the offset from the instant, since a repeated local hour has two possible offsets.
++fn zoned_clock_text(sql: &str, zone: &str, log: &ProvenanceLog) -> String {
++    let utc = utc_wall_time(sql, log);
++    let wall = utc_to_zone(
++        "z[1]",
++        "z[2]",
++        SnowflakeType::TimestampNtz {
++            precision: MICROSECOND_DIGITS,
++        },
++        log,
++    );
++    let unproven =
++        raised("Zoned timestamp text requires whole milliseconds and a whole-minute offset");
++    format!(
++        "list_transform([row({utc}, {zone})], lambda z: \
++         list_transform([{wall}], lambda wall_clock: \
++         list_transform([date_diff('second', z[1], wall_clock)], lambda delta: \
++         CASE WHEN epoch_us(wall_clock) % 1000 <> 0 OR delta % 60 <> 0 THEN CAST({unproven} AS VARCHAR) \
++         ELSE strftime(wall_clock, '{NTZ_OUTPUT_PATTERN}') || ' ' || CASE WHEN delta = 0 THEN 'Z' \
++         ELSE printf('%s%02d%02d', IF(delta < 0, '-', '+'), abs(delta) // 3600, abs(delta) // 60 % 60) \
++         END END)[1])[1])[1]"
++    )
++}
++
+ /// Explicit TZH:TZM uses a colon; the default timestamp format uses compact offsets.
+ pub(crate) fn written_clock(wall: &str, text: &str, formatted: bool) -> Emitted {
+     let (fraction, offset) = match formatted {
+diff --git a/crates/sqlbabel/src/analysis/tests/test_session_timezone.rs b/crates/sqlbabel/src/analysis/tests/test_session_timezone.rs
+index 7babc6891..fb125cb4b 100644
+--- a/crates/sqlbabel/src/analysis/tests/test_session_timezone.rs
++++ b/crates/sqlbabel/src/analysis/tests/test_session_timezone.rs
+@@ -231,6 +231,21 @@ fn given_timestamp_casts_when_converting_then_utc_text_and_naive_time_keep_their
+             sql: "SELECT CAST('2024-06-01 12:00:00.5 +0530'::TIMESTAMP_LTZ AS VARCHAR) AS v",
+             expected_outcome: Ok("2024-06-01 06:30:00.500 Z"),
+         },
++        FirstValueTestCase {
++            description: "the first occurrence of a repeated hour keeps daylight time",
++            sql: "SELECT CONVERT_TIMEZONE('America/New_York', '2024-11-03 05:30:00 +0000'::TIMESTAMP_TZ)::VARCHAR AS v",
++            expected_outcome: Ok("2024-11-03 01:30:00.000 -0400"),
++        },
++        FirstValueTestCase {
++            description: "the second occurrence keeps standard time",
++            sql: "SELECT CONVERT_TIMEZONE('America/New_York', '2024-11-03 06:30:00 +0000'::TIMESTAMP_TZ)::VARCHAR AS v",
++            expected_outcome: Ok("2024-11-03 01:30:00.000 -0500"),
++        },
++        FirstValueTestCase {
++            description: "unproven rounding below milliseconds still raises",
++            sql: "SELECT CONVERT_TIMEZONE('UTC', '2024-07-01 12:00:00.1239 +0000'::TIMESTAMP_TZ)::VARCHAR AS v",
++            expected_outcome: Err("whole milliseconds"),
++        },
+     ];
+     for test_case in test_cases {
+         assert_eq!(

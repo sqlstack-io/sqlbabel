@@ -1,0 +1,312 @@
+diff --git a/coverage/syntax-clickhouse/limits.toml b/coverage/syntax-clickhouse/limits.toml
+index 8f5343fd6..8b02867fa 100644
+--- a/coverage/syntax-clickhouse/limits.toml
++++ b/coverage/syntax-clickhouse/limits.toml
+@@ -4098,3 +4098,95 @@ form = "ch.functions.geo.svg"
+ grammar_sha256 = "44795d02f47cdf962265bf524023ee05702a9d4ad3285a1747e74278a9019c59"
+ grammar = ["svg ( <geometry> , [ <style> ] )", "SVG ( <geometry> , [ <style> ] )"]
+ reason = "ClickHouse 26.1 registers svg and SVG in system.functions. The spelling Svg in the syntax block returns UNKNOWN_FUNCTION (46)."
++
++[[reading]]
++form = "ch.functions.geo.coordinates.pointinellipses"
++grammar_sha256 = "c3bf158b8b9b79dbd8e7dabf7a6db39f7bd091e12fd5a29110ca83dd0fac54d0"
++grammar = ["pointInEllipses ( <x> , <y> , <center_x> , <center_y> , <a> , <b> )"]
++reason = "Subscripts label successive groups of four ellipse parameters. They are not SQL tokens. Exercise one group and two groups."
++
++[[limit]]
++form = "ch.functions.geo.coordinates.pointinellipses"
++kind = "operand_type_class"
++target = "<x> #2"
++note = "a valid operand"
++anchor = "doc.functions.geo.coordinates / pointInEllipses"
++sql = "SELECT pointInEllipses(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0)"
++context = "raw"
++expect = "accept"
++
++[[limit]]
++form = "ch.functions.geo.coordinates.pointinellipses"
++kind = "operand_type_class"
++target = "<y> #2"
++note = "a valid operand"
++anchor = "doc.functions.geo.coordinates / pointInEllipses"
++sql = "SELECT pointInEllipses(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0)"
++context = "raw"
++expect = "accept"
++
++[[limit]]
++form = "ch.functions.geo.coordinates.pointinellipses"
++kind = "operand_type_class"
++target = "<x> #3"
++note = "a valid operand"
++anchor = "doc.functions.geo.coordinates / pointInEllipses"
++sql = "SELECT pointInEllipses(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0)"
++context = "raw"
++expect = "accept"
++
++[[limit]]
++form = "ch.functions.geo.coordinates.pointinellipses"
++kind = "operand_type_class"
++target = "<y> #3"
++note = "a valid operand"
++anchor = "doc.functions.geo.coordinates / pointInEllipses"
++sql = "SELECT pointInEllipses(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0)"
++context = "raw"
++expect = "accept"
++
++[[limit]]
++form = "ch.functions.geo.coordinates.pointinellipses"
++kind = "operand_type_class"
++target = "<a> #2"
++note = "a valid operand"
++anchor = "doc.functions.geo.coordinates / pointInEllipses"
++sql = "SELECT pointInEllipses(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0)"
++context = "raw"
++expect = "accept"
++
++[[limit]]
++form = "ch.functions.geo.coordinates.pointinellipses"
++kind = "operand_type_class"
++target = "<b> #2"
++note = "a valid operand"
++anchor = "doc.functions.geo.coordinates / pointInEllipses"
++sql = "SELECT pointInEllipses(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0)"
++context = "raw"
++expect = "accept"
++
++[[reading]]
++form = "ch.functions.geo.coordinates.pointinpolygon"
++grammar_sha256 = "bd523eb63d1bebbbfeb50c374d8bb3d20912db07bf3aaa0a93d35a192f4f1b66"
++grammar = ["pointInPolygon ( tuple ( <x> , <y> ) , <polygon> )"]
++reason = "Brackets enclose a literal ring of vertices. Without the inline list the call still needs a polygon value. Use tuple(x, y) so omitting y is a syntax error rather than a valid one-element tuple. The literal ring also tests (x, y)."
++
++[[limit]]
++form = "ch.functions.geo.coordinates.pointinpolygon"
++kind = "option_present"
++target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
++note = "the list continued at least once"
++anchor = "doc.functions.geo.coordinates / pointInPolygon"
++sql = "SELECT pointInPolygon((1, 2), [(0, 0), (6, 0), (6, 6), (0, 6)])"
++context = "raw"
++expect = "accept"
++
++[[limit]]
++form = "ch.functions.geo.coordinates.pointinpolygon"
++kind = "option_absent"
++target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
++note = ""
++anchor = "doc.functions.geo.coordinates / pointInPolygon"
++sql = "SELECT pointInPolygon ( ( 1 , 2 ) , readWKTPolygon ( 'POLYGON ((0 0, 6 0, 6 6, 0 6, 0 0))' ) )"
++context = "raw"
++expect = "accept"
+diff --git a/coverage/syntax-clickhouse/obligations/functions.toml b/coverage/syntax-clickhouse/obligations/functions.toml
+index 1b9fc0860..fd037a531 100644
+--- a/coverage/syntax-clickhouse/obligations/functions.toml
++++ b/coverage/syntax-clickhouse/obligations/functions.toml
+@@ -35460,19 +35460,40 @@ target = "<y>"
+ note = "a valid operand"
+ 
+ [[obligation]]
+-id = "ch.functions.geo.coordinates.pointinellipses.o006"
++id = "ch.functions.geo.coordinates.pointinellipses.o016"
++kind = "required_operand_missing"
++required = true
++target = "<center_x>"
++note = "omit <center_x>"
++
++[[obligation]]
++id = "ch.functions.geo.coordinates.pointinellipses.o017"
+ kind = "operand_type_class"
+ required = true
+-target = "<x> #2"
++target = "<center_x>"
+ note = "a valid operand"
+ 
+ [[obligation]]
+-id = "ch.functions.geo.coordinates.pointinellipses.o007"
++id = "ch.functions.geo.coordinates.pointinellipses.o018"
++kind = "required_operand_missing"
++required = true
++target = "<center_y>"
++note = "omit <center_y>"
++
++[[obligation]]
++id = "ch.functions.geo.coordinates.pointinellipses.o019"
+ kind = "operand_type_class"
+ required = true
+-target = "<y> #2"
++target = "<center_y>"
+ note = "a valid operand"
+ 
++[[obligation]]
++id = "ch.functions.geo.coordinates.pointinellipses.o020"
++kind = "required_operand_missing"
++required = true
++target = "<a>"
++note = "omit <a>"
++
+ [[obligation]]
+ id = "ch.functions.geo.coordinates.pointinellipses.o008"
+ kind = "operand_type_class"
+@@ -35480,6 +35501,13 @@ required = true
+ target = "<a>"
+ note = "a valid operand"
+ 
++[[obligation]]
++id = "ch.functions.geo.coordinates.pointinellipses.o021"
++kind = "required_operand_missing"
++required = true
++target = "<b>"
++note = "omit <b>"
++
+ [[obligation]]
+ id = "ch.functions.geo.coordinates.pointinellipses.o009"
+ kind = "operand_type_class"
+@@ -35487,11 +35515,40 @@ required = true
+ target = "<b>"
+ note = "a valid operand"
+ 
++[[obligation]]
++id = "ch.functions.geo.coordinates.pointinellipses.o014"
++kind = "negative_neighbour"
++required = true
++note = "the form without its required ("
++
++[[obligation]]
++id = "ch.functions.geo.coordinates.pointinellipses.o015"
++kind = "negative_neighbour"
++required = true
++note = "the form without its required )"
++
++[[obligation]]
++id = "ch.functions.geo.coordinates.pointinellipses.o006"
++kind = "operand_type_class"
++required = true
++target = "<x> #2"
++anchor = "doc.functions.geo.coordinates / pointInEllipses"
++note = "a valid operand"
++
++[[obligation]]
++id = "ch.functions.geo.coordinates.pointinellipses.o007"
++kind = "operand_type_class"
++required = true
++target = "<y> #2"
++anchor = "doc.functions.geo.coordinates / pointInEllipses"
++note = "a valid operand"
++
+ [[obligation]]
+ id = "ch.functions.geo.coordinates.pointinellipses.o010"
+ kind = "operand_type_class"
+ required = true
+ target = "<x> #3"
++anchor = "doc.functions.geo.coordinates / pointInEllipses"
+ note = "a valid operand"
+ 
+ [[obligation]]
+@@ -35499,6 +35556,7 @@ id = "ch.functions.geo.coordinates.pointinellipses.o011"
+ kind = "operand_type_class"
+ required = true
+ target = "<y> #3"
++anchor = "doc.functions.geo.coordinates / pointInEllipses"
+ note = "a valid operand"
+ 
+ [[obligation]]
+@@ -35506,6 +35564,7 @@ id = "ch.functions.geo.coordinates.pointinellipses.o012"
+ kind = "operand_type_class"
+ required = true
+ target = "<a> #2"
++anchor = "doc.functions.geo.coordinates / pointInEllipses"
+ note = "a valid operand"
+ 
+ [[obligation]]
+@@ -35513,20 +35572,9 @@ id = "ch.functions.geo.coordinates.pointinellipses.o013"
+ kind = "operand_type_class"
+ required = true
+ target = "<b> #2"
++anchor = "doc.functions.geo.coordinates / pointInEllipses"
+ note = "a valid operand"
+ 
+-[[obligation]]
+-id = "ch.functions.geo.coordinates.pointinellipses.o014"
+-kind = "negative_neighbour"
+-required = true
+-note = "the form without its required ("
+-
+-[[obligation]]
+-id = "ch.functions.geo.coordinates.pointinellipses.o015"
+-kind = "negative_neighbour"
+-required = true
+-note = "the form without its required )"
+-
+ [[obligation]]
+ id = "ch.functions.geo.coordinates.pointinpolygon.o001"
+ kind = "positive"
+@@ -35562,17 +35610,18 @@ target = "<y>"
+ note = "a valid operand"
+ 
+ [[obligation]]
+-id = "ch.functions.geo.coordinates.pointinpolygon.o006"
+-kind = "option_present"
++id = "ch.functions.geo.coordinates.pointinpolygon.o012"
++kind = "required_operand_missing"
+ required = true
+-target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
+-note = "the list continued at least once"
++target = "<polygon>"
++note = "omit <polygon>"
+ 
+ [[obligation]]
+-id = "ch.functions.geo.coordinates.pointinpolygon.o007"
+-kind = "option_absent"
++id = "ch.functions.geo.coordinates.pointinpolygon.o013"
++kind = "operand_type_class"
+ required = true
+-target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
++target = "<polygon>"
++note = "a valid operand"
+ 
+ [[obligation]]
+ id = "ch.functions.geo.coordinates.pointinpolygon.o008"
+@@ -35598,6 +35647,21 @@ kind = "negative_neighbour"
+ required = true
+ note = "the form without its required ) #2"
+ 
++[[obligation]]
++id = "ch.functions.geo.coordinates.pointinpolygon.o006"
++kind = "option_present"
++required = true
++target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
++anchor = "doc.functions.geo.coordinates / pointInPolygon"
++note = "the list continued at least once"
++
++[[obligation]]
++id = "ch.functions.geo.coordinates.pointinpolygon.o007"
++kind = "option_absent"
++required = true
++target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
++anchor = "doc.functions.geo.coordinates / pointInPolygon"
++
+ [[obligation]]
+ id = "ch.functions.geo.flipcoordinates.o001"
+ kind = "positive"
+diff --git a/scripts/syntax_obligations_clickhouse/constants.py b/scripts/syntax_obligations_clickhouse/constants.py
+index 518bc496f..6361dae22 100644
+--- a/scripts/syntax_obligations_clickhouse/constants.py
++++ b/scripts/syntax_obligations_clickhouse/constants.py
+@@ -471,6 +471,17 @@ GEO_FILLS: dict[str, dict[str, str]] = {
+         "lon2_deg": "3.0",
+         "lat2_deg": "4.0",
+     },
++    "ch.functions.geo.coordinates.pointinellipses": {
++        "x": "1.0",
++        "y": "2.0",
++        "center_x": "3.0",
++        "center_y": "4.0",
++        "a": "5.0",
++        "b": "6.0",
++    },
++    "ch.functions.geo.coordinates.pointinpolygon": {
++        "polygon": "readWKTPolygon ( 'POLYGON ((0 0, 6 0, 6 6, 0 6, 0 0))' )",
++    },
+     "ch.functions.geo.flipcoordinates": {"coordinates": "( 1.0 , 2.0 )"},
+     "ch.functions.other.flipcoordinates": {"geometry": GEO_POLYGON},
+     "ch.functions.geo.geohash.": {
