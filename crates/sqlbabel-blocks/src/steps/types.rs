@@ -11,3 +11,6 @@ pub type StepBlock = fn(&[String], &[SnowflakeType], &ProvenanceLog) -> Result<S
 
 /// Each hole in a DuckDB expression template holds its matching subtree, if used.
 pub type Bound<'a> = [Option<&'a serde_json::Value>; crate::steps::constants::STEP_HOLES.len()];
+
+/// A polygon step's representation, coverage and TRY flags, its policy switch and parsed formula.
+pub(crate) type PolygonForm = ((bool, bool, bool), bool, serde_json::Value);

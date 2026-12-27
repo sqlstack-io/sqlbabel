@@ -4,7 +4,7 @@ use crate::raises::main::raised::raised;
 use crate::spatial::constants::POLYGON_GUARD;
 use crate::steps::constants::{POLYGONS, STEP_HOLES};
 use crate::steps::main::bound_operands::bound_operands;
-use crate::steps::types::Bound;
+use crate::steps::types::{Bound, PolygonForm};
 use serde_json::Value;
 use std::sync::OnceLock;
 
@@ -13,12 +13,12 @@ pub fn polygon_site(
     node: &Value,
     parse: fn(&str) -> Value,
 ) -> Option<((bool, bool, bool), bool, Bound<'_>)> {
-    static FORMS: OnceLock<Vec<((bool, bool, bool), bool, Value)>> = OnceLock::new();
+    static FORMS: OnceLock<Vec<PolygonForm>> = OnceLock::new();
     node.get("subscript")?;
     let forms = FORMS.get_or_init(|| {
         let [wkt, level, invalid, overflow] = STEP_HOLES;
         let guard = raised(POLYGON_GUARD);
-        let mut forms: Vec<((bool, bool, bool), bool, Value)> = Vec::new();
+        let mut forms: Vec<PolygonForm> = Vec::new();
         for &(_, kind @ (strings, coverage, attempt)) in POLYGONS {
             let raises = if attempt {
                 ("NULL", "NULL")
