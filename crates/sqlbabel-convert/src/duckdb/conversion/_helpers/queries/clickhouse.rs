@@ -19,7 +19,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::{
     bit_call, bit_cast, bit_operator, is_bit,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_blobs::{blob_call, bytes_literal};
-use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{list_cast, text_cast};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_casts::{
+    computed_cast, list_cast, text_cast,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     at_time_zone, boundaries, bucketed, calendar_name, epoch_ms, epoch_ns, extract, finite,
     formatted, interval_cell, interval_part, interval_sum, last_day, month_days, parsed, shifted,
@@ -872,33 +874,6 @@ fn table_function_limit(name: &str) -> Refusal {
     }
 }
 
-/// A cast of a computed value, whose values are unknown, so only a cast that keeps every value or raises where DuckDB raises converts: an integer narrowed by ClickHouse's raising `accurateCast`, and a UUID's lowercase text.
-fn computed_cast(
-    payload: &Value,
-    input: &Input,
-    log: &ProvenanceLog,
-) -> Result<(String, DuckdbType), Refusal> {
-    let node = understood(payload, "cast", &["this", "to"])?;
-    if unit_type(field(node, "to")).is_some() {
-        return Err(unsupported("timestamp precision"));
-    }
-    let (sql, ty) = scalar(field(node, "this"), input, log)?;
-    let dest = target_type(field(node, "to"))?;
-    let sql = match (ty, dest) {
-        _ if ty == dest => sql,
-        (DuckdbType::Signed { .. } | DuckdbType::Unsigned { .. }, DuckdbType::Signed { bits }) => {
-            format!("accurateCast({sql}, 'Nullable(Int{bits})')")
-        }
-        (DuckdbType::Uuid, DuckdbType::Varchar) => format!("toString({sql})"),
-        (DuckdbType::Signed { .. }, DuckdbType::Decimal { precision, scale }) => {
-            integer_decimal(&sql, precision, scale)?
-        }
-        (DuckdbType::Bit, DuckdbType::Varchar) => sql,
-        _ => return Err(unsupported("cast")),
-    };
-    Ok((typed(&sql, dest)?, dest))
-}
-
 /// A cast of an input column, with every input value checked against the target range.
 fn cast(
     kind: &str,
@@ -916,6 +891,21 @@ fn cast(
     let dest = target_type(field(node, "to"))?;
     if dest == ty || (dest == DuckdbType::Varchar && matches!(ty, DuckdbType::Signed { .. })) {
         return Ok((typed(&sql, dest)?, dest));
+    }
+    if input_open() {
+        match (ty, dest) {
+            (DuckdbType::Hugeint, DuckdbType::Decimal { precision, scale }) if !lenient => {
+                let checked = integer_decimal(&sql, precision, scale)?;
+                return Ok((typed(&checked, dest)?, dest));
+            }
+            (DuckdbType::Decimal { .. }, DuckdbType::Double) => {
+                return Ok((format!("{CLICKHOUSE_TEXT_DOUBLE}toString({sql}))"), dest));
+            }
+            (DuckdbType::Decimal { scale: 0, .. }, DuckdbType::Hugeint) => {
+                return Ok((typed(&sql, dest)?, dest));
+            }
+            _ => {}
+        }
     }
     if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
         return Ok(converted);
@@ -1385,6 +1375,9 @@ pub(crate) fn scalar(
     }
     if let Some(test) = node.get("is_null") {
         let test = understood(test, "is_null", &["this", "not"])?;
+        if field(test, "this").get("null").is_some() {
+            return Ok(((!flag(test, "not")).to_string(), DuckdbType::Boolean));
+        }
         let (sql, _) = scalar(field(test, "this"), input, log)?;
         let op = if flag(test, "not") {
             "IS NOT NULL"

@@ -31,10 +31,14 @@ pub(crate) fn wider(a: DuckdbType, b: DuckdbType) -> Option<DuckdbType> {
 pub(crate) fn integer_decimal(sql: &str, precision: u8, scale: u8) -> Result<String, Refusal> {
     let whole = precision
         .checked_sub(scale)
-        .filter(|digits| *digits <= CLICKHOUSE_DECIMAL_OPERAND_PRECISION);
-    let limit = whole
-        .map(|digits| 10_i128.pow(u32::from(digits)))
+        .filter(|digits| *digits <= MAX_DECIMAL_PRECISION)
         .ok_or_else(|| unsupported("cast"))?;
+    let bound = 10_u128.pow(u32::from(whole));
+    let limit = if whole > CLICKHOUSE_DECIMAL_OPERAND_PRECISION {
+        format!("toUInt128('{bound}')")
+    } else {
+        bound.to_string()
+    };
     Ok(format!(
         "if(throwIf(abs(toInt128({sql})) >= {limit}, 'Could not cast value to DECIMAL({precision},{scale})') = 0, toDecimal128({sql}, {scale}), NULL)"
     ))
@@ -432,6 +436,19 @@ pub(crate) fn numeric_operator(
     let (a, b) = (field(pair, "left"), field(pair, "right"));
     let (x, p) = scalar(a, input, log)?;
     let (y, q) = scalar(b, input, log)?;
+    if p == DuckdbType::Hugeint && matches!(q, DuckdbType::Hugeint | DuckdbType::Signed { .. }) {
+        let sql = match kind {
+            "bitwise_and" => format!("bitAnd({x}, toInt128({y}))"),
+            "bitwise_right_shift" => {
+                let Some(Constant::Int(n @ 0..=127)) = literal(b, log)?.constant else {
+                    return Err(unsupported(kind));
+                };
+                format!("bitShiftRight({x}, {n})")
+            }
+            _ => return Err(unsupported(kind)),
+        };
+        return Ok((sql, p));
+    }
     let ty @ DuckdbType::Signed { bits } = wider(p, q).ok_or_else(|| unsupported(kind))? else {
         return Err(unsupported(kind));
     };
