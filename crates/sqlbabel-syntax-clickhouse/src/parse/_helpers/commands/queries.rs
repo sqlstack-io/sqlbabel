@@ -2,6 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Identifier;
+use sqlbabel_syntax::expressions::operators::models::{Cube, GroupingSets, Rollup};
 use sqlbabel_syntax::expressions::queries::models::{
     Cte, GroupBy, Having, Limit, NamedWindow, Offset, OrderBy, Ordered, Qualify, Select, Where,
     With,
@@ -203,7 +204,6 @@ impl Parser<'_> {
     /// `GROUP BY`, `WITH ROLLUP|CUBE|TOTALS`, `HAVING`, `WINDOW` and `QUALIFY`.
     fn select_grouping(&mut self, mut select: Select) -> Parsing<Select> {
         if self.eat_kws(&["GROUP", "BY"]) {
-            let start: usize = self.offset();
             let mut group: GroupBy = GroupBy {
                 keyword_span: self.token_range(self.at - 2),
                 expressions: Vec::new(),
@@ -213,8 +213,7 @@ impl Parser<'_> {
                 with_modifier: false,
             };
             if self.kw_in(0, &["ROLLUP", "CUBE"]) || self.kws(&["GROUPING", "SETS"]) {
-                self.skip_grouping_modifier()?;
-                self.gap("group_by_modifier", start);
+                group.expressions = vec![self.grouping_modifier()?];
             } else if self.eat_kw("ALL") {
                 group.all = Some(true);
             } else {
@@ -265,14 +264,30 @@ impl Parser<'_> {
         Ok(select)
     }
 
-    /// `ROLLUP (...)`, `CUBE (...)` or `GROUPING SETS (...)`, parsed and not kept.
-    fn skip_grouping_modifier(&mut self) -> Parsing<()> {
-        if !self.eat_kws(&["GROUPING", "SETS"]) {
+    /// `ROLLUP (...)`, `CUBE (...)` or `GROUPING SETS (...)`, each set an element such as `(a, b)` or `()`.
+    fn grouping_modifier(&mut self) -> Parsing<Expression> {
+        let sets: bool = self.eat_kws(&["GROUPING", "SETS"]);
+        let cube: bool = !sets && self.kw("CUBE");
+        if !sets {
             self.at += 1;
         }
         self.expect_kind(TokenKind::OpeningRoundBracket)?;
-        self.comma_list(|parser| parser.element())?;
-        self.expect_kind(TokenKind::ClosingRoundBracket)
+        let expressions: Vec<Expression> = self.comma_list(|parser| parser.element())?;
+        self.expect_kind(TokenKind::ClosingRoundBracket)?;
+        Ok(match (sets, cube) {
+            (true, _) => Expression::GroupingSets(Box::new(GroupingSets {
+                options: None,
+                expressions,
+            })),
+            (false, true) => Expression::Cube(Box::new(Cube {
+                options: None,
+                expressions,
+            })),
+            (false, false) => Expression::Rollup(Box::new(Rollup {
+                options: None,
+                expressions,
+            })),
+        })
     }
 
     /// `ParserWindowList`'s item: `name AS (definition)`.

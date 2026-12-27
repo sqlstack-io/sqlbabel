@@ -123,8 +123,8 @@ pub(crate) fn step_call(
         .filter(|step| called(step) + step.guards.len() == operands.len())
         .ok_or_else(|| unsupported("step call"))?;
     let aggregate = called(step) < step.operands.len();
-    if over.is_some() && !aggregate {
-        return Err(unsupported("windowed step call"));
+    if over.is_some() != aggregate {
+        return Err(unsupported("aggregate step call"));
     }
     let (operands, guards) = operands.split_at(called(step));
     let operands = operands
@@ -135,12 +135,21 @@ pub(crate) fn step_call(
         .iter()
         .map(|node| text(node, log))
         .collect::<Result<Vec<_>, _>>()?;
-    lowered(
-        &id,
-        (&operands, aggregate.then(|| over.unwrap_or(""))),
-        &guards,
-        log,
-    )
+    lowered(&id, (&operands, over), &guards, log)
+}
+
+/// Whether the registered step takes a window, including the empty window for a grouped call.
+pub(super) fn aggregate_step(call: &Value) -> bool {
+    if !call["name"]
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case(STEP_CALL))
+    {
+        return false;
+    }
+    let id = call["args"][0]["literal"]["value"].as_str();
+    all_steps()
+        .iter()
+        .any(|step| Some(step.id) == id && called(step) < step.operands.len())
 }
 
 /// How many operands a call of `step` takes as arguments: all but an aggregate step's window.

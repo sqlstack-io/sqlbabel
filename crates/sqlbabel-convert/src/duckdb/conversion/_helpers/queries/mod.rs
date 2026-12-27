@@ -13,6 +13,8 @@ pub(crate) mod clickhouse_dates;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_effects;
 #[cfg(feature = "clickhouse")]
+pub(crate) mod clickhouse_grouping;
+#[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_json;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_lambdas;
@@ -24,6 +26,8 @@ pub(crate) mod clickhouse_maps;
 pub(crate) mod clickhouse_nanos;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_numeric;
+#[cfg(feature = "clickhouse")]
+pub(crate) mod clickhouse_orders;
 #[cfg(feature = "clickhouse")]
 pub(crate) mod clickhouse_raises;
 #[cfg(feature = "clickhouse")]
