@@ -15,6 +15,7 @@ use sqlbabel_blocks::steps::constants::{
     CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID,
 };
 use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
+use sqlbabel_blocks::steps::constants::{CONCAT_TEXT_ID, EDIT_DISTANCE_ID};
 use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, FLOAT_SUM_ID, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
@@ -50,6 +51,11 @@ const DATABRICKS_FLOAT: FloatSpelling = FloatSpelling {
 
 /// Databricks's lowering of step `id`, or `None` when it has none.
 pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    match id {
+        CONCAT_TEXT_ID => return Some("concat({a}, {b})".to_owned()),
+        EDIT_DISTANCE_ID => return Some("CAST(LEVENSHTEIN({a}, {b}) AS DECIMAL(9,0))".to_owned()),
+        _ => {}
+    }
     if matches!(id, AUTO_DATE_ID | TRY_AUTO_DATE_ID) {
         let (value, sql) = auto_date(
             id,
@@ -247,6 +253,11 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
     match id {
         _ if clock_format(id).is_some() => Some(DuckdbType::Time),
         AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
+        CONCAT_TEXT_ID => Some(DuckdbType::Varchar),
+        EDIT_DISTANCE_ID => Some(DuckdbType::Decimal {
+            precision: 9,
+            scale: 0,
+        }),
         CHILD_COUNT_ID | "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
