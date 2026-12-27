@@ -34,6 +34,13 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             },
         },
         VerdictTestCase {
+            description: "a trailing WITH ROLLUP stays outside the tree",
+            sql: "SELECT a FROM t GROUP BY a WITH ROLLUP",
+            expected_verdict: ExpectedVerdict::Accepted {
+                gap: Some("group_by_modifier"),
+            },
+        },
+        VerdictTestCase {
             description: "the ternary operator is accepted",
             sql: "SELECT a ? b : c FROM t",
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
@@ -496,6 +503,18 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             sql: r"SELECT 'a/\xC3\xA9\xF0\x9F\x90\x8B\\x1'",
             pointer: "/0/select/expressions/0/literal/value",
             expected_json: r#""a/é🐋\\x1""#,
+        },
+        ValueTestCase {
+            description: "GROUPING SETS keeps each set, the empty one as an empty tuple",
+            sql: "SELECT a FROM t GROUP BY GROUPING SETS ((a), ())",
+            pointer: "/0/select/group_by/expressions/0/grouping_sets/expressions/1/tuple/expressions",
+            expected_json: "[]",
+        },
+        ValueTestCase {
+            description: "CUBE keeps its keys in order",
+            sql: "SELECT a FROM t GROUP BY CUBE(a, b)",
+            pointer: "/0/select/group_by/expressions/0/cube/expressions/1/column/name/name",
+            expected_json: "\"b\"",
         },
         ValueTestCase {
             description: "* binds tighter than +",
