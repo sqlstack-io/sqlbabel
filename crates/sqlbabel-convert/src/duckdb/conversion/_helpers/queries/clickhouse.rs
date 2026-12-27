@@ -42,7 +42,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_nanos::{
     nano_call, nano_literal, nano_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
-    exact_decimal_comparison, float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
+    exact_decimal_comparison, float_arithmetic, integer_decimal, numeric_call, numeric_cast,
+    numeric_operator, wider,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::{Ordering, order_all};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_read};
@@ -888,7 +889,7 @@ fn table_function_limit(name: &str) -> Refusal {
     }
 }
 
-/// A cast of an input column, with every input value checked against the target range.
+/// A column cast checks known values against the target range. For open integer columns, including counts without a row bound, a strict decimal cast checks the range at execution.
 fn cast(
     kind: &str,
     payload: &Value,
@@ -908,6 +909,16 @@ fn cast(
     }
     if matches!(ty, DuckdbType::Signed { .. }) && dest == DuckdbType::Double {
         return Ok((typed(&format!("toFloat64({sql})"), dest)?, dest));
+    }
+    if input_open()
+        && !lenient
+        && matches!(ty, DuckdbType::Signed { .. })
+        && let DuckdbType::Decimal { precision, scale } = dest
+    {
+        return Ok((
+            typed(&integer_decimal(&sql, precision, scale)?, dest)?,
+            dest,
+        ));
     }
     if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
         return Ok(converted);
