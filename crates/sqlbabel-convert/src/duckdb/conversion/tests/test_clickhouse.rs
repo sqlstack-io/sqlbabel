@@ -1201,6 +1201,18 @@ fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay
             expected_open: false,
         },
         InputFactsTestCase {
+            description: "the nonempty-group guard removes a filtered grand total and preserves a key predicate",
+            query: "WITH t(g) AS (VALUES (1),(2)) SELECT g, count(*) AS n FROM t WHERE g > 2 GROUP BY ROLLUP(g) HAVING count(*) > 0 AND (g IS NULL)".into(),
+            expected_fixture: true,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "count of a nullable key is not the nonempty-group guard",
+            query: "WITH t(g) AS (VALUES (1),(NULL)) SELECT g, count(*) AS n FROM t WHERE g > 2 GROUP BY ROLLUP(g) HAVING count(g) > 0".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
             description: "a partition count leaves different rows tied in the final sort",
             query: "WITH t(k,x) AS (VALUES (1,10),(1,20),(2,10)) SELECT k,x,count(*) OVER (PARTITION BY x) AS r FROM t ORDER BY k".into(),
             expected_fixture: true,
