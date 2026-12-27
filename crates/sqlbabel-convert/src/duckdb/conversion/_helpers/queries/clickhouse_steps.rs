@@ -4,10 +4,12 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use crate::duckdb::conversion::_helpers::support::step_operands::auto_date;
+use crate::duckdb::conversion::_helpers::support::step_operands::checked_zone;
 use crate::duckdb::conversion::_helpers::support::step_operands::ymd;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
 use sqlbabel_blocks::steps::constants::ORDERED_ID;
+use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
 use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
 use sqlbabel_blocks::steps::constants::{
     CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID, POLYGONS,
@@ -89,6 +91,49 @@ fn polygon(strings: bool, attempt: bool) -> String {
     )
 }
 
+/// Check validity in a matching Gregorian year before enforcing the Date32 range.
+fn text_date(id: &str) -> Option<String> {
+    let iso = "concat(toString(1900+(toInt32OrZero(p[1])+100)%400),'-',leftPad(p[2],2,'0'),'-',leftPad(p[3],2,'0'))";
+    if matches!(id, AUTO_DATE_ID | TRY_AUTO_DATE_ID) {
+        let (value, sql) = auto_date(
+            id,
+            |p| format!("match(s,{})", quoted(p)),
+            (
+                "splitByChar(' ',ifNull(s,''))[1]",
+                "formatDateTime(d,'%a')",
+                "left(v,4) NOT BETWEEN '1900' AND '2299'",
+            ),
+            (
+                |scale| {
+                    format!(
+                        "arrayMap(days -> if(days>120529,toDate32(throwIf(days>120529,'Date32 out of range')),addDays(toDate32('1970-01-01'),days)),[intDiv(n,{scale})])[1]"
+                    )
+                },
+                |msg| format!("toDate32(throwIf(length(toString(n))>0,{msg}))"),
+            ),
+        );
+        return Some(format!(
+            r"arrayMap(s -> arrayMap(v -> arrayMap(p -> arrayMap(iso -> arrayMap(d -> arrayMap(n -> {sql},[toInt64OrZero(ifNull(s,''))])[1],[if(toString(toDate32OrNull(iso))=iso,toDate32OrNull(iso),NULL)])[1],[{iso}])[1],[splitByChar('-',ifNull(v,''))])[1],[{value}])[1],[replaceRegexpAll({{text}},'^[ \\t\\n]+|[ \\t\\n]+$','')])[1]"
+        ));
+    }
+    if matches!(id, DATE_YMD_ID | TRY_DATE_YMD_ID) {
+        let sql = ymd(
+            id,
+            |invalid| {
+                format!(
+                    "multiIf(ifNull(toString(toDate32OrNull(iso)),'')<>iso,{invalid},toInt32OrZero(p[1]) NOT BETWEEN 1900 AND 2299,toDate32(throwIf(length(iso)>0,'Date32 out of range')),toDate32OrNull(iso))"
+                )
+            },
+            |pattern| format!("match(s,{})", quoted(pattern)),
+            |message| format!("toDate32(throwIf(length(iso)>0,{message}))"),
+        );
+        return Some(format!(
+            "arrayMap(s -> arrayMap(p -> arrayMap(iso -> {sql},[{iso}])[1],[splitByChar('-',trimRight(ifNull(s,'')))])[1],[{{text}}])[1]"
+        ));
+    }
+    None
+}
+
 /// ClickHouse's lowering of step `id`, or `None` when it has none. Date32 starts on a Monday, so counting whole weeks from its first day avoids the undercount of `dateDiff('week')` from 1900.
 pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if matches!(id, CHILD_COUNT_ID | CHILD_CONTAINS_ID) {
@@ -112,28 +157,8 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if let Some(&(_, (strings, false, attempt))) = POLYGONS.iter().find(|(key, _)| *key == id) {
         return Some(polygon(strings, attempt));
     }
-    if matches!(id, AUTO_DATE_ID | TRY_AUTO_DATE_ID) {
-        let (value, sql) = auto_date(
-            id,
-            |p| format!("match(s,{})", quoted(p)),
-            (
-                "splitByChar(' ',ifNull(s,''))[1]",
-                "formatDateTime(d,'%a')",
-                "left(v,4) NOT BETWEEN '1900' AND '2299'",
-            ),
-            (
-                |scale| {
-                    format!(
-                        "arrayMap(days -> if(days>120529,toDate32(throwIf(days>120529,'Date32 out of range')),addDays(toDate32('1970-01-01'),days)),[intDiv(n,{scale})])[1]"
-                    )
-                },
-                |msg| format!("toDate32(throwIf(length(toString(n))>0,{msg}))"),
-            ),
-        );
-        let iso = "concat(toString(1900+(toInt32OrZero(p[1])+100)%400),'-',leftPad(p[2],2,'0'),'-',leftPad(p[3],2,'0'))";
-        return Some(format!(
-            r"arrayMap(s -> arrayMap(v -> arrayMap(p -> arrayMap(iso -> arrayMap(d -> arrayMap(n -> {sql},[toInt64OrZero(ifNull(s,''))])[1],[if(toString(toDate32OrNull(iso))=iso,toDate32OrNull(iso),NULL)])[1],[{iso}])[1],[splitByChar('-',ifNull(v,''))])[1],[{value}])[1],[replaceRegexpAll({{text}},'^[ \\t\\n]+|[ \\t\\n]+$','')])[1]"
-        ));
+    if let Some(sql) = text_date(id) {
+        return Some(sql);
     }
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
@@ -179,25 +204,12 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
             "multiIf({{cell}} IS NULL OR {{radius}} IS NULL, NULL, {{radius}} < 0, toString(throwIf(1, {{guard.0}})), {{radius}} > 2, toString(throwIf(1, {{guard.1}})), {cells})"
         ));
     }
+    if id == RECORDED_ZONE_ID {
+        let check = checked_zone("toString(throwIf(isNotNull(z),{guard.0}))");
+        return Some(format!("arrayMap(z -> {check}, [{{zone}}])[1]"));
+    }
     if id == OFFSET_TEXT_ID {
         return Some(offset_format());
-    }
-    if matches!(id, DATE_YMD_ID | TRY_DATE_YMD_ID) {
-        // The Gregorian calendar repeats every 400 years. Check validity before Date32 range.
-        let iso = "concat(toString(1900+(toInt32OrZero(p[1])+100)%400),'-',leftPad(p[2],2,'0'),'-',leftPad(p[3],2,'0'))";
-        let sql = ymd(
-            id,
-            |invalid| {
-                format!(
-                    "multiIf(ifNull(toString(toDate32OrNull(iso)),'')<>iso,{invalid},toInt32OrZero(p[1]) NOT BETWEEN 1900 AND 2299,toDate32(throwIf(length(iso)>0,'Date32 out of range')),toDate32OrNull(iso))"
-                )
-            },
-            |pattern| format!("match(s,{})", quoted(pattern)),
-            |message| format!("toDate32(throwIf(length(iso)>0,{message}))"),
-        );
-        return Some(format!(
-            "arrayMap(s -> arrayMap(p -> arrayMap(iso -> {sql},[{iso}])[1],[splitByChar('-',trimRight(ifNull(s,'')))])[1],[{{text}}])[1]"
-        ));
     }
     if id == DATE_FROM_PARTS_ID {
         let first = "addMonths(makeDate32({year}, 1, 1), {month} - 1)";
@@ -299,7 +311,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
         _ if POLYGONS.iter().any(|(key, _)| *key == id) => Some(DuckdbType::Json),
         DISK_ID | DISK_STRINGS_ID => Some(DuckdbType::Json),
-        OFFSET_TEXT_ID => Some(DuckdbType::Varchar),
+        OFFSET_TEXT_ID | RECORDED_ZONE_ID => Some(DuckdbType::Varchar),
         DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
         _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
