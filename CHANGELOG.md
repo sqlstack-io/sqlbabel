@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.162.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.161.0...v0.162.0) (2026-12-27)
+
+
+### Features
+
+* **steps:** share typed arithmetic, casts and exact FLOAT sums across writers ([#1052](https://github.com/sqlstack-io/sqlbabel/issues/1052)) ([d553eed](https://github.com/sqlstack-io/sqlbabel/commit/d553eed30ed6431ef800745717dfde0c88cb8c2e))
+
+
+### Bug Fixes
+
+* **clickhouse:** keep fixture keys and count bounds out of open-input checks ([#1066](https://github.com/sqlstack-io/sqlbabel/issues/1066)) ([1a58dfe](https://github.com/sqlstack-io/sqlbabel/commit/1a58dfe6f79eec887afbd7aa6d5b8d90ca91c6b6))
+
 ## [0.161.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.160.0...v0.161.0) (2026-12-26)
 
 
