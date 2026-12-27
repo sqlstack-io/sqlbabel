@@ -4,10 +4,12 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use crate::duckdb::conversion::_helpers::support::step_operands::auto_date;
+use crate::duckdb::conversion::_helpers::support::step_operands::checked_zone;
 use crate::duckdb::conversion::_helpers::support::step_operands::ymd;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
 use sqlbabel_blocks::steps::constants::ORDERED_ID;
+use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
 use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
 use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
 use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
@@ -102,6 +104,10 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
             "DATETIME(TIMESTAMP_MICROS(IF({{units}} NOT BETWEEN {low} AND {high}, ERROR({{guard.0}}), CAST({{units}} AS INT64) * {factor})), 'UTC')"
         ));
     }
+    if id == RECORDED_ZONE_ID {
+        let check = checked_zone("ERROR({guard.0})");
+        return Some(format!("WITH(z AS {{zone}}, {check})"));
+    }
     if id == OFFSET_TEXT_ID {
         return Some(offset_format());
     }
@@ -195,7 +201,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
-        OFFSET_TEXT_ID => Some(DuckdbType::Varchar),
+        OFFSET_TEXT_ID | RECORDED_ZONE_ID => Some(DuckdbType::Varchar),
         DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
         _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
