@@ -13,21 +13,21 @@ from scripts.compatibility._helpers.compose import (
     _observed_trigger,
     _policy_gap,
     _replay_inputs,
+    _reviews,
     _stepped_guards,
+    difference_key,
     precision_warning,
+    reviewed_warning,
 )
 from scripts.compatibility._helpers.receipts import control_receipt, digest, fingerprint
 from scripts.compatibility._helpers.route_forms import route_forms, scripted
 from scripts.compatibility._helpers.route_rows import (
     _cell,
-    _reviews,
     _same_engine_or_replayed,
     _snapshot,
     _text_parse_sites,
     closed_sites,
     compare_rows,
-    difference_key,
-    reviewed_warning,
     same_rows,
 )
 from scripts.compatibility._helpers.writers import setup_link
@@ -1042,6 +1042,21 @@ def test_given_reviewed_difference_when_replayed_then_only_exact_opt_in_rows_are
         observed="reader_mismatch",
     )
     assert warning == test_case.expected_warning
+    stepped: Row = {
+        "writer": link["writer"],
+        "program": {"provenance": {"divergences": {}}},
+        "policy_report": {"divergences": {}, "notes": []},
+    }
+    assert (
+        reviewed_warning(
+            row=row,
+            link=stepped,
+            receipt={"metadata_sha256": "b"},
+            middle="a",
+            observed="reader_mismatch",
+        )
+        is None
+    )
 
 
 @pytest.mark.parametrize(
