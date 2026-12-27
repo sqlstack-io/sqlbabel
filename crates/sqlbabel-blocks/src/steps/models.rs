@@ -7,6 +7,48 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::steps::constants::WINDOW_FAMILY;
 use crate::steps::types::StepBlock;
 
+/// The two independent choices on an ORDER BY key, after resolving source defaults.
+#[derive(Clone, Copy, Debug)]
+pub struct SortOrder {
+    /// Largest non-NULL value first.
+    pub descending: bool,
+    /// NULLs precede every non-NULL value.
+    pub first: bool,
+}
+
+impl SortOrder {
+    /// The registered grammar step for this order.
+    pub fn step(self) -> Step {
+        use crate::steps::_helpers::ordering::{ASC_FIRST, ASC_LAST, DESC_FIRST, DESC_LAST};
+        match (self.descending, self.first) {
+            (false, false) => ASC_LAST,
+            (false, true) => ASC_FIRST,
+            (true, false) => DESC_LAST,
+            (true, true) => DESC_FIRST,
+        }
+    }
+
+    /// The order a named step applies, if it is a sort term.
+    pub fn named(id: &str) -> Option<Self> {
+        for descending in [false, true] {
+            for first in [false, true] {
+                let order = Self { descending, first };
+                if order.step().id == id {
+                    return Some(order);
+                }
+            }
+        }
+        None
+    }
+
+    /// The SQL term where the engine accepts both explicit modifiers.
+    pub fn term(self, key: &str) -> String {
+        let direction = if self.descending { "DESC" } else { "ASC" };
+        let nulls = if self.first { "FIRST" } else { "LAST" };
+        format!("{key} {direction} NULLS {nulls}")
+    }
+}
+
 /// How an engine spells what a step proof's exact FLOAT text calls: its NaN test, its base-2 logarithm of `{a}`, and its 64-bit integer and text types.
 #[derive(Clone, Copy, Debug)]
 pub struct FloatSpelling {

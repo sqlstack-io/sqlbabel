@@ -18,7 +18,7 @@ STEP_DEFINITIONS: str = "crates/sqlbabel-blocks/src/steps/_helpers"
 STEP_LITERAL: str = ": Step = Step {"
 BLOCK_SOURCES: str = "crates/sqlbabel-blocks/src"
 STEP_ID: str = r'\bid:\s*"([^"]+)"(?:(?!\bid:\s*").)*?\bblock:\s*([A-Z][A-Z0-9_]*)\b'
-BLOCK_ID: str = r'\bpub const ([A-Z][A-Z0-9_]*): &str = "(duckdb\.[a-z0-9_]+)";'
+BLOCK_ID: str = r'\bpub const ([A-Z][A-Z0-9_]*): &str = "(duckdb\.[a-z0-9_]+|[a-z0-9_]+_v[0-9]+)";'
 SPELLING_BLOCKS: frozenset[str] = frozenset(
     {"duckdb.type", "duckdb.quoted_identifier", "duckdb.string_literal"}
 )
@@ -233,6 +233,7 @@ CASE_REFUSALS: dict[str, str] = {
 }
 BIGQUERY: str = "bigquery"
 PAIR_CONTROL: str = "pair_control"
+POLICY_REPORT: str = "policy_report"
 WRITER_BINARY: str = "binary_sha256"
 PAIR_NOTICES: tuple[tuple[set[str], set[str]], ...] = (
     ({"correlation_range"}, {"float_raise", "float_sum_order", "zero_sign_ties"}),
@@ -266,7 +267,7 @@ OBSERVED: str = "observed"
 CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
-ROUTE_EFFECTS: str = "df23c5a94918838eb94adc4e275b8a1386639cb515c6aba8397c474eea8a5bfe"
+ROUTE_EFFECTS: str = "5aa229a0d125a47491e2d1abd009272cba8c3de02d1e2aa19fa7c02ed1cbdc9f"
 EFFECT_DONE: str = "done"
 BEFORE: str = "before"
 AFFECTED_ROWS: str = "affected_rows"
@@ -280,7 +281,7 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "242ac0d9672713e38c92418919e2904e1193819a1f364cbb6088fc74176e7106"
+ROUTE_REPLAY: str = "352bab9ec59163d9017be8acdb5e0c4d7e98bacd31db50a49e137bf66b79a9d0"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
@@ -585,6 +586,7 @@ REAL: str = "REAL"
 BINARY: str = "BINARY"
 ARRAY: str = "ARRAY"
 DATABRICKS_ARRAY: tuple[str, str, str] = (ARRAY, "JSON", "STRING")
+SOURCE_CONTEXT: str = "source_context"
 SUPPLEMENT: str = "supplement"
 EXACT_TYPES: set[tuple[str, str, str]] = {
     ("REAL", "DOUBLE", "DOUBLE"),

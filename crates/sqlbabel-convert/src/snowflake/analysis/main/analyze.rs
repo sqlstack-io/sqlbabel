@@ -66,8 +66,9 @@ pub fn analyze(
         if !refused {
             match convert_within_budget(statement, sql, (schema, options, &lines))
                 .and_then(|converted| volatile_calls_kept(converted, statement, (schema, options)))
-                .and_then(|converted| overrides_applied(converted, statement, options))
-            {
+                .and_then(|converted| {
+                    overrides_applied(&converted.sql, statement, options).map(|()| converted)
+                }) {
                 Ok(converted) => analysis.conversions.push(converted),
                 Err(refusal) => analysis.refusals.push(placed(refusal, statement, &lines)),
             }

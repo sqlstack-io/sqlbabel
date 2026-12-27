@@ -1,17 +1,17 @@
 {
   "aggregate/aggregates_batch2.toml#any_value_null_beside_value": [
     {
-      "sha256": "c70f4ad28c1bfd77e0ab3312bdb37d8966f4c87907ad3724785153ea27a1efd0",
+      "sha256": "a796311e1bba5f1fd2fc9108f38ed3e3236e484ea33308a024346cb044fc8a2b",
       "warning": "ANY_VALUE of a group holding NULL and 'open' returns NULL in Snowflake and 'open' in DuckDB and ClickHouse; both are values of the group."
     }
   ],
   "aggregate/next_swathe_aggregates.toml#sum_float_grouped": [
     {
-      "sha256": "799aafea9ce473865309b417e81988c18a173c76efb1c1893f64554c77decd06",
+      "sha256": "17a144b8783e36ea3fd523617f9974aff29a2e0916c5fabf87474c8d731076e9",
       "warning": "Grouped FLOAT SUM returns 0.6000000000000001 instead of 0.6 in DuckDB and BigQuery."
     },
     {
-      "sha256": "facf8d1ae9b86aa0323041bf111faa4abd4d8be832f35f9c822f70675e2c24f2",
+      "sha256": "a31ec1c00bcd6fcc493cb9855225ef654750a94a2d09b2a7de8b4efe01ed5739",
       "warning": "Grouped FLOAT SUM returns 0.6000000000000001 instead of 0.6 in DuckDB and BigQuery."
     }
   ],
@@ -23,7 +23,7 @@
   ],
   "generated/hazards/named_aggregates__aggregate.toml#fn_any_value_group_null_beside_value": [
     {
-      "sha256": "b1ba335d0e865c09ae2db8a79d64ad6fdd3b543405375838eab09fd2705b2e65",
+      "sha256": "231f24d7e8c7c84999e4e0a8fe74200a8927bdd1854c8a24b6713c9f67624bca",
       "warning": "ANY_VALUE of a group holding NULL and 1 returns NULL in Snowflake and 1 in DuckDB and ClickHouse; both are values of the group."
     }
   ],
@@ -95,7 +95,7 @@
   ],
   "window/value_frames.toml#running_float_sum_frames": [
     {
-      "sha256": "5a54de171333d90e2ed9a7a872472489f059fa09e3bbdbd05b7e89a305f4cf7c",
+      "sha256": "74d2467f5d0bd90418165d3b7daef91a743705fda26a77f4c0db65e719c2901e",
       "warning": "FLOAT cancellation changes a sliding sum from -0.3 to 0 in DuckDB and 1 in BigQuery. BigQuery also returns 2.3 instead of 0.7 for the whole partition."
     }
   ]

@@ -21,6 +21,13 @@ fn given_a_qualified_call_when_converting_then_it_is_checked_like_the_function_i
             mention: "help: declare the function in the project's `functions/` folder",
             expected_outcome: convert_outcome(1, false),
         },
+        ConvertTestCase {
+            description: "a qualified table function call reads the table function it names",
+            sql: "SELECT event_id FROM TABLE(analytics.dev.events_after(CAST(1 AS NUMBER(38,0))))",
+            flags: &["--project", "tests/cli/fixtures/volatile_lookback"],
+            mention: "converting",
+            expected_outcome: convert_outcome(0, true),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

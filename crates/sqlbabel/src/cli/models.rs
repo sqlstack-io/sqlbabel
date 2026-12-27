@@ -13,6 +13,7 @@ use sqlbabel_blocks::steps::models::StepSite;
 use sqlbabel_diagnostics::diagnostics::models::Diagnostic;
 
 use sqlbabel_convert::snowflake::analysis::models::ConversionChoices;
+use sqlbabel_convert::snowflake::conversion::models::ConvertedFunction;
 use sqlbabel_evidence::constants::{
     AUDIT_PENDING_DIR, AUDIT_RESULTS_DIR, CASES_DIR, PENDING_DIR, RESULTS_DIR,
 };
@@ -239,6 +240,9 @@ pub struct CheckArguments {
 /// Arguments of `sqlbabel convert`.
 #[derive(Clone, Debug, Args)]
 pub struct ConvertArguments {
+    /// Only a trusted reader export may supply SQL with calls placed by its step table.
+    #[arg(skip)]
+    pub placed_steps: bool,
     /// The SQL file; standard input when absent or `-`.
     pub path: Option<PathBuf>,
     /// The source dialect. Snowflake and DuckDB read project sources. Only Snowflake accepts a schema, overrides or a Python runtime.
@@ -801,6 +805,9 @@ pub struct ConvertReport {
     pub setup: Vec<String>,
     /// Every user override loaded: its name, the function it replaces and its body's hash.
     pub overrides: Vec<OverrideListing>,
+    /// The writer's underlying proof inputs, kept out of the public JSON report.
+    #[serde(skip)]
+    pub writer_provenance: sqlbabel_diagnostics::provenance::models::Provenance,
     /// Each converted statement's unformatted SQL and the step sites in it, for the writer of a conversion through DuckDB.
     #[serde(skip)]
     pub reader_sites: Vec<(String, Vec<StepSite>)>,
@@ -908,15 +915,23 @@ pub struct ProjectChoices {
     pub warnings: Vec<String>,
 }
 
-/// What `sqlbabel function` converts under, from the project and the flags.
+/// A converted body: the DuckDB macro, and the statements creating the helper macros it calls.
+#[derive(Debug, Serialize)]
+pub struct ConvertedBody {
+    /// The macro's parameters and body, with provenance and raise locations.
+    #[serde(flatten)]
+    pub converted: ConvertedFunction,
+    /// The helper macros the body calls, to create before the macro.
+    pub macros: Vec<String>,
+}
+
+/// A refused body: the body as converted, with its references resolved, and why it was refused.
 #[derive(Debug)]
-pub(crate) struct FunctionInputs {
-    /// The flags and the configuration as conversion reads them.
-    pub(crate) choices: ConversionChoices,
-    /// The caller's Snowflake session parameters, by name.
-    pub(crate) parameters: BTreeMap<String, String>,
-    /// The project's tables and functions.
-    pub(crate) schema: Schema,
+pub struct RefusedBody {
+    /// The body the diagnostics' spans point into.
+    pub body: String,
+    /// Why it was refused.
+    pub diagnostics: Vec<Diagnostic>,
 }
 
 /// A session parameter a source dialect declares: its name, which values it reads, why it rejects another, and the assumption a value confirms.

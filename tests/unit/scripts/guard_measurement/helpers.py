@@ -31,7 +31,7 @@ def _emitted(expression: str) -> str:
     return (
         'TABLE SELECT "__sqlbabel_body"."R" FROM (SELECT CAST(p1 AS DECIMAL(1,0)) AS "UNUSED") '
         'AS "__SQLBABEL_PARAMETERS" CROSS JOIN LATERAL (SELECT '
-        f'{expression} AS "R" FROM "GUARD_SAMPLE" AS "GUARD_SAMPLE") AS "__sqlbabel_body"'
+        f'{expression} AS "R" FROM "GUARD_SAMPLE" AS "GUARD_SAMPLE") AS "__sqlbabel_body"("R")'
     )
 
 

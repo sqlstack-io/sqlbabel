@@ -24,7 +24,8 @@ the tables its body reads are declared in the [project](/docs/project/#functions
 folder.
 
 A converted body prints the macro's parameters and body, and under `macros` the statements
-creating the [helper macros](/docs/helper-macros/) the body calls, to run before you create the
+creating the DuckDB macros the body needs, [helper macros](/docs/helper-macros/) first, then the
+project's [overrides](/docs/project/#overrides) it calls, to run in order before you create the
 macro; the list is empty when it calls none. A refused body prints
 `{"converted": false, "name": …, "refusals": [diagnostics]}` instead, with the same diagnostics
 on standard error.

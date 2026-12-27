@@ -3,6 +3,7 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::blocks::constants::EXPLICIT_NULL_ORDER;
+use crate::steps::models::SortOrder;
 
 /// A sort key with NULL placement spelled out; Snowflake's default puts NULLs high.
 pub fn explicit_null_order(
@@ -12,11 +13,9 @@ pub fn explicit_null_order(
     log: &ProvenanceLog,
 ) -> String {
     log.building_block(EXPLICIT_NULL_ORDER);
-    let direction = if descending { "DESC" } else { "ASC" };
-    let nulls = if nulls_first.unwrap_or(descending) {
-        "NULLS FIRST"
-    } else {
-        "NULLS LAST"
+    let order = SortOrder {
+        descending,
+        first: nulls_first.unwrap_or(descending),
     };
-    format!("{sql} {direction} {nulls}")
+    order.term(sql)
 }

@@ -2,14 +2,165 @@
 
 import base64
 import json
+from pathlib import Path
 
 import pytest
 
-from scripts.compatibility._helpers.receipts import digest, direct_key, validate_receipt
+from scripts.compatibility._helpers.compose import _bound_read, _gap
+from scripts.compatibility._helpers.receipts import (
+    digest,
+    direct_key,
+    source_context,
+    validate_receipt,
+)
+from scripts.compatibility._helpers.route_forms import pin_losses
+from scripts.compatibility._helpers.route_rows import effect_key
 from scripts.compatibility._helpers.writers import contract_key, writer_link
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import OpenInputTestCase, WriterTestCase
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        WriterTestCase(
+            "Databricks setup", "databricks", "bigquery", expected_error="context_review"
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_bound_receipts_when_repinned_then_only_identical_cases_keep_credit(
+    test_case: WriterTestCase,
+    tmp_path: Path,
+) -> None:
+    row: Row = {
+        "source": "snowflake",
+        "ref": "q",
+        "hash": "source",
+        "source_setup": ["CREATE TABLE t(x INT)"],
+        "source_sql": "SELECT x FROM t",
+        "profile": "default",
+        "policy_sha256": "policy",
+        "parameters": {},
+        "pinned": {},
+        "order": "Bag",
+        "bindings": [],
+        "clock": None,
+        "inputs": [],
+        "overrides": {},
+        "effect": None,
+        "expected": {"outcome": "rows"},
+        "baseline_statement": {"outcome": "matching"},
+        "pin": {"commit": "before"},
+    }
+    receipt: Row = {
+        "hash": "source",
+        "supplement": {
+            "source": "source",
+            "target": test_case.target,
+            "source_context": source_context(row),
+        },
+    }
+    row["pin"] = {"commit": "after"}
+    assert _bound_read(row=row, supplemental=receipt)
+    other: Row = {"supplement": {**receipt["supplement"], "target": test_case.other}}
+    assert not _bound_read(row=row, supplemental=other)
+    assert not _bound_read(row={**row, "source_setup": []}, supplemental=receipt)
+    assert not _bound_read(row={**row, "expected": {"outcome": "error"}}, supplemental=receipt)
+    link: Row = {"state": "direct_only", "program": {"setup": []}}
+    for setup in ([], row["source_setup"]):
+        read: Row = {**row, "source_setup": setup, "conversion": {"setup": setup}}
+        receipt["supplement"]["source_context"] = source_context(read)
+        assert _gap(row=read, link=link, previous={}, supplemental=receipt) is None
+        read["expected"] = {**read["expected"], "recorded_at": "changed"}
+        assert (
+            _gap(row=read, link=link, previous={}, supplemental=receipt) == test_case.expected_error
+        )
+    row.update(
+        effect={"table": "t"},
+        conversion={"sql": "DELETE FROM t"},
+        source_sql="DELETE FROM t",
+        expected={"outcome": "effect"},
+    )
+    program: Row = {
+        "profile": "default",
+        "setup": [],
+        "statements": ["DELETE FROM t"],
+        "probes": ["SELECT x FROM t"],
+    }
+    state: Path = tmp_path / "source.effect.json"
+    state.write_text("{}")
+    key: str = effect_key(row=row, program=program, results=tmp_path)
+    row["pin"] = {"commit": "next"}
+    assert effect_key(row=row, program=program, results=tmp_path) == key
+    assert effect_key(row=row, program={**program, "probes": []}, results=tmp_path) != key
+    state.write_text('{"rows": []}')
+    assert effect_key(row=row, program=program, results=tmp_path) != key
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        WriterTestCase(
+            "BigQuery grouping sets",
+            "bigquery",
+            "databricks",
+            expected_error="bigquery / open_input / allowed / groups",
+        ),
+        WriterTestCase(
+            "Databricks rollup",
+            "databricks",
+            "clickhouse",
+            expected_error="databricks / open_input / allowed / groups",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_pin_change_when_one_case_changes_then_other_losses_still_fail(
+    test_case: WriterTestCase,
+    tmp_path: Path,
+) -> None:
+    base: Path = tmp_path / "before"
+    head: Path = tmp_path / "after"
+    case: Row = {
+        "writer": test_case.target,
+        "input": "open_input",
+        "mode": "allowed",
+        "form": "groups",
+        "case": "a",
+        "credited": True,
+        "case_passed": True,
+        "reason": "rows",
+        "unproven_steps": 0,
+        "obligations": 1,
+        "missing_obligations": 0,
+        "reader_state": "matching",
+        "nonempty": 2,
+        "source_hash": "one",
+    }
+    base.write_text(json.dumps(case) + "\n" + json.dumps({**case, "case": "b"}))
+    failed: Row = {**case, "case_passed": False, "credited": False}
+    changed: str = json.dumps({**failed, "source_hash": "two"})
+    gain: str = json.dumps({**case, "writer": test_case.other})
+    head.write_text(changed + "\n" + json.dumps({**failed, "case": "b"}) + "\n" + gain)
+    assert pin_losses(base=base, head=head) == [test_case.expected_error]
+    head.write_text(changed)
+    assert pin_losses(base=base, head=head) == [test_case.expected_error]
+    for change in ({"reason": "empty", "nonempty": 0}, {"unproven_steps": 1}):
+        head.write_text(
+            changed + "\n" + json.dumps({**case, "case": "b", "credited": False, **change})
+        )
+        assert pin_losses(base=base, head=head) == [test_case.expected_error]
+    partial: Row = {**case, "credited": False, "nonempty": 1, "missing_obligations": 1}
+    head.write_text(
+        json.dumps({**partial, "reason": "empty", "source_hash": "two"})
+        + "\n"
+        + json.dumps({**partial, "case": "b"})
+    )
+    assert pin_losses(base=base, head=head) == [test_case.expected_error]
+    head.write_text(changed + "\n" + json.dumps({**failed, "case": "b", "case_passed": True}))
+    assert not pin_losses(base=base, head=head)
 
 
 @pytest.mark.parametrize(

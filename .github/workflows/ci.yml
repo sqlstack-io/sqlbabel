@@ -38,6 +38,7 @@ jobs:
       replay: ${{ steps.scope.outputs.replay }}
       code: ${{ steps.scope.outputs.code }}
       site: ${{ steps.scope.outputs.site }}
+      route_base: ${{ steps.scope.outputs.route_base }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -211,6 +212,9 @@ jobs:
   route-credit:
     name: Route credit
     needs: changes
+    permissions:
+      contents: read
+      actions: read
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -253,6 +257,16 @@ jobs:
       # Open-input credit is the headline: it holds for any input rows. Any mismatch fails the job.
       - name: Report each writer's route credit
         run: make route-credit
+      - name: Reject pin changes that lose credit on unchanged source cases
+        if: needs.changes.outputs.route_base != ''
+        env:
+          BASE_SHA: ${{ needs.changes.outputs.route_base }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${BASE_SHA}&event=merge_group&status=success" --jq '.workflow_runs[0].id // empty')
+          test -n "${run}" || { echo "No successful route baseline for ${BASE_SHA}"; exit 1; }
+          gh run download "${run}" -n route-credit-cases -D target/base-cases
+          uv run python -m scripts.report_route_credit --base-cases target/base-cases target/route-{databricks,bigquery,clickhouse}.json
       - name: Archive per-case route credit
         if: always()
         uses: actions/upload-artifact@v4

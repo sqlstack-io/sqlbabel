@@ -3,7 +3,9 @@
 use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
+use crate::duckdb::conversion::_helpers::support::step_operands::auto_date;
 use serde_json::Value;
+use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
@@ -42,6 +44,24 @@ const BIGQUERY_FLOAT: FloatSpelling = FloatSpelling {
 
 /// BigQuery rounds wide JSON numbers and caps pair coordinates beyond the guard bound to avoid overflow before the singleton CASE.
 pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    if matches!(id, AUTO_DATE_ID | TRY_AUTO_DATE_ID) {
+        let (value, sql) = auto_date(
+            id,
+            |p| format!("REGEXP_CONTAINS(s,r'{p}')"),
+            (
+                "SPLIT(s,' ')[OFFSET(0)]",
+                "FORMAT_DATE('%a',d)",
+                "left(v,4)='0000'",
+            ),
+            (
+                |scale| format!("DATE_FROM_UNIX_DATE(DIV(n,{scale}))"),
+                |msg| format!("ERROR({msg})"),
+            ),
+        );
+        return Some(format!(
+            r"WITH(s AS TRIM({{text}},' \t\n'),n AS SAFE_CAST(s AS INT64),v AS {value},d AS SAFE.PARSE_DATE('%Y-%m-%d',IF(left(v,4)='0000',concat('2000',substr(v,5)),v)),{sql})"
+        ));
+    }
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
@@ -88,6 +108,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         return Some(ty);
     }
     match id {
+        AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
         "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
@@ -103,6 +124,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
 /// The DuckDB type of an operand of `family`, as the writer holds it.
 fn operand_type(family: &str) -> Option<DuckdbType> {
     match family {
+        "text" => Some(DuckdbType::Varchar),
         "variant" => Some(DuckdbType::Json),
         "float" => Some(DuckdbType::Double),
         _ => None,
@@ -214,7 +236,7 @@ pub(crate) fn aggregate_step(call: &Value) -> bool {
 /// The BigQuery column type holding an operand of `family`, or why BigQuery cannot take one yet.
 fn column_type(family: &str) -> Result<&'static str, String> {
     match (family, number_family(family)) {
-        ("variant", _) => Ok("STRING"),
+        ("variant" | "text", _) => Ok("STRING"),
         ("float", _) => Ok("FLOAT64"),
         (WINDOW_FAMILY, _) => Ok("INT64"),
         (_, Some(_)) => Ok("NUMERIC"),

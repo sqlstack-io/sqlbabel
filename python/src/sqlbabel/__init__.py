@@ -6,8 +6,16 @@ from sqlbabel._native import __version__
 from sqlbabel.api.exceptions import SqlBabelError
 from sqlbabel.api.main.check import check
 from sqlbabel.api.main.convert import convert
+from sqlbabel.api.main.convert_function import convert_function
 from sqlbabel.api.main.udf import udf
-from sqlbabel.api.models import CheckResult, Conversion, ConvertOptions, Diagnostic, Span
+from sqlbabel.api.models import (
+    CheckResult,
+    Conversion,
+    ConvertOptions,
+    Diagnostic,
+    FunctionConversion,
+    Span,
+)
 from sqlbabel.python_runtime.exceptions import (
     CrossingError,
     RegistrationError,
@@ -23,6 +31,7 @@ __all__ = [
     "ConvertOptions",
     "CrossingError",
     "Diagnostic",
+    "FunctionConversion",
     "RegistrationError",
     "Span",
     "SqlBabelError",
@@ -31,6 +40,7 @@ __all__ = [
     "__version__",
     "check",
     "convert",
+    "convert_function",
     "register_functions",
     "register_table_functions",
     "udf",

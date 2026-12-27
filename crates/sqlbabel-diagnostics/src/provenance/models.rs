@@ -106,6 +106,14 @@ struct Frame {
     offsets: Vec<Option<usize>>,
 }
 
+/// The same operand SQL can refer to different column types in separate query scopes.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct MarkedSite {
+    step: String,
+    families: Vec<String>,
+    operands: Vec<String>,
+}
+
 /// Collects provenance while a conversion runs; steps borrow it immutably.
 #[derive(Debug, Default)]
 pub struct ProvenanceLog {
@@ -116,7 +124,7 @@ pub struct ProvenanceLog {
     uses: RefCell<Vec<DivergenceUse>>,
     calls: RefCell<BTreeSet<(String, Vec<String>)>>,
     step_sites: RefCell<Vec<(String, Vec<String>)>>,
-    marked_sites: RefCell<BTreeMap<(String, Vec<String>), usize>>,
+    marked_sites: RefCell<BTreeMap<MarkedSite, usize>>,
     step_calls: Cell<bool>,
     step_nonce: OnceCell<String>,
 }
@@ -259,12 +267,13 @@ impl ProvenanceLog {
         sites.len() - 1
     }
 
-    /// The site of `step` over operands written `operands`, registered with their type families only the first time, so that equal expressions are written alike and compare equal as text.
+    /// Reuse a marker only when the step, operand SQL and type families all agree.
     pub fn marked_site(&self, step: &str, families: Vec<String>, operands: &[&str]) -> usize {
-        let key = (
-            step.to_owned(),
-            operands.iter().map(|sql| (*sql).to_owned()).collect(),
-        );
+        let key = MarkedSite {
+            step: step.to_owned(),
+            families: families.clone(),
+            operands: operands.iter().map(|sql| (*sql).to_owned()).collect(),
+        };
         if let Some(site) = self.marked_sites.borrow().get(&key) {
             return *site;
         }
@@ -405,7 +414,8 @@ impl ProvenanceLog {
         MuteScope { log: self }
     }
 
-    fn is_muted(&self) -> bool {
+    /// Whether the current SQL belongs to unrecorded scaffolding such as an input fixture.
+    pub fn is_muted(&self) -> bool {
         self.muted.get() > 0
     }
 
