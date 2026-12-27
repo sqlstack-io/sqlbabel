@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::steps::models::GuardOutcome;
 
-/// The outcome of a guard row whose run gave `result`, its one value or its error's text: the value, or the guard of `guards` whose message comes first in the error, if any; an engine that quotes the failing expression after its message holds the other guards' messages too.
+/// Return the value or the first guard named in the error before ClickHouse quotes the failing expression.
 pub fn guard_outcome(
     result: Result<Option<String>, &str>,
     guards: &BTreeMap<String, String>,
@@ -12,7 +12,6 @@ pub fn guard_outcome(
     match result {
         Ok(value) => GuardOutcome::Value(value),
         Err(error) => {
-            // ClickHouse quotes the expression even when an unrelated engine error raised.
             let error = error
                 .split_once(": while executing ")
                 .map_or(error, |(message, _)| message);
