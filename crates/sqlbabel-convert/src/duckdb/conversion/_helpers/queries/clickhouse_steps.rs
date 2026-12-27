@@ -29,8 +29,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::numbe
 use crate::duckdb::conversion::_helpers::support::recognition::nanosecond_date;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
     clock_difference, clock_format, clock_mask, date_boundary, date_part_step, date_shift,
-    epoch_bounds, number_family, number_result, offset_format, operand_column, pair_step,
-    proven_class, step_operand, summed_pair,
+    epoch_bounds, iso_part, number_family, number_result, offset_format, operand_column, pair_step,
+    proven_class, step_operand, summed_pair, week_precision,
 };
 use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
 use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
@@ -147,6 +147,26 @@ fn text_date(id: &str) -> Option<String> {
     None
 }
 
+fn calendar_part_step(id: &str) -> Option<String> {
+    if let Some((unit, ty)) = iso_part(id) {
+        let Ok((sql, _)) = super::clickhouse_dates::extract(unit, "{date}", ty) else {
+            return None;
+        };
+        return Some(sql);
+    }
+    if let Some(p) = week_precision(id) {
+        return Some(format!("CAST({{part}} AS Nullable(Decimal({p}, 0)))"));
+    }
+    if let Some((unit, precision)) = date_part_step(id) {
+        let Ok((sql, _)) = super::clickhouse_dates::extract(unit, "{date}", DuckdbType::Date)
+        else {
+            return None;
+        };
+        return Some(format!("CAST({sql} AS Nullable(Decimal({precision}, 0)))"));
+    }
+    None
+}
+
 /// ClickHouse's lowering of step `id`, or `None` when it has none. Date32 starts on a Monday, so counting whole weeks from its first day avoids the undercount of `dateDiff('week')` from 1900.
 pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if matches!(id, CHILD_COUNT_ID | CHILD_CONTAINS_ID) {
@@ -182,12 +202,8 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if let Some(sql) = pair_step(id, "min(", " * 1e0", "toFloat64(throwIf(1, {guard.0}))") {
         return Some(sql);
     }
-    if let Some((unit, precision)) = date_part_step(id) {
-        let Ok((sql, _)) = super::clickhouse_dates::extract(unit, "{date}", DuckdbType::Date)
-        else {
-            return None;
-        };
-        return Some(format!("CAST({sql} AS Nullable(Decimal({precision}, 0)))"));
+    if let Some(sql) = calendar_part_step(id) {
+        return Some(sql);
     }
     if let Some((unit, precision)) = clock_difference(id) {
         let clocks = ("assumeNotNull({start})", "assumeNotNull({end})");
@@ -550,6 +566,7 @@ fn column_type(family: &str) -> Result<String, String> {
         "float" => return Ok("Nullable(Float64)".to_owned()),
         "time" => return Ok("Nullable(Time64(6))".to_owned()),
         "date" => return Ok("Nullable(Date32)".to_owned()),
+        "timestamp" | "timestamp_ns" => return Ok("Nullable(DateTime64(6, 'UTC'))".to_owned()),
         "integer" => return Ok("Nullable(Int32)".to_owned()),
         "boolean" => return Ok("Nullable(Bool)".to_owned()),
         "bigint" => return Ok("Nullable(Int64)".to_owned()),
