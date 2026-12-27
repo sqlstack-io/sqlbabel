@@ -110,6 +110,7 @@ from scripts.compatibility.constants import (
     ROWS,
     SHAPE_ONLY,
     SNOWFLAKE,
+    SOURCE_CONTEXT,
     SQL_NULL,
     SQL_SELECT,
     STEP_CALL,
@@ -136,7 +137,7 @@ def _bound_read(*, row: Row, supplemental: Row | None) -> bool:
     return (
         result.get("target") == DATABRICKS
         and result.get("source") == row["hash"]
-        and result.get("source_context") == source_context(row)
+        and result.get(SOURCE_CONTEXT) == source_context(row)
     )
 
 
@@ -165,8 +166,10 @@ def _gap(
         row["bindings"]
         or row["clock"]
         or (
-            row["source_setup"]
-            and not row["conversion"]["setup"]
+            (
+                (row["source_setup"] and not row["conversion"]["setup"])
+                or (supplemental and SOURCE_CONTEXT in supplemental.get(SUPPLEMENT, {}))
+            )
             and not _bound_read(row=row, supplemental=supplemental)
         )
         or link["program"]["setup"]

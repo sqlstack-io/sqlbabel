@@ -130,7 +130,7 @@ def scripted(conversion: Row) -> bool:
 
 def pin_losses(*, base: Path, head: Path) -> list[str]:
     """A different form gaining credit cannot offset a loss on the same source cases."""
-    before: dict[tuple[str, str, str, str], dict[str, str | None]] = {}
+    before: dict[tuple[str, str, str, str], dict[str, Row]] = {}
     with base.open() as stream:
         for line in stream:
             row: Row = json.loads(line)
@@ -141,7 +141,7 @@ def pin_losses(*, base: Path, head: Path) -> list[str]:
                     row["mode"],
                     row["form"],
                 )
-                before.setdefault(key, {})[row["case"]] = row.get("source_hash")
+                before.setdefault(key, {})[row["case"]] = row
     if not before:
         raise InputMismatch(f"no baseline credit in {base}")
     changed: set[tuple[str, str, str, str]] = set()
@@ -155,9 +155,25 @@ def pin_losses(*, base: Path, head: Path) -> list[str]:
             if row["credited"]:
                 del before[key]
                 continue
-            old: str | None = before[key].get(row["case"])
-            if old and row["source_hash"] and old != row["source_hash"]:
-                changed.add(key)
-            elif not row["case_passed"]:
+            old: Row = before[key].pop(row["case"], {})
+            if (
+                row["unproven_steps"]
+                or row["missing_obligations"]
+                or not row["obligations"]
+                or not row["reader_state"].startswith(MATCH)
+            ):
                 unchanged_failures.add(key)
-    return [" / ".join(key) for key in sorted(before.keys() - (changed - unchanged_failures))]
+            if not row["case_passed"] or (not row["nonempty"] and old.get("reason") == ROWS):
+                if (
+                    old.get("source_hash")
+                    and row["source_hash"]
+                    and old["source_hash"] != row["source_hash"]
+                ):
+                    changed.add(key)
+                else:
+                    unchanged_failures.add(key)
+    return [
+        " / ".join(key)
+        for key, missing in sorted(before.items())
+        if missing or key not in changed or key in unchanged_failures
+    ]

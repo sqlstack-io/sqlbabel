@@ -585,6 +585,7 @@ REAL: str = "REAL"
 BINARY: str = "BINARY"
 ARRAY: str = "ARRAY"
 DATABRICKS_ARRAY: tuple[str, str, str] = (ARRAY, "JSON", "STRING")
+SOURCE_CONTEXT: str = "source_context"
 SUPPLEMENT: str = "supplement"
 EXACT_TYPES: set[tuple[str, str, str]] = {
     ("REAL", "DOUBLE", "DOUBLE"),

@@ -125,6 +125,7 @@ from scripts.compatibility.constants import (
     SORTED_KEYS_HEAD,
     SORTED_KEYS_TAIL,
     SORTED_OUTPUT,
+    SOURCE_CONTEXT,
     SQL_CLOSERS,
     SQL_COMMA,
     SQL_NULL,
@@ -1867,7 +1868,7 @@ def effect_key(*, row: Row, program: Row, results: Path) -> str:
     state: Path = results / f"{row['hash']}.effect.json"
     return fingerprint(
         {
-            "source_context": source_context(row),
+            SOURCE_CONTEXT: source_context(row),
             "state": digest(state.read_bytes()),
             "reader": row["conversion"],
             "profile": program["profile"],
