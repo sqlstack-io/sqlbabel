@@ -53,7 +53,7 @@ pub(super) fn float_sum() -> String {
 pub(super) fn float_arithmetic(left: &str, op: char, right: &str) -> String {
     let operation = match op {
         '*' => "COALESCE(SAFE_MULTIPLY(p.a, p.b), IEEE_DIVIDE(SIGN(p.a) * SIGN(p.b), 0.0))",
-        _ => "COALESCE(SAFE_SUBTRACT(p.a, p.b), IEEE_DIVIDE(p.a, 0.0))",
+        _ => "IF(p.b IS NULL, NULL, COALESCE(SAFE_SUBTRACT(p.a, p.b), IEEE_DIVIDE(p.a, 0.0)))",
     };
     format!("WITH(p AS STRUCT({left} AS a, {right} AS b), {operation})")
 }
