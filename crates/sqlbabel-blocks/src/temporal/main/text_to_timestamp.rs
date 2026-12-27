@@ -17,8 +17,13 @@ pub fn text_to_timestamp(
     (on_failure, date_only): (TextFailure, bool),
     log: &ProvenanceLog,
 ) -> String {
-    log.building_block(TEXT_TO_TIMESTAMP);
-    match timestamp_macro(on_failure, date_only) {
+    let helper = timestamp_macro(on_failure, date_only);
+    match helper {
+        Some(DATE_TEXT_V2) => log.building_block(DATE_TEXT_V2),
+        Some(TRY_DATE_TEXT_V2) => log.building_block(TRY_DATE_TEXT_V2),
+        _ => log.building_block(TEXT_TO_TIMESTAMP),
+    }
+    match helper {
         Some(name) => helper_call(name, &[UNIDENTIFIED_SITE, value]),
         None => inline_timestamp(value, (on_failure, date_only)),
     }
