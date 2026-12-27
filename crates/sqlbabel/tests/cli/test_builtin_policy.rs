@@ -162,7 +162,40 @@ fn given_a_snowflake_sketch_when_allowing_differences_then_only_counts_convert_w
 #[test]
 fn given_bigquery_decimal_results_when_converting_then_warn_by_default_and_refuse_under_strict() {
     let sql = "SELECT CAST(1 AS DECIMAL(38,0)) AS n";
+    let metric = r#"CREATE TEMPORARY TABLE "SAMPLE_7CAAEC158FE8BCA3" AS SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", 'BBG00000001' AS "X";
+WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", 'BBG00000001' AS "X") SELECT (SELECT CAST(COUNT(CASE WHEN NOT regexp_full_match(v, 'BBG[A-Z0-9]{8}[0-9]') THEN 1 END) AS DECIMAL(18,0)) FROM (SELECT "SAMPLE_7CAAEC158FE8BCA3"."X" AS "X" FROM "SAMPLE_7CAAEC158FE8BCA3") AS metric_input(v)) AS "R""#;
     let test_cases = [
+        ConvertTestCase {
+            description: "the closed invalid FIGI count reports the route's decimal precision notice",
+            sql: metric,
+            flags: &["--no-config", "--dialect=duckdb", "--target=bigquery"],
+            mention: "1 known difference allowed: numeric_result_precision",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "strict mode refuses the same metric without printing a partial script",
+            sql: metric,
+            flags: &[
+                "--no-config",
+                "--dialect=duckdb",
+                "--target=bigquery",
+                "--strict",
+            ],
+            mention: "needs known divergence `numeric_result_precision`",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a narrow scalar cast is still exact under strict mode",
+            sql: "SELECT CAST(1 AS DECIMAL(18,0)) AS n",
+            flags: &[
+                "--no-config",
+                "--dialect=duckdb",
+                "--target=bigquery",
+                "--strict",
+            ],
+            mention: "done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
         ConvertTestCase {
             description: "BigQuery drops the declared scale",
             sql,

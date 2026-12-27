@@ -97,14 +97,16 @@ use sqlbabel_convert::databricks::zones::main::with_zone_rules::with_zone_rules;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_project::analyze_project;
+use sqlbabel_convert::duckdb::analysis::main::closed_query::closed_query;
 use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
 use sqlbabel_convert::duckdb::conversion::constants::{
     BIT_AS_TEXT, CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
-    JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, MICROSECOND_RESULT,
-    NUMERIC_RESULT_PRECISION, SAMPLE_DIFFERENT_ROWS, STATISTIC_ROUNDING, TIME_WITH_OFFSET_AS_TEXT,
-    UNCOMPENSATED_SUM, UPPER_DIFFERENT_CHARACTERS, WIDE_INTEGER_AS_TEXT,
+    JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, MAX_DECIMAL_PRECISION,
+    MICROSECOND_RESULT, NUMERIC_RESULT_PRECISION, NUMERIC_SCALE, SAMPLE_DIFFERENT_ROWS,
+    STATISTIC_ROUNDING, TIME_WITH_OFFSET_AS_TEXT, UNCOMPENSATED_SUM, UPPER_DIFFERENT_CHARACTERS,
+    WIDE_INTEGER_AS_TEXT,
 };
-use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
+use sqlbabel_convert::duckdb::conversion::models::{DuckdbOptions, DuckdbType};
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
 use sqlbabel_convert::postgres::analysis::main::analyze_effect::analyze_effect as analyze_postgres_effect;
 use sqlbabel_convert::snowflake::analysis::main::with_divergence_help::with_divergence_help;
@@ -1204,11 +1206,33 @@ fn writer_report(
                 (converted.sql, converted.provenance)
             })
         };
-        Ok(converted_script(
-            sql,
-            &DUCKDB_SCRIPTS,
-            (&query, &DUCKDB_SCRIPTS.effects),
-        ))
+        let effects = |statements: &[String]| {
+            if let [input, read] = statements
+                && let Some(Ok(mut metric)) = closed_query(input, read, Dialect::BigQuery)
+            {
+                if let [(_, DuckdbType::Decimal { precision, scale })] = metric.columns.as_slice()
+                    && (*precision, *scale) != (MAX_DECIMAL_PRECISION, NUMERIC_SCALE)
+                {
+                    metric
+                        .provenance
+                        .divergences
+                        .entry(NUMERIC_RESULT_PRECISION.to_owned())
+                        .or_default()
+                        .insert("select".to_owned());
+                    metric
+                        .provenance
+                        .column_divergences
+                        .entry(NUMERIC_RESULT_PRECISION.to_owned())
+                        .or_default()
+                        .insert(0);
+                }
+                setup.replace(metric.setup);
+                result_warning.replace(metric.warning);
+                return Ok((metric.sql, metric.provenance));
+            }
+            (DUCKDB_SCRIPTS.effects)(statements)
+        };
+        Ok(converted_script(sql, &DUCKDB_SCRIPTS, (&query, &effects)))
     })?;
     if report.converted {
         report.setup = setup.into_inner();
