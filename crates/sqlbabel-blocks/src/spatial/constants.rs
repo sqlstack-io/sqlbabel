@@ -13,3 +13,9 @@ pub const H3_COMPACT_CELLS: &str = "h3_compact_cells(xs)";
 
 /// A WKT coordinate the reader accepts: up to three whole and nine fractional digits.
 pub const H3_WKT_COORD: &str = r"-?[0-9]{1,3}(?:\.[0-9]{1,9})?";
+
+/// The disk of a checked H3 cell, through distance two.
+pub const H3_GRID_DISK: &str = "duckdb.h3_grid_disk";
+
+/// Native compaction or expansion of a validated H3 cell list.
+pub const H3_CELL_LIST: &str = "duckdb.h3_cell_list";

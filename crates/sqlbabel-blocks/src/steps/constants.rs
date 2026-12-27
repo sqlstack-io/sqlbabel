@@ -1,12 +1,12 @@
 //! How converted SQL marks the steps it computes until the markers are stripped.
 
-use crate::steps::_helpers::temporal;
+use crate::steps::_helpers::catalogue::temporal;
 use crate::steps::models::FloatSpelling;
 
 /// How a tuple holds a FLOAT result, which has no precision or scale.
 pub(crate) const FLOAT_RESULT: (u8, u8) = (0, 0);
 /// The aggregate step summing FLOAT values.
-pub const FLOAT_SUM_ID: &str = crate::steps::_helpers::moments::FLOAT_SUM.id;
+pub const FLOAT_SUM_ID: &str = crate::steps::_helpers::catalogue::moments::FLOAT_SUM.id;
 
 /// What opens a step marker; a private-use character no converted SQL holds once markers are stripped.
 pub const MARKER_OPEN: char = '\u{E000}';
@@ -176,4 +176,23 @@ pub const EPOCH_STEPS: &[(u8, &str)] = &[
     (0, temporal::EPOCH_SECONDS.id),
     (3, temporal::EPOCH_MILLISECONDS.id),
     (6, temporal::EPOCH_MICROSECONDS.id),
+];
+
+/// H3 disks with integer cells.
+pub const DISK_ID: &str = crate::steps::_helpers::catalogue::spatial::DISK.id;
+/// H3 disks with hexadecimal cells.
+pub const DISK_STRINGS_ID: &str = crate::steps::_helpers::catalogue::spatial::DISK_STRINGS.id;
+
+/// Compact, order-checked compact and uncompact, for integer and hexadecimal cells.
+pub const CELL_STEPS: [[&str; 3]; 2] = [
+    [
+        crate::steps::_helpers::catalogue::spatial::COMPACT.id,
+        crate::steps::_helpers::catalogue::spatial::COMPACT_ORDERED.id,
+        crate::steps::_helpers::catalogue::spatial::UNCOMPACT.id,
+    ],
+    [
+        crate::steps::_helpers::catalogue::spatial::COMPACT_STRINGS.id,
+        crate::steps::_helpers::catalogue::spatial::COMPACT_ORDERED_STRINGS.id,
+        crate::steps::_helpers::catalogue::spatial::UNCOMPACT_STRINGS.id,
+    ],
 ];

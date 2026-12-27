@@ -2,7 +2,7 @@
 
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::steps::_helpers::number_values::number_text;
+use crate::steps::_helpers::proofs::number_values::number_text;
 
 /// Rows of operand values of `types`, a pair of NUMBERs, whose exact result under step `id` (`snowflake.multiply` or `snowflake.divide`) is ±0.5 of the last digit of `result_scale`, so rounding half away from zero gives ±1 of that digit and rounding half to even gives 0: for a product 5 units times a power of ten, a·b = 5·10^(s1+s2-rs-1); for a quotient a power of ten over two, a/b = 5·10^(s1-s2-rs-1). Empty when no such row fits the operand types, or for another step.
 pub fn number_ties(

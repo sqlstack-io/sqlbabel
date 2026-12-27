@@ -1,14 +1,11 @@
 //! Bounded WKT and cell lists. Check the expansion before calling native H3.
 
 use serde_json::Value;
-use sqlbabel_blocks::h3::main::h3_cell_list::h3_cell_list;
-use sqlbabel_blocks::h3::main::h3_compact_action::h3_compact_action;
-use sqlbabel_blocks::h3::main::h3_ordered_cells::h3_ordered_cells;
 use sqlbabel_blocks::h3::main::h3_polygon_cells::h3_polygon_cells;
-use sqlbabel_blocks::h3::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::spatial::constants::H3_COMPACT_CELLS;
-use sqlbabel_diagnostics::failures::constants::{H3_LEVEL, H3_LIMIT, H3_MIXED};
+use sqlbabel_blocks::steps::constants::CELL_STEPS;
+use sqlbabel_blocks::steps::main::marked::marked;
+use sqlbabel_diagnostics::failures::constants::{H3_LEVEL, H3_LIMIT};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
@@ -77,20 +74,23 @@ pub(super) fn compact(name: &str, args: &[Value], site: Site<'_>) -> Result<Emit
     if value.data_type != SnowflakeType::Varchar {
         return Err(refuse());
     }
-    let guard = raised("Expected a bounded list of valid H3 cells");
-    let action = if let Some(level) = target {
-        let mixed = raised(&tagged_message(H3_MIXED, "Invalid H3 uncompact resolution"));
-        h3_uncompact_action(&level.to_string(), &mixed, &guard)
-    } else if site.placement.order_free {
-        h3_compact_action(H3_COMPACT_CELLS, &guard)
-    } else {
-        let order = raised("H3 cell order requires a size or membership reader");
-        h3_compact_action(&h3_ordered_cells(H3_COMPACT_CELLS, &order), &guard)
-    };
-    Ok(Emitted::new(
-        h3_cell_list(&value.sql, name.ends_with("_STRINGS"), &action, &guard),
-        SnowflakeType::SemiStructured,
-    ))
+    let [compact, ordered, uncompact] = CELL_STEPS[usize::from(name.ends_with("_STRINGS"))];
+    let log = site.context.log;
+    let sql = match target {
+        Some(level) => marked(uncompact, &[&value.sql, &level.to_string()], &[], log),
+        None => marked(
+            if site.placement.order_free {
+                compact
+            } else {
+                ordered
+            },
+            &[&value.sql],
+            &[],
+            log,
+        ),
+    }
+    .map_err(|_| refuse())?;
+    Ok(Emitted::new(sql, SnowflakeType::SemiStructured))
 }
 
 pub(super) fn polygon(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {

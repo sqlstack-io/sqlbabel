@@ -7,10 +7,11 @@ use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::integer_literal;
 use serde_json::Value;
 use sqlbabel_blocks::h3::main::h3_cells_json::h3_cells_json;
-use sqlbabel_blocks::h3::main::h3_grid_disk::h3_grid_disk;
 use sqlbabel_blocks::h3::main::h3_ordered_json::h3_ordered_json;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_diagnostics::failures::constants::{H3_COORDINATES, H3_DISK, H3_LEVEL, H3_MIXED};
+use sqlbabel_blocks::steps::constants::{DISK_ID, DISK_STRINGS_ID};
+use sqlbabel_blocks::steps::main::marked::marked;
+use sqlbabel_diagnostics::failures::constants::{H3_COORDINATES, H3_LEVEL, H3_MIXED};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -164,9 +165,9 @@ fn grid(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> 
         if !matches!(radius.data_type, SnowflakeType::Number { scale: 0, .. }) {
             return Err(unsupported(name));
         }
-        let invalid = raised(&tagged_message(H3_DISK, "Negative H3 radius"));
+        let id = if text { DISK_STRINGS_ID } else { DISK_ID };
         return Ok(Emitted::new(
-            h3_grid_disk((&a, &radius.sql), text, (&invalid, &guard)),
+            marked(id, &[&a, &radius.sql], &[], site.context.log).map_err(|_| unsupported(name))?,
             SnowflakeType::SemiStructured,
         ));
     }

@@ -1,6 +1,6 @@
 //! `bound_operands`: operands of a parsed DuckDB template.
 
-use crate::steps::_helpers::binding::bind;
+use crate::steps::_helpers::sites::binding::bind;
 use crate::steps::constants::STEP_HOLES;
 use crate::steps::types::Bound;
 use serde_json::Value;

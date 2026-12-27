@@ -1,6 +1,6 @@
 //! `offset_text`: bind the validated wall-clock formatter on direct DuckDB input.
 
-use crate::steps::_helpers::temporal::OFFSET_TEXT;
+use crate::steps::_helpers::catalogue::temporal::OFFSET_TEXT;
 use crate::steps::constants::STEP_HOLES;
 use crate::steps::main::bound_operands::bound_operands;
 use serde_json::{Value, json};

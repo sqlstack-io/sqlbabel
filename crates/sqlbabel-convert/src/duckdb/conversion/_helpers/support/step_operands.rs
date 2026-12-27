@@ -43,6 +43,7 @@ pub(crate) fn step_operand(
             Some(SnowflakeType::Number { precision, scale }),
         )),
         ("time", DuckdbType::Time)
+        | ("integer", DuckdbType::INTEGER)
         | ("bigint", DuckdbType::BIGINT)
         | (
             DECIMAL38_FAMILY,

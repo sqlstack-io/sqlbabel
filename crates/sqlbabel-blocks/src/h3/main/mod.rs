@@ -1,4 +1,6 @@
 //! H3 cell lists held as JSON.
+pub mod cell_list;
+pub mod grid_disk;
 pub mod h3_ancestor;
 pub mod h3_cell_list;
 pub mod h3_cells_json;

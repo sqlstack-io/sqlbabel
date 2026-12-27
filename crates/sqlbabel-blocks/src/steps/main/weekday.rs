@@ -1,6 +1,6 @@
 //! `weekday`: recognize the two plain DuckDB weekday shifts.
 
-use crate::steps::_helpers::temporal::{NEXT_DAY, PREVIOUS_DAY};
+use crate::steps::_helpers::catalogue::temporal::{NEXT_DAY, PREVIOUS_DAY};
 use crate::steps::constants::STEP_HOLES;
 use crate::steps::main::bound_operands::bound_operands;
 use crate::weekdays::main::weekday_shift::weekday_shift;
