@@ -41,13 +41,14 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 use crate::snowflake::conversion::constants::{
     ASOF_JOIN, ASOF_KIND, CORRELATED_DERIVED, FROM_RELATION, FROM_SUBQUERY, GENERATOR_MAX_ROWS,
     GENERATOR_NAME, GENERATOR_RULE, GENERATOR_SEQUENCE_COLUMN, JOIN_CROSS, JOIN_ON, JOIN_USING,
-    LATERAL_INPUT_ID, LATERAL_KEY, LATERAL_SUBQUERY, OPAQUE_ALIAS_PREFIX, PIVOT_RULE,
-    PROJECT_TABLE_FUNCTION, SEQUENCE_COLUMN, TABLE_WRAPPER, UNALIASED_SUBQUERY_PREFIX,
+    LATERAL_INPUT_ID, LATERAL_KEY, LATERAL_SUBQUERY, METHOD_CALL_KIND, OPAQUE_ALIAS_PREFIX,
+    PIVOT_RULE, PROJECT_TABLE_FUNCTION, SEQUENCE_COLUMN, TABLE_WRAPPER, UNALIASED_SUBQUERY_PREFIX,
     USING_ALIAS_PREFIX,
 };
 use crate::snowflake::conversion::constants::{
     FULL_JOIN_KEYWORD, INNER_JOIN_KEYWORD, NEGATE_KIND, NULL_KIND,
 };
+use crate::snowflake::conversion::main::_qualified_call_key::qualified_call_key;
 
 /// How the parsed tree spells a NATURAL join's kind, lower-cased.
 const NATURAL_JOIN_PREFIX: &str = "natural";
@@ -997,7 +998,6 @@ fn table_function_source(
     context: &Context<'_>,
 ) -> Result<(String, ScopeRelation), Refusal> {
     let construct = node_construct("table_function");
-    let log = context.log;
     if let Some(wrapper) = table.get("function").and_then(Value::as_object)
         && wrapper
             .get("name")
@@ -1013,6 +1013,19 @@ fn table_function_source(
             relation["alias"] = json!({"name": name, "quoted": true});
         }
         return table_source(&relation, context);
+    }
+    if let Some(call) = table_method_call(table)
+        && let Some((written, Ok(key))) = qualified_call_key(
+            call,
+            (context.schema, context.options.current_database.as_ref()),
+        )
+    {
+        require_understood(
+            call,
+            &["this", "method", "args"],
+            &function_construct(&written),
+        )?;
+        return project_table_source(&key, list(call, "args"), alias, context);
     }
     let call = table_call(table)
         .ok_or_else(|| missing(construct.clone(), "TABLE() of other than a call".to_owned()))?;
@@ -1049,9 +1062,27 @@ fn table_function_source(
         }
         return subquery_source(&derived, earlier, context);
     }
-    let Some((resolved, spec)) = context.schema.functions.get_key_value(&name) else {
+    if !context.schema.functions.contains_key(&name) {
         return Err(missing(
             function_construct(&name),
+            format!("no rule converts TABLE({name}(...))"),
+        ));
+    }
+    project_table_source(&name, list(call, "args"), alias, context)
+}
+
+/// `TABLE(f(...))` of the project table function the schema declares as `name`: its declared columns, each cast to its type.
+fn project_table_source(
+    name: &str,
+    arguments: &[Value],
+    alias: Option<String>,
+    context: &Context<'_>,
+) -> Result<(String, ScopeRelation), Refusal> {
+    let construct = node_construct("table_function");
+    let log = context.log;
+    let Some((resolved, spec)) = context.schema.functions.get_key_value(name) else {
+        return Err(missing(
+            function_construct(name),
             format!("no rule converts TABLE({name}(...))"),
         ));
     };
@@ -1068,7 +1099,7 @@ fn table_function_source(
         context,
         placement: Placement::ROW,
     };
-    let arguments = exact_arguments(spec, list(call, "args"), &construct, site)?;
+    let arguments = exact_arguments(spec, arguments, &construct, site)?;
     let mut projected: Vec<String> = Vec::with_capacity(columns.len());
     for column in columns {
         let held = held_type(column.data_type, log)
@@ -1206,6 +1237,19 @@ fn table_call(table: &Value) -> Option<&Payload> {
         .is_some_and(|name| name.eq_ignore_ascii_case(TABLE_WRAPPER));
     match (is_table, list(wrapper, "args")) {
         (true, [inner]) => inner.get("function")?.as_object(),
+        _ => None,
+    }
+}
+
+/// The call inside `TABLE(...)` when it is written with its schema, such as `TABLE(dev.f(1))`.
+fn table_method_call(table: &Value) -> Option<&Payload> {
+    let wrapper = table.get("function")?.as_object()?;
+    let is_table = wrapper
+        .get("name")
+        .and_then(Value::as_str)
+        .is_some_and(|name| name.eq_ignore_ascii_case(TABLE_WRAPPER));
+    match (is_table, list(wrapper, "args")) {
+        (true, [inner]) => inner.get(METHOD_CALL_KIND)?.as_object(),
         _ => None,
     }
 }

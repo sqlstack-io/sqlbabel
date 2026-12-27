@@ -16,6 +16,7 @@ from scripts.compatibility._helpers.compose import (
     _reviews,
     _stepped_guards,
     difference_key,
+    disclosed,
     precision_warning,
     reviewed_warning,
 )
@@ -2281,6 +2282,34 @@ def test_given_bigquery_decimal_parameters_dropped_when_allowed_then_warn_once_b
     )
     assert (warning is not None) is test_case.expected_warned, test_case.description
     assert warning is None or "NUMERIC has precision 38 and scale 9" in warning
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        PrecisionWarningTestCase(
+            "empty BigQuery result",
+            "allowed",
+            "bigquery",
+            "m",
+            "values_equal_different_precision_scale",
+            True,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_empty_precision_warning_when_allowed_then_it_is_not_a_row_witness(
+    test_case: PrecisionWarningTestCase,
+) -> None:
+    warning, outcome = disclosed(
+        row={"mode": test_case.mode, "expected": {"row_count": 0}},
+        link={"writer": {"target": test_case.target}},
+        receipt={},
+        middle=test_case.middle,
+        observed=test_case.observed,
+    )
+    assert (warning is not None) is test_case.expected_warned
+    assert outcome == "empty"
 
 
 SPELLING: tuple[str, ...] = ("duckdb.quoted_identifier", "duckdb.type")

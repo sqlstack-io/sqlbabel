@@ -13,7 +13,7 @@ from pathlib import Path
 import duckdb
 import pyarrow.ipc
 
-from scripts.compatibility._helpers.receipts import digest, fingerprint
+from scripts.compatibility._helpers.receipts import digest, fingerprint, source_context
 from scripts.compatibility.constants import (
     AFFECTED_ROWS,
     APPEND_CALL,
@@ -122,6 +122,7 @@ from scripts.compatibility.constants import (
     SORTED_KEYS_HEAD,
     SORTED_KEYS_TAIL,
     SORTED_OUTPUT,
+    SOURCE_CONTEXT,
     SQL_CLOSERS,
     SQL_COMMA,
     SQL_NULL,
@@ -551,7 +552,7 @@ def _compare(
     ):
         return "target_mismatch", digest(repr(actual).encode())
     if different_decimal:
-        verified: bool = bool(expected) and _same_engine_or_replayed(row=row, columns=columns)
+        verified: bool = _same_engine_or_replayed(row=row, columns=columns)
         middle_hash: str | None = digest(repr(actual).encode()) if verified else None
         return PRECISION_ONLY, middle_hash
     if not _same_engine_or_replayed(row=row, columns=columns):
@@ -1808,21 +1809,15 @@ def effect_receipts() -> dict[str, Row]:
     return json.loads(data)
 
 
-def effect_key(*, row: Row, program: Row) -> str:
+def effect_key(*, row: Row, program: Row, results: Path) -> str:
+    state: Path = results / f"{row['hash']}.effect.json"
     return fingerprint(
         {
-            "source": row["hash"],
-            "source_setup": row["source_setup"],
-            "source_profile": row["profile"],
-            "source_sql": row["source_sql"],
-            "source_policy": row["policy_sha256"],
-            "effect": row["effect"],
+            SOURCE_CONTEXT: source_context(row),
+            "state": digest(state.read_bytes()),
             "reader": row["conversion"],
             "profile": program["profile"],
             "writer": {k: program[k] for k in ("setup", "statements", "probes")},
-            "order": row["order"],
-            "parameters": row["parameters"],
-            "pin": row["pin"],
         }
     )
 

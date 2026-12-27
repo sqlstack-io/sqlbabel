@@ -21,6 +21,7 @@ from scripts.compatibility._helpers.receipts import (
     payload,
     replay_controls,
     route_controls,
+    source_context,
     supplements,
 )
 from scripts.compatibility._helpers.route_forms import route_forms, scripted
@@ -76,6 +77,8 @@ from scripts.compatibility.constants import (
     CURRENT_TIME,
     DATABRICKS,
     DIRECT_ONLY,
+    EFFECT,
+    EMPTY,
     FIRST_ITEM,
     FRACTIONAL_TYPE,
     FROZEN_JSON,
@@ -107,6 +110,7 @@ from scripts.compatibility.constants import (
     ROWS,
     SHAPE_ONLY,
     SNOWFLAKE,
+    SOURCE_CONTEXT,
     SQL_NULL,
     SQL_SELECT,
     STEP_CALL,
@@ -133,10 +137,7 @@ def _bound_read(*, row: Row, supplemental: Row | None) -> bool:
     return (
         result.get("target") == DATABRICKS
         and result.get("source") == row["hash"]
-        and result.get("source_context")
-        == fingerprint(
-            {k: row[k] for k in ("source_setup", "source_sql", "parameters", "order", "pin")}
-        )
+        and result.get(SOURCE_CONTEXT) == source_context(row)
     )
 
 
@@ -165,8 +166,10 @@ def _gap(
         row["bindings"]
         or row["clock"]
         or (
-            row["source_setup"]
-            and not row["conversion"]["setup"]
+            (
+                (row["source_setup"] and not row["conversion"]["setup"])
+                or (supplemental and SOURCE_CONTEXT in supplemental.get(SUPPLEMENT, {}))
+            )
             and not _bound_read(row=row, supplemental=supplemental)
         )
         or link["program"]["setup"]
@@ -775,7 +778,9 @@ def _replay_inputs(
 def _effect_link(
     *, row: Row, link: Row, program: Row, effects: dict[str, Row], results: Path
 ) -> tuple[Row, str | None]:
-    key: str = effect_key(row=row, program=program)
+    if not effects or row["expected"]["outcome"] != EFFECT:
+        return link, None
+    key: str = effect_key(row=row, program=program, results=results)
     if key not in effects:
         return link, None
     bound: Row = setup_link(link=link, program=program)
@@ -1014,7 +1019,7 @@ def _mode_reports(
             "forms": len(keys),
             "eligible": len(report[mode]["forms"]),
             "obligations": report[mode]["obligations"],
-            "nonempty_cases": report[mode]["counts"][ROWS] + len(report[mode]["known_differences"]),
+            "nonempty_cases": report[mode]["counts"][ROWS],
             "matching_errors": report[mode]["counts"][MATCHING_ERROR],
             "known_differences": len(report[mode]["known_differences"]),
             "mismatches": len(report[mode]["mismatches"]),
@@ -1042,7 +1047,7 @@ def disclosed(
 ) -> tuple[str | None, str]:
     """A replay's warning and observation: BigQuery's dropped decimal parameters, or a review."""
     if precision := precision_warning(row=row, link=link, middle=middle, observed=observed):
-        return precision, ROWS
+        return precision, ROWS if row["expected"]["row_count"] else EMPTY
     return (
         reviewed_warning(row=row, link=link, receipt=receipt, middle=middle, observed=observed),
         observed,
