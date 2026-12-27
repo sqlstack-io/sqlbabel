@@ -9,6 +9,8 @@ use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
+use sqlbabel_blocks::steps::constants::{CONCAT_TEXT_ID, EDIT_DISTANCE_ID};
+use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::text::constants::TEXT_SIMILARITY;
 use sqlbabel_blocks::text::constants::{
     HEX_LOWER_CASE, HEX_UPPER_CASE, INITCAP_DEFAULT_DELIMITERS, INITCAP_TEXT,
@@ -239,10 +241,11 @@ pub(crate) fn edit_distance(
     };
     let left = text_operand(left, construct, site)?;
     let right = text_operand(right, construct, site)?;
-    let distance = character_edit_distance(&left, &right, site.context.log);
     let sql = match rest {
-        [] => distance,
+        [] => marked(EDIT_DISTANCE_ID, &[&left, &right], &[], site.context.log)
+            .map_err(|reason| outside_conditions(construct.clone(), reason))?,
         [limit] => {
+            let distance = character_edit_distance(&left, &right, site.context.log);
             let limit = convert_expression(limit, site)?;
             if !matches!(
                 limit.data_type,
@@ -254,7 +257,7 @@ pub(crate) fn edit_distance(
                 ));
             }
             format!(
-                "list_transform([row({distance}, {})], lambda p: CASE WHEN p[1] IS NOT NULL AND p[2] IS NOT NULL THEN least(p[1], greatest(0, p[2])) END)[1]",
+                "CAST(list_transform([row({distance}, {})], lambda p: CASE WHEN p[1] IS NOT NULL AND p[2] IS NOT NULL THEN least(p[1], greatest(0, p[2])) END)[1] AS DECIMAL(9,0))",
                 limit.sql
             )
         }
@@ -266,7 +269,7 @@ pub(crate) fn edit_distance(
         }
     };
     Ok(Emitted::new(
-        format!("CAST({sql} AS DECIMAL(9,0))"),
+        sql,
         SnowflakeType::Number {
             precision: 9,
             scale: 0,
@@ -561,10 +564,12 @@ pub(crate) fn concatenate(
                 for part in &emitted {
                     texts.push(emitted_text(part, construct, site)?);
                 }
-                return Ok(Emitted::new(
-                    null_propagating_concat(&texts, site.context.log),
-                    SnowflakeType::Varchar,
-                ));
+                let sql = match texts.as_slice() {
+                    [left, right] => marked(CONCAT_TEXT_ID, &[left, right], &[], site.context.log)
+                        .map_err(|reason| outside_conditions(construct.clone(), reason))?,
+                    _ => null_propagating_concat(&texts, site.context.log),
+                };
+                return Ok(Emitted::new(sql, SnowflakeType::Varchar));
             }
         }
     }

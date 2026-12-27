@@ -4,5 +4,6 @@ pub(crate) mod moments;
 pub(crate) mod numbers;
 pub(crate) mod ordering;
 pub(crate) mod spatial;
+pub(crate) mod strings;
 pub(crate) mod temporal;
 pub(crate) mod variants;

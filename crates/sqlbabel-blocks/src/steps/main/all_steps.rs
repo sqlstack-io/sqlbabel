@@ -1,7 +1,6 @@
 //! `all_steps`: every registered step.
 
 use crate::steps::_helpers::catalogue::auto_dates::{AUTO_DATE, TRY_AUTO_DATE};
-use crate::steps::_helpers::catalogue::closed;
 use crate::steps::_helpers::catalogue::moments::{
     CORR, COVAR_POP, COVAR_SAMP, FLOAT_SUM, REGR_AVGX, REGR_AVGY, REGR_INTERCEPT, REGR_R2,
     REGR_SLOPE, REGR_SXX, REGR_SXY, REGR_SYY,
@@ -31,6 +30,7 @@ use crate::steps::_helpers::catalogue::temporal::{
 use crate::steps::_helpers::catalogue::variants::{
     ARRAY_CONTAINS, ARRAY_SIZE, VARIANT_OUTPUT, VARIANT_TEXT,
 };
+use crate::steps::_helpers::catalogue::{closed, strings};
 use crate::steps::models::Step;
 
 /// Every registered step, each id once.
@@ -43,6 +43,8 @@ pub fn all_steps() -> &'static [Step] {
         closed::STAGE,
         closed::TYPE,
         closed::VARIABLE,
+        strings::CONCAT,
+        strings::DISTANCE,
         ARRAY_SIZE,
         ARRAY_CONTAINS,
         VARIANT_OUTPUT,

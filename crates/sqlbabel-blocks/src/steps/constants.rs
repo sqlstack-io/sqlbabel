@@ -4,6 +4,11 @@ use crate::steps::_helpers::catalogue::temporal;
 use crate::steps::models::FloatSpelling;
 use crate::times::models::TimeFormat;
 
+/// Two text operands joined with NULL propagation.
+pub const CONCAT_TEXT_ID: &str = crate::steps::_helpers::catalogue::strings::CONCAT.id;
+/// Levenshtein distance in Unicode code points.
+pub const EDIT_DISTANCE_ID: &str = crate::steps::_helpers::catalogue::strings::DISTANCE.id;
+
 /// Registered local catalogue programs, named by the setup each consumes.
 pub const CATALOGUE_TABLE: &str = crate::steps::_helpers::catalogue::closed::TABLE.id;
 /// Local database setup.
