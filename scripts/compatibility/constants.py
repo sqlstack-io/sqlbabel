@@ -18,7 +18,7 @@ STEP_DEFINITIONS: str = "crates/sqlbabel-blocks/src/steps/_helpers"
 STEP_LITERAL: str = ": Step = Step {"
 BLOCK_SOURCES: str = "crates/sqlbabel-blocks/src"
 STEP_ID: str = r'\bid:\s*"([^"]+)"(?:(?!\bid:\s*").)*?\bblock:\s*([A-Z][A-Z0-9_]*)\b'
-BLOCK_ID: str = r'\bpub const ([A-Z][A-Z0-9_]*): &str = "(duckdb\.[a-z0-9_]+)";'
+BLOCK_ID: str = r'\bpub const ([A-Z][A-Z0-9_]*): &str = "(duckdb\.[a-z0-9_]+|[a-z0-9_]+_v[0-9]+)";'
 SPELLING_BLOCKS: frozenset[str] = frozenset(
     {"duckdb.type", "duckdb.quoted_identifier", "duckdb.string_literal"}
 )

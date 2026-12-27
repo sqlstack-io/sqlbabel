@@ -5,6 +5,10 @@ use crate::steps::models::FloatSpelling;
 
 /// How a tuple holds a FLOAT result, which has no precision or scale.
 pub(crate) const FLOAT_RESULT: (u8, u8) = (0, 0);
+/// Strict AUTO date parsing.
+pub const AUTO_DATE_ID: &str = crate::steps::_helpers::auto_dates::AUTO_DATE.id;
+/// Nullable AUTO date parsing.
+pub const TRY_AUTO_DATE_ID: &str = crate::steps::_helpers::auto_dates::TRY_AUTO_DATE.id;
 /// The aggregate step summing FLOAT values.
 pub const FLOAT_SUM_ID: &str = crate::steps::_helpers::catalogue::moments::FLOAT_SUM.id;
 

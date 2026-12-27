@@ -3,10 +3,12 @@
 use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
+use crate::duckdb::conversion::_helpers::support::step_operands::auto_date;
 use crate::duckdb::conversion::_helpers::support::step_operands::ymd;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
 use sqlbabel_blocks::steps::constants::ORDERED_ID;
+use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
 use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
 use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
@@ -48,6 +50,24 @@ const BIGQUERY_FLOAT: FloatSpelling = FloatSpelling {
 
 /// BigQuery rounds wide JSON numbers and caps pair coordinates beyond the guard bound to avoid overflow before the singleton CASE.
 pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    if matches!(id, AUTO_DATE_ID | TRY_AUTO_DATE_ID) {
+        let (value, sql) = auto_date(
+            id,
+            |p| format!("REGEXP_CONTAINS(s,r'{p}')"),
+            (
+                "SPLIT(s,' ')[OFFSET(0)]",
+                "FORMAT_DATE('%a',d)",
+                "left(v,4)='0000'",
+            ),
+            (
+                |scale| format!("DATE_FROM_UNIX_DATE(DIV(n,{scale}))"),
+                |msg| format!("ERROR({msg})"),
+            ),
+        );
+        return Some(format!(
+            r"WITH(s AS TRIM({{text}},' \t\n'),n AS SAFE_CAST(s AS INT64),v AS {value},d AS SAFE.PARSE_DATE('%Y-%m-%d',IF(left(v,4)='0000',concat('2000',substr(v,5)),v)),{sql})"
+        ));
+    }
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
@@ -165,6 +185,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         return Some(ty);
     }
     match id {
+        AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
         "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,

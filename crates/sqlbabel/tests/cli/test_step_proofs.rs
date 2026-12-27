@@ -1,6 +1,10 @@
 use std::process::Command;
 
-use crate::test_types::{StepProofsTestCase, ThroughDuckdbTestCase};
+use sqlbabel_blocks::macros::main::all_helper_macros::all_helper_macros;
+use sqlbabel_blocks::steps::main::all_steps::all_steps;
+use sqlbabel_blocks::steps::main::block_lowering::block_lowering;
+
+use crate::test_types::{MacroProofTestCase, StepProofsTestCase, ThroughDuckdbTestCase};
 
 /// ARRAY_SIZE inputs: an array, SQL NULL, JSON null, an empty array, an object and text that looks like an array.
 const INPUTS: &str =
@@ -22,6 +26,52 @@ const PROVE: &[&str] = &[
     "--out",
     "proof",
 ];
+
+#[test]
+fn given_unfrozen_macros_when_proving_steps_then_each_definition_and_call_are_bound() {
+    let test_cases = [MacroProofTestCase {
+        description: "every helper outside the frozen list has a proof of its actual definition and call",
+        expected_unbound: vec![],
+    }];
+    let policy: toml::Table = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fensu.toml"),
+    )
+    .expect("read the reader freeze")
+    .parse()
+    .expect("parse the reader freeze");
+    let frozen = policy["targets"]["rust"]["rule_options"]["XSQ012"]["helper_macro_versions"]
+        .as_array()
+        .expect("the frozen macro versions");
+    for test_case in test_cases {
+        let unbound: Vec<&str> = all_helper_macros()
+            .into_iter()
+            .filter(|helper| {
+                !frozen.iter().any(|v| {
+                    v.as_str()
+                        .is_some_and(|s| s.eq_ignore_ascii_case(helper.name))
+                })
+            })
+            .filter(|helper| {
+                !all_steps()
+                    .iter()
+                    .filter(|step| step.block == helper.name)
+                    .filter_map(|step| block_lowering(step.id, &[]))
+                    .any(|sql| {
+                        sql.rsplit_once(";\n").is_some_and(|(setup, call)| {
+                            setup.contains(&(helper.body)())
+                                && call.starts_with(&format!("sqlbabel.{}(", helper.name))
+                        })
+                    })
+            })
+            .map(|helper| helper.name)
+            .collect();
+        assert_eq!(
+            unbound, test_case.expected_unbound,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome() {

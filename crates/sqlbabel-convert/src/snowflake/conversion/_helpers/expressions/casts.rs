@@ -764,11 +764,7 @@ fn cast_sql(
         (SnowflakeType::Varchar, SnowflakeType::Date, _) => {
             let _rule = cast_rule(CAST_PARSED_TEXT, log);
             diverge(context, DATE_TEXT_SPELLING, construct).map_err(|refusal| refusal.reason)?;
-            Ok(text_to_timestamp(
-                &operand.sql,
-                (text_failure(trying), true),
-                log,
-            ))
+            super::temporal::auto_date(&operand.sql, trying, log)
         }
         (SnowflakeType::Varchar, SnowflakeType::TimestampNtz { .. }, _) => {
             let _rule = cast_rule(CAST_TEXT_TIMESTAMP, log);

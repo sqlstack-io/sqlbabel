@@ -1197,11 +1197,11 @@ fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
     }
     match family {
         DECIMAL38_FAMILY => Ok(format!("CAST({quoted} AS DECIMAL(38,0))")),
+        "text" => Ok(format!("CAST({quoted} AS VARCHAR)")),
         "variant" => Ok(format!("CAST({quoted} AS JSON)")),
         "float" => Ok(format!("CAST({quoted} AS DOUBLE)")),
         "time" => Ok(format!("CAST({quoted} AS TIME)")),
         "date" => Ok(format!("CAST({quoted} AS DATE)")),
-        "text" => Ok(quoted),
         "boolean" => Ok(format!("CAST({quoted} AS BOOLEAN)")),
         "integer" => Ok(format!("CAST({quoted} AS INTEGER)")),
         "bigint" | WINDOW_FAMILY => Ok(format!("CAST({quoted} AS BIGINT)")),

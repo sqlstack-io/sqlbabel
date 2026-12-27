@@ -3,10 +3,12 @@
 use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
+use crate::duckdb::conversion::_helpers::support::step_operands::auto_date;
 use crate::duckdb::conversion::_helpers::support::step_operands::ymd;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
 use sqlbabel_blocks::steps::constants::ORDERED_ID;
+use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
 use sqlbabel_blocks::steps::constants::{
     CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID,
 };
@@ -46,6 +48,24 @@ const DATABRICKS_FLOAT: FloatSpelling = FloatSpelling {
 
 /// Databricks's lowering of step `id`, or `None` when it has none.
 pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    if matches!(id, AUTO_DATE_ID | TRY_AUTO_DATE_ID) {
+        let (value, sql) = auto_date(
+            id,
+            |p| format!("s RLIKE r'{}'", p.replace('$', r"\z")),
+            (
+                "substring_index(s,' ',1)",
+                "date_format(d,'EEE')",
+                "left(v,4)='0000'",
+            ),
+            (
+                |scale| format!("DATE_ADD(DATE '1970-01-01',CAST(n DIV ({scale}) AS INT))"),
+                |msg| format!("CAST(RAISE_ERROR({msg}) AS DATE)"),
+            ),
+        );
+        return Some(format!(
+            r"TRANSFORM(ARRAY(trim(BOTH ' \t\n' FROM {{text}})), s -> TRANSFORM(ARRAY(TRY_CAST(s AS BIGINT)), n -> TRANSFORM(ARRAY({value}), v -> TRANSFORM(ARRAY(TRY_CAST(v AS DATE)),d -> {sql})[0])[0])[0])[0]"
+        ));
+    }
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
@@ -199,6 +219,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         return Some(ty);
     }
     match id {
+        AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
         CHILD_COUNT_ID | "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,

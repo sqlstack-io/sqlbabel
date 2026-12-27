@@ -8,6 +8,7 @@ use std::process::ExitCode;
 
 use sqlbabel_blocks::layout::main::layout_sql::layout_sql;
 use sqlbabel_blocks::macros::main::explain_helper::explain_helper;
+use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_blocks::steps::main::rewritten::rewritten;
 use sqlbabel_blocks::steps::main::site_types::site_types;
 use sqlbabel_blocks::steps::models::StepSite;
@@ -1766,12 +1767,20 @@ fn write_intermediate(
     })
 }
 
-/// The DuckDB program a writer converts: the reader's setup and macros, then `query`.
+/// A placed step can replace a helper call. Keep overrides and other setup intact.
 fn writer_program(reader: &ConvertReport, query: &str) -> String {
+    let remaining;
+    let macros = if query != reader.sql && !reader.macros.is_empty() && reader.overrides.is_empty()
+    {
+        remaining = helper_statements(&[query]);
+        &remaining
+    } else {
+        &reader.macros
+    };
     reader
         .setup
         .iter()
-        .chain(&reader.macros)
+        .chain(macros)
         .map(String::as_str)
         .chain([query])
         .collect::<Vec<_>>()
