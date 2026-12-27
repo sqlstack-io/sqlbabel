@@ -10,3 +10,5 @@ pub mod h3_ordered_cells;
 pub mod h3_ordered_json;
 pub mod h3_polygon_cells;
 pub mod h3_uncompact_action;
+pub mod ordered_cells;
+pub mod polygon_site;

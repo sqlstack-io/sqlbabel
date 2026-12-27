@@ -3,9 +3,13 @@ use crate::h3::main::h3_cell_list::h3_cell_list;
 use crate::h3::main::h3_compact_action::h3_compact_action;
 use crate::h3::main::h3_grid_disk::h3_grid_disk;
 use crate::h3::main::h3_ordered_cells::h3_ordered_cells;
+use crate::h3::main::h3_ordered_json::h3_ordered_json;
+use crate::h3::main::h3_polygon_cells::h3_polygon_cells;
 use crate::h3::main::h3_uncompact_action::h3_uncompact_action;
 use crate::raises::main::raised::raised;
+use crate::spatial::constants::H3_ORDERED;
 use crate::spatial::constants::{H3_CELL_LIST, H3_COMPACT_CELLS, H3_GRID_DISK};
+use crate::spatial::constants::{H3_POLYGON, POLYGON_GUARD};
 use crate::steps::constants::DECIMAL38_FAMILY;
 use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -133,6 +137,140 @@ pub(crate) const UNCOMPACT_STRINGS: Step = Step {
     ..UNCOMPACT
 };
 
+/// Return the original list only if there is no ordering decision to make.
+pub(crate) const ORDERED: Step = Step {
+    id: "snowflake.h3_ordered",
+    meaning: "An H3 set displayed as a JSON array, raising when more than one cell could be observed in arbitrary order",
+    block: H3_ORDERED,
+    operands: &[Operand {
+        name: "cells",
+        ty: OperandType::Scalar("variant"),
+    }],
+    guards: &[ORDER],
+    lowering: |args, _, log| {
+        let [cells] = args else {
+            return Err("expected a JSON cell list".to_owned());
+        };
+        log.building_block(H3_ORDERED);
+        Ok(h3_ordered_json(cells, &raised(ORDER.raises)))
+    },
+    ..DISK
+};
+const SHAPE: Guard = Guard {
+    name: "unsupported polygon",
+    raises: POLYGON_GUARD,
+    discharge: Discharge::Never,
+};
+const RESOLUTION: Guard = Guard {
+    name: "invalid resolution",
+    raises: "sqlbabel:100410#?: Invalid H3 resolution",
+    discharge: Discharge::Never,
+};
+const LIMIT: Guard = Guard {
+    name: "cell count exceeded",
+    raises: "sqlbabel:100418#?: H3 cell limit exceeded",
+    discharge: Discharge::Never,
+};
+/// H3_POLYGON_TO_CELLS for small WKT polygons.
+pub(crate) const H3_POLYGON_TO_CELLS: Step = Step {
+    id: "snowflake.h3_polygon_to_cells",
+    meaning: "H3_POLYGON_TO_CELLS for a bounded triangle or rectangle, optionally accepting a crossing as NULL",
+    block: H3_POLYGON,
+    lowering: |args, _, log| polygon(args, (false, false, false), log),
+    operands: &[
+        INPUT,
+        Operand {
+            name: "level",
+            ty: OperandType::Scalar("integer"),
+        },
+        Operand {
+            name: "allow",
+            ty: OperandType::Scalar("boolean"),
+        },
+    ],
+    guards: &[SHAPE, RESOLUTION, LIMIT],
+    properties: &[],
+    ..DISK
+};
+/// H3_TRY_POLYGON_TO_CELLS for small WKT polygons.
+pub(crate) const H3_TRY_POLYGON_TO_CELLS: Step = Step {
+    id: "snowflake.h3_try_polygon_to_cells",
+    meaning: "H3_TRY_POLYGON_TO_CELLS for a bounded triangle or rectangle, optionally accepting a crossing as NULL",
+    block: H3_POLYGON,
+    lowering: |args, _, log| polygon(args, (false, false, true), log),
+    guards: &[SHAPE],
+    ..H3_POLYGON_TO_CELLS
+};
+/// H3_COVERAGE for small WKT polygons.
+pub(crate) const H3_COVERAGE: Step = Step {
+    id: "snowflake.h3_coverage",
+    meaning: "H3_COVERAGE for a bounded triangle or rectangle, optionally accepting a crossing as NULL",
+    block: H3_POLYGON,
+    lowering: |args, _, log| polygon(args, (false, true, false), log),
+    ..H3_POLYGON_TO_CELLS
+};
+/// H3_TRY_COVERAGE for small WKT polygons.
+pub(crate) const H3_TRY_COVERAGE: Step = Step {
+    id: "snowflake.h3_try_coverage",
+    meaning: "H3_TRY_COVERAGE for a bounded triangle or rectangle, optionally accepting a crossing as NULL",
+    block: H3_POLYGON,
+    lowering: |args, _, log| polygon(args, (false, true, true), log),
+    ..H3_TRY_POLYGON_TO_CELLS
+};
+/// H3_POLYGON_TO_CELLS_STRINGS for small WKT polygons.
+pub(crate) const H3_POLYGON_TO_CELLS_STRINGS: Step = Step {
+    id: "snowflake.h3_polygon_to_cells_strings",
+    meaning: "H3_POLYGON_TO_CELLS_STRINGS for a bounded triangle or rectangle, optionally accepting a crossing as NULL",
+    block: H3_POLYGON,
+    lowering: |args, _, log| polygon(args, (true, false, false), log),
+    ..H3_POLYGON_TO_CELLS
+};
+/// H3_TRY_POLYGON_TO_CELLS_STRINGS for small WKT polygons.
+pub(crate) const H3_TRY_POLYGON_TO_CELLS_STRINGS: Step = Step {
+    id: "snowflake.h3_try_polygon_to_cells_strings",
+    meaning: "H3_TRY_POLYGON_TO_CELLS_STRINGS for a bounded triangle or rectangle, optionally accepting a crossing as NULL",
+    block: H3_POLYGON,
+    lowering: |args, _, log| polygon(args, (true, false, true), log),
+    ..H3_TRY_POLYGON_TO_CELLS
+};
+/// H3_COVERAGE_STRINGS for small WKT polygons.
+pub(crate) const H3_COVERAGE_STRINGS: Step = Step {
+    id: "snowflake.h3_coverage_strings",
+    meaning: "H3_COVERAGE_STRINGS for a bounded triangle or rectangle, optionally accepting a crossing as NULL",
+    block: H3_POLYGON,
+    lowering: |args, _, log| polygon(args, (true, true, false), log),
+    ..H3_POLYGON_TO_CELLS
+};
+/// H3_TRY_COVERAGE_STRINGS for small WKT polygons.
+pub(crate) const H3_TRY_COVERAGE_STRINGS: Step = Step {
+    id: "snowflake.h3_try_coverage_strings",
+    meaning: "H3_TRY_COVERAGE_STRINGS for a bounded triangle or rectangle, optionally accepting a crossing as NULL",
+    block: H3_POLYGON,
+    lowering: |args, _, log| polygon(args, (true, true, true), log),
+    ..H3_TRY_POLYGON_TO_CELLS
+};
+fn polygon(
+    args: &[String],
+    (strings, coverage, attempt): (bool, bool, bool),
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    let [wkt, level, allow] = args else {
+        return Err("expected a WKT polygon, resolution and crossing policy".to_owned());
+    };
+    let failure = |guard: Guard| {
+        if attempt {
+            "NULL".to_owned()
+        } else {
+            raised(guard.raises)
+        }
+    };
+    log.building_block(H3_POLYGON);
+    Ok(h3_polygon_cells(
+        (wkt, level),
+        (strings, coverage, allow),
+        (&raised(SHAPE.raises), &failure(RESOLUTION), &failure(LIMIT)),
+    ))
+}
 fn list(
     args: &[String],
     strings: bool,

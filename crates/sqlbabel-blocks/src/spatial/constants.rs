@@ -19,3 +19,11 @@ pub const H3_GRID_DISK: &str = "duckdb.h3_grid_disk";
 
 /// Native compaction or expansion of a validated H3 cell list.
 pub const H3_CELL_LIST: &str = "duckdb.h3_cell_list";
+
+/// Cells centered in or overlapping a bounded polygon.
+pub const H3_POLYGON: &str = "duckdb.h3_polygon";
+/// Shape check shared by ordinary DuckDB recognition and the registered step.
+pub const POLYGON_GUARD: &str = "Expected a small triangular or rectangular H3 polygon";
+
+/// Guard against observing the ordering of an H3 set.
+pub const H3_ORDERED: &str = "duckdb.h3_ordered";

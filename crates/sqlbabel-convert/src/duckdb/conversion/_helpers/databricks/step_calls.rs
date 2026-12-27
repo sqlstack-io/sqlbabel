@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
+use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::{
     CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID,
 };
@@ -75,6 +76,9 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
             "CASE WHEN {{units}} NOT BETWEEN {low} AND {high} THEN CAST(RAISE_ERROR({{guard.0}}) AS TIMESTAMP_NTZ) ELSE TIMESTAMPADD(MICROSECOND, CAST({{units}} AS BIGINT) * {factor}L, TIMESTAMP_NTZ '1970-01-01 00:00:00') END"
         ));
     }
+    if let Some(sql) = super::steps::polygon_lowering(id) {
+        return Some(sql);
+    }
     if let Some(sql) = super::steps::cell_lowering(id) {
         return Some(sql);
     }
@@ -142,6 +146,7 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
         ));
     }
     match id {
+        ORDERED_ID => Some("TRANSFORM(ARRAY({cells}), cells -> IF(JSON_ARRAY_LENGTH(cells) > 1, CAST(RAISE_ERROR({guard.0}) AS STRING), cells))[0]"),
         "snowflake.array_size" => Some("CAST(JSON_ARRAY_LENGTH({array}) AS DECIMAL(9,0))"),
         "snowflake.array_contains" => Some(
             "CASE WHEN {array} IS NULL OR {value} IS NULL THEN NULL WHEN NOT STARTSWITH({array}, '[') THEN CAST(RAISE_ERROR({guard.0}) AS BOOLEAN) WHEN STARTSWITH({value}, '{') OR STARTSWITH({value}, '[') OR ({value} RLIKE '^-?[0-9]' AND ({value} RLIKE '[.eE]' OR COALESCE(TRY_CAST({value} AS DECIMAL(38,0)) NOT BETWEEN -9223372036854775808 AND 18446744073709551615, TRUE))) OR EXISTS(TRANSFORM(FROM_JSON({array}, 'ARRAY<STRING>'), (r, i) -> COALESCE((SCHEMA_OF_VARIANT(CAST(PARSE_JSON({array}) AS ARRAY<VARIANT>)[i]) <> 'STRING' AND r RLIKE '^-?[0-9]' AND (r RLIKE '[.eE]' OR COALESCE(TRY_CAST(r AS DECIMAL(38,0)) NOT BETWEEN -9223372036854775808 AND 18446744073709551615, TRUE))) AND NOT (TRY_CAST(r AS DOUBLE) % 1 <> 0 AND ABS(TRY_CAST(r AS DOUBLE)) >= 1e-6), FALSE)), b -> b) THEN CAST(RAISE_ERROR({guard.1}) AS BOOLEAN) ELSE ARRAY_CONTAINS(TRANSFORM(CAST(PARSE_JSON({array}) AS ARRAY<VARIANT>), e -> TO_JSON(e)), TO_JSON(PARSE_JSON({value}))) END",
@@ -165,13 +170,19 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
             scale: 0,
         }),
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
-        "snowflake.json_output" => Some(DuckdbType::Json),
+        ORDERED_ID | "snowflake.json_output" => Some(DuckdbType::Json),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
         _ if sqlbabel_blocks::steps::constants::CELL_STEPS
             .iter()
             .flatten()
             .any(|name| *name == id) =>
+        {
+            Some(DuckdbType::Json)
+        }
+        _ if sqlbabel_blocks::steps::constants::POLYGONS
+            .iter()
+            .any(|(key, _)| *key == id) =>
         {
             Some(DuckdbType::Json)
         }
@@ -282,6 +293,7 @@ fn column_type(family: &str) -> Result<String, String> {
         "variant" | "text" => return Ok("STRING".to_owned()),
         "float" => return Ok("DOUBLE".to_owned()),
         "date" => return Ok("DATE".to_owned()),
+        "boolean" => return Ok("BOOLEAN".to_owned()),
         "integer" => return Ok("INT".to_owned()),
         "bigint" | WINDOW_FAMILY => return Ok("BIGINT".to_owned()),
         _ => {}

@@ -5,8 +5,9 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
+use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::{
-    CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID,
+    CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID, POLYGONS,
 };
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
@@ -44,8 +45,49 @@ const CLICKHOUSE_FLOAT: FloatSpelling = FloatSpelling {
     text: "String",
 };
 
+/// Tie throws to the lambda argument so ClickHouse cannot evaluate them before multiIf.
+fn polygon(strings: bool, attempt: bool) -> String {
+    let coord = sqlbabel_blocks::spatial::constants::H3_WKT_COORD;
+    let shape = quoted(&format!(
+        r"\APOLYGON\(\({coord} {coord}(,{coord} {coord}){{3,4}}\)\)\z"
+    ));
+    let coord = quoted(coord);
+    let guard = "toString(throwIf(small OR NOT small, {guard.0}))";
+    let invalid = if attempt {
+        "NULL"
+    } else {
+        "toString(throwIf(small OR NOT small, {guard.1}))"
+    };
+    let overflow = if attempt {
+        "NULL"
+    } else {
+        "toString(throwIf(small OR NOT small, {guard.2}))"
+    };
+    let cells = "h3PolygonToCells(if(small, arrayZip(x,y), [(0.,0.),(0.,0.),(0.,0.),(0.,0.)]), toUInt8(if(small, assumeNotNull({level}), 0)))";
+    let json = if strings {
+        format!("toJSONString(arrayMap(c -> h3ToString(c), {cells}))")
+    } else {
+        format!("concat('[', arrayStringConcat(arrayMap(c -> toString(c), {cells}), ','), ']')")
+    };
+    format!(
+        "arrayMap(v -> arrayMap((x,y) -> arrayMap(small -> multiIf(\
+        {{text}} IS NULL, NULL, NOT match(assumeNotNull({{text}}), {shape}), {guard}, \
+        v[1]!=v[-2] OR v[2]!=v[-1] OR arrayMin(y)<-80 OR arrayMax(y)>80 OR arrayMin(x)<-170 OR arrayMax(x)>170, {guard}, \
+        {{allow}} AND length(v)=10 AND v[1]=v[7] AND v[3]=v[5] AND v[2]=v[6] AND v[4]=v[8] AND v[1]!=v[3] AND v[2]!=v[4], NULL, \
+        NOT if(length(v)=8,(v[3]-v[1])*(v[6]-v[2])!=(v[5]-v[1])*(v[4]-v[2]),v[1]=v[7] AND v[3]=v[5] AND v[2]=v[4] AND v[6]=v[8] AND v[1]!=v[3] AND v[2]!=v[6]), {guard}, \
+        {{level}}>15, {invalid}, {{level}}=15 AND length(v)=10 AND abs(v[1]-v[3]) BETWEEN 10 AND 30 AND abs(v[2]-v[6]) BETWEEN 10 AND 30, {overflow}, \
+        NOT small, {guard}, {json}), \
+        [ifNull({{level}} BETWEEN 0 AND 9 AND arrayMax(x)-arrayMin(x)<=0.001 AND arrayMax(y)-arrayMin(y)<=0.001, false)])[1], \
+        [arrayFilter((e,i)->i%2=1,v,arrayEnumerate(v))],[arrayFilter((e,i)->i%2=0,v,arrayEnumerate(v))])[1], \
+        [arrayMap(s -> toFloat64(s), extractAll(ifNull({{text}},''), {coord}))])[1]"
+    )
+}
+
 /// ClickHouse's lowering of step `id`, or `None` when it has none. Date32 starts on a Monday, so counting whole weeks from its first day avoids the undercount of `dateDiff('week')` from 1900.
 pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    if let Some(&(_, (strings, false, attempt))) = POLYGONS.iter().find(|(key, _)| *key == id) {
+        return Some(polygon(strings, attempt));
+    }
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
@@ -146,6 +188,7 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
         ));
     }
     match id {
+        ORDERED_ID => Some("if(JSONLength({cells}) > 1, toString(throwIf(1, {guard.0})), {cells})"),
         "snowflake.array_size" => {
             Some("if(JSONType({array}) = 'Array', toDecimal32(JSONLength({array}), 0), NULL)")
         }
@@ -182,10 +225,11 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
             scale: 0,
         }),
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
-        "snowflake.json_output" => Some(DuckdbType::Json),
+        ORDERED_ID | "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
+        _ if POLYGONS.iter().any(|(key, _)| *key == id) => Some(DuckdbType::Json),
         DISK_ID | DISK_STRINGS_ID => Some(DuckdbType::Json),
         OFFSET_TEXT_ID => Some(DuckdbType::Varchar),
         DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
@@ -412,6 +456,8 @@ fn column_type(family: &str) -> Result<String, String> {
         "float" => return Ok("Nullable(Float64)".to_owned()),
         "time" => return Ok("Nullable(Time64(6))".to_owned()),
         "date" => return Ok("Nullable(Date32)".to_owned()),
+        "integer" => return Ok("Nullable(Int32)".to_owned()),
+        "boolean" => return Ok("Nullable(Bool)".to_owned()),
         "bigint" => return Ok("Nullable(Int64)".to_owned()),
         WINDOW_FAMILY => return Ok("Int64".to_owned()),
         _ => {}

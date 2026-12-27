@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
+use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
@@ -109,6 +110,7 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
         ));
     }
     match id {
+        ORDERED_ID => Some("IF(ARRAY_LENGTH(JSON_QUERY_ARRAY({cells})) > 1, ERROR({guard.0}), {cells})"),
         "snowflake.array_size" => Some(
             "CAST(ARRAY_LENGTH(JSON_QUERY_ARRAY(PARSE_JSON({array}, wide_number_mode => 'round'))) AS NUMERIC)",
         ),
@@ -137,7 +139,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
             scale: 0,
         }),
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
-        "snowflake.json_output" => Some(DuckdbType::Json),
+        ORDERED_ID | "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),

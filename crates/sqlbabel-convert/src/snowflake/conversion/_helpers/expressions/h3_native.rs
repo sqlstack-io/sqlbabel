@@ -7,8 +7,8 @@ use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::integer_literal;
 use serde_json::Value;
 use sqlbabel_blocks::h3::main::h3_cells_json::h3_cells_json;
-use sqlbabel_blocks::h3::main::h3_ordered_json::h3_ordered_json;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::{DISK_ID, DISK_STRINGS_ID};
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_diagnostics::failures::constants::{H3_COORDINATES, H3_LEVEL, H3_MIXED};
@@ -255,8 +255,8 @@ pub(super) fn read(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<
         _ => return Ok(None),
     };
     if ordered {
-        let guard = raised("H3 cell order requires a size or membership reader");
-        result.sql = h3_ordered_json(&result.sql, &guard);
+        result.sql = marked(ORDERED_ID, &[&result.sql], &[], site.context.log)
+            .map_err(|_| unsupported(name))?;
     }
     Ok(Some(result))
 }

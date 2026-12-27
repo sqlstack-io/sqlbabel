@@ -1177,6 +1177,7 @@ fn held_text<'a>(
 fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
     let Some(value) = value else {
         return Ok(match family {
+            "boolean" => "CAST(NULL AS BOOLEAN)",
             "integer" => "CAST(NULL AS INTEGER)",
             "bigint" => "CAST(NULL AS BIGINT)",
             DECIMAL38_FAMILY => "CAST(NULL AS DECIMAL(38,0))",
@@ -1201,6 +1202,7 @@ fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
         "time" => Ok(format!("CAST({quoted} AS TIME)")),
         "date" => Ok(format!("CAST({quoted} AS DATE)")),
         "text" => Ok(quoted),
+        "boolean" => Ok(format!("CAST({quoted} AS BOOLEAN)")),
         "integer" => Ok(format!("CAST({quoted} AS INTEGER)")),
         "bigint" | WINDOW_FAMILY => Ok(format!("CAST({quoted} AS BIGINT)")),
         other => Err(format!(
@@ -1279,6 +1281,7 @@ fn duckdb_values(
     if matches!(
         step.block,
         sqlbabel_blocks::spatial::constants::H3_GRID_DISK
+            | sqlbabel_blocks::spatial::constants::H3_POLYGON
             | sqlbabel_blocks::spatial::constants::H3_CELL_LIST
     ) {
         db.execute_batch("SET autoinstall_known_extensions = false; LOAD h3")

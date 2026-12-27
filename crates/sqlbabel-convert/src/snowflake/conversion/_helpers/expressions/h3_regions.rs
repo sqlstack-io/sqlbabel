@@ -1,12 +1,9 @@
 //! Bounded WKT and cell lists. Check the expansion before calling native H3.
 
 use serde_json::Value;
-use sqlbabel_blocks::h3::main::h3_polygon_cells::h3_polygon_cells;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::steps::constants::CELL_STEPS;
 use sqlbabel_blocks::steps::main::marked::marked;
-use sqlbabel_diagnostics::failures::constants::{H3_LEVEL, H3_LIMIT};
-use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
@@ -101,22 +98,13 @@ pub(super) fn polygon(name: &str, args: &[Value], site: Site<'_>) -> Result<Emit
         .filter(|n| *n <= i32::MAX as u64)
         .ok_or_else(|| unsupported(name))?;
     let (wkt, allow) = geography(geo, site)?;
-    let attempt = name.starts_with("H3_TRY_");
-    let overflow = if attempt {
-        "NULL".to_owned()
-    } else {
-        raised(&tagged_message(H3_LIMIT, "H3 cell limit exceeded"))
-    };
-    let invalid = if attempt {
-        "NULL".to_owned()
-    } else {
-        raised(&tagged_message(H3_LEVEL, "Invalid H3 resolution"))
-    };
-    let guard = raised("Expected a small triangular or rectangular H3 polygon");
-    let sql = h3_polygon_cells(
-        (&wkt, &level.to_string()),
-        (name.ends_with("_STRINGS"), name.contains("COVERAGE"), allow),
-        (&guard, &invalid, &overflow),
-    );
+    let id = format!("snowflake.{}", name.to_ascii_lowercase());
+    let sql = marked(
+        &id,
+        &[&wkt, &level.to_string(), &allow.to_string()],
+        &[],
+        site.context.log,
+    )
+    .map_err(|_| unsupported(name))?;
     Ok(Emitted::new(sql, SnowflakeType::SemiStructured))
 }

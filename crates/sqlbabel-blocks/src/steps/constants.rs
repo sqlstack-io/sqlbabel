@@ -196,3 +196,42 @@ pub const CELL_STEPS: [[&str; 3]; 2] = [
         crate::steps::_helpers::catalogue::spatial::UNCOMPACT_STRINGS.id,
     ],
 ];
+
+/// Cell representation, overlap instead of center, and TRY semantics by polygon step.
+pub const POLYGONS: &[(&str, (bool, bool, bool))] = &[
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_POLYGON_TO_CELLS.id,
+        (false, false, false),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_TRY_POLYGON_TO_CELLS.id,
+        (false, false, true),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_COVERAGE.id,
+        (false, true, false),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_TRY_COVERAGE.id,
+        (false, true, true),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_POLYGON_TO_CELLS_STRINGS.id,
+        (true, false, false),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_TRY_POLYGON_TO_CELLS_STRINGS.id,
+        (true, false, true),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_COVERAGE_STRINGS.id,
+        (true, true, false),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_TRY_COVERAGE_STRINGS.id,
+        (true, true, true),
+    ),
+];
+
+/// The order guard around a visible H3 set.
+pub const ORDERED_ID: &str = crate::steps::_helpers::catalogue::spatial::ORDERED.id;

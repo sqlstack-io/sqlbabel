@@ -7,13 +7,16 @@ use serde_json::Value;
 use sqlbabel_blocks::h3::main::cell_list::cell_list;
 use sqlbabel_blocks::h3::main::grid_disk::grid_disk;
 use sqlbabel_blocks::h3::main::h3_ancestor::h3_ancestor;
-use sqlbabel_blocks::h3::main::h3_ordered_json::h3_ordered_json;
-use sqlbabel_blocks::h3::main::h3_polygon_cells::h3_polygon_cells;
+use sqlbabel_blocks::h3::main::ordered_cells::ordered_cells;
+use sqlbabel_blocks::h3::main::polygon_site::polygon_site;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::spatial::constants::POLYGON_GUARD;
 use sqlbabel_blocks::spatial::constants::{H3_WKT_COORD, LEVEL, PENTAGON_BASE};
 use sqlbabel_blocks::spatial::main::decoded::decoded;
 use sqlbabel_blocks::spatial::main::valid::valid;
 use sqlbabel_blocks::steps::constants::CELL_STEPS;
+use sqlbabel_blocks::steps::constants::ORDERED_ID;
+use sqlbabel_blocks::steps::constants::POLYGONS;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -34,7 +37,6 @@ type Scalar = (String, DuckdbType);
 const CELL_GUARD: &str = "Expected a valid H3 cell";
 const CHILD_LEVELS_GUARD: &str = "Expected at most two H3 child levels";
 pub(super) const RESOLUTION_GUARD: &str = "sqlbabel:100415#?: Invalid H3 target resolution";
-const POLYGON_GUARD: &str = "Expected a small triangular or rectangular H3 polygon";
 
 /// The message SQL a reader guard raises, when `node` is one.
 fn raised_text(
@@ -49,16 +51,32 @@ fn raised_text(
 }
 
 /// Whether the reader step yields JSON holding only integer or hex cell strings, kept verbatim.
-pub(super) fn canonical_json(node: &Value) -> Result<bool, Refusal> {
+pub(super) fn canonical_json(node: &Value, placed: bool) -> Result<bool, Refusal> {
+    if placed
+        && let Ok((name, [id, value, ..])) =
+            crate::duckdb::conversion::_helpers::databricks::functions::scalar(&node["function"])
+        && name == sqlbabel_blocks::steps::constants::STEP_CALL
+        && let Some(id) = id["literal"]["value"].as_str()
+    {
+        if id == ORDERED_ID {
+            return canonical_json(value, placed);
+        }
+        return Ok(CELL_STEPS.iter().flatten().any(|key| *key == id)
+            || POLYGONS.iter().any(|(key, _)| *key == id)
+            || matches!(
+                id,
+                sqlbabel_blocks::steps::constants::DISK_ID
+                    | sqlbabel_blocks::steps::constants::DISK_STRINGS_ID
+            ));
+    }
     if cell_strings(node)?.is_some()
         || bound_operands(node, &formula(&beyond_levels(STEP_HOLES[0]))?).is_some()
         || checked_maps::canonical(node)?
     {
         return Ok(true);
     }
-    let ordered = h3_ordered_json(STEP_HOLES[0], STEP_HOLES[1]);
-    match bound_operands(node, &formula(&ordered)?) {
-        Some([Some(cells), ..]) => canonical_json(cells),
+    match ordered_cells(node, template) {
+        Some([cells, _]) => canonical_json(cells, placed),
         _ => Ok(false),
     }
 }
@@ -69,10 +87,8 @@ fn cell_strings(node: &Value) -> Result<Option<bool>, Refusal> {
         return Ok(Some(CELL_STEPS[1].contains(&id)));
     }
 
-    for ((strings, ..), _, template) in polygon_templates() {
-        if bound_operands(node, &formula(&template)?).is_some() {
-            return Ok(Some(strings));
-        }
+    if let Some(((strings, ..), _, _)) = polygon_site(node, template) {
+        return Ok(Some(strings));
     }
     Ok(grid_disk(node, template)
         .map(|(step, _)| step.id == sqlbabel_blocks::steps::constants::DISK_STRINGS_ID))
@@ -221,81 +237,77 @@ pub(super) fn h3_disk(
     Ok(Some((filled(&sql, &args), DuckdbType::Json)))
 }
 
-/// The reader's polygon fills: (string cells, coverage, crossing allowed), attempt, template.
-fn polygon_templates() -> Vec<((bool, bool, bool), bool, String)> {
-    let [wkt, level, invalid, overflow] = STEP_HOLES;
-    let guard = raised(POLYGON_GUARD);
-    let mut templates: Vec<((bool, bool, bool), bool, String)> = Vec::new();
-    for strings in [false, true] {
-        for coverage in [false, true] {
-            for allow in [false, true] {
-                for attempt in [false, true] {
-                    let raises = if attempt {
-                        ("NULL", "NULL")
-                    } else {
-                        (invalid, overflow)
-                    };
-                    let kind = (strings, coverage, allow);
-                    let template =
-                        h3_polygon_cells((wkt, level), kind, (&guard, raises.0, raises.1));
-                    templates.push((kind, attempt, template));
-                }
-            }
-        }
-    }
-    templates
-}
-
-/// The reader's small-polygon H3 fill or coverage, TRY forms included, on Databricks' polyfill.
+/// Use the same native operation for a complete plain DuckDB polygon expression.
 pub(super) fn h3_polygon(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<Scalar>, Refusal> {
-    for ((strings, coverage, allow), attempt, template) in polygon_templates() {
-        let Some([Some(wkt), Some(level), invalid, overflow]) =
-            bound_operands(node, &formula(&template)?)
-        else {
-            continue;
-        };
-        let (wkt, DuckdbType::Varchar) = expression(wkt, input, log)? else {
-            return Ok(None);
-        };
-        let (level, DuckdbType::INTEGER | DuckdbType::BIGINT) = expression(level, input, log)?
-        else {
-            return Ok(None);
-        };
-        let raise = |message: &str| format!("CAST(RAISE_ERROR({message}) AS STRING)");
-        let (invalid, overflow) = match (attempt, invalid, overflow) {
-            (true, None, None) => ("NULL".to_owned(), "NULL".to_owned()),
-            (false, Some(invalid), Some(overflow)) => {
-                match (
-                    raised_text(invalid, input, log)?,
-                    raised_text(overflow, input, log)?,
-                ) {
-                    (Some(invalid), Some(overflow)) => (raise(&invalid), raise(&overflow)),
-                    _ => continue,
-                }
-            }
-            _ => return Ok(None),
-        };
-        let guard = raise(&string_literal(POLYGON_GUARD));
-        let fill = match (coverage, strings) {
-            (false, false) => "H3_POLYFILLASH3",
-            (false, true) => "H3_POLYFILLASH3STRING",
-            (true, false) => "H3_COVERASH3",
-            (true, true) => "H3_COVERASH3STRING",
-        };
-        let coordinate = H3_WKT_COORD;
-        let shape = string_literal(&format!(
-            r"\APOLYGON\(\({coordinate} {coordinate}(,{coordinate} {coordinate}){{3,4}}\)\)\z"
-        ));
-        let coordinate = string_literal(coordinate);
-        let allow = if allow { "TRUE" } else { "FALSE" };
-        let _rule = log.rule(LIST_RULE);
-        return Ok(Some((
-            format!(
-                "TRANSFORM(ARRAY({wkt}), w -> CASE WHEN w IS NULL THEN NULL WHEN NOT w RLIKE {shape} THEN {guard} ELSE \
+    let Some((kind, allow, [Some(wkt), Some(level), invalid, overflow])) =
+        polygon_site(node, template)
+    else {
+        return Ok(None);
+    };
+    let Some(&(id, _)) = POLYGONS.iter().find(|(_, k)| *k == kind) else {
+        return Ok(None);
+    };
+    let (wkt, DuckdbType::Varchar) = expression(wkt, input, log)? else {
+        return Ok(None);
+    };
+    let (level, DuckdbType::INTEGER | DuckdbType::BIGINT) = expression(level, input, log)? else {
+        return Ok(None);
+    };
+    let mut values = vec![
+        ("text".to_owned(), wkt),
+        ("level".to_owned(), level),
+        ("allow".to_owned(), allow.to_string()),
+        ("guard.0".to_owned(), string_literal(POLYGON_GUARD)),
+    ];
+    for (index, node) in [invalid, overflow].into_iter().enumerate() {
+        if let Some(node) = node {
+            let Some(message) = raised_text(node, input, log)? else {
+                return Ok(None);
+            };
+            values.push((format!("guard.{}", index + 1), message));
+        }
+    }
+    let Some(sql) = polygon_lowering(id) else {
+        return Ok(None);
+    };
+    let _rule = log.rule(LIST_RULE);
+    Ok(Some((filled(&sql, &values), DuckdbType::Json)))
+}
+
+/// Databricks uses distinct native calls for coverage and center inclusion.
+pub(super) fn polygon_lowering(id: &str) -> Option<String> {
+    let &(_, (strings, coverage, attempt)) = POLYGONS.iter().find(|(key, _)| *key == id)?;
+    let wkt = "{text}";
+    let level = "{level}";
+    let guard = "CAST(RAISE_ERROR({guard.0}) AS STRING)";
+    let invalid = if attempt {
+        "NULL"
+    } else {
+        "CAST(RAISE_ERROR({guard.1}) AS STRING)"
+    };
+    let overflow = if attempt {
+        "NULL"
+    } else {
+        "CAST(RAISE_ERROR({guard.2}) AS STRING)"
+    };
+    let fill = match (coverage, strings) {
+        (false, false) => "H3_POLYFILLASH3",
+        (false, true) => "H3_POLYFILLASH3STRING",
+        (true, false) => "H3_COVERASH3",
+        (true, true) => "H3_COVERASH3STRING",
+    };
+    let coordinate = H3_WKT_COORD;
+    let shape = string_literal(&format!(
+        r"\APOLYGON\(\({coordinate} {coordinate}(,{coordinate} {coordinate}){{3,4}}\)\)\z"
+    ));
+    let coordinate = string_literal(coordinate);
+    let allow = "{allow}";
+    Some(format!(
+        "TRANSFORM(ARRAY({wkt}), w -> CASE WHEN w IS NULL THEN NULL WHEN NOT w RLIKE {shape} THEN {guard} ELSE \
                 TRANSFORM(ARRAY(TRANSFORM(REGEXP_EXTRACT_ALL(w, {coordinate}, 0), s -> CAST(s AS DOUBLE))), v -> \
                 TRANSFORM(ARRAY(FILTER(v, (e, i) -> i % 2 = 0)), x -> TRANSFORM(ARRAY(FILTER(v, (e, i) -> i % 2 = 1)), y -> \
                 CASE WHEN v[0] <> ELEMENT_AT(v, -2) OR v[1] <> ELEMENT_AT(v, -1) \
@@ -307,11 +319,7 @@ pub(super) fn h3_polygon(
                 WHEN {level} = 15 AND SIZE(v) = 10 AND ABS(v[0] - v[2]) BETWEEN 10 AND 30 AND ABS(v[1] - v[5]) BETWEEN 10 AND 30 THEN {overflow} \
                 WHEN {level} > 9 OR ARRAY_MAX(x) - ARRAY_MIN(x) > 0.001 OR ARRAY_MAX(y) - ARRAY_MIN(y) > 0.001 THEN {guard} \
                 ELSE TO_JSON({fill}(w, {level})) END)[0])[0])[0] END)[0]"
-            ),
-            DuckdbType::Json,
-        )));
-    }
-    Ok(None)
+    ))
 }
 
 /// The message in `node` that is the `<tag>#?: <message>` raise `template` with its site identified.
@@ -372,8 +380,7 @@ pub(super) fn h3_ordered(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<Scalar>, Refusal> {
-    let template = h3_ordered_json(STEP_HOLES[0], STEP_HOLES[1]);
-    let Some([Some(cells), Some(order), ..]) = bound_operands(node, &formula(&template)?) else {
+    let Some([cells, order]) = ordered_cells(node, template) else {
         return Ok(None);
     };
     let Some(order) = raised_text(order, input, log)? else {
@@ -383,9 +390,13 @@ pub(super) fn h3_ordered(
         return Ok(None);
     };
     let _rule = log.rule(LIST_RULE);
+    let Some(sql) = databricks_step(ORDERED_ID, &[]) else {
+        return Ok(None);
+    };
     Ok(Some((
-        format!(
-            "TRANSFORM(ARRAY({cells}), cells -> IF(JSON_ARRAY_LENGTH(cells) > 1, CAST(RAISE_ERROR({order}) AS STRING), cells))[0]"
+        filled(
+            &sql,
+            &[("cells".to_owned(), cells), ("guard.0".to_owned(), order)],
         ),
         DuckdbType::Json,
     )))
