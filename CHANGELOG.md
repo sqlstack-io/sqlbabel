@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.166.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.165.0...v0.166.0) (2026-12-27)
+
+
+### Features
+
+* **clickhouse:** write grouped queries, positional ordering and QUALIFY with checked casts ([#1068](https://github.com/sqlstack-io/sqlbabel/issues/1068)) ([456f814](https://github.com/sqlstack-io/sqlbabel/commit/456f81421c0ccce8fd68313d05a66fd3ecd870f7))
+
 ## [0.165.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.164.0...v0.165.0) (2026-12-27)
 
 
