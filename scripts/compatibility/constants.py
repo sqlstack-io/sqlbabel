@@ -586,6 +586,15 @@ BINARY: str = "BINARY"
 ARRAY: str = "ARRAY"
 DATABRICKS_ARRAY: tuple[str, str, str] = (ARRAY, "JSON", "STRING")
 SUPPLEMENT: str = "supplement"
+TIME_TYPE: str = "TIME"
+DATE_TYPE: str = "DATE"
+CLICKHOUSE_DATE: str = "Date32"
+CLOCK_INPUTS: tuple[str, str] = (TIME_TYPE, "TIME_NS")
+CLOCK_OUTPUTS: set[tuple[str, str]] = {
+    (BIGQUERY, "TIME"),
+    (CLICKHOUSE, "Time64(6)"),
+    (DATABRICKS, "TIME(6)"),
+}
 EXACT_TYPES: set[tuple[str, str, str]] = {
     ("REAL", "DOUBLE", "DOUBLE"),
     ("BINARY", "BLOB", "BINARY"),

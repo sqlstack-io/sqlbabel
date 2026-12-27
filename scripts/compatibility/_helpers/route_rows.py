@@ -12,9 +12,17 @@ from functools import cache
 from pathlib import Path
 
 import duckdb
-import pyarrow.ipc
+import pyarrow
 
-from scripts.compatibility._helpers.receipts import digest, fingerprint
+from scripts.compatibility._helpers.receipts import (
+    checked_table,
+    digest,
+    fingerprint,
+    observed_rows,
+    physical_rows,
+    supported,
+    table_rows,
+)
 from scripts.compatibility.constants import (
     AFFECTED_ROWS,
     ALLOWED,
@@ -44,11 +52,14 @@ from scripts.compatibility.constants import (
     CHECKED_MEMBER,
     CLICKHOUSE,
     CLICKHOUSE_RAISED,
+    CLOCK_INPUTS,
+    CLOCK_OUTPUTS,
     CLOSED_SETUP,
     CLOSED_TEXT_ELSE,
     CONSTANT_NUMBER,
     DATABRICKS,
     DATABRICKS_ARRAY,
+    DATE_TYPE,
     DECIMAL_QUOTIENT,
     DUCKDB_ERRORS,
     DUCKDB_RAISED,
@@ -59,7 +70,6 @@ from scripts.compatibility.constants import (
     ERROR,
     ERROR_STATES,
     EXACT_DOUBLE_LIMIT,
-    EXACT_TYPES,
     FIDELITY_RAISES,
     FIRST_ITEM,
     FIXED,
@@ -137,6 +147,7 @@ from scripts.compatibility.constants import (
     TEXT_KEYS,
     TEXT_SHAPE_INPUT,
     THOUSANDS_DIVISION,
+    TIME_TYPE,
     TO_ARRAY_CHECK,
     TO_ARRAY_USE,
     TWO_POINTS,
@@ -173,33 +184,6 @@ def same_rows(*, order: str, left: list[tuple], right: list[tuple]) -> bool:
     if order != ORDERED:
         raise InputMismatch(f"unknown observation order: {order}")
     return left == right
-
-
-def _table(*, data: bytes, metadata: Row) -> pyarrow.Table:
-    if digest(data) != metadata["arrow_sha256"]:
-        raise InputMismatch("stale result data")
-    table: pyarrow.Table = pyarrow.ipc.open_file(data).read_all()
-    if table.num_rows != metadata["row_count"] or table.num_columns != len(metadata["columns"]):
-        raise InputMismatch("receipt dimensions disagree")
-    return table
-
-
-def _supported(*, source: Row, target: Row, intermediate: tuple) -> bool:
-    if source["name"] != target["name"] or source["name"] != intermediate[0]:
-        return False
-    if source["type_name"] == FIXED:
-        physical: str = f"DECIMAL({source['precision']},{source['scale']})"
-        return (
-            str(intermediate[1]) == physical
-            and target["type_name"] == physical
-            and source["precision"] == target["precision"]
-            and source["scale"] == target["scale"]
-        )
-    return (source["type_name"], str(intermediate[1]), target["type_name"]) in EXACT_TYPES
-
-
-def _values(table: pyarrow.Table) -> list[tuple]:
-    return list(zip(*(column.to_pylist() for column in table.columns), strict=True))
 
 
 def _zip_object(pairs: list[tuple]) -> frozenset:
@@ -320,7 +304,7 @@ def _normalized(*, records: list[tuple], columns: list[Row]) -> list[tuple]:
 
 def reader_control(*, row: Row, results: Path) -> Row:
     source: Row = row["expected"]
-    original: pyarrow.Table = _table(
+    original: pyarrow.Table = checked_table(
         data=(results / f"{row['hash']}.arrow").read_bytes(), metadata=source
     )
     with duckdb.connect(config={"enable_external_access": False}) as connection:
@@ -330,7 +314,7 @@ def reader_control(*, row: Row, results: Path) -> Row:
             records: list[tuple] = result.fetchall()
         except duckdb.Error:
             return {"state": "reader_error"}
-    expected: list[tuple] = _normalized(records=_values(original), columns=source["columns"])
+    expected: list[tuple] = _normalized(records=table_rows(original), columns=source["columns"])
     actual: list[tuple] = _normalized(records=records, columns=source["columns"])
     if same_rows(order=row["order"], left=expected, right=actual):
         return {"state": "values_equal"}
@@ -478,7 +462,7 @@ def _compare(
         return _replayed_error(connection=connection, row=row), None
     if source["outcome"] != ROWS or target["outcome"] != ROWS:
         return f"review_{source['outcome']}_vs_{target['outcome']}", None
-    original: pyarrow.Table = _table(
+    original: pyarrow.Table = checked_table(
         data=(results / f"{row['hash']}.arrow").read_bytes(), metadata=source
     )
     if SUPPLEMENT not in receipt and source["duckdb_version"] != target["duckdb_version"]:
@@ -493,10 +477,21 @@ def _compare(
         if len(columns) != len(source["columns"]) or len(columns) != len(target["columns"]):
             return "review_schema", None
         different_decimal: bool = False
+        physical: bool = False
         for a, b, c, field in zip(
             source["columns"], target["columns"], columns, original.schema, strict=True
         ):
-            if _supported(source=a, target=b, intermediate=c):
+            if len(columns) == 1 and SUPPLEMENT in receipt and a["name"] == b["name"] == c[0]:
+                if (
+                    a["type_name"] == TIME_TYPE
+                    and str(c[1]) in CLOCK_INPUTS
+                    and field.type in (pyarrow.time64("us"), pyarrow.time64("ns"))
+                    and (receipt[SUPPLEMENT].get("target"), b["type_name"]) in CLOCK_OUTPUTS
+                ):
+                    physical = True
+                    continue
+                physical = a["type_name"] == DATE_TYPE and field.type == pyarrow.date32()
+            if supported(source=a, target=b, intermediate=c):
                 continue
             if (
                 receipt.get(SUPPLEMENT, {}).get("target") == DATABRICKS
@@ -525,15 +520,12 @@ def _compare(
                 different_decimal |= (a["precision"], a["scale"]) != (precision, scale)
             else:
                 return "review_schema", None
-        middle: list[tuple] = result.fetchall()
+        middle: list[tuple] = (
+            physical_rows(result.to_arrow_table()) if physical else result.fetchall()
+        )
     except duckdb.Error:
         return "review_intermediate_error", None
-    if SUPPLEMENT in receipt:
-        final: list[tuple] = receipt[SUPPLEMENT]["rows"]
-    else:
-        final = _values(
-            _table(data=base64.b64decode(receipt["arrow"], validate=True), metadata=target)
-        )
+    final: list[tuple] = observed_rows(receipt=receipt, target=target, physical=physical)
     schema: list[Row] = source["columns"]
     if receipt.get("registered_setup") and (
         _wrapped(row["conversion"])
@@ -543,7 +535,9 @@ def _compare(
         schema = [
             {**c, "type_name": APPENDED_ARRAY} if c["type_name"] == ARRAY else c for c in schema
         ]
-    expected: list[tuple] = _normalized(records=_values(original), columns=schema)
+    expected: list[tuple] = _normalized(
+        records=physical_rows(original) if physical else table_rows(original), columns=schema
+    )
     actual: list[tuple] = _normalized(records=middle, columns=schema)
     if not same_rows(order=row["order"], left=expected, right=actual):
         return "reader_mismatch", digest(repr(actual).encode())
@@ -1890,7 +1884,7 @@ def _snapshot(
     target: Row,
     catalogue: str | None,
 ) -> bool:
-    original: pyarrow.Table = _table(data=data, metadata=source)
+    original: pyarrow.Table = checked_table(data=data, metadata=source)
     if not len(source["columns"]) == len(target["columns"]) == len(cursor.description):
         return False
     fields: tuple[str, ...] | None = CATALOGUE_FIELDS.get(catalogue) if catalogue else None
@@ -1925,7 +1919,7 @@ def _snapshot(
     for record in target["rows"]:
         values: zip = zip(record, numeric, strict=True)
         actual.append(tuple(Decimal(v) if v is not None and n else v for v, n in values))
-    expected: list[tuple] = _values(original)
+    expected: list[tuple] = table_rows(original)
     return (
         len(actual) == target["row_count"]
         and same_rows(order=BAG, left=expected, right=cursor.fetchall())

@@ -70,6 +70,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteTriggerTestCase,
     RouteVectorTestCase,
     ScriptedTestCase,
+    TemporalObservationTestCase,
 )
 
 ENTRIES: str = '[{"key":"a","value":1},{"key":"b","value":null}]'
@@ -1100,6 +1101,94 @@ def test_given_unpaired_engine_when_rows_differ_then_report_the_mismatch_without
     with duckdb.connect() as connection:
         observed, _ = compare_rows(
             connection=connection, row=row, receipt=receipt, results=tmp_path
+        )
+    assert observed == test_case.expected_observation
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        TemporalObservationTestCase(
+            "exact", "'00:00:00.000000001'::TIME_NS", "00:00:00.000000001", "rows"
+        ),
+        TemporalObservationTestCase(
+            "reader ns", "TIME '00:00:00'", "00:00:00.000000001", "reader_mismatch"
+        ),
+        TemporalObservationTestCase(
+            "writer ns", "'00:00:00.000000001'::TIME_NS", "00:00:00", "target_mismatch"
+        ),
+        TemporalObservationTestCase(
+            "text", "'00:00:00.000000001'", "00:00:00.000000001", "review_schema"
+        ),
+        TemporalObservationTestCase(
+            "null to midnight",
+            "NULL::TIME",
+            "00:00:00",
+            "target_mismatch",
+            values=pa.array([None, None], pa.time64("ns")),
+        ),
+        TemporalObservationTestCase(
+            "year zero",
+            "DATE '0000-12-31'",
+            "0000-12-31",
+            "rows",
+            kind="DATE",
+            writer="databricks",
+            values=pa.array([-719163, None, 0, 2932897], pa.date32()),
+            extra_sql=" UNION ALL SELECT DATE '1970-01-01' UNION ALL SELECT DATE '10000-01-01'",
+            extra_rows=(("1970-01-01",), ("+10000-01-01",)),
+        ),
+        TemporalObservationTestCase(
+            "day difference",
+            "DATE '0000-12-31'",
+            "0001-01-01",
+            "target_mismatch",
+            kind="DATE",
+            writer="databricks",
+            values=pa.array([-719163, None, 0, 2932897], pa.date32()),
+            extra_sql=" UNION ALL SELECT DATE '1970-01-01' UNION ALL SELECT DATE '10000-01-01'",
+            extra_rows=(("1970-01-01",), ("+10000-01-01",)),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_temporal_receipt_when_comparing_then_preserve_the_physical_value(
+    test_case: TemporalObservationTestCase, tmp_path: Path
+) -> None:
+    kind: str = test_case.kind
+    values: pa.Array = test_case.values
+    table: pa.Table = pa.table({"R": values})
+    with pa.ipc.new_file(str(tmp_path / "case.arrow"), table.schema) as writer:
+        writer.write_table(table)
+    source: Row = {
+        "outcome": "rows",
+        "error": None,
+        "duckdb_version": "v" + duckdb.__version__,
+        "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
+        "row_count": len(values),
+        "columns": [{"name": "R", "type_name": kind}],
+    }
+    (tmp_path / "case.json").write_text(json.dumps(source))
+    row: Row = {
+        "hash": "case",
+        "order": "Ordered",
+        "expected": source,
+        "conversion": {
+            "sql": f"SELECT {test_case.sql} AS R UNION ALL SELECT NULL{test_case.extra_sql}",
+            "setup": [],
+        },
+    }
+    result: Row = {
+        "target": test_case.writer,
+        "columns": [{"name": "R", "type_text": kind}],
+        "rows": [[test_case.target], [None], *test_case.extra_rows],
+    }
+    with duckdb.connect() as connection:
+        observed, _ = compare_rows(
+            connection=connection,
+            row=row,
+            receipt=control_receipt(result=result, source="case"),
+            results=tmp_path,
         )
     assert observed == test_case.expected_observation
 
