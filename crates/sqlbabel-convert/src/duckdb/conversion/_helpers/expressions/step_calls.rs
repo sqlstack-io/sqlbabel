@@ -12,11 +12,11 @@ use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
 use sqlbabel_blocks::steps::constants::SPLIT_CALENDAR_PARTS;
 use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
-use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
 use sqlbabel_blocks::steps::constants::{
-    CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, HEX_DECODE_ID, HEX_TEXT_ID, SPLIT_PART_ID,
-    TRY_HEX_DECODE_ID,
+    BASE64_BYTES_ID, CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, HEX_DECODE_ID, HEX_TEXT_ID,
+    SPLIT_PART_ID, TRY_HEX_DECODE_ID,
 };
+use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
 use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
@@ -61,6 +61,7 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
     match id {
         SPLIT_PART_ID => return Some(r"WITH(v AS STRUCT(CAST({text} AS STRING) AS s, CAST({delimiter} AS STRING) AS d, {part} AS n), parts AS SPLIT(REPLACE(REGEXP_REPLACE(TO_HEX(CAST(v.s AS BYTES)), r'(..)', r':\1'), REGEXP_REPLACE(TO_HEX(CAST(v.d AS BYTES)), r'(..)', r':\1'), '|'), '|'), CASE WHEN v.s IS NULL OR v.d IS NULL OR v.n IS NULL THEN NULL WHEN v.d = '' THEN IF(v.n BETWEEN -1 AND 1, v.s, '') ELSE CAST(FROM_HEX(REPLACE(IFNULL(parts[SAFE_ORDINAL(CASE WHEN v.n<0 THEN ARRAY_LENGTH(parts)+1+v.n WHEN v.n=0 THEN 1 ELSE v.n END)], ''), ':', '')) AS STRING) END)".to_owned()),
         CONCAT_TEXT_ID => return Some("CONCAT({a}, {b})".to_owned()),
+        BASE64_BYTES_ID => return Some(r"WITH(s AS REPLACE(CAST({text} AS STRING), CHR(10), ''), IF(REGEXP_CONTAINS(s, r'\APATTERN\z'), UPPER(TO_HEX(FROM_BASE64(s))), NULL))".replace("PATTERN", sqlbabel_blocks::text::constants::BASE64_PATTERN)),
         HEX_DECODE_ID | TRY_HEX_DECODE_ID => {
             let invalid = if id == HEX_DECODE_ID { "ERROR({guard.0})" } else { "NULL" };
             return Some("WITH(s AS CAST({text} AS STRING), IF(s IS NULL, NULL, COALESCE(IF(MOD(LENGTH(s), 2) = 0 AND NOT REGEXP_CONTAINS(s, r'[^0-9A-Fa-f]'), SAFE_CAST(FROM_HEX(s) AS STRING), NULL), FAIL)))".replace("FAIL", invalid));
@@ -235,7 +236,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         _ if clock_format(id).is_some() => Some(DuckdbType::Time),
         AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
         CONCAT_TEXT_ID | SPLIT_PART_ID | CODE_POINT_ID | HEX_TEXT_ID | HEX_DECODE_ID
-        | TRY_HEX_DECODE_ID => Some(DuckdbType::Varchar),
+        | TRY_HEX_DECODE_ID | BASE64_BYTES_ID => Some(DuckdbType::Varchar),
         EDIT_DISTANCE_ID => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
