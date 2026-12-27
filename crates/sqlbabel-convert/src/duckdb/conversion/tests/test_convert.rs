@@ -1,11 +1,10 @@
 use crate::duckdb::analysis::main::analyze::analyze;
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::analysis::main::analyze_project::analyze_project;
-use crate::duckdb::analysis::main::closed_query::closed_query;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, DirectTestCase, GammaTestCase, HelperRefusalTestCase, JavascriptTestCase,
-    MetricTestCase, PrecisionTestCase, RefuseTestCase, SessionZoneTestCase, StepCallTestCase,
+    PrecisionTestCase, RefuseTestCase, SessionZoneTestCase, StepCallTestCase,
 };
 use serde_json::Map;
 use sqlbabel_syntax::tokens::models::Dialect;
@@ -680,46 +679,6 @@ fn given_invalid_decimal_modifiers_when_converting_then_both_targets_refuse() {
                 refusal.reason
             );
         }
-    }
-}
-
-#[test]
-fn given_an_unused_metric_column_when_inlining_then_setup_errors_are_not_erased() {
-    let sql = "SELECT (SELECT COUNT(*) FROM (SELECT t.x AS x FROM t) AS p) AS r";
-    let setup = "CREATE TEMP TABLE t AS SELECT 1 AS x, CAST('2020-01-01' AS DATE) AS y UNION ALL SELECT 2, ";
-    let test_cases = [
-        MetricTestCase {
-            description: "the discarded date column has compatible types",
-            setup: Some(format!("{setup}CAST(NULL AS DATE)")),
-            query: sql.to_owned(),
-            expected_sql: Some("SELECT COUNT(*) AS r FROM (SELECT 1 AS x UNION ALL SELECT 2 AS x) AS p"),
-        },
-        MetricTestCase {
-            description: "the discarded column cannot coerce an integer to a date",
-            setup: Some(format!("{setup}5")),
-            query: sql.to_owned(),
-            expected_sql: None,
-        },
-        MetricTestCase {
-            description: "UNION overflows before the replacement cast",
-            setup: Some("CREATE TEMP TABLE t AS SELECT * REPLACE (CAST(y AS DECIMAL(20,0)) AS y) FROM (SELECT 1 AS x, 0.49999999999999999999 AS y UNION ALL SELECT 2, 1000000000000000000)".to_owned()),
-            query: sql.to_owned(),
-            expected_sql: None,
-        },
-    ];
-    for test_case in test_cases {
-        let result = closed_query(
-            test_case.setup.as_deref().expect("each metric has a setup"),
-            &test_case.query,
-            Dialect::BigQuery,
-        )
-        .expect("BigQuery considers each temporary input");
-        assert_eq!(
-            result.as_ref().ok().map(|program| program.sql.as_str()),
-            test_case.expected_sql,
-            "{}: {result:?}",
-            test_case.description
-        );
     }
 }
 

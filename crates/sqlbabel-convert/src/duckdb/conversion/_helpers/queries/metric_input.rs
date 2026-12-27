@@ -253,16 +253,20 @@ fn drop_copies(mut select: Payload, body: &Value) -> Payload {
         return select;
     };
     let mut kept: Vec<Value> = Vec::new();
+    let mut names: std::collections::BTreeSet<String> = Default::default();
     for (index, cte) in ctes.iter().enumerate() {
+        let Ok(name) = identifier(&cte["alias"]) else {
+            return select;
+        };
+        if !names.insert(name.to_ascii_lowercase()) {
+            return select;
+        }
         let copy = same(&cte["this"], body) && cte["columns"].as_array().is_none_or(Vec::is_empty);
-        let read = identifier(&cte["alias"]).map_or(true, |name| {
-            let mut rest = Value::Object(select.clone());
-            if let Some(others) = rest["with"]["ctes"].as_array_mut() {
-                others.remove(index);
-            }
-            reads(&rest, &name)
-        });
-        if !copy || read {
+        let mut rest = Value::Object(select.clone());
+        if let Some(others) = rest["with"]["ctes"].as_array_mut() {
+            others.remove(index);
+        }
+        if !copy || reads(&rest, &name) {
             kept.push(cte.clone());
         }
     }

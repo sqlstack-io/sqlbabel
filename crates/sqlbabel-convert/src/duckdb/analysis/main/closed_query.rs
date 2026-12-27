@@ -10,12 +10,16 @@ use crate::duckdb::analysis::main::analyze_clickhouse::analyze_clickhouse;
 #[cfg(feature = "databricks")]
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::main::_convert_metric::convert_metric;
-use crate::duckdb::conversion::models::Converted;
+use crate::duckdb::conversion::models::{Converted, DuckdbOptions};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
 
 /// Convert a snapshot, catalogue or temporary metric input and the query reading it together.
-pub fn closed_query(setup: &str, sql: &str, target: Dialect) -> Option<Result<Converted, Refusal>> {
+pub fn closed_query(
+    setup: &str,
+    sql: &str,
+    (target, options): (Dialect, DuckdbOptions),
+) -> Option<Result<Converted, Refusal>> {
     #[cfg(any(feature = "databricks", feature = "clickhouse"))]
     let query = setup
         .starts_with("ATTACH ")
@@ -27,9 +31,11 @@ pub fn closed_query(setup: &str, sql: &str, target: Dialect) -> Option<Result<Co
         Dialect::Databricks => Some(analyze_databricks(&query?)),
         #[cfg(feature = "clickhouse")]
         Dialect::ClickHouse if query.is_some() => Some(analyze_clickhouse(&query?)),
-        _ => Some(
-            one_statement(setup)
-                .and_then(|input| convert_metric(&input, &one_statement(sql)?, target)),
-        ),
+        _ => {
+            let (Ok(input), Ok(read)) = (one_statement(setup), one_statement(sql)) else {
+                return None;
+            };
+            convert_metric(&input, &read, (target, options))
+        }
     }
 }

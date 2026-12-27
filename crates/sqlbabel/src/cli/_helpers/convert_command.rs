@@ -1208,8 +1208,9 @@ fn writer_report(
         };
         let effects = |statements: &[String]| {
             if let [input, read] = statements
-                && let Some(Ok(mut metric)) = closed_query(input, read, Dialect::BigQuery)
+                && let Some(result) = closed_query(input, read, (Dialect::BigQuery, options))
             {
+                let mut metric = result?;
                 if let [(_, DuckdbType::Decimal { precision, scale })] = metric.columns.as_slice()
                     && (*precision, *scale) != (MAX_DECIMAL_PRECISION, NUMERIC_SCALE)
                 {

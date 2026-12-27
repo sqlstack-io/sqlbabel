@@ -10,7 +10,7 @@ use sqlbabel_syntax::tokens::models::Dialect;
 
 /// Bind a closed in-memory snapshot or a temporary metric input to a read-only query.
 pub fn analyze_databricks_setup(setup: &str, sql: &str) -> Result<Converted, Refusal> {
-    if let Some(query) = closed_query(setup, sql, Dialect::Databricks) {
+    if let Some(query) = closed_query(setup, sql, (Dialect::Databricks, Default::default())) {
         return query;
     }
     convert_databricks_setup(&one_statement(setup)?, &one_statement(sql)?)

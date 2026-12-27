@@ -166,6 +166,25 @@ fn given_bigquery_decimal_results_when_converting_then_warn_by_default_and_refus
 WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", 'BBG00000001' AS "X") SELECT (SELECT CAST(COUNT(CASE WHEN NOT regexp_full_match(v, 'BBG[A-Z0-9]{8}[0-9]') THEN 1 END) AS DECIMAL(18,0)) FROM (SELECT "SAMPLE_7CAAEC158FE8BCA3"."X" AS "X" FROM "SAMPLE_7CAAEC158FE8BCA3") AS metric_input(v)) AS "R""#;
     let test_cases = [
         ConvertTestCase {
+            description: "a closed metric cannot call temporary functions in a view",
+            sql: "CREATE TEMP TABLE t AS SELECT 1 AS x; SELECT (SELECT max(gcd(v,2)) FROM (SELECT x AS x FROM t) AS q(v)) AS r",
+            flags: &[
+                "--no-config",
+                "--dialect=duckdb",
+                "--target=bigquery",
+                "--view",
+            ],
+            mention: "BigQuery views cannot call temporary functions",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "wide metrics use the same precision policy as scalar casts",
+            sql: "CREATE TEMP TABLE t AS SELECT 1 AS x; SELECT (SELECT CAST(COUNT(v) AS DECIMAL(38,0)) FROM (SELECT x AS x FROM t) AS q(v)) AS r",
+            flags: &["--no-config", "--dialect=duckdb", "--target=bigquery"],
+            mention: "1 known difference allowed: numeric_result_precision",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
             description: "the closed invalid FIGI count reports the route's decimal precision notice",
             sql: metric,
             flags: &["--no-config", "--dialect=duckdb", "--target=bigquery"],

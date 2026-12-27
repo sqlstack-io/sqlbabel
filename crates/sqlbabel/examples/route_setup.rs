@@ -98,7 +98,7 @@ fn closed_link(row: &Value, writer: &str) -> Option<Value> {
         return None;
     }
     let sql = source["sql"].as_str()?;
-    let program = closed_query(&setup.join(";\n"), sql, target)?.ok()?;
+    let program = closed_query(&setup.join(";\n"), sql, (target, Default::default()))?.ok()?;
     if !program.setup.is_empty() || program.warning.is_some() {
         return None;
     }

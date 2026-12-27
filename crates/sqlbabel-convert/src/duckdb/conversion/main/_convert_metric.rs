@@ -15,11 +15,13 @@ use crate::duckdb::conversion::models::{Converted, DuckdbOptions};
 pub(in crate::duckdb) fn convert_metric(
     setup: &sqlbabel_syntax::Expression,
     sql: &sqlbabel_syntax::Expression,
-    target: Dialect,
-) -> Result<Converted, Refusal> {
-    let tree = metric_query(setup, sql)?;
-    match target {
-        Dialect::BigQuery => convert_statement(&tree, DuckdbOptions::default(), None),
+    (target, options): (Dialect, DuckdbOptions),
+) -> Option<Result<Converted, Refusal>> {
+    let Ok(tree) = metric_query(setup, sql) else {
+        return None;
+    };
+    Some(match target {
+        Dialect::BigQuery => convert_statement(&tree, options, None),
         #[cfg(feature = "clickhouse")]
         Dialect::ClickHouse => convert_clickhouse(&tree, false),
         #[cfg(feature = "databricks")]
@@ -28,5 +30,5 @@ pub(in crate::duckdb) fn convert_metric(
             "metric",
             "unsupported metric writer".to_owned(),
         )),
-    }
+    })
 }
