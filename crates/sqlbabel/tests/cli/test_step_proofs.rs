@@ -191,6 +191,13 @@ fn given_placed_steps_when_writing_then_the_writer_gets_the_helpers_it_needs() {
     let sql = "SELECT TO_DATE('31536000000000') AS d, TRY_TO_DATE('31536000000000000') AS t";
     let test_cases = [
         ConvertTestCase {
+            description: "BigQuery accepts a literal split position beside a column position",
+            sql: "WITH t AS (SELECT 'a:b' AS a, ':' AS s, 2 AS n) SELECT SPLIT_PART(a,s,n) AS piece, SPLIT_PART(a,':',0) AS first_piece FROM t",
+            flags: &["--target", "bigquery"],
+            mention: "converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
             description: "Databricks preserves the edit distance result type for a NULL operand",
             sql: "SELECT EDITDISTANCE(NULL, 'bird') AS n",
             flags: &["--target", "databricks"],
