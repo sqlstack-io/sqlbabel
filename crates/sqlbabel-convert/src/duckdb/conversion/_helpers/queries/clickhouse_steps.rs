@@ -179,7 +179,7 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
         SPLIT_PART_ID => return Some(r"arrayMap((s,d,n) -> multiIf(isNull(s) OR isNull(d) OR isNull(n), NULL, d = '', if(n BETWEEN -1 AND 1, s, ''), unhex(replaceAll(splitByString('|', replaceAll(replaceRegexpAll(hex(assumeNotNull(s)), '(..)', ':\\1'), replaceRegexpAll(hex(assumeNotNull(d)), '(..)', ':\\1'), '|'))[if(n=0, 1, assumeNotNull(n))], ':', ''))), [{text}], [{delimiter}], [{part}])[1]".to_owned()),
         CONCAT_TEXT_ID => return Some("concat({a}, {b})".to_owned()),
         HEX_TEXT_ID => return Some("hex({text})".to_owned()),
-        CODE_POINT_ID => return Some(format!("arrayMap(n -> multiIf(isNull(n), NULL, n NOT BETWEEN 0 AND 1114111 OR n BETWEEN 55296 AND 57343, toString(throwIf(isNotNull(n), {{guard.0}})), arrayMap(u -> {}, [toUInt32(assumeNotNull(n))])[1]), [{{code}}])[1]", super::clickhouse_text::encoded("u"))),
+        CODE_POINT_ID => return Some(format!("arrayMap(n -> if(isNull(n), NULL, arrayMap(u -> {}, [toUInt32(if(n BETWEEN 0 AND 1114111, n, 0)) + throwIf(ifNull(n NOT BETWEEN 0 AND 1114111 OR n BETWEEN 55296 AND 57343, 0), {{guard.0}})])[1]), [{{code}}])[1]", super::clickhouse_text::encoded("u"))),
         EDIT_DISTANCE_ID => return Some("CAST(multiIf({a} = '', lengthUTF8({b}), {b} = '', lengthUTF8({a}), editDistanceUTF8({a}, {b})) AS Nullable(Decimal(9,0)))".to_owned()),
         _ => {}
     }
