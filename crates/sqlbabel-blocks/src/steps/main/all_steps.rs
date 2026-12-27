@@ -8,6 +8,7 @@ use crate::steps::_helpers::catalogue::moments::{
 use crate::steps::_helpers::catalogue::numbers::{
     ADD, DIVIDE, MULTIPLY, NUMBER_TO_FLOAT, SUBTRACT,
 };
+use crate::steps::_helpers::catalogue::ordering::{ASC_FIRST, ASC_LAST, DESC_FIRST, DESC_LAST};
 use crate::steps::_helpers::catalogue::spatial::{
     CHILD_CONTAINS, CHILD_COUNT, COMPACT, COMPACT_ORDERED, COMPACT_ORDERED_STRINGS,
     COMPACT_STRINGS, DISK, DISK_STRINGS, H3_COVERAGE, H3_COVERAGE_STRINGS, H3_POLYGON_TO_CELLS,
@@ -120,5 +121,9 @@ pub fn all_steps() -> &'static [Step] {
         ADD_DAY,
         AUTO_DATE,
         TRY_AUTO_DATE,
+        ASC_FIRST,
+        ASC_LAST,
+        DESC_FIRST,
+        DESC_LAST,
     ]
 }

@@ -13,6 +13,7 @@ pub mod marked_partner;
 pub mod number_inputs;
 pub mod number_ties;
 pub mod proof_grouping;
+pub mod query_order;
 pub mod rewritten;
 pub mod same;
 pub mod site_step;

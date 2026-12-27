@@ -5,6 +5,7 @@ use std::num::FpCategory;
 
 use serde_json::Value;
 use sqlbabel_blocks::steps::constants::STEP_CALL;
+use sqlbabel_blocks::steps::models::SortOrder;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -1533,15 +1534,13 @@ pub(crate) fn compared(kind: &str, left: &str, right: &str) -> String {
 pub(crate) fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
     let ordered = understood(entry, "ordered", &["this", "desc", "nulls_first"])?;
     let (name, _) = column_of(field(ordered, "this"), scope, unsupported)?;
-    let direction = if flag(ordered, "desc") { "DESC" } else { "ASC" };
-    let nulls = if flag(ordered, "nulls_first") {
-        "FIRST"
-    } else {
-        "LAST"
+    let order = SortOrder {
+        descending: flag(ordered, "desc"),
+        first: flag(ordered, "nulls_first"),
     };
     Ok((
         name.clone(),
-        format!("`src`.{} {direction} NULLS {nulls}", quoted(name)?),
+        order.term(&format!("`src`.{}", quoted(name)?)),
     ))
 }
 
