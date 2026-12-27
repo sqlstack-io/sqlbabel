@@ -5,6 +5,7 @@ use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::semi_structured::constants::VARIANT_CHAIN_TYPE;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
+use sqlbabel_blocks::steps::constants::{CALENDAR_STEPS, ISO_PARTS};
 use sqlbabel_blocks::steps::constants::{DATE_SHIFTS, DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::steps::main::marked_as::marked_as;
@@ -108,4 +109,31 @@ pub(crate) fn varchar_of_variant(
 pub(crate) fn float_sum(value: &str, over: &str, log: &ProvenanceLog) -> String {
     marked("snowflake.float_sum", &[value, over], &[], log)
         .unwrap_or_else(|_| exact_float_sum(value, "", over, log))
+}
+
+/// Mark the result cast around the ISO part, preserving the local timestamp the part reads.
+pub(crate) fn calendar_part(
+    unit: &str,
+    (sql, ty): (&str, SnowflakeType),
+    log: &ProvenanceLog,
+) -> Option<Result<String, String>> {
+    let (_, id) = CALENDAR_STEPS.iter().find(|(name, _)| *name == unit)?;
+    if let Some(&(_, (date, timestamp, nanos), result)) =
+        ISO_PARTS.iter().find(|(_, (date, _, _), _)| date == id)
+    {
+        let part = match ty {
+            SnowflakeType::Date => date,
+            SnowflakeType::TimestampNtz { precision }
+                if precision > sqlbabel_blocks::blocks::constants::DUCKDB_FRACTIONAL_PRECISION =>
+            {
+                nanos
+            }
+            SnowflakeType::TimestampNtz { .. } => timestamp,
+            _ => return None,
+        };
+        return Some(
+            marked(part, &[sql], &[], log).and_then(|part| marked(result, &[&part], &[], log)),
+        );
+    }
+    (ty == SnowflakeType::Date).then(|| marked(id, &[sql], &[], log))
 }

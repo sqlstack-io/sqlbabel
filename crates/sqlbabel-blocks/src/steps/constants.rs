@@ -116,6 +116,27 @@ pub const DUCKDB_FLOAT: FloatSpelling = FloatSpelling {
     integer: "BIGINT",
     text: "VARCHAR",
 };
+/// ISO parts use the same integer extraction for dates and local timestamps, then a typed cast.
+pub const ISO_PARTS: &[(&str, (&str, &str, &str), &str)] = &[
+    (
+        "week",
+        (
+            temporal::DATE_WEEK.id,
+            temporal::TIMESTAMP_WEEK.id,
+            temporal::NANOS_WEEK.id,
+        ),
+        temporal::WEEK_NUMBER.id,
+    ),
+    (
+        "isoyear",
+        (
+            temporal::DATE_YEAROFWEEK.id,
+            temporal::TIMESTAMP_YEAROFWEEK.id,
+            temporal::NANOS_YEAROFWEEK.id,
+        ),
+        temporal::WEEK_YEAR_NUMBER.id,
+    ),
+];
 /// Calendar parts of a DATE, including the aliases that share an ISO calculation.
 pub const CALENDAR_STEPS: &[(&str, &str)] = &[
     ("YEAR", temporal::DATE_YEAR.id),

@@ -1,7 +1,7 @@
 //! DATE_PART, EXTRACT, DATE_TRUNC, DATEADD, DATEDIFF, CONVERT_TIMEZONE and TO_TIMESTAMP.
 
 use crate::snowflake::conversion::_helpers::support::steps::{
-    parsed_clock, parsed_date, shifted_date,
+    calendar_part, parsed_clock, parsed_date, shifted_date,
 };
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::{NANOSECOND_DIGITS, SUBMICRO_MESSAGE};
@@ -13,7 +13,7 @@ use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::steps::constants::CLOCK_DIFFERENCES;
 use sqlbabel_blocks::steps::constants::DATE_FROM_PARTS_ID;
-use sqlbabel_blocks::steps::constants::{CALENDAR_STEPS, CHECK_AMOUNT_ID, DATE_BOUNDARIES};
+use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_BOUNDARIES};
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::temporal::constants::DATE_FORMATS;
 use sqlbabel_blocks::temporal::main::date_add_amount::date_add_amount;
@@ -298,13 +298,8 @@ pub(crate) fn date_part(
         precision,
         scale: 0,
     };
-    if operand.data_type == SnowflakeType::Date
-        && let Some((_, id)) = CALENDAR_STEPS.iter().find(|(name, _)| *name == unit)
-    {
-        return Ok(Emitted::new(
-            marked(id, &[&operand.sql], &[], log).map_err(refuse)?,
-            data_type,
-        ));
+    if let Some(part) = calendar_part(&unit, (&operand.sql, operand.data_type), log) {
+        return Ok(Emitted::new(part.map_err(refuse)?, data_type));
     }
     let value = match (operand.data_type, unit.as_str()) {
         (SnowflakeType::Time { .. }, "HOUR" | "MINUTE" | "SECOND") => {

@@ -134,7 +134,9 @@ pub(crate) fn step_operand(
             format!("number({precision},{scale})"),
             Some(SnowflakeType::Number { precision, scale }),
         )),
-        ("time", DuckdbType::Time)
+        ("timestamp_ns", DuckdbType::TimestampNs | DuckdbType::Timestamp)
+        | ("timestamp", DuckdbType::Timestamp)
+        | ("time", DuckdbType::Time)
         | ("boolean", DuckdbType::Boolean)
         | ("integer", DuckdbType::INTEGER)
         | ("bigint", DuckdbType::BIGINT)
@@ -303,6 +305,35 @@ pub(crate) fn date_boundary(id: &str) -> Option<(&'static str, bool)> {
         .find_map(|&(unit, trunc, diff)| (id == trunc || id == diff).then_some((unit, id == trunc)))
 }
 
+/// ISO extraction returns the integer that the enclosing NUMBER step casts.
+pub(crate) fn iso_part(id: &str) -> Option<(&'static str, DuckdbType)> {
+    sqlbabel_blocks::steps::constants::ISO_PARTS
+        .iter()
+        .find_map(|&(name, (date, timestamp, nanos), _)| {
+            if id == date {
+                Some((name, DuckdbType::Date))
+            } else if id == timestamp || id == nanos {
+                Some((name, DuckdbType::Timestamp))
+            } else {
+                None
+            }
+        })
+}
+
+/// Width of the decimal result of a week or week-year cast.
+pub(crate) fn week_precision(id: &str) -> Option<u8> {
+    if !sqlbabel_blocks::steps::constants::ISO_PARTS
+        .iter()
+        .any(|t| t.2 == id)
+    {
+        return None;
+    }
+    match number_result(id, &[])? {
+        DuckdbType::Decimal { precision, .. } => Some(precision),
+        _ => None,
+    }
+}
+
 /// The DuckDB calendar function and result precision of a registered DATE part.
 pub(crate) fn date_part_step(id: &str) -> Option<(&str, u8)> {
     let part = id.strip_prefix("snowflake.date_")?;
@@ -325,7 +356,13 @@ pub(crate) fn date_part_step(id: &str) -> Option<(&str, u8)> {
 /// The DuckDB type of every writer's result for NUMBER step `id` over operands of `types`, the step's own result type; `None` for a step of fixed types or types it does not take.
 pub(crate) fn number_result(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
     let step = all_steps().iter().find(|step| step.id == id)?;
+    if iso_part(id).is_some() {
+        return Some(DuckdbType::BIGINT);
+    }
     if step.types != StepTypes::Numbers
+        && !sqlbabel_blocks::steps::constants::ISO_PARTS
+            .iter()
+            .any(|t| t.2 == id)
         && !matches!(
             step.block,
             PAIR_MOMENTS | PAIR_SUMS | DATE_PART | DATE_DIFF | DATE_ADD_AMOUNT | TIME_DIFF

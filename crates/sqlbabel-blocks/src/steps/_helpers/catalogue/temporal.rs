@@ -1,6 +1,6 @@
 //! Calendar steps over dates and text.
 
-use crate::blocks::constants::{DATE_ADD, DATE_ADD_AMOUNT, DATE_DIFF, DATE_PART, DATE_TRUNC};
+use crate::blocks::constants::{CAST, DATE_ADD, DATE_ADD_AMOUNT, DATE_DIFF, DATE_PART, DATE_TRUNC};
 use crate::blocks::constants::{EPOCH_TO_TIMESTAMP, FORMATTED_TEXT_TO_DATE};
 use crate::blocks::main::cast::cast;
 use crate::blocks::models::TextFailure;
@@ -326,7 +326,7 @@ pub(crate) const DATE_DAY: Step = Step {
 pub(crate) const DATE_WEEK: Step = Step {
     id: "snowflake.date_week",
     meaning: "DATE_PART(WEEK, date): the ISO week",
-    lowering: |args, _, log| calendar(args, "WEEK", 2, log),
+    lowering: |args, _, log| iso_part(args, ("WEEK", SnowflakeType::Date), log),
     result: |_| {
         Ok(SnowflakeType::Number {
             precision: 2,
@@ -341,7 +341,7 @@ pub(crate) const DATE_WEEK: Step = Step {
 pub(crate) const DATE_YEAROFWEEK: Step = Step {
     id: "snowflake.date_isoyear",
     meaning: "DATE_PART(YEAROFWEEK, date): the ISO week year",
-    lowering: |args, _, log| calendar(args, "YEAROFWEEK", 4, log),
+    lowering: |args, _, log| iso_part(args, ("YEAROFWEEK", SnowflakeType::Date), log),
     result: |_| {
         Ok(SnowflakeType::Number {
             precision: 4,
@@ -350,6 +350,80 @@ pub(crate) const DATE_YEAROFWEEK: Step = Step {
     },
     block: DATE_PART,
     ..DATE_YEAR
+};
+
+/// ISO week of a wall clock, after flooring nanoseconds to microseconds.
+pub(crate) const TIMESTAMP_WEEK: Step = Step {
+    id: "snowflake.timestamp_week",
+    meaning: "ISO week of a local timestamp",
+    operands: &[Operand {
+        name: "date",
+        ty: OperandType::Scalar("timestamp"),
+    }],
+    block: DATE_PART,
+    ..DATE_WEEK
+};
+/// ISO week year of a local timestamp.
+pub(crate) const TIMESTAMP_YEAROFWEEK: Step = Step {
+    id: "snowflake.timestamp_isoyear",
+    meaning: "ISO week year of a local timestamp",
+    operands: TIMESTAMP_WEEK.operands,
+    block: DATE_PART,
+    ..DATE_YEAROFWEEK
+};
+/// ISO week with nanoseconds floored to the containing microsecond before extraction.
+pub(crate) const NANOS_WEEK: Step = Step {
+    id: "snowflake.nanos_week",
+    meaning: "ISO week of a local nanosecond timestamp",
+    operands: &[Operand {
+        name: "date",
+        ty: OperandType::Scalar("timestamp_ns"),
+    }],
+    lowering: |args, _, log| {
+        iso_part(
+            args,
+            ("WEEK", SnowflakeType::TimestampNtz { precision: 9 }),
+            log,
+        )
+    },
+    block: DATE_PART,
+    ..DATE_WEEK
+};
+/// ISO year with nanoseconds floored to the containing microsecond before extraction.
+pub(crate) const NANOS_YEAROFWEEK: Step = Step {
+    id: "snowflake.nanos_isoyear",
+    meaning: "ISO week year of a local nanosecond timestamp",
+    operands: NANOS_WEEK.operands,
+    lowering: |args, _, log| {
+        iso_part(
+            args,
+            ("YEAROFWEEK", SnowflakeType::TimestampNtz { precision: 9 }),
+            log,
+        )
+    },
+    block: DATE_PART,
+    ..DATE_YEAROFWEEK
+};
+/// The ISO week integer, from 1 to 53, as NUMBER(2,0).
+pub(crate) const WEEK_NUMBER: Step = Step {
+    id: "snowflake.week_number",
+    meaning: "Cast an ISO week in 1..53 to NUMBER(2,0)",
+    lowering: |args, _, log| part_number(args, 2, log),
+    operands: &[Operand {
+        name: "part",
+        ty: OperandType::Scalar("bigint"),
+    }],
+    block: CAST,
+    ..DATE_WEEK
+};
+/// The ISO year integer of a supported date, as NUMBER(4,0).
+pub(crate) const WEEK_YEAR_NUMBER: Step = Step {
+    id: "snowflake.week_year_number",
+    meaning: "Cast an ISO week year in 1..9999 to NUMBER(4,0)",
+    lowering: |args, _, log| part_number(args, 4, log),
+    operands: WEEK_NUMBER.operands,
+    block: CAST,
+    ..DATE_YEAROFWEEK
 };
 
 /// The weekday from Sunday 0 to Saturday 6 of a DATE.
@@ -732,6 +806,31 @@ fn shift(args: &[String], log: &ProvenanceLog, direction: &str) -> Result<String
     };
     log.building_block(WEEKDAY_SHIFT);
     Ok(weekday_shift(date, day, direction, &raised(INVALID_DAY)))
+}
+
+fn iso_part(
+    args: &[String],
+    (unit, ty): (&str, SnowflakeType),
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    let [value] = args else {
+        return Err("an ISO part takes one date or local timestamp".to_owned());
+    };
+    date_part_value(value, unit, ty, log)
+}
+
+fn part_number(args: &[String], precision: u8, log: &ProvenanceLog) -> Result<String, String> {
+    let [value] = args else {
+        return Err("a part cast takes one integer".to_owned());
+    };
+    cast(
+        value,
+        SnowflakeType::Number {
+            precision,
+            scale: 0,
+        },
+        log,
+    )
 }
 
 fn calendar(
