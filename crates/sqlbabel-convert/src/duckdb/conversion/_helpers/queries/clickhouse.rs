@@ -889,9 +889,10 @@ fn computed_cast(
             format!("accurateCast({sql}, 'Nullable(Int{bits})')")
         }
         (DuckdbType::Uuid, DuckdbType::Varchar) => format!("toString({sql})"),
-        (DuckdbType::Signed { .. }, DuckdbType::Decimal { precision, scale }) => {
-            integer_decimal(&sql, precision, scale)?
-        }
+        (
+            DuckdbType::Signed { .. } | DuckdbType::Hugeint,
+            DuckdbType::Decimal { precision, scale },
+        ) => integer_decimal(&sql, precision, scale)?,
         (DuckdbType::Bit, DuckdbType::Varchar) => sql,
         _ => return Err(unsupported("cast")),
     };
@@ -916,14 +917,18 @@ fn cast(
     if dest == ty || (dest == DuckdbType::Varchar && matches!(ty, DuckdbType::Signed { .. })) {
         return Ok((typed(&sql, dest)?, dest));
     }
-    if input_open()
-        && let DuckdbType::Decimal { scale, .. } = ty
-    {
-        match dest {
-            DuckdbType::Double => {
+    if input_open() {
+        match (ty, dest) {
+            (DuckdbType::Hugeint, DuckdbType::Decimal { precision, scale }) if !lenient => {
+                let checked = integer_decimal(&sql, precision, scale)?;
+                return Ok((typed(&checked, dest)?, dest));
+            }
+            (DuckdbType::Decimal { .. }, DuckdbType::Double) => {
                 return Ok((format!("{CLICKHOUSE_TEXT_DOUBLE}toString({sql}))"), dest));
             }
-            DuckdbType::Hugeint if scale == 0 => return Ok((typed(&sql, dest)?, dest)),
+            (DuckdbType::Decimal { scale: 0, .. }, DuckdbType::Hugeint) => {
+                return Ok((typed(&sql, dest)?, dest));
+            }
             _ => {}
         }
     }
@@ -1395,6 +1400,9 @@ pub(crate) fn scalar(
     }
     if let Some(test) = node.get("is_null") {
         let test = understood(test, "is_null", &["this", "not"])?;
+        if field(test, "this").get("null").is_some() {
+            return Ok(((!flag(test, "not")).to_string(), DuckdbType::Boolean));
+        }
         let (sql, _) = scalar(field(test, "this"), input, log)?;
         let op = if flag(test, "not") {
             "IS NOT NULL"

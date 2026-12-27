@@ -1122,6 +1122,18 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
 fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay_fixed() {
     let test_cases = [
         InputFactsTestCase {
+            description: "a partition bit aggregate preserves bits above 64 and checks result precision",
+            query: "WITH t(k,x) AS (VALUES (1,18446744073709551617::DECIMAL(38,0)),(1,2::DECIMAL(38,0))) SELECT CAST(bit_or(x::HUGEINT) OVER (PARTITION BY k) AS DECIMAL(38,0)) AS r FROM t".into(),
+            expected_fixture: false,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "the final bit of a signed wide column is its sign",
+            query: "WITH t(x) AS (VALUES ((-1)::DECIMAL(38,0))) SELECT ((x::HUGEINT >> 127) & 1)::DECIMAL(38,0) AS b FROM t".into(),
+            expected_fixture: false,
+            expected_open: true,
+        },
+        InputFactsTestCase {
             description: "the full range of a scale-zero decimal fits HUGEINT",
             query: "WITH t(x) AS (VALUES (1::DECIMAL(38,0))) SELECT x::HUGEINT AS h FROM t".into(),
             expected_fixture: false,
