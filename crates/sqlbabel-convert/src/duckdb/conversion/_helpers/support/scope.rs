@@ -47,6 +47,8 @@ pub(crate) struct Scope {
     pub(crate) structs: Vec<(String, Vec<Field>)>,
     /// How the block groups its rows.
     pub(crate) grouping: Grouping,
+    /// An operand of a placed FLOAT sum needs DuckDB's infinities before aggregation.
+    pub(crate) float_sum_input: bool,
     /// The scope of the block a subquery sits in, whose columns a correlated reference reads.
     pub(crate) outer: Option<Box<Scope>>,
     /// Whether the block is a subquery, whose select-list names show nowhere, so an expression needs none.

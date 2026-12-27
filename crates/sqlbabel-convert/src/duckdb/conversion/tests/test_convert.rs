@@ -1796,6 +1796,20 @@ fn given_step_calls_when_converting_for_bigquery_or_databricks_then_only_placed_
     let query = "WITH t AS (SELECT CAST('[1,2]' AS JSON) AS j) SELECT sqlbabel_step('snowflake.array_size', j) AS r FROM t";
     let test_cases = [
         StepCallTestCase {
+            description: "BigQuery keeps a product overflow inside a FLOAT sum from raising before a singleton CASE",
+            writer: Dialect::BigQuery,
+            query: "WITH t AS (SELECT 1e308 AS x) SELECT CASE WHEN count(x) < 2 THEN NULL ELSE sqlbabel_step('snowflake.float_sum', x * x, 'g#?: sum') END AS r FROM t",
+            placed: true,
+            expected_mention: "SAFE_MULTIPLY(p.a, p.b), IEEE_DIVIDE(SIGN(p.a) * SIGN(p.b), 0.0)",
+        },
+        StepCallTestCase {
+            description: "a FLOAT sum multiplied after aggregation also overflows to signed infinity",
+            writer: Dialect::BigQuery,
+            query: "WITH t AS (SELECT 1e154 AS x) SELECT sqlbabel_step('snowflake.float_sum', x, 'g#?: sum') * 2e154 AS r FROM t",
+            placed: true,
+            expected_mention: "SAFE_MULTIPLY(p.a, p.b), IEEE_DIVIDE(SIGN(p.a) * SIGN(p.b), 0.0)",
+        },
+        StepCallTestCase {
             description: "BigQuery raises the reader's tagged failure only in the selected CASE arm",
             writer: Dialect::BigQuery,
             query: "SELECT CASE WHEN false THEN CAST(CAST('guard#0123456789ab: invalid' AS INTEGER) AS \"NULL\") ELSE 1 END AS r",

@@ -125,9 +125,17 @@ pub(super) fn step_call(
             "only an aggregate step is called over a window".to_owned(),
         ));
     }
+    let mut sum_scope;
     let inner = match aggregate {
         true => Site {
             aggregates: false,
+            scope: if id == FLOAT_SUM_ID {
+                sum_scope = site.scope.clone();
+                sum_scope.float_sum_input = true;
+                &sum_scope
+            } else {
+                site.scope
+            },
             ..site
         },
         false => site,
