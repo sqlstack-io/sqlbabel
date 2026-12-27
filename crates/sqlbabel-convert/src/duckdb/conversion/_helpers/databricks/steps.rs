@@ -1,18 +1,19 @@
 //! Named reader steps: a reader block's own formula, matched with its operands left open.
 
+use crate::duckdb::conversion::_helpers::databricks::step_calls::databricks_step;
+use crate::duckdb::conversion::_helpers::support::recognition::template;
+use crate::duckdb::conversion::_helpers::support::templates::filled;
 use serde_json::Value;
+use sqlbabel_blocks::h3::main::cell_list::cell_list;
+use sqlbabel_blocks::h3::main::grid_disk::grid_disk;
 use sqlbabel_blocks::h3::main::h3_ancestor::h3_ancestor;
-use sqlbabel_blocks::h3::main::h3_cell_list::h3_cell_list;
-use sqlbabel_blocks::h3::main::h3_compact_action::h3_compact_action;
-use sqlbabel_blocks::h3::main::h3_grid_disk::h3_grid_disk;
-use sqlbabel_blocks::h3::main::h3_ordered_cells::h3_ordered_cells;
 use sqlbabel_blocks::h3::main::h3_ordered_json::h3_ordered_json;
 use sqlbabel_blocks::h3::main::h3_polygon_cells::h3_polygon_cells;
-use sqlbabel_blocks::h3::main::h3_uncompact_action::h3_uncompact_action;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::spatial::constants::{H3_COMPACT_CELLS, H3_WKT_COORD, LEVEL, PENTAGON_BASE};
+use sqlbabel_blocks::spatial::constants::{H3_WKT_COORD, LEVEL, PENTAGON_BASE};
 use sqlbabel_blocks::spatial::main::decoded::decoded;
 use sqlbabel_blocks::spatial::main::valid::valid;
+use sqlbabel_blocks::steps::constants::CELL_STEPS;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -33,7 +34,6 @@ type Scalar = (String, DuckdbType);
 const CELL_GUARD: &str = "Expected a valid H3 cell";
 const CHILD_LEVELS_GUARD: &str = "Expected at most two H3 child levels";
 pub(super) const RESOLUTION_GUARD: &str = "sqlbabel:100415#?: Invalid H3 target resolution";
-const DISK_GUARD: &str = "Unproven H3 grid traversal";
 const POLYGON_GUARD: &str = "Expected a small triangular or rectangular H3 polygon";
 
 /// The message SQL a reader guard raises, when `node` is one.
@@ -46,24 +46,6 @@ fn raised_text(
         return Ok(None);
     };
     Ok(Some(expression(message, input, log)?.0))
-}
-
-/// The reader's H3 cell-list formulas: (string cells, action index, template).
-fn h3_templates() -> Vec<(bool, usize, String)> {
-    let [text, guard, level, second] = STEP_HOLES;
-    let native = H3_COMPACT_CELLS;
-    let mut templates: Vec<(bool, usize, String)> = Vec::new();
-    for strings in [false, true] {
-        let actions = [
-            h3_compact_action(native, guard),
-            h3_compact_action(&h3_ordered_cells(native, second), guard),
-            h3_uncompact_action(level, second, guard),
-        ];
-        for (index, action) in actions.iter().enumerate() {
-            templates.push((strings, index, h3_cell_list(text, strings, action, guard)));
-        }
-    }
-    templates
 }
 
 /// Whether the reader step yields JSON holding only integer or hex cell strings, kept verbatim.
@@ -83,27 +65,17 @@ pub(super) fn canonical_json(node: &Value) -> Result<bool, Refusal> {
 
 /// Whether `node` is a reader H3 cell list of hex strings (true) or of integers (false).
 fn cell_strings(node: &Value) -> Result<Option<bool>, Refusal> {
-    for (strings, _, template) in h3_templates() {
-        if bound_operands(node, &formula(&template)?).is_some() {
-            return Ok(Some(strings));
-        }
+    if let Some((id, _)) = cell_list(node, template) {
+        return Ok(Some(CELL_STEPS[1].contains(&id)));
     }
+
     for ((strings, ..), _, template) in polygon_templates() {
         if bound_operands(node, &formula(&template)?).is_some() {
             return Ok(Some(strings));
         }
     }
-    for strings in [false, true] {
-        if bound_operands(node, &formula(&disk_template(strings))?).is_some() {
-            return Ok(Some(strings));
-        }
-    }
-    Ok(None)
-}
-
-fn disk_template(strings: bool) -> String {
-    let [cell, radius, invalid, _] = STEP_HOLES;
-    h3_grid_disk((cell, radius), strings, (invalid, &raised(DISK_GUARD)))
+    Ok(grid_disk(node, template)
+        .map(|(step, _)| step.id == sqlbabel_blocks::steps::constants::DISK_STRINGS_ID))
 }
 
 /// The reader's child list for a target beyond every level: NULL or a raise.
@@ -217,45 +189,36 @@ pub(super) fn h3_disk(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<Scalar>, Refusal> {
-    for strings in [false, true] {
-        let Some([Some(cell), Some(radius), Some(invalid), _]) =
-            bound_operands(node, &formula(&disk_template(strings))?)
-        else {
-            continue;
-        };
-        let Some(invalid) = raised_text(invalid, input, log)? else {
-            return Ok(None);
-        };
-        let integer = |ty: &DuckdbType| {
-            matches!(
-                ty,
-                DuckdbType::Signed { .. }
-                    | DuckdbType::Unsigned { bits: 8 | 16 | 32 }
-                    | DuckdbType::Decimal { scale: 0, .. }
-            )
-        };
-        let (cell, cell_type) = expression(cell, input, log)?;
-        let (radius, radius_type) = expression(radius, input, log)?;
-        if !integer(&cell_type) || !integer(&radius_type) {
-            return Ok(None);
-        }
-        let ring = if strings {
-            "TRANSFORM(H3_KRING(p.c, CAST(p.k AS INT)), i -> H3_H3TOSTRING(i))"
-        } else {
-            "H3_KRING(p.c, CAST(p.k AS INT))"
-        };
-        let guard = string_literal(DISK_GUARD);
-        let _rule = log.rule(LIST_RULE);
-        return Ok(Some((
-            format!(
-                "TRANSFORM(ARRAY(NAMED_STRUCT('c', CAST({cell} AS BIGINT), 'k', {radius})), p -> CASE WHEN p.c IS NULL OR p.k IS NULL THEN NULL \
-                WHEN p.k < 0 THEN CAST(RAISE_ERROR({invalid}) AS STRING) WHEN p.k > 2 THEN CAST(RAISE_ERROR({guard}) AS STRING) \
-                ELSE TO_JSON({ring}) END)[0]"
-            ),
-            DuckdbType::Json,
-        )));
+    let Some((step, [cell, radius, invalid])) = grid_disk(node, template) else {
+        return Ok(None);
+    };
+    let Some(invalid) = raised_text(invalid, input, log)? else {
+        return Ok(None);
+    };
+    let integer = |ty: &DuckdbType| {
+        matches!(
+            ty,
+            DuckdbType::Signed { .. }
+                | DuckdbType::Unsigned { bits: 8 | 16 | 32 }
+                | DuckdbType::Decimal { scale: 0, .. }
+        )
+    };
+    let (cell, cell_type) = expression(cell, input, log)?;
+    let (radius, radius_type) = expression(radius, input, log)?;
+    if !integer(&cell_type) || !integer(&radius_type) {
+        return Ok(None);
     }
-    Ok(None)
+    let Some(sql) = databricks_step(step.id, &[]) else {
+        return Ok(None);
+    };
+    let _rule = log.rule(LIST_RULE);
+    let args = [
+        ("cell".to_owned(), cell),
+        ("radius".to_owned(), radius),
+        ("guard.0".to_owned(), invalid),
+        ("guard.1".to_owned(), string_literal(step.guards[1].raises)),
+    ];
+    Ok(Some((filled(&sql, &args), DuckdbType::Json)))
 }
 
 /// The reader's polygon fills: (string cells, coverage, crossing allowed), attempt, template.
@@ -369,12 +332,7 @@ pub(super) fn h3_cells(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<Scalar>, Refusal> {
-    for (strings, index, template) in h3_templates() {
-        let Some([Some(text), Some(guard), level, second]) =
-            bound_operands(node, &formula(&template)?)
-        else {
-            continue;
-        };
+    if let Some((id, [Some(text), Some(guard), level, second])) = cell_list(node, template) {
         let (text, DuckdbType::Varchar) = expression(text, input, log)? else {
             return Ok(None);
         };
@@ -388,52 +346,22 @@ pub(super) fn h3_cells(
             },
             None => None,
         };
-        let (element, digits, resolution) = if strings {
-            (
-                "STRING",
-                r#""[0-9a-f]{15}""#,
-                "CAST(SHIFTRIGHT(CAST(CONV(c, 16, 10) AS BIGINT), 52) & 15 AS INT)",
-            )
-        } else {
-            ("BIGINT", "[0-9]{18}", "CAST(SHIFTRIGHT(c, 52) & 15 AS INT)")
+        let Some(sql) = cell_lowering(id) else {
+            return Ok(None);
         };
-        let cells = format!("ARRAY<{element}>");
-        let raise = |message: &str| format!("CAST(RAISE_ERROR({message}) AS {cells})");
-        let action = match (index, level, second.as_deref()) {
-            (0, None, None) => format!(
-                "WHEN SIZE(xs) = 2 THEN xs WHEN ARRAY_MIN(rs) <> ARRAY_MAX(rs) OR SIZE(xs) <> SIZE(ARRAY_DISTINCT(xs)) THEN {} ELSE H3_COMPACT(xs)",
-                raise(&guard)
-            ),
-            (1, None, Some(order)) => format!(
-                "WHEN SIZE(xs) = 2 THEN xs WHEN ARRAY_MIN(rs) <> ARRAY_MAX(rs) OR SIZE(xs) <> SIZE(ARRAY_DISTINCT(xs)) THEN {} ELSE TRANSFORM(ARRAY(H3_COMPACT(xs)), cells -> IF(SIZE(cells) > 1, {}, cells))[0]",
-                raise(&guard),
-                raise(order)
-            ),
-            (2, Some(level), Some(mixed)) => {
-                let (level, DuckdbType::INTEGER | DuckdbType::BIGINT) =
-                    expression(level, input, log)?
-                else {
-                    return Ok(None);
-                };
-                format!(
-                    "WHEN {level} > 15 OR {level} < ARRAY_MAX(rs) THEN {} WHEN {level} - ARRAY_MIN(rs) > 2 THEN {} ELSE H3_UNCOMPACT(xs, {level})",
-                    raise(mixed),
-                    raise(&guard)
-                )
-            }
-            _ => return Ok(None),
-        };
-        let shape = string_literal(&format!(r"\A\[ *{digits}( *, *{digits})* *\]\z"));
+        let mut values = vec![("text".to_owned(), text), ("guard.0".to_owned(), guard)];
+        if let Some(message) = second {
+            values.push(("guard.1".to_owned(), message));
+        }
+        if let Some(node) = level {
+            let (level, DuckdbType::INTEGER | DuckdbType::BIGINT) = expression(node, input, log)?
+            else {
+                return Ok(None);
+            };
+            values.push(("level".to_owned(), level));
+        }
         let _rule = log.rule(LIST_RULE);
-        return Ok(Some((
-            format!(
-                "TRANSFORM(ARRAY({text}), j -> CASE WHEN j IS NULL THEN NULL WHEN NOT j RLIKE {shape} THEN CAST(RAISE_ERROR({guard}) AS STRING) \
-                    ELSE TRANSFORM(ARRAY(FROM_JSON(j, '{cells}')), xs -> TRANSFORM(ARRAY(TRANSFORM(xs, c -> {resolution})), rs -> \
-                    TO_JSON(CASE WHEN SIZE(xs) > 64 OR NOT FORALL(xs, c -> H3_ISVALID(c)) THEN {} {action} END))[0])[0] END)[0]",
-                raise(&guard)
-            ),
-            DuckdbType::Json,
-        )));
+        return Ok(Some((filled(&sql, &values), DuckdbType::Json)));
     }
     Ok(None)
 }
@@ -461,4 +389,52 @@ pub(super) fn h3_ordered(
         ),
         DuckdbType::Json,
     )))
+}
+
+/// Render either a placed or a recognized cell-list operation with the same native calls.
+pub(super) fn cell_lowering(id: &str) -> Option<String> {
+    let strings = CELL_STEPS[1].contains(&id);
+    let index = CELL_STEPS[usize::from(strings)]
+        .iter()
+        .position(|name| *name == id)?;
+    let text = "{text}";
+    let guard = "{guard.0}";
+    let (element, digits, resolution) = if strings {
+        (
+            "STRING",
+            r#""[0-9a-f]{15}""#,
+            "CAST(SHIFTRIGHT(CAST(CONV(c, 16, 10) AS BIGINT), 52) & 15 AS INT)",
+        )
+    } else {
+        ("BIGINT", "[0-9]{18}", "CAST(SHIFTRIGHT(c, 52) & 15 AS INT)")
+    };
+    let cells = format!("ARRAY<{element}>");
+    let raise = |message: &str| format!("CAST(RAISE_ERROR({message}) AS {cells})");
+    let action = match index {
+        0 => format!(
+            "WHEN SIZE(xs) = 2 THEN xs WHEN ARRAY_MIN(rs) <> ARRAY_MAX(rs) OR SIZE(xs) <> SIZE(ARRAY_DISTINCT(xs)) THEN {} ELSE H3_COMPACT(xs)",
+            raise(guard)
+        ),
+        1 => format!(
+            "WHEN SIZE(xs) = 2 THEN xs WHEN ARRAY_MIN(rs) <> ARRAY_MAX(rs) OR SIZE(xs) <> SIZE(ARRAY_DISTINCT(xs)) THEN {} ELSE TRANSFORM(ARRAY(H3_COMPACT(xs)), cells -> IF(SIZE(cells) > 1, {}, cells))[0]",
+            raise(guard),
+            raise("{guard.1}")
+        ),
+        2 => {
+            let level = "{level}";
+            format!(
+                "WHEN {level} > 15 OR {level} < ARRAY_MAX(rs) THEN {} WHEN {level} - ARRAY_MIN(rs) > 2 THEN {} ELSE H3_UNCOMPACT(xs, {level})",
+                raise("{guard.1}"),
+                raise(guard)
+            )
+        }
+        _ => return None,
+    };
+    let shape = string_literal(&format!(r"\A\[ *{digits}( *, *{digits})* *\]\z"));
+    Some(format!(
+        "TRANSFORM(ARRAY({text}), j -> CASE WHEN j IS NULL THEN NULL WHEN NOT j RLIKE {shape} THEN CAST(RAISE_ERROR({guard}) AS STRING) \
+                    ELSE TRANSFORM(ARRAY(FROM_JSON(j, '{cells}')), xs -> TRANSFORM(ARRAY(TRANSFORM(xs, c -> {resolution})), rs -> \
+                    TO_JSON(CASE WHEN SIZE(xs) > 64 OR NOT FORALL(xs, c -> H3_ISVALID(c)) THEN {} {action} END))[0])[0] END)[0]",
+        raise(guard)
+    ))
 }

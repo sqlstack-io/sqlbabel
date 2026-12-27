@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
-use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
+use sqlbabel_blocks::steps::constants::{
+    CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID,
+};
 use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, FLOAT_SUM_ID, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{Operand, OperandType, Step, StepTypes};
@@ -71,6 +73,18 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if let Some((low, high, factor)) = epoch_bounds(id) {
         return Some(format!(
             "CASE WHEN {{units}} NOT BETWEEN {low} AND {high} THEN CAST(RAISE_ERROR({{guard.0}}) AS TIMESTAMP_NTZ) ELSE TIMESTAMPADD(MICROSECOND, CAST({{units}} AS BIGINT) * {factor}L, TIMESTAMP_NTZ '1970-01-01 00:00:00') END"
+        ));
+    }
+    if let Some(sql) = super::steps::cell_lowering(id) {
+        return Some(sql);
+    }
+    if matches!(id, DISK_ID | DISK_STRINGS_ID) {
+        let ring = match id {
+            DISK_STRINGS_ID => "TRANSFORM(H3_KRING(p.c, CAST(p.k AS INT)), i -> H3_H3TOSTRING(i))",
+            _ => "H3_KRING(p.c, CAST(p.k AS INT))",
+        };
+        return Some(format!(
+            "TRANSFORM(ARRAY(NAMED_STRUCT('c', CAST({{cell}} AS BIGINT), 'k', {{radius}})), p -> CASE WHEN p.c IS NULL OR p.k IS NULL THEN NULL WHEN p.k < 0 THEN CAST(RAISE_ERROR({{guard.0}}) AS STRING) WHEN p.k > 2 THEN CAST(RAISE_ERROR({{guard.1}}) AS STRING) ELSE TO_JSON({ring}) END)[0]"
         ));
     }
     if id == OFFSET_TEXT_ID {
@@ -154,6 +168,14 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.json_output" => Some(DuckdbType::Json),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
+        _ if sqlbabel_blocks::steps::constants::CELL_STEPS
+            .iter()
+            .flatten()
+            .any(|name| *name == id) =>
+        {
+            Some(DuckdbType::Json)
+        }
+        DISK_ID | DISK_STRINGS_ID => Some(DuckdbType::Json),
         OFFSET_TEXT_ID => Some(DuckdbType::Varchar),
         DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
@@ -260,6 +282,7 @@ fn column_type(family: &str) -> Result<String, String> {
         "variant" | "text" => return Ok("STRING".to_owned()),
         "float" => return Ok("DOUBLE".to_owned()),
         "date" => return Ok("DATE".to_owned()),
+        "integer" => return Ok("INT".to_owned()),
         "bigint" | WINDOW_FAMILY => return Ok("BIGINT".to_owned()),
         _ => {}
     }
