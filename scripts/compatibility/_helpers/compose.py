@@ -98,6 +98,7 @@ from scripts.compatibility.constants import (
     NUMERIC_RESULT_PRECISION,
     PAIR_CONTROL,
     PAIR_NOTICES,
+    POLICY_REPORT,
     PRECISION_ONLY,
     RAISED,
     REVIEWED_JSON,
@@ -595,20 +596,27 @@ def _policy_gap(
     ):
         return "reader_not_exact"
     first: Row = conversion["provenance"]["divergences"]
-    second: Row = program.get("divergences", {})
+    report: Row = link.get(POLICY_REPORT, program)
+    second: Row = report.get("divergences", {})
     if (
         row["overrides"]
         or row["expected_divergence"]
-        or any(program.get(field) for field in ("warnings", "assumptions", "overrides"))
+        or any(report.get(field) for field in ("warnings", "assumptions", "overrides"))
     ):
         return "combined_policy_unproved"
-    if program.get("provenance", {}).get("divergences") and not (
-        observed == ROWS
-        and not second
-        and _pair_reviewed(row=row, program=program, receipt=link.get("receipt", {}), rules=rules)
-    ):
+    if program.get("provenance", {}).get("divergences") and not second:
         return "combined_policy_unproved"
-    if first and second:
+    if (
+        first
+        and second
+        and not (
+            POLICY_REPORT in link
+            and observed == ROWS
+            and _pair_reviewed(
+                row=row, program=program, receipt=link.get("receipt", {}), rules=rules
+            )
+        )
+    ):
         return "combined_policy_unproved"
     for notice in first:
         policy: Row = reader_rules.get(notice, {})
@@ -625,6 +633,19 @@ def _policy_gap(
         ):
             continue
         return "reader_clock_unproved" if notice == CURRENT_TIME else "reader_notice_unproved"
+    if first and second:
+        # Pair reviews bind both policies and the target run, without a prior writer notice.
+        if previous and (previous["warnings"] or previous["notes"] or previous["assumptions"]):
+            return "changed_writer_notice"
+        if (
+            report["divergence_failures"] != {name: LOUD for name in second}
+            or report["notes"] != [writer_rules[name]["reason"] for name in sorted(second)]
+            or {(use["name"], use["construct"]) for use in report["known_differences"]}
+            != {(name, use) for name in second for use in second[name]}
+        ):
+            return "changed_writer_notice"
+        return None
+    program = report
     if previous is not None and (
         previous["warnings"] != second
         or previous["notes"] != program.get("notes", [])

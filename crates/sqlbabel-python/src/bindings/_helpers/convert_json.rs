@@ -33,6 +33,7 @@ pub(crate) fn convert_json(sql: &str, request: &str, path: &str) -> PyResult<Str
         .transpose()
         .map_err(PyValueError::new_err)?;
     let arguments = ConvertArguments {
+        placed_steps: false,
         path: None,
         dialect: request.dialect,
         target: request.target,
