@@ -1,6 +1,7 @@
 //! Render a SELECT over known columns or an explicit volume file projection.
 
 use serde_json::{Value, json};
+use sqlbabel_blocks::steps::models::SortOrder;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::ExpressionWalk;
@@ -1662,9 +1663,7 @@ fn repeated_rows(call: &Value, log: &ProvenanceLog) -> Result<(String, Input), R
 }
 
 pub(super) fn order_term(alias: &str, descending: bool, first: bool) -> String {
-    let direction = if descending { "DESC" } else { "ASC" };
-    let nulls = if first { "FIRST" } else { "LAST" };
-    format!("{alias} {direction} NULLS {nulls}")
+    SortOrder { descending, first }.term(alias)
 }
 
 /// Multiple DuckDB generators zip their rows rather than forming a Cartesian product.

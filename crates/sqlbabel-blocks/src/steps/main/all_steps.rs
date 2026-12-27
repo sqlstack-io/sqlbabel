@@ -6,6 +6,7 @@ use crate::steps::_helpers::moments::{
     REGR_SLOPE, REGR_SXX, REGR_SXY, REGR_SYY,
 };
 use crate::steps::_helpers::numbers::{ADD, DIVIDE, MULTIPLY, NUMBER_TO_FLOAT, SUBTRACT};
+use crate::steps::_helpers::ordering::{ASC_FIRST, ASC_LAST, DESC_FIRST, DESC_LAST};
 use crate::steps::_helpers::variants::{ARRAY_CONTAINS, ARRAY_SIZE, VARIANT_OUTPUT, VARIANT_TEXT};
 use crate::steps::models::Step;
 
@@ -35,5 +36,9 @@ pub fn all_steps() -> &'static [Step] {
         REGR_SXX,
         REGR_SXY,
         REGR_SYY,
+        ASC_FIRST,
+        ASC_LAST,
+        DESC_FIRST,
+        DESC_LAST,
     ]
 }

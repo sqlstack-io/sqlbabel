@@ -405,7 +405,8 @@ impl ProvenanceLog {
         MuteScope { log: self }
     }
 
-    fn is_muted(&self) -> bool {
+    /// Whether the current SQL belongs to unrecorded scaffolding such as an input fixture.
+    pub fn is_muted(&self) -> bool {
         self.muted.get() > 0
     }
 

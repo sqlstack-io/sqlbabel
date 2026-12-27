@@ -3,7 +3,10 @@
 use std::error::Error;
 use std::io::{self, BufRead, Write};
 
+use clap::Parser;
 use serde_json::{Value, json};
+use sqlbabel::cli::main::convert_report::convert_report;
+use sqlbabel::cli::models::{Cli, Command, ConvertArguments};
 use sqlbabel_blocks::checking::constants::LOAD_H3;
 use sqlbabel_blocks::macros::constants::CREATE_HELPER_SCHEMA;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
@@ -12,12 +15,8 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_clickhouse::analyze_clickh
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
-use sqlbabel_convert::duckdb::analysis::main::analyze_project::analyze_project;
 use sqlbabel_convert::duckdb::analysis::main::closed_query::closed_query;
 use sqlbabel_convert::duckdb::conversion::main::open_input::open_input;
-use sqlbabel_convert::duckdb::conversion::models::{Converted, DuckdbOptions};
-use sqlbabel_diagnostics::refusals::models::Refusal;
-use sqlbabel_syntax::tokens::models::Dialect;
 
 fn effect_link(row: &Value) -> Option<Value> {
     let source = &row["conversion"];
@@ -82,47 +81,6 @@ fn effect_link(row: &Value) -> Option<Value> {
     }))
 }
 
-/// The Databricks conversion of `sql`, lowering the step calls a reader's site table placed; a fixture query declares no tables.
-fn stepped(sql: &str) -> Result<Converted, Refusal> {
-    let options = DuckdbOptions {
-        steps: true,
-        ..DuckdbOptions::default()
-    };
-    analyze_project(sql, &serde_json::Map::new(), (Dialect::Databricks, options))
-}
-
-/// The `target` program of a case whose reader placed step calls the target lowers, when its setup is at most the helpers its SQL calls, which the lowered calls replace.
-fn target_link(row: &Value, (target, dialect, profile): (&str, Dialect, &str)) -> Option<Value> {
-    let source = &row["conversion"];
-    if !row["effect"].is_null() || !source["python"].is_null() || row["overrides"] != json!([]) {
-        return None;
-    }
-    let sql = source["step_sql"][target].as_str()?;
-    let setup = source["setup"].as_array()?;
-    let registered = setup.iter().any(|s| s == CREATE_HELPER_SCHEMA)
-        && *setup == helper_statements(&[source["sql"].as_str()?]);
-    if !(setup.is_empty() || registered) {
-        return None;
-    }
-    let options = DuckdbOptions {
-        steps: true,
-        ..DuckdbOptions::default()
-    };
-    let program = analyze_project(sql, &serde_json::Map::new(), (dialect, options)).ok()?;
-    if !program.setup.is_empty() || program.warning.is_some() {
-        return None;
-    }
-    let mut link = json!({
-        "mode": row["mode"], "ref": row["ref"], "sql": program.sql,
-        "setup": program.setup, "provenance": program.provenance,
-        "profile": profile,
-    });
-    if registered {
-        link["registered_setup"] = source["setup"].clone();
-    }
-    Some(link)
-}
-
 /// The ClickHouse program of a case whose setup only builds a closed input its query reads: a snapshot or a catalogue.
 fn clickhouse_closed(row: &Value) -> Option<Value> {
     let source = &row["conversion"];
@@ -150,39 +108,46 @@ fn clickhouse_closed(row: &Value) -> Option<Value> {
     }))
 }
 
-/// The Databricks program of a case whose reader placed step calls Databricks lowers, when its setup is at most the reader's H3 extension or the helpers its SQL calls.
-fn step_link(row: &Value) -> Option<Value> {
+/// Apply the writer's conversion policy to calls placed by the reader, retaining the exact program for replay.
+fn step_link(
+    row: &Value,
+    target: &str,
+    arguments: &ConvertArguments,
+) -> Result<Option<Value>, String> {
     let source = &row["conversion"];
-    let sql = source["step_sql"]["databricks"].as_str()?;
-    let setup = source["setup"].as_array()?;
+    let Some(sql) = source["step_sql"][target].as_str() else {
+        return Ok(None);
+    };
+    let setup: Vec<String> =
+        serde_json::from_value(source["setup"].clone()).map_err(|e| e.to_string())?;
     let registered = setup.iter().any(|s| s == CREATE_HELPER_SCHEMA)
-        && *setup == helper_statements(&[source["sql"].as_str()?]);
-    if !(setup.is_empty() || *setup == [LOAD_H3] || registered) {
-        return None;
+        && setup == helper_statements(&[source["sql"].as_str().ok_or("missing reader SQL")?]);
+    if !(setup.is_empty() || (target == "databricks" && setup == [LOAD_H3]) || registered) {
+        return Ok(None);
     }
-    let program = if registered {
-        let input: Vec<&str> = setup.iter().map(Value::as_str).collect::<Option<_>>()?;
-        stepped(&format!("{};\n{sql}", input.join(";\n"))).or_else(|refusal| {
-            let remaining = helper_statements(&[sql]);
-            if remaining.is_empty() {
-                stepped(sql)
-            } else if remaining == input {
-                Err(refusal)
-            } else {
-                stepped(&format!("{};\n{sql}", remaining.join(";\n")))
-            }
-        })
-    } else {
-        stepped(sql)
+    let convert = |helpers: &[String]| {
+        let input = helpers
+            .iter()
+            .map(String::as_str)
+            .chain([sql])
+            .collect::<Vec<_>>()
+            .join(";\n");
+        convert_report(arguments, &input)
+    };
+    let mut program = convert(if registered { &setup } else { &[] })?;
+    if !program.converted && registered {
+        let remaining = helper_statements(&[sql]);
+        if remaining != setup {
+            program = convert(&remaining)?;
+        }
     }
-    .ok()?;
-    if !program.setup.is_empty() || program.warning.is_some() {
-        return None;
+    if !program.converted {
+        return Ok(None);
     }
     let mut link = json!({
         "mode": row["mode"], "ref": row["ref"], "sql": program.sql,
-        "setup": program.setup, "provenance": program.provenance,
-        "profile": "dbx-default-v1",
+        "setup": program.setup, "provenance": program.writer_provenance,
+        "profile": program.profile, "policy_report": program,
     });
     if !setup.is_empty() {
         let key = if registered {
@@ -192,7 +157,7 @@ fn step_link(row: &Value) -> Option<Value> {
         };
         link[key] = source["setup"].clone();
     }
-    Some(link)
+    Ok(Some(link))
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -210,28 +175,30 @@ fn main() -> Result<(), Box<dyn Error>> {
 /// Writes each reader row's program for the requested writer, defaulting to Databricks.
 fn programs(target: Option<&str>) -> Result<(), Box<dyn Error>> {
     let mut out = io::BufWriter::new(io::stdout().lock());
+    let writer = target.unwrap_or("databricks");
+    let Command::Convert(mut default) = Cli::try_parse_from([
+        "sqlbabel",
+        "convert",
+        "--dialect",
+        "duckdb",
+        "--target",
+        writer,
+        "--no-config",
+    ])?
+    .command
+    else {
+        unreachable!()
+    };
+    default.placed_steps = true;
+    let mut allowed = default.clone();
+    allowed.conversion.allow.insert("all".to_owned(), true);
     for line in io::stdin().lock().lines() {
         let row: Value = serde_json::from_str(&line?)?;
-        let link = match target {
-            Some("clickhouse") => target_link(
-                &row,
-                ("clickhouse", Dialect::ClickHouse, "clickhouse-utc-v1"),
-            )
-            .or_else(|| clickhouse_closed(&row)),
-            Some("bigquery") => {
-                target_link(&row, ("bigquery", Dialect::BigQuery, "bigquery-default-v1"))
-            }
-            _ => None,
-        };
-        if target.is_some() {
-            if let Some(link) = link {
-                writeln!(out, "{link}")?;
-            }
-            continue;
-        }
         let source = &row["conversion"];
         if !row["effect"].is_null() {
-            if let Some(link) = effect_link(&row) {
+            if target.is_none()
+                && let Some(link) = effect_link(&row)
+            {
                 writeln!(out, "{link}")?;
             }
             continue;
@@ -242,8 +209,21 @@ fn programs(target: Option<&str>) -> Result<(), Box<dyn Error>> {
         if !source["python"].is_null() || row["overrides"] != json!([]) {
             continue;
         }
-        if let Some(link) = step_link(&row) {
+        let arguments = if row["mode"] == "allowed" {
+            &allowed
+        } else {
+            &default
+        };
+        if let Some(link) = step_link(&row, writer, arguments)? {
             writeln!(out, "{link}")?;
+            continue;
+        }
+        if target.is_some() {
+            if writer == "clickhouse"
+                && let Some(link) = clickhouse_closed(&row)
+            {
+                writeln!(out, "{link}")?;
+            }
             continue;
         }
         if setup.is_empty() {

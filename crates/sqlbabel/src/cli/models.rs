@@ -240,6 +240,9 @@ pub struct CheckArguments {
 /// Arguments of `sqlbabel convert`.
 #[derive(Clone, Debug, Args)]
 pub struct ConvertArguments {
+    /// Only a trusted reader export may supply SQL with calls placed by its step table.
+    #[arg(skip)]
+    pub placed_steps: bool,
     /// The SQL file; standard input when absent or `-`.
     pub path: Option<PathBuf>,
     /// The source dialect. Snowflake and DuckDB read project sources. Only Snowflake accepts a schema, overrides or a Python runtime.
@@ -802,6 +805,9 @@ pub struct ConvertReport {
     pub setup: Vec<String>,
     /// Every user override loaded: its name, the function it replaces and its body's hash.
     pub overrides: Vec<OverrideListing>,
+    /// The writer's underlying proof inputs, kept out of the public JSON report.
+    #[serde(skip)]
+    pub writer_provenance: sqlbabel_diagnostics::provenance::models::Provenance,
     /// Each converted statement's unformatted SQL and the step sites in it, for the writer of a conversion through DuckDB.
     #[serde(skip)]
     pub reader_sites: Vec<(String, Vec<StepSite>)>,

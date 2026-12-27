@@ -27,7 +27,6 @@ from scripts.compatibility._helpers.receipts import (
 from scripts.compatibility._helpers.route_forms import route_forms, scripted
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
-    _rules,
     branches,
     call,
     cell_output_site,
@@ -40,7 +39,6 @@ from scripts.compatibility._helpers.route_rows import (
     raised_message,
     replay_connection,
     replay_effect,
-    reviewed_warning,
 )
 from scripts.compatibility._helpers.writers import (
     attach_supplements,
@@ -101,6 +99,7 @@ from scripts.compatibility.constants import (
     NUMERIC_RESULT_PRECISION,
     PAIR_CONTROL,
     PAIR_NOTICES,
+    POLICY_REPORT,
     PRECISION_ONLY,
     RAISED,
     REVIEWED_JSON,
@@ -598,20 +597,27 @@ def _policy_gap(
     ):
         return "reader_not_exact"
     first: Row = conversion["provenance"]["divergences"]
-    second: Row = program.get("divergences", {})
+    report: Row = link.get(POLICY_REPORT, program)
+    second: Row = report.get("divergences", {})
     if (
         row["overrides"]
         or row["expected_divergence"]
-        or any(program.get(field) for field in ("warnings", "assumptions", "overrides"))
+        or any(report.get(field) for field in ("warnings", "assumptions", "overrides"))
     ):
         return "combined_policy_unproved"
-    if program.get("provenance", {}).get("divergences") and not (
-        observed == ROWS
-        and not second
-        and _pair_reviewed(row=row, program=program, receipt=link.get("receipt", {}), rules=rules)
-    ):
+    if program.get("provenance", {}).get("divergences") and not second:
         return "combined_policy_unproved"
-    if first and second:
+    if (
+        first
+        and second
+        and not (
+            POLICY_REPORT in link
+            and observed == ROWS
+            and _pair_reviewed(
+                row=row, program=program, receipt=link.get("receipt", {}), rules=rules
+            )
+        )
+    ):
         return "combined_policy_unproved"
     for notice in first:
         policy: Row = reader_rules.get(notice, {})
@@ -628,6 +634,21 @@ def _policy_gap(
         ):
             continue
         return "reader_clock_unproved" if notice == CURRENT_TIME else "reader_notice_unproved"
+    if first and second:
+        expected_uses: set[tuple[str, str]] = set()
+        for name, uses in second.items():
+            expected_uses.update((name, use) for use in uses)
+        if previous and (previous["warnings"] or previous["notes"] or previous["assumptions"]):
+            return "changed_writer_notice"
+        if (
+            report["divergence_failures"] != {name: LOUD for name in second}
+            or report["notes"] != [writer_rules[name]["reason"] for name in sorted(second)]
+            or {(use["name"], use["construct"]) for use in report["known_differences"]}
+            != expected_uses
+        ):
+            return "changed_writer_notice"
+        return None
+    program = report
     if previous is not None and (
         previous["warnings"] != second
         or previous["notes"] != program.get("notes", [])
@@ -1030,4 +1051,59 @@ def disclosed(
     return (
         reviewed_warning(row=row, link=link, receipt=receipt, middle=middle, observed=observed),
         observed,
+    )
+
+
+@cache
+def _reviews() -> Row:
+    return json.loads(Path("coverage/translation-duckdb/route-differences.json").read_bytes())
+
+
+@cache
+def _rules(name: str) -> Row:
+    return tomllib.loads((Path("crates/sqlbabel-policy") / name).read_text())["divergences"]
+
+
+def _writer_policy(link: Row) -> str:
+    target: str = link["writer"]["target"]
+    return "policy-duckdb.toml" if target == BIGQUERY else f"policy-duckdb-{target}.toml"
+
+
+def difference_key(*, row: Row, link: Row, receipt: Row, middle: str, observed: str) -> str:
+    """Bind the reviewed observations and notices, not unrelated changes to other rules."""
+    reader: Row = row["conversion"]["provenance"]["divergences"]
+    writer: Row = link.get(POLICY_REPORT, link["program"].get("provenance", link["program"]))[
+        "divergences"
+    ]
+    return fingerprint(
+        {
+            "source": row["hash"],
+            "expected": row["expected"],
+            "order": row["order"],
+            "reader": row["conversion"],
+            "reader_policy": {k: _rules("policy.toml")[k] for k in reader},
+            "engine": duckdb.__version__,
+            "middle": middle,
+            "writer": link["program"],
+            **({POLICY_REPORT: link[POLICY_REPORT]} if POLICY_REPORT in link else {}),
+            "writer_policy": {k: _rules(_writer_policy(link))[k] for k in writer},
+            "receipt": receipt.get("sha256") or receipt["metadata_sha256"],
+            "observation": observed,
+        }
+    )
+
+
+def reviewed_warning(
+    *, row: Row, link: Row, receipt: Row, middle: str | None, observed: str
+) -> str | None:
+    if middle is None or not (
+        link["writer"]["target"] == BIGQUERY
+        and row["mode"] == ALLOWED
+        or link["writer"]["target"] == CLICKHOUSE
+    ):
+        return None
+    key: str = difference_key(row=row, link=link, receipt=receipt, middle=middle, observed=observed)
+    return next(
+        (review["warning"] for review in _reviews().get(row["ref"], []) if review["sha256"] == key),
+        None,
     )

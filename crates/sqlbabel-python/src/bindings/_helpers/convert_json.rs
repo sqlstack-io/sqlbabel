@@ -24,6 +24,7 @@ pub(crate) fn convert_json(sql: &str, request: &str, path: &str) -> PyResult<Str
     let schema = request_schema(request.schema.as_ref())?;
     let conversion = policy_arguments(&request)?;
     let arguments = ConvertArguments {
+        placed_steps: false,
         path: None,
         dialect: request.dialect,
         target: request.target,
