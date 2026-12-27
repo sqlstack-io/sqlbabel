@@ -29,10 +29,11 @@ use crate::duckdb::conversion::_helpers::databricks::math::math_call;
 use crate::duckdb::conversion::_helpers::databricks::positions;
 use crate::duckdb::conversion::_helpers::databricks::records::member;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
+use crate::duckdb::conversion::_helpers::databricks::step_calls::step_call;
 use crate::duckdb::conversion::_helpers::databricks::steps;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{
-    calendar_operator, extract, interval, interval_sql, offset_text, period_end,
+    calendar_operator, checked_offset, extract, interval, interval_sql, period_end,
 };
 use crate::duckdb::conversion::_helpers::databricks::text::{
     literal as text_literal, text_index, text_operator,
@@ -42,6 +43,7 @@ use crate::duckdb::conversion::_helpers::expressions::literals::number;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     naive_instant, time_micros, zoned_instant,
 };
+use crate::duckdb::conversion::_helpers::support::recognition::weekday;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -291,10 +293,10 @@ pub(super) fn expression(
     let (kind, payload) = node_kind(node)
         .ok_or_else(|| refused("expression", "expected one expression".to_owned()))?;
     if matches!(kind, "concat")
-        && let Some(sql) = offset_text(node, columns)
+        && let Some(args) = checked_offset(node, columns)
     {
         let _rule = log.rule(TEMPORAL_RULE);
-        return Ok((sql, DuckdbType::Varchar));
+        return step_call(&args, None, columns, log);
     }
     let emit = |item: &Value| expression(item, columns, log);
     match kind {
@@ -1418,8 +1420,10 @@ fn subscript(
     columns: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType), Refusal> {
+    if let Some(args) = weekday(node) {
+        return step_call(&args, None, columns, log);
+    }
     for convert in [
-        steps::weekday,
         steps::h3_cells,
         steps::h3_ordered,
         steps::h3_polygon,

@@ -20,10 +20,11 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, guard_failure, string_literal,
 };
 use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
-use crate::duckdb::conversion::_helpers::databricks::steps::{RESOLUTION_GUARD, site_message};
+use crate::duckdb::conversion::_helpers::databricks::steps::site_message;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::constants::LIST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+use sqlbabel_blocks::spatial::constants::RESOLUTION_GUARD;
 
 const HASH_DIGITS: u64 = 20;
 const H3_MAX_LEVEL: u64 = 15;

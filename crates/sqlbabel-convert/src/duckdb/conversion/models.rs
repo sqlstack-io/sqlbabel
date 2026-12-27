@@ -524,4 +524,8 @@ pub struct StepInputs<'a> {
     pub scale: Option<u8>,
     /// Whether the step's result is a FLOAT, whose text each engine writes as its exact binary value.
     pub float: bool,
+    /// Compare naive timestamps as exact signed microseconds from the epoch.
+    pub timestamp: bool,
+    /// Compare clock readings as exact nanoseconds since midnight.
+    pub clock: bool,
 }

@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::steps::_helpers::marking::{closed, opened};
+use crate::steps::_helpers::sites::marking::{closed, opened};
 use crate::steps::main::all_steps::all_steps;
 
 /// The registered step `id`'s DuckDB lowering over `operands` of `types` (empty for a step of fixed types), each operand marked and the whole marked as one site of the step; refuses an id never registered or the wrong number of operands.

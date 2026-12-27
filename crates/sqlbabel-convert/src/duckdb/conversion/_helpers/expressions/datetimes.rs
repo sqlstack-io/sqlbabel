@@ -196,7 +196,7 @@ fn extract(unit: &str, x: &str) -> String {
 }
 
 /// A part of a date or timestamp: its time parts read from midnight for a date, its calendar parts read as ISO 8601 does where DuckDB does.
-fn calendar_part(part: &str, source: &Emitted) -> Option<(String, bool)> {
+pub(super) fn calendar_part(part: &str, source: &Emitted) -> Option<(String, bool)> {
     let x = source.sql.as_str();
     let date = source.data_type == DuckdbType::Date;
     let clock = match date {

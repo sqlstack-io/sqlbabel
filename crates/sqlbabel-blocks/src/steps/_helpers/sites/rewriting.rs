@@ -11,7 +11,7 @@ use crate::blocks::constants::RAISE_MARKER;
 use crate::macros::constants::{HELPER_CALL_PREFIX, SITE_PARAMETER};
 use crate::macros::main::all_helper_macros::all_helper_macros;
 use crate::raises::constants::RAISE_OPENING;
-use crate::steps::constants::STEP_CALL;
+use crate::steps::constants::{DECIMAL38_FAMILY, STEP_CALL};
 use crate::steps::main::all_steps::all_steps;
 use crate::steps::models::{OperandType, SortOrder, StepSite};
 
@@ -177,8 +177,11 @@ fn unidentified(message: &str) -> String {
     }
 }
 
-/// The DECIMAL type an operand of `family` `number(p,s)` is cast to in a step call, so the writer lowers the very type class the site names; `None` for another family.
+/// Cast each numeric operand to the precise type the step proof covers.
 fn decimal(family: &str) -> Option<String> {
+    if family == DECIMAL38_FAMILY {
+        return Some("DECIMAL(38,0)".to_owned());
+    }
     let numbers = family.strip_prefix("number(")?.strip_suffix(')')?;
     Some(format!("DECIMAL({numbers})"))
 }

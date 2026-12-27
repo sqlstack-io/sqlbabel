@@ -15,6 +15,13 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
 use sqlbabel_syntax::tokens::models::SourceLocation;
 
+/// A bounded read of H3 children without materializing the array.
+#[derive(Debug)]
+pub(crate) struct ChildRead {
+    pub(crate) target: u64,
+    pub(crate) needle: Option<String>,
+}
+
 /// A conversion's final SQL with its raise IDs placed and step markers stripped.
 #[derive(Debug)]
 pub(crate) struct Finished {

@@ -2,7 +2,7 @@
 
 use sqlbabel_blocks::blocks::constants::QUERY_NULL_ORDER;
 use sqlbabel_blocks::steps::constants::{
-    DUCKDB_FLOAT, PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS, WINDOW_FAMILY,
+    DECIMAL38_FAMILY, DUCKDB_FLOAT, PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS, WINDOW_FAMILY,
 };
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::block_lowering::block_lowering;
@@ -1006,6 +1006,8 @@ pub(crate) fn written(plan: &ProofPlan<'_>, out: &Path) -> Result<String, String
                 guards: &messages,
                 scale,
                 float,
+                clock: matches!(result, Ok(SnowflakeType::Time { .. })),
+                timestamp: matches!(result, Ok(SnowflakeType::TimestampNtz { precision: 0..=6 })),
             },
         )
     };
@@ -1187,6 +1189,14 @@ fn held_text<'a>(
 fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
     let Some(value) = value else {
         return Ok(match family {
+            "boolean" => "CAST(NULL AS BOOLEAN)",
+            "integer" => "CAST(NULL AS INTEGER)",
+            "bigint" => "CAST(NULL AS BIGINT)",
+            DECIMAL38_FAMILY => "CAST(NULL AS DECIMAL(38,0))",
+            "time" => "CAST(NULL AS TIME)",
+            "timestamp" => "CAST(NULL AS TIMESTAMP)",
+            "timestamp_ns" => "CAST(NULL AS TIMESTAMP_NS)",
+            "date" => "CAST(NULL AS DATE)",
             "text" => "CAST(NULL AS VARCHAR)",
             _ => "NULL",
         }
@@ -1200,10 +1210,17 @@ fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
         return Ok(format!("CAST({quoted} AS DECIMAL({number}))"));
     }
     match family {
+        DECIMAL38_FAMILY => Ok(format!("CAST({quoted} AS DECIMAL(38,0))")),
         "text" => Ok(format!("CAST({quoted} AS VARCHAR)")),
         "variant" => Ok(format!("CAST({quoted} AS JSON)")),
         "float" => Ok(format!("CAST({quoted} AS DOUBLE)")),
-        WINDOW_FAMILY => Ok(format!("CAST({quoted} AS BIGINT)")),
+        "time" => Ok(format!("CAST({quoted} AS TIME)")),
+        "timestamp" => Ok(format!("CAST({quoted} AS TIMESTAMP)")),
+        "timestamp_ns" => Ok(format!("CAST({quoted} AS TIMESTAMP_NS)")),
+        "date" => Ok(format!("CAST({quoted} AS DATE)")),
+        "boolean" => Ok(format!("CAST({quoted} AS BOOLEAN)")),
+        "integer" => Ok(format!("CAST({quoted} AS INTEGER)")),
+        "bigint" | WINDOW_FAMILY => Ok(format!("CAST({quoted} AS BIGINT)")),
         other => Err(format!(
             "DuckDB takes no step operand of family {other} yet"
         )),
@@ -1257,6 +1274,12 @@ fn duckdb_values(
         columns.join(", ")
     );
     let query = match (step.result)(types) {
+        Ok(SnowflakeType::Time { .. }) => {
+            format!("SELECT CAST(epoch_ns({lowered}) AS VARCHAR) FROM {from}{group} ORDER BY {key}")
+        }
+        Ok(SnowflakeType::TimestampNtz { precision: 0..=6 }) => {
+            format!("SELECT CAST(epoch_us({lowered}) AS VARCHAR) FROM {from}{group} ORDER BY {key}")
+        }
         Ok(SnowflakeType::Float) => format!(
             "SELECT {} FROM (SELECT {lowered} AS v, {key} AS k FROM {from}{group}) ORDER BY k",
             exact_float_text("v", &DUCKDB_FLOAT)
@@ -1275,6 +1298,15 @@ fn duckdb_values(
     let version: String = db
         .query_row("SELECT version()", [], |row| row.get(0))
         .map_err(|error| error.to_string())?;
+    if matches!(
+        step.block,
+        sqlbabel_blocks::spatial::constants::H3_GRID_DISK
+            | sqlbabel_blocks::spatial::constants::H3_POLYGON
+            | sqlbabel_blocks::spatial::constants::H3_CELL_LIST
+    ) {
+        db.execute_batch("SET autoinstall_known_extensions = false; LOAD h3")
+            .map_err(|error| error.to_string())?;
+    }
     for helper in helper_statements(&[&query]) {
         db.execute_batch(&helper)
             .map_err(|error| error.to_string())?;

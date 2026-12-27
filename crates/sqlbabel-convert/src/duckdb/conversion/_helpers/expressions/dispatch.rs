@@ -24,6 +24,7 @@ use crate::duckdb::conversion::_helpers::expressions::operators::{
 use crate::duckdb::conversion::_helpers::expressions::patterns::{
     glob_node, insensitive_match, like_node, similar_node,
 };
+use crate::duckdb::conversion::_helpers::expressions::step_calls::step_call;
 use crate::duckdb::conversion::_helpers::expressions::strings::{
     concatenated, sliced, string_function, subscripted,
 };
@@ -32,6 +33,7 @@ use crate::duckdb::conversion::_helpers::expressions::subqueries::{
     exists, quantified, scalar_subquery,
 };
 use crate::duckdb::conversion::_helpers::expressions::windows::window;
+use crate::duckdb::conversion::_helpers::support::recognition::weekday;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, refused, understood, unresolved_node,
@@ -106,6 +108,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "interval" => interval_node(payload, site),
         "like" | "i_like" => like_node(kind, payload, site),
         "subscript" => {
+            if let Some(args) = weekday(node) {
+                return step_call(&args, None, site);
+            }
             let node = understood(payload, "subscript", &["this", "index"])?;
             let this = expression(field(node, "this"), site)?;
             if let Some(("slice", slice)) = node_kind(field(node, "index")) {

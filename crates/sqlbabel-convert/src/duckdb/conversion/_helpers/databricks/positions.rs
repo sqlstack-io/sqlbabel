@@ -7,11 +7,11 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::inline_text::texts;
-use crate::duckdb::conversion::_helpers::databricks::moments::{
-    formula, matches_formula, qualified, same,
-};
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
 use crate::duckdb::conversion::constants::TEXT_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+use sqlbabel_blocks::steps::main::same::same;
 
 const BYTE_POSITION_DIGITS: u8 = (i32::MAX / 3).ilog10() as u8 + 1;
 const PAIR: &str = "/subscript/this/function/args/0/array/expressions/0/function/args";

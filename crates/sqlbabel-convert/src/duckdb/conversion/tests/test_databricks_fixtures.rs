@@ -1584,7 +1584,7 @@ fn given_positional_rows_when_converting_then_preserve_names_and_decimal_types()
         ConvertTestCase {
             description: "preserve local time and normalize a negative zero offset",
             query: r#"WITH t AS (SELECT '2024-02-29 13:14:15.123 -00:00' AS x) SELECT strftime(CAST(regexp_replace("t"."x", ' [+-][0-9:]+$', '') AS TIMESTAMP_NS), '%Y-%m-%d %H:%M:%S.%n') || ' ' || list_transform([replace(split_part("t"."x", ' ', 3), ':', '')], lambda tz: CASE WHEN tz IN ('+0000','-0000') THEN 'Z' ELSE left(tz, 3) || ':' || right(tz, 2) END)[1] AS r FROM t"#,
-            expected_sql: "WITH `t` AS (SELECT '2024-02-29 13:14:15.123 -00:00' AS `x`) SELECT CONCAT(DATE_FORMAT(CAST(REGEXP_REPLACE(`x`, ' [+-][0-9:]+$', '') AS TIMESTAMP_NTZ), 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS'), ' ', CASE WHEN RIGHT(`x`, 6) IN ('+00:00', '-00:00') THEN 'Z' ELSE RIGHT(`x`, 6) END) AS `r` FROM `t`",
+            expected_sql: "WITH `t` AS (SELECT '2024-02-29 13:14:15.123 -00:00' AS `x`) SELECT concat(left(`t`.`x`, 19), '.', CASE WHEN substring(`t`.`x`, 20, 1) = '.' THEN rpad(trim(substring(`t`.`x`, 21, greatest(length(`t`.`x`), 26) - 26)), 9, '0') ELSE '000000000' END, ' ', CASE WHEN right(replace(right(`t`.`x`, 6), ':', ''), 5) IN ('+0000', '-0000') THEN 'Z' ELSE concat(left(right(replace(right(`t`.`x`, 6), ':', ''), 5), 3), ':', right(right(replace(right(`t`.`x`, 6), ':', ''), 5), 2)) END) AS `r` FROM `t`",
         },
         ConvertTestCase {
             description: "a binary literal does not change a time null test",

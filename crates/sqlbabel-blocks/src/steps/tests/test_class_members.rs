@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use crate::steps::_helpers::classes::class_members;
+use crate::steps::_helpers::proofs::classes::class_members;
 use crate::steps::models::WidthThresholds;
 use crate::steps::tests::test_types::ClassMembersTestCase;
 use crate::steps::types::TypeTuple;

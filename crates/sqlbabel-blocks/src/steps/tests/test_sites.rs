@@ -1,4 +1,4 @@
-use crate::steps::_helpers::marking::opened;
+use crate::steps::_helpers::sites::marking::opened;
 use crate::steps::constants::{MARKER_CLOSE, MARKER_OPEN};
 use crate::steps::main::sites::sites;
 use crate::steps::tests::helpers::{PAIR, forged, lowered, marked_pair, spanned};

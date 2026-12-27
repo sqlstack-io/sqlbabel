@@ -19,7 +19,9 @@ pub struct SortOrder {
 impl SortOrder {
     /// The registered grammar step for this order.
     pub fn step(self) -> Step {
-        use crate::steps::_helpers::ordering::{ASC_FIRST, ASC_LAST, DESC_FIRST, DESC_LAST};
+        use crate::steps::_helpers::catalogue::ordering::{
+            ASC_FIRST, ASC_LAST, DESC_FIRST, DESC_LAST,
+        };
         match (self.descending, self.first) {
             (false, false) => ASC_LAST,
             (false, true) => ASC_FIRST,
@@ -197,7 +199,7 @@ pub struct TypeClass {
     pub key: String,
     /// Every tuple of the class, each operand's `(precision, scale)` and then the result's.
     pub tuples: std::collections::BTreeSet<crate::steps::types::TypeTuple>,
-    /// The tuples a proof of the class runs, from [`class_members`](crate::steps::_helpers::classes::class_members).
+    /// The tuples a proof of the class runs, from [`class_members`](crate::steps::_helpers::proofs::classes::class_members).
     pub members: Vec<crate::steps::types::TypeTuple>,
 }
 
