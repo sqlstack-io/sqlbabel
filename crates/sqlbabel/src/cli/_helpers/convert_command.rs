@@ -1751,11 +1751,27 @@ fn write_intermediate(
         .map(|(sql, _)| sql.as_str())
         .collect::<Vec<_>>()
         .join(";\n");
-    let plain = || writer_report(&writer, &writer_program(reader, &reader.sql), false);
+    let program = |query: &str, macros: &[String]| {
+        reader
+            .setup
+            .iter()
+            .chain(macros)
+            .map(String::as_str)
+            .chain([query])
+            .collect::<Vec<_>>()
+            .join(";\n")
+    };
+    let plain = || writer_report(&writer, &program(&reader.sql, &reader.macros), false);
     if lowered == unchanged {
         return plain();
     }
-    let stepped = writer_report(&writer, &writer_program(reader, &lowered), true)?;
+    let mut stepped = writer_report(&writer, &program(&lowered, &reader.macros), true)?;
+    if !stepped.converted && !reader.macros.is_empty() && reader.overrides.is_empty() {
+        let remaining = helper_statements(&[&lowered]);
+        if remaining != reader.macros {
+            stepped = writer_report(&writer, &program(&lowered, &remaining), true)?;
+        }
+    }
     if stepped.converted {
         return Ok(stepped);
     }
@@ -1765,26 +1781,6 @@ fn write_intermediate(
     } else {
         stepped
     })
-}
-
-/// A placed step can replace a helper call. Keep overrides and other setup intact.
-fn writer_program(reader: &ConvertReport, query: &str) -> String {
-    let remaining;
-    let macros = if query != reader.sql && !reader.macros.is_empty() && reader.overrides.is_empty()
-    {
-        remaining = helper_statements(&[query]);
-        &remaining
-    } else {
-        &reader.macros
-    };
-    reader
-        .setup
-        .iter()
-        .chain(macros)
-        .map(String::as_str)
-        .chain([query])
-        .collect::<Vec<_>>()
-        .join(";\n")
 }
 
 /// The family of each operand of `site`, in order.

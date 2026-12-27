@@ -160,9 +160,18 @@ fn step_link(row: &Value) -> Option<Value> {
     if !(setup.is_empty() || *setup == [LOAD_H3] || registered) {
         return None;
     }
-    let remaining = helper_statements(&[sql]);
-    let program = if registered && !remaining.is_empty() {
-        stepped(&format!("{};\n{sql}", remaining.join(";\n")))
+    let program = if registered {
+        let input: Vec<&str> = setup.iter().map(Value::as_str).collect::<Option<_>>()?;
+        stepped(&format!("{};\n{sql}", input.join(";\n"))).or_else(|refusal| {
+            let remaining = helper_statements(&[sql]);
+            if remaining.is_empty() {
+                stepped(sql)
+            } else if remaining == input {
+                Err(refusal)
+            } else {
+                stepped(&format!("{};\n{sql}", remaining.join(";\n")))
+            }
+        })
     } else {
         stepped(sql)
     }
