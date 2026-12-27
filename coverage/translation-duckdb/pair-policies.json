@@ -23,37 +23,21 @@
     "b14d47f59ad1d46dc623d472c33df1692beda0d24780e7d79e7fba3efe311967",
     "c355bba8595e00b2a434a2c7a37a663f47f8a50ece61980e56671a98b30d8db3"
   ],
-  "translation/functions/covar-pop.x-over.toml#t001_partition": [
-    "e5c61ea8804074448acd0bde582c9797e263418e3ef33e64a54aef4b42363ccf",
-    "e6e0d01fd982bbebd549d8b757be7aa5c15cdc3b1d3ff351fae6c4d1f877ff8b"
-  ],
-  "translation/functions/covar-pop.x-over.toml#t002_empty_over": [
-    "456fab3a736802069c954a768cee4d3cea9e37c23b98f735893f0f4e30ce90ee",
-    "c81aa947f96b24b5aa1bdba60bbbc47e12dd41f9d05b4a7bd37476304c8c181d"
-  ],
-  "translation/functions/covar-pop.x-over.toml#t003_null_y": [
-    "ad94b8c24891e21f105c0582d223387d6af96da31361b8f9ecb656c59a0cadc9",
-    "b1a2457a69cf1fd118d6cf4193f67ded9b5ebad2768c38dddf195ffd424a316d"
-  ],
-  "translation/functions/covar-pop.x-over.toml#t004_null_partition_key": [
-    "576b743c5d76821886b812ea5efc199db71cdea23ed14cce8ab8b37c85ef69e6",
-    "b5a1f0c017b798975d39c10d7b32f3d723cfb9c38e3dd37c3b9116b4e211b61a"
-  ],
   "translation/functions/covar-samp.x-over.toml#t001_partition": [
-    "48381bf0a8bd5f4b631584b5703ec20dd5179e7abcc4a8dafe9375d8f4104b20",
-    "8b38a4a00da2155dece48add54c552cd2898829888bb99d1bc4ae3a0b4b7306c"
+    "75adad36e943103bddb4fe9702b79f97d946210cc1cff9a2587089db334f81b8",
+    "fea1e6466e8796acc132c8bc8dd9c4461395059644766c9900ab5da87218ed79"
   ],
   "translation/functions/covar-samp.x-over.toml#t002_empty_over": [
-    "f5641a48eff14c1b139bfd7711c9d01331ae8423751b510e79bba127c7e5501a",
-    "f5828b138e5af2958939e510e21eba6939c650101a0248b8ed778b59ff69e0fd"
+    "7af1f19a0fbc15faee837ac3714e80c2c53c92c524c89be83a64e9823b95585d",
+    "f6bce21a77bc97314cf7959b6a90154ece969faeeb68000ff4f6ba3768323c7a"
   ],
   "translation/functions/covar-samp.x-over.toml#t003_null_y": [
-    "ca755e3ec7329d96bc86e4c789d352eb545a42ce9a16ef1d88925773f6312e52",
-    "e946d5920e7d6762f697bbf267d84db6de8f98864239fe7465722d027dfbe841"
+    "40c63365a624621c9cb8236784d555d61a3e7ba7acd8777a418ce8ef360a6d5b",
+    "414d7f7ce9ca4249434757ef14aabc7f20f5c7647d56ddacb3f2c99be0dd14ee"
   ],
   "translation/functions/covar-samp.x-over.toml#t004_null_partition_key": [
-    "85e47dac35dbc5fa9bbc4f11adb9ffca2fee4cfdb362c6b3b3847f565660435f",
-    "e017d934cb0161600da8c76c5b392bd05b34f8c6431969593d432042447bfcb4"
+    "53589d93298cc7bed148993ad5bbd37e46e9e0c93588837e99748e01e9b09815",
+    "a3374720173996b2badcd776ea9b8295856f635346e82182a805f12cafd7af14"
   ],
   "translation/functions/regr-intercept.regr-intercept.toml#t001_pairs": [
     "1c9a4234a28b28bd871b44b9e9a5c463e09ad3858b6bac761d146ecad5e48753",
