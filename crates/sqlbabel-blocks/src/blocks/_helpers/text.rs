@@ -14,6 +14,7 @@ use crate::blocks::constants::{
 use crate::blocks::main::string_literal::string_literal;
 use crate::blocks::models::TextFailure;
 use crate::raises::main::raised::raised;
+use crate::steps::main::unmarked_len::unmarked_len;
 
 /// `sql` with each key of `expansions` replaced by its text, one `replace` per key.
 pub(crate) fn replaced(sql: &str, expansions: &[(&str, &str)], log: &ProvenanceLog) -> String {
@@ -77,7 +78,7 @@ pub(crate) fn tagged_error(code: SnowflakeCode, message: &str) -> String {
 
 /// `body` over `sql`, which a long `sql` reaches once through the lambda parameter `name`.
 pub(crate) fn once_bound(sql: &str, name: &str, body: impl Fn(&str) -> String) -> String {
-    match sql.len() > INLINE_ARGUMENT_LIMIT {
+    match unmarked_len(sql) > INLINE_ARGUMENT_LIMIT {
         true => format!("list_transform([{sql}], lambda {name}: {})[1]", body(name)),
         false => body(sql),
     }
