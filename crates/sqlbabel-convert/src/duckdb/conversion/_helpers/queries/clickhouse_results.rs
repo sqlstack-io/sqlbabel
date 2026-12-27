@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
     aggregate, is_aggregate, window,
 };
+use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::Scope;
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, node_kind};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
@@ -153,6 +154,9 @@ fn count_values(
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<Vec<Constant>>, Refusal> {
+    if input_open() {
+        return Ok(None);
+    }
     let Some(payload) = node_kind(node).and_then(|(_, payload)| payload.as_object()) else {
         return Ok(None);
     };

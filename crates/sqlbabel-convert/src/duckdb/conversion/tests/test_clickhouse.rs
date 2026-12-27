@@ -8,8 +8,8 @@ use crate::duckdb::analysis::main::analyze_project::analyze_project;
 use crate::duckdb::conversion::main::open_input::open_input;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, OpenInputTestCase, RefuseTestCase,
-    StepCallTestCase,
+    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, InputFactsTestCase, OpenInputTestCase,
+    RefuseTestCase, StepCallTestCase,
 };
 use serde_json::Map;
 use sqlbabel_syntax::tokens::models::Dialect;
@@ -1119,6 +1119,56 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
 }
 
 #[test]
+fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay_fixed() {
+    let test_cases = [
+        InputFactsTestCase {
+            description: "only the fixture has a unique limit key",
+            query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT x FROM t ORDER BY k LIMIT 1".into(),
+            expected_fixture: true,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "repeating the key changes only the fixture verdict",
+            query: "WITH t(k,x) AS (VALUES (1,10),(1,20)) SELECT x FROM t ORDER BY k LIMIT 1".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "a window cannot rely on the fixture order either",
+            query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT row_number() OVER (ORDER BY k) AS r, x FROM t".into(),
+            expected_fixture: true,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "count comparisons need no knowledge of which rows have NULLs",
+            query: "WITH t(x) AS (VALUES (1),(NULL)) SELECT count(x) = 1 AS r FROM t".into(),
+            expected_fixture: true,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "open counts stay unknown even when enumerating both fixture ranges exceeds the combination limit",
+            query: format!("WITH t(x) AS (VALUES {}) SELECT count(*) = count(*) AS r FROM t", ["(1)"; 64].join(",")),
+            expected_fixture: false,
+            expected_open: true,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            analyze_clickhouse(&test_case.query).is_ok(),
+            test_case.expected_fixture,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            open_input(|| analyze_clickhouse(&test_case.query)).is_ok(),
+            test_case.expected_open,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
     let test_cases = [
         OpenInputTestCase {
@@ -1136,6 +1186,12 @@ fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
                     SELECT (\"INPUT\".\"D\" = CAST('2000-01-01' AS DATE)) AS \"B\", \
                     (\"INPUT\".\"T\" = CAST('2000-01-01' AS TIMESTAMP_NS)) AS \"E\" \
                     FROM \"INPUT\" ORDER BY \"INPUT\".\"ORDINAL\" ASC NULLS LAST",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "ClickHouse cannot assume an ordered list has any input rows",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(x) AS (VALUES (1),(2)) SELECT list(x ORDER BY x) AS r FROM t",
             expected_ending: None,
         },
         OpenInputTestCase {
