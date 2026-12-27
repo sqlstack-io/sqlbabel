@@ -226,6 +226,13 @@ fn given_auto_date_steps_when_writing_then_no_duckdb_helper_definition_blocks_co
 fn given_a_step_site_when_converting_through_duckdb_then_only_the_writer_sees_the_step_call() {
     let test_cases = [
         ThroughDuckdbTestCase {
+            description: "BigQuery needs the submicrosecond guard typed as DATETIME before casting the CASE to TIMESTAMP",
+            query: "SELECT CONVERT_TIMEZONE('UTC', t) AS z, n + 1 AS v FROM (SELECT '2024-01-15 10:00:00'::TIMESTAMP_NTZ(9) AS t, 1 AS n) AS src",
+            target: "bigquery",
+            expected_stdout: "SELECT CAST(CASE WHEN MOD(UNIX_MICROS(TIMESTAMP(SRC.T)) * 1000, 1000) != 0 THEN DATETIME(CAST(ERROR('timestamp_tz_submicro#5d7112008bf0: a zoned timestamp keeps nanoseconds DuckDB cannot hold') AS TIMESTAMP)) ELSE SRC.T END AS TIMESTAMP) AS Z, CAST(ROUND(CAST((SRC.N) AS BIGNUMERIC) + CAST((NUMERIC '1') AS BIGNUMERIC), 0) AS NUMERIC) AS V FROM (SELECT DATETIME '2024-01-15 10:00:00' AS T, NUMERIC '1' AS N) AS SRC",
+            expected_mention: "converted",
+        },
+        ThroughDuckdbTestCase {
             description: "the DuckDB output is the block's SQL, byte for byte, with no marker or step call",
             query: ARRAY_SIZE_QUERY,
             target: "duckdb",
