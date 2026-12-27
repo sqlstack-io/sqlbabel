@@ -87,6 +87,13 @@ fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome()
             expected_duckdb: vec![],
         },
         StepProofsTestCase {
+            description: "a matching literal projection cannot replace the source variable read",
+            arguments: &["--evidence", "unrelated"],
+            expected_exit: Some(1),
+            expected_mention: "clickhouse: snowflake.catalogue_variable: unbound source catalogue read",
+            expected_duckdb: vec![],
+        },
+        StepProofsTestCase {
             description: "checking without evidence",
             arguments: &[],
             expected_exit: Some(1),
@@ -150,6 +157,23 @@ fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome()
         let dir = tempfile::tempdir().expect("temporary directory");
         std::fs::write(dir.path().join("inputs.jsonl"), INPUTS).expect("inputs");
         std::fs::write(dir.path().join("mutations.toml"), MUTATIONS).expect("mutations");
+        let variable = dir
+            .path()
+            .join("unrelated/steps/clickhouse/snowflake.catalogue_variable");
+        std::fs::create_dir_all(&variable).expect("variable proof directory");
+        let binding = serde_json::json!({
+            "source_setup": ["SET local_query = 'SELECT 37'"],
+            "source_sql": "SELECT 37",
+            "setup": ["SET VARIABLE \"LOCAL_QUERY\" = 'SELECT 37'"],
+            "read": "SELECT CAST(37 AS DECIMAL(2,0)) AS \"37\"",
+            "writer": "SELECT CAST('37' AS Nullable(Decimal(2, 0))) AS `37`",
+            "profile": "clickhouse-utc-v1",
+        });
+        std::fs::write(
+            variable.join("inputs.jsonl"),
+            serde_json::json!([binding.to_string()]).to_string(),
+        )
+        .expect("unrelated read");
         std::fs::write(
             dir.path().join("respelled.jsonl"),
             "[\"[1]\"]\n[\"[1E5]\"]\n",

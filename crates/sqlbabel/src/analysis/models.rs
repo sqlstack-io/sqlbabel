@@ -168,6 +168,37 @@ impl From<CasePreparationError> for Conversion {
 }
 
 impl PipelineConverter {
+    /// Convert a catalogue read with the same local objects as the recorded source.
+    pub(crate) fn catalogue_script(
+        setup: &[String],
+        query: &str,
+        namespace: bool,
+        ignore_case: bool,
+    ) -> Option<Vec<String>> {
+        let script = format!("{};\n{query}", setup.join(";\n"));
+        if namespace && !query.contains("->>") {
+            return crate::analysis::main::namespace_script::namespace_script(
+                &script.replace("{{run_database}}", "RUN_DATABASE"),
+                &ConversionOptions::default(),
+            );
+        }
+        let count = setup.len() + 1;
+        if setup.first()?.starts_with("SET ") {
+            if assigned_projection(&[], query).is_some() {
+                return None;
+            }
+            return crate::analysis::_helpers::functions::case_functions::variable_script(
+                &script, count,
+            );
+        }
+        crate::analysis::main::routine_script::routine_script(&script, count, ignore_case)
+            .or_else(|| crate::analysis::main::stage_script::stage_script(&script, count))
+            .or_else(|| {
+                crate::analysis::main::managed_script::managed_script(&script, count, ignore_case)
+                    .map(|(sql, _)| sql)
+            })
+    }
+
     /// A Snowflake case analysed with its functions and overrides, or the conversion refusing it.
     pub(super) fn snowflake_case(
         &self,
@@ -331,27 +362,15 @@ impl CaseConverter for PipelineConverter {
                 || case.source_sql.starts_with("SHOW ")
                 || case.source_sql.starts_with("DESC "))
         {
-            let script = format!("{};\n{}", case.setup.join(";\n"), case.query_sql);
             let count = case.setup.len() + 1;
             let ignore_case = case.session_parameters.get(QUOTED_IDENTIFIERS_IGNORE_CASE)
                 == Some(&SessionValue::Boolean(true));
-            let converted = if namespace && !policy_read && !case.query_sql.contains("->>") {
-                crate::analysis::main::namespace_script::namespace_script(
-                    &script.replace("{{run_database}}", "RUN_DATABASE"),
-                    &ConversionOptions::default(),
-                )
-            } else {
-                crate::analysis::main::routine_script::routine_script(&script, count, ignore_case)
-                    .or_else(|| crate::analysis::main::stage_script::stage_script(&script, count))
-                    .or_else(|| {
-                        crate::analysis::main::managed_script::managed_script(
-                            &script,
-                            count,
-                            ignore_case,
-                        )
-                        .map(|(sql, _)| sql)
-                    })
-            };
+            let converted = Self::catalogue_script(
+                &case.setup,
+                &case.query_sql,
+                namespace && !policy_read,
+                ignore_case,
+            );
             if let Some(mut setup) = converted
                 && (snapshot
                     || namespace

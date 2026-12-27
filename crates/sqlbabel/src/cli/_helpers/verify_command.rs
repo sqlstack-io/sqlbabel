@@ -899,6 +899,23 @@ fn current_lowering(writer: &str, id: &str) -> Option<StepLowering> {
     })
 }
 
+/// A reader may fold the result to a literal. Reproduce that fold from the source setup.
+fn catalogue_source(input: &serde_json::Value) -> Result<Vec<String>, String> {
+    let setup: Vec<String> =
+        serde_json::from_value(input["source_setup"].clone()).map_err(|error| error.to_string())?;
+    let first = setup.first().ok_or("missing source setup")?;
+    let source = input["source_sql"].as_str().ok_or("missing source read")?;
+    let query = source
+        .strip_prefix("WITH input AS (\n  SELECT 1 AS ordinal\n)\n")
+        .unwrap_or(source);
+    if query.trim().is_empty() || query.contains(';') {
+        return Err("expected one unterminated catalogue read".into());
+    }
+    let namespace = first.starts_with("CREATE TRANSIENT DATABASE {{run_database}} ");
+    PipelineConverter::catalogue_script(&setup, query, namespace, false)
+        .ok_or_else(|| "unbound source catalogue read".to_owned())
+}
+
 /// Reconvert each bound read without executing SQL from the proof directory.
 fn catalogue_lowering(evidence: &Path, writer: &str, step: &Step) -> Result<StepLowering, String> {
     let (target, profile) = match writer {
@@ -921,8 +938,12 @@ fn catalogue_lowering(evidence: &Path, writer: &str, step: &Step) -> Result<Step
         let input: serde_json::Value = serde_json::from_str(binding).map_err(|e| e.to_string())?;
         let setup: Vec<String> =
             serde_json::from_value(input["setup"].clone()).map_err(|e| e.to_string())?;
-        let setup = setup.join(";\n");
         let read = input["read"].as_str().ok_or("missing read")?;
+        let mut source = catalogue_source(&input)?;
+        if source.pop().as_deref() != Some(read) || source != setup {
+            return Err("catalogue source program changed".into());
+        }
+        let setup = setup.join(";\n");
         if ClosedQuery::bind(&setup, read).and_then(|bound| bound.step) != Some(step.id)
             || input["profile"] != profile
         {
