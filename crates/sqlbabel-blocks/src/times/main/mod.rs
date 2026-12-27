@@ -3,6 +3,7 @@
 pub mod date_timestamp_key;
 pub mod epoch_clock;
 pub mod nanosecond_date;
+pub mod offset_text;
 pub mod text_to_time;
 pub mod time_add_value;
 pub mod time_diff_value;

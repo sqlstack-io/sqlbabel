@@ -28,7 +28,7 @@ use crate::duckdb::conversion::constants::{
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{DuckdbType, Span};
-use sqlbabel_blocks::steps::main::offset_text::offset_text;
+use sqlbabel_blocks::times::main::offset_text::offset_text;
 
 type Scalar = (String, DuckdbType);
 

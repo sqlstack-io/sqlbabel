@@ -139,6 +139,11 @@ pub const DATE_BOUNDARIES: &[(&str, &str, &str)] = &[
     ("DAY", temporal::TRUNC_DAY.id, temporal::DIFF_DAY.id),
 ];
 
+/// Registered weekday shifts and their arithmetic directions.
+pub(crate) const WEEKDAY_SHIFTS: [(&str, &str); 2] = [
+    (temporal::NEXT_DAY.id, "+"),
+    (temporal::PREVIOUS_DAY.id, "-"),
+];
 /// A validated wall clock with a written offset.
 pub const OFFSET_TEXT_ID: &str = temporal::OFFSET_TEXT.id;
 /// A calendar date built from three whole parts.

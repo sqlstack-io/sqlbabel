@@ -1,7 +1,6 @@
 //! `weekday`: recognize the two plain DuckDB weekday shifts.
 
-use crate::steps::_helpers::catalogue::temporal::{NEXT_DAY, PREVIOUS_DAY};
-use crate::steps::constants::STEP_HOLES;
+use crate::steps::constants::{STEP_HOLES, WEEKDAY_SHIFTS};
 use crate::steps::main::bound_operands::bound_operands;
 use crate::weekdays::main::weekday_shift::weekday_shift;
 use serde_json::{Value, json};
@@ -12,7 +11,7 @@ pub fn weekday(node: &Value, parse: fn(&str) -> Value) -> Option<[Value; 4]> {
     static SHIFTS: OnceLock<[(&str, Value); 2]> = OnceLock::new();
     node.get("subscript")?;
     let shifts = SHIFTS.get_or_init(|| {
-        [(NEXT_DAY.id, "+"), (PREVIOUS_DAY.id, "-")].map(|(id, direction)| {
+        WEEKDAY_SHIFTS.map(|(id, direction)| {
             let guard = format!("CAST(CAST({} AS INTEGER) AS \"NULL\")", STEP_HOLES[2]);
             (
                 id,
