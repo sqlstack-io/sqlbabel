@@ -1186,7 +1186,11 @@ fn held_text<'a>(
 
 fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
     let Some(value) = value else {
-        return Ok("NULL".to_owned());
+        return Ok(match family {
+            "text" => "CAST(NULL AS VARCHAR)",
+            _ => "NULL",
+        }
+        .to_owned());
     };
     let quoted = format!("'{}'", value.replace('\'', "''"));
     if let Some(number) = family
@@ -1196,6 +1200,7 @@ fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
         return Ok(format!("CAST({quoted} AS DECIMAL({number}))"));
     }
     match family {
+        "text" => Ok(format!("CAST({quoted} AS VARCHAR)")),
         "variant" => Ok(format!("CAST({quoted} AS JSON)")),
         "float" => Ok(format!("CAST({quoted} AS DOUBLE)")),
         WINDOW_FAMILY => Ok(format!("CAST({quoted} AS BIGINT)")),
