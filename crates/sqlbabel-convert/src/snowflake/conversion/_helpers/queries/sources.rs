@@ -1014,16 +1014,17 @@ fn table_function_source(
         }
         return table_source(&relation, context);
     }
-    if let Some(call) = table_method_call(table) {
-        let lookup = (context.schema, context.options.current_database.as_ref());
-        let (written, key) = qualified_call_key(call, lookup)
-            .ok_or_else(|| missing(construct.clone(), "TABLE() of other than a call".to_owned()))?;
-        let called = function_construct(&written);
-        require_understood(call, &["this", "method", "args"], &called)?;
-        let key = key.map_err(|refusal| Refusal {
-            construct: Some(called),
-            ..refusal
-        })?;
+    if let Some(call) = table_method_call(table)
+        && let Some((written, Ok(key))) = qualified_call_key(
+            call,
+            (context.schema, context.options.current_database.as_ref()),
+        )
+    {
+        require_understood(
+            call,
+            &["this", "method", "args"],
+            &function_construct(&written),
+        )?;
         return project_table_source(&key, list(call, "args"), alias, context);
     }
     let call = table_call(table)
