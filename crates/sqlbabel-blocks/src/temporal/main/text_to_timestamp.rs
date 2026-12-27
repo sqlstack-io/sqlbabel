@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use crate::blocks::constants::TEXT_TO_TIMESTAMP;
 use crate::blocks::models::TextFailure;
 use crate::macros::constants::{
-    DATE_TEXT_V1, TIMESTAMP_TEXT_V1, TRY_DATE_TEXT_V1, TRY_TIMESTAMP_TEXT_V1,
+    DATE_TEXT_V2, TIMESTAMP_TEXT_V1, TRY_DATE_TEXT_V2, TRY_TIMESTAMP_TEXT_V1,
 };
 use crate::macros::main::helper_call::helper_call;
 use crate::raises::constants::UNIDENTIFIED_SITE;
@@ -29,8 +29,8 @@ fn timestamp_macro(on_failure: TextFailure, date_only: bool) -> Option<&'static 
     match (on_failure, date_only) {
         (TextFailure::Text, false) => Some(TIMESTAMP_TEXT_V1),
         (TextFailure::Null, false) => Some(TRY_TIMESTAMP_TEXT_V1),
-        (TextFailure::Text, true) => Some(DATE_TEXT_V1),
-        (TextFailure::Null, true) => Some(TRY_DATE_TEXT_V1),
+        (TextFailure::Text, true) => Some(DATE_TEXT_V2),
+        (TextFailure::Null, true) => Some(TRY_DATE_TEXT_V2),
         (TextFailure::Variant, _) => None,
     }
 }

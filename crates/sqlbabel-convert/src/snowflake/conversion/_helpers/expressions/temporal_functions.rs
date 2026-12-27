@@ -1203,12 +1203,7 @@ pub(crate) fn to_timestamp(
             if !date_only {
                 diverge(site.context, TIMESTAMP_RANGE, construct)?;
             }
-            Ok(super::temporal::auto_temporal(
-                operand.sql,
-                trying,
-                date_only,
-                site,
-            ))
+            super::temporal::auto_temporal(operand.sql, trying, date_only, site).map_err(refuse)
         }
         (SnowflakeType::Number { scale: 0, .. }, scale, false) if !trying => {
             let scale = scale.unwrap_or(0);

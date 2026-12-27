@@ -3,7 +3,9 @@
 use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
+use crate::duckdb::conversion::_helpers::support::step_operands::auto_date;
 use serde_json::Value;
+use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
@@ -40,6 +42,29 @@ const CLICKHOUSE_FLOAT: FloatSpelling = FloatSpelling {
 
 /// ClickHouse's lowering of step `id`, or `None` when it has none.
 pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    if matches!(id, AUTO_DATE_ID | TRY_AUTO_DATE_ID) {
+        let (value, sql) = auto_date(
+            id,
+            |p| format!("match(s,{})", quoted(p)),
+            (
+                "splitByChar(' ',ifNull(s,''))[1]",
+                "formatDateTime(d,'%a')",
+                "left(v,4) NOT BETWEEN '1900' AND '2299'",
+            ),
+            (
+                |scale| {
+                    format!(
+                        "arrayMap(days -> if(days>120529,toDate32(throwIf(days>120529,'Date32 out of range')),addDays(toDate32('1970-01-01'),days)),[intDiv(n,{scale})])[1]"
+                    )
+                },
+                |msg| format!("toDate32(throwIf(length(toString(n))>0,{msg}))"),
+            ),
+        );
+        let iso = "concat(toString(1900+(toInt32OrZero(p[1])+100)%400),'-',leftPad(p[2],2,'0'),'-',leftPad(p[3],2,'0'))";
+        return Some(format!(
+            r"arrayMap(s -> arrayMap(v -> arrayMap(p -> arrayMap(iso -> arrayMap(d -> arrayMap(n -> {sql},[toInt64OrZero(ifNull(s,''))])[1],[if(toString(toDate32OrNull(iso))=iso,toDate32OrNull(iso),NULL)])[1],[{iso}])[1],[splitByChar('-',ifNull(v,''))])[1],[{value}])[1],[replaceRegexpAll({{text}},'^[ \\t\\n]+|[ \\t\\n]+$','')])[1]"
+        ));
+    }
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
@@ -78,6 +103,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         return Some(ty);
     }
     match id {
+        AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
         "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
@@ -93,6 +119,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
 /// The DuckDB type of an operand of `family`, as the writer holds it.
 fn operand_type(family: &str) -> Option<DuckdbType> {
     match family {
+        "text" => Some(DuckdbType::Varchar),
         "variant" => Some(DuckdbType::Json),
         "float" => Some(DuckdbType::Double),
         _ => None,
@@ -303,7 +330,7 @@ fn lowered(
 /// The ClickHouse column type holding an operand of `family`, or why ClickHouse cannot take one yet.
 fn column_type(family: &str) -> Result<String, String> {
     match family {
-        "variant" => return Ok("Nullable(String)".to_owned()),
+        "variant" | "text" => return Ok("Nullable(String)".to_owned()),
         "float" => return Ok("Nullable(Float64)".to_owned()),
         WINDOW_FAMILY => return Ok("Int64".to_owned()),
         _ => {}
