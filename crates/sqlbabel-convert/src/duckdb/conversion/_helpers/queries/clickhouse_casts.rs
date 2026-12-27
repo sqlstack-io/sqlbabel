@@ -1,9 +1,15 @@
-//! DuckDB casts of VARCHAR input over a ClickHouse input, each known value spelled so both engines parse it alike.
+//! DuckDB casts over ClickHouse inputs and computed values.
 
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::queries::clickhouse::{typed, unsupported};
+use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::expressions::temporal::unit_type;
+use crate::duckdb::conversion::_helpers::queries::clickhouse::{Input, scalar, typed, unsupported};
+use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::integer_decimal;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_times::clock_text;
+use crate::duckdb::conversion::_helpers::support::tree::{field, understood};
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_TEXT_DOUBLE, CLOCK_FIELD_DIGITS, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, HOURS_PER_DAY,
     MAX_DECIMAL_PRECISION, MAX_EXPONENT_DIGITS, MAX_OFFSET_HOURS, MINUTES_PER_HOUR,
@@ -280,4 +286,32 @@ pub(crate) fn list_cast(
         }
     }
     Ok(Some((typed(sql, dest)?, dest)))
+}
+
+/// A cast of a computed value, whose values are unknown, so only a cast that keeps every value or raises where DuckDB raises converts: an integer narrowed by ClickHouse's raising `accurateCast`, and a UUID's lowercase text.
+pub(crate) fn computed_cast(
+    payload: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<(String, DuckdbType), Refusal> {
+    let node = understood(payload, "cast", &["this", "to"])?;
+    if unit_type(field(node, "to")).is_some() {
+        return Err(unsupported("timestamp precision"));
+    }
+    let (sql, ty) = scalar(field(node, "this"), input, log)?;
+    let dest = target_type(field(node, "to"))?;
+    let sql = match (ty, dest) {
+        _ if ty == dest => sql,
+        (DuckdbType::Signed { .. } | DuckdbType::Unsigned { .. }, DuckdbType::Signed { bits }) => {
+            format!("accurateCast({sql}, 'Nullable(Int{bits})')")
+        }
+        (DuckdbType::Uuid, DuckdbType::Varchar) => format!("toString({sql})"),
+        (
+            DuckdbType::Signed { .. } | DuckdbType::Hugeint,
+            DuckdbType::Decimal { precision, scale },
+        ) => integer_decimal(&sql, precision, scale)?,
+        (DuckdbType::Bit, DuckdbType::Varchar) => sql,
+        _ => return Err(unsupported("cast")),
+    };
+    Ok((typed(&sql, dest)?, dest))
 }
