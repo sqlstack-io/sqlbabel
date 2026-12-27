@@ -1,6 +1,6 @@
 //! Keep guarded pair statistics in their original order of floating-point operations.
 
-use crate::duckdb::conversion::_helpers::support::recognition::{formula, same};
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::text_to_float::text_to_float;
 use sqlbabel_blocks::blocks::models::TextFailure;
@@ -10,6 +10,7 @@ use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::steps::main::same::same;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 

@@ -21,9 +21,12 @@ use crate::duckdb::conversion::_helpers::databricks::checked_maps;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     expression, guard_failure, string_literal,
 };
-use crate::duckdb::conversion::_helpers::support::recognition::{identified, operands};
-use crate::duckdb::conversion::constants::{LIST_RULE, STEP_HOLES};
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
+use crate::duckdb::conversion::constants::LIST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+use sqlbabel_blocks::steps::constants::STEP_HOLES;
+use sqlbabel_blocks::steps::main::bound_operands::bound_operands;
+use sqlbabel_blocks::steps::main::identified::identified;
 
 type Scalar = (String, DuckdbType);
 
@@ -66,13 +69,13 @@ fn h3_templates() -> Vec<(bool, usize, String)> {
 /// Whether the reader step yields JSON holding only integer or hex cell strings, kept verbatim.
 pub(super) fn canonical_json(node: &Value) -> Result<bool, Refusal> {
     if cell_strings(node)?.is_some()
-        || operands(node, &beyond_levels(STEP_HOLES[0]))?.is_some()
+        || bound_operands(node, &formula(&beyond_levels(STEP_HOLES[0]))?).is_some()
         || checked_maps::canonical(node)?
     {
         return Ok(true);
     }
     let ordered = h3_ordered_json(STEP_HOLES[0], STEP_HOLES[1]);
-    match operands(node, &ordered)? {
+    match bound_operands(node, &formula(&ordered)?) {
         Some([Some(cells), ..]) => canonical_json(cells),
         _ => Ok(false),
     }
@@ -81,17 +84,17 @@ pub(super) fn canonical_json(node: &Value) -> Result<bool, Refusal> {
 /// Whether `node` is a reader H3 cell list of hex strings (true) or of integers (false).
 fn cell_strings(node: &Value) -> Result<Option<bool>, Refusal> {
     for (strings, _, template) in h3_templates() {
-        if operands(node, &template)?.is_some() {
+        if bound_operands(node, &formula(&template)?).is_some() {
             return Ok(Some(strings));
         }
     }
     for ((strings, ..), _, template) in polygon_templates() {
-        if operands(node, &template)?.is_some() {
+        if bound_operands(node, &formula(&template)?).is_some() {
             return Ok(Some(strings));
         }
     }
     for strings in [false, true] {
-        if operands(node, &disk_template(strings))?.is_some() {
+        if bound_operands(node, &formula(&disk_template(strings))?).is_some() {
             return Ok(Some(strings));
         }
     }
@@ -163,7 +166,7 @@ pub(super) fn h3_children(
             &source,
             &format!("CASE WHEN {} THEN {body} ELSE {cell} END", valid()),
         );
-        let Some([Some(level), id, ..]) = operands(node, &template)? else {
+        let Some([Some(level), id, ..]) = bound_operands(node, &formula(&template)?) else {
             continue;
         };
         let Some(text) = level["literal"]["value"].as_str() else {
@@ -194,7 +197,7 @@ pub(super) fn h3_children(
             ty,
         )));
     }
-    if operands(node, &beyond_levels(&source))?.is_none() {
+    if bound_operands(node, &formula(&beyond_levels(&source))?).is_none() {
         return Ok(None);
     }
     let _rule = log.rule(LIST_RULE);
@@ -216,7 +219,7 @@ pub(super) fn h3_disk(
 ) -> Result<Option<Scalar>, Refusal> {
     for strings in [false, true] {
         let Some([Some(cell), Some(radius), Some(invalid), _]) =
-            operands(node, &disk_template(strings))?
+            bound_operands(node, &formula(&disk_template(strings))?)
         else {
             continue;
         };
@@ -287,7 +290,9 @@ pub(super) fn h3_polygon(
     log: &ProvenanceLog,
 ) -> Result<Option<Scalar>, Refusal> {
     for ((strings, coverage, allow), attempt, template) in polygon_templates() {
-        let Some([Some(wkt), Some(level), invalid, overflow]) = operands(node, &template)? else {
+        let Some([Some(wkt), Some(level), invalid, overflow]) =
+            bound_operands(node, &formula(&template)?)
+        else {
             continue;
         };
         let (wkt, DuckdbType::Varchar) = expression(wkt, input, log)? else {
@@ -365,7 +370,9 @@ pub(super) fn h3_cells(
     log: &ProvenanceLog,
 ) -> Result<Option<Scalar>, Refusal> {
     for (strings, index, template) in h3_templates() {
-        let Some([Some(text), Some(guard), level, second]) = operands(node, &template)? else {
+        let Some([Some(text), Some(guard), level, second]) =
+            bound_operands(node, &formula(&template)?)
+        else {
             continue;
         };
         let (text, DuckdbType::Varchar) = expression(text, input, log)? else {
@@ -438,7 +445,7 @@ pub(super) fn h3_ordered(
     log: &ProvenanceLog,
 ) -> Result<Option<Scalar>, Refusal> {
     let template = h3_ordered_json(STEP_HOLES[0], STEP_HOLES[1]);
-    let Some([Some(cells), Some(order), ..]) = operands(node, &template)? else {
+    let Some([Some(cells), Some(order), ..]) = bound_operands(node, &formula(&template)?) else {
         return Ok(None);
     };
     let Some(order) = raised_text(order, input, log)? else {

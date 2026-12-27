@@ -29,13 +29,14 @@ use crate::duckdb::conversion::_helpers::expressions::casts::{
     decimal_text_value, integer_text, target_type,
 };
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::printed_double;
-use crate::duckdb::conversion::_helpers::support::recognition::{formula as formula_tree, same};
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula_tree;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
 use crate::duckdb::conversion::constants::{
     BYTE_DECIMAL_DIGITS, BYTE_HEX_DIGITS, CAST_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS,
     STRING_LITERAL_TYPE, TEXT_RULE, UINT64_DECIMAL_DIGITS,
 };
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+use sqlbabel_blocks::steps::main::same::same;
 
 /// DuckDB checks the whole mantissa before applying the exponent.
 fn shared_decimal(s: &str, precision: u8, scale: u8) -> bool {

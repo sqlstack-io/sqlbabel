@@ -41,7 +41,6 @@ use crate::duckdb::conversion::_helpers::databricks::value_rows::{
 };
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::nested_lists::normalized_lists;
-use crate::duckdb::conversion::_helpers::support::recognition::same;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, outside, refused, refused_function, understood,
@@ -50,6 +49,7 @@ use crate::duckdb::conversion::constants::{
     FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, MAX_TREE_DEPTH, QUERY_RULE, TEMPORAL_RULE,
 };
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+use sqlbabel_blocks::steps::main::same::same;
 
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let _rule = log.rule(QUERY_RULE);

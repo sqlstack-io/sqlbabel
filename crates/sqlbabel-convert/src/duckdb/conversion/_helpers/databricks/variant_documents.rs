@@ -8,7 +8,7 @@ use crate::duckdb::conversion::_helpers::databricks::json_types::site;
 use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::json_literals::{Node, document, written};
-use crate::duckdb::conversion::_helpers::support::recognition::formula;
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
 use crate::duckdb::conversion::_helpers::support::tree::outside;
 
 pub(super) fn invalid() -> Refusal {

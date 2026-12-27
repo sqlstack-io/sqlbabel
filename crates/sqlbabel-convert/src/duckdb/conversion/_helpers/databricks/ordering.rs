@@ -16,11 +16,11 @@ use crate::duckdb::conversion::_helpers::databricks::moments::{
 };
 use crate::duckdb::conversion::_helpers::databricks::query::set_key;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
-use crate::duckdb::conversion::_helpers::support::recognition::same;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{Payload, list};
 use crate::duckdb::conversion::constants::{DOUBLE_ZERO, WINDOW_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+use sqlbabel_blocks::steps::main::same::same;
 
 /// INT midpoints remain exact even after scaling by 1000.
 pub(super) fn guarded_median(

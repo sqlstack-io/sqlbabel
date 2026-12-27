@@ -158,3 +158,11 @@ pub const CLOCK_DIFFERENCES: &[(&str, &str)] = &[
     ("MILLISECOND", temporal::TIME_DIFF_MILLISECOND.id),
     ("MICROSECOND", temporal::TIME_DIFF_MICROSECOND.id),
 ];
+
+/// Operand names a writer substitutes into a reader block to match that block's formula.
+pub const STEP_HOLES: [&str; 4] = [
+    "sqlbabel_step_0",
+    "sqlbabel_step_1",
+    "sqlbabel_step_2",
+    "sqlbabel_step_3",
+];

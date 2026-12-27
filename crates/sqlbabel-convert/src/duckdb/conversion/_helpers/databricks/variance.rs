@@ -20,7 +20,6 @@ use crate::duckdb::conversion::_helpers::databricks::query::{
     bind_input, order_and_limit, order_term,
 };
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
-use crate::duckdb::conversion::_helpers::support::recognition::same;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, list, outside, understood,
@@ -29,6 +28,7 @@ use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, QUERY_RULE, QUOTIENT_SITE_DIGITS, VARIANCE_ROWS, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+use sqlbabel_blocks::steps::main::same::same;
 
 fn invalid() -> Refusal {
     outside(

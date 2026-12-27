@@ -18,7 +18,7 @@ use crate::duckdb::conversion::_helpers::expressions::json_literals::{Node, docu
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     calendar_date, naive_instant, zoned_instant,
 };
-use crate::duckdb::conversion::_helpers::support::recognition::formula;
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
 use crate::duckdb::conversion::constants::{

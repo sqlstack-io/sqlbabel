@@ -8,3 +8,6 @@ pub type TypeTuple = Vec<(u8, u8)>;
 
 /// A step's DuckDB lowering over its operands' SQL and types, or why those types are outside the step.
 pub type StepBlock = fn(&[String], &[SnowflakeType], &ProvenanceLog) -> Result<String, String>;
+
+/// Each hole in a DuckDB expression template holds its matching subtree, if used.
+pub type Bound<'a> = [Option<&'a serde_json::Value>; crate::steps::constants::STEP_HOLES.len()];

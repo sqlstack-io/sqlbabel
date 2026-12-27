@@ -39,7 +39,12 @@ from tests.unit.scripts.fensu_policy._test_types import FormulaMatchingTestCase
         ),
         FormulaMatchingTestCase(
             "a writer still binding formulas with the shared binder fails",
-            "use crate::duckdb::conversion::_helpers::support::recognition::{identified, operands};\n",
+            "use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as parse;\n",
+            (1,),
+        ),
+        FormulaMatchingTestCase(
+            "importing the shared binder under another name fails",
+            "use sqlbabel_blocks::steps::main::bound_operands::bound_operands as bind;\n",
             (1,),
         ),
         FormulaMatchingTestCase(

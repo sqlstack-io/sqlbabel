@@ -17,13 +17,14 @@ use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::decimal_text_value;
-use crate::duckdb::conversion::_helpers::support::recognition::{formula, same};
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{field, flag, list, outside, understood};
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, METRIC_PATTERN_BYTES, METRIC_REPEAT_LIMIT,
 };
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+use sqlbabel_blocks::steps::main::same::same;
 
 fn invalid() -> Refusal {
     outside(
