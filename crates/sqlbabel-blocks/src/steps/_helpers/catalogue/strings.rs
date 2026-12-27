@@ -3,12 +3,17 @@
 use crate::blocks::constants::{NULL_PROPAGATING_CONCAT, SPLIT_TEXT_PART};
 use crate::blocks::main::null_propagating_concat::null_propagating_concat;
 use crate::blocks::main::split_text_part::split_text_part;
+use crate::raises::main::raised::raised;
 use crate::steps::constants::DECIMAL38_FAMILY;
 use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
 use crate::text::constants::{CHARACTER_EDIT_DISTANCE, CODE_POINT_TEXT, HEX_TEXT};
+use crate::text::constants::{HEX_DECODE_MESSAGE, HEX_DECODED_TEXT};
 use crate::text::main::character_edit_distance::character_edit_distance;
 use crate::text::main::code_point_text::code_point_text;
+use crate::text::main::hex_decoded_text::hex_decoded_text;
 use crate::text::main::hex_text::hex_text;
+use sqlbabel_diagnostics::failures::constants::HEX_DECODE_FAILED;
+use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 pub(crate) const CONCAT: Step = Step {
@@ -47,6 +52,36 @@ pub(crate) const HEX: Step = Step {
         Ok(hex_text(value, false, log))
     },
     ..CONCAT
+};
+
+pub(crate) const TRY_HEX_DECODE: Step = Step {
+    id: "snowflake.try_hex_decoded_text",
+    meaning: "Decode paired hexadecimal digits as UTF-8, returning NULL for malformed input",
+    block: HEX_DECODED_TEXT,
+    lowering: |args, _, log| {
+        let [text] = args else {
+            return Err("TRY_HEX_DECODE_STRING requires one text operand".to_owned());
+        };
+        Ok(hex_decoded_text(text, log))
+    },
+    ..HEX
+};
+
+pub(crate) const HEX_DECODE: Step = Step {
+    id: "snowflake.hex_decoded_text",
+    meaning: "Decode paired hexadecimal digits as UTF-8, raising on malformed input",
+    lowering: |args, _, log| {
+        let [text] = args else {
+            return Err("HEX_DECODE_STRING requires one text operand".to_owned());
+        };
+        Ok(strict_hex_decoded(text, &hex_decoded_text(text, log)))
+    },
+    guards: &[Guard {
+        name: "invalid hex text",
+        raises: "sqlbabel:100115#?: The following string is not a legal hex-encoded value",
+        discharge: Discharge::Never,
+    }],
+    ..TRY_HEX_DECODE
 };
 
 pub(crate) const CHR: Step = Step {
@@ -129,3 +164,12 @@ pub(crate) const DISTANCE: Step = Step {
     },
     ..CONCAT
 };
+
+/// HEX_DECODE_STRING: the decoded text, failing with error 100115 where TRY_ gives NULL.
+fn strict_hex_decoded(text: &str, decoded: &str) -> String {
+    format!(
+        "list_transform([struct_pack(t := {text}, d := {decoded})], lambda h: CASE \
+         WHEN h['t'] IS NOT NULL AND h['d'] IS NULL THEN CAST({} AS VARCHAR) ELSE h['d'] END)[1]",
+        raised(&tagged_message(HEX_DECODE_FAILED, HEX_DECODE_MESSAGE))
+    )
+}

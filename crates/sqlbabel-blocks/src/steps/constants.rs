@@ -12,6 +12,10 @@ pub const EDIT_DISTANCE_ID: &str = crate::steps::_helpers::catalogue::strings::D
 pub const SPLIT_PART_ID: &str = crate::steps::_helpers::catalogue::strings::SPLIT.id;
 /// Hexadecimal UTF-8 bytes of a string.
 pub const HEX_TEXT_ID: &str = crate::steps::_helpers::catalogue::strings::HEX.id;
+/// Decode hexadecimal UTF-8, raising on invalid input.
+pub const HEX_DECODE_ID: &str = crate::steps::_helpers::catalogue::strings::HEX_DECODE.id;
+/// Decode hexadecimal UTF-8, returning NULL on invalid input.
+pub const TRY_HEX_DECODE_ID: &str = crate::steps::_helpers::catalogue::strings::TRY_HEX_DECODE.id;
 /// Character at a checked Unicode code point.
 pub const CODE_POINT_ID: &str = crate::steps::_helpers::catalogue::strings::CHR.id;
 

@@ -1847,8 +1847,6 @@ pub const TEXT_SHA2: &str = "rule.text_sha2";
 pub(crate) const SHA2_DEFAULT_BITS: u64 = 256;
 /// The function decoding hexadecimal text to NULL rather than failing.
 pub(crate) const TRYING_HEX_DECODE: &str = "TRY_HEX_DECODE_STRING";
-/// Snowflake's message for HEX_DECODE_STRING of text that is not hexadecimal UTF-8.
-pub(crate) const HEX_DECODE_MESSAGE: &str = "The following string is not a legal hex-encoded value";
 /// DAYNAME and MONTHNAME.
 pub const DAY_NAME_RULE: &str = "rule.day_name";
 /// NEXT_DAY and PREVIOUS_DAY.

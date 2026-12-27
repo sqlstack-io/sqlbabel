@@ -116,6 +116,9 @@ pub const TEXT_COMPARED_WHOLE_DIGITS: u8 = 20;
 /// The scale from which a NUMBER compared with text was recorded never overflowing.
 pub const TEXT_COMPARED_SAFE_SCALE: u8 = 10;
 
+/// Snowflake's message for HEX_DECODE_STRING of text that is not hexadecimal UTF-8.
+pub const HEX_DECODE_MESSAGE: &str = "The following string is not a legal hex-encoded value";
+
 /// Whole pairs of hexadecimal digits of either case, which TRY_HEX_DECODE_STRING decodes.
 pub const HEX_PAIRS_PATTERN: &str = "(?:[0-9A-Fa-f]{2})*";
 

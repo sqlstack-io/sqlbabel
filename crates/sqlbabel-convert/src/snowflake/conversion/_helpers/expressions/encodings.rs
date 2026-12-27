@@ -3,7 +3,7 @@
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::text::constants::HEX_PAIRS_PATTERN;
+use sqlbabel_blocks::text::constants::{HEX_DECODE_MESSAGE, HEX_PAIRS_PATTERN};
 use sqlbabel_blocks::text::main::base64_bytes::base64_bytes;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::{
@@ -22,7 +22,7 @@ use crate::snowflake::conversion::_helpers::expressions::strings::{
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::integer_literal;
-use crate::snowflake::conversion::constants::{ENCODING_RULE, HEX_DECODE_MESSAGE};
+use crate::snowflake::conversion::constants::ENCODING_RULE;
 
 const STANDARD: &str = "+/=";
 

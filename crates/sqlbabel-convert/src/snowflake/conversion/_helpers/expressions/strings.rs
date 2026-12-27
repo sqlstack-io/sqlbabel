@@ -10,7 +10,7 @@ use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::steps::constants::{
-    CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, HEX_TEXT_ID,
+    CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, HEX_DECODE_ID, HEX_TEXT_ID, TRY_HEX_DECODE_ID,
 };
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::text::constants::TEXT_SIMILARITY;
@@ -22,12 +22,9 @@ use sqlbabel_blocks::text::main::bytes_substring::bytes_substring;
 use sqlbabel_blocks::text::main::bytes_text::bytes_text;
 use sqlbabel_blocks::text::main::character_edit_distance::character_edit_distance;
 use sqlbabel_blocks::text::main::character_similarity::character_similarity;
-use sqlbabel_blocks::text::main::hex_decoded_text::hex_decoded_text;
 use sqlbabel_blocks::text::main::title_case::title_case;
 use sqlbabel_diagnostics::classification::models::Construct;
-use sqlbabel_diagnostics::failures::constants::{
-    ARGUMENT_OUT_OF_RANGE, HEX_DECODE_FAILED, INVALID_PARAMETER_VALUE,
-};
+use sqlbabel_diagnostics::failures::constants::{ARGUMENT_OUT_OF_RANGE, INVALID_PARAMETER_VALUE};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -49,10 +46,10 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    BASE64_BINARY, BASE64_DECODER, CASE_MAPPING, CONCAT, CONCAT_WS, EDIT_DISTANCE,
-    HEX_DECODE_MESSAGE, JARO_WINKLER, LITERAL_KIND, NULL_KIND, SHA2_DEFAULT_BITS, TEXT_AFFIX,
-    TEXT_CHR, TEXT_CONTAINS, TEXT_HEX, TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5,
-    TEXT_POSITION_LIMIT, TEXT_REPEAT, TEXT_SHA2, TRIM, TRYING_HEX_DECODE, VARIANT_TO_VARCHAR,
+    BASE64_BINARY, BASE64_DECODER, CASE_MAPPING, CONCAT, CONCAT_WS, EDIT_DISTANCE, JARO_WINKLER,
+    LITERAL_KIND, NULL_KIND, SHA2_DEFAULT_BITS, TEXT_AFFIX, TEXT_CHR, TEXT_CONTAINS, TEXT_HEX,
+    TEXT_HEX_DECODE, TEXT_INITCAP, TEXT_MD5, TEXT_POSITION_LIMIT, TEXT_REPEAT, TEXT_SHA2, TRIM,
+    TRYING_HEX_DECODE, VARIANT_TO_VARCHAR,
 };
 
 /// What TRIM removes without a character list: spaces only, as in Snowflake.
@@ -974,21 +971,14 @@ pub(crate) fn try_hex_decode(
         ));
     };
     let text = text_operand(text, construct, site)?;
-    let decoded = hex_decoded_text(&text, site.context.log);
-    let sql = match name {
-        TRYING_HEX_DECODE => decoded,
-        _ => strict_hex_decoded(&text, &decoded),
+    let id = if name == TRYING_HEX_DECODE {
+        TRY_HEX_DECODE_ID
+    } else {
+        HEX_DECODE_ID
     };
+    let sql = marked(id, &[&text], &[], site.context.log)
+        .map_err(|reason| outside_conditions(construct.clone(), reason))?;
     Ok(Emitted::new(sql, SnowflakeType::Varchar))
-}
-
-/// HEX_DECODE_STRING: the decoded text, failing with error 100115 where TRY_ gives NULL.
-fn strict_hex_decoded(text: &str, decoded: &str) -> String {
-    format!(
-        "list_transform([struct_pack(t := {text}, d := {decoded})], lambda h: CASE \
-         WHEN h['t'] IS NOT NULL AND h['d'] IS NULL THEN CAST({} AS VARCHAR) ELSE h['d'] END)[1]",
-        raised(&tagged_message(HEX_DECODE_FAILED, HEX_DECODE_MESSAGE))
-    )
 }
 
 /// SHA2 over UTF-8 text. DuckDB supplies the default digest without a runtime.

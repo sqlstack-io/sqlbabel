@@ -268,7 +268,6 @@ unregistered_blocks = [
     "FULL_CASE_MAPPING",
     "GUARDED_PATTERN",
     "HASH_VALUE",
-    "HEX_DECODED_TEXT",
     "JSON_ARRAYS_OVERLAP",
     "JSON_ARRAYS_ZIP",
     "JSON_ARRAY_CAT",
