@@ -12,3 +12,4 @@ pub mod pair_moments;
 pub mod pair_sums;
 pub mod power_of_ten;
 pub mod square_root;
+pub(crate) mod summed;

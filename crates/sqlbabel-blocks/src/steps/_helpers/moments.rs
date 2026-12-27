@@ -6,7 +6,7 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::floats::constants::{EXACT_FLOAT_SUM, PAIR_MOMENTS, PAIR_SUMS};
 use crate::floats::main::exact_float_sum::exact_float_sum;
 use crate::floats::main::pair_moments::pair_moments;
-use crate::floats::main::pair_sums::pair_sums;
+use crate::floats::main::summed::summed;
 use crate::raises::main::raised::raised;
 use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
 
@@ -161,18 +161,6 @@ pub(crate) const REGR_AVGY: Step = Step {
     guards: FLOAT_SUM.guards,
     ..CORR
 };
-
-fn summed(name: &str, operands: &[String], log: &ProvenanceLog) -> Result<String, String> {
-    let [x, y, over] = operands else {
-        return Err("a pair statistic takes two coordinates and a window".to_owned());
-    };
-    Ok(pair_sums(
-        name,
-        (x, y, over),
-        ("DOUBLE", |a: &str, op, b: &str| format!("{a} {op} {b}")),
-        |value| exact_float_sum(value, "", over, log),
-    ))
-}
 
 fn statistic(name: &str, operands: &[String]) -> Result<String, String> {
     let [x, y, over] = operands else {
