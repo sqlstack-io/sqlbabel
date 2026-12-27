@@ -233,6 +233,20 @@ fn given_placed_steps_when_writing_then_the_writer_gets_the_helpers_it_needs() {
 fn given_a_step_site_when_converting_through_duckdb_then_only_the_writer_sees_the_step_call() {
     let test_cases = [
         ThroughDuckdbTestCase {
+            description: "the sign stays outside the two-digit cast in a closed immediate read",
+            query: "EXECUTE IMMEDIATE 'SELECT -23'",
+            target: "bigquery",
+            expected_stdout: "SELECT -CAST((23) AS NUMERIC) AS `-23`",
+            expected_mention: "converted",
+        },
+        ThroughDuckdbTestCase {
+            description: "a wider integer leaves the whole projection outside the bounded cast proof",
+            query: "SELECT 9 AS a, -99 AS b, 100 AS c",
+            target: "bigquery",
+            expected_stdout: "SELECT NUMERIC '9' AS A, NUMERIC '-99' AS B, NUMERIC '100' AS C",
+            expected_mention: "converted",
+        },
+        ThroughDuckdbTestCase {
             description: "BigQuery needs the submicrosecond guard typed as DATETIME before casting the CASE to TIMESTAMP",
             query: "SELECT CONVERT_TIMEZONE('UTC', t) AS z, n + 1 AS v FROM (SELECT '2024-01-15 10:00:00'::TIMESTAMP_NTZ(9) AS t, 1 AS n) AS src",
             target: "bigquery",

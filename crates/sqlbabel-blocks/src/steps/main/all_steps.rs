@@ -6,7 +6,7 @@ use crate::steps::_helpers::catalogue::moments::{
     REGR_SLOPE, REGR_SXX, REGR_SXY, REGR_SYY,
 };
 use crate::steps::_helpers::catalogue::numbers::{
-    ADD, DIVIDE, MULTIPLY, NUMBER_TO_FLOAT, SUBTRACT,
+    ADD, DIVIDE, MULTIPLY, NUMBER_TO_FLOAT, ONE_DIGIT, SUBTRACT, TWO_DIGITS,
 };
 use crate::steps::_helpers::catalogue::ordering::{ASC_FIRST, ASC_LAST, DESC_FIRST, DESC_LAST};
 use crate::steps::_helpers::catalogue::spatial::{
@@ -44,6 +44,8 @@ pub fn all_steps() -> &'static [Step] {
         MULTIPLY,
         DIVIDE,
         NUMBER_TO_FLOAT,
+        ONE_DIGIT,
+        TWO_DIGITS,
         FLOAT_SUM,
         CORR,
         COVAR_POP,

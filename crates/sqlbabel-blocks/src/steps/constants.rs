@@ -101,6 +101,11 @@ pub const STEP_WIDTHS: &[(&str, crate::steps::models::WidthThresholds)] = &[
 ];
 /// The most digits a NUMBER holds.
 pub const NUMBER_DIGITS: u8 = 38;
+/// Integer casts indexed by the number of digits minus one.
+pub const INTEGER_CASTS: &[&str] = &[
+    crate::steps::_helpers::catalogue::numbers::ONE_DIGIT.id,
+    crate::steps::_helpers::catalogue::numbers::TWO_DIGITS.id,
+];
 /// How many hex digits of a type class key's SHA-256 name the class's proof directory.
 pub const CLASS_DIR_DIGITS: usize = 16;
 
