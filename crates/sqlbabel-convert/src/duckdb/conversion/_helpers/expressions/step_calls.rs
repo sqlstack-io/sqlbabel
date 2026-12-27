@@ -12,12 +12,15 @@ use sqlbabel_policy::policy::constants::UNPROVEN_STEP_CLASS;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
-use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::operators::{
+    Arithmetic, computed, float_arithmetic,
+};
 use crate::duckdb::conversion::_helpers::expressions::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    number_family, number_result, operand_column, proven_class, step_operand,
+    number_family, number_result, operand_column, pair_step, proven_class, step_operand,
+    summed_pair,
 };
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
@@ -37,10 +40,26 @@ const BIGQUERY_FLOAT: FloatSpelling = FloatSpelling {
     text: "STRING",
 };
 
-/// BigQuery's lowering of step `id`, or `None` when it has none. `wide_number_mode => 'round'` reads integers past 64 bits as the writer's other JSON reads do.
+/// BigQuery rounds wide JSON numbers and caps pair coordinates beyond the guard bound to avoid overflow before the singleton CASE.
 pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
+    }
+    if let Some(sql) = summed_pair(id, "FLOAT64", float_sum, |left, op, right| {
+        let operator = if op == '*' {
+            Arithmetic::Multiply
+        } else {
+            Arithmetic::Subtract
+        };
+        float_arithmetic(left, operator, right)
+    }) {
+        return Some(sql);
+    }
+    if let Some(sql) = pair_step(id, "LOGICAL_AND(", " * 1e0", "ERROR({guard.0})") {
+        return Some(
+            sql.replace("{x}", "LEAST(16777217e0, GREATEST(-16777217e0, {x}))")
+                .replace("{y}", "LEAST(16777217e0, GREATEST(-16777217e0, {y}))"),
+        );
     }
     if id == FLOAT_SUM_ID {
         return Some(float_sum());

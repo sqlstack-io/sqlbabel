@@ -2,6 +2,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::steps::main::marked::marked;
+use crate::steps::main::marked_partner::marked_partner;
 use crate::steps::main::rewritten::rewritten;
 use crate::steps::main::sites::sites;
 use crate::steps::tests::helpers::{
@@ -38,6 +39,18 @@ fn given_step_sites_when_rewriting_for_a_writer_then_each_site_it_lowers_becomes
             },
             lowers: true,
             expected_sql: "SELECT sqlbabel_step('snowflake.add', CAST(x.a AS DECIMAL(10,2)), CAST(x.b AS DECIMAL(12,0))) AS r".to_owned(),
+        },
+        RewrittenTestCase {
+            description: "a regression partner keeps the typed FLOAT conversion around its own step",
+            marked: |log| {
+                let input = SnowflakeType::Number { precision: 8, scale: 2 };
+                let sum = marked("snowflake.add", &["a", "b"], &[input, input], log).expect("sum");
+                let ty = SnowflakeType::Number { precision: 9, scale: 2 };
+                let partner = marked_partner(&sum, ty, log).expect("partner");
+                format!("SELECT {partner} IS NOT NULL")
+            },
+            lowers: true,
+            expected_sql: "SELECT sqlbabel_step('snowflake.number_to_float', CAST(sqlbabel_step('snowflake.add', CAST(a AS DECIMAL(8,2)), CAST(b AS DECIMAL(8,2))) AS DECIMAL(9,2))) IS NOT NULL".to_owned(),
         },
         RewrittenTestCase {
             description: "a writer that lowers no step keeps the reader's SQL",
