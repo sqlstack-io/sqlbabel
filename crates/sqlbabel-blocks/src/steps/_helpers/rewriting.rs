@@ -13,7 +13,7 @@ use crate::macros::main::all_helper_macros::all_helper_macros;
 use crate::raises::constants::RAISE_OPENING;
 use crate::steps::constants::STEP_CALL;
 use crate::steps::main::all_steps::all_steps;
-use crate::steps::models::StepSite;
+use crate::steps::models::{OperandType, StepSite};
 
 /// One span of a site the writer lowers: its step id, the span, the first span of each operand inside it with the DECIMAL type a NUMBER operand is cast to, and each of the step's guard messages as the span's own raise writes it, still quoted for SQL.
 pub(crate) struct Occurrence {
@@ -59,7 +59,13 @@ pub(crate) fn occurrences(
             }
         }
     }
-    found.sort_by_key(|occurrence| (occurrence.span.start, Reverse(occurrence.span.end)));
+    found.sort_by_key(|occurrence| {
+        let wraps = occurrence
+            .operands
+            .iter()
+            .any(|(span, _)| span == &occurrence.span);
+        (occurrence.span.start, Reverse(occurrence.span.end), !wraps)
+    });
     found
 }
 
@@ -72,6 +78,17 @@ fn guard_messages(id: &str) -> Vec<&'static str> {
         }
     }
     messages
+}
+
+/// Each operand type of step `id`, in its order; none for an unregistered step.
+fn operand_types(id: &str) -> Vec<OperandType> {
+    let mut types: Vec<OperandType> = Vec::new();
+    if let Some(step) = all_steps().iter().find(|step| step.id == id) {
+        for operand in step.operands {
+            types.push(operand.ty);
+        }
+    }
+    types
 }
 
 /// The literal of `raised` that is the reader's raise of `guard`'s message, if any.
@@ -175,15 +192,21 @@ fn inside(spans: &[Range<usize>], outer: &Range<usize>) -> Option<Range<usize>> 
 pub(crate) fn rendered(sql: &str, range: Range<usize>, found: &[Occurrence]) -> String {
     let mut text = String::with_capacity(range.len());
     let mut at = range.start;
-    for occurrence in found {
+    for (index, occurrence) in found.iter().enumerate() {
         let span = &occurrence.span;
         if span.start < at || span.end > range.end {
             continue;
         }
         text.push_str(&sql[at..span.start]);
         let mut arguments: Vec<String> = vec![format!("'{}'", occurrence.step)];
-        for (operand, cast) in &occurrence.operands {
-            let value = rendered(sql, operand.clone(), found);
+        let mut window = String::new();
+        let types = operand_types(&occurrence.step);
+        for (k, (operand, cast)) in occurrence.operands.iter().enumerate() {
+            let value = rendered(sql, operand.clone(), &found[index + 1..]);
+            if types.get(k) == Some(&OperandType::Window) {
+                window = value;
+                continue;
+            }
             arguments.push(match cast {
                 Some(ty) => format!("CAST({value} AS {ty})"),
                 None => value,
@@ -195,7 +218,7 @@ pub(crate) fn rendered(sql: &str, range: Range<usize>, found: &[Occurrence]) -> 
                 .iter()
                 .map(|message| format!("'{message}'")),
         );
-        text.push_str(&format!("{STEP_CALL}({})", arguments.join(", ")));
+        text.push_str(&format!("{STEP_CALL}({}){window}", arguments.join(", ")));
         at = span.end;
     }
     text.push_str(&sql[at..range.end]);

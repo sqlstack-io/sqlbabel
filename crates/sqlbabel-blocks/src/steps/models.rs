@@ -4,7 +4,21 @@ use std::ops::Range;
 
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::steps::constants::WINDOW_FAMILY;
 use crate::steps::types::StepBlock;
+
+/// How an engine spells what a step proof's exact FLOAT text calls: its NaN test, its base-2 logarithm of `{a}`, and its 64-bit integer and text types.
+#[derive(Clone, Copy, Debug)]
+pub struct FloatSpelling {
+    /// The NaN test's function name.
+    pub nan: &'static str,
+    /// The base-2 logarithm of `{a}`.
+    pub log2: &'static str,
+    /// The 64-bit integer type.
+    pub integer: &'static str,
+    /// The text type.
+    pub text: &'static str,
+}
 
 /// The type of a step's operand: one value of a type family, or a list of them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,14 +27,17 @@ pub enum OperandType {
     Scalar(&'static str),
     /// A list of values of the family, such as a map's keys.
     List(&'static str),
+    /// The window an aggregate step computes over: the ` OVER (...)` text after each of its aggregates, empty for a group. A step with one is an aggregate step, whose call takes the window after it rather than as an argument.
+    Window,
 }
 
 impl OperandType {
-    /// The family a site records for the operand: the family, or `list<family>`.
+    /// The family a site records for the operand: the family, `list<family>`, or `window`.
     pub fn family(self) -> String {
         match self {
             Self::Scalar(family) => family.to_owned(),
             Self::List(family) => format!("list<{family}>"),
+            Self::Window => WINDOW_FAMILY.to_owned(),
         }
     }
 }

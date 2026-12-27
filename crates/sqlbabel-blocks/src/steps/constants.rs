@@ -1,5 +1,12 @@
 //! How converted SQL marks the steps it computes until the markers are stripped.
 
+use crate::steps::models::FloatSpelling;
+
+/// How a tuple holds a FLOAT result, which has no precision or scale.
+pub(crate) const FLOAT_RESULT: (u8, u8) = (0, 0);
+/// The aggregate step summing FLOAT values.
+pub const FLOAT_SUM_ID: &str = crate::steps::_helpers::moments::FLOAT_SUM.id;
+
 /// What opens a step marker; a private-use character no converted SQL holds once markers are stripped.
 pub const MARKER_OPEN: char = '\u{E000}';
 /// The hex digits of the nonce every step marker carries after its opening delimiter.
@@ -18,6 +25,31 @@ pub const STEP_WRITERS: &[&str] = &["bigquery", "clickhouse", DATABRICKS_WRITER]
 pub const DATABRICKS_WRITER: &str = "databricks";
 /// The type classes of each typed step with a recorded proof, by writer, step id and proof directory; a writer marks a site of any other class unverified, and `step-proofs` checks the list against the pinned evidence.
 pub const PROVEN_CLASSES: &[(&str, &str, &str)] = &[
+    ("bigquery", "snowflake.add", "540212d5219a9250"),
+    ("bigquery", "snowflake.divide", "19d9fce37648ba11"),
+    ("bigquery", "snowflake.divide", "2ad15c4d7d2c64fa"),
+    ("bigquery", "snowflake.divide", "a414c94f20aea9d5"),
+    ("bigquery", "snowflake.divide", "d5a4c49192f9ccc3"),
+    ("bigquery", "snowflake.divide", "ed6853ad0d405a08"),
+    ("bigquery", "snowflake.divide", "f7be94fea2e97db9"),
+    ("bigquery", "snowflake.multiply", "40c954a4aa99c3ed"),
+    ("bigquery", "snowflake.number_to_float", "64deda95fe81a964"),
+    ("bigquery", "snowflake.subtract", "ed902b066840231f"),
+    ("clickhouse", "snowflake.add", "334c7b79c134b40c"),
+    ("clickhouse", "snowflake.divide", "45529ca54b6b4130"),
+    ("clickhouse", "snowflake.divide", "4d9d692041fa2d8c"),
+    ("clickhouse", "snowflake.divide", "53824737547b8e0a"),
+    ("clickhouse", "snowflake.divide", "6e7b6ebf6e24b399"),
+    ("clickhouse", "snowflake.divide", "88157e5848f7f33c"),
+    ("clickhouse", "snowflake.divide", "89fa171cde18e87a"),
+    ("clickhouse", "snowflake.divide", "b09fbcd3dc0007a8"),
+    ("clickhouse", "snowflake.multiply", "c586ba9b9ba0462e"),
+    (
+        "clickhouse",
+        "snowflake.number_to_float",
+        "5bfc1272d3ee4c50",
+    ),
+    ("clickhouse", "snowflake.subtract", "939384e37b2e97ae"),
     (DATABRICKS_WRITER, "snowflake.add", "9d97178b0d6d25d4"),
     (DATABRICKS_WRITER, "snowflake.divide", "0bc251b6370b8ed1"),
     (DATABRICKS_WRITER, "snowflake.divide", "1bacd648423c83e1"),
@@ -28,6 +60,11 @@ pub const PROVEN_CLASSES: &[(&str, &str, &str)] = &[
     (DATABRICKS_WRITER, "snowflake.divide", "da000c10453d4332"),
     (DATABRICKS_WRITER, "snowflake.divide", "f28b07751773f0d7"),
     (DATABRICKS_WRITER, "snowflake.multiply", "4a7ea788b1f2b694"),
+    (
+        DATABRICKS_WRITER,
+        "snowflake.number_to_float",
+        "5e785b01d6b3c92d",
+    ),
     (DATABRICKS_WRITER, "snowflake.subtract", "a8293ec4fbfc5c9c"),
 ];
 /// The function a writer's input calls in place of a site it lowers: the step id as a string, then the operands in the step's order.
@@ -60,3 +97,14 @@ pub const STEP_WIDTHS: &[(&str, crate::steps::models::WidthThresholds)] = &[
 pub const NUMBER_DIGITS: u8 = 38;
 /// How many hex digits of a type class key's SHA-256 name the class's proof directory.
 pub const CLASS_DIR_DIGITS: usize = 16;
+
+/// The family of an aggregate step's window operand, the ` OVER (...)` text after each of its aggregates.
+pub const WINDOW_FAMILY: &str = "window";
+
+/// How DuckDB spells a step proof's exact FLOAT text.
+pub const DUCKDB_FLOAT: FloatSpelling = FloatSpelling {
+    nan: "isnan",
+    log2: "log2({a})",
+    integer: "BIGINT",
+    text: "VARCHAR",
+};

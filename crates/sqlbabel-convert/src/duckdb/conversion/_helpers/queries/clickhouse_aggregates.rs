@@ -11,6 +11,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_bits::bit_aggregate;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::order_key;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{aggregate_step, step_call};
 use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, list, node_kind, refused, understood,
@@ -66,7 +67,7 @@ pub(crate) const AGGREGATES: [&str; 32] = [
 /// Whether `node` calls one of the aggregates the writer converts.
 pub(crate) fn is_aggregate(node: &Value) -> bool {
     matches!(node_kind(node), Some(("function" | "aggregate_function", payload))
-        if payload["name"].as_str().is_some_and(|n| AGGREGATES.contains(&n.to_ascii_lowercase().as_str())))
+        if payload["name"].as_str().is_some_and(|n| AGGREGATES.contains(&n.to_ascii_lowercase().as_str())) || aggregate_step(payload))
 }
 
 /// A VARCHAR cast of an aggregate's BIT, the text it already holds; `None` when `node` casts no aggregate.
@@ -178,6 +179,9 @@ pub(crate) fn aggregate(
     }
     if !list(call, "order_by").is_empty() {
         return Err(unsupported(name));
+    }
+    if log.step_calls() && filter.is_none() && aggregate_step(payload) {
+        return step_call(list(call, "args"), Some(over), input, log);
     }
     if matches!(
         name,

@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expre
 use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, number, numeric_fits,
 };
+use crate::duckdb::conversion::_helpers::expressions::step_calls::aggregate_step;
 use crate::duckdb::conversion::_helpers::expressions::text::case_mapped;
 use crate::duckdb::conversion::_helpers::support::guards::{
     doubled, float_raise_unless_known, known_double, ranged,
@@ -173,7 +174,7 @@ fn narrow_multiplied(left: &Emitted, right: &Emitted, data_type: DuckdbType) -> 
     )
 }
 
-/// `x + y`, `x - y`, `x * y`, `x / y`, `x // y`, `x % y` and `x ** y`.
+/// `x + y`, `x - y`, `x * y`, `x / y`, `x // y`, `x % y` and `x ** y`. Limit overflow bindings to aggregate steps and their inputs: BigQuery cannot match repeated WITH expressions to grouping keys.
 pub(crate) fn arithmetic(
     kind: &str,
     payload: &Value,
@@ -181,7 +182,40 @@ pub(crate) fn arithmetic(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let (left, right) = operands(payload, kind, site)?;
+    let aggregate = |node: &Value| {
+        aggregate_step(&node["function"])
+            || aggregate_step(&node["window_function"]["this"]["function"])
+    };
+    if site.options.steps
+        && matches!(operator, Arithmetic::Multiply | Arithmetic::Subtract)
+        && (site.scope.float_sum_input
+            || aggregate(&payload["left"])
+            || aggregate(&payload["right"]))
+        && number_type(&left, &right, kind)? == DuckdbType::Double
+    {
+        let _rule = site.log.rule(ARITHMETIC_RULE);
+        return Ok(computed(
+            float_arithmetic(
+                &doubled(kind, &left)?.sql,
+                operator,
+                &doubled(kind, &right)?.sql,
+            ),
+            DuckdbType::Double,
+            true,
+        ));
+    }
     apply(kind, operator, (left, right), site)
+}
+
+/// DuckDB overflows to signed infinity. Bind both operands once, and keep NULL distinct from overflow.
+pub(super) fn float_arithmetic(left: &str, op: Arithmetic, right: &str) -> String {
+    let operation = match op {
+        Arithmetic::Multiply => {
+            "COALESCE(SAFE_MULTIPLY(p.a, p.b), IEEE_DIVIDE(SIGN(p.a) * SIGN(p.b), 0.0))"
+        }
+        _ => "IF(p.b IS NULL, NULL, COALESCE(SAFE_SUBTRACT(p.a, p.b), IEEE_DIVIDE(p.a, 0.0)))",
+    };
+    format!("WITH(p AS STRUCT({left} AS a, {right} AS b), {operation})")
 }
 
 /// An arithmetic operator applied to two converted operands.

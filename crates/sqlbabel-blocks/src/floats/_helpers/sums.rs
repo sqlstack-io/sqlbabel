@@ -5,12 +5,13 @@ use crate::floats::constants::{
     DOMINANCE_MARGIN, EXACT_SUM_SCALES, EXACT_SUM_UNITS, FLOAT_SUM_ORDER,
 };
 use crate::raises::main::raised::raised;
+use crate::steps::main::unmarked_len::unmarked_len;
 
 pub(crate) fn guarded_sum(value: &str, distinct: &str, over: &str, operation: &str) -> String {
     let raise = raised(&format!(
         "{FLOAT_SUM_ORDER}: {operation} whose value depends on the order of addition"
     ));
-    match value.len() > INLINE_ARGUMENT_LIMIT {
+    match unmarked_len(value) > INLINE_ARGUMENT_LIMIT {
         true => listed_sum(value, !distinct.is_empty(), over, &raise),
         false => aggregated_sum(value, distinct, over, &raise),
     }
