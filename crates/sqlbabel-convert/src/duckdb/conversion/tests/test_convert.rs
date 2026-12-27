@@ -59,6 +59,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT BIGNUMERIC '99999999999999999999999999999' > i AS r FROM input",
         },
         ConvertTestCase {
+            description: "rounding can carry past NUMERIC before the wider result is cast",
+            query: "SELECT CAST(x AS DECIMAL(38,0)) > 0 AS r FROM (SELECT CAST('99999999999999999999999999999.999999999' AS DECIMAL(38,9)) AS x FROM input) AS t",
+            expected_sql: "SELECT ROUND(CAST(t.x AS BIGNUMERIC), 0) > 0 AS r FROM (SELECT NUMERIC '99999999999999999999999999999.999999999' AS x FROM input) AS t",
+        },
+        ConvertTestCase {
             description: "a wide whole value and a tenth fractional digit both require BIGNUMERIC",
             query: "SELECT TRY_CAST('-99999999999999999999999999999999999999' AS DECIMAL(38,0)) < i AS r, CAST('0.0000000001' AS DECIMAL(12,10)) > b AS s FROM input",
             expected_sql: "SELECT BIGNUMERIC '-99999999999999999999999999999999999999' < i AS r, BIGNUMERIC '0.0000000001' > b AS s FROM input",

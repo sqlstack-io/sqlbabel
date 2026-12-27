@@ -591,7 +591,13 @@ fn to_decimal(
             precision: from_precision,
             scale: from_scale,
         } => {
+            let rounding_can_carry = from_scale > scale
+                && from_precision - from_scale == NUMERIC_WHOLE_DIGITS
+                && !value.data_type.needs_bignumeric();
             let sql = match from_scale > scale {
+                true if rounding_can_carry => {
+                    format!("ROUND(CAST({} AS BIGNUMERIC), {scale})", value.sql)
+                }
                 true => format!("ROUND({}, {scale})", value.sql),
                 false => value.sql.clone(),
             };
@@ -599,7 +605,9 @@ fn to_decimal(
                 true => computed(sql, target, from_scale > scale || value.atomic),
                 false => limited(sql, target, whole, outcome),
             };
-            if value.data_type.needs_bignumeric() == target.needs_bignumeric() {
+            if (rounding_can_carry || value.data_type.needs_bignumeric())
+                == target.needs_bignumeric()
+            {
                 return Ok(result);
             }
             Ok(computed(
