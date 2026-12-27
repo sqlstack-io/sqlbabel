@@ -1,5 +1,4 @@
-use crate::snowflake::conversion::models::{ConversionOptions, Converted, UserOverride};
-use sqlbabel_diagnostics::provenance::models::Provenance;
+use crate::snowflake::conversion::models::{ConversionOptions, UserOverride};
 use sqlbabel_parse::parsing::main::parse_source::parse_source;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_syntax::Dialect;
@@ -41,17 +40,7 @@ fn given_an_override_when_converted_sql_skips_a_call_then_the_statement_is_refus
     for test_case in test_cases {
         let statements =
             parse_source(test_case.sql, Dialect::Snowflake).expect("the statement parses");
-        let converted = Converted {
-            sql: test_case.emitted.to_owned(),
-            python_table_functions: Vec::new(),
-            columns: Vec::new(),
-            provenance: Provenance::default(),
-            raises: Default::default(),
-            divergence_uses: Vec::new(),
-            step_sites: Vec::new(),
-            steps: Vec::new(),
-        };
-        let outcome = overrides_applied(converted, &statements[0], &options);
+        let outcome = overrides_applied(test_case.emitted, &statements[0], &options);
         assert_eq!(
             outcome
                 .err()

@@ -170,7 +170,7 @@ overrides and refusals as your queries. `bindings` and `view` apply only to quer
 | `name` | `str` | The function's name, as given. |
 | `parameters` | `tuple[str, ...]` | The macro's parameters, one per declared argument. |
 | `body` | `str` | The macro's body after `AS`, empty on refusal. A table function's starts with `TABLE`. |
-| `macros` | `tuple[str, ...]` | Statements creating the [helper macros](/docs/helper-macros/) the body calls, to run first. |
+| `macros` | `tuple[str, ...]` | Statements creating the DuckDB macros the body needs, [helper macros](/docs/helper-macros/) first, then the overrides it calls, to run in order first. |
 | `diagnostics` | `tuple[Diagnostic, ...]` | The refusals. |
 | `divergences` | `Mapping[str, tuple[str, ...]]` | Known differences relied on, with their constructs. |
 | `rendered` | `str` | The refusals as the command line prints them, naming `path`. |
