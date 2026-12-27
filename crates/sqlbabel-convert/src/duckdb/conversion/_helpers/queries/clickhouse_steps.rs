@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
-use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
+use sqlbabel_blocks::steps::constants::{
+    CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID,
+};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
@@ -71,6 +73,18 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
         let end = 10_413_792_000_000_000_i128 / factor - 1;
         return Some(format!(
             "fromUnixTimestamp64Micro(multiIf({{units}} IS NULL, NULL, {{units}} NOT BETWEEN {low} AND {high}, toInt64(throwIf(1, {{guard.0}})), {{units}} NOT BETWEEN {start} AND {end}, toInt64(throwIf(1, 'DateTime64 out of range')), toInt64({{units}}) * {factor}), 'UTC')"
+        ));
+    }
+    if matches!(id, DISK_ID | DISK_STRINGS_ID) {
+        let ring = "h3kRing(toUInt64(assumeNotNull({cell})), toUInt32(if({radius} BETWEEN 0 AND 2, assumeNotNull({radius}), 0)))";
+        let cells = match id {
+            DISK_STRINGS_ID => format!("toJSONString(arrayMap(c -> h3ToString(c), {ring}))"),
+            _ => format!(
+                "concat('[', arrayStringConcat(arrayMap(c -> toString(c), {ring}), ','), ']')"
+            ),
+        };
+        return Some(format!(
+            "multiIf({{cell}} IS NULL OR {{radius}} IS NULL, NULL, {{radius}} < 0, toString(throwIf(1, {{guard.0}})), {{radius}} > 2, toString(throwIf(1, {{guard.1}})), {cells})"
         ));
     }
     if id == OFFSET_TEXT_ID {
@@ -172,6 +186,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
+        DISK_ID | DISK_STRINGS_ID => Some(DuckdbType::Json),
         OFFSET_TEXT_ID => Some(DuckdbType::Varchar),
         DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
