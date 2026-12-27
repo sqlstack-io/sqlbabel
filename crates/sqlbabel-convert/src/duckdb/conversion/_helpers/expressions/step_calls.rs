@@ -13,6 +13,7 @@ use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
 use sqlbabel_blocks::steps::constants::SPLIT_CALENDAR_PARTS;
 use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
 use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
+use sqlbabel_blocks::steps::constants::{CONCAT_TEXT_ID, EDIT_DISTANCE_ID};
 use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
@@ -54,6 +55,16 @@ const BIGQUERY_FLOAT: FloatSpelling = FloatSpelling {
 
 /// BigQuery rounds wide JSON numbers and caps pair coordinates beyond the guard bound to avoid overflow before the singleton CASE.
 pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    match id {
+        CONCAT_TEXT_ID => return Some("CONCAT({a}, {b})".to_owned()),
+        EDIT_DISTANCE_ID => {
+            return Some(
+                "CAST(EDIT_DISTANCE(CAST({a} AS STRING), CAST({b} AS STRING)) AS NUMERIC)"
+                    .to_owned(),
+            );
+        }
+        _ => {}
+    }
     if matches!(id, AUTO_DATE_ID | TRY_AUTO_DATE_ID) {
         let (value, sql) = auto_date(
             id,
@@ -213,6 +224,11 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
     match id {
         _ if clock_format(id).is_some() => Some(DuckdbType::Time),
         AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
+        CONCAT_TEXT_ID => Some(DuckdbType::Varchar),
+        EDIT_DISTANCE_ID => Some(DuckdbType::Decimal {
+            precision: 9,
+            scale: 0,
+        }),
         "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
