@@ -1222,9 +1222,21 @@ fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay
             expected_open: false,
         },
         InputFactsTestCase {
-            description: "a window result still requires a total outer order",
-            query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT count(*) OVER (PARTITION BY x) AS r FROM t ORDER BY k".into(),
+            description: "a partition count leaves different rows tied in the final sort",
+            query: "WITH t(k,x) AS (VALUES (1,10),(1,20),(2,10)) SELECT k,x,count(*) OVER (PARTITION BY x) AS r FROM t ORDER BY k".into(),
             expected_fixture: true,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "a first value depends on the order within a partition",
+            query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT first_value(x) OVER (PARTITION BY k) AS r FROM t ORDER BY k".into(),
+            expected_fixture: true,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "an ordered count still requires a total final order",
+            query: "WITH t(k,x) AS (VALUES (1,10),(1,20)) SELECT count(*) OVER (ORDER BY x) AS r FROM t ORDER BY k".into(),
+            expected_fixture: false,
             expected_open: false,
         },
         InputFactsTestCase {
