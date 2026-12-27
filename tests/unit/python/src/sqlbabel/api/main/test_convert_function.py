@@ -73,6 +73,70 @@ ADD_ONE: tuple[str, dict[str, Any], str] = (
             query="SELECT k FROM TABLE(evens(CAST(2 AS NUMBER(38,0)))) ORDER BY k",
             expected_rows=[(Decimal(2),), (Decimal(4),)],
         ),
+        FunctionRunTestCase(
+            description="DB.S.F, a table function whose body names its columns in another order",
+            functions=(
+                (
+                    "DB.S.F",
+                    {
+                        "language": "sql",
+                        "arguments": [["QTY", NUMBER]],
+                        "returns": {"table": [["K", NUMBER], ["J", NUMBER]]},
+                    },
+                    "SELECT qty AS j, qty + 1 AS k",
+                ),
+            ),
+            query="SELECT k, j FROM TABLE(DB.S.F(CAST(41 AS NUMBER(38,0))))",
+            expected_rows=[(Decimal(41), Decimal(42))],
+        ),
+        FunctionRunTestCase(
+            description="S.F, a table function whose body names its columns in another order",
+            functions=(
+                (
+                    "S.F",
+                    {
+                        "language": "sql",
+                        "arguments": [["QTY", NUMBER]],
+                        "returns": {"table": [["K", NUMBER], ["J", NUMBER]]},
+                    },
+                    "SELECT qty AS j, qty + 1 AS k",
+                ),
+            ),
+            query="SELECT k, j FROM TABLE(S.F(CAST(41 AS NUMBER(38,0))))",
+            expected_rows=[(Decimal(41), Decimal(42))],
+        ),
+        FunctionRunTestCase(
+            description="F, a table function whose body names its columns in another order",
+            functions=(
+                (
+                    "F",
+                    {
+                        "language": "sql",
+                        "arguments": [["QTY", NUMBER]],
+                        "returns": {"table": [["K", NUMBER], ["J", NUMBER]]},
+                    },
+                    "SELECT qty AS j, qty + 1 AS k",
+                ),
+            ),
+            query="SELECT k, j FROM TABLE(F(CAST(41 AS NUMBER(38,0))))",
+            expected_rows=[(Decimal(41), Decimal(42))],
+        ),
+        FunctionRunTestCase(
+            description="a table function whose body names its column differently",
+            functions=(
+                (
+                    "F",
+                    {
+                        "language": "sql",
+                        "arguments": [["QTY", NUMBER]],
+                        "returns": {"table": [["K", NUMBER]]},
+                    },
+                    "SELECT qty AS other_name",
+                ),
+            ),
+            query="SELECT k FROM TABLE(f(CAST(41 AS NUMBER(38,0))))",
+            expected_rows=[(Decimal(41),)],
+        ),
     ),
     ids=lambda case: case.description,
 )
