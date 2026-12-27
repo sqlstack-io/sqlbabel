@@ -1252,6 +1252,18 @@ fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay
             expected_open: false,
         },
         InputFactsTestCase {
+            description: "the full range of a scale-zero decimal fits HUGEINT",
+            query: "WITH t(x) AS (VALUES (1::DECIMAL(38,0))) SELECT x::HUGEINT AS h FROM t".into(),
+            expected_fixture: false,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "an integral sample cannot justify truncating a scaled decimal",
+            query: "WITH t(x) AS (VALUES (1::DECIMAL(38,2))) SELECT x::HUGEINT AS h FROM t".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
             description: "only the fixture has a unique limit key",
             query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT x FROM t ORDER BY k LIMIT 1".into(),
             expected_fixture: true,
@@ -1317,6 +1329,12 @@ fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
                     (\"INPUT\".\"T\" = CAST('2000-01-01' AS TIMESTAMP_NS)) AS \"E\" \
                     FROM \"INPUT\" ORDER BY \"INPUT\".\"ORDINAL\" ASC NULLS LAST",
             expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "ClickHouse parses the decimal digits precisely even when the sample fits a DOUBLE exactly",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(x) AS (VALUES (1.25::DECIMAL(38,2))) SELECT x::DOUBLE AS f FROM t",
+            expected_ending: Some("SETTINGS precise_float_parsing = 1"),
         },
         OpenInputTestCase {
             description: "ClickHouse cannot assume an ordered list has any input rows",

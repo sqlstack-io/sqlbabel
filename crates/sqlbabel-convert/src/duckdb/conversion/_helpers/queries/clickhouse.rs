@@ -920,6 +920,17 @@ fn cast(
             dest,
         ));
     }
+    if input_open()
+        && let DuckdbType::Decimal { scale, .. } = ty
+    {
+        match dest {
+            DuckdbType::Double => {
+                return Ok((format!("{CLICKHOUSE_TEXT_DOUBLE}toString({sql}))"), dest));
+            }
+            DuckdbType::Hugeint if scale == 0 => return Ok((typed(&sql, dest)?, dest)),
+            _ => {}
+        }
+    }
     if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
         return Ok(converted);
     }
