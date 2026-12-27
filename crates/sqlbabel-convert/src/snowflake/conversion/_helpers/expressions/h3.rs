@@ -25,6 +25,7 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_STRING, function_construct, integer_literal, unexpected_fields,
 };
 use crate::snowflake::conversion::constants::{H3_INDEX, VARIANT_NAME};
+use crate::snowflake::conversion::models::ChildRead;
 
 const HEX_DIGITS: usize = 15;
 const MAX_LEVEL: u64 = 15;
@@ -81,7 +82,7 @@ fn children<'a>(
     reader: &str,
     args: &'a [Value],
     site: Site<'_>,
-) -> Option<(&'static str, &'a Value, u64, Option<String>)> {
+) -> Option<(&'static str, &'a Value, ChildRead)> {
     let last = args.last()?;
     let (name, [cell, resolution]) = [CHILDREN, TEXT_CHILDREN]
         .into_iter()
@@ -95,7 +96,7 @@ fn children<'a>(
         ("ARRAY_CONTAINS", [needle, _]) => Some(member(needle, name == TEXT_CHILDREN)?),
         _ => return None,
     };
-    Some((name, cell, target, needle))
+    Some((name, cell, ChildRead { target, needle }))
 }
 
 fn resolution_error() -> String {
@@ -122,10 +123,10 @@ pub(super) fn read(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<
             (name, cell, None)
         }
         ("ARRAY_SIZE" | "IS_NULL" | "ARRAY_CONTAINS", _) => {
-            let Some((name, cell, target, needle)) = children(name, args, site) else {
+            let Some((name, cell, child)) = children(name, args, site) else {
                 return Ok(None);
             };
-            (name, cell, Some((target, needle)))
+            (name, cell, Some(child))
         }
         _ => return Ok(None),
     };
@@ -148,7 +149,7 @@ pub(super) fn read(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<
     };
     let input = index(&value, text);
     if matches!(name, CHILDREN | TEXT_CHILDREN) {
-        let Some((target, needle)) = child else {
+        let Some(ChildRead { target, needle }) = child else {
             return Ok(Some(Emitted::new(
                 child_read(&input, None, None),
                 SnowflakeType::SemiStructured,

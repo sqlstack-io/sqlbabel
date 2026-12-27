@@ -34,6 +34,7 @@ use crate::duckdb::conversion::_helpers::support::step_operands::{
 };
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
+use crate::duckdb::conversion::constants::TEMPORAL_RANGE_DIVERGENCE;
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, StepInputs};
 use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
 use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
@@ -293,6 +294,19 @@ pub(super) fn step_call(
     }
     if step.types == StepTypes::Numbers && !proven_class(BIGQUERY_WRITER, step, &types, &lowering) {
         site.log.divergence(UNPROVEN_STEP_CLASS, "fn:sqlbabel_step");
+    }
+    match id.as_str() {
+        DATE_FROM_PARTS_ID => {
+            for operator in ["add", "make_date", "to_days", "to_months"] {
+                site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, operator);
+            }
+        }
+        "snowflake.next_day" => site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "add"),
+        "snowflake.previous_day" => site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "sub"),
+        _ if date_shift(&id).is_some() => {
+            site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "date_add")
+        }
+        _ => {}
     }
     if aggregate {
         families.push(WINDOW_FAMILY.to_owned());

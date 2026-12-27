@@ -1,7 +1,7 @@
 //! Bind a complete DuckDB expression to a step template, checking every repeated occurrence.
 
+use crate::raises::main::identified::identified;
 use crate::steps::constants::STEP_HOLES;
-use crate::steps::main::identified::identified;
 use crate::steps::main::same::same;
 use crate::steps::types::Bound;
 use serde_json::Value;

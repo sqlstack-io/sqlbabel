@@ -34,7 +34,6 @@ pub fn polygon_site(
                 forms.push((kind, allow, parse(&sql)));
             }
         }
-        // Match TRY's literal NULLs before the strict error slots, which can bind any expression.
         forms.sort_by_key(|((_, _, attempt), _, _)| !attempt);
         forms
     });

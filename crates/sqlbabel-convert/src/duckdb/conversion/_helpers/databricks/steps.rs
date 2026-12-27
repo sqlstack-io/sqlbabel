@@ -26,7 +26,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::constants::LIST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
-use sqlbabel_blocks::steps::main::identified::identified;
+use sqlbabel_blocks::raises::main::identified::identified;
 
 type Scalar = (String, DuckdbType);
 
