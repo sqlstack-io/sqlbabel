@@ -398,7 +398,6 @@ helper_macro_versions = [
     "JSON_READ_V1",
     "JSON_READ_V2",
     "TIMESTAMP_TEXT_V1",
-    "TIME_ZONE_V1",
     "TRY_DATE_TEXT_V1",
     "TRY_TIMESTAMP_TEXT_V1",
     "TRY_UTC_ZONED_TEXT_V1",

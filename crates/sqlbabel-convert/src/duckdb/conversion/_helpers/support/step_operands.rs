@@ -17,6 +17,12 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::models::DuckdbType;
 
+/// Only the recorded zone spellings pass through to the writer's time zone operations.
+pub(crate) fn checked_zone(raise: &str) -> String {
+    let names = sqlbabel_blocks::zones::constants::RECORDED_TIME_ZONES.join("', '");
+    format!("CASE WHEN z IS NULL OR z IN ('{names}') THEN z ELSE {raise} END")
+}
+
 /// Fill the registered pair calculation with the writer's already-proven exact sum.
 pub(crate) fn summed_pair(
     id: &str,

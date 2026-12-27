@@ -3,6 +3,7 @@
 use crate::blocks::constants::{DATE_ADD, DATE_ADD_AMOUNT, DATE_DIFF, DATE_PART, DATE_TRUNC};
 use crate::blocks::constants::{EPOCH_TO_TIMESTAMP, FORMATTED_TEXT_TO_DATE};
 use crate::blocks::main::cast::cast;
+use crate::macros::constants::TIME_ZONE_V1;
 use crate::temporal::constants::{DATE_FORMATS, YMD_MASK};
 use crate::temporal::constants::{DATE_FROM_PARTS, WEEKDAY_SHIFT};
 use crate::temporal::main::date_add_amount::date_add_amount;
@@ -101,6 +102,32 @@ pub(crate) const EPOCH_MICROSECONDS: Step = Step {
     block: EPOCH_TO_TIMESTAMP,
     ..EPOCH_SECONDS
 };
+/// Keep the exact zone spelling, including case, before any time zone arithmetic.
+pub(crate) const RECORDED_ZONE: Step = Step {
+    id: "snowflake.recorded_zone",
+    meaning: "CONVERT_TIMEZONE zone name from a column, checked against recorded spellings",
+    block: TIME_ZONE_V1,
+    operands: &[Operand {
+        name: "zone",
+        ty: OperandType::Scalar("text"),
+    }],
+    types: StepTypes::Fixed,
+    lowering: |args, _, log| {
+        let [zone] = args else {
+            return Err("expected one zone name".to_owned());
+        };
+        log.building_block(TIME_ZONE_V1);
+        Ok(crate::zones::main::recorded_zone::recorded_zone(zone))
+    },
+    result: |_| Ok(SnowflakeType::Varchar),
+    guards: &[Guard {
+        name: "unrecorded zone",
+        raises: "time_zone_spelling#?: a time zone name whose spelling no recording shows Snowflake accepting",
+        discharge: Discharge::Never,
+    }],
+    properties: &[Property::NullPropagating, Property::Deterministic],
+};
+
 /// Preserve all nine wall-clock digits of a validated, explicitly offset timestamp.
 pub(crate) const OFFSET_TEXT: Step = Step {
     id: "snowflake.offset_text",

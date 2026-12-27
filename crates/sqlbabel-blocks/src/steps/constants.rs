@@ -150,6 +150,8 @@ pub(crate) const WEEKDAY_SHIFTS: [(&str, &str); 2] = [
 ];
 /// A validated wall clock with a written offset.
 pub const OFFSET_TEXT_ID: &str = temporal::OFFSET_TEXT.id;
+/// Exact time zone name guard.
+pub const RECORDED_ZONE_ID: &str = temporal::RECORDED_ZONE.id;
 /// A calendar date built from three whole parts.
 pub const DATE_FROM_PARTS_ID: &str = temporal::FROM_PARTS.id;
 /// Strict YYYY-MM-DD date parsing.

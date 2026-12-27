@@ -79,8 +79,8 @@ use crate::snowflake::text_formats::constants::{
 };
 use crate::snowflake::text_formats::main::_clock_format::clock_format;
 use crate::snowflake::text_formats::main::_strftime_pattern::strftime_pattern;
+use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
 use sqlbabel_blocks::zones::constants::RECORDED_TIME_ZONES;
-use sqlbabel_blocks::zones::main::recorded_zone::recorded_zone;
 use sqlbabel_policy::policy::constants::{
     DATE_TEXT_SPELLING, SESSION_TIMEZONE_UTC, TIME_ZONE_SPELLING, TIMESTAMP_RANGE,
     TIMESTAMP_TZ_SUBMICRO, ZONE_RULES,
@@ -1669,7 +1669,8 @@ fn zone_operand(node: &Value, construct: &Construct, site: Site<'_>) -> Result<Z
             diverge(site.context, TIME_ZONE_SPELLING, construct)?;
             diverge(site.context, ZONE_RULES, construct)?;
             Ok(Zone {
-                sql: recorded_zone(&emitted.sql),
+                sql: marked(RECORDED_ZONE_ID, &[&emitted.sql], &[], log)
+                    .map_err(|reason| outside_conditions(construct.clone(), reason))?,
                 literal: None,
             })
         }
