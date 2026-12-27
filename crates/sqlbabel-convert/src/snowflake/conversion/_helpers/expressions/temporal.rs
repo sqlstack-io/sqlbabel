@@ -454,13 +454,32 @@ pub(super) fn formatted_clock(value: &Value, site: Site<'_>) -> Result<Option<Em
     )))
 }
 
+/// Both CAST and TO_DATE call the same registered parser after their own input handling.
+pub(super) fn auto_date(
+    input: &str,
+    trying: bool,
+    log: &sqlbabel_diagnostics::provenance::models::ProvenanceLog,
+) -> Result<String, String> {
+    use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
+    sqlbabel_blocks::steps::main::marked::marked(
+        if trying {
+            TRY_AUTO_DATE_ID
+        } else {
+            AUTO_DATE_ID
+        },
+        &[input],
+        &[],
+        log,
+    )
+}
+
 /// AUTO date and timestamp input, including dotted dates with trailing text rejected by TRY_TO_DATE.
 pub(super) fn auto_temporal(
     input: String,
     trying: bool,
     date_only: bool,
     site: Site<'_>,
-) -> Emitted {
+) -> Result<Emitted, String> {
     use crate::snowflake::conversion::_helpers::support::failure::text_failure;
     use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
     let data_type = match date_only {
@@ -474,10 +493,12 @@ pub(super) fn auto_temporal(
     } else {
         input
     };
-    Emitted::new(
-        text_to_timestamp(&input, (text_failure(trying), date_only), site.context.log),
-        data_type,
-    )
+    let sql = if date_only {
+        auto_date(&input, trying, site.context.log)?
+    } else {
+        text_to_timestamp(&input, (text_failure(trying), false), site.context.log)
+    };
+    Ok(Emitted::new(sql, data_type))
 }
 
 /// A NULL mask returns NULL rather than selecting AUTO.

@@ -10,6 +10,12 @@ pub(crate) struct CreationTestCase {
     pub(crate) expected_failures: Vec<String>,
 }
 
+pub(crate) struct EpochDateTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) input: &'static str,
+    pub(crate) expected_date: &'static str,
+}
+
 pub(crate) struct ExplainTestCase {
     pub(crate) description: &'static str,
     pub(crate) key: &'static str,

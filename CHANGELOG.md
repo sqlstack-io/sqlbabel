@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.163.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.162.1...v0.163.0) (2026-12-27)
+
+
+### Features
+
+* **steps:** share eleven guarded pair statistics across three writers ([#1067](https://github.com/sqlstack-io/sqlbabel/issues/1067)) ([43b3822](https://github.com/sqlstack-io/sqlbabel/commit/43b3822e77c7224aa9402eb9771f853bc0b25d6c))
+
+
+### Bug Fixes
+
+* **function:** name a table function's columns by their declared position ([#1077](https://github.com/sqlstack-io/sqlbabel/issues/1077)) ([be562fa](https://github.com/sqlstack-io/sqlbabel/commit/be562fa5b948e521f0fb498bf6ec280c8eaf3f2e))
+
+## [0.162.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.162.0...v0.162.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **bigquery:** preserve FLOAT overflow around aggregate steps ([#1074](https://github.com/sqlstack-io/sqlbabel/issues/1074)) ([de1e48a](https://github.com/sqlstack-io/sqlbabel/commit/de1e48a94bf2187cd6390056b4b17a1ed644bedb))
+* **evidence:** ignore guards quoted in ClickHouse execution context ([#1069](https://github.com/sqlstack-io/sqlbabel/issues/1069)) ([71f1961](https://github.com/sqlstack-io/sqlbabel/commit/71f196125345453d8534f8dec48b43971364f8c4))
+* **snowflake:** omit grand totals over empty grouping inputs ([#1073](https://github.com/sqlstack-io/sqlbabel/issues/1073)) ([2a2571c](https://github.com/sqlstack-io/sqlbabel/commit/2a2571c99c700a23145e7a4b39dbbbd70de4a56c))
+
 ## [0.162.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.161.0...v0.162.0) (2026-12-27)
 
 

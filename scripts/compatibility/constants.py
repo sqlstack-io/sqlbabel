@@ -18,7 +18,7 @@ STEP_DEFINITIONS: str = "crates/sqlbabel-blocks/src/steps/_helpers"
 STEP_LITERAL: str = ": Step = Step {"
 BLOCK_SOURCES: str = "crates/sqlbabel-blocks/src"
 STEP_ID: str = r'\bid:\s*"([^"]+)"(?:(?!\bid:\s*").)*?\bblock:\s*([A-Z][A-Z0-9_]*)\b'
-BLOCK_ID: str = r'\bpub const ([A-Z][A-Z0-9_]*): &str = "(duckdb\.[a-z0-9_]+)";'
+BLOCK_ID: str = r'\bpub const ([A-Z][A-Z0-9_]*): &str = "(duckdb\.[a-z0-9_]+|[a-z0-9_]+_v[0-9]+)";'
 SPELLING_BLOCKS: frozenset[str] = frozenset(
     {"duckdb.type", "duckdb.quoted_identifier", "duckdb.string_literal"}
 )
@@ -280,7 +280,7 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "ab253a57c8311a55bdce97dda74b9bf7e02c2006f93abf0863fa12e6f5cdb1e7"
+ROUTE_REPLAY: str = "242ac0d9672713e38c92418919e2904e1193819a1f364cbb6088fc74176e7106"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"

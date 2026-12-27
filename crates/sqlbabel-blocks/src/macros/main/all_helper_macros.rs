@@ -4,6 +4,6 @@ use crate::macros::_helpers::registry::helper_macros;
 use crate::macros::models::HelperMacro;
 
 /// Every helper macro, with the body each version keeps once released.
-pub fn all_helper_macros() -> [HelperMacro; 38] {
+pub fn all_helper_macros() -> [HelperMacro; 40] {
     helper_macros()
 }
