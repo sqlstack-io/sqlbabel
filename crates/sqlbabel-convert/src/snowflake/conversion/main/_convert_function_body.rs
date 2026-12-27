@@ -68,7 +68,7 @@ pub(in crate::snowflake) fn convert_function_body(
             "SELECT {selected} FROM {}",
             joined(&vec!["NULL".to_owned(); held.len()])
         ),
-        (schema, options.skip_bind_check),
+        (schema, options),
     )?;
     let body = match &spec.returns {
         FunctionReturns::Scalar(_) => format!("(SELECT {selected} FROM {})", joined(&names)),

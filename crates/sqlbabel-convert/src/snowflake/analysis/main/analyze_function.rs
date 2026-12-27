@@ -17,6 +17,7 @@ use sqlbabel_syntax::tokens::models::SourceLines;
 
 use crate::analysis::main::placed::placed;
 use crate::snowflake::analysis::_helpers::declared_refusals::declared_refusals;
+use crate::snowflake::analysis::_helpers::override_calls::overrides_applied;
 use crate::snowflake::analysis::constants::SCALAR_RESULT_COLUMN;
 
 /// Converts `body` as `spec` declares it; a NUMBER scalar's body must be of the declared type.
@@ -63,5 +64,8 @@ pub fn analyze_function(
         (schema, options, &lines),
         ProvenanceLog::default(),
     )
+    .and_then(|converted| {
+        overrides_applied(&converted.body, statement, options).map(|()| converted)
+    })
     .map_err(|refusal| vec![placed(refusal, statement, &lines)])
 }
