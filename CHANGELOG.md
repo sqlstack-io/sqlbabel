@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.162.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.162.0...v0.162.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **bigquery:** preserve FLOAT overflow around aggregate steps ([#1074](https://github.com/sqlstack-io/sqlbabel/issues/1074)) ([de1e48a](https://github.com/sqlstack-io/sqlbabel/commit/de1e48a94bf2187cd6390056b4b17a1ed644bedb))
+* **evidence:** ignore guards quoted in ClickHouse execution context ([#1069](https://github.com/sqlstack-io/sqlbabel/issues/1069)) ([71f1961](https://github.com/sqlstack-io/sqlbabel/commit/71f196125345453d8534f8dec48b43971364f8c4))
+* **snowflake:** omit grand totals over empty grouping inputs ([#1073](https://github.com/sqlstack-io/sqlbabel/issues/1073)) ([2a2571c](https://github.com/sqlstack-io/sqlbabel/commit/2a2571c99c700a23145e7a4b39dbbbd70de4a56c))
+
+## [0.162.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.161.0...v0.162.0) (2026-12-27)
+
+
+### Features
+
+* **steps:** share typed arithmetic, casts and exact FLOAT sums across writers ([#1052](https://github.com/sqlstack-io/sqlbabel/issues/1052)) ([d553eed](https://github.com/sqlstack-io/sqlbabel/commit/d553eed30ed6431ef800745717dfde0c88cb8c2e))
+
+
+### Bug Fixes
+
+* **clickhouse:** keep fixture keys and count bounds out of open-input checks ([#1066](https://github.com/sqlstack-io/sqlbabel/issues/1066)) ([1a58dfe](https://github.com/sqlstack-io/sqlbabel/commit/1a58dfe6f79eec887afbd7aa6d5b8d90ca91c6b6))
+
 ## [0.161.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.160.0...v0.161.0) (2026-12-26)
 
 

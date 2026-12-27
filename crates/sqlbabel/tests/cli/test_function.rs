@@ -60,6 +60,28 @@ fn given_a_project_declared_sql_function_when_converting_then_its_macro_runs_in_
             },
         },
         FunctionMacroTestCase {
+            description: "a table body's columns take the declared names by position",
+            returns: "TABLE (k NUMBER(10,2), j NUMBER(10,2))",
+            body: "SELECT price AS j, CAST(price * 2 AS NUMBER(10,2)) AS k",
+            call: "SELECT CAST(k AS VARCHAR) || ',' || CAST(j AS VARCHAR) FROM \"DOUBLED\"(1.25)",
+            flags: &[],
+            expected_outcome: FunctionMacroOutcome {
+                exit_code: Some(0),
+                values: vec!["1.25,2.50".to_owned()],
+            },
+        },
+        FunctionMacroTestCase {
+            description: "a table body naming its column otherwise is read by the declared name",
+            returns: "TABLE (k NUMBER(10,2))",
+            body: "SELECT price AS other_name",
+            call: "SELECT CAST(k AS VARCHAR) FROM \"DOUBLED\"(1.25)",
+            flags: &[],
+            expected_outcome: FunctionMacroOutcome {
+                exit_code: Some(0),
+                values: vec!["1.25".to_owned()],
+            },
+        },
+        FunctionMacroTestCase {
             description: "a NUMBER body of another precision than declared is refused",
             returns: "NUMBER(10,2)",
             body: "price * 2",
