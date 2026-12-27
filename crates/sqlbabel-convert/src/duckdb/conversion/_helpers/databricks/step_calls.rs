@@ -15,7 +15,7 @@ use sqlbabel_blocks::steps::constants::{
     CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID,
 };
 use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
-use sqlbabel_blocks::steps::constants::{CONCAT_TEXT_ID, EDIT_DISTANCE_ID};
+use sqlbabel_blocks::steps::constants::{CONCAT_TEXT_ID, EDIT_DISTANCE_ID, SPLIT_PART_ID};
 use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, FLOAT_SUM_ID, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
@@ -52,6 +52,7 @@ const DATABRICKS_FLOAT: FloatSpelling = FloatSpelling {
 /// Databricks's lowering of step `id`, or `None` when it has none.
 pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     match id {
+        SPLIT_PART_ID => return Some("TRANSFORM(ARRAY(NAMED_STRUCT('s', CAST({text} AS STRING), 'd', CAST({delimiter} AS STRING), 'n', {part})), v -> CASE WHEN v.s IS NULL OR v.d IS NULL OR v.n IS NULL THEN NULL WHEN v.n NOT BETWEEN -2147483647 AND 2147483647 THEN '' WHEN v.d = '' THEN IF(v.n BETWEEN -1 AND 1, v.s, '') ELSE SPLIT_PART(v.s, v.d, CAST(IF(v.n=0, 1, v.n) AS INT)) END)[0]".to_owned()),
         CONCAT_TEXT_ID => return Some("concat({a}, {b})".to_owned()),
         EDIT_DISTANCE_ID => return Some("CAST(LEVENSHTEIN({a}, {b}) AS DECIMAL(9,0))".to_owned()),
         _ => {}
@@ -253,7 +254,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
     match id {
         _ if clock_format(id).is_some() => Some(DuckdbType::Time),
         AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
-        CONCAT_TEXT_ID => Some(DuckdbType::Varchar),
+        CONCAT_TEXT_ID | SPLIT_PART_ID => Some(DuckdbType::Varchar),
         EDIT_DISTANCE_ID => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
