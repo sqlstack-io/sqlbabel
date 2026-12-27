@@ -166,6 +166,25 @@ fn given_bigquery_decimal_results_when_converting_then_warn_by_default_and_refus
 WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", 'BBG00000001' AS "X") SELECT (SELECT CAST(COUNT(CASE WHEN NOT regexp_full_match(v, 'BBG[A-Z0-9]{8}[0-9]') THEN 1 END) AS DECIMAL(18,0)) FROM (SELECT "SAMPLE_7CAAEC158FE8BCA3"."X" AS "X" FROM "SAMPLE_7CAAEC158FE8BCA3") AS metric_input(v)) AS "R""#;
     let test_cases = [
         ConvertTestCase {
+            description: "a wide sum can overflow DuckDB's decimal result",
+            sql: "SELECT SUM(x) AS r FROM (SELECT CAST(8 AS DECIMAL(38,37)) AS x UNION ALL SELECT CAST(8 AS DECIMAL(38,37))) AS q",
+            flags: &["--no-config", "--dialect=duckdb", "--target=bigquery"],
+            mention: "BIGNUMERIC SUM",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a closed metric cannot silently widen DuckDB's sum accumulator",
+            sql: "CREATE TEMP TABLE t AS SELECT CAST(9 AS DECIMAL(38,37)) AS x UNION ALL SELECT CAST(9 AS DECIMAL(38,37)); SELECT (SELECT SUM(v) FROM (SELECT x AS x FROM t) AS q(v)) AS r",
+            flags: &[
+                "--no-config",
+                "--dialect=duckdb",
+                "--target=bigquery",
+                "--allow-differences",
+            ],
+            mention: "BIGNUMERIC SUM",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
             description: "a closed metric cannot call temporary functions in a view",
             sql: "CREATE TEMP TABLE t AS SELECT 1 AS x; SELECT (SELECT max(gcd(v,2)) FROM (SELECT x AS x FROM t) AS q(v)) AS r",
             flags: &[
