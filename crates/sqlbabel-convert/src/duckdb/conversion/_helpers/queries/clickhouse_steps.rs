@@ -12,13 +12,13 @@ use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
 use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
 use sqlbabel_blocks::steps::constants::{
+    BASE64_BYTES_ID, CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, HEX_DECODE_ID, HEX_TEXT_ID,
+    SPLIT_PART_ID, TRY_HEX_DECODE_ID,
+};
+use sqlbabel_blocks::steps::constants::{
     CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID, POLYGONS,
 };
 use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
-use sqlbabel_blocks::steps::constants::{
-    CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, HEX_DECODE_ID, HEX_TEXT_ID, SPLIT_PART_ID,
-    TRY_HEX_DECODE_ID,
-};
 use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
@@ -179,6 +179,7 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     match id {
         SPLIT_PART_ID => return Some(r"arrayMap((s,d,n) -> multiIf(isNull(s) OR isNull(d) OR isNull(n), NULL, d = '', if(n BETWEEN -1 AND 1, s, ''), unhex(replaceAll(splitByString('|', replaceAll(replaceRegexpAll(hex(assumeNotNull(s)), '(..)', ':\\1'), replaceRegexpAll(hex(assumeNotNull(d)), '(..)', ':\\1'), '|'))[if(n=0, 1, assumeNotNull(n))], ':', ''))), [{text}], [{delimiter}], [{part}])[1]".to_owned()),
         CONCAT_TEXT_ID => return Some("concat({a}, {b})".to_owned()),
+        BASE64_BYTES_ID => return Some(r"arrayMap(s -> if(match(s, '\\APATTERN\\z'), hex(tryBase64Decode(s)), NULL), [replaceAll({text}, char(10), '')])[1]".replace("PATTERN", sqlbabel_blocks::text::constants::BASE64_PATTERN)),
         HEX_DECODE_ID | TRY_HEX_DECODE_ID => {
             let invalid = if id == HEX_DECODE_ID { "toString(throwIf(ifNull(modulo(length(s), 2) != 0 OR match(s, '[^0-9A-Fa-f]') OR NOT isValidUTF8(unhex(s)), 0), {guard.0}))" } else { "NULL" };
             return Some("arrayMap(s -> if(isNull(s), NULL, if(modulo(length(s), 2) = 0 AND NOT match(s, '[^0-9A-Fa-f]') AND isValidUTF8(unhex(s)), unhex(s), FAIL)), [{text}])[1]".replace("FAIL", invalid));
@@ -350,7 +351,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         _ if clock_format(id).is_some() => Some(DuckdbType::Time),
         AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
         CONCAT_TEXT_ID | SPLIT_PART_ID | CODE_POINT_ID | HEX_TEXT_ID | HEX_DECODE_ID
-        | TRY_HEX_DECODE_ID => Some(DuckdbType::Varchar),
+        | TRY_HEX_DECODE_ID | BASE64_BYTES_ID => Some(DuckdbType::Varchar),
         EDIT_DISTANCE_ID => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
