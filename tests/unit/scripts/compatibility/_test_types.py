@@ -344,6 +344,19 @@ class RouteCreditTestCase:
 
 
 @dataclass(frozen=True)
+class CatalogueStepTestCase:
+    description: str
+    step: str
+    setup: tuple[str, ...]
+    read: str
+    expected_credit: str
+    receipt: str = "observation"
+    rechecked: bool = True
+    source_sql: str = "SHOW SEQUENCES LIKE 'IDS'"
+    steps: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class ScriptedTestCase:
     description: str
     conversion: dict[str, object]

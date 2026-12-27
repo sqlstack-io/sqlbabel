@@ -10,7 +10,12 @@ from pathlib import Path
 
 import duckdb
 
-from scripts.compatibility._helpers.inputs import pinned_snapshot, proven_steps, step_blocks
+from scripts.compatibility._helpers.inputs import (
+    catalogue_proofs,
+    pinned_snapshot,
+    proven_steps,
+    step_blocks,
+)
 from scripts.compatibility._helpers.receipts import (
     backfill,
     control_receipt,
@@ -24,7 +29,7 @@ from scripts.compatibility._helpers.receipts import (
     source_context,
     supplements,
 )
-from scripts.compatibility._helpers.route_forms import route_forms, scripted
+from scripts.compatibility._helpers.route_forms import catalogue_step, route_forms, scripted
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
     branches,
@@ -788,9 +793,20 @@ def _effect_link(
     return bound, replay_effect(row=row, program=program, receipt=effects[key], results=results)
 
 
+def _previous_programs(*, root: Path, target: str) -> dict[tuple[str, str], Row]:
+    programs: dict[tuple[str, str], Row] = {}
+    if frozen_target(root=root, target=target):
+        for record in payload(root=root, name=f"{target}/programs.jsonl").splitlines():
+            old: Row = json.loads(record)
+            programs[old["mode"], old["ref"]] = old.get("result") or {}
+    return programs
+
+
 def compose(*, directory: Path, root: Path, target: str, open_input: bool = False) -> Row:
-    pin: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"][SNOWFLAKE]
-    results: Path = pinned_snapshot(dialect=SNOWFLAKE, pin=pin) / "convert/snowflake/results"
+    pins: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"]
+    results: Path = (
+        pinned_snapshot(dialect=SNOWFLAKE, pin=pins[SNOWFLAKE]) / "convert/snowflake/results"
+    )
     links: Path = directory / "reader-links.json"
     index: Row = json.loads(links.read_bytes())
     if index["policy_sha256"] != digest(Path("crates/sqlbabel-policy/policy.toml").read_bytes()):
@@ -806,18 +822,14 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
         raise InputMismatch("stale writer")
     rules: tuple[Row, Row] = _policies(root=root, target=target, suffix=suffix)
     receipts: dict[str, Row] = {r["key"]: r for r in observations(root=root, target=target)}
-    programs: dict[tuple[str, str], Row] = {}
-    frozen: bool = frozen_target(root=root, target=target)
-    for record in (
-        payload(root=root, name=f"{target}/programs.jsonl").splitlines() if frozen else []
-    ):
-        old: Row = json.loads(record)
-        programs[old["mode"], old["ref"]] = old.get("result") or {}
+    programs: dict[tuple[str, str], Row] = _previous_programs(root=root, target=target)
     extra: dict[tuple[str, str, str], list[Row]] = supplements(root=root, target=target)
     hashes: dict[str, str] = {key: r["metadata_sha256"] for key, r in receipts.items()}
     cases: dict[tuple[str, str], Row] = {}
-    proven: frozenset[str] = proven_steps(
-        pins=tomllib.loads(Path("evidence.toml").read_text())["pins"], target=target
+    proven: frozenset[str] = proven_steps(pins=pins, target=target)
+    catalogue: dict[str, set[str]] = catalogue_proofs(pins=pins, target=target)
+    positive: frozenset[str] = (
+        proven_steps(pins=pins, target=target, include_refusals=False) if catalogue else frozenset()
     )
     setups: dict[tuple[str, str], Row] = (
         setup_programs(
@@ -835,13 +847,10 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
         (directory / f"writer-{target}.jsonl").open() as stream,
     ):
         for row, line in zip(rows, stream, strict=True):
-            expected: Row = writer_link(
-                row=row, writer=writer, receipts=hashes, open_input=open_input
-            )
-            expected = attach_supplements(link=expected, extra=extra)
-            if row["pin"] != pin or (not open_input and json.loads(line) != expected):
+            link: Row = writer_link(row=row, writer=writer, receipts=hashes, open_input=open_input)
+            link = attach_supplements(link=link, extra=extra)
+            if row["pin"] != pins[SNOWFLAKE] or (not open_input and json.loads(line) != link):
                 raise InputMismatch(f"stale route: {row['ref']}")
-            link: Row = expected
             identity: tuple[str, str] = row["mode"], row["ref"]
             if identity in setups and not row["effect"]:
                 link = {
@@ -898,6 +907,20 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
                     )
                     or observed
                 )
+            closed: str | None = (
+                catalogue_step(
+                    row=row,
+                    program=setups.get(identity, {}),
+                    receipt=supplemental,
+                    proofs=catalogue,
+                    positive=positive,
+                )
+                if not open_input and reason == ROWS and supplemental
+                else None
+            )
+            steps: set[str] = set(row["conversion"].get("steps", ())) | (
+                {closed} if closed else set()
+            )
             cases[row["mode"], row["ref"]] = {
                 "observation": observed,
                 "warning": warning,
@@ -929,7 +952,8 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
                 "reader_sha256": link["reader_sha256"],
                 "metadata_sha256": link.get("metadata_sha256"),
                 "refusals": link.get("program", {}).get("refusals", []),
-                **({"steps": sorted(steps)} if (steps := row["conversion"].get("steps")) else {}),
+                **({"steps": sorted(steps)} if steps else {}),
+                **({"catalogue_step": closed} if closed else {}),
                 "blocks": row["conversion"].get("provenance", {}).get("building_blocks", []),
                 "scripted": scripted(row["conversion"]),
             }
@@ -938,10 +962,10 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
         "engine": duckdb.__version__,
         "reader_links_sha256": digest(links.read_bytes()),
         "historical_writer_policy_sha256": digest(payload(root=root, name=f"{target}/policy.toml"))
-        if frozen
+        if frozen_target(root=root, target=target)
         else None,
         "writer": writer,
-        "pin": pin,
+        "pin": pins[SNOWFLAKE],
         "required_obligations": obligation_diff(root=root, index=index),
         "history": history_diff(root=root, target=target, keys=set(receipts), cases=cases),
         **_mode_reports(root=root, target=target, index=index, cases=cases, programs=programs),

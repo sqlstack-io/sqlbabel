@@ -11,6 +11,17 @@ EXCLUDED: str = "not_translatable"
 ABSENT: str = "absent"
 SNOWFLAKE: str = "snowflake"
 STEPS: str = "steps"
+CATALOGUE_STEPS: frozenset[str] = frozenset(
+    {
+        "snowflake.catalogue_database",
+        "snowflake.catalogue_macro",
+        "snowflake.catalogue_sequence",
+        "snowflake.catalogue_stage",
+        "snowflake.catalogue_table",
+        "snowflake.catalogue_type",
+        "snowflake.catalogue_variable",
+    }
+)
 STEP_PROOF_RECEIPT: str = "receipt.json"
 STEP_SITES: str = "sites.jsonl"
 STEP_REFUSALS: str = "refusals.toml"
