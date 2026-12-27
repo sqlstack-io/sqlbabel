@@ -208,7 +208,7 @@ pub(crate) fn arithmetic(
 }
 
 /// DuckDB overflows to signed infinity. Bind both operands once, and keep NULL distinct from overflow.
-fn float_arithmetic(left: &str, op: Arithmetic, right: &str) -> String {
+pub(super) fn float_arithmetic(left: &str, op: Arithmetic, right: &str) -> String {
     let operation = match op {
         Arithmetic::Multiply => {
             "COALESCE(SAFE_MULTIPLY(p.a, p.b), IEEE_DIVIDE(SIGN(p.a) * SIGN(p.b), 0.0))"

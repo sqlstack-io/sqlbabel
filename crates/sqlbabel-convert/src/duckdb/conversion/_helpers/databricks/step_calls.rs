@@ -19,7 +19,8 @@ use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_in
 use crate::duckdb::conversion::_helpers::databricks::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    number_family, number_result, operand_column, proven_class, step_operand,
+    number_family, number_result, operand_column, pair_step, proven_class, step_operand,
+    summed_pair,
 };
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::DatabricksInput as Input;
@@ -58,6 +59,17 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     }
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
+    }
+    if let Some(sql) = summed_pair(id, "DOUBLE", float_sum, |a, op, b| format!("{a} {op} {b}")) {
+        return Some(sql);
+    }
+    if let Some(sql) = pair_step(
+        id,
+        "bool_and(",
+        "::DOUBLE",
+        "CAST(RAISE_ERROR({guard.0}) AS DOUBLE)",
+    ) {
+        return Some(sql);
     }
     if id == FLOAT_SUM_ID {
         return Some(float_sum());
