@@ -446,6 +446,8 @@ pub(crate) struct Parser {
     /// Each character's byte offset in a non-ASCII `source`, built once, so slicing never rewalks it.
     pub(crate) source_char_bytes: std::cell::OnceCell<Option<Vec<usize>>>,
     pub(crate) parsing_duckdb_json_path: bool,
+    /// Prior results available as relations in the current Snowflake flow step.
+    pub(crate) flow_results: usize,
     pub(crate) recursion: Arc<ParserRecursion>,
     /// SQLBabel: faithful calls parsed so far, by argument start token, with the token after them.
     pub(crate) faithful_calls: HashMap<usize, (Expression, usize)>,

@@ -2705,9 +2705,9 @@ target = "SELECT ... ->> SELECT ... FROM $1"
 note = "The second statement reads the first, filtered, result; $1 and $2 in its SELECT list are the columns of that result, as the page says for its row-count example."
 catches = "the first statement's filter lost, or $n in the SELECT list read as a pipe reference"
 reading = "the flow operators page: <sql_statement_1> ->> <sql_statement_2> [ ->> ... ]; a later statement reads an earlier result as $n in its FROM clause, n counting back from the current statement; $n in a SELECT list is the n-th column, not a pipe reference; the chain returns the last result"
-cases = []
+cases = ["cases/translation/expressions/operators-flow.toml#t001_filter"]
 required = true
-held = "awaits a Snowflake receipt"
+expects = "rows"
 
 [[obligation]]
 id = "sf.expressions.operators-flow.t002"
@@ -2717,9 +2717,9 @@ target = "three statements, $2 and $1 from the last"
 note = "In the last of three statements, $2 is the first statement and $1 the second, counting back as the page shows."
 catches = "pipe numbers counted forward from the first statement, so $1 and $2 swap"
 reading = "the flow operators page: <sql_statement_1> ->> <sql_statement_2> [ ->> ... ]; a later statement reads an earlier result as $n in its FROM clause, n counting back from the current statement; $n in a SELECT list is the n-th column, not a pipe reference; the chain returns the last result"
-cases = []
+cases = ["cases/translation/expressions/operators-flow.toml#t002_back"]
 required = true
-held = "awaits a Snowflake receipt"
+expects = "rows"
 
 [[obligation]]
 id = "sf.expressions.operators-flow.t003"
@@ -2729,9 +2729,9 @@ target = "NULL through the pipe"
 note = "A NULL value read through a pipe reference; the page says the consumed result equals RESULT_SCAN of the earlier statement, so the NULL is kept."
 catches = "the NULL row dropped or its value replaced"
 reading = "the flow operators page: <sql_statement_1> ->> <sql_statement_2> [ ->> ... ]; a later statement reads an earlier result as $n in its FROM clause, n counting back from the current statement; $n in a SELECT list is the n-th column, not a pipe reference; the chain returns the last result"
-cases = []
+cases = ["cases/translation/expressions/operators-flow.toml#t003_null"]
 required = true
-held = "awaits a Snowflake receipt"
+expects = "rows"
 
 [[obligation]]
 id = "sf.expressions.operators-logical.and.t001"
@@ -2985,3 +2985,39 @@ catches = "NULL matched to NULL"
 reading = "operators-subquery: expr op ALL/ANY (query) and [NOT] IN (query) compare against every value the subquery returns, in a WHERE clause; IN is = ANY and NOT IN is != ALL; [NOT] EXISTS is TRUE when the subquery returns rows (or none)"
 cases = ["cases/translation/expressions/operators-subquery.in.toml#t004_null_expr"]
 required = true
+
+[[obligation]]
+id = "sf.expressions.data-types-user-defined.t001"
+form = "sf.expressions.data-types-user-defined"
+kind = "type_combination"
+target = "SELECT CAST('-8' AS units_type) AS r"
+note = "Read a negative value through a user-defined type."
+catches = "losing the signed decimal value"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/expressions/data-types-user-defined.toml#t001_signed"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.name-resolution.t001"
+form = "sf.expressions.name-resolution"
+kind = "type_combination"
+target = "SELECT id, units FROM orders ORDER BY id"
+note = "Read a local object by its unqualified name."
+catches = "reading a different object with the same name"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/expressions/name-resolution.toml#t001_local"]
+required = true
+expects = "rows"
+
+[[obligation]]
+id = "sf.expressions.session-variables.t001"
+form = "sf.expressions.session-variables"
+kind = "type_combination"
+target = "SELECT $units + 1 AS r"
+note = "Read the later value of a replaced session variable."
+catches = "changing a direct result that a wrapping expression could hide"
+reading = "Check the recorded result directly, including its type and NULL values."
+cases = ["cases/translation/expressions/session-variables.toml#t001_use"]
+required = true
+expects = "rows"

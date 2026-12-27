@@ -10,6 +10,15 @@ use crate::snowflake::profile::tests::test_types;
 fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_refused() {
     let test_cases = [
         test_types::FormatSqlTestCase {
+            description: "a quoted TABLE name keeps the AT and UNPIVOT clauses together",
+            sql: "SELECT * FROM \"table\" AT (TIMESTAMP => '2024-07-24') UNPIVOT(a FOR b IN (c)) AS pivot_table",
+            line_width: None,
+            dialect: FormatDialect::Snowflake,
+            expected_outcome: Ok(
+                "SELECT *\nFROM \"table\" AT (TIMESTAMP => '2024-07-24') UNPIVOT(a FOR b IN (c)) AS pivot_table",
+            ),
+        },
+        test_types::FormatSqlTestCase {
             description: "struct field names spelled like keywords keep their case in a column type",
             sql: "create table t (x object(type varchar, first int, key int))",
             line_width: None,

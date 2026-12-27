@@ -20,12 +20,16 @@ impl Parser {
     /// Chains Snowflake statements with the flow operator, as in `SELECT 1 ->> SELECT * FROM $1`.
     pub(crate) fn parse_snowflake_flow(&mut self, first: Expression) -> Result<Expression> {
         let mut flow = first;
+        let mut results = 0;
         while self.applies_snowflake_context_rules() && self.match_token(TokenType::DArrow) {
-            let next = self.parse_statement()?;
+            results += 1;
+            let previous = std::mem::replace(&mut self.flow_results, results);
+            let next = self.parse_statement();
+            self.flow_results = previous;
             flow = Expression::Operator(Box::new(Operator {
                 this: Box::new(flow),
                 operator: Some(Box::new(Expression::Identifier(Identifier::new("->>")))),
-                expression: Box::new(next),
+                expression: Box::new(next?),
                 comments: Vec::new(),
             }));
         }

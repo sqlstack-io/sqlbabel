@@ -1033,3 +1033,46 @@ reason = "These nodes do not establish the resulting object metadata. Only the c
 [[no_form]]
 constructs = ["node:conditional_insert", "node:merge", "node:merge_action", "node:multitable_inserts", "node:when", "node:whens"]
 reason = "A branch alone cannot show which rows reached each destination. Only the cited scripts check row routing."
+
+[[no_form]]
+constructs = ["cast:COST_TYPE", "cast:UNITS_TYPE"]
+reason = "The names belong to individual fixtures. A cast target name alone cannot establish where the type was defined."
+
+[[cited_forms]]
+forms = ["sf.ddl.create-type", "sf.expressions.data-types-user-defined"]
+constructs = ["node:cast"]
+reason = "Only the cited casts use the local decimal type created in the same case."
+
+[[cited_forms]]
+forms = ["sf.expressions.name-resolution"]
+constructs = ["node:table"]
+reason = "Read a local object by its unqualified name. Only the cited fixture establishes this behavior."
+
+[[link]]
+forms = ["sf.expressions.operators-flow"]
+constructs = ["node:operator"]
+
+[[cited_forms]]
+forms = ["sf.query.constructs"]
+constructs = ["clause:qualify"]
+reason = "Filter before ranking, then apply the final sort and row limit. Only the cited fixture establishes this behavior."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.set.set.syntax"]
+constructs = ["spelling:session_variable"]
+reason = "Read two variables in reverse assignment order. Only the cited fixture establishes this behavior."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.set.set"]
+constructs = ["spelling:session_variable"]
+reason = "Observe the signed value of a scalar assignment. Only the cited fixture establishes this behavior."
+
+[[cited_forms]]
+forms = ["sf.transaction_session.unset.unset"]
+constructs = ["spelling:session_variable"]
+reason = "The removed variable is no longer defined. Only the cited fixture establishes this behavior."
+
+[[cited_forms]]
+forms = ["sf.functions.get-path.colon.syntax"]
+constructs = ["spelling:quoted_string"]
+reason = "The cited rejected colon call uses the documented quoted path. Only this explicit rejection checks the spelling."
