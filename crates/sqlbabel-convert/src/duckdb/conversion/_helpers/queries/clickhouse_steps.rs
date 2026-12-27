@@ -3,6 +3,7 @@
 use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
+use crate::duckdb::conversion::_helpers::support::step_operands::ymd;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
 use sqlbabel_blocks::steps::constants::ORDERED_ID;
@@ -10,6 +11,7 @@ use sqlbabel_blocks::steps::constants::{
     CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID, POLYGONS,
 };
 use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
+use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
@@ -151,6 +153,21 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if id == OFFSET_TEXT_ID {
         return Some(offset_format());
     }
+    if matches!(id, DATE_YMD_ID | TRY_DATE_YMD_ID) {
+        let sql = ymd(
+            id,
+            |invalid| {
+                format!(
+                    "multiIf(left(iso,4) NOT BETWEEN '1900' AND '2299',toDate32(throwIf(length(iso)>0,'Date32 out of range')),toString(toDate32OrNull(iso))=iso,toDate32OrNull(iso),{invalid})"
+                )
+            },
+            |pattern| format!("match(s,{})", quoted(pattern)),
+            |message| format!("toDate32(throwIf(length(iso)>0,{message}))"),
+        );
+        return Some(format!(
+            "arrayMap(s -> arrayMap(p -> arrayMap(iso -> {sql},[concat(leftPad(p[1],4,'0'),'-',leftPad(p[2],2,'0'),'-',leftPad(p[3],2,'0'))])[1],[splitByChar('-',trimRight(ifNull(s,'')))])[1],[{{text}}])[1]"
+        ));
+    }
     if id == DATE_FROM_PARTS_ID {
         let first = "addMonths(makeDate32({year}, 1, 1), {month} - 1)";
         return Some(format!(
@@ -251,7 +268,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         _ if POLYGONS.iter().any(|(key, _)| *key == id) => Some(DuckdbType::Json),
         DISK_ID | DISK_STRINGS_ID => Some(DuckdbType::Json),
         OFFSET_TEXT_ID => Some(DuckdbType::Varchar),
-        DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
+        DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
         _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
         "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),

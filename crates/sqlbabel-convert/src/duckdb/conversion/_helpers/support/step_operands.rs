@@ -61,6 +61,35 @@ pub(crate) fn step_operand(
     }
 }
 
+/// The recorded YYYY-MM-DD spelling sets are shared; only the regex, date parser and raise syntax vary.
+pub(crate) fn ymd(
+    id: &str,
+    parse: impl FnOnce(&str) -> String,
+    matches: impl Fn(&str) -> String,
+    raise: impl Fn(&str) -> String,
+) -> String {
+    let valid = matches(r"^[0-9]{1,4}-[0-9]{1,2}-[0-9]{1,2} *$");
+    let zero = matches(r"^0{1,4}-[0-9]{1,2}-[0-9]{1,2} *$");
+    let spelling = raise("{guard.0}");
+    if id == sqlbabel_blocks::steps::constants::TRY_DATE_YMD_ID {
+        let rejected = matches(&format!(
+            r"{}|^ [0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}} $",
+            sqlbabel_blocks::temporal::constants::NUMERIC_DATE_NULL_PATTERN
+        ));
+        let digits = matches("[0-9]");
+        let date = parse("NULL");
+        return format!(
+            "CASE WHEN s IS NULL OR NOT {digits} THEN NULL WHEN {zero} THEN {spelling} WHEN {valid} THEN {date} WHEN {rejected} THEN NULL ELSE {spelling} END"
+        );
+    }
+    let mismatch = matches(r"^[0-9]{4}/[0-9]{2}/[0-9]{2}$");
+    let invalid = raise("{guard.1}");
+    let date = parse(&invalid);
+    format!(
+        "CASE WHEN s IS NULL THEN NULL WHEN {valid} AND NOT {zero} THEN {date} WHEN {mismatch} THEN {invalid} ELSE {spelling} END"
+    )
+}
+
 /// The unit, multiplier and magnitude guard shared by all DATEADD writers.
 pub(crate) fn date_shift(id: &str) -> Option<(&'static str, i64, i64)> {
     let &(unit, _, per) = sqlbabel_blocks::steps::constants::DATE_SHIFTS

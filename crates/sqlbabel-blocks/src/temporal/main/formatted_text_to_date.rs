@@ -8,7 +8,9 @@ use crate::blocks::constants::{
     DATE_TEXT_SPELLING, FORMATTED_TEXT_TO_DATE, TWO_DIGIT_CENTURY_START, UNPARSED_DATE_MESSAGE,
 };
 use crate::raises::main::raised::raised;
-use crate::temporal::_helpers::operands::once;
+use crate::steps::main::sites::sites;
+use crate::steps::main::unmarked_len::unmarked_len;
+use crate::temporal::_helpers::operands::{inline, once};
 use crate::temporal::_helpers::text::{bound, digitless};
 use crate::temporal::models::DateFormat;
 
@@ -38,7 +40,7 @@ pub fn formatted_text_to_date(
         };
     }
     let format = &format;
-    once(value, "date_in", |sql| {
+    let parse = |sql: &str| {
         let pattern = format.pattern;
         let plain = converted(sql, (format, trying), &|group| {
             format!("regexp_extract({sql}, '{pattern}', {group})")
@@ -52,11 +54,15 @@ pub fn formatted_text_to_date(
             "parts",
             &converted(sql, (format, trying), &|group| format!("parts['g{group}']")),
         );
-        match grouped.len() < plain.len() {
+        match unmarked_len(&grouped) < unmarked_len(&plain) {
             true => grouped,
             false => plain,
         }
-    })
+    };
+    if sites(value, log).is_ok_and(|(sql, _)| inline(&sql)) {
+        return parse(value);
+    }
+    once(value, "date_in", parse)
 }
 
 /// Convert `sql` using anchored extraction, which leaves the year NULL for a separator mismatch.

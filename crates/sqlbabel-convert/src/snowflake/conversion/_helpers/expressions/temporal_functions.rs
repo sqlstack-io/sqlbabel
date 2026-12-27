@@ -1,6 +1,6 @@
 //! DATE_PART, EXTRACT, DATE_TRUNC, DATEADD, DATEDIFF, CONVERT_TIMEZONE and TO_TIMESTAMP.
 
-use crate::snowflake::conversion::_helpers::support::steps::shifted_date;
+use crate::snowflake::conversion::_helpers::support::steps::{parsed_date, shifted_date};
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::{NANOSECOND_DIGITS, SUBMICRO_MESSAGE};
 use sqlbabel_blocks::blocks::main::cast::cast;
@@ -20,7 +20,6 @@ use sqlbabel_blocks::temporal::main::date_diff_value::date_diff_value;
 use sqlbabel_blocks::temporal::main::date_part_value::date_part_value;
 use sqlbabel_blocks::temporal::main::date_trunc_value::date_trunc_value;
 use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
-use sqlbabel_blocks::temporal::main::formatted_text_to_date::formatted_text_to_date;
 use sqlbabel_blocks::temporal::main::formatted_text_to_timestamp::formatted_text_to_timestamp;
 use sqlbabel_blocks::temporal::main::submicro_check::submicro_check;
 use sqlbabel_blocks::temporal::main::timestamp_format::timestamp_format;
@@ -1405,7 +1404,7 @@ fn formatted_date(
         )));
     }
     diverge(site.context, DATE_TEXT_SPELLING, construct)?;
-    let date = formatted_text_to_date(&operand.sql, (known, trying), site.context.log);
+    let date = parsed_date(&operand.sql, known, trying, site.context.log).map_err(refuse)?;
     let sql = if dynamic {
         let guard = raised("Expected YYYY-MM-DD as the date format");
         format!(

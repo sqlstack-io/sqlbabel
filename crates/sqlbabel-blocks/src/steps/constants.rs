@@ -143,6 +143,10 @@ pub const DATE_BOUNDARIES: &[(&str, &str, &str)] = &[
 pub const OFFSET_TEXT_ID: &str = temporal::OFFSET_TEXT.id;
 /// A calendar date built from three whole parts.
 pub const DATE_FROM_PARTS_ID: &str = temporal::FROM_PARTS.id;
+/// Strict YYYY-MM-DD date parsing.
+pub const DATE_YMD_ID: &str = temporal::DATE_YMD.id;
+/// YYYY-MM-DD date parsing with TRY_ rejections.
+pub const TRY_DATE_YMD_ID: &str = temporal::TRY_DATE_YMD.id;
 /// The amount check before a DATEADD interval is built.
 pub const CHECK_AMOUNT_ID: &str = temporal::CHECK_AMOUNT.id;
 /// Calendar unit, step and months or days per unit.

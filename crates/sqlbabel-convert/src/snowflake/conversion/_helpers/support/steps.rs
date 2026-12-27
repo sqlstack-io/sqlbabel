@@ -3,15 +3,32 @@
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::semi_structured::constants::VARIANT_CHAIN_TYPE;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
-use sqlbabel_blocks::steps::constants::DATE_SHIFTS;
+use sqlbabel_blocks::steps::constants::{DATE_SHIFTS, DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::steps::main::marked_as::marked_as;
+use sqlbabel_blocks::temporal::constants::YMD_MASK;
 use sqlbabel_blocks::temporal::main::date_add_value::date_add_value;
+use sqlbabel_blocks::temporal::main::formatted_text_to_date::formatted_text_to_date;
+use sqlbabel_blocks::temporal::models::DateFormat;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+
+/// Mark the complete parse only for masks with a registered lowering.
+pub(crate) fn parsed_date(
+    text: &str,
+    mask: &DateFormat,
+    trying: bool,
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    if mask.snowflake == YMD_MASK {
+        let id = if trying { TRY_DATE_YMD_ID } else { DATE_YMD_ID };
+        return marked(id, &[text], &[], log);
+    }
+    Ok(formatted_text_to_date(text, (mask, trying), log))
+}
 
 /// DATEADD, integer day arithmetic and interval arithmetic share a DATE shift after the amount has become a BIGINT.
 pub(crate) fn shifted_date(

@@ -1,8 +1,9 @@
 //! Calendar steps over dates and text.
 
-use crate::blocks::constants::EPOCH_TO_TIMESTAMP;
 use crate::blocks::constants::{DATE_ADD, DATE_ADD_AMOUNT, DATE_DIFF, DATE_PART, DATE_TRUNC};
+use crate::blocks::constants::{EPOCH_TO_TIMESTAMP, FORMATTED_TEXT_TO_DATE};
 use crate::blocks::main::cast::cast;
+use crate::temporal::constants::{DATE_FORMATS, YMD_MASK};
 use crate::temporal::constants::{DATE_FROM_PARTS, WEEKDAY_SHIFT};
 use crate::temporal::main::date_add_amount::date_add_amount;
 use crate::temporal::main::date_add_value::date_add_value;
@@ -11,6 +12,7 @@ use crate::temporal::main::date_from_parts::date_from_parts;
 use crate::temporal::main::date_part_value::date_part_value;
 use crate::temporal::main::date_trunc_value::date_trunc_value;
 use crate::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
+use crate::temporal::main::formatted_text_to_date::formatted_text_to_date;
 use crate::times::constants::{TIME_DIFF, WRITTEN_CLOCK_TEXT};
 use crate::times::main::time_diff_value::time_diff_value;
 use crate::times::main::written_clock_text::written_clock_text;
@@ -24,6 +26,42 @@ use crate::raises::main::raised::raised;
 use crate::steps::constants::DECIMAL38_FAMILY;
 use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
 use crate::weekdays::main::weekday_shift::weekday_shift;
+
+const SPELLING: Guard = Guard {
+    name: "unrecorded spelling",
+    raises: "date_text_spelling#?: unrecorded date spelling",
+    discharge: Discharge::Never,
+};
+
+/// A numeric year, month and day with the reader's recorded widths and separators.
+pub(crate) const DATE_YMD: Step = Step {
+    id: "snowflake.date_ymd",
+    meaning: "TO_DATE(text, 'YYYY-MM-DD') with one to four year digits and one or two month and day digits",
+    operands: &[Operand {
+        name: "text",
+        ty: OperandType::Scalar("text"),
+    }],
+    block: FORMATTED_TEXT_TO_DATE,
+    guards: &[
+        SPELLING,
+        Guard {
+            name: "invalid date",
+            raises: "sqlbabel:100097#?: Can't parse the text as date with the format",
+            discharge: Discharge::Never,
+        },
+    ],
+    lowering: |args, _, log| ymd(args, false, log),
+    ..TRUNC_YEAR
+};
+/// TRY_ nulls impossible dates and known rejected spellings, never unknown spellings.
+pub(crate) const TRY_DATE_YMD: Step = Step {
+    id: "snowflake.try_date_ymd",
+    meaning: "TRY_TO_DATE(text, 'YYYY-MM-DD') returning NULL for impossible dates and recorded rejections",
+    block: FORMATTED_TEXT_TO_DATE,
+    guards: &[SPELLING],
+    lowering: |args, _, log| ymd(args, true, log),
+    ..DATE_YMD
+};
 
 const INVALID_DAY: &str = "sqlbabel:100059#?: Weekday is not recognized";
 
@@ -529,6 +567,17 @@ pub(crate) const TIME_DIFF_MICROSECOND: Step = Step {
     block: TIME_DIFF,
     ..TIME_DIFF_HOUR
 };
+
+fn ymd(args: &[String], trying: bool, log: &ProvenanceLog) -> Result<String, String> {
+    let [text] = args else {
+        return Err("YYYY-MM-DD takes one text value".to_owned());
+    };
+    let format = DATE_FORMATS
+        .iter()
+        .find(|item| item.snowflake == YMD_MASK)
+        .ok_or_else(|| "missing YYYY-MM-DD mask".to_owned())?;
+    Ok(formatted_text_to_date(text, (format, trying), log))
+}
 
 fn clock_difference(
     args: &[String],

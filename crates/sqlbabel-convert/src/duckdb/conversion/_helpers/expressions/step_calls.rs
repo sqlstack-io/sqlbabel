@@ -3,10 +3,12 @@
 use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
+use crate::duckdb::conversion::_helpers::support::step_operands::ymd;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
 use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
+use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
@@ -69,6 +71,22 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
     }
     if id == OFFSET_TEXT_ID {
         return Some(offset_format());
+    }
+    if matches!(id, DATE_YMD_ID | TRY_DATE_YMD_ID) {
+        let sql = ymd(
+            id,
+            |invalid| {
+                let value = "SAFE.PARSE_DATE('%Y-%m-%d', RTRIM(s,' '))";
+                if id == TRY_DATE_YMD_ID {
+                    value.to_owned()
+                } else {
+                    format!("coalesce({value},{invalid})")
+                }
+            },
+            |pattern| format!("REGEXP_CONTAINS(s,r'{pattern}')"),
+            |message| format!("ERROR({message})"),
+        );
+        return Some(format!("WITH(s AS {{text}}, {sql})"));
     }
     if id == DATE_FROM_PARTS_ID {
         return Some("DATE_ADD(DATE_ADD(DATE({year}, 1, 1), INTERVAL ({month} - 1) MONTH), INTERVAL ({day} - 1) DAY)".to_owned());
@@ -144,7 +162,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
         OFFSET_TEXT_ID => Some(DuckdbType::Varchar),
-        DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
+        DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
         _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
         "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),

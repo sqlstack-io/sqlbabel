@@ -3,6 +3,7 @@
 use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
+use crate::duckdb::conversion::_helpers::support::step_operands::ymd;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
 use sqlbabel_blocks::steps::constants::ORDERED_ID;
@@ -11,6 +12,7 @@ use sqlbabel_blocks::steps::constants::{
 };
 use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
 use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, FLOAT_SUM_ID, WINDOW_FAMILY};
+use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{Operand, OperandType, Step, StepTypes};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -104,6 +106,23 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     }
     if id == OFFSET_TEXT_ID {
         return Some(offset_format());
+    }
+    if matches!(id, DATE_YMD_ID | TRY_DATE_YMD_ID) {
+        let value = "TRY_CAST(CONCAT(LPAD(split_part(s,'-',1),4,'0'),'-',split_part(s,'-',2),'-',RTRIM(split_part(s,'-',3))) AS DATE)";
+        let predicate = |pattern: &str| format!("s RLIKE r'{}'", pattern.replace('$', r"\z"));
+        let sql = ymd(
+            id,
+            |invalid| {
+                if id == TRY_DATE_YMD_ID {
+                    value.to_owned()
+                } else {
+                    format!("coalesce({value},{invalid})")
+                }
+            },
+            predicate,
+            |message| format!("CAST(RAISE_ERROR({message}) AS DATE)"),
+        );
+        return Some(format!("TRANSFORM(ARRAY({{text}}), s -> {sql})[0]"));
     }
     if id == DATE_FROM_PARTS_ID {
         return Some("DATE_ADD(ADD_MONTHS(MAKE_DATE(CAST({year} AS INT), 1, 1), CAST({month} - 1 AS INT)), CAST({day} - 1 AS INT))".to_owned());
@@ -199,7 +218,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         }
         DISK_ID | DISK_STRINGS_ID => Some(DuckdbType::Json),
         OFFSET_TEXT_ID => Some(DuckdbType::Varchar),
-        DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
+        DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
         _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
         "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
