@@ -2,6 +2,7 @@
 
 use crate::steps::_helpers::catalogue::temporal;
 use crate::steps::models::FloatSpelling;
+use crate::times::models::TimeFormat;
 
 /// How a tuple holds a FLOAT result, which has no precision or scale.
 pub(crate) const FLOAT_RESULT: (u8, u8) = (0, 0);
@@ -154,6 +155,24 @@ pub const OFFSET_TEXT_ID: &str = temporal::OFFSET_TEXT.id;
 pub const RECORDED_ZONE_ID: &str = temporal::RECORDED_ZONE.id;
 /// A calendar date built from three whole parts.
 pub const DATE_FROM_PARTS_ID: &str = temporal::FROM_PARTS.id;
+/// The strict and nullable steps for each explicit TIME format.
+pub const CLOCK_MASKS: &[(TimeFormat, &str, &str)] = &[
+    (
+        TimeFormat::HourMinute,
+        temporal::TIME_HM.id,
+        temporal::TRY_TIME_HM.id,
+    ),
+    (
+        TimeFormat::CompactHourMinute,
+        temporal::TIME_COMPACT.id,
+        temporal::TRY_TIME_COMPACT.id,
+    ),
+    (
+        TimeFormat::HourMinutePeriod,
+        temporal::TIME_PERIOD.id,
+        temporal::TRY_TIME_PERIOD.id,
+    ),
+];
 /// Strict YYYY-MM-DD date parsing.
 pub const DATE_YMD_ID: &str = temporal::DATE_YMD.id;
 /// YYYY-MM-DD date parsing with TRY_ rejections.

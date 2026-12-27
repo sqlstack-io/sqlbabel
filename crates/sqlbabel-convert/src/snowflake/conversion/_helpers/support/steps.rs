@@ -1,5 +1,7 @@
 //! Step sites the Snowflake reader marks where several of its conversions compute the same meaning.
 
+use sqlbabel_blocks::blocks::constants::NANOSECOND_DIGITS;
+use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::semi_structured::constants::VARIANT_CHAIN_TYPE;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
@@ -10,11 +12,39 @@ use sqlbabel_blocks::temporal::constants::YMD_MASK;
 use sqlbabel_blocks::temporal::main::date_add_value::date_add_value;
 use sqlbabel_blocks::temporal::main::formatted_text_to_date::formatted_text_to_date;
 use sqlbabel_blocks::temporal::models::DateFormat;
+use sqlbabel_blocks::times::main::text_to_time::text_to_time;
+use sqlbabel_blocks::times::models::TimeFormat;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+
+/// Literal masks and the branches of a format column use the same clock steps.
+pub(crate) fn parsed_clock(
+    text: &str,
+    format: TimeFormat,
+    failure: TextFailure,
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    if let Some((_, strict, nullable)) = sqlbabel_blocks::steps::constants::CLOCK_MASKS
+        .iter()
+        .find(|(mask, _, _)| *mask == format)
+    {
+        let id = if matches!(failure, TextFailure::Null) {
+            *nullable
+        } else {
+            *strict
+        };
+        return marked(id, &[text], &[], log);
+    }
+    Ok(text_to_time(
+        text,
+        (format, NANOSECOND_DIGITS),
+        failure,
+        log,
+    ))
+}
 
 /// Mark the complete parse only for masks with a registered lowering.
 pub(crate) fn parsed_date(

@@ -28,9 +28,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_step_moments::float
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::recognition::nanosecond_date;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    clock_difference, date_boundary, date_part_step, date_shift, epoch_bounds, number_family,
-    number_result, offset_format, operand_column, pair_step, proven_class, step_operand,
-    summed_pair,
+    clock_difference, clock_format, clock_mask, date_boundary, date_part_step, date_shift,
+    epoch_bounds, number_family, number_result, offset_format, operand_column, pair_step,
+    proven_class, step_operand, summed_pair,
 };
 use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
 use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
@@ -114,6 +114,19 @@ fn text_date(id: &str) -> Option<String> {
         );
         return Some(format!(
             r"arrayMap(s -> arrayMap(v -> arrayMap(p -> arrayMap(iso -> arrayMap(d -> arrayMap(n -> {sql},[toInt64OrZero(ifNull(s,''))])[1],[if(toString(toDate32OrNull(iso))=iso,toDate32OrNull(iso),NULL)])[1],[{iso}])[1],[splitByChar('-',ifNull(v,''))])[1],[{value}])[1],[replaceRegexpAll({{text}},'^[ \\t\\n]+|[ \\t\\n]+$','')])[1]"
+        ));
+    }
+    if let Some(sql) = clock_mask(
+        id,
+        |p| format!("match(s,{})", quoted(p)),
+        |v| format!("toInt64OrZero({v})"),
+        (
+            |h, m| format!("({h}*60+{m})*60"),
+            |g| format!("toInt64(throwIf(length(ifNull(s,''))>=0,{g}))"),
+        ),
+    ) {
+        return Some(format!(
+            "CAST(arrayMap(s -> {sql},[{{text}}])[1] AS Nullable(Time64(6)))"
         ));
     }
     if matches!(id, DATE_YMD_ID | TRY_DATE_YMD_ID) {
@@ -299,6 +312,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         return Some(ty);
     }
     match id {
+        _ if clock_format(id).is_some() => Some(DuckdbType::Time),
         AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
         CHILD_COUNT_ID | "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
@@ -567,6 +581,7 @@ pub(crate) fn clickhouse_step_script(
         scale,
         float,
         timestamp,
+        clock,
     } = *inputs;
     let mut columns: Vec<String> = vec!["ordinal UInt32".to_owned()];
     let mut bound = lowering.to_owned();
@@ -599,6 +614,9 @@ pub(crate) fn clickhouse_step_script(
         quoted(&columns.join(", ")),
         values.join(", ")
     );
+    if clock {
+        bound = format!("toInt64(CAST({bound} AS Nullable(Decimal64(6))) * 1000000)*1000");
+    }
     if timestamp {
         bound = format!("toUnixTimestamp64Micro({bound})");
     }

@@ -3,6 +3,7 @@
 use crate::blocks::constants::{DATE_ADD, DATE_ADD_AMOUNT, DATE_DIFF, DATE_PART, DATE_TRUNC};
 use crate::blocks::constants::{EPOCH_TO_TIMESTAMP, FORMATTED_TEXT_TO_DATE};
 use crate::blocks::main::cast::cast;
+use crate::blocks::models::TextFailure;
 use crate::macros::constants::TIME_ZONE_V1;
 use crate::temporal::constants::{DATE_FORMATS, YMD_MASK};
 use crate::temporal::constants::{DATE_FROM_PARTS, WEEKDAY_SHIFT};
@@ -14,9 +15,11 @@ use crate::temporal::main::date_part_value::date_part_value;
 use crate::temporal::main::date_trunc_value::date_trunc_value;
 use crate::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
 use crate::temporal::main::formatted_text_to_date::formatted_text_to_date;
-use crate::times::constants::{TIME_DIFF, WRITTEN_CLOCK_TEXT};
+use crate::times::constants::{TEXT_TO_TIME, TIME_DIFF, WRITTEN_CLOCK_TEXT};
+use crate::times::main::text_to_time::text_to_time;
 use crate::times::main::time_diff_value::time_diff_value;
 use crate::times::main::written_clock_text::written_clock_text;
+use crate::times::models::TimeFormat;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::constants::{
     TIME_DIFF_MICROSECONDS_TYPE, TIME_DIFF_TYPE,
@@ -64,6 +67,73 @@ pub(crate) const TRY_DATE_YMD: Step = Step {
     ..DATE_YMD
 };
 
+const CLOCK_SPELLING: Guard = Guard {
+    name: "unrecorded spelling",
+    raises: "date_text_spelling#?: text spelled as no recording shows Snowflake reading or rejecting as a time",
+    discharge: Discharge::Never,
+};
+/// Read HH24:MI with an error on recorded rejections.
+pub(crate) const TIME_HM: Step = Step {
+    id: "snowflake.time_hm",
+    meaning: "TO_TIME(text, 'HH24:MI') in recorded clock spellings",
+    lowering: |args, _, log| clock_text(args, TimeFormat::HourMinute, TextFailure::Text, log),
+    block: TEXT_TO_TIME,
+    result: |_| Ok(SnowflakeType::Time { precision: 9 }),
+    guards: &[
+        CLOCK_SPELLING,
+        Guard {
+            name: "invalid clock",
+            raises: "sqlbabel:100136#?: Can't parse as time with the format",
+            discharge: Discharge::Never,
+        },
+    ],
+    ..DATE_YMD
+};
+/// Read HH24:MI with NULL on recorded rejections.
+pub(crate) const TRY_TIME_HM: Step = Step {
+    id: "snowflake.try_time_hm",
+    meaning: "TRY_TO_TIME(text, 'HH24:MI') in recorded clock spellings",
+    lowering: |args, _, log| clock_text(args, TimeFormat::HourMinute, TextFailure::Null, log),
+    guards: &[CLOCK_SPELLING],
+    block: TEXT_TO_TIME,
+    ..TIME_HM
+};
+/// Read HH24MI with an error on recorded rejections.
+pub(crate) const TIME_COMPACT: Step = Step {
+    id: "snowflake.time_compact",
+    meaning: "TO_TIME(text, 'HH24MI') in recorded clock spellings",
+    lowering: |args, _, log| {
+        clock_text(args, TimeFormat::CompactHourMinute, TextFailure::Text, log)
+    },
+    block: TEXT_TO_TIME,
+    ..TIME_HM
+};
+/// Read HH24MI with NULL on recorded rejections.
+pub(crate) const TRY_TIME_COMPACT: Step = Step {
+    id: "snowflake.try_time_compact",
+    meaning: "TRY_TO_TIME(text, 'HH24MI') in recorded clock spellings",
+    lowering: |args, _, log| {
+        clock_text(args, TimeFormat::CompactHourMinute, TextFailure::Null, log)
+    },
+    block: TEXT_TO_TIME,
+    ..TRY_TIME_HM
+};
+/// Read HH12:MI AM with an error on recorded rejections.
+pub(crate) const TIME_PERIOD: Step = Step {
+    id: "snowflake.time_period",
+    meaning: "TO_TIME(text, 'HH12:MI AM') in recorded clock spellings",
+    lowering: |args, _, log| clock_text(args, TimeFormat::HourMinutePeriod, TextFailure::Text, log),
+    block: TEXT_TO_TIME,
+    ..TIME_HM
+};
+/// Read HH12:MI AM with NULL on recorded rejections.
+pub(crate) const TRY_TIME_PERIOD: Step = Step {
+    id: "snowflake.try_time_period",
+    meaning: "TRY_TO_TIME(text, 'HH12:MI AM') in recorded clock spellings",
+    lowering: |args, _, log| clock_text(args, TimeFormat::HourMinutePeriod, TextFailure::Null, log),
+    block: TEXT_TO_TIME,
+    ..TRY_TIME_HM
+};
 const INVALID_DAY: &str = "sqlbabel:100059#?: Weekday is not recognized";
 
 /// An integral count of seconds since midnight on 1970-01-01.
@@ -594,6 +664,18 @@ pub(crate) const TIME_DIFF_MICROSECOND: Step = Step {
     block: TIME_DIFF,
     ..TIME_DIFF_HOUR
 };
+
+fn clock_text(
+    args: &[String],
+    format: TimeFormat,
+    failure: TextFailure,
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    let [text] = args else {
+        return Err("a clock mask takes one text value".to_owned());
+    };
+    Ok(text_to_time(text, (format, 9), failure, log))
+}
 
 fn ymd(args: &[String], trying: bool, log: &ProvenanceLog) -> Result<String, String> {
     let [text] = args else {

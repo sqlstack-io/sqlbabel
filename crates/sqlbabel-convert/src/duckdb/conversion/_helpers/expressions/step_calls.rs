@@ -28,9 +28,9 @@ use crate::duckdb::conversion::_helpers::expressions::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    clock_difference, date_boundary, date_part_step, date_shift, epoch_bounds, number_family,
-    number_result, offset_format, operand_column, pair_step, proven_class, step_operand,
-    summed_pair,
+    clock_difference, clock_format, clock_mask, date_boundary, date_part_step, date_shift,
+    epoch_bounds, number_family, number_result, offset_format, operand_column, pair_step,
+    proven_class, step_operand, summed_pair,
 };
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
@@ -110,6 +110,17 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
     }
     if id == OFFSET_TEXT_ID {
         return Some(offset_format());
+    }
+    if let Some(sql) = clock_mask(
+        id,
+        |p| format!("REGEXP_CONTAINS(s,r'{p}')"),
+        |v| format!("SAFE_CAST({v} AS INT64)"),
+        (
+            |h, m| format!("TIME({h},{m},0)"),
+            |g| format!("TIME(CAST(ERROR({g}) AS TIMESTAMP))"),
+        ),
+    ) {
+        return Some(format!("WITH(s AS {{text}}, {sql})"));
     }
     if matches!(id, DATE_YMD_ID | TRY_DATE_YMD_ID) {
         let sql = ymd(
@@ -191,6 +202,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         return Some(ty);
     }
     match id {
+        _ if clock_format(id).is_some() => Some(DuckdbType::Time),
         AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
         "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
@@ -341,6 +353,7 @@ pub(crate) fn bigquery_step_script(
         scale,
         float,
         timestamp,
+        clock,
     } = *inputs;
     let mut types: Vec<&str> = Vec::with_capacity(operands.len());
     let mut bound = lowering.to_owned();
@@ -368,6 +381,9 @@ pub(crate) fn bigquery_step_script(
         })
         .collect();
     let from = format!("UNNEST([{}])", structs.join(", "));
+    if clock {
+        bound = format!("TIME_DIFF({bound}, TIME '00:00:00', MICROSECOND)*1000");
+    }
     if timestamp {
         bound = format!("DATETIME_DIFF({bound}, DATETIME '1970-01-01 00:00:00', MICROSECOND)");
     }

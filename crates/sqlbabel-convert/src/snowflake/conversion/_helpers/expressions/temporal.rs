@@ -1,5 +1,6 @@
 //! Timestamp literals and casts between DATE and timestamps.
 
+use crate::snowflake::conversion::_helpers::support::steps::parsed_clock;
 use crate::snowflake::conversion::constants::WEEKDAY_RULE;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::{NANOSECOND_DIGITS, SUBMICRO_MESSAGE};
@@ -15,7 +16,6 @@ use sqlbabel_blocks::temporal::main::truncate_timestamp::truncate_timestamp;
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
 use sqlbabel_blocks::times::constants::{MICROSECOND_PRECISION, TIME_SUBMICRO};
 use sqlbabel_blocks::times::main::epoch_clock::epoch_clock;
-use sqlbabel_blocks::times::main::text_to_time::text_to_time;
 use sqlbabel_blocks::times::models::TimeFormat;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::diagnostics::constants::ZONED_LOCAL_TIME;
@@ -534,12 +534,8 @@ pub(super) fn clock_format_column(
         TextFailure::Text
     };
     let read = |format| {
-        text_to_time(
-            "clock_pair['v']",
-            (format, NANOSECOND_DIGITS),
-            failure,
-            site.context.log,
-        )
+        parsed_clock("clock_pair['v']", format, failure, site.context.log)
+            .map_err(|reason| outside_conditions(construct.clone(), reason))
     };
     let sql = format!(
         "list_transform([struct_pack(v := {}, f := {})], lambda clock_pair: CASE \
@@ -548,9 +544,9 @@ pub(super) fn clock_format_column(
         WHEN clock_pair['f'] = 'HH12:MI AM' THEN {} ELSE {} END)[1]",
         input.sql,
         mask.sql,
-        read(TimeFormat::HourMinute),
-        read(TimeFormat::CompactHourMinute),
-        read(TimeFormat::HourMinutePeriod),
+        read(TimeFormat::HourMinute)?,
+        read(TimeFormat::CompactHourMinute)?,
+        read(TimeFormat::HourMinutePeriod)?,
         raised(&format!("{DATE_TEXT_SPELLING}: unsupported clock format"))
     );
     Ok(Emitted::new(

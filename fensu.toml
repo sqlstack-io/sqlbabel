@@ -345,7 +345,6 @@ unregistered_blocks = [
     "TEXT_TO_BOOLEAN",
     "TEXT_TO_FLOAT",
     "TEXT_TO_NUMBER",
-    "TEXT_TO_TIME",
     "TEXT_TO_TIMESTAMP",
     "TEXT_TO_UTC_ZONED",
     "TEXT_TO_ZONED",

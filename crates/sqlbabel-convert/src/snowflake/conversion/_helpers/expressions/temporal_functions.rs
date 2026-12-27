@@ -1,6 +1,8 @@
 //! DATE_PART, EXTRACT, DATE_TRUNC, DATEADD, DATEDIFF, CONVERT_TIMEZONE and TO_TIMESTAMP.
 
-use crate::snowflake::conversion::_helpers::support::steps::{parsed_date, shifted_date};
+use crate::snowflake::conversion::_helpers::support::steps::{
+    parsed_clock, parsed_date, shifted_date,
+};
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::{NANOSECOND_DIGITS, SUBMICRO_MESSAGE};
 use sqlbabel_blocks::blocks::main::cast::cast;
@@ -32,7 +34,6 @@ use sqlbabel_blocks::temporal::main::zone_to_zone::zone_to_zone;
 use sqlbabel_blocks::temporal::models::TimestampField;
 use sqlbabel_blocks::times::constants::{NANOS_PER_DAY, NANOS_PER_SECOND};
 use sqlbabel_blocks::times::main::epoch_clock::epoch_clock;
-use sqlbabel_blocks::times::main::text_to_time::text_to_time;
 use sqlbabel_blocks::times::main::time_add_value::time_add_value;
 use sqlbabel_blocks::times::main::timestamp_time::timestamp_time;
 use sqlbabel_blocks::times::models::TimeFormat;
@@ -1787,12 +1788,7 @@ pub(crate) fn to_time(
     let sql = if format == TimeFormat::Auto && text.get("column").is_some() {
         epoch_clock(&operand.sql, false, failure, site.context.log)
     } else {
-        text_to_time(
-            &operand.sql,
-            (format, NANOSECOND_DIGITS),
-            failure,
-            site.context.log,
-        )
+        parsed_clock(&operand.sql, format, failure, site.context.log).map_err(refuse)?
     };
     Ok(Emitted::new(sql, data_type))
 }

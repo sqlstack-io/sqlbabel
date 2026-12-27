@@ -21,6 +21,7 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::{
     days_in_month, naive_instant, time_micros, unit_type, zoned_instant,
 };
 use crate::duckdb::conversion::_helpers::support::recognition::template;
+use crate::duckdb::conversion::_helpers::support::step_operands::clock_format;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
 use crate::duckdb::conversion::constants::{
     DOUBLE_ZERO, MAX_YEAR, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MILLISECOND,
@@ -28,6 +29,7 @@ use crate::duckdb::conversion::constants::{
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{DuckdbType, Span};
+use sqlbabel_blocks::steps::constants::STEP_CALL;
 use sqlbabel_blocks::times::main::offset_text::offset_text;
 
 type Scalar = (String, DuckdbType);
@@ -121,10 +123,17 @@ pub(super) fn time_result(node: &Value, input: &Input, log: &ProvenanceLog) -> O
         let text = node["literal"]["value"].as_str()?;
         return valid(text).then(|| format!("CAST('{text}' AS TIME(6))"));
     }
-    let micros = if node["function"]["name"]
-        .as_str()
-        .is_some_and(|s| s.eq_ignore_ascii_case("make_time"))
-    {
+    let clock_call = scalar(&node["function"]).is_ok_and(|(name, args)| {
+        matches!(name, "make_time")
+            || (name == STEP_CALL
+                && log.step_calls()
+                && args
+                    .first()
+                    .and_then(|id| id["literal"]["value"].as_str())
+                    .and_then(clock_format)
+                    .is_some())
+    });
+    let micros = if clock_call {
         let Ok((sql, DuckdbType::Time)) = expression(node, input, log) else {
             return None;
         };

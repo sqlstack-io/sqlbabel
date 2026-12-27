@@ -1004,6 +1004,7 @@ pub(crate) fn written(plan: &ProofPlan<'_>, out: &Path) -> Result<String, String
                 guards: &messages,
                 scale,
                 float,
+                clock: matches!(result, Ok(SnowflakeType::Time { .. })),
                 timestamp: matches!(result, Ok(SnowflakeType::TimestampNtz { precision: 0..=6 })),
             },
         )
@@ -1257,6 +1258,9 @@ fn duckdb_values(
         columns.join(", ")
     );
     let query = match (step.result)(types) {
+        Ok(SnowflakeType::Time { .. }) => {
+            format!("SELECT CAST(epoch_ns({lowered}) AS VARCHAR) FROM {from}{group} ORDER BY {key}")
+        }
         Ok(SnowflakeType::TimestampNtz { precision: 0..=6 }) => {
             format!("SELECT CAST(epoch_us({lowered}) AS VARCHAR) FROM {from}{group} ORDER BY {key}")
         }

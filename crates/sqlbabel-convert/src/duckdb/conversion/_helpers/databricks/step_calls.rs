@@ -29,9 +29,9 @@ use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_in
 use crate::duckdb::conversion::_helpers::databricks::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    clock_difference, date_boundary, date_part_step, date_shift, epoch_bounds, number_family,
-    number_result, offset_format, operand_column, pair_step, proven_class, step_operand,
-    summed_pair,
+    clock_difference, clock_format, clock_mask, date_boundary, date_part_step, date_shift,
+    epoch_bounds, number_family, number_result, offset_format, operand_column, pair_step,
+    proven_class, step_operand, summed_pair,
 };
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::DatabricksInput as Input;
@@ -137,6 +137,17 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if id == OFFSET_TEXT_ID {
         return Some(offset_format());
     }
+    if let Some(sql) = clock_mask(
+        id,
+        |p| format!("s RLIKE r'{}'", p.replace('$', r"\z")),
+        |v| format!("TRY_CAST({v} AS BIGINT)"),
+        (
+            |h, m| format!("({h}*60+{m})*60000000L"),
+            |g| format!("CAST(RAISE_ERROR({g}) AS BIGINT)"),
+        ),
+    ) {
+        return Some(format!("TRANSFORM(ARRAY({{text}}), s -> {sql})[0]"));
+    }
     if matches!(id, DATE_YMD_ID | TRY_DATE_YMD_ID) {
         let value = "TRY_CAST(CONCAT(LPAD(split_part(s,'-',1),4,'0'),'-',split_part(s,'-',2),'-',RTRIM(split_part(s,'-',3))) AS DATE)";
         let predicate = |pattern: &str| format!("s RLIKE r'{}'", pattern.replace('$', r"\z"));
@@ -225,6 +236,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         return Some(ty);
     }
     match id {
+        _ if clock_format(id).is_some() => Some(DuckdbType::Time),
         AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
         CHILD_COUNT_ID | "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
@@ -381,6 +393,7 @@ pub(crate) fn databricks_step_script(
         guards,
         float,
         timestamp,
+        clock,
         ..
     } = *inputs;
     let mut names: Vec<String> = vec!["ordinal".to_owned()];
@@ -415,6 +428,9 @@ pub(crate) fn databricks_step_script(
         values.join(", "),
         names.join(", ")
     );
+    if clock {
+        bound = format!("({bound}) * 1000L");
+    }
     if timestamp {
         bound = format!("TIMESTAMPDIFF(MICROSECOND, TIMESTAMP_NTZ '1970-01-01 00:00:00', {bound})");
     }

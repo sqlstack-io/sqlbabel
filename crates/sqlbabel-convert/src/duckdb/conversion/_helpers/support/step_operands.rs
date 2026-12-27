@@ -153,6 +153,75 @@ pub(crate) fn step_operand(
     }
 }
 
+/// The recorded format and TRY mode of a clock-reading step.
+pub(crate) fn clock_format(id: &str) -> Option<(sqlbabel_blocks::times::models::TimeFormat, bool)> {
+    sqlbabel_blocks::steps::constants::CLOCK_MASKS
+        .iter()
+        .find(|(_, strict, nullable)| id == *strict || id == *nullable)
+        .map(|(mask, _, nullable)| (*mask, id == *nullable))
+}
+
+/// Share the reader's clock grammar and distinguish invalid fields from unrecorded spellings.
+pub(crate) fn clock_mask(
+    id: &str,
+    matches: impl Fn(&str) -> String,
+    number: impl Fn(&str) -> String,
+    (clock, raise): (impl Fn(&str, &str) -> String, impl Fn(&str) -> String),
+) -> Option<String> {
+    use sqlbabel_blocks::times::constants::{
+        COMPACT_HOUR_MINUTE_PATTERN, COMPACT_HOUR_MINUTE_REJECTED, HOUR_MINUTE_PATTERN,
+        HOUR_MINUTE_REJECTED,
+    };
+    use sqlbabel_blocks::times::models::TimeFormat;
+    let (format, trying) = clock_format(id)?;
+    let (pattern, rejected, digits) = match format {
+        TimeFormat::HourMinute => (
+            HOUR_MINUTE_PATTERN,
+            HOUR_MINUTE_REJECTED,
+            "replace(trim(s),':','')",
+        ),
+        TimeFormat::CompactHourMinute => (
+            COMPACT_HOUR_MINUTE_PATTERN,
+            COMPACT_HOUR_MINUTE_REJECTED,
+            "s",
+        ),
+        TimeFormat::HourMinutePeriod => (
+            "^(0[1-9]|1[0-2]):([0-5][0-9]) (AM|PM)$",
+            &[][..],
+            "replace(left(s,5),':','')",
+        ),
+        _ => return None,
+    };
+    let valid = matches(pattern);
+    let mut bad = format!("NOT ({})", matches("[0-9]"));
+    for p in rejected {
+        bad.push_str(&format!(" OR {}", matches(p)));
+    }
+    if format == TimeFormat::HourMinute && trying {
+        bad.push_str(&format!(
+            " OR {}",
+            matches(r"^(?:[a-zA-Z]+\[[0-9]+\]|[+-][0-9]+|[0-9]+[.eE][0-9]+)$")
+        ));
+    }
+    let invalid = if trying {
+        "NULL".to_owned()
+    } else {
+        raise("{guard.1}")
+    };
+    let spelling = raise("{guard.0}");
+    let hour = number(&format!("left({digits},length({digits})-2)"));
+    let minute = number(&format!("right({digits},2)"));
+    let hour = if format == TimeFormat::HourMinutePeriod {
+        format!("(IF({hour}=12,0,{hour})+IF(right(s,2)='PM',12,0))")
+    } else {
+        hour
+    };
+    let value = clock(&hour, &minute);
+    Some(format!(
+        "CASE WHEN s IS NULL THEN NULL WHEN {valid} THEN CASE WHEN {hour}>23 OR {minute}>59 THEN {invalid} ELSE {value} END WHEN {bad} THEN {invalid} ELSE {spelling} END"
+    ))
+}
+
 /// The recorded YYYY-MM-DD spelling sets are shared; only the regex, date parser and raise syntax vary.
 pub(crate) fn ymd(
     id: &str,

@@ -518,4 +518,6 @@ pub struct StepInputs<'a> {
     pub float: bool,
     /// Compare naive timestamps as exact signed microseconds from the epoch.
     pub timestamp: bool,
+    /// Compare clock readings as exact nanoseconds since midnight.
+    pub clock: bool,
 }
