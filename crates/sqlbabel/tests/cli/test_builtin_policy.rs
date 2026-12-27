@@ -160,6 +160,40 @@ fn given_a_snowflake_sketch_when_allowing_differences_then_only_counts_convert_w
 }
 
 #[test]
+fn given_bigquery_decimal_results_when_converting_then_warn_by_default_and_refuse_under_strict() {
+    let sql = "SELECT CAST(1 AS DECIMAL(38,0)) AS n";
+    let test_cases = [
+        ConvertTestCase {
+            description: "BigQuery drops the declared scale",
+            sql,
+            flags: &["--no-config", "--dialect=duckdb", "--target=bigquery"],
+            mention: "1 known difference allowed: numeric_result_precision",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "strict mode still requires the declared precision and scale",
+            sql,
+            flags: &[
+                "--no-config",
+                "--dialect=duckdb",
+                "--target=bigquery",
+                "--strict",
+            ],
+            mention: "allow numeric_result_precision",
+            expected_outcome: convert_outcome(1, false),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_nanosecond_constructor_when_converting_then_precision_loss_requires_permission() {
     let sql = "WITH t AS (SELECT CAST(-1000000001 AS BIGINT) AS n) SELECT make_timestamp_ns(n) AS r FROM t";
     let test_cases = [

@@ -2247,7 +2247,7 @@ def test_given_step_sites_when_composing_then_only_forms_using_proven_steps_are_
             "bigquery",
             "m",
             "values_equal_different_precision_scale",
-            False,
+            True,
         ),
         PrecisionWarningTestCase(
             "an unverified replay",
@@ -2259,6 +2259,9 @@ def test_given_step_sites_when_composing_then_only_forms_using_proven_steps_are_
         ),
         PrecisionWarningTestCase(
             "different values", "allowed", "bigquery", "m", "target_mismatch", False
+        ),
+        PrecisionWarningTestCase(
+            "different values by default", "default", "bigquery", "m", "target_mismatch", False
         ),
         PrecisionWarningTestCase(
             "ClickHouse",
