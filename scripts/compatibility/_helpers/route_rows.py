@@ -555,7 +555,7 @@ def _compare(
     ):
         return "target_mismatch", digest(repr(actual).encode())
     if different_decimal:
-        verified: bool = bool(expected) and _same_engine_or_replayed(row=row, columns=columns)
+        verified: bool = _same_engine_or_replayed(row=row, columns=columns)
         middle_hash: str | None = digest(repr(actual).encode()) if verified else None
         return PRECISION_ONLY, middle_hash
     if not _same_engine_or_replayed(row=row, columns=columns):

@@ -80,6 +80,7 @@ from scripts.compatibility.constants import (
     DATABRICKS,
     DIRECT_ONLY,
     EFFECT,
+    EMPTY,
     FIRST_ITEM,
     FRACTIONAL_TYPE,
     FROZEN_JSON,
@@ -997,7 +998,7 @@ def _mode_reports(
             "forms": len(keys),
             "eligible": len(report[mode]["forms"]),
             "obligations": report[mode]["obligations"],
-            "nonempty_cases": report[mode]["counts"][ROWS] + len(report[mode]["known_differences"]),
+            "nonempty_cases": report[mode]["counts"][ROWS],
             "matching_errors": report[mode]["counts"][MATCHING_ERROR],
             "known_differences": len(report[mode]["known_differences"]),
             "mismatches": len(report[mode]["mismatches"]),
@@ -1025,7 +1026,7 @@ def disclosed(
 ) -> tuple[str | None, str]:
     """A replay's warning and observation: BigQuery's dropped decimal parameters, or a review."""
     if precision := precision_warning(row=row, link=link, middle=middle, observed=observed):
-        return precision, ROWS
+        return precision, ROWS if row["expected"]["row_count"] else EMPTY
     return (
         reviewed_warning(row=row, link=link, receipt=receipt, middle=middle, observed=observed),
         observed,
