@@ -21,6 +21,7 @@ from scripts.compatibility._helpers.receipts import (
     payload,
     replay_controls,
     route_controls,
+    source_context,
     supplements,
 )
 from scripts.compatibility._helpers.route_forms import route_forms, scripted
@@ -78,6 +79,7 @@ from scripts.compatibility.constants import (
     CURRENT_TIME,
     DATABRICKS,
     DIRECT_ONLY,
+    EFFECT,
     FIRST_ITEM,
     FRACTIONAL_TYPE,
     FROZEN_JSON,
@@ -134,10 +136,7 @@ def _bound_read(*, row: Row, supplemental: Row | None) -> bool:
     return (
         result.get("target") == DATABRICKS
         and result.get("source") == row["hash"]
-        and result.get("source_context")
-        == fingerprint(
-            {k: row[k] for k in ("source_setup", "source_sql", "parameters", "order", "pin")}
-        )
+        and result.get("source_context") == source_context(row)
     )
 
 
@@ -754,7 +753,9 @@ def _replay_inputs(
 def _effect_link(
     *, row: Row, link: Row, program: Row, effects: dict[str, Row], results: Path
 ) -> tuple[Row, str | None]:
-    key: str = effect_key(row=row, program=program)
+    if not effects or row["expected"]["outcome"] != EFFECT:
+        return link, None
+    key: str = effect_key(row=row, program=program, results=results)
     if key not in effects:
         return link, None
     bound: Row = setup_link(link=link, program=program)

@@ -1,6 +1,8 @@
 """Apply the pilot witness rule only after accounting for every linked case."""
 
+import json
 from collections import defaultdict
+from pathlib import Path
 
 from scripts.compatibility.constants import (
     CANDIDATE,
@@ -124,3 +126,38 @@ def scripted(conversion: Row) -> bool:
         or conversion.get("statements")
         or any(s != LOAD_H3 and not s.startswith(HELPER_SETUP) for s in setup)
     )
+
+
+def pin_losses(*, base: Path, head: Path) -> list[str]:
+    """A different form gaining credit cannot offset a loss on the same source cases."""
+    before: dict[tuple[str, str, str, str], dict[str, str | None]] = {}
+    with base.open() as stream:
+        for line in stream:
+            row: Row = json.loads(line)
+            if row["credited"]:
+                key: tuple[str, str, str, str] = (
+                    row["writer"],
+                    row["input"],
+                    row["mode"],
+                    row["form"],
+                )
+                before.setdefault(key, {})[row["case"]] = row.get("source_hash")
+    if not before:
+        raise InputMismatch(f"no baseline credit in {base}")
+    changed: set[tuple[str, str, str, str]] = set()
+    unchanged_failures: set[tuple[str, str, str, str]] = set()
+    with head.open() as stream:
+        for line in stream:
+            row = json.loads(line)
+            key = row["writer"], row["input"], row["mode"], row["form"]
+            if key not in before:
+                continue
+            if row["credited"]:
+                del before[key]
+                continue
+            old: str | None = before[key].get(row["case"])
+            if old and row["source_hash"] and old != row["source_hash"]:
+                changed.add(key)
+            elif not row["case_passed"]:
+                unchanged_failures.add(key)
+    return [" / ".join(key) for key in sorted(before.keys() - (changed - unchanged_failures))]

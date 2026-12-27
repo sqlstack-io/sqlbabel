@@ -14,7 +14,7 @@ from pathlib import Path
 import duckdb
 import pyarrow.ipc
 
-from scripts.compatibility._helpers.receipts import digest, fingerprint
+from scripts.compatibility._helpers.receipts import digest, fingerprint, source_context
 from scripts.compatibility.constants import (
     AFFECTED_ROWS,
     ALLOWED,
@@ -1863,21 +1863,15 @@ def effect_receipts() -> dict[str, Row]:
     return json.loads(data)
 
 
-def effect_key(*, row: Row, program: Row) -> str:
+def effect_key(*, row: Row, program: Row, results: Path) -> str:
+    state: Path = results / f"{row['hash']}.effect.json"
     return fingerprint(
         {
-            "source": row["hash"],
-            "source_setup": row["source_setup"],
-            "source_profile": row["profile"],
-            "source_sql": row["source_sql"],
-            "source_policy": row["policy_sha256"],
-            "effect": row["effect"],
+            "source_context": source_context(row),
+            "state": digest(state.read_bytes()),
             "reader": row["conversion"],
             "profile": program["profile"],
             "writer": {k: program[k] for k in ("setup", "statements", "probes")},
-            "order": row["order"],
-            "parameters": row["parameters"],
-            "pin": row["pin"],
         }
     )
 

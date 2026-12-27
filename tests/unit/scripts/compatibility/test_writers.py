@@ -2,14 +2,103 @@
 
 import base64
 import json
+from pathlib import Path
 
 import pytest
 
-from scripts.compatibility._helpers.receipts import digest, direct_key, validate_receipt
+from scripts.compatibility._helpers.compose import _bound_read
+from scripts.compatibility._helpers.receipts import (
+    digest,
+    direct_key,
+    source_context,
+    validate_receipt,
+)
+from scripts.compatibility._helpers.route_forms import pin_losses
+from scripts.compatibility._helpers.route_rows import effect_key
 from scripts.compatibility._helpers.writers import contract_key, writer_link
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import OpenInputTestCase, WriterTestCase
+
+
+def test_given_bound_receipts_when_repinned_then_only_identical_cases_keep_credit(
+    tmp_path: Path,
+) -> None:
+    row: Row = {
+        "source": "snowflake",
+        "ref": "q",
+        "hash": "source",
+        "source_setup": ["CREATE TABLE t(x INT)"],
+        "source_sql": "SELECT x FROM t",
+        "profile": "default",
+        "policy_sha256": "policy",
+        "parameters": {},
+        "pinned": {},
+        "order": "Bag",
+        "bindings": [],
+        "clock": None,
+        "inputs": [],
+        "overrides": {},
+        "effect": None,
+        "expected": {"outcome": "rows"},
+        "baseline_statement": {"outcome": "matching"},
+        "pin": {"commit": "before"},
+    }
+    receipt: Row = {
+        "supplement": {
+            "source": "source",
+            "target": "databricks",
+            "source_context": source_context(row),
+        }
+    }
+    row["pin"] = {"commit": "after"}
+    assert _bound_read(row=row, supplemental=receipt)
+    assert not _bound_read(row={**row, "source_setup": []}, supplemental=receipt)
+    assert not _bound_read(row={**row, "expected": {"outcome": "error"}}, supplemental=receipt)
+    row.update(
+        effect={"table": "t"},
+        conversion={"sql": "DELETE FROM t"},
+        source_sql="DELETE FROM t",
+        expected={"outcome": "effect"},
+    )
+    program: Row = {
+        "profile": "default",
+        "setup": [],
+        "statements": ["DELETE FROM t"],
+        "probes": ["SELECT x FROM t"],
+    }
+    state: Path = tmp_path / "source.effect.json"
+    state.write_text("{}")
+    key: str = effect_key(row=row, program=program, results=tmp_path)
+    row["pin"] = {"commit": "next"}
+    assert effect_key(row=row, program=program, results=tmp_path) == key
+    assert effect_key(row=row, program={**program, "probes": []}, results=tmp_path) != key
+    state.write_text('{"rows": []}')
+    assert effect_key(row=row, program=program, results=tmp_path) != key
+
+
+def test_given_a_pin_change_when_one_case_changes_then_other_losses_still_fail(
+    tmp_path: Path,
+) -> None:
+    base: Path = tmp_path / "before"
+    head: Path = tmp_path / "after"
+    case: Row = {
+        "writer": "bigquery",
+        "input": "open_input",
+        "mode": "allowed",
+        "form": "groups",
+        "case": "a",
+        "credited": True,
+        "case_passed": True,
+        "source_hash": "one",
+    }
+    base.write_text(json.dumps(case) + "\n" + json.dumps({**case, "case": "b"}))
+    failed: Row = {**case, "case_passed": False, "credited": False}
+    changed: str = json.dumps({**failed, "source_hash": "two"})
+    head.write_text(changed + "\n" + json.dumps({**failed, "case": "b"}))
+    assert pin_losses(base=base, head=head) == ["bigquery / open_input / allowed / groups"]
+    head.write_text(changed + "\n" + json.dumps({**failed, "case": "b", "case_passed": True}))
+    assert not pin_losses(base=base, head=head)
 
 
 @pytest.mark.parametrize(
