@@ -124,7 +124,7 @@ pub(super) fn time_result(node: &Value, input: &Input, log: &ProvenanceLog) -> O
         return valid(text).then(|| format!("CAST('{text}' AS TIME(6))"));
     }
     let clock_call = scalar(&node["function"]).is_ok_and(|(name, args)| {
-        matches!(name, "make_time")
+        matches!(name.as_str(), "make_time")
             || (name == STEP_CALL
                 && log.step_calls()
                 && args
