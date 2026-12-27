@@ -1,8 +1,12 @@
 //! Calendar steps over dates and text.
 
-use crate::blocks::constants::{DATE_DIFF, DATE_PART, DATE_TRUNC};
+use crate::blocks::constants::{DATE_ADD, DATE_ADD_AMOUNT, DATE_DIFF, DATE_PART, DATE_TRUNC};
 use crate::blocks::main::cast::cast;
+use crate::temporal::constants::DATE_FROM_PARTS;
+use crate::temporal::main::date_add_amount::date_add_amount;
+use crate::temporal::main::date_add_value::date_add_value;
 use crate::temporal::main::date_diff_value::date_diff_value;
+use crate::temporal::main::date_from_parts::date_from_parts;
 use crate::temporal::main::date_part_value::date_part_value;
 use crate::temporal::main::date_trunc_value::date_trunc_value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -269,6 +273,122 @@ pub(crate) const DIFF_DAY: Step = Step {
     lowering: |args, _, log| difference(args, "DAY", log),
     ..DIFF_YEAR
 };
+
+/// Start on January 1, carry excess months, then carry excess days.
+pub(crate) const FROM_PARTS: Step = Step {
+    id: "snowflake.date_from_parts",
+    meaning: "DATE_FROM_PARTS(year, month, day): normalize signed months and days in that order",
+    operands: &[
+        Operand {
+            name: "year",
+            ty: OperandType::Scalar("bigint"),
+        },
+        Operand {
+            name: "month",
+            ty: OperandType::Scalar("bigint"),
+        },
+        Operand {
+            name: "day",
+            ty: OperandType::Scalar("bigint"),
+        },
+    ],
+    block: DATE_FROM_PARTS,
+    lowering: |args, _, log| {
+        let [year, month, day] = args else {
+            return Err("DATE_FROM_PARTS takes three integers".to_owned());
+        };
+        Ok(date_from_parts((year, month, day), log))
+    },
+    ..TRUNC_YEAR
+};
+
+/// Snowflake rejects an amount outside the exact integer range before computing the interval.
+pub(crate) const CHECK_AMOUNT: Step = Step {
+    id: "snowflake.date_add_amount",
+    meaning: "DATEADD amount: reject magnitudes greater than 2^53 before moving the date",
+    operands: &[Operand {
+        name: "amount",
+        ty: OperandType::Scalar("number(38,0)"),
+    }],
+    block: DATE_ADD_AMOUNT,
+    lowering: |args, _, log| {
+        let [amount] = args else {
+            return Err("an amount check takes one number".to_owned());
+        };
+        Ok(date_add_amount(amount, log))
+    },
+    result: |_| {
+        Ok(SnowflakeType::Number {
+            precision: 38,
+            scale: 0,
+        })
+    },
+    guards: &[Guard {
+        name: "amount beyond 2^53",
+        raises: "sqlbabel:100046#?: Numeric value out of range",
+        discharge: Discharge::Never,
+    }],
+    ..DATE_YEAR
+};
+/// A DATE moved by whole years.
+pub(crate) const ADD_YEAR: Step = Step {
+    id: "snowflake.add_years",
+    meaning: "DATEADD(YEAR, amount, date): move by whole years with month-end clamping",
+    lowering: |args, _, log| added(args, "YEAR", log),
+    block: DATE_ADD,
+    operands: &[
+        Operand {
+            name: "date",
+            ty: OperandType::Scalar("date"),
+        },
+        Operand {
+            name: "amount",
+            ty: OperandType::Scalar("bigint"),
+        },
+    ],
+    guards: &[Guard {
+        name: "interval outside the calendar limit",
+        raises: "a DATEADD result beyond the range DuckDB holds, which no recording shows",
+        discharge: Discharge::Never,
+    }],
+    properties: &[Property::Deterministic],
+    ..TRUNC_YEAR
+};
+/// A DATE moved by whole quarters.
+pub(crate) const ADD_QUARTER: Step = Step {
+    id: "snowflake.add_quarters",
+    meaning: "DATEADD(QUARTER, amount, date): move by whole quarters with month-end clamping",
+    lowering: |args, _, log| added(args, "QUARTER", log),
+    ..ADD_YEAR
+};
+/// A DATE moved by whole months.
+pub(crate) const ADD_MONTH: Step = Step {
+    id: "snowflake.add_months",
+    meaning: "DATEADD(MONTH, amount, date): move by whole months with month-end clamping",
+    lowering: |args, _, log| added(args, "MONTH", log),
+    ..ADD_YEAR
+};
+/// A DATE moved by whole weeks.
+pub(crate) const ADD_WEEK: Step = Step {
+    id: "snowflake.add_weeks",
+    meaning: "DATEADD(WEEK, amount, date): move by whole weeks",
+    lowering: |args, _, log| added(args, "WEEK", log),
+    ..ADD_YEAR
+};
+/// A DATE moved by whole days.
+pub(crate) const ADD_DAY: Step = Step {
+    id: "snowflake.add_days",
+    meaning: "DATEADD(DAY, amount, date): move by whole days",
+    lowering: |args, _, log| added(args, "DAY", log),
+    ..ADD_YEAR
+};
+
+fn added(args: &[String], unit: &str, log: &ProvenanceLog) -> Result<String, String> {
+    let [date, amount] = args else {
+        return Err("DATEADD takes a date and an amount".to_owned());
+    };
+    date_add_value(date, (unit, amount), SnowflakeType::Date, log)
+}
 
 fn truncated(args: &[String], unit: &str, log: &ProvenanceLog) -> Result<String, String> {
     let [date] = args else {

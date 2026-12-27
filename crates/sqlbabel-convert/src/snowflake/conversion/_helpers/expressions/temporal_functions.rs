@@ -1,5 +1,6 @@
 //! DATE_PART, EXTRACT, DATE_TRUNC, DATEADD, DATEDIFF, CONVERT_TIMEZONE and TO_TIMESTAMP.
 
+use crate::snowflake::conversion::_helpers::support::steps::shifted_date;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::{NANOSECOND_DIGITS, SUBMICRO_MESSAGE};
 use sqlbabel_blocks::blocks::main::cast::cast;
@@ -8,13 +9,13 @@ use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::steps::constants::{CALENDAR_STEPS, DATE_BOUNDARIES};
+use sqlbabel_blocks::steps::constants::DATE_FROM_PARTS_ID;
+use sqlbabel_blocks::steps::constants::{CALENDAR_STEPS, CHECK_AMOUNT_ID, DATE_BOUNDARIES};
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::temporal::constants::DATE_FORMATS;
 use sqlbabel_blocks::temporal::main::date_add_amount::date_add_amount;
 use sqlbabel_blocks::temporal::main::date_add_value::date_add_value;
 use sqlbabel_blocks::temporal::main::date_diff_value::date_diff_value;
-use sqlbabel_blocks::temporal::main::date_from_parts::date_from_parts;
 use sqlbabel_blocks::temporal::main::date_part_value::date_part_value;
 use sqlbabel_blocks::temporal::main::date_trunc_value::date_trunc_value;
 use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
@@ -770,7 +771,11 @@ fn shift(
         _ => temporal_or_refused(operand, construct, site.context)?,
     };
     let amount = Emitted::new(
-        date_add_amount(&amount.sql, site.context.log),
+        if matches!(amount.data_type, SnowflakeType::Number { scale: 0, .. }) {
+            marked(CHECK_AMOUNT_ID, &[&amount.sql], &[], site.context.log).map_err(refuse)?
+        } else {
+            date_add_amount(&amount.sql, site.context.log)
+        },
         amount.data_type,
     );
     if let SnowflakeType::Time { .. } = operand.data_type {
@@ -784,9 +789,10 @@ fn shift(
     {
         diverge(site.context, TIMESTAMP_RANGE, construct)?;
     }
-    let sql = date_add_value(
+    let amount = format!("CAST({} AS BIGINT)", amount.sql);
+    let sql = shifted_date(
         &operand.sql,
-        (unit, &format!("CAST({} AS BIGINT)", amount.sql)),
+        (unit, &amount),
         operand.data_type,
         site.context.log,
     )
@@ -1806,7 +1812,13 @@ pub(crate) fn date_from_parts_call(
     let month = whole_part(month, construct, site)?;
     let day = whole_part(day, construct, site)?;
     Ok(Emitted::new(
-        date_from_parts((&year, &month, &day), site.context.log),
+        marked(
+            DATE_FROM_PARTS_ID,
+            &[&year, &month, &day],
+            &[],
+            site.context.log,
+        )
+        .map_err(|reason| outside_conditions(construct.clone(), reason))?,
         SnowflakeType::Date,
     ))
 }
@@ -1899,14 +1911,17 @@ pub(crate) fn timestamp_from_parts_call(
             timestamp_from_parts(&date.sql, &format!("epoch_ns({})", time.sql), log)
         }
         [year, month, day, clock @ ..] => {
-            let date = date_from_parts(
-                (
+            let date = marked(
+                DATE_FROM_PARTS_ID,
+                &[
                     &whole_part(year, construct, site)?,
                     &whole_part(month, construct, site)?,
                     &whole_part(day, construct, site)?,
-                ),
+                ],
+                &[],
                 log,
-            );
+            )
+            .map_err(refuse)?;
             let nanos = clock_nanos(clock, construct, site)?;
             if zoned {
                 let micros = format!("(({nanos}) // 1000)::BIGINT");

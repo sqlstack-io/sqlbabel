@@ -1,6 +1,8 @@
 //! What a writer's step call holds for each operand, and the result type of a NUMBER step.
 
-use sqlbabel_blocks::blocks::constants::{DATE_DIFF, DATE_PART};
+use sqlbabel_blocks::blocks::constants::{
+    DATE_ADD_AMOUNT, DATE_ADD_DAY_LIMIT, DATE_ADD_MONTH_LIMIT, DATE_DIFF, DATE_PART,
+};
 use sqlbabel_blocks::floats::constants::PAIR_MOMENTS;
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::steps::constants::{PROVEN_CLASSES, STEP_WIDTHS, WINDOW_FAMILY};
@@ -37,12 +39,32 @@ pub(crate) fn step_operand(
             format!("number({precision},{scale})"),
             Some(SnowflakeType::Number { precision, scale }),
         )),
-        ("variant", DuckdbType::Json)
+        ("bigint", DuckdbType::BIGINT)
+        | (
+            "number(38,0)",
+            DuckdbType::Decimal {
+                precision: 38,
+                scale: 0,
+            },
+        )
+        | ("variant", DuckdbType::Json)
         | ("float", DuckdbType::Double)
         | ("date", DuckdbType::Date | DuckdbType::Null)
         | ("text", DuckdbType::Varchar | DuckdbType::Null) => Some((family, None)),
         _ => None,
     }
+}
+
+/// The unit, multiplier and magnitude guard shared by all DATEADD writers.
+pub(crate) fn date_shift(id: &str) -> Option<(&'static str, i64, i64)> {
+    let &(unit, _, per) = sqlbabel_blocks::steps::constants::DATE_SHIFTS
+        .iter()
+        .find(|(_, step, _)| *step == id)?;
+    let limit = match unit {
+        "DAY" | "WEEK" => DATE_ADD_DAY_LIMIT,
+        _ => DATE_ADD_MONTH_LIMIT,
+    };
+    Some((unit, per, limit / per))
 }
 
 /// The registered calendar unit of a DATE truncation or difference, never caller SQL.
@@ -55,6 +77,12 @@ pub(crate) fn date_boundary(id: &str) -> Option<(&'static str, bool)> {
 /// The DuckDB calendar function and result precision of a registered DATE part.
 pub(crate) fn date_part_step(id: &str) -> Option<(&str, u8)> {
     let part = id.strip_prefix("snowflake.date_")?;
+    if !sqlbabel_blocks::steps::constants::CALENDAR_STEPS
+        .iter()
+        .any(|(_, step)| *step == id)
+    {
+        return None;
+    }
     let DuckdbType::Decimal {
         precision,
         scale: 0,
@@ -69,7 +97,10 @@ pub(crate) fn date_part_step(id: &str) -> Option<(&str, u8)> {
 pub(crate) fn number_result(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
     let step = all_steps().iter().find(|step| step.id == id)?;
     if step.types != StepTypes::Numbers
-        && !matches!(step.block, PAIR_MOMENTS | DATE_PART | DATE_DIFF)
+        && !matches!(
+            step.block,
+            PAIR_MOMENTS | DATE_PART | DATE_DIFF | DATE_ADD_AMOUNT
+        )
     {
         return None;
     }

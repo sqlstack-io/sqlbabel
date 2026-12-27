@@ -1,5 +1,6 @@
 //! Arithmetic, comparison and logical operators.
 
+use crate::snowflake::conversion::_helpers::support::steps::shifted_date;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::decimal_arithmetic::decimal_arithmetic;
@@ -13,9 +14,9 @@ use sqlbabel_blocks::semi_structured::main::json_decimal::json_decimal;
 use sqlbabel_blocks::semi_structured::main::json_number_equal::json_number_equal;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
+use sqlbabel_blocks::steps::constants::CHECK_AMOUNT_ID;
+use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::steps::main::marked_as::marked_as;
-use sqlbabel_blocks::temporal::main::date_add_amount::date_add_amount;
-use sqlbabel_blocks::temporal::main::date_add_value::date_add_value;
 use sqlbabel_blocks::temporal::main::utc_wall_time::utc_wall_time;
 use sqlbabel_blocks::text::constants::TEXT_NUMBER_SCALE;
 use sqlbabel_blocks::text::main::compared_number_range::compared_number_range;
@@ -344,8 +345,10 @@ fn date_plus_days(
         Arithmetic::Subtract => format!("(-({}))", days.sql),
         _ => days.sql.clone(),
     };
-    let amount = format!("CAST({} AS BIGINT)", date_add_amount(&amount, log));
-    let sql = date_add_value(&date.sql, (DAY_UNIT, &amount), SnowflakeType::Date, log)
+    let checked = marked(CHECK_AMOUNT_ID, &[&amount], &[], log)
+        .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+    let amount = format!("CAST({checked} AS BIGINT)");
+    let sql = shifted_date(&date.sql, (DAY_UNIT, &amount), SnowflakeType::Date, log)
         .map_err(|reason| outside_conditions(construct.clone(), reason))?;
     Ok(Emitted::new(sql, SnowflakeType::Date))
 }

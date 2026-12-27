@@ -136,3 +136,16 @@ pub const DATE_BOUNDARIES: &[(&str, &str, &str)] = &[
     ("WEEK", temporal::TRUNC_WEEK.id, temporal::DIFF_WEEK.id),
     ("DAY", temporal::TRUNC_DAY.id, temporal::DIFF_DAY.id),
 ];
+
+/// A calendar date built from three whole parts.
+pub const DATE_FROM_PARTS_ID: &str = temporal::FROM_PARTS.id;
+/// The amount check before a DATEADD interval is built.
+pub const CHECK_AMOUNT_ID: &str = temporal::CHECK_AMOUNT.id;
+/// Calendar unit, step and months or days per unit.
+pub const DATE_SHIFTS: &[(&str, &str, i64)] = &[
+    ("YEAR", temporal::ADD_YEAR.id, 12),
+    ("QUARTER", temporal::ADD_QUARTER.id, 3),
+    ("MONTH", temporal::ADD_MONTH.id, 1),
+    ("WEEK", temporal::ADD_WEEK.id, 7),
+    ("DAY", temporal::ADD_DAY.id, 1),
+];

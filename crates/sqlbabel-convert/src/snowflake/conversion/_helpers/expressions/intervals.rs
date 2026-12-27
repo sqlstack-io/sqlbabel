@@ -1,9 +1,9 @@
 //! Interval arithmetic and text projections of qualified intervals.
 
+use crate::snowflake::conversion::_helpers::support::steps::shifted_date;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::temporal::main::date_add_value::date_add_value;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
@@ -270,7 +270,7 @@ pub(crate) fn interval_arithmetic(
         "sub" => -amount,
         _ => amount,
     };
-    let sql = date_add_value(
+    let sql = shifted_date(
         &value.sql,
         (unit, &format!("CAST({signed} AS BIGINT)")),
         value.data_type,

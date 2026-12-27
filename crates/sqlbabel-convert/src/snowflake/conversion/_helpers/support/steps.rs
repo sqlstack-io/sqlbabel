@@ -3,13 +3,30 @@
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::semi_structured::constants::VARIANT_CHAIN_TYPE;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
+use sqlbabel_blocks::steps::constants::DATE_SHIFTS;
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::steps::main::marked_as::marked_as;
+use sqlbabel_blocks::temporal::main::date_add_value::date_add_value;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+
+/// DATEADD, integer day arithmetic and interval arithmetic share a DATE shift after the amount has become a BIGINT.
+pub(crate) fn shifted_date(
+    sql: &str,
+    (unit, amount): (&str, &str),
+    source: SnowflakeType,
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    if source == SnowflakeType::Date
+        && let Some((_, id, _)) = DATE_SHIFTS.iter().find(|(name, ..)| *name == unit)
+    {
+        return marked(id, &[sql, amount], &[], log);
+    }
+    date_add_value(sql, (unit, amount), source, log)
+}
 
 /// Mark the same NUMBER conversion in implicit FLOAT operands and explicit casts.
 pub(crate) fn float_operand(value: &str, from: SnowflakeType, log: &ProvenanceLog) -> String {

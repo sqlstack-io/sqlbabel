@@ -1176,6 +1176,8 @@ fn held_text<'a>(
 fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
     let Some(value) = value else {
         return Ok(match family {
+            "bigint" => "CAST(NULL AS BIGINT)",
+            "number(38,0)" => "CAST(NULL AS DECIMAL(38,0))",
             "date" => "CAST(NULL AS DATE)",
             "text" => "CAST(NULL AS VARCHAR)",
             _ => "NULL",
@@ -1194,7 +1196,7 @@ fn duckdb_literal(family: &str, value: Option<&str>) -> Result<String, String> {
         "float" => Ok(format!("CAST({quoted} AS DOUBLE)")),
         "date" => Ok(format!("CAST({quoted} AS DATE)")),
         "text" => Ok(quoted),
-        WINDOW_FAMILY => Ok(format!("CAST({quoted} AS BIGINT)")),
+        "bigint" | WINDOW_FAMILY => Ok(format!("CAST({quoted} AS BIGINT)")),
         other => Err(format!(
             "DuckDB takes no step operand of family {other} yet"
         )),

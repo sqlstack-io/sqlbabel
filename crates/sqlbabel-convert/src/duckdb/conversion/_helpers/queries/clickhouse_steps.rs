@@ -4,6 +4,8 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
+use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
+use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
@@ -16,8 +18,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_step_moments::float
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::recognition::nanosecond_date;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    date_boundary, date_part_step, number_family, number_result, operand_column, pair_step,
-    proven_class, step_operand,
+    date_boundary, date_part_step, date_shift, number_family, number_result, operand_column,
+    pair_step, proven_class, step_operand,
 };
 use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
 use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
@@ -40,7 +42,7 @@ const CLICKHOUSE_FLOAT: FloatSpelling = FloatSpelling {
     text: "String",
 };
 
-/// ClickHouse's lowering of step `id`, or `None` when it has none.
+/// ClickHouse's lowering of step `id`, or `None` when it has none. Date32 starts on a Monday, so counting whole weeks from its first day avoids the undercount of `dateDiff('week')` from 1900.
 pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
@@ -55,6 +57,26 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
         };
         return Some(format!("CAST({sql} AS Nullable(Decimal({precision}, 0)))"));
     }
+    if id == DATE_FROM_PARTS_ID {
+        let first = "addMonths(makeDate32({year}, 1, 1), {month} - 1)";
+        return Some(format!(
+            "multiIf({{year}} IS NULL OR {{month}} IS NULL OR {{day}} IS NULL, NULL, {{year}} NOT BETWEEN 1900 AND 2299 OR {{month}} NOT BETWEEN 1 - ({{year}} - 1900) * 12 AND (2300 - {{year}}) * 12, toDate32(throwIf(1, 'Date32 month out of range')), {{day}} NOT BETWEEN 1 + dateDiff('day', {first}, toDate32('1900-01-01')) AND 1 + dateDiff('day', {first}, toDate32('2299-12-31')), toDate32(throwIf(1, 'Date32 day out of range')), addDays({first}, {{day}} - 1))"
+        ));
+    }
+    if id == CHECK_AMOUNT_ID {
+        return Some(format!(
+            "if(abs({{amount}}) > {DATE_ADD_AMOUNT_LIMIT}, toDecimal128(throwIf(1, {{guard.0}}), 0), {{amount}})"
+        ));
+    }
+    if let Some((unit, per, limit)) = date_shift(id) {
+        let (op, field) = match unit {
+            "DAY" | "WEEK" => ("addDays", "day"),
+            _ => ("addMonths", "month"),
+        };
+        return Some(format!(
+            "multiIf({{amount}} NOT BETWEEN -{limit} AND {limit}, toDate32(throwIf(1, {{guard.0}})), {{date}} IS NULL OR {{amount}} IS NULL, NULL, {{amount}} * {per} NOT BETWEEN dateDiff('{field}', {{date}}, toDate32('1900-01-01')) AND dateDiff('{field}', {{date}}, toDate32('2299-12-31')), toDate32(throwIf(1, 'Date32 out of range')), {op}({{date}}, {{amount}} * {per}))"
+        ));
+    }
     if let Some((unit, trunc)) = date_boundary(id) {
         if trunc {
             let Ok((sql, _)) = super::clickhouse_dates::truncated(unit, "{date}", DuckdbType::Date)
@@ -63,9 +85,16 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
             };
             return Some(format!("toDate32({sql})"));
         }
-        return Some(format!(
-            "CAST(dateDiff('{unit}', {{start}}, {{end}}) AS Nullable(Decimal(9, 0)))"
-        ));
+        let difference = match unit {
+            "WEEK" => {
+                let week = |day: &str| {
+                    format!("intDiv(toInt32({day}) - toInt32(toDate32('1900-01-01')), 7)")
+                };
+                format!("{} - {}", week("{end}"), week("{start}"))
+            }
+            _ => format!("dateDiff('{unit}', {{start}}, {{end}})"),
+        };
+        return Some(format!("CAST({difference} AS Nullable(Decimal(9, 0)))"));
     }
     if id == FLOAT_SUM_ID {
         return Some(float_sum());
@@ -123,6 +152,8 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
+        DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
+        _ if date_shift(id).is_some() => Some(DuckdbType::Date),
         _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
         "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
         _ => None,
@@ -344,6 +375,7 @@ fn column_type(family: &str) -> Result<String, String> {
         "variant" | "text" => return Ok("Nullable(String)".to_owned()),
         "float" => return Ok("Nullable(Float64)".to_owned()),
         "date" => return Ok("Nullable(Date32)".to_owned()),
+        "bigint" => return Ok("Nullable(Int64)".to_owned()),
         WINDOW_FAMILY => return Ok("Int64".to_owned()),
         _ => {}
     }

@@ -4,6 +4,8 @@ use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
+use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
+use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID};
 use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, FLOAT_SUM_ID, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{Operand, OperandType, Step, StepTypes};
@@ -17,8 +19,8 @@ use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_in
 use crate::duckdb::conversion::_helpers::databricks::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    date_boundary, date_part_step, number_family, number_result, operand_column, pair_step,
-    proven_class, step_operand,
+    date_boundary, date_part_step, date_shift, number_family, number_result, operand_column,
+    pair_step, proven_class, step_operand,
 };
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::DatabricksInput as Input;
@@ -54,6 +56,23 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
             return None;
         };
         return Some(format!("CAST({sql} AS DECIMAL({precision},0))"));
+    }
+    if id == DATE_FROM_PARTS_ID {
+        return Some("DATE_ADD(ADD_MONTHS(MAKE_DATE(CAST({year} AS INT), 1, 1), CAST({month} - 1 AS INT)), CAST({day} - 1 AS INT))".to_owned());
+    }
+    if id == CHECK_AMOUNT_ID {
+        return Some(format!(
+            "CASE WHEN ABS({{amount}}) > {DATE_ADD_AMOUNT_LIMIT} THEN CAST(RAISE_ERROR({{guard.0}}) AS DECIMAL(38,0)) ELSE {{amount}} END"
+        ));
+    }
+    if let Some((unit, per, limit)) = date_shift(id) {
+        let op = match unit {
+            "DAY" | "WEEK" => "DATE_ADD",
+            _ => "ADD_MONTHS",
+        };
+        return Some(format!(
+            "CASE WHEN {{amount}} NOT BETWEEN -{limit} AND {limit} THEN CAST(RAISE_ERROR({{guard.0}}) AS DATE) ELSE {op}({{date}}, CAST({{amount}} AS INT) * {per}) END"
+        ));
     }
     if let Some((unit, trunc)) = date_boundary(id) {
         if trunc {
@@ -115,6 +134,8 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
+        DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
+        _ if date_shift(id).is_some() => Some(DuckdbType::Date),
         _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
         "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
         _ => None,
@@ -218,7 +239,7 @@ fn column_type(family: &str) -> Result<String, String> {
         "variant" | "text" => return Ok("STRING".to_owned()),
         "float" => return Ok("DOUBLE".to_owned()),
         "date" => return Ok("DATE".to_owned()),
-        WINDOW_FAMILY => return Ok("BIGINT".to_owned()),
+        "bigint" | WINDOW_FAMILY => return Ok("BIGINT".to_owned()),
         _ => {}
     }
     match number_family(family) {
