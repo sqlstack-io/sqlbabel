@@ -101,7 +101,7 @@ pub(crate) fn parameters_joined(
 /// DuckDB parses and binds the body over NULL parameters and the schema's relations, unless `skip_bind`.
 pub(crate) fn check_body(
     checked: &str,
-    (schema, skip_bind): (&Schema, bool),
+    (schema, options): (&Schema, &ConversionOptions),
 ) -> Result<(), Refusal> {
     let relation = |name: &str| -> Option<Vec<(String, SnowflakeType)>> {
         Some(
@@ -113,9 +113,11 @@ pub(crate) fn check_body(
                 .collect(),
         )
     };
-    match skip_bind {
+    let function =
+        |name: &str| function_stub(schema, name).or_else(|| override_stub(options, name));
+    match options.skip_bind_check {
         true => check_unbound(checked).map(drop),
-        false => check_printed(checked, (&relation, &|name| function_stub(schema, name))),
+        false => check_printed(checked, (&relation, &function)),
     }
     .map_err(|failure| {
         missing(

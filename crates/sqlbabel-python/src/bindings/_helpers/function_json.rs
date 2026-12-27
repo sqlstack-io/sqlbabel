@@ -25,11 +25,25 @@ pub(crate) fn convert_function_json(
             "convert_function converts Snowflake function bodies into DuckDB macros",
         ));
     }
+    if request.view || !request.bindings.is_empty() {
+        return Err(PyValueError::new_err(
+            "convert_function takes no bindings or view: they apply to queries, not function bodies",
+        ));
+    }
     let schema = request_schema(request.schema.as_ref())?;
     let conversion = policy_arguments(&request)?;
     let session = pairs(request.session);
-    let report = function_report((&conversion, schema.as_ref(), &session), (name, body))
-        .map_err(PyValueError::new_err)?;
+    let verified = pairs(request.verified_overrides);
+    let report = function_report(
+        (&conversion, schema.as_ref(), &session),
+        (
+            request.overrides.as_deref(),
+            &verified,
+            request.no_bind_check,
+        ),
+        (name, body),
+    )
+    .map_err(PyValueError::new_err)?;
     let (report, rendered) = match report {
         Ok(converted) => {
             let mut report: Value = serde_json::to_value(&converted)

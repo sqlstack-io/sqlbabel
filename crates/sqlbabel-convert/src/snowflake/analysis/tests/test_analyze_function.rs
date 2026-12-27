@@ -138,7 +138,7 @@ fn given_a_sql_function_body_when_converted_as_sqlbabel_function_does_then_refus
         let outcome = convert_function(
             (test_case.body, &spec),
             (&ConversionChoices::default(), &parameters),
-            &Schema::default(),
+            (&Schema::default(), |options| options),
         );
         let text = |start: usize, end: usize| -> String {
             test_case

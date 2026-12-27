@@ -17,6 +17,7 @@ from sqlbabel import ConvertOptions, FunctionConversion, SqlBabelError
 from tests.unit.python.src.sqlbabel.api.main._test_types import (
     FunctionCommandTestCase,
     FunctionErrorTestCase,
+    FunctionOverrideTestCase,
     FunctionRefusalTestCase,
     FunctionRunTestCase,
 )
@@ -93,6 +94,60 @@ def test_given_sql_function_when_converted_then_its_macro_runs_the_converted_cal
             f'CREATE TEMP MACRO "{name}"({", ".join(function.parameters)}) AS {function.body}'
         )
     query: sqlbabel.Conversion = sqlbabel.convert(sql=test_case.query, options=options)
+    for macro in query.macros:
+        connection.execute(macro)
+
+    assert connection.execute(query.sql).fetchall() == test_case.expected_rows
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FunctionOverrideTestCase(
+            description="with DuckDB's bind check",
+            bind_check=True,
+            expected_rows=[(Decimal(4),)],
+        ),
+        FunctionOverrideTestCase(
+            description="without DuckDB's bind check",
+            bind_check=False,
+            expected_rows=[(Decimal(4),)],
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_override_when_a_body_calls_the_function_it_replaces_then_the_macro_calls_the_override(
+    test_case: FunctionOverrideTestCase, tmp_path: Path
+) -> None:
+    _ = (tmp_path / "hash_length.sql").write_text(
+        "FUNCTION (\n  arguments (x VARCHAR),\n  returns NUMBER(19,0),\n"
+        "  replaces HASH,\n  dialect duckdb\n);\nlength(x)\n"
+    )
+    options: ConvertOptions = ConvertOptions(
+        no_config=True,
+        schema={
+            "functions": {
+                "HASHED": {
+                    "language": "sql",
+                    "arguments": [["NAME", "VARCHAR"]],
+                    "returns": "NUMBER(19,0)",
+                }
+            }
+        },
+        overrides=tmp_path,
+        bind_check=test_case.bind_check,
+    )
+    function: FunctionConversion = sqlbabel.convert_function(
+        name="HASHED", body="HASH(name)", options=options
+    )
+    assert function.converted, function.rendered
+    connection: duckdb.DuckDBPyConnection = duckdb.connect()
+    for macro in function.macros:
+        connection.execute(macro)
+    connection.execute(
+        f'CREATE TEMP MACRO "HASHED"({", ".join(function.parameters)}) AS {function.body}'
+    )
+    query: sqlbabel.Conversion = sqlbabel.convert(sql="SELECT hashed('abcd') AS n", options=options)
     for macro in query.macros:
         connection.execute(macro)
 
@@ -187,6 +242,14 @@ def test_given_project_function_when_converted_then_report_matches_command_line(
                 no_config=True, schema=function_schema((ADD_ONE,)), dialect="databricks"
             ),
             expected_message="convert_function converts Snowflake function bodies",
+        ),
+        FunctionErrorTestCase(
+            description="bindings, which apply to queries",
+            name="ADD_ONE",
+            options=ConvertOptions(
+                no_config=True, schema=function_schema((ADD_ONE,)), bindings={"$1": "2"}
+            ),
+            expected_message="convert_function takes no bindings or view",
         ),
     ),
     ids=lambda case: case.description,

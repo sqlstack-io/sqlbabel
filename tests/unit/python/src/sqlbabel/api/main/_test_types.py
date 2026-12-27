@@ -251,6 +251,13 @@ class FunctionRefusalTestCase:
 
 
 @dataclass(frozen=True)
+class FunctionOverrideTestCase:
+    description: str
+    bind_check: bool
+    expected_rows: list[tuple[object, ...]]
+
+
+@dataclass(frozen=True)
 class FunctionErrorTestCase:
     description: str
     name: str

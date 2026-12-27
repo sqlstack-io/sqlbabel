@@ -110,6 +110,7 @@ fn convert(arguments: &FunctionArguments) -> Result<ConvertedBody, Failure> {
     let body = read_body(&arguments.body).map_err(Failure::Usage)?;
     function_report(
         (&arguments.conversion, None, &arguments.session),
+        (None, &[], false),
         (&arguments.name, &body),
     )
     .map_err(Failure::Usage)?

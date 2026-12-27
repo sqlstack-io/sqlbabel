@@ -160,8 +160,9 @@ query = sqlbabel.convert(sql="SELECT add_one(41) AS n", options=options)
 connection.execute(query.sql).fetchall()  # [(Decimal('42'),)]
 ```
 
-It takes the same `ConvertOptions` as `convert`, so the body follows the same known differences
-and refusals as your queries. It returns a `FunctionConversion`:
+It takes the same `ConvertOptions` as `convert`, so the body follows the same known differences,
+overrides and refusals as your queries. `bindings` and `view` apply only to queries, and
+`convert_function` raises `SqlBabelError` when either is set. It returns a `FunctionConversion`:
 
 | Field | Type | Meaning |
 |-------|------|---------|
