@@ -5,38 +5,30 @@ use crate::duckdb::conversion::_helpers::support::recognition::template;
 use crate::duckdb::conversion::_helpers::support::templates::filled;
 use serde_json::Value;
 use sqlbabel_blocks::h3::main::cell_list::cell_list;
+use sqlbabel_blocks::h3::main::child_site::child_site;
 use sqlbabel_blocks::h3::main::grid_disk::grid_disk;
-use sqlbabel_blocks::h3::main::h3_ancestor::h3_ancestor;
 use sqlbabel_blocks::h3::main::ordered_cells::ordered_cells;
 use sqlbabel_blocks::h3::main::polygon_site::polygon_site;
-use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::constants::POLYGON_GUARD;
-use sqlbabel_blocks::spatial::constants::{H3_WKT_COORD, LEVEL, PENTAGON_BASE};
-use sqlbabel_blocks::spatial::main::decoded::decoded;
-use sqlbabel_blocks::spatial::main::valid::valid;
+use sqlbabel_blocks::spatial::constants::{
+    CELL_GUARD, CHILD_LEVELS_GUARD, H3_WKT_COORD, RESOLUTION_GUARD,
+};
 use sqlbabel_blocks::steps::constants::CELL_STEPS;
 use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::POLYGONS;
+use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::databricks::cells::cell_decoder;
 use crate::duckdb::conversion::_helpers::databricks::checked_maps;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     expression, guard_failure, string_literal,
 };
-use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
 use crate::duckdb::conversion::constants::LIST_RULE;
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
-use sqlbabel_blocks::steps::constants::STEP_HOLES;
-use sqlbabel_blocks::steps::main::bound_operands::bound_operands;
 use sqlbabel_blocks::steps::main::identified::identified;
 
 type Scalar = (String, DuckdbType);
-
-const CELL_GUARD: &str = "Expected a valid H3 cell";
-const CHILD_LEVELS_GUARD: &str = "Expected at most two H3 child levels";
-pub(super) const RESOLUTION_GUARD: &str = "sqlbabel:100415#?: Invalid H3 target resolution";
 
 /// The message SQL a reader guard raises, when `node` is one.
 fn raised_text(
@@ -70,7 +62,7 @@ pub(super) fn canonical_json(node: &Value, placed: bool) -> Result<bool, Refusal
             ));
     }
     if cell_strings(node)?.is_some()
-        || bound_operands(node, &formula(&beyond_levels(STEP_HOLES[0]))?).is_some()
+        || matches!(child_site(node, template), Some((_, None, None)))
         || checked_maps::canonical(node)?
     {
         return Ok(true);
@@ -94,109 +86,60 @@ fn cell_strings(node: &Value) -> Result<Option<bool>, Refusal> {
         .map(|(step, _)| step.id == sqlbabel_blocks::steps::constants::DISK_STRINGS_ID))
 }
 
-/// The reader's child list for a target beyond every level: NULL or a raise.
-fn beyond_levels(source: &str) -> String {
-    let body = format!(
-        "CASE WHEN {} THEN CAST({} AS JSON) ELSE {} END",
-        valid(),
-        raised(RESOLUTION_GUARD),
-        raised(CELL_GUARD)
-    );
-    decoded(source, &body)
-}
-
-/// The reader's H3 child reads, guarded as it guards them, on Databricks' H3_TOCHILDREN.
+/// Lower only a complete guarded child read with literal resolution and member.
 pub(super) fn h3_children(
     node: &Value,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<Option<Scalar>, Refusal> {
+    let Some((cell, target, member)) = child_site(node, template) else {
+        return Ok(None);
+    };
     let Some(message) = site_message(node, RESOLUTION_GUARD) else {
         return Ok(None);
     };
-    let cell = &node["subscript"]["this"]["function"]["args"][0]["array"]["expressions"][0];
-    let Some((source, index)) = cell_decoder(cell, input, log)? else {
+    let Some((index, _)) = super::cells::cell_index_reader(cell, input, log)? else {
         return Ok(None);
     };
-    let [target, member, ..] = STEP_HOLES;
-    let invalid = raised(RESOLUTION_GUARD);
-    let cell = raised(CELL_GUARD);
-    let pentagon = format!("{PENTAGON_BASE} AND NOT regexp_matches(d,'[1-6]')");
-    let id = format!("{member}::BIGINT");
-    let reads = [
-        (
+    let message = string_literal(message);
+    let _rule = log.rule(LIST_RULE);
+    let Some(level) = target else {
+        return Ok(Some((
             format!(
-                "(CASE {target}-{LEVEL} WHEN 0 THEN 1 WHEN 1 THEN IF({pentagon},6,7) \
-                 ELSE IF({pentagon},41,49) END)::DECIMAL(9,0)"
+                "TRANSFORM(ARRAY({index}), c -> CASE WHEN c IS NULL THEN NULL WHEN NOT H3_ISVALID(c) THEN CAST(RAISE_ERROR('{CELL_GUARD}') AS STRING) ELSE CAST(RAISE_ERROR({message}) AS STRING) END)[0]"
             ),
+            DuckdbType::Json,
+        )));
+    };
+    let Some(text) = level["literal"]["value"].as_str() else {
+        return Ok(None);
+    };
+    let Ok(level) = text.parse::<u8>() else {
+        return Ok(None);
+    };
+    let mut args = vec![
+        ("cell".to_owned(), index),
+        ("level".to_owned(), level.to_string()),
+        ("guard.0".to_owned(), string_literal(CELL_GUARD)),
+        ("guard.1".to_owned(), message),
+        ("guard.2".to_owned(), string_literal(CHILD_LEVELS_GUARD)),
+    ];
+    let (id, ty) = if let Some(member) = member {
+        let (value, DuckdbType::BIGINT) = expression(member, input, log)? else {
+            return Ok(None);
+        };
+        args.push(("member".to_owned(), value));
+        (CHILD_CONTAINS_ID, DuckdbType::Boolean)
+    } else {
+        (
+            CHILD_COUNT_ID,
             DuckdbType::Decimal {
                 precision: 9,
                 scale: 0,
             },
-        ),
-        (
-            format!(
-                "{} AND {} = c",
-                decoded(&id, &format!("{} AND {LEVEL} = {target}", valid())),
-                h3_ancestor(&id, LEVEL)
-            ),
-            DuckdbType::Boolean,
-        ),
-    ];
-    let message = string_literal(message);
-    for (read, ty) in reads {
-        let body = format!(
-            "CASE WHEN {target} NOT BETWEEN {LEVEL} AND 15 THEN {invalid} \
-             WHEN {target}-{LEVEL} > 2 THEN {} ELSE {read} END",
-            raised(CHILD_LEVELS_GUARD)
-        );
-        let template = decoded(
-            &source,
-            &format!("CASE WHEN {} THEN {body} ELSE {cell} END", valid()),
-        );
-        let Some([Some(level), id, ..]) = bound_operands(node, &formula(&template)?) else {
-            continue;
-        };
-        let Some(text) = level["literal"]["value"].as_str() else {
-            return Ok(None);
-        };
-        let Ok(level) = text.parse::<u8>() else {
-            return Ok(None);
-        };
-        let children = format!("H3_TOCHILDREN(c, {level})");
-        let call = match (ty, id) {
-            (DuckdbType::Boolean, Some(id)) => {
-                let (id, DuckdbType::BIGINT) = expression(id, input, log)? else {
-                    return Ok(None);
-                };
-                format!("ARRAY_CONTAINS({children}, {id})")
-            }
-            _ => format!("CAST(SIZE({children}) AS DECIMAL(9,0))"),
-        };
-        let _rule = log.rule(LIST_RULE);
-        return Ok(Some((
-            format!(
-                "TRANSFORM(ARRAY({index}), c -> CASE WHEN c IS NULL THEN NULL \
-                 WHEN NOT H3_ISVALID(c) THEN RAISE_ERROR('{CELL_GUARD}') \
-                 WHEN {level} NOT BETWEEN H3_RESOLUTION(c) AND 15 THEN RAISE_ERROR({message}) \
-                 WHEN {level} - H3_RESOLUTION(c) > 2 THEN RAISE_ERROR('{CHILD_LEVELS_GUARD}') \
-                 ELSE {call} END)[0]"
-            ),
-            ty,
-        )));
-    }
-    if bound_operands(node, &formula(&beyond_levels(&source))?).is_none() {
-        return Ok(None);
-    }
-    let _rule = log.rule(LIST_RULE);
-    Ok(Some((
-        format!(
-            "TRANSFORM(ARRAY({index}), c -> CASE WHEN c IS NULL THEN NULL \
-             WHEN NOT H3_ISVALID(c) THEN CAST(RAISE_ERROR('{CELL_GUARD}') AS STRING) \
-             ELSE CAST(RAISE_ERROR({message}) AS STRING) END)[0]"
-        ),
-        DuckdbType::Json,
-    )))
+        )
+    };
+    Ok(databricks_step(id, &[]).map(|sql| (filled(&sql, &args), ty)))
 }
 
 /// The reader's checked grid disk within two steps, on Databricks' native k-ring.

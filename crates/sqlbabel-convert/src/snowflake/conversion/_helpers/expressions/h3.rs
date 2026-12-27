@@ -1,12 +1,15 @@
 //! Read H3 indexes directly. Only spatial and grid operations need the extension.
 
 use serde_json::Value;
+use sqlbabel_blocks::h3::main::child_read::child_read;
 use sqlbabel_blocks::h3::main::h3_ancestor::h3_ancestor;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::spatial::constants::{LEVEL, PENTAGON_BASE};
 use sqlbabel_blocks::spatial::main::cell_index::cell_index;
 use sqlbabel_blocks::spatial::main::decoded::decoded;
 use sqlbabel_blocks::spatial::main::valid::valid;
+use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
+use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_diagnostics::failures::constants::{INVALID_H3_RESOLUTION, NUMBER_OUT_OF_RANGE};
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
@@ -39,7 +42,7 @@ pub(super) fn index(value: &Emitted, text: bool) -> String {
     cell_index(&value.sql, overflow.as_deref())
 }
 
-fn member(node: &Value, text: bool, target: u64) -> Option<String> {
+fn member(node: &Value, text: bool) -> Option<String> {
     let cast = node.get("cast")?.as_object()?;
     if !unexpected_fields(cast, &["this", "to"]).is_empty()
         || data_type_name(cast.get("to")?)? != VARIANT_NAME
@@ -64,9 +67,7 @@ fn member(node: &Value, text: bool, target: u64) -> Option<String> {
     } else {
         integer_literal(literal)?
     };
-    let id = format!("{}::BIGINT", i64::try_from(id).ok()?);
-    let check = decoded(&id, &format!("{} AND {LEVEL} = {target}", valid()));
-    Some(format!("{check} AND {} = c", h3_ancestor(&id, LEVEL)))
+    Some(format!("{}::BIGINT", i64::try_from(id).ok()?))
 }
 
 pub(super) fn number(precision: u8) -> SnowflakeType {
@@ -80,7 +81,7 @@ fn children<'a>(
     reader: &str,
     args: &'a [Value],
     site: Site<'_>,
-) -> Option<(&'static str, &'a Value, (String, SnowflakeType))> {
+) -> Option<(&'static str, &'a Value, (u64, Option<String>))> {
     let last = args.last()?;
     let (name, [cell, resolution]) = [CHILDREN, TEXT_CHILDREN]
         .into_iter()
@@ -89,31 +90,12 @@ fn children<'a>(
         return None;
     };
     let target = integer_literal(resolution)?;
-    let (sql, ty) = match (reader, args) {
-        ("ARRAY_SIZE" | "IS_NULL", [_]) => (
-            format!(
-                "(CASE {target}-{LEVEL} WHEN 0 THEN 1 WHEN 1 THEN IF({PENTAGON_BASE} AND NOT regexp_matches(d,'[1-6]'),6,7) ELSE IF({PENTAGON_BASE} AND NOT regexp_matches(d,'[1-6]'),41,49) END)::DECIMAL(9,0)"
-            ),
-            number(9),
-        ),
-        ("ARRAY_CONTAINS", [needle, _]) => (
-            member(needle, name == TEXT_CHILDREN, target)?,
-            SnowflakeType::Boolean,
-        ),
+    let needle = match (reader, args) {
+        ("ARRAY_SIZE" | "IS_NULL", [_]) => None,
+        ("ARRAY_CONTAINS", [needle, _]) => Some(member(needle, name == TEXT_CHILDREN)?),
         _ => return None,
     };
-    let invalid = resolution_error();
-    let guard = raised("Expected at most two H3 child levels");
-    Some((
-        name,
-        cell,
-        (
-            format!(
-                "CASE WHEN {target} NOT BETWEEN {LEVEL} AND 15 THEN {invalid} WHEN {target}-{LEVEL} > 2 THEN {guard} ELSE {sql} END"
-            ),
-            ty,
-        ),
-    ))
+    Some((name, cell, (target, needle)))
 }
 
 fn resolution_error() -> String {
@@ -137,14 +119,7 @@ pub(super) fn read(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<
         (CHILDREN | TEXT_CHILDREN, [cell, target])
             if integer_literal(target).is_some_and(|n| n > MAX_LEVEL) =>
         {
-            (
-                name,
-                cell,
-                Some((
-                    format!("CAST({} AS JSON)", resolution_error()),
-                    SnowflakeType::SemiStructured,
-                )),
-            )
+            (name, cell, None)
         }
         ("ARRAY_SIZE" | "IS_NULL" | "ARRAY_CONTAINS", _) => {
             let Some((name, cell, child)) = children(name, args, site) else {
@@ -172,6 +147,26 @@ pub(super) fn read(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<
         _ => return Err(invalid()),
     };
     let input = index(&value, text);
+    if matches!(name, CHILDREN | TEXT_CHILDREN) {
+        let Some((target, needle)) = child else {
+            return Ok(Some(Emitted::new(
+                child_read(&input, None, None),
+                SnowflakeType::SemiStructured,
+            )));
+        };
+        let level = target.to_string();
+        let (id, ty) = if needle.is_some() {
+            (CHILD_CONTAINS_ID, SnowflakeType::Boolean)
+        } else {
+            (CHILD_COUNT_ID, number(9))
+        };
+        let mut operands = vec![input.as_str(), level.as_str()];
+        if let Some(value) = needle.as_deref() {
+            operands.push(value);
+        }
+        let sql = marked(id, &operands, &[], site.context.log).map_err(|_| invalid())?;
+        return Ok(Some(Emitted::new(sql, ty)));
+    }
     if name == VALIDATE {
         return Ok(Some(Emitted::new(
             decoded(&input, &valid()),
@@ -200,7 +195,7 @@ pub(super) fn read(name: &str, args: &[Value], site: Site<'_>) -> Result<Option<
                 ty,
             )
         }
-        _ => child.ok_or_else(invalid)?,
+        _ => return Err(invalid()),
     };
     let guard = raised("Expected a valid H3 cell");
     let output = format!("CASE WHEN {} THEN {sql} ELSE {guard} END", valid());

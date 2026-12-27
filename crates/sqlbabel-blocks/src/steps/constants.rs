@@ -235,3 +235,8 @@ pub const POLYGONS: &[(&str, (bool, bool, bool))] = &[
 
 /// The order guard around a visible H3 set.
 pub const ORDERED_ID: &str = crate::steps::_helpers::catalogue::spatial::ORDERED.id;
+
+/// Count the cells at a bounded descendant resolution.
+pub const CHILD_COUNT_ID: &str = crate::steps::_helpers::catalogue::spatial::CHILD_COUNT.id;
+/// Membership in a bounded descendant list.
+pub const CHILD_CONTAINS_ID: &str = crate::steps::_helpers::catalogue::spatial::CHILD_CONTAINS.id;

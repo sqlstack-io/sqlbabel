@@ -241,7 +241,6 @@ formula_matchers = [
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/spatial_relations.rs",
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/spatial_text.rs",
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/spatial_transforms.rs",
-    "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/steps.rs",
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/text.rs",
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/top_k.rs",
     "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/databricks/variance.rs",

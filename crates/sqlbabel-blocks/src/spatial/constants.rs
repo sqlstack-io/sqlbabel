@@ -27,3 +27,12 @@ pub const POLYGON_GUARD: &str = "Expected a small triangular or rectangular H3 p
 
 /// Guard against observing the ordering of an H3 set.
 pub const H3_ORDERED: &str = "duckdb.h3_ordered";
+
+/// Count or test membership of children of an H3 cell.
+pub const H3_CHILDREN: &str = "duckdb.h3_children";
+/// Resolution outside the hierarchy.
+pub const RESOLUTION_GUARD: &str = "sqlbabel:100415#?: Invalid H3 target resolution";
+/// Invalid parent cell.
+pub const CELL_GUARD: &str = "Expected a valid H3 cell";
+/// The reader supports two levels of descendants.
+pub const CHILD_LEVELS_GUARD: &str = "Expected at most two H3 child levels";

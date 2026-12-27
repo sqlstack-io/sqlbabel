@@ -9,6 +9,7 @@ use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::{
     CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID, POLYGONS,
 };
+use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
@@ -85,6 +86,24 @@ fn polygon(strings: bool, attempt: bool) -> String {
 
 /// ClickHouse's lowering of step `id`, or `None` when it has none. Date32 starts on a Monday, so counting whole weeks from its first day avoids the undercount of `dateDiff('week')` from 1900.
 pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    if matches!(id, CHILD_COUNT_ID | CHILD_CONTAINS_ID) {
+        let children = "h3ToChildren(c,toUInt8(if({level} BETWEEN r AND least(r+2,15),assumeNotNull({level}),r)))";
+        let read = if id == CHILD_COUNT_ID {
+            format!("toDecimal64(length({children}),0)")
+        } else {
+            format!(
+                "if(isNull({{member}}),NULL,has({children},toUInt64(assumeNotNull({{member}}))))"
+            )
+        };
+        let ty = if id == CHILD_COUNT_ID {
+            "Decimal(9,0)"
+        } else {
+            "Bool"
+        };
+        return Some(format!(
+            "arrayMap(c -> arrayMap(r -> CAST(multiIf(isNull({{cell}}),NULL,NOT h3IsValid(c),throwIf(r=r,{{guard.0}}),{{level}} NOT BETWEEN r AND 15,throwIf(r=r,{{guard.1}}),{{level}} > r+2,throwIf(r=r,{{guard.2}}),{read}) AS Nullable({ty})),[h3GetResolution(c)])[1],[toUInt64(ifNull({{cell}},0))])[1]"
+        ));
+    }
     if let Some(&(_, (strings, false, attempt))) = POLYGONS.iter().find(|(key, _)| *key == id) {
         return Some(polygon(strings, attempt));
     }
@@ -220,11 +239,11 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         return Some(ty);
     }
     match id {
-        "snowflake.array_size" => Some(DuckdbType::Decimal {
+        CHILD_COUNT_ID | "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
         }),
-        "snowflake.array_contains" => Some(DuckdbType::Boolean),
+        CHILD_CONTAINS_ID | "snowflake.array_contains" => Some(DuckdbType::Boolean),
         ORDERED_ID | "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),

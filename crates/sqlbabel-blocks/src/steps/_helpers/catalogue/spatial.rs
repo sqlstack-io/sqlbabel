@@ -1,4 +1,5 @@
 //! Native H3 steps on validated cells.
+use crate::h3::main::child_read::child_read;
 use crate::h3::main::h3_cell_list::h3_cell_list;
 use crate::h3::main::h3_compact_action::h3_compact_action;
 use crate::h3::main::h3_grid_disk::h3_grid_disk;
@@ -8,6 +9,7 @@ use crate::h3::main::h3_polygon_cells::h3_polygon_cells;
 use crate::h3::main::h3_uncompact_action::h3_uncompact_action;
 use crate::raises::main::raised::raised;
 use crate::spatial::constants::H3_ORDERED;
+use crate::spatial::constants::{CELL_GUARD, CHILD_LEVELS_GUARD, H3_CHILDREN, RESOLUTION_GUARD};
 use crate::spatial::constants::{H3_CELL_LIST, H3_COMPACT_CELLS, H3_GRID_DISK};
 use crate::spatial::constants::{H3_POLYGON, POLYGON_GUARD};
 use crate::steps::constants::DECIMAL38_FAMILY;
@@ -249,6 +251,74 @@ pub(crate) const H3_TRY_COVERAGE_STRINGS: Step = Step {
     lowering: |args, _, log| polygon(args, (true, true, true), log),
     ..H3_TRY_POLYGON_TO_CELLS
 };
+const CELL: Operand = Operand {
+    name: "cell",
+    ty: OperandType::Scalar("bigint"),
+};
+const LEVEL: Operand = Operand {
+    name: "level",
+    ty: OperandType::Scalar("integer"),
+};
+/// The number of descendants from the parent resolution through two finer levels.
+pub(crate) const CHILD_COUNT: Step = Step {
+    id: "snowflake.h3_child_count",
+    meaning: "Count children of a valid H3 cell up to two levels finer, including pentagons",
+    operands: &[CELL, LEVEL],
+    block: H3_CHILDREN,
+    guards: &[
+        Guard {
+            name: "invalid cell",
+            raises: CELL_GUARD,
+            discharge: Discharge::Never,
+        },
+        Guard {
+            name: "invalid resolution",
+            raises: RESOLUTION_GUARD,
+            discharge: Discharge::Never,
+        },
+        Guard {
+            name: "too many levels",
+            raises: CHILD_LEVELS_GUARD,
+            discharge: Discharge::Never,
+        },
+    ],
+    lowering: |args, _, log| children(args, log),
+    result: |_| {
+        Ok(SnowflakeType::Number {
+            precision: 9,
+            scale: 0,
+        })
+    },
+    properties: &[],
+    ..DISK
+};
+/// Whether the literal needle is one of the parent's children at a resolution.
+pub(crate) const CHILD_CONTAINS: Step = Step {
+    id: "snowflake.h3_child_contains",
+    meaning: "Membership in the children of a valid H3 cell up to two levels finer",
+    operands: &[
+        CELL,
+        LEVEL,
+        Operand {
+            name: "member",
+            ty: OperandType::Scalar("bigint"),
+        },
+    ],
+    block: H3_CHILDREN,
+    result: |_| Ok(SnowflakeType::Boolean),
+    ..CHILD_COUNT
+};
+fn children(args: &[String], log: &ProvenanceLog) -> Result<String, String> {
+    let [cell, level, ..] = args else {
+        return Err("expected a parent cell and target resolution".to_owned());
+    };
+    log.building_block(H3_CHILDREN);
+    Ok(child_read(
+        cell,
+        Some(level),
+        args.get(2).map(String::as_str),
+    ))
+}
 fn polygon(
     args: &[String],
     (strings, coverage, attempt): (bool, bool, bool),

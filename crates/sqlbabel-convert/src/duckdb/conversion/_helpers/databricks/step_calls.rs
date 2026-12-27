@@ -9,6 +9,7 @@ use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::{
     CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID,
 };
+use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
 use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, FLOAT_SUM_ID, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{Operand, OperandType, Step, StepTypes};
@@ -74,6 +75,16 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if let Some((low, high, factor)) = epoch_bounds(id) {
         return Some(format!(
             "CASE WHEN {{units}} NOT BETWEEN {low} AND {high} THEN CAST(RAISE_ERROR({{guard.0}}) AS TIMESTAMP_NTZ) ELSE TIMESTAMPADD(MICROSECOND, CAST({{units}} AS BIGINT) * {factor}L, TIMESTAMP_NTZ '1970-01-01 00:00:00') END"
+        ));
+    }
+    if matches!(id, CHILD_COUNT_ID | CHILD_CONTAINS_ID) {
+        let read = if id == CHILD_COUNT_ID {
+            "CAST(SIZE(H3_TOCHILDREN(c, {level})) AS DECIMAL(9,0))"
+        } else {
+            "ARRAY_CONTAINS(H3_TOCHILDREN(c, {level}), {member})"
+        };
+        return Some(format!(
+            "TRANSFORM(ARRAY({{cell}}), c -> CASE WHEN c IS NULL THEN NULL WHEN NOT H3_ISVALID(c) THEN RAISE_ERROR({{guard.0}}) WHEN {{level}} NOT BETWEEN H3_RESOLUTION(c) AND 15 THEN RAISE_ERROR({{guard.1}}) WHEN {{level}} - H3_RESOLUTION(c) > 2 THEN RAISE_ERROR({{guard.2}}) ELSE {read} END)[0]"
         ));
     }
     if let Some(sql) = super::steps::polygon_lowering(id) {
@@ -165,11 +176,11 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         return Some(ty);
     }
     match id {
-        "snowflake.array_size" => Some(DuckdbType::Decimal {
+        CHILD_COUNT_ID | "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
         }),
-        "snowflake.array_contains" => Some(DuckdbType::Boolean),
+        CHILD_CONTAINS_ID | "snowflake.array_contains" => Some(DuckdbType::Boolean),
         ORDERED_ID | "snowflake.json_output" => Some(DuckdbType::Json),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
