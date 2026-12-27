@@ -414,9 +414,12 @@ fn given_a_typed_number_step_the_databricks_writer_cannot_lower_in_place_when_co
 }
 
 #[test]
-fn given_a_typed_number_step_in_a_class_with_no_databricks_proof_when_converting_then_strict_refuses_it_and_the_default_names_it_unverified()
+fn given_a_typed_number_step_in_a_class_with_no_proof_for_its_writer_when_converting_then_strict_refuses_it_and_the_default_names_it_unverified()
  {
     let unproven = "WITH input AS (SELECT CAST(1.5 AS NUMBER(20,4)) AS x, CAST(2.25 AS NUMBER(18,4)) AS y) SELECT x * y AS p FROM input";
+    let proven = "WITH input AS (SELECT CAST(1.5 AS NUMBER(10,2)) AS x, CAST(2.25 AS NUMBER(10,2)) AS y) SELECT x * y AS p FROM input";
+    let unproven_bigquery = "WITH input AS (SELECT CAST(1.5 AS NUMBER(3,2)) AS x, CAST(2.5 AS NUMBER(2,1)) AS y) SELECT x / y AS q FROM input";
+    let unproven_clickhouse = "WITH input AS (SELECT CAST(1.5 AS NUMBER(12,9)) AS x, CAST(2.5 AS NUMBER(20,9)) AS y) SELECT x / y AS q FROM input";
     let test_cases = [
         ConvertTestCase {
             description: "--strict refuses a 38-digit product whose operand scales sum past 6",
@@ -440,12 +443,66 @@ fn given_a_typed_number_step_in_a_class_with_no_databricks_proof_when_converting
         },
         ConvertTestCase {
             description: "--strict converts a product in a class with a proof",
-            sql: "WITH input AS (SELECT CAST(1.5 AS NUMBER(10,2)) AS x, CAST(2.25 AS NUMBER(10,2)) AS y) SELECT x * y AS p FROM input",
+            sql: proven,
             flags: &[
                 "--dialect",
                 "snowflake",
                 "--target",
                 "databricks",
+                "--strict",
+            ],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict refuses a NUMERIC quotient in a class with no bigquery proof",
+            sql: unproven_bigquery,
+            flags: &["--dialect", "snowflake", "--target", "bigquery", "--strict"],
+            mention: "`unproven_step_class`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "the default converts a NUMERIC quotient for bigquery and names it unverified",
+            sql: unproven_bigquery,
+            flags: &["--dialect", "snowflake", "--target", "bigquery"],
+            mention: "unproven_step_class",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict converts a product in a class with a bigquery proof",
+            sql: proven,
+            flags: &["--dialect", "snowflake", "--target", "bigquery", "--strict"],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict refuses a quotient in a class with no clickhouse proof",
+            sql: unproven_clickhouse,
+            flags: &[
+                "--dialect",
+                "snowflake",
+                "--target",
+                "clickhouse",
+                "--strict",
+            ],
+            mention: "`unproven_step_class`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "the default converts a quotient for clickhouse and names it unverified",
+            sql: unproven_clickhouse,
+            flags: &["--dialect", "snowflake", "--target", "clickhouse"],
+            mention: "unproven_step_class",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict converts a product in a class with a clickhouse proof",
+            sql: proven,
+            flags: &[
+                "--dialect",
+                "snowflake",
+                "--target",
+                "clickhouse",
                 "--strict",
             ],
             mention: "sqlbabel convert: done, converted",
