@@ -8,6 +8,7 @@ use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::steps::constants::{AUTO_STAMP_ID, TRY_AUTO_STAMP_ID};
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::temporal::constants::{DUCKDB_CURRENT_DATE, DUCKDB_CURRENT_TIMESTAMP};
 use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
@@ -487,8 +488,6 @@ pub(super) fn auto_temporal(
     date_only: bool,
     site: Site<'_>,
 ) -> Result<Emitted, String> {
-    use crate::snowflake::conversion::_helpers::support::failure::text_failure;
-    use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
     let data_type = match date_only {
         true => SnowflakeType::Date,
         false => SnowflakeType::TimestampNtz {
@@ -503,7 +502,16 @@ pub(super) fn auto_temporal(
     let sql = if date_only {
         auto_date(&input, trying, site.context.log)?
     } else {
-        text_to_timestamp(&input, (text_failure(trying), false), site.context.log)
+        marked(
+            if trying {
+                TRY_AUTO_STAMP_ID
+            } else {
+                AUTO_STAMP_ID
+            },
+            &[&input],
+            &[],
+            site.context.log,
+        )?
     };
     Ok(Emitted::new(sql, data_type))
 }
@@ -730,7 +738,6 @@ pub(super) fn formatted_epoch(
     use sqlbabel_blocks::blocks::constants::{
         CONVERSION_WHITESPACE, EPOCH_SCALE_LIMITS, EPOCH_TEXT_PATTERN,
     };
-    use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
 
     let name = "TRY_TO_TIMESTAMP";
     let Some([input]) = builtin(value, name, site) else {
@@ -750,7 +757,8 @@ pub(super) fn formatted_epoch(
     diverge(site.context, TIMESTAMP_RANGE, &construct)?;
     let [seconds, millis, micros] = EPOCH_SCALE_LIMITS;
     let mask = string_literal(&pattern, log);
-    let ordinary = text_to_timestamp("stamp", (TextFailure::Null, false), log);
+    let ordinary = marked(TRY_AUTO_STAMP_ID, &["stamp"], &[], log)
+        .map_err(|reason| outside_conditions(construct, reason))?;
     Ok(Some(Emitted::new(
         format!(
             "list_transform([trim({}, {CONVERSION_WHITESPACE})], lambda stamp: \
@@ -771,7 +779,6 @@ pub(super) fn written_offset(
     operand: &Emitted,
     site: Site<'_>,
 ) -> Result<Option<Emitted>, Refusal> {
-    use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
     let (input, failure) = if let Some([input]) = builtin(value, "TRY_TO_TIMESTAMP_TZ", site) {
         (input, TextFailure::Null)
     } else if operand.local_literal().is_some()
@@ -783,7 +790,17 @@ pub(super) fn written_offset(
         return Ok(None);
     };
     let text = convert_expression(input, site)?;
-    let wall = text_to_timestamp("stamp", (failure, false), site.context.log);
+    let wall = marked(
+        if matches!(failure, TextFailure::Null) {
+            TRY_AUTO_STAMP_ID
+        } else {
+            AUTO_STAMP_ID
+        },
+        &["stamp"],
+        &[],
+        site.context.log,
+    )
+    .map_err(|reason| outside_conditions(function_construct("TO_CHAR"), reason))?;
     let formatted = super::casts::written_clock(&wall, "stamp", Some(site.context.log));
     let unsupported = raised("Expected a timestamp with an explicit numeric offset");
     Ok(Some(Emitted::new(

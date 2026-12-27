@@ -13,6 +13,7 @@ use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::steps::constants::CLOCK_DIFFERENCES;
 use sqlbabel_blocks::steps::constants::DATE_FROM_PARTS_ID;
+use sqlbabel_blocks::steps::constants::{AUTO_INSTANT_ID, TRY_AUTO_INSTANT_ID};
 use sqlbabel_blocks::steps::constants::{CALENDAR_STEPS, CHECK_AMOUNT_ID, DATE_BOUNDARIES};
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::temporal::constants::DATE_FORMATS;
@@ -37,7 +38,6 @@ use sqlbabel_blocks::times::main::epoch_clock::epoch_clock;
 use sqlbabel_blocks::times::main::time_add_value::time_add_value;
 use sqlbabel_blocks::times::main::timestamp_time::timestamp_time;
 use sqlbabel_blocks::times::models::TimeFormat;
-use sqlbabel_blocks::zones::main::text_to_zoned::text_to_zoned;
 use sqlbabel_blocks::zones::main::utc_zoned::utc_zoned;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
@@ -404,7 +404,7 @@ pub(crate) fn date_trunc(
         let truncated = format!(
             "strftime({wall}, '%Y-%m-%d %H:%M:%S.%g') || regexp_extract({text}, ' [+-][0-9:]+$')"
         );
-        let instant = text_to_zoned(&truncated, TextFailure::Text, log);
+        let instant = marked(AUTO_INSTANT_ID, &[&truncated], &[], log).map_err(refuse)?;
         return Ok(Emitted {
             literal_clock: Some(wall),
             clock_text: Some(truncated),
@@ -749,7 +749,7 @@ fn shift(
             "strftime({}, '%Y-%m-%d %H:%M:%S.%n') || regexp_extract({text}, ' [+-][0-9:]+$')",
             wall.sql
         );
-        let instant = text_to_zoned(&shifted, TextFailure::Text, log);
+        let instant = marked(AUTO_INSTANT_ID, &[&shifted], &[], log).map_err(refuse)?;
         let sql = utc_zoned(&submicro_check(&instant, log), log);
         return Ok(Emitted {
             literal_clock: Some(wall.sql),
@@ -889,8 +889,8 @@ fn date_diff_of(
     if matches!(unit.as_str(), "MINUTE" | "NANOSECOND" | "HOUR")
         && let (Some(a), Some(b)) = (&start.clock_text, &end.clock_text)
     {
-        let instant = |text| text_to_zoned(text, TextFailure::Text, log);
-        let (a, b) = (instant(a), instant(b));
+        let instant = |text: &str| marked(AUTO_INSTANT_ID, &[text], &[], log).map_err(refuse);
+        let (a, b) = (instant(a)?, instant(b)?);
         let ns = SnowflakeType::TimestampNtz {
             precision: NANOSECOND_DIGITS,
         };
@@ -1341,7 +1341,8 @@ pub(crate) fn to_timestamp_tz(
     }
     diverge(site.context, DATE_TEXT_SPELLING, construct)?;
     diverge(site.context, TIMESTAMP_RANGE, construct)?;
-    let wall = text_to_zoned(&operand.sql, TextFailure::Null, site.context.log);
+    let wall =
+        marked(TRY_AUTO_INSTANT_ID, &[&operand.sql], &[], site.context.log).map_err(refuse)?;
     let sql = temporal_cast(
         &wall,
         (

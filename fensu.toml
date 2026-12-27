@@ -396,12 +396,7 @@ helper_macro_versions = [
     "JSON_EXPONENT_V1",
     "JSON_READ_V1",
     "JSON_READ_V2",
-    "TIMESTAMP_TEXT_V1",
     "TRY_DATE_TEXT_V1",
-    "TRY_TIMESTAMP_TEXT_V1",
-    "TRY_UTC_ZONED_TEXT_V1",
-    "TRY_ZONED_TEXT_V1",
-    "UTC_ZONED_TEXT_V1",
     "VARIANT_BOOLEAN_V1",
     "VARIANT_DATE_V1",
     "VARIANT_FLOAT_V1",
@@ -414,7 +409,6 @@ helper_macro_versions = [
     "VARIANT_TEXT_V2",
     "VARIANT_TIMESTAMP_NTZ_V1",
     "VARIANT_WRITTEN_V1",
-    "ZONED_TEXT_V1",
 ]
 
 [targets.rust.rule_options.XSQ007]

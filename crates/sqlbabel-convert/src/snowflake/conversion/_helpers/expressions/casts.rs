@@ -19,9 +19,13 @@ use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::steps::constants::OFFSET_TEXT_ID;
+use sqlbabel_blocks::steps::constants::{
+    AUTO_INSTANT_ID, AUTO_STAMP_ID, AUTO_UTC_STAMP_ID, TRY_AUTO_INSTANT_ID, TRY_AUTO_STAMP_ID,
+    TRY_AUTO_UTC_STAMP_ID,
+};
+use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::steps::main::marked_as::marked_as;
 use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
-use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
 use sqlbabel_blocks::temporal::main::utc_to_zone::utc_to_zone;
 use sqlbabel_blocks::temporal::main::utc_wall_time::utc_wall_time;
 use sqlbabel_blocks::times::main::text_to_time::text_to_time;
@@ -31,8 +35,6 @@ use sqlbabel_blocks::times::main::truncate_time::truncate_time;
 use sqlbabel_blocks::times::main::written_clock_text::written_clock_text;
 use sqlbabel_blocks::times::models::TimeFormat;
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
-use sqlbabel_blocks::zones::main::text_to_utc_zoned::text_to_utc_zoned;
-use sqlbabel_blocks::zones::main::text_to_zoned::text_to_zoned;
 use sqlbabel_blocks::zones::main::utc_zoned::utc_zoned;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::failures::constants::INVALID_TRY_CAST;
@@ -295,8 +297,8 @@ pub(crate) fn convert_cast(
                 SnowflakeType::TimestampTz { precision: 9 }
             )
         {
-            let checked = text_to_zoned(&operand.sql, text_failure(false), log);
-            let wall = text_to_timestamp(&operand.sql, (text_failure(false), false), log);
+            let checked = marked(AUTO_INSTANT_ID, &[&operand.sql], &[], log).map_err(refuse)?;
+            let wall = marked(AUTO_STAMP_ID, &[&operand.sql], &[], log).map_err(refuse)?;
             result.literal_clock = Some(format!("CASE WHEN {checked} IS NOT NULL THEN {wall} END"));
         }
         return Ok(result);
@@ -770,7 +772,16 @@ fn cast_sql(
             let _rule = cast_rule(CAST_TEXT_TIMESTAMP, log);
             diverge(context, TIMESTAMP_RANGE, construct).map_err(|refusal| refusal.reason)?;
             diverge(context, DATE_TEXT_SPELLING, construct).map_err(|refusal| refusal.reason)?;
-            let parsed = text_to_timestamp(&operand.sql, (text_failure(trying), false), log);
+            let parsed = marked(
+                if trying {
+                    TRY_AUTO_STAMP_ID
+                } else {
+                    AUTO_STAMP_ID
+                },
+                &[&operand.sql],
+                &[],
+                log,
+            )?;
             temporal_cast(
                 &parsed,
                 (SnowflakeType::TimestampNtz { precision: 9 }, to),
@@ -1504,7 +1515,8 @@ pub(crate) fn explicit_clock(
     };
     let _rule = cast_rule(CAST_TEXT_TIMESTAMP, log);
     let text = operand.sql;
-    let instant = text_to_zoned(&text, text_failure(false), log);
+    let instant = marked(AUTO_INSTANT_ID, &[&text], &[], log)
+        .map_err(|reason| outside_conditions(construct.clone(), reason))?;
     let sql = temporal_cast(
         &instant,
         (SnowflakeType::TimestampNtz { precision: 9 }, target),
@@ -1556,9 +1568,27 @@ pub(crate) fn zoned_text(
     let instant = match zoned {
         true => {
             diverge(context, TIMESTAMP_TZ_OFFSET, construct).map_err(|refusal| refusal.reason)?;
-            text_to_utc_zoned(&operand.sql, text_failure(trying), log)
+            marked(
+                if trying {
+                    TRY_AUTO_UTC_STAMP_ID
+                } else {
+                    AUTO_UTC_STAMP_ID
+                },
+                &[&operand.sql],
+                &[],
+                log,
+            )?
         }
-        false => text_to_zoned(&operand.sql, text_failure(trying), log),
+        false => marked(
+            if trying {
+                TRY_AUTO_INSTANT_ID
+            } else {
+                AUTO_INSTANT_ID
+            },
+            &[&operand.sql],
+            &[],
+            log,
+        )?,
     };
     let sql = temporal_cast(
         &instant,

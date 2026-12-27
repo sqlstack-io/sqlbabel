@@ -1,6 +1,9 @@
 //! `all_steps`: every registered step.
 
-use crate::steps::_helpers::catalogue::auto_dates::{AUTO_DATE, TRY_AUTO_DATE};
+use crate::steps::_helpers::catalogue::auto_dates::{
+    AUTO_DATE, AUTO_INSTANT, AUTO_STAMP, AUTO_UTC_STAMP, TRY_AUTO_DATE, TRY_AUTO_INSTANT,
+    TRY_AUTO_STAMP, TRY_AUTO_UTC_STAMP,
+};
 use crate::steps::_helpers::catalogue::moments::{
     CORR, COVAR_POP, COVAR_SAMP, FLOAT_SUM, REGR_AVGX, REGR_AVGY, REGR_INTERCEPT, REGR_R2,
     REGR_SLOPE, REGR_SXX, REGR_SXY, REGR_SYY,
@@ -120,5 +123,11 @@ pub fn all_steps() -> &'static [Step] {
         ADD_DAY,
         AUTO_DATE,
         TRY_AUTO_DATE,
+        AUTO_STAMP,
+        TRY_AUTO_STAMP,
+        AUTO_INSTANT,
+        TRY_AUTO_INSTANT,
+        AUTO_UTC_STAMP,
+        TRY_AUTO_UTC_STAMP,
     ]
 }

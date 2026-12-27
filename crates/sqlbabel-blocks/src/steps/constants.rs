@@ -6,6 +6,22 @@ use crate::times::models::TimeFormat;
 
 /// How a tuple holds a FLOAT result, which has no precision or scale.
 pub(crate) const FLOAT_RESULT: (u8, u8) = (0, 0);
+/// AUTO text: read a wall timestamp, ignoring any written offset.
+pub const AUTO_STAMP_ID: &str = crate::steps::_helpers::catalogue::auto_dates::AUTO_STAMP.id;
+/// AUTO text: read a wall timestamp, ignoring any written offset.
+pub const TRY_AUTO_STAMP_ID: &str =
+    crate::steps::_helpers::catalogue::auto_dates::TRY_AUTO_STAMP.id;
+/// AUTO text: subtract the written offset to return an instant as UTC wall time.
+pub const AUTO_INSTANT_ID: &str = crate::steps::_helpers::catalogue::auto_dates::AUTO_INSTANT.id;
+/// AUTO text: subtract the written offset to return an instant as UTC wall time.
+pub const TRY_AUTO_INSTANT_ID: &str =
+    crate::steps::_helpers::catalogue::auto_dates::TRY_AUTO_INSTANT.id;
+/// AUTO text: read an instant whose written offset must be zero.
+pub const AUTO_UTC_STAMP_ID: &str =
+    crate::steps::_helpers::catalogue::auto_dates::AUTO_UTC_STAMP.id;
+/// AUTO text: read an instant whose written offset must be zero.
+pub const TRY_AUTO_UTC_STAMP_ID: &str =
+    crate::steps::_helpers::catalogue::auto_dates::TRY_AUTO_UTC_STAMP.id;
 /// Strict AUTO date parsing.
 pub const AUTO_DATE_ID: &str = crate::steps::_helpers::catalogue::auto_dates::AUTO_DATE.id;
 /// Nullable AUTO date parsing.
