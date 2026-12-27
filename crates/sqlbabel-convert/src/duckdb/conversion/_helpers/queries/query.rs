@@ -13,7 +13,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{
     aggregate_calls, holds_aggregate,
 };
-use crate::duckdb::conversion::_helpers::expressions::casts::{converted, target_type, wide_whole};
+use crate::duckdb::conversion::_helpers::expressions::casts::{converted, target_type};
 use crate::duckdb::conversion::_helpers::expressions::datetimes::clock_sql;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
@@ -73,7 +73,7 @@ pub(crate) fn statement(
             format!("BigQuery does not preserve a period in the result column name {name:?}"),
         ));
     }
-    if needs_precision_check(node) {
+    if needs_precision_check(node) || columns.iter().any(|(_, ty)| ty.needs_bignumeric()) {
         for (column, (name, data_type)) in columns.iter().enumerate() {
             require_scalar_precision(name, *data_type)?;
             let (difference, allowed, reason) = match data_type {
@@ -84,7 +84,7 @@ pub(crate) fn statement(
                 DuckdbType::Decimal { .. } => (
                     NUMERIC_RESULT_PRECISION,
                     options.numeric_result_precision,
-                    "NUMERIC results have precision 38 and scale 9",
+                    "NUMERIC and BIGNUMERIC results drop declared decimal parameters",
                 ),
                 DuckdbType::Time | DuckdbType::Timestamp | DuckdbType::TimestampTz => (
                     MICROSECOND_RESULT,
@@ -139,13 +139,13 @@ fn precision_notice(log: &ProvenanceLog, difference: &str, column: usize) -> Res
     Ok(())
 }
 
-/// A folded wide decimal or a synthetic one-row input preserves values but cannot establish the original result precision.
+/// A wide decimal or a synthetic one-row input preserves values but cannot establish the original result precision.
 fn needs_precision_check(node: &Value) -> bool {
     match node {
         Value::Object(fields) => {
             (node["from"].is_null() && !node["where_clause"].is_null())
                 || (matches!(node["data_type"].as_str(), Some("decimal"))
-                    && target_type(node).is_ok_and(wide_whole))
+                    && target_type(node).is_ok_and(DuckdbType::needs_bignumeric))
                 || fields.values().any(needs_precision_check)
         }
         Value::Array(items) => items.iter().any(needs_precision_check),
@@ -384,7 +384,9 @@ fn select(
     sql.push_str(&percent_limit(select, sorting, !filters.is_empty())?);
     sql.push_str(&order_and_limit(select, sorting)?);
     if (deduplicated || scope.projected_group.get())
-        && !(final_output && needs_precision_check(payload))
+        && !(final_output
+            && (needs_precision_check(payload)
+                || columns.iter().any(|(_, ty)| ty.needs_bignumeric())))
     {
         check_group_precision(
             &columns,

@@ -13,9 +13,7 @@ use crate::duckdb::conversion::_helpers::expressions::json_numbers::{
     number_condition, number_value_text, printed_double, printed_double_sql,
 };
 use crate::duckdb::conversion::_helpers::expressions::lists::{to_array, to_list};
-use crate::duckdb::conversion::_helpers::expressions::literals::{
-    decimal, fits, integer_value, numeric_fits,
-};
+use crate::duckdb::conversion::_helpers::expressions::literals::{fits, integer_value};
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::structs::struct_cast;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
@@ -274,23 +272,6 @@ pub(crate) fn converted(
     try_cast: bool,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    if wide_whole(target) {
-        if site.options.steps && value.data_type == target {
-            return Ok(value);
-        }
-        let whole = match &value.constant {
-            Some(Constant::Null) => return Ok(constant(Constant::Null, target)),
-            Some(Constant::Int(n)) => Some(*n),
-            Some(Constant::Text(text)) => integer_text(text),
-            _ => None,
-        };
-        if let Some(n) = whole
-            && n.unsigned_abs() < 10u128.pow(u32::from(NUMERIC_WHOLE_DIGITS))
-        {
-            return Ok(constant(Constant::Decimal(n), target));
-        }
-    }
-    numeric_fits(target, site.limits)?;
     let source = value.data_type;
     if let Some(Constant::Null) = value.constant {
         return Ok(constant(Constant::Null, target));
@@ -425,7 +406,7 @@ fn json_number(
         outcome,
     );
     Ok(computed(
-        format!("CAST({} AS NUMERIC)", guarded.sql),
+        format!("CAST({} AS {})", guarded.sql, target.bigquery_name()),
         target,
         true,
     ))
@@ -571,7 +552,7 @@ fn to_decimal(
     };
     if let Some(unscaled) = known {
         return match (unscaled.abs() < limit, try_cast) {
-            (true, _) => decimal(unscaled, target, site.limits),
+            (true, _) => Ok(constant(Constant::Decimal(unscaled), target)),
             (false, true) => Ok(constant(Constant::Null, target)),
             (false, false) => Err(refused(
                 "cast",
@@ -591,7 +572,7 @@ fn to_decimal(
     match value.data_type {
         source if source.is_integer() => {
             let (from, to) = source.integer_range().unwrap_or((i128::MIN, i128::MAX));
-            let sql = format!("CAST({} AS NUMERIC)", value.sql);
+            let sql = format!("CAST({} AS {})", value.sql, target.bigquery_name());
             match from > -whole && to < whole {
                 true => Ok(computed(sql, target, true)),
                 false => Ok(bounded(
@@ -614,10 +595,18 @@ fn to_decimal(
                 true => format!("ROUND({}, {scale})", value.sql),
                 false => value.sql.clone(),
             };
-            match from_precision - from_scale < precision - scale {
-                true => Ok(computed(sql, target, from_scale > scale || value.atomic)),
-                false => Ok(limited(sql, target, whole, outcome)),
+            let result = match from_precision - from_scale < precision - scale {
+                true => computed(sql, target, from_scale > scale || value.atomic),
+                false => limited(sql, target, whole, outcome),
+            };
+            if value.data_type.needs_bignumeric() == target.needs_bignumeric() {
+                return Ok(result);
             }
+            Ok(computed(
+                format!("CAST({} AS {})", result.sql, target.bigquery_name()),
+                target,
+                true,
+            ))
         }
         DuckdbType::Varchar if try_cast => Err(refused("try_cast", TRY_TEXT_REFUSAL.to_owned())),
         DuckdbType::Varchar
@@ -632,7 +621,7 @@ fn to_decimal(
             );
             let guarded = limited(sql, target, whole, outcome);
             Ok(computed(
-                format!("CAST({} AS NUMERIC)", guarded.sql),
+                format!("CAST({} AS {})", guarded.sql, target.bigquery_name()),
                 target,
                 true,
             ))
@@ -820,7 +809,7 @@ fn retyped(value: Emitted, target: DuckdbType) -> Emitted {
 fn rounded_away(unscaled: i128, scale: u8) -> i128 {
     let unit = 10i128.pow(u32::from(scale));
     let (quotient, remainder) = (unscaled / unit, unscaled % unit);
-    match remainder.abs() * 2 >= unit && unit > 1 {
+    match remainder.abs() >= unit / 2 && unit > 1 {
         true => quotient + unscaled.signum(),
         false => quotient,
     }
