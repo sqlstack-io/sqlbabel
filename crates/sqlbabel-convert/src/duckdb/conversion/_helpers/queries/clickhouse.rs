@@ -42,7 +42,8 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_nanos::{
     nano_call, nano_literal, nano_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
-    exact_decimal_comparison, float_arithmetic, numeric_call, numeric_cast, numeric_operator, wider,
+    exact_decimal_comparison, float_arithmetic, integer_decimal, numeric_call, numeric_cast,
+    numeric_operator, wider,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::{Ordering, order_all};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_read};
@@ -909,6 +910,21 @@ fn cast(
     if matches!(ty, DuckdbType::Signed { .. }) && dest == DuckdbType::Double {
         return Ok((typed(&format!("toFloat64({sql})"), dest)?, dest));
     }
+    if input_open() {
+        match (ty, dest) {
+            (DuckdbType::Hugeint, DuckdbType::Decimal { precision, scale }) if !lenient => {
+                let checked = integer_decimal(&sql, precision, scale)?;
+                return Ok((typed(&checked, dest)?, dest));
+            }
+            (DuckdbType::Decimal { .. }, DuckdbType::Double) => {
+                return Ok((format!("{CLICKHOUSE_TEXT_DOUBLE}toString({sql}))"), dest));
+            }
+            (DuckdbType::Decimal { scale: 0, .. }, DuckdbType::Hugeint) => {
+                return Ok((typed(&sql, dest)?, dest));
+            }
+            _ => {}
+        }
+    }
     if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
         return Ok(converted);
     }
@@ -1378,6 +1394,9 @@ pub(crate) fn scalar(
     }
     if let Some(test) = node.get("is_null") {
         let test = understood(test, "is_null", &["this", "not"])?;
+        if field(test, "this").get("null").is_some() {
+            return Ok(((!flag(test, "not")).to_string(), DuckdbType::Boolean));
+        }
         let (sql, _) = scalar(field(test, "this"), input, log)?;
         let op = if flag(test, "not") {
             "IS NOT NULL"

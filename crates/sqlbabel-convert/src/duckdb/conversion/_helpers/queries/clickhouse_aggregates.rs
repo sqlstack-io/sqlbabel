@@ -284,7 +284,9 @@ pub(crate) fn aggregate(
         }
         "min" => Ok((format!("minOrNull({sql}){over}"), *ty)),
         "max" => Ok((format!("maxOrNull({sql}){over}"), *ty)),
-        "bit_and" | "bit_or" | "bit_xor" if matches!(ty, DuckdbType::Signed { .. }) => {
+        "bit_and" | "bit_or" | "bit_xor"
+            if matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Hugeint) =>
+        {
             let func = match name {
                 "bit_and" => "groupBitAndOrNull",
                 "bit_or" => "groupBitOrOrNull",
