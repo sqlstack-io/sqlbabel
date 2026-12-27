@@ -12,8 +12,10 @@ use sqlbabel_policy::policy::constants::UNPROVEN_STEP_CLASS;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
-use crate::duckdb::conversion::_helpers::expressions::operators::computed;
-use crate::duckdb::conversion::_helpers::expressions::step_moments::{float_arithmetic, float_sum};
+use crate::duckdb::conversion::_helpers::expressions::operators::{
+    Arithmetic, computed, float_arithmetic,
+};
+use crate::duckdb::conversion::_helpers::expressions::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
@@ -43,7 +45,14 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
-    if let Some(sql) = summed_pair(id, "FLOAT64", float_sum, float_arithmetic) {
+    if let Some(sql) = summed_pair(id, "FLOAT64", float_sum, |left, op, right| {
+        let operator = if op == '*' {
+            Arithmetic::Multiply
+        } else {
+            Arithmetic::Subtract
+        };
+        float_arithmetic(left, operator, right)
+    }) {
         return Some(sql);
     }
     if let Some(sql) = pair_step(id, "LOGICAL_AND(", " * 1e0", "ERROR({guard.0})") {
