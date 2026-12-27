@@ -34,7 +34,7 @@ use crate::duckdb::conversion::_helpers::databricks::step_calls::step_call;
 use crate::duckdb::conversion::_helpers::databricks::steps;
 use crate::duckdb::conversion::_helpers::databricks::subqueries::subquery;
 use crate::duckdb::conversion::_helpers::databricks::temporal::{
-    calendar_operator, extract, interval, interval_sql, offset_text, period_end,
+    calendar_operator, checked_offset, extract, interval, interval_sql, period_end,
 };
 use crate::duckdb::conversion::_helpers::databricks::text::{
     literal as text_literal, text_index, text_operator,
@@ -312,10 +312,10 @@ pub(super) fn expression(
     let (kind, payload) = node_kind(node)
         .ok_or_else(|| refused("expression", "expected one expression".to_owned()))?;
     if matches!(kind, "concat")
-        && let Some(sql) = offset_text(node, columns)
+        && let Some(args) = checked_offset(node, columns)
     {
         let _rule = log.rule(TEMPORAL_RULE);
-        return Ok((sql, DuckdbType::Varchar));
+        return step_call(&args, None, columns, log);
     }
     let emit = |item: &Value| expression(item, columns, log);
     match kind {

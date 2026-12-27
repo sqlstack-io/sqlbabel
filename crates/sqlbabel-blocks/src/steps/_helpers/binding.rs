@@ -11,7 +11,7 @@ fn hole(template: &Value) -> Option<usize> {
     if !column["table"].is_null() {
         return None;
     }
-    let label = column["name"]["identifier"]["name"].as_str()?;
+    let label = column["name"]["name"].as_str()?;
     STEP_HOLES.iter().position(|hole| *hole == label)
 }
 

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
-use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID};
+use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
 use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, FLOAT_SUM_ID, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{Operand, OperandType, Step, StepTypes};
@@ -20,7 +20,7 @@ use crate::duckdb::conversion::_helpers::databricks::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
     clock_difference, date_boundary, date_part_step, date_shift, number_family, number_result,
-    operand_column, pair_step, proven_class, step_operand,
+    offset_format, operand_column, pair_step, proven_class, step_operand,
 };
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::DatabricksInput as Input;
@@ -67,6 +67,9 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
             return None;
         };
         return Some(format!("CAST({value} AS DECIMAL({precision},0))"));
+    }
+    if id == OFFSET_TEXT_ID {
+        return Some(offset_format());
     }
     if id == DATE_FROM_PARTS_ID {
         return Some("DATE_ADD(ADD_MONTHS(MAKE_DATE(CAST({year} AS INT), 1, 1), CAST({month} - 1 AS INT)), CAST({day} - 1 AS INT))".to_owned());
@@ -145,6 +148,7 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
         "snowflake.json_output" => Some(DuckdbType::Json),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
+        OFFSET_TEXT_ID => Some(DuckdbType::Varchar),
         DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
         _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),

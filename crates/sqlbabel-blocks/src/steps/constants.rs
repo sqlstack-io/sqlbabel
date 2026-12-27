@@ -137,6 +137,8 @@ pub const DATE_BOUNDARIES: &[(&str, &str, &str)] = &[
     ("DAY", temporal::TRUNC_DAY.id, temporal::DIFF_DAY.id),
 ];
 
+/// A validated wall clock with a written offset.
+pub const OFFSET_TEXT_ID: &str = temporal::OFFSET_TEXT.id;
 /// A calendar date built from three whole parts.
 pub const DATE_FROM_PARTS_ID: &str = temporal::FROM_PARTS.id;
 /// The amount check before a DATEADD interval is built.

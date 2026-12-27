@@ -765,7 +765,7 @@ pub(super) fn written_offset(
     };
     let text = convert_expression(input, site)?;
     let wall = text_to_timestamp("stamp", (failure, false), site.context.log);
-    let formatted = super::casts::written_clock(&wall, "stamp", true);
+    let formatted = super::casts::written_clock(&wall, "stamp", Some(site.context.log));
     let unsupported = raised("Expected a timestamp with an explicit numeric offset");
     Ok(Some(Emitted::new(
         format!(

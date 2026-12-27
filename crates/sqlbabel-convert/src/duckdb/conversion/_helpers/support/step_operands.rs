@@ -69,6 +69,14 @@ pub(crate) fn date_shift(id: &str) -> Option<(&'static str, i64, i64)> {
     Some((unit, per, limit / per))
 }
 
+/// Preserve FF9 without rounding through a timestamp, trimming the space before a colonized offset.
+pub(crate) fn offset_format() -> String {
+    let zone = "right(replace(right({stamp}, 6), ':', ''), 5)";
+    format!(
+        "concat(left({{stamp}}, 19), '.', CASE WHEN substring({{stamp}}, 20, 1) = '.' THEN rpad(trim(substring({{stamp}}, 21, greatest(length({{stamp}}), 26) - 26)), 9, '0') ELSE '000000000' END, ' ', CASE WHEN {zone} IN ('+0000', '-0000') THEN 'Z' ELSE concat(left({zone}, 3), ':', right({zone}, 2)) END)"
+    )
+}
+
 /// The trusted unit and result width of a clock difference.
 pub(crate) fn clock_difference(id: &str) -> Option<(&'static str, u8)> {
     let &(unit, _) = sqlbabel_blocks::steps::constants::CLOCK_DIFFERENCES

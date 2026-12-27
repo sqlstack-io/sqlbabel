@@ -2,12 +2,12 @@
 
 use crate::duckdb::conversion::_helpers::support::tree::outside;
 use serde_json::Value;
-#[cfg(feature = "clickhouse")]
-use sqlbabel_blocks::steps::main::nanosecond_date::nanosecond_date as date_operand;
 use sqlbabel_blocks::steps::main::weekday::weekday as weekday_operands;
+#[cfg(feature = "clickhouse")]
+use sqlbabel_blocks::times::main::nanosecond_date::nanosecond_date as date_operand;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-fn template(sql: &str) -> Value {
+pub(crate) fn template(sql: &str) -> Value {
     parsed_expression(sql).unwrap_or_default()
 }
 

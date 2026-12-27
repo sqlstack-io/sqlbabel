@@ -11,6 +11,7 @@ use crate::temporal::main::date_part_value::date_part_value;
 use crate::temporal::main::date_trunc_value::date_trunc_value;
 use crate::times::constants::TIME_DIFF;
 use crate::times::main::time_diff_value::time_diff_value;
+use crate::times::main::written_clock_text::written_clock_text;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::constants::{
     TIME_DIFF_MICROSECONDS_TYPE, TIME_DIFF_TYPE,
@@ -22,6 +23,28 @@ use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Ste
 use crate::weekdays::main::weekday_shift::weekday_shift;
 
 const INVALID_DAY: &str = "sqlbabel:100059#?: Weekday is not recognized";
+
+/// Preserve all nine wall-clock digits of a validated, explicitly offset timestamp.
+pub(crate) const OFFSET_TEXT: Step = Step {
+    id: "snowflake.offset_text",
+    meaning: "TO_CHAR with FF9 TZH:TZM on validated YYYY-MM-DD HH:MM:SS[.fraction] ±HH[:]MM text in TIMESTAMP_NS range, writing either zero offset as Z",
+    operands: &[Operand {
+        name: "stamp",
+        ty: OperandType::Scalar("text"),
+    }],
+    block: "duckdb.offset_text",
+    types: StepTypes::Fixed,
+    lowering: |args, _, _| {
+        let [text] = args else {
+            return Err("expected one offset timestamp".to_owned());
+        };
+        let wall = format!("CAST(regexp_replace({text}, ' [+-][0-9:]+$', '') AS TIMESTAMP_NS)");
+        Ok(written_clock_text(&wall, text, true))
+    },
+    result: |_| Ok(SnowflakeType::Varchar),
+    guards: &[],
+    properties: &[Property::NullPropagating, Property::Deterministic],
+};
 
 /// The requested weekday strictly after the input date.
 pub(crate) const NEXT_DAY: Step = Step {

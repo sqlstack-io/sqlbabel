@@ -10,7 +10,6 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::interval_fields::checked_interval;
-use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::{target_type, uuid_text};
@@ -21,6 +20,7 @@ use crate::duckdb::conversion::_helpers::expressions::intervals::interval_text;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     days_in_month, naive_instant, time_micros, unit_type, zoned_instant,
 };
+use crate::duckdb::conversion::_helpers::support::recognition::template;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, understood};
 use crate::duckdb::conversion::constants::{
     DOUBLE_ZERO, MAX_YEAR, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MILLISECOND,
@@ -28,6 +28,7 @@ use crate::duckdb::conversion::constants::{
 };
 use crate::duckdb::conversion::models::DatabricksInput as Input;
 use crate::duckdb::conversion::models::{DuckdbType, Span};
+use sqlbabel_blocks::steps::main::offset_text::offset_text;
 
 type Scalar = (String, DuckdbType);
 
@@ -623,48 +624,39 @@ fn local_clock(source: &Value, input: &Input) -> Option<String> {
     ))
 }
 
-/// Preserve the written offset and local fields independently, including signed zero.
-pub(super) fn offset_text(node: &Value, input: &Input) -> Option<String> {
-    let clock = &node["concat"]["left"]["concat"]["left"];
-    let Ok((_, [stamp, _])) = scalar(&clock["function"]) else {
+/// Unlike a reader-placed site, a direct DuckDB formula has no validated input contract.
+pub(super) fn checked_offset(node: &Value, input: &Input) -> Option<[Value; 2]> {
+    let args = offset_text(node, template)?;
+    let Ok((key, DuckdbType::Varchar)) = bound_column(&args[1]["column"], input) else {
         return None;
     };
-    let local = &stamp["cast"]["this"];
-    let Ok((_, [arg, _, _])) = scalar(&local["function"]) else {
-        return None;
-    };
-    let Ok((key, _)) = bound_column(&arg["column"], input) else {
-        return None;
-    };
-    let Ok(source) = qualified(&arg["column"]) else {
-        return None;
-    };
-    let wall = local_clock(local, input)?;
     let (_, values) = input.text_values.iter().find(|(name, _)| *name == key)?;
     for value in values {
-        let [_, _, offset] = value.split(' ').collect::<Vec<_>>()[..] else {
-            return None;
-        };
-        if !matches!(
-            offset.as_bytes(),
-            [
-                b'+' | b'-',
-                b'0'..=b'9',
-                b'0'..=b'9',
-                b':',
-                b'0'..=b'9',
-                b'0'..=b'9'
-            ]
-        ) {
+        let (stamp, offset) = value.rsplit_once(' ')?;
+        let (whole, fraction) = stamp.split_once('.').unwrap_or((stamp, ""));
+        if whole.len() != "YYYY-MM-DD HH:MM:SS".len()
+            || whole.as_bytes()[10] != b' '
+            || whole[11..].starts_with("24:")
+            || fraction.len() > NANOSECOND_DIGITS
+            || !fraction.bytes().all(|c| c.is_ascii_digit())
+            || stamp.ends_with('.')
+            || !matches!(
+                offset.as_bytes(),
+                [
+                    b'+' | b'-',
+                    b'0'..=b'9',
+                    b'0'..=b'9',
+                    b':',
+                    b'0'..=b'9',
+                    b'0'..=b'9'
+                ]
+            )
+        {
             return None;
         }
+        naive_instant(stamp)?.checked_mul(1_000)?;
     }
-    let expected = format!(
-        "strftime(CAST(regexp_replace({source}, ' [+-][0-9:]+$', '') AS TIMESTAMP_NS), '%Y-%m-%d %H:%M:%S.%n') || ' ' || list_transform([replace(split_part({source}, ' ', 3), ':', '')], lambda tz: CASE WHEN tz IN ('+0000','-0000') THEN 'Z' ELSE left(tz, 3) || ':' || right(tz, 2) END)[1]"
-    );
-    matches!(matches_formula(node, &expected), Ok(true)).then(|| format!(
-        "CONCAT(DATE_FORMAT({wall}, 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS'), ' ', CASE WHEN RIGHT(`{key}`, 6) IN ('+00:00', '-00:00') THEN 'Z' ELSE RIGHT(`{key}`, 6) END)"
-    ))
+    Some(args)
 }
 
 /// A microsecond timestamp has zero nanosecond remainder, including before 1970.

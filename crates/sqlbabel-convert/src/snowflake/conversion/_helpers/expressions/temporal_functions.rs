@@ -1498,7 +1498,11 @@ pub(crate) fn temporal_text(
                 }
                 None => local.sql,
             };
-            return Ok(super::casts::written_clock(&sql, text, true));
+            return Ok(super::casts::written_clock(
+                &sql,
+                text,
+                Some(site.context.log),
+            ));
         }
         if let Some(clock) = super::temporal::written_offset(value, &operand, site)? {
             return Ok(clock);
