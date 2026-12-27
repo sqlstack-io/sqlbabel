@@ -50,32 +50,33 @@ pub(crate) fn converted_body(
     Ok((sql, columns))
 }
 
-/// Refuses a body whose columns differ from the declared types or are VARIANT-held.
-pub(crate) fn require_declared_types(
+/// The names calls read the body's columns by (a table's declared ones, by position), refusing other types or VARIANT-held ones.
+pub(crate) fn declared_outputs(
     columns: &[ColumnSpec],
     returns: &FunctionReturns,
-) -> Result<(), Refusal> {
-    let expected: Vec<SnowflakeType> = match returns {
-        FunctionReturns::Scalar(data_type) => vec![*data_type],
-        FunctionReturns::Table(declared) => {
-            declared.iter().map(|column| column.data_type).collect()
-        }
+) -> Result<Vec<String>, Refusal> {
+    let (expected, named): (Vec<SnowflakeType>, &[ColumnSpec]) = match returns {
+        FunctionReturns::Scalar(data_type) => (vec![*data_type], columns),
+        FunctionReturns::Table(declared) => (
+            declared.iter().map(|column| column.data_type).collect(),
+            declared,
+        ),
     };
     if columns.iter().any(|column| !column.holding.is_json()) {
         return Err(refused(VARIANT_HELD_UNREAD));
     }
     let found: Vec<SnowflakeType> = columns.iter().map(|column| column.data_type).collect();
     match found == expected {
-        true => Ok(()),
+        true => Ok(named.iter().map(|column| column.name.clone()).collect()),
         false => Err(refused("the body's columns are not of the declared types")),
     }
 }
 
-/// The parameters' values, cast to their types, joined LATERAL to the converted body.
+/// The parameters' values, cast to their types, joined LATERAL to the converted body, whose columns are named `outputs` by position.
 pub(crate) fn parameters_joined(
     values: &[String],
     (parameters, held): (&[ColumnSpec], &[String]),
-    sql: &str,
+    (sql, outputs): (&str, &[String]),
     log: &ProvenanceLog,
 ) -> String {
     let mut projected: Vec<String> = values
@@ -92,9 +93,10 @@ pub(crate) fn parameters_joined(
         projected.push(format!("NULL AS {NO_PARAMETERS_COLUMN}"));
     }
     format!(
-        "(SELECT {}) AS {} CROSS JOIN LATERAL ({sql}) AS {BODY_ALIAS}",
+        "(SELECT {}) AS {} CROSS JOIN LATERAL ({sql}) AS {BODY_ALIAS}({})",
         projected.join(", "),
-        quoted_identifier(PARAMETERS_RELATION, log)
+        quoted_identifier(PARAMETERS_RELATION, log),
+        quoted_names(outputs, log).join(", ")
     )
 }
 
@@ -171,12 +173,19 @@ pub(crate) fn column_types(columns: &[ColumnSpec]) -> Vec<(String, SnowflakeType
         .collect()
 }
 
-pub(crate) fn selected_columns(columns: &[ColumnSpec], log: &ProvenanceLog) -> String {
-    columns
+pub(crate) fn selected_columns(outputs: &[String], log: &ProvenanceLog) -> String {
+    quoted_names(outputs, log)
         .iter()
-        .map(|column| format!("{BODY_ALIAS}.{}", quoted_identifier(&column.name, log)))
+        .map(|name| format!("{BODY_ALIAS}.{name}"))
         .collect::<Vec<String>>()
         .join(", ")
+}
+
+fn quoted_names(names: &[String], log: &ProvenanceLog) -> Vec<String> {
+    names
+        .iter()
+        .map(|name| quoted_identifier(name, log))
+        .collect()
 }
 
 pub(crate) fn held_types(
