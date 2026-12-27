@@ -6,6 +6,13 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class PatternTestCase:
+    description: str
+    patterns: tuple[str, ...]
+    expected_match: bool
+
+
+@dataclass(frozen=True)
 class ProtectedTestCase:
     description: str
     changed: tuple[str, ...]
