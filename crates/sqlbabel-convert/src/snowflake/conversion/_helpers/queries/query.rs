@@ -948,22 +948,30 @@ fn select_tail(
             condition_sql(condition, site.placed(Placement::FILTER))?
         ));
     }
+    let mut grand_total = false;
     if select.get("group_by").is_some_and(|group| !group.is_null()) {
         let _rule = context.log.rule(GROUP_BY);
         let held: Vec<bool> = outputs
             .iter()
             .map(|(_, emitted)| emitted.is_variant_held())
             .collect();
-        sql.push_str(&group_by(select, site, &held)?);
+        let (clause, totals) = group_by(select, site, &held)?;
+        sql.push_str(&clause);
+        grand_total = totals;
+    }
+    if grand_total {
+        sql.push_str(" HAVING count(*) > 0");
     }
     if let Some(condition) = clause_condition(select, "having") {
         let _rule = context.log.rule(HAVING);
         let site = site.placed(Placement::GROUPED);
         check_having_names(select, condition, site, outputs)?;
-        sql.push_str(&format!(
-            " HAVING {}",
-            regrouped(condition_sql(condition, site)?)
-        ));
+        let test = regrouped(condition_sql(condition, site)?);
+        if grand_total {
+            sql.push_str(&format!(" AND ({test})"));
+        } else {
+            sql.push_str(&format!(" HAVING {test}"));
+        }
     }
     if let Some(condition) = clause_condition(select, "qualify") {
         let _rule = context.log.rule(QUALIFY);
