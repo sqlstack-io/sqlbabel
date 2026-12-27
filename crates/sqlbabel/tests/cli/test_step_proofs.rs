@@ -233,6 +233,13 @@ fn given_placed_steps_when_writing_then_the_writer_gets_the_helpers_it_needs() {
 fn given_a_step_site_when_converting_through_duckdb_then_only_the_writer_sees_the_step_call() {
     let test_cases = [
         ThroughDuckdbTestCase {
+            description: "the two t.x columns in separate scopes keep their own scales",
+            query: "SELECT (SELECT t.x + 3 FROM (SELECT CAST(1 AS NUMBER(2,0)) AS x) t) AS a, (SELECT t.x + 3 FROM (SELECT CAST(1.5 AS NUMBER(3,1)) AS x) t) AS b",
+            target: "bigquery",
+            expected_stdout: "SELECT (SELECT CAST(ROUND(CAST((T.X) AS BIGNUMERIC) + CAST((NUMERIC '3') AS BIGNUMERIC), 0) AS NUMERIC) FROM (SELECT NUMERIC '1' AS X) AS T) AS A, (SELECT CAST(ROUND(CAST((T.X) AS BIGNUMERIC) + CAST((NUMERIC '3') AS BIGNUMERIC), 1) AS NUMERIC) FROM (SELECT NUMERIC '1.5' AS X) AS T) AS B",
+            expected_mention: "converted",
+        },
+        ThroughDuckdbTestCase {
             description: "BigQuery needs the submicrosecond guard typed as DATETIME before casting the CASE to TIMESTAMP",
             query: "SELECT CONVERT_TIMEZONE('UTC', t) AS z, n + 1 AS v FROM (SELECT '2024-01-15 10:00:00'::TIMESTAMP_NTZ(9) AS t, 1 AS n) AS src",
             target: "bigquery",

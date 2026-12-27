@@ -5,7 +5,6 @@ use std::num::FpCategory;
 
 use serde_json::Value;
 use sqlbabel_blocks::steps::constants::STEP_CALL;
-use sqlbabel_blocks::steps::models::SortOrder;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -28,6 +27,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_dates::{
     truncated, utc_text,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_effects::node_limit;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_grouping::{Grouping, grouping_call};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_json::{
     json_call, json_constant, json_read,
 };
@@ -45,8 +45,11 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::{
     exact_decimal_comparison, float_arithmetic, integer_decimal, numeric_call, numeric_cast,
     numeric_operator, wider,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::{Ordering, order_all};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_raises::{case, guarded_read};
-use crate::duckdb::conversion::_helpers::queries::clickhouse_results::projected;
+use crate::duckdb::conversion::_helpers::queries::clickhouse_results::{
+    first_per_partition, projected, qualified,
+};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_series::constant_rows;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_stars::written_out;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_steps::{
@@ -63,7 +66,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
     clock_text, time_diff, time_part, time_shift,
 };
 use crate::duckdb::conversion::_helpers::queries::typed_input;
-use crate::duckdb::conversion::_helpers::support::guard_tests::{group_guard, guarded_value};
+use crate::duckdb::conversion::_helpers::support::guard_tests::guarded_value;
 use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
@@ -71,7 +74,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, refused, understood,
 };
 use crate::duckdb::conversion::constants::{
-    CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_JOIN_SETTINGS, CLICKHOUSE_PRECISE_FLOATS,
+    CLICKHOUSE_DECIMAL_OPERAND_PRECISION, CLICKHOUSE_GROUPING_CALL, CLICKHOUSE_GROUPING_SETS,
+    CLICKHOUSE_GROUPING_SETTINGS, CLICKHOUSE_JOIN_SETTINGS, CLICKHOUSE_PRECISE_FLOATS,
     CLICKHOUSE_TEXT_DOUBLE, CUSTOM_FIELD, DUCKDB_STATE_FUNCTIONS, DUCKDB_STATE_REASON,
     MAX_DECIMAL_PRECISION, MICROS_PER_DAY, NOT_IMATCH_OPERATOR, QUERY_RULE, TRY_STRPTIME_FUNCTION,
 };
@@ -735,7 +739,7 @@ fn arithmetic(
     binary((kind, op), (a, b), input, log)
 }
 
-/// DuckDB binary arithmetic of operands `a` and `b`, written as an operator or a function.
+/// DuckDB binary arithmetic, including IEEE arithmetic on DOUBLE step results whose values the writer cannot enumerate.
 fn binary(
     (kind, op): (&str, Arith),
     (a, b): (&Value, &Value),
@@ -797,7 +801,18 @@ fn binary(
             Arith::Mod => "modulo",
             Arith::Pow => "pow",
         };
-        return float_arithmetic(func, (&ops.left, ty), (&right, other), &ops.pairs()?);
+        let ieee = log.step_calls()
+            && matches!(op, Arith::Add | Arith::Sub | Arith::Mul | Arith::Div)
+            && (ty == DuckdbType::Double || other == DuckdbType::Double)
+            && [ty, other]
+                .iter()
+                .all(|t| matches!(t, DuckdbType::Double | DuckdbType::Signed { .. }));
+        let pairs = match ops.pairs() {
+            Ok(pairs) => pairs,
+            Err(_) if ieee => Vec::new(),
+            Err(reason) => return Err(reason),
+        };
+        return float_arithmetic(func, (&ops.left, ty), (&right, other), &pairs);
     }
     if let DuckdbType::Decimal { precision, scale } = ty
         && ty == other
@@ -891,6 +906,9 @@ fn cast(
     let dest = target_type(field(node, "to"))?;
     if dest == ty || (dest == DuckdbType::Varchar && matches!(ty, DuckdbType::Signed { .. })) {
         return Ok((typed(&sql, dest)?, dest));
+    }
+    if matches!(ty, DuckdbType::Signed { .. }) && dest == DuckdbType::Double {
+        return Ok((typed(&format!("toFloat64({sql})"), dest)?, dest));
     }
     if input_open() {
         match (ty, dest) {
@@ -1009,6 +1027,7 @@ fn call(
         .collect::<Result<Vec<_>, _>>()?;
     let text = DuckdbType::Varchar;
     match (name.as_str(), args.as_slice()) {
+        ("grouping" | "grouping_id", _) => grouping_call(list(call, "args"), input),
         (
             "strftime",
             [
@@ -1518,19 +1537,6 @@ pub(crate) fn compared(kind: &str, left: &str, right: &str) -> String {
     format!("({left} {op} {right})")
 }
 
-pub(crate) fn order_key(entry: &Value, scope: &Scope) -> Result<(String, String), Refusal> {
-    let ordered = understood(entry, "ordered", &["this", "desc", "nulls_first"])?;
-    let (name, _) = column_of(field(ordered, "this"), scope, unsupported)?;
-    let order = SortOrder {
-        descending: flag(ordered, "desc"),
-        first: flag(ordered, "nulls_first"),
-    };
-    Ok((
-        name.clone(),
-        order.term(&format!("`src`.{}", quoted(name)?)),
-    ))
-}
-
 /// Whether any SELECT in the tree joins, so the statement must set ClickHouse's join_use_nulls itself.
 fn joins(node: &Value) -> bool {
     match node {
@@ -1557,6 +1563,11 @@ pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Column
     if sql.contains(CLICKHOUSE_TEXT_DOUBLE) {
         sql.push_str(if set { ", " } else { " SETTINGS " });
         sql.push_str(CLICKHOUSE_PRECISE_FLOATS);
+        set = true;
+    }
+    if sql.contains(CLICKHOUSE_GROUPING_SETS) || sql.contains(CLICKHOUSE_GROUPING_CALL) {
+        sql.push_str(if set { ", " } else { " SETTINGS " });
+        sql.push_str(CLICKHOUSE_GROUPING_SETTINGS);
         set = true;
     }
     let steps: BTreeSet<(&str, &str)> = log
@@ -1603,16 +1614,6 @@ fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         return block(query, &Value::Null, &steps, log);
     }
     block(node, &Value::Null, &[], log)
-}
-
-fn order_all(order: &Value, columns: &Columns) -> Result<String, Refusal> {
-    let order = understood(order, "order_by", &["all"])?;
-    understood(field(order, "all"), "all", &[])?;
-    let mut keys: Vec<String> = Vec::new();
-    for (name, _) in columns {
-        keys.push(format!("{} ASC NULLS LAST", quoted(name)?));
-    }
-    Ok(format!(" ORDER BY {}", keys.join(", ")))
 }
 
 fn joined(node: &Value, input: &Input, source: &str) -> Result<(String, Columns), Refusal> {
@@ -1712,25 +1713,6 @@ fn joined(node: &Value, input: &Input, source: &str) -> Result<(String, Columns)
     Ok((sql, columns))
 }
 
-/// HAVING one aggregate above an integer literal.
-fn having_clause(having: &Value, input: &Input, log: &ProvenanceLog) -> Result<String, Refusal> {
-    let clause = understood(having, "having", &["this"])?;
-    let test = field(clause, "this");
-    let (prefix, predicate) = group_guard(test).unwrap_or((" HAVING ", Some(test)));
-    let Some(predicate) = predicate else {
-        return Ok(prefix.to_owned());
-    };
-    let cmp = understood(&predicate["gt"], "gt", &["left", "right"])?;
-    let (sql, ty) = aggregate(field(cmp, "left"), input, log, "")?;
-    let Some(Constant::Int(n)) = literal(field(cmp, "right"), log)?.constant else {
-        return Err(unsupported("having"));
-    };
-    if !matches!(ty, DuckdbType::Signed { .. } | DuckdbType::Hugeint) || i64::try_from(n).is_err() {
-        return Err(unsupported("having"));
-    }
-    Ok(format!("{prefix}{sql} > {n}"))
-}
-
 /// LIMIT and OFFSET literals; refused over an unordered relation, whose rows have no fixed order.
 fn bounds(select: &Payload, open: bool, log: &ProvenanceLog) -> Result<String, Refusal> {
     let mut tail = String::new();
@@ -1759,11 +1741,11 @@ struct Projection {
     aggregates: usize,
 }
 
-/// Convert each SELECT item, keeping grouped items to the key or aggregates.
+/// Convert each SELECT item, keeping grouped items to the keys or aggregates.
 fn projection(
     select: &Payload,
     input: &Input,
-    (key, steps): (Option<&String>, &[OutputStep]),
+    (key, steps): (Option<&Grouping>, &[OutputStep]),
     log: &ProvenanceLog,
 ) -> Result<Projection, Refusal> {
     let mut stepped: usize = 0;
@@ -1872,6 +1854,7 @@ fn block(
             "where_clause",
             "group_by",
             "having",
+            "qualify",
             "distinct",
             "order_by",
             "limit",
@@ -1901,15 +1884,11 @@ fn block(
         format!(" FROM {from} AS `src`")
     };
     let group = field(select, "group_by");
-    let key = if group.is_null() {
-        None
-    } else {
-        let group = understood(group, "group_by", &["expressions"])?;
-        let [node] = list(group, "expressions") else {
-            return Err(unsupported("group_by"));
-        };
-        Some(&column_of(node, &input.scope, unsupported)?.0)
+    let grouping = match group.is_null() {
+        true => None,
+        false => Some(Grouping::of(group, select, &input.scope)?),
     };
+    let key = grouping.as_ref();
     let distinct = flag(select, "distinct");
     let Projection {
         columns,
@@ -1923,49 +1902,38 @@ fn block(
         let sql = predicate(field(filter, "this"), &input, log)?;
         tail.push_str(&format!(" WHERE {sql}"));
     }
-    if let Some(key) = key {
-        if shadowed.iter().any(|n| n.eq_ignore_ascii_case(key)) {
-            return Err(unsupported("shadowed group key"));
-        }
-        tail.push_str(&format!(" GROUP BY `src`.{}", quoted(key)?));
-    }
     let having = field(select, "having");
-    if !having.is_null() {
-        if key.is_none() {
-            return Err(unsupported("having"));
+    match key {
+        Some(group) => {
+            tail.push_str(&group.tail((having, !filter.is_null()), &shadowed, &input, log)?)
         }
-        tail.push_str(&having_clause(having, &input, log)?);
+        None if !having.is_null() => return Err(unsupported("having")),
+        None => {}
+    }
+    let qualify = field(select, "qualify");
+    let mut first = None;
+    if !qualify.is_null() {
+        if key.is_some() || aggregates != 0 {
+            return Err(unsupported("qualify"));
+        }
+        let qualify = understood(qualify, "qualify", &["this"])?;
+        let sql = qualified(field(qualify, "this"), &input, log)?;
+        tail.push_str(&format!(" QUALIFY {sql}"));
+        first = first_per_partition(field(qualify, "this"), &input, log)?;
     }
     let order = field(select, "order_by");
-    if !order["all"].is_null() {
-        tail.push_str(&order_all(order, &columns)?);
-    } else if !order.is_null() {
-        let order = understood(order, "order_by", &["expressions"])?;
-        let mut keys: Vec<String> = Vec::new();
-        let mut unique = false;
-        for entry in list(order, "expressions") {
-            let (name, sql) = order_key(entry, &input.scope)?;
-            if shadowed.iter().any(|n| n.eq_ignore_ascii_case(&name)) {
-                return Err(unsupported("shadowed order key"));
-            }
-            if let Some(group) = key
-                && group != &name
-            {
-                return Err(unsupported("group order"));
-            }
-            if distinct && !columns.iter().any(|(n, _)| n.eq_ignore_ascii_case(&name)) {
-                return Err(unsupported("distinct order"));
-            }
-            unique |= key.is_some()
-                || input.scope.distinct.contains(&name)
-                || (distinct && columns.len() == 1);
-            keys.push(sql);
-        }
-        if !unique || (aggregates != 0 && key.is_none()) {
-            return Err(unsupported("order_by"));
-        }
-        tail.push_str(&format!(" ORDER BY {}", keys.join(", ")));
-    }
+    let ordering = Ordering {
+        select,
+        input: &input,
+        columns: &columns,
+        shadowed: &shadowed,
+        group: key,
+        distinct,
+        first: first.as_ref(),
+        aggregates,
+        having,
+    };
+    tail.push_str(&ordering.clause(order)?);
     let open =
         order.is_null() && (aggregates == 0 || key.is_some()) && input.scope.relation.is_some();
     tail.push_str(&bounds(select, open, log)?);

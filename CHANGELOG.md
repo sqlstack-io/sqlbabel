@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.165.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.164.0...v0.165.0) (2026-12-27)
+
+
+### Features
+
+* **clickhouse:** preserve decimal precision and wide bits on open columns ([#1078](https://github.com/sqlstack-io/sqlbabel/issues/1078)) ([07e231d](https://github.com/sqlstack-io/sqlbabel/commit/07e231d246693ce0794459cc89b92b115a48d82c))
+* **steps:** share explicit query NULL ordering across three writers ([#1083](https://github.com/sqlstack-io/sqlbabel/issues/1083)) ([b29d2aa](https://github.com/sqlstack-io/sqlbabel/commit/b29d2aad61c23fa8b312981572c44c3c5458b33b))
+
+
+### Bug Fixes
+
+* **routes:** apply the writer policy to reader-placed steps ([#1085](https://github.com/sqlstack-io/sqlbabel/issues/1085)) ([bccd82d](https://github.com/sqlstack-io/sqlbabel/commit/bccd82df7e8f3586c6853087e29b5dcc214668de))
+* **steps:** keep decimal precision and scale separate across query scopes ([#1088](https://github.com/sqlstack-io/sqlbabel/issues/1088)) ([7c5a45d](https://github.com/sqlstack-io/sqlbabel/commit/7c5a45de8ad45b985f4e9a20bda80821329842d8))
+
 ## [0.164.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.163.0...v0.164.0) (2026-12-27)
 
 

@@ -1,4 +1,4 @@
-//! DuckDB casts over ClickHouse inputs and computed values.
+//! DuckDB casts over a ClickHouse input: VARCHAR input with each known value spelled so both engines parse it alike, and computed values cast only where both engines keep every value or both raise.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::expressions::temporal::unit_type;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{Input, scalar, typed, unsupported};
 use crate::duckdb::conversion::_helpers::queries::clickhouse_numeric::integer_decimal;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_times::clock_text;
-use crate::duckdb::conversion::_helpers::support::tree::{field, understood};
+use crate::duckdb::conversion::_helpers::support::tree::{field, list, understood};
 use crate::duckdb::conversion::constants::{
     CLICKHOUSE_TEXT_DOUBLE, CLOCK_FIELD_DIGITS, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, HOURS_PER_DAY,
     MAX_DECIMAL_PRECISION, MAX_EXPONENT_DIGITS, MAX_OFFSET_HOURS, MINUTES_PER_HOUR,
@@ -288,7 +288,7 @@ pub(crate) fn list_cast(
     Ok(Some((typed(sql, dest)?, dest)))
 }
 
-/// A cast of a computed value, whose values are unknown, so only a cast that keeps every value or raises where DuckDB raises converts: an integer narrowed by ClickHouse's raising `accurateCast`, and a UUID's lowercase text.
+/// A cast of a computed value, whose values are unknown, so only a cast that keeps every value or raises where DuckDB raises converts: an integer, a whole DECIMAL or an integral DOUBLE narrowed by ClickHouse's raising `accurateCast`, a DECIMAL widened at its scale, a TINYINT as DOUBLE, a TIMESTAMP's day, and a UUID's or BOOLEAN's lowercase text.
 pub(crate) fn computed_cast(
     payload: &Value,
     input: &Input,
@@ -311,7 +311,38 @@ pub(crate) fn computed_cast(
             DuckdbType::Decimal { precision, scale },
         ) => integer_decimal(&sql, precision, scale)?,
         (DuckdbType::Bit, DuckdbType::Varchar) => sql,
+        (DuckdbType::Decimal { scale: 0, .. }, DuckdbType::Signed { bits }) => {
+            format!("accurateCast({sql}, 'Nullable(Int{bits})')")
+        }
+        (DuckdbType::Double, DuckdbType::Signed { bits }) if integral(field(node, "this")) => {
+            format!("accurateCast({sql}, 'Nullable(Int{bits})')")
+        }
+        (
+            DuckdbType::Decimal { precision, scale },
+            DuckdbType::Decimal {
+                precision: wider,
+                scale: same,
+            },
+        ) if scale == same && precision <= wider => sql,
+        (DuckdbType::Signed { bits: 8 }, DuckdbType::Double)
+        | (DuckdbType::Timestamp, DuckdbType::Date)
+        | (DuckdbType::Boolean, DuckdbType::Varchar) => sql,
         _ => return Err(unsupported("cast")),
     };
     Ok((typed(&sql, dest)?, dest))
+}
+
+/// Whether a DOUBLE holds only whole values, or NaN and infinities, as a one-argument rounding call returns, so DuckDB's rounding cast to an integer and ClickHouse's truncating one agree.
+fn integral(node: &Value) -> bool {
+    let Some(call) = node.get("function").and_then(Value::as_object) else {
+        return false;
+    };
+    let name = call["name"]
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    matches!(
+        name.as_str(),
+        "round" | "floor" | "ceil" | "ceiling" | "trunc"
+    ) && list(call, "args").len() == 1
 }

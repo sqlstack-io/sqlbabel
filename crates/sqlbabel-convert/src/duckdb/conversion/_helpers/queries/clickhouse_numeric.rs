@@ -231,7 +231,6 @@ pub(crate) fn numeric_cast(
         _ => false,
     };
     let sql = match (ty, dest) {
-        (DuckdbType::Signed { .. }, DuckdbType::Double) => format!("toFloat64({x})"),
         (DuckdbType::Decimal { .. }, DuckdbType::Double) => {
             for value in values {
                 real(value, ty)?;
