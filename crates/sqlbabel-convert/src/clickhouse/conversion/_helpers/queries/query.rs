@@ -10,7 +10,7 @@ use crate::clickhouse::conversion::_helpers::expressions::literals::{
 };
 use crate::clickhouse::conversion::_helpers::functions::calls::type_property;
 use crate::clickhouse::conversion::_helpers::functions::rounding::round_down;
-use crate::clickhouse::conversion::_helpers::functions::strings::normalize_text;
+use crate::clickhouse::conversion::_helpers::functions::strings::column_text;
 use crate::clickhouse::conversion::_helpers::queries::fixture::fixture;
 use crate::clickhouse::conversion::_helpers::support::scope::{Column, Scope, Site};
 use crate::clickhouse::conversion::_helpers::support::tree::{
@@ -263,14 +263,27 @@ fn column_call(
         return Ok(None);
     }
     let name = field(call, "name").as_str().unwrap_or_default();
-    if let Some(form) = name.strip_prefix("normalizeUTF8") {
+    if name.starts_with("normalizeUTF8")
+        || matches!(
+            name,
+            "netloc"
+                | "cutToFirstSignificantSubdomain"
+                | "cutToFirstSignificantSubdomainRFC"
+                | "cutToFirstSignificantSubdomainWithWWW"
+                | "cutToFirstSignificantSubdomainWithWWWRFC"
+                | "extractURLParameters"
+                | "extractURLParameterNames"
+                | "extractURLParameter"
+                | "cutURLParameter"
+        )
+    {
         if filtered_alias {
             return Err(outside_function(
                 name,
                 format!("{name} requires a projection whose alias is not used in WHERE"),
             ));
         }
-        return normalize_text(name, form, inputs, site).map(Some);
+        return column_text(name, inputs, site).map(Some);
     }
     if matches!(name, "roundDown") {
         return round_down(inputs, site).map(Some);

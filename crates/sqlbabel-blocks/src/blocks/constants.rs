@@ -8,6 +8,8 @@ pub const TYPE_PROPERTY: &str = "duckdb.type_property";
 pub const TEXT_SPLIT: &str = "duckdb.text_split";
 /// Decompose ordered text and optionally compose it again.
 pub const NORMALIZE_TEXT: &str = "duckdb.normalize_text";
+/// Extract an authority, a suffix or named query fields from HTTP text.
+pub const URL_COMPONENT: &str = "duckdb.url_component";
 /// An array with each element cast to the resolved type.
 pub const TYPED_ARRAY: &str = "duckdb.typed_array";
 /// A unary list transformation retaining order and NULL elements.

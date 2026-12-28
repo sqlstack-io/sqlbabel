@@ -74,12 +74,19 @@ pub const ROUND_DOWN_ID: &str = "clickhouse.round_down";
 pub const TEXT_SPLIT_ID: &str = "clickhouse.text_split";
 /// Normalize a bounded UTF-8 column in one of the four Unicode forms.
 pub const NORMALIZE_TEXT_ID: &str = "clickhouse.normalize_text";
+/// HTTP components with unambiguous authorities and query parameters.
+pub const URL_COMPONENT_ID: &str = "clickhouse.url_component";
+/// Maximum DNS presentation length without the trailing root dot.
+pub(crate) const DNS_NAME_BYTES: usize = 253;
+/// Maximum size of one DNS label.
+pub(crate) const DNS_LABEL_BYTES: usize = 63;
 /// Splits at exactly one byte, even in multibyte input.
 pub(crate) const SPLIT_BY_CHAR: &str = "splitByChar";
 /// Returns the reversed fields joined with the original separator.
 pub(crate) const REVERSE_BY_SEPARATOR: &str = "reverseBySeparator";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    URL_COMPONENT_ID,
     NORMALIZE_TEXT_ID,
     TEXT_SPLIT_ID,
     ROUND_DOWN_ID,

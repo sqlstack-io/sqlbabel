@@ -19,21 +19,24 @@ use crate::clickhouse::conversion::constants::{MAX_REPEAT, STRING_RULE};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// Bind facts only to a direct physical column in a single projection.
-pub(crate) fn normalize_text(
+pub(crate) fn column_text(
     name: &str,
-    form: &str,
     inputs: &[Value],
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    let form = name.strip_prefix("normalizeUTF8");
     let outside = || {
+        let requirement = if form.is_some() {
+            "proven input range and canonical order after decomposition"
+        } else {
+            "a verified HTTP authority and unescaped, distinct query fields"
+        };
         outside_function(
             name,
-            format!(
-                "{name} requires a direct String column with proven input range and canonical order after decomposition"
-            ),
+            format!("{name} requires a direct String column with {requirement}"),
         )
     };
-    let [input] = inputs else {
+    let [input, options @ ..] = inputs else {
         return Err(outside());
     };
     if !matches!(node_kind(input), Some(("column", _))) {
@@ -50,25 +53,45 @@ pub(crate) fn normalize_text(
         kind: ElementKind::String,
         nullable: column.nullable,
     };
-    let sql = ty
-        .normalize_text(
-            form,
-            TextColumn {
-                sql: &value.sql,
-                values: &column.texts,
-                rows: site.scope.rows,
-            },
-            |s, compat| {
-                if compat {
-                    s.nfkd().collect()
-                } else {
-                    s.nfd().collect()
-                }
-            },
-            site.log,
-        )
+    let facts = TextColumn {
+        sql: &value.sql,
+        values: &column.texts,
+        rows: site.scope.rows,
+    };
+    if let Some(form) = form {
+        if !options.is_empty() {
+            return Err(outside());
+        }
+        let sql = ty
+            .normalize_text(
+                form,
+                facts,
+                |s, compat| {
+                    if compat {
+                        s.nfkd().collect()
+                    } else {
+                        s.nfd().collect()
+                    }
+                },
+                site.log,
+            )
+            .ok_or_else(outside)?;
+        return Ok(Emitted::typed(sql, ClickHouseType::String, column.nullable));
+    }
+    let key = match options {
+        [] => None,
+        [arg] if matches!(node_kind(arg), Some(("literal", _))) => {
+            let Some(Literal::Text(text)) = expression(arg, site)?.literal else {
+                return Err(outside());
+            };
+            Some(text)
+        }
+        _ => return Err(outside()),
+    };
+    let (sql, array) = ty
+        .url_component(name, facts, key.as_deref(), site.log)
         .ok_or_else(outside)?;
-    Ok(Emitted::typed(sql, ClickHouseType::String, column.nullable))
+    Ok(text_result(sql, array, column.nullable))
 }
 
 /// Bind literal options without accepting a folded expression or a cast in their place.
@@ -109,7 +132,12 @@ pub(crate) fn text_split(
         nullable: input.nullable,
     };
     let (sql, scalar) = ty.text_split(name, &input.sql, option, site.log)?;
-    let result = if scalar {
+    Some(text_result(sql, !scalar, input.nullable))
+}
+
+/// Array-producing operations require non-null inputs and never insert NULL elements.
+fn text_result(sql: String, array: bool, nullable: bool) -> Emitted {
+    let result = if !array {
         ClickHouseType::String
     } else {
         ClickHouseType::Array {
@@ -118,7 +146,7 @@ pub(crate) fn text_split(
             target: "VARCHAR",
         }
     };
-    Some(Emitted::typed(sql, result, input.nullable))
+    Emitted::typed(sql, result, nullable)
 }
 
 /// A constant count whose value and nullability survive insertion into the target SQL.

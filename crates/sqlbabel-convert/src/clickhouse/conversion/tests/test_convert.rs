@@ -326,6 +326,21 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
 fn given_unproven_input_bounds_when_converting_then_the_query_is_refused() {
     let test_cases = [
         ConstructTestCase {
+            description: "one fragment invalidates the entire authority proof",
+            query: "WITH input AS (SELECT * FROM values('x String','https://a.test/','http://b.test/#c','http://c.test/')) SELECT netloc(x) AS r FROM input",
+            expected_construct: "fn:NETLOC",
+        },
+        ConstructTestCase {
+            description: "a multi-label suffix requires a suffix list",
+            query: "WITH input AS (SELECT * FROM values('x String','https://a.b.co.uk/')) SELECT cutToFirstSignificantSubdomain(x) AS r FROM input",
+            expected_construct: "fn:CUTTOFIRSTSIGNIFICANTSUBDOMAIN",
+        },
+        ConstructTestCase {
+            description: "an empty parameter is not an omitted parameter",
+            query: "WITH input AS (SELECT * FROM values('x String','http://a.test/?a=1')) SELECT cutURLParameter(x,'') AS r FROM input",
+            expected_construct: "fn:CUTURLPARAMETER",
+        },
+        ConstructTestCase {
             description: "an embedded zero would truncate the composed text",
             query: "WITH input AS (SELECT * FROM values('x String','a\\0b')) SELECT normalizeUTF8NFC(x) AS r FROM input",
             expected_construct: "fn:NORMALIZEUTF8NFC",
