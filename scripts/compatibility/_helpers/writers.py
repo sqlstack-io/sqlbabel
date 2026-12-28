@@ -7,8 +7,15 @@ from collections.abc import Iterator
 from itertools import product
 from pathlib import Path
 
+import duckdb
+
 from scripts.compatibility._helpers.receipts import digest, direct_key, fingerprint
-from scripts.compatibility._helpers.route_rows import closing, masked, reader_control
+from scripts.compatibility._helpers.route_rows import (
+    closing,
+    masked,
+    reader_control,
+    replay_connection,
+)
 from scripts.compatibility.constants import (
     ALLOWED,
     BIGQUERY,
@@ -17,12 +24,14 @@ from scripts.compatibility.constants import (
     DATABRICKS,
     DIRECT_ONLY,
     OBSERVED,
+    OFFSET_TIMESTAMP,
     POLICY_REPORT,
     REFERENCE,
     REFUSAL,
     ROUTE_SAMPLE,
     ROWS,
     SNOWFLAKE,
+    TIMESTAMP_PROBES,
     UNPROVED,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -142,6 +151,60 @@ def writer_report(*, sql: str, target: str, mode: str, open_input: bool) -> Row:
         dialect="duckdb", target=target, no_config=True, allow=allow
     )
     return dict(convert(sql=sql, options=options).report)
+
+
+def input_end(sql: str) -> int:
+    cte: re.Match[str] | None = re.match(r'WITH\s+"?input"?\s+AS\s*\(', sql, re.I)
+    return closing(text=sql, start=cte.end() - 1) if cte else -1
+
+
+def reader_follows_input(*, connection: duckdb.DuckDBPyConnection, row: Row) -> bool:
+    """Compare the unchanged read on changed fixture rows to a fresh source conversion."""
+    columns: list[Row] = row["inputs"]
+    if not any(column["type"].startswith(OFFSET_TIMESTAMP) for column in columns):
+        return True
+    source: str = row["source_sql"]
+    sql: str = row["conversion"]["sql"]
+    start: int = input_end(source)
+    end: int = input_end(sql)
+    if min(start, end) < 0:
+        return False
+    options: ConvertOptions = ConvertOptions(
+        dialect="snowflake",
+        target="duckdb",
+        no_config=True,
+        allow={"all": True} if row["mode"] == ALLOWED else {},
+    )
+    cells: list[re.Match[str]] = list(
+        re.finditer(r"CAST\(('(?:[^']|'')*'|NULL) AS TIMESTAMP_TZ\b", source[:start], re.I)
+    )
+    if not cells or len(cells) != sum(
+        len(c["cells"]) for c in columns if c["type"].startswith(OFFSET_TIMESTAMP)
+    ):
+        return False
+    for cell in cells:
+        for value in TIMESTAMP_PROBES:
+            changed: str = source[: cell.start(1)] + value + source[cell.end(1) :]
+            fresh: Conversion = convert(sql=changed, options=options)
+            if not fresh.report["converted"] or fresh.report["setup"]:
+                return False
+            emitted: str = fresh.report["sql"]
+            boundary: int = input_end(emitted)
+            if boundary < 0 or (emitted[:boundary] == sql[:end] and cell[1] != value):
+                return False
+            try:
+                if fresh.report["macros"]:
+                    with replay_connection() as isolated:
+                        for statement in fresh.report["macros"]:
+                            isolated.execute(statement)
+                        expected: list[tuple] = isolated.execute(emitted).fetchall()
+                else:
+                    expected = connection.execute(emitted).fetchall()
+                if connection.execute(emitted[:boundary] + sql[end:]).fetchall() != expected:
+                    return False
+            except duckdb.Error:
+                return False
+    return True
 
 
 def attach_supplements(*, link: Row, extra: dict[tuple[str, str, str], list[Row]]) -> Row:
