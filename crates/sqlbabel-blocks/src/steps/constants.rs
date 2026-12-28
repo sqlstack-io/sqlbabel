@@ -10,6 +10,10 @@ pub const CONCAT_TEXT_ID: &str = crate::steps::_helpers::catalogue::strings::CON
 pub const EDIT_DISTANCE_ID: &str = crate::steps::_helpers::catalogue::strings::DISTANCE.id;
 /// Split by a literal or row-dependent delimiter.
 pub const SPLIT_PART_ID: &str = crate::steps::_helpers::catalogue::strings::SPLIT.id;
+/// Uppercase text with multi-character expansions.
+pub const FULL_UPPER_ID: &str = crate::steps::_helpers::catalogue::strings::UPPER.id;
+/// Lowercase text without context-sensitive final sigma.
+pub const FULL_LOWER_ID: &str = crate::steps::_helpers::catalogue::strings::LOWER.id;
 /// Decode base64 into bytes represented by hex pairs.
 pub const BASE64_BYTES_ID: &str = crate::steps::_helpers::catalogue::strings::BASE64.id;
 /// Hexadecimal UTF-8 bytes of a string.

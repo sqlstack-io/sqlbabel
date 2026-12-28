@@ -1,6 +1,8 @@
 //! Text operations that propagate NULL from any operand.
 
-use crate::blocks::constants::{NULL_PROPAGATING_CONCAT, SPLIT_TEXT_PART};
+use crate::blocks::constants::{FULL_CASE_MAPPING, NULL_PROPAGATING_CONCAT, SPLIT_TEXT_PART};
+use crate::blocks::main::full_case_lower::full_case_lower;
+use crate::blocks::main::full_case_upper::full_case_upper;
 use crate::blocks::main::null_propagating_concat::null_propagating_concat;
 use crate::blocks::main::split_text_part::split_text_part;
 use crate::raises::main::raised::raised;
@@ -53,6 +55,32 @@ pub(crate) const HEX: Step = Step {
         Ok(hex_text(value, false, log))
     },
     ..CONCAT
+};
+
+pub(crate) const UPPER: Step = Step {
+    id: "snowflake.full_case_upper",
+    meaning: "Uppercase text with multi-character expansions",
+    block: FULL_CASE_MAPPING,
+    lowering: |args, _, log| {
+        let [text] = args else {
+            return Err("UPPER requires one text operand".to_owned());
+        };
+        Ok(full_case_upper(text, log))
+    },
+    ..HEX
+};
+
+pub(crate) const LOWER: Step = Step {
+    id: "snowflake.full_case_lower",
+    meaning: "Lowercase text without context-sensitive final sigma",
+    block: FULL_CASE_MAPPING,
+    lowering: |args, _, log| {
+        let [text] = args else {
+            return Err("LOWER requires one text operand".to_owned());
+        };
+        Ok(full_case_lower(text, log))
+    },
+    ..HEX
 };
 
 pub(crate) const BASE64: Step = Step {

@@ -2,16 +2,14 @@
 
 use crate::snowflake::conversion::_helpers::support::steps::varchar_of_variant;
 use serde_json::Value;
-use sqlbabel_blocks::blocks::main::full_case_lower::full_case_lower;
-use sqlbabel_blocks::blocks::main::full_case_upper::full_case_upper;
 use sqlbabel_blocks::blocks::main::null_propagating_concat::null_propagating_concat;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::steps::constants::{
-    BASE64_BYTES_ID, CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, HEX_DECODE_ID, HEX_TEXT_ID,
-    TRY_HEX_DECODE_ID,
+    BASE64_BYTES_ID, CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, FULL_LOWER_ID, FULL_UPPER_ID,
+    HEX_DECODE_ID, HEX_TEXT_ID, TRY_HEX_DECODE_ID,
 };
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::text::constants::TEXT_SIMILARITY;
@@ -309,10 +307,13 @@ pub(crate) fn case_mapping(
     } else {
         text_operand(input, &construct, site)?
     };
-    let sql = match kind {
-        "upper" => full_case_upper(&inner, log),
-        _ => full_case_lower(&inner, log),
+    let step = if matches!(kind, "upper") {
+        FULL_UPPER_ID
+    } else {
+        FULL_LOWER_ID
     };
+    let sql = marked(step, &[&inner], &[], log)
+        .map_err(|reason| outside_conditions(construct, reason))?;
     Ok(Emitted::new(sql, SnowflakeType::Varchar))
 }
 

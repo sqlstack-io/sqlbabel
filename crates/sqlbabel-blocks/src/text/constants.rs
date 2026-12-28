@@ -1,5 +1,8 @@
 //! Text building block identifiers.
 
+/// Case pairs introduced in Unicode 16 and 17 that the reader leaves unchanged.
+pub const NEW_CASE_PAIRS: &str = "[\u{19b}\u{264}\u{1c89}\u{1c8a}\u{a7cb}-\u{a7cf}\u{a7d2}-\u{a7d5}\u{a7da}-\u{a7dc}\u{10d50}-\u{10d65}\u{10d70}-\u{10d85}\u{16ea0}-\u{16eb8}\u{16ebb}-\u{16ed3}]";
+
 /// Levenshtein distance counted in characters: `duckdb.character_edit_distance`.
 pub const CHARACTER_EDIT_DISTANCE: &str = "duckdb.character_edit_distance";
 /// Building block: Jaro-Winkler similarity over lower-cased characters.
