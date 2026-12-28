@@ -114,6 +114,11 @@ pub(crate) fn allowances(
     arguments: &PolicyArguments,
     mut allow: BTreeMap<String, bool>,
 ) -> (BTreeMap<String, bool>, Option<String>) {
+    if arguments.defer_allowances {
+        allow.extend(arguments.allow.clone());
+        allow.retain(|_, enabled| !*enabled);
+        return (allow, None);
+    }
     if arguments.allow_differences {
         return (
             BTreeMap::from([(ALLOW_ALL.to_owned(), true)]),

@@ -204,7 +204,7 @@ def _selection(*, report: Row, index: Row, seed: str) -> dict[str, str]:
     return selected
 
 
-def _repeat(*, row: Row, target: str, link: Row) -> Row:
+def _repeat(*, row: Row, target: str, link: Row, requested: str, program: Row) -> Row:
     allow: dict[str, bool] = {"all": True} if row["mode"] == ALLOWED else {}
     reader: Conversion = convert(
         sql=row["source_sql"], options=ConvertOptions(no_config=True, compact=True, allow=allow)
@@ -223,14 +223,34 @@ def _repeat(*, row: Row, target: str, link: Row) -> Row:
     )
     if writer.report != link["program"]:
         raise InputMismatch(f"public writer changed: {row['ref']}")
+    route: Conversion = convert(
+        sql=row["source_sql"],
+        options=ConvertOptions(
+            no_config=True,
+            compact=True,
+            target=target,
+            allow={"all": True} if requested == ALLOWED else {},
+        ),
+    )
+    if route.converted != program["converted"] or (
+        route.converted and (route.sql != program["sql"] or list(route.setup) != program["setup"])
+    ):
+        raise InputMismatch(f"public route changed: {row['ref']}")
     return {
         "reader": fingerprint(dict(reader.report)),
-        "writer": fingerprint(dict(writer.report)),
-        "converted": writer.converted,
+        "writer": fingerprint(dict(route.report["steps"][1]["report"])),
+        "converted": route.converted,
     }
 
 
-def route_sample(*, report: Row, index: Row, directory: Path, source_results: Path) -> Row:
+def route_sample(
+    *,
+    report: Row,
+    index: Row,
+    directory: Path,
+    source_results: Path,
+    setups: dict[tuple[str, str], Row],
+) -> Row:
     target: str = report["writer"]["target"]
     seed: str = target + ":" + report["reader_links_sha256"]
     selected: dict[str, str] = _selection(report=report, index=index, seed=seed)
@@ -238,6 +258,7 @@ def route_sample(*, report: Row, index: Row, directory: Path, source_results: Pa
         ref: {"group": group, "fixed": ref in ROUTE_SAMPLE[group]}
         for ref, group in selected.items()
     }
+    defaults: dict[str, tuple[Row, Row]] = {}
     with (
         (directory / "reader-contracts.jsonl").open() as rows,
         (directory / f"writer-{target}.jsonl").open() as links,
@@ -249,10 +270,16 @@ def route_sample(*, report: Row, index: Row, directory: Path, source_results: Pa
                 continue
             mode: str = row["mode"]
             case: Row = report[mode]["cases"][ref]
+            link: Row = json.loads(record)
+            if mode != ALLOWED:
+                defaults[ref] = row, link
+            elif case["selected_mode"] != ALLOWED:
+                row, link = defaults[ref]
             if not case["public_input"] or fingerprint(row) != case["reader_sha256"]:
                 raise InputMismatch(f"unsupported sample context: {ref}")
+            program: Row = setups.get((row["mode"], ref), {}).get(POLICY_REPORT, link["program"])
             results[ref][mode] = {
-                **_repeat(row=row, target=target, link=json.loads(record)),
+                **_repeat(row=row, target=target, link=link, requested=mode, program=program),
                 "reader_control": reader_control(row=row, results=source_results),
                 "observation": case["observation"],
                 "reason": case["reason"],

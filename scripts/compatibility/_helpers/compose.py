@@ -802,17 +802,34 @@ def _previous_programs(*, root: Path, target: str) -> dict[tuple[str, str], Row]
     return programs
 
 
-def compose(*, directory: Path, root: Path, target: str, open_input: bool = False) -> Row:
-    pins: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"]
-    results: Path = (
-        pinned_snapshot(dialect=SNOWFLAKE, pin=pins[SNOWFLAKE]) / "convert/snowflake/results"
-    )
-    links: Path = directory / "reader-links.json"
+def _select_routes(
+    *, rows: Iterator[tuple[Row, Row]], setups: dict[tuple[str, str], Row]
+) -> Iterator[tuple[str, Row, Row]]:
+    """Select before scoring: even an unproved default program wins if both stages converted."""
+    preferred: dict[str, tuple[Row, Row] | None] = {}
+    for row, link in rows:
+        requested: str = row["mode"]
+        ref: str = row["ref"]
+        if requested != ALLOWED:
+            converted: bool = (requested, ref) in setups or link.get("program", {}).get(
+                "converted", False
+            )
+            preferred[ref] = (row["conversion"], link) if converted else None
+        elif ref not in preferred:
+            raise InputMismatch(f"missing preceding default route: {ref}")
+        elif pair := preferred.pop(ref):
+            conversion, link = pair
+            row: Row = {**row, "mode": "default", "conversion": conversion}
+            if fingerprint(row) != link["reader_sha256"]:
+                raise InputMismatch(f"different inputs across route modes: {ref}")
+        yield requested, row, link
+
+
+def _verified_inputs(*, links: Path, target: str, suffix: str) -> tuple[Row, Row]:
     index: Row = json.loads(links.read_bytes())
     if index["policy_sha256"] != digest(Path("crates/sqlbabel-policy/policy.toml").read_bytes()):
         raise InputMismatch("stale reader policy")
-    writer: Row = json.loads((directory / f"native-{target}.json").read_bytes())["writer"]
-    suffix: str = "" if target == BIGQUERY else f"-{target}"
+    writer: Row = json.loads((links.parent / f"native-{target}.json").read_bytes())["writer"]
     if (
         writer["target"] != target
         or writer["policy_sha256"]
@@ -820,11 +837,21 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
         or writer["module_sha256"] != digest(Path(_native.__file__).read_bytes())
     ):
         raise InputMismatch("stale writer")
+    return index, writer
+
+
+def compose(*, directory: Path, root: Path, target: str, open_input: bool = False) -> Row:
+    pins: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"]
+    results: Path = (
+        pinned_snapshot(dialect=SNOWFLAKE, pin=pins[SNOWFLAKE]) / "convert/snowflake/results"
+    )
+    links: Path = directory / "reader-links.json"
+    suffix: str = "" if target == BIGQUERY else f"-{target}"
+    index, writer = _verified_inputs(links=links, target=target, suffix=suffix)
     rules: tuple[Row, Row] = _policies(root=root, target=target, suffix=suffix)
     receipts: dict[str, Row] = {r["key"]: r for r in observations(root=root, target=target)}
     programs: dict[tuple[str, str], Row] = _previous_programs(root=root, target=target)
     extra: dict[tuple[str, str, str], list[Row]] = supplements(root=root, target=target)
-    hashes: dict[str, str] = {key: r["metadata_sha256"] for key, r in receipts.items()}
     cases: dict[tuple[str, str], Row] = {}
     proven: frozenset[str] = proven_steps(pins=pins, target=target)
     catalogue: dict[str, set[str]] = catalogue_proofs(pins=pins, target=target)
@@ -841,19 +868,27 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
     observations_by_sql: dict[tuple[str, str, str], Row] = backfill(root=root, target=target)
     controls: dict[tuple[str, str, str], list[Row]] = route_controls(target)
     effects: dict[str, Row] = effect_receipts() if target == DATABRICKS else {}
-    rows: Iterator[Row] = reader_rows(contracts=directory / "reader-contracts.jsonl", links=links)
-    with (
-        replay_connection() as connection,
-        (directory / f"writer-{target}.jsonl").open() as stream,
-    ):
-        for row, line in zip(rows, stream, strict=True):
-            link: Row = writer_link(row=row, writer=writer, receipts=hashes, open_input=open_input)
-            link = attach_supplements(link=link, extra=extra)
-            if row["pin"] != pins[SNOWFLAKE] or (not open_input and json.loads(line) != link):
-                raise InputMismatch(f"stale route: {row['ref']}")
+
+    def emissions() -> Iterator[tuple[Row, Row]]:
+        hashes: dict[str, str] = {key: r["metadata_sha256"] for key, r in receipts.items()}
+        rows: Iterator[Row] = reader_rows(
+            contracts=directory / "reader-contracts.jsonl", links=links
+        )
+        with (directory / f"writer-{target}.jsonl").open() as stream:
+            for row, line in zip(rows, stream, strict=True):
+                link: Row = writer_link(
+                    row=row, writer=writer, receipts=hashes, open_input=open_input
+                )
+                link = attach_supplements(link=link, extra=extra)
+                if row["pin"] != pins[SNOWFLAKE] or (not open_input and json.loads(line) != link):
+                    raise InputMismatch(f"stale route: {row['ref']}")
+                yield row, link
+
+    with replay_connection() as connection:
+        for requested, row, link in _select_routes(rows=emissions(), setups=setups):
             identity: tuple[str, str] = row["mode"], row["ref"]
             if identity in setups and not row["effect"]:
-                link = {
+                link: Row = {
                     **setup_link(link=link, program=setups[identity]),
                     STEPPED_GUARDS: _stepped_guards(
                         row=row, program=setups[identity], target=target, proven=proven
@@ -921,7 +956,8 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
             steps: set[str] = set(row["conversion"].get("steps", ())) | (
                 {closed} if closed else set()
             )
-            cases[row["mode"], row["ref"]] = {
+            cases[requested, row["ref"]] = {
+                "selected_mode": row["mode"],
                 "observation": observed,
                 "warning": warning,
                 "controls": link.get("controls", {}),
@@ -973,7 +1009,9 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
     report["sample"] = (
         None
         if open_input
-        else route_sample(report=report, index=index, directory=directory, source_results=results)
+        else route_sample(
+            report=report, index=index, directory=directory, source_results=results, setups=setups
+        )
     )
     return report
 

@@ -790,6 +790,34 @@ def test_given_a_reader_refusal_when_converting_then_the_writer_does_not_run(
 @pytest.mark.parametrize(
     "test_case",
     (
+        BindCheckTestCase(
+            "exact sample covariance",
+            "WITH input AS (SELECT 1 AS y, 2 AS x UNION ALL SELECT 3, 6) "
+            "SELECT COVAR_SAMP(y,x) AS r FROM input",
+            True,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_exact_covariance_when_allowing_differences_then_the_default_route_wins(
+    test_case: BindCheckTestCase,
+) -> None:
+    for target in ("databricks", "bigquery", "clickhouse"):
+        options: ConvertOptions = ConvertOptions(no_config=True, target=target)
+        default: Conversion = sqlbabel.convert(sql=test_case.sql, options=options)
+        assert default.converted is test_case.expected_converted
+        for difference in ("float_sum_any_order", "all"):
+            allowed: Conversion = sqlbabel.convert(
+                sql=test_case.sql, options=replace(options, allow={difference: True})
+            )
+            assert allowed.converted is test_case.expected_converted
+            assert allowed.sql == default.sql
+            assert allowed.divergences == default.divergences
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         BindCheckTestCase("writer refusal", "SELECT HASH(1) AS h", False),
         BindCheckTestCase("rounding notices on both steps", "SELECT CBRT(8.0) AS v", True),
     ),

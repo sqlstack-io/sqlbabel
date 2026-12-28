@@ -43,6 +43,20 @@ pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<Convert
         if arguments.dialect == SourceDialect::Clickhouse {
             return Err(CLICKHOUSE_TARGET_ERROR.to_owned());
         }
+        let policy = &arguments.conversion;
+        if arguments.dialect == SourceDialect::Snowflake
+            && !policy.strict
+            && (policy.allow_differences
+                || policy.allow.values().any(|enabled| *enabled)
+                || !policy.no_config)
+        {
+            let mut preferred = arguments.clone();
+            preferred.conversion.defer_allowances = true;
+            let report = through_duckdb(&preferred, sql)?;
+            if report.converted {
+                return Ok(report);
+            }
+        }
         return through_duckdb(arguments, sql);
     }
     match arguments.dialect {
