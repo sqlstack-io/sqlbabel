@@ -2,7 +2,7 @@ use crate::steps::main::step_problems::step_problems;
 use crate::steps::models::CurrentSteps;
 use crate::steps::tests::helpers::{
     changed_duckdb, changed_guards, changed_lowering, changed_settings, fixed, no_class,
-    no_lowering, one_class, proven_lowering, wrote_valid_proof,
+    no_lowering, one_class, proven_lowering, revised_division, wrote_valid_proof,
 };
 use crate::steps::tests::test_types::{
     BoundLoweringTestCase, StepProblemsTestCase, TypedProblemsTestCase,
@@ -132,6 +132,89 @@ fn given_a_valid_proof_when_the_writer_lowering_changes_then_the_proof_no_longer
             evidence.path(),
             (&["test.pair"], &["clickhouse"]),
             &fixed(test_case.lowering),
+        );
+        assert_eq!(
+            problems, test_case.expected_problems,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_revised_proof_when_checking_lowerings_then_only_the_new_proof_counts() {
+    let test_cases = [
+        BoundLoweringTestCase {
+            description: "the current proof covers the changed lowering",
+            lowering: changed_lowering,
+            expected_problems: vec![],
+        },
+        BoundLoweringTestCase {
+            description: "the original proof cannot cover the previous lowering",
+            lowering: proven_lowering,
+            expected_problems: vec![
+                "clickhouse: test.pair's proof is of a lowering other than the writer's current one",
+            ],
+        },
+    ];
+    for test_case in test_cases {
+        let evidence = tempfile::tempdir().expect("temporary directory");
+        revised_division(&evidence.path().join("steps/clickhouse/test.pair"));
+        let problems = step_problems(
+            evidence.path(),
+            (&["test.pair"], &["clickhouse"]),
+            &fixed(test_case.lowering),
+        );
+        assert_eq!(
+            problems, test_case.expected_problems,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_broken_revision_when_the_original_still_matches_then_the_check_fails() {
+    let test_cases = [
+        StepProblemsTestCase {
+            description: "the revision was not sealed",
+            files: &[("receipts/1/writer.jsonl", "[]")],
+            expected_problems: vec![
+                "clickhouse: test.pair: writer.jsonl does not have the hash its receipt records",
+            ],
+        },
+        StepProblemsTestCase {
+            description: "the original inputs changed",
+            files: &[("inputs.jsonl", "[]")],
+            expected_problems: vec![
+                "clickhouse: test.pair: proof revision does not match the previous inputs",
+            ],
+        },
+        StepProblemsTestCase {
+            description: "the revision cites changed inputs that the original never sealed",
+            files: &[
+                ("inputs.jsonl", "[]"),
+                (
+                    "receipts/1/revision.json",
+                    r#"{"supersedes":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","reason":"Guard zero divisors"}"#,
+                ),
+            ],
+            expected_problems: vec![
+                "clickhouse: test.pair: inputs.jsonl does not have the hash its receipt records",
+            ],
+        },
+    ];
+    for test_case in test_cases {
+        let evidence = tempfile::tempdir().expect("temporary directory");
+        let dir = evidence.path().join("steps/clickhouse/test.pair");
+        revised_division(&dir);
+        for (name, text) in test_case.files {
+            std::fs::write(dir.join(name), text).expect("change evidence");
+        }
+        let problems = step_problems(
+            evidence.path(),
+            (&["test.pair"], &["clickhouse"]),
+            &fixed(proven_lowering),
         );
         assert_eq!(
             problems, test_case.expected_problems,

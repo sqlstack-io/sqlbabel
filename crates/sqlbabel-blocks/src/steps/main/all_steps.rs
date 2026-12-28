@@ -1,12 +1,13 @@
 //! `all_steps`: every registered step.
 
 use crate::steps::_helpers::catalogue::auto_dates::{AUTO_DATE, TRY_AUTO_DATE};
+use crate::steps::_helpers::catalogue::closed;
 use crate::steps::_helpers::catalogue::moments::{
     CORR, COVAR_POP, COVAR_SAMP, FLOAT_SUM, REGR_AVGX, REGR_AVGY, REGR_INTERCEPT, REGR_R2,
     REGR_SLOPE, REGR_SXX, REGR_SXY, REGR_SYY,
 };
 use crate::steps::_helpers::catalogue::numbers::{
-    ADD, DIVIDE, MULTIPLY, NUMBER_TO_FLOAT, SUBTRACT,
+    ADD, DIVIDE, MULTIPLY, NUMBER_TO_FLOAT, ONE_DIGIT, SUBTRACT, TWO_DIGITS,
 };
 use crate::steps::_helpers::catalogue::ordering::{ASC_FIRST, ASC_LAST, DESC_FIRST, DESC_LAST};
 use crate::steps::_helpers::catalogue::spatial::{
@@ -35,6 +36,13 @@ use crate::steps::models::Step;
 /// Every registered step, each id once.
 pub fn all_steps() -> &'static [Step] {
     &[
+        closed::TABLE,
+        closed::DATABASE,
+        closed::MACRO,
+        closed::SEQUENCE,
+        closed::STAGE,
+        closed::TYPE,
+        closed::VARIABLE,
         ARRAY_SIZE,
         ARRAY_CONTAINS,
         VARIANT_OUTPUT,
@@ -44,6 +52,8 @@ pub fn all_steps() -> &'static [Step] {
         MULTIPLY,
         DIVIDE,
         NUMBER_TO_FLOAT,
+        ONE_DIGIT,
+        TWO_DIGITS,
         FLOAT_SUM,
         CORR,
         COVAR_POP,

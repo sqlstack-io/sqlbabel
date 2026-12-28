@@ -422,6 +422,26 @@ fn given_a_typed_number_step_in_a_class_with_no_proof_for_its_writer_when_conver
     let unproven_clickhouse = "WITH input AS (SELECT CAST(1.5 AS NUMBER(12,9)) AS x, CAST(2.5 AS NUMBER(20,9)) AS y) SELECT x / y AS q FROM input";
     let test_cases = [
         ConvertTestCase {
+            description: "a folded literal quotient uses the proven BigQuery divide step",
+            sql: "SELECT 1/3",
+            flags: &["--dialect", "snowflake", "--target", "bigquery", "--strict"],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "Databricks preserves the standalone quotient label",
+            sql: "SELECT 1/3",
+            flags: &[
+                "--dialect",
+                "snowflake",
+                "--target",
+                "databricks",
+                "--strict",
+            ],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
             description: "--strict refuses a 38-digit product whose operand scales sum past 6",
             sql: unproven,
             flags: &[

@@ -174,3 +174,135 @@ subject = "not-translatable:data-metric-associations"
 sha256 = "592c899eee084c284d36eb910c981dad17a4da27021d8a201d553b2220ea2088"
 scope = "full"
 reviewed_utc = "2026-12-19T23:26:30Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:show-catalogue-attributes"
+sha256 = "d1c9beb5c10796ba97db14d7745290ae99877b82b33a0f8a8586a94d4dbca519"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:show-unavailable-state"
+sha256 = "51efed00f78956c2d74269386ad33e66661c8267f2bd157bee02c40131430d52"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.alter-database.set"
+sha256 = "9bfd5b29fed510bbb5c528e0ed91da390b15bc7303872310c0286cf769c4c683"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.alter-dynamic-table.set"
+sha256 = "57d6bbf20df8e15145c5d39b6f944ae98d420687f48448cbdcf468b902654ee1"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.alter-dynamic-table.suspend-resume"
+sha256 = "85de112f3d15375d0587ecce6520ed10ee380de66b6e168bb6ac1358e851e892"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.alter-function.set-secure"
+sha256 = "66b6e7f5f93ebf693ef1c98f90c69370ceb060cd23217cce604cf0ea8b20289f"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.alter-function.set.javascript-handler"
+sha256 = "ea6898608dd9a8a21641e1fd1a4aa67924a6a6406847b6ba979ae0060eda7d80"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.alter-function.unset-secure-log-level-trace-level"
+sha256 = "dc4ce418a1910f7432519f5978a7db9964c0f55393adb6f1c8b4a4da69312d55"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.alter-schema.enable-disable-managed-access"
+sha256 = "fe26f5720dd99d0ef3ea3afe0a6b1984abcb0c27c2acd73ca52e991742070747"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.alter-schema.set"
+sha256 = "1a5f7394744cc6aeca609fc5485884a70efd49bbe97401c553b943fb9a69501d"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.create-database.create-or-alter-database"
+sha256 = "ae181d71339a97481d82e0c9ffc260c80ab2a9a97565b98a9070f5d42382b468"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.create-schema.create-or-alter-schema"
+sha256 = "239f6e548ea08171978708dc9fbb473af3b1434efea71483fbe38334f9fd1904"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.create-stage.create-or-alter-stage.create-or-alter-stage"
+sha256 = "f6b7f1e228c42af01d7a45da41430a40814882d8599234f7ebf8c581d6190305"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.create-stage.create-stage-clone"
+sha256 = "8c237659d21f62763d3212253deb788e373aac0784ea1a374f07ce49d6a2ddd9"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.create-stage.create-stage-externalstageparams-directorytableparams"
+sha256 = "034f4a84f2a7bbaf7687dccce80f006ff279d4c129486ad2d53691dd716ef070"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.show-databases"
+sha256 = "6a1fac5331569848268f10294335012ef8dbc0c2b45a9040df48681de09418bb"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.show-dynamic-tables"
+sha256 = "d16a732041d1487d1bb7f9c9729a56fe493d878f45f94f7eed4a2b0323fe0ea0"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.show-primary-keys"
+sha256 = "583af500f2e176af6d13661d65b74676e4de23cd59fb9da6452b56aba776a020"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.ddl.show-schemas"
+sha256 = "5798a82562148a4844bb2533332c75ca35dba62f6bcedbb599751b509ee4e54d"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.security_admin.show-user-functions"
+sha256 = "c7fdf105be1137e93de42d68215f8d922e9449be81d0a3b8b11288efbaf19fba"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.transaction_session.alter-session.set-sessionparams"
+sha256 = "ab95ada53a75358f6f8d33d4c474162ea3b1910ee447d8dd076312c5d60c69c5"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"
+
+[[signoff]]
+subject = "corrected-form:sf.transaction_session.alter-session.unset"
+sha256 = "a0c0981ecdf3cf457a854295c96d4a8f6d8529267031d3c6e399037a0fe4515d"
+scope = "full"
+reviewed_utc = "2026-12-28T11:40:05Z"

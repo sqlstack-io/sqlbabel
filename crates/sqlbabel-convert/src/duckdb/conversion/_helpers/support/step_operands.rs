@@ -320,18 +320,22 @@ pub(crate) fn calendar_integer(id: &str) -> Option<(&'static str, DuckdbType)> {
         })
 }
 
-/// Width of the decimal result of a calendar part cast.
+/// Width of a bounded integer cast, including extracted calendar parts.
 pub(crate) fn part_precision(id: &str) -> Option<u8> {
-    if !sqlbabel_blocks::steps::constants::SPLIT_CALENDAR_PARTS
-        .iter()
-        .any(|t| t.2 == id)
-    {
+    if !integer_cast(id) {
         return None;
     }
     match number_result(id, &[])? {
         DuckdbType::Decimal { precision, .. } => Some(precision),
         _ => None,
     }
+}
+
+fn integer_cast(id: &str) -> bool {
+    sqlbabel_blocks::steps::constants::INTEGER_CASTS.contains(&id)
+        || sqlbabel_blocks::steps::constants::SPLIT_CALENDAR_PARTS
+            .iter()
+            .any(|t| t.2 == id)
 }
 
 /// The DuckDB calendar function and result precision of a registered DATE part.
@@ -360,9 +364,7 @@ pub(crate) fn number_result(id: &str, types: &[SnowflakeType]) -> Option<DuckdbT
         return Some(DuckdbType::BIGINT);
     }
     if step.types != StepTypes::Numbers
-        && !sqlbabel_blocks::steps::constants::SPLIT_CALENDAR_PARTS
-            .iter()
-            .any(|t| t.2 == id)
+        && !integer_cast(id)
         && !matches!(
             step.block,
             PAIR_MOMENTS | PAIR_SUMS | DATE_PART | DATE_DIFF | DATE_ADD_AMOUNT | TIME_DIFF

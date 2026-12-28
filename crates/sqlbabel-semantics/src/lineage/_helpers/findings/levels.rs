@@ -14,7 +14,7 @@ use crate::dialects::main::dialect_rules::dialect_rules;
 use crate::lineage::_helpers::checks::issues::{each_child, graph_query, in_scope};
 use crate::lineage::_helpers::checks::node_checks::{NodeLevel, node_findings};
 use crate::lineage::_helpers::checks::scope_rules::{
-    RuleLevel, select_rules, set_order, set_order_by,
+    RuleLevel, order_by_all, select_rules, set_order, set_order_by,
 };
 use crate::lineage::_helpers::checks::sets::{Branches, set_findings};
 use crate::lineage::_helpers::findings::checks::{
@@ -420,7 +420,19 @@ fn select_findings(
         nested.append(&mut inner);
     }
     let mut read: Vec<&Expression> = clauses(select);
-    read.extend(orders.iter().flat_map(|order| order_keys(order)));
+    for order in select.order_by.iter().chain(orders.iter().copied()) {
+        if Engine::of(context) != Engine::Databricks
+            || !order_by_all(
+                order,
+                RuleLevel {
+                    scope: &scope,
+                    context,
+                },
+            )
+        {
+            read.extend(order_keys(order));
+        }
+    }
     let conditions: Vec<(&Expression, LineageScope<'_>)> = match rules.join_conditions_read() {
         JoinConditionReach::Every => Vec::new(),
         reach => condition_scopes(select, &scope, reach),
@@ -652,7 +664,7 @@ fn lateral(item: &Expression) -> bool {
     }
 }
 
-/// Every expression of `select` after its projections: filters, keys and orders.
+/// Filters and grouping keys of `select`, before ordering.
 fn clauses(select: &Select) -> Vec<&Expression> {
     let mut read: Vec<&Expression> = Vec::new();
     for join in every_join(select) {
@@ -665,9 +677,6 @@ fn clauses(select: &Select) -> Vec<&Expression> {
     }
     read.extend(select.having.iter().map(|clause| &clause.this));
     read.extend(select.qualify.iter().map(|clause| &clause.this));
-    if let Some(order) = &select.order_by {
-        read.extend(order.expressions.iter().map(|ordered| &ordered.this));
-    }
     read
 }
 

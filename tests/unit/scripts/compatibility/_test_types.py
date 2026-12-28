@@ -373,6 +373,13 @@ class ScriptedTestCase:
 
 
 @dataclass(frozen=True)
+class ProofRevisionTestCase:
+    description: str
+    revision: int
+    expected_error: str
+
+
+@dataclass(frozen=True)
 class ProvenStepsTestCase:
     description: str
     pins: dict[str, dict[str, str]]

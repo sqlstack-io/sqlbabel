@@ -1,6 +1,6 @@
 //! `sqlbabel verify` and `sqlbabel compare`.
 
-use sqlbabel_blocks::blocks::constants::QUERY_NULL_ORDER;
+use sqlbabel_blocks::blocks::constants::{CLOSED_CATALOGUE, QUERY_NULL_ORDER};
 use sqlbabel_blocks::steps::constants::{
     DECIMAL38_FAMILY, DUCKDB_FLOAT, PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS, WINDOW_FAMILY,
 };
@@ -13,9 +13,12 @@ use sqlbabel_blocks::steps::main::site_types::site_types;
 use sqlbabel_blocks::steps::main::step_classes::step_classes;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes, TypeClass};
 use sqlbabel_blocks::steps::types::TypeTuple;
+use sqlbabel_convert::duckdb::analysis::main::closed_query::closed_query;
 use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
 use sqlbabel_convert::duckdb::analysis::main::step_mutations::step_mutations;
 use sqlbabel_convert::duckdb::analysis::main::step_script::step_script;
+use sqlbabel_convert::duckdb::analysis::models::ClosedQuery;
+use sqlbabel_convert::duckdb::conversion::main::open_input::open_input;
 use sqlbabel_convert::duckdb::conversion::models::StepInputs;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_evidence::steps::constants::{
@@ -23,12 +26,14 @@ use sqlbabel_evidence::steps::constants::{
 };
 use sqlbabel_evidence::steps::main::class_layout::class_layout;
 use sqlbabel_evidence::steps::main::guard_outcome::guard_outcome;
+use sqlbabel_evidence::steps::main::proof_directory::proof_directory;
 use sqlbabel_evidence::steps::main::sealed::sealed;
 use sqlbabel_evidence::steps::main::step_problems::step_problems;
 use sqlbabel_evidence::steps::models::{
     ClassLayout, ClassMember, ClassSite, CurrentSteps, GuardRow, ProofRun, StepClass, StepLowering,
 };
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+use sqlbabel_syntax::tokens::models::Dialect;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::Path;
@@ -836,12 +841,29 @@ pub(crate) fn step_proofs_command(
 fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
     let evidence = evidence.ok_or_else(|| vec!["name --evidence".to_owned()])?;
     let ids: Vec<&str> = all_steps().iter().map(|step| step.id).collect();
+    let mut catalogue: BTreeMap<(&str, &str), StepLowering> = BTreeMap::new();
+    let mut problems: Vec<String> = Vec::new();
+    for step in all_steps().iter().filter(|s| s.block == CLOSED_CATALOGUE) {
+        for writer in ["clickhouse", "databricks"] {
+            match catalogue_lowering(evidence, writer, step) {
+                Ok(program) => {
+                    catalogue.insert((writer, step.id), program);
+                }
+                Err(error) => problems.push(format!("{writer}: {}: {error}", step.id)),
+            }
+        }
+    }
     let current = CurrentSteps {
-        lowering: current_lowering,
+        lowering: |writer: &str, id: &str| {
+            catalogue
+                .get(&(writer, id))
+                .cloned()
+                .or_else(|| current_lowering(writer, id))
+        },
         classes: current_classes,
         listed: proven_classes,
     };
-    let problems: Vec<String> = step_problems(evidence, (&ids, STEP_WRITERS), &current);
+    problems.extend(step_problems(evidence, (&ids, STEP_WRITERS), &current));
     if !problems.is_empty() {
         return Err(problems);
     }
@@ -876,6 +898,79 @@ fn current_lowering(writer: &str, id: &str) -> Option<StepLowering> {
         settings,
         duckdb: block_lowering(id, &[])?,
         guards,
+    })
+}
+
+/// A reader may fold the result to a literal. Reproduce that fold from the source setup.
+fn catalogue_source(input: &serde_json::Value) -> Result<Vec<String>, String> {
+    let setup: Vec<String> =
+        serde_json::from_value(input["source_setup"].clone()).map_err(|error| error.to_string())?;
+    let first = setup.first().ok_or("missing source setup")?;
+    let source = input["source_sql"].as_str().ok_or("missing source read")?;
+    let query = source
+        .strip_prefix("WITH input AS (\n  SELECT 1 AS ordinal\n)\n")
+        .unwrap_or(source);
+    if query.trim().is_empty() || query.contains(';') {
+        return Err("expected one unterminated catalogue read".into());
+    }
+    let namespace = first.starts_with("CREATE TRANSIENT DATABASE {{run_database}} ");
+    PipelineConverter::catalogue_script(&setup, query, namespace, false)
+        .ok_or_else(|| "unbound source catalogue read".to_owned())
+}
+
+/// Reconvert each bound read without executing SQL from the proof directory.
+fn catalogue_lowering(evidence: &Path, writer: &str, step: &Step) -> Result<StepLowering, String> {
+    let (target, profile) = match writer {
+        "clickhouse" => (Dialect::ClickHouse, "clickhouse-utc-v1"),
+        "databricks" => (Dialect::Databricks, "dbx-default-v1"),
+        _ => return Err(format!("unsupported catalogue writer {writer}")),
+    };
+    let root = evidence.join("steps").join(writer).join(step.id);
+    let file = proof_directory(&root, step.id, writer)?.join(INPUTS_FILE);
+    let rows = input_rows(&read_text(&file)?, 1)?;
+    let mut readers: Vec<String> = Vec::new();
+    let mut writers: Vec<String> = Vec::new();
+    for row in rows {
+        let [Some(binding)] = row.as_slice() else {
+            return Err("missing catalogue program".into());
+        };
+        let input: serde_json::Value = serde_json::from_str(binding).map_err(|e| e.to_string())?;
+        let setup: Vec<String> =
+            serde_json::from_value(input["setup"].clone()).map_err(|e| e.to_string())?;
+        let read = input["read"].as_str().ok_or("missing read")?;
+        let mut source = catalogue_source(&input)?;
+        if source.pop().as_deref() != Some(read) || source != setup {
+            return Err("catalogue source program changed".into());
+        }
+        let setup = setup.join(";\n");
+        if ClosedQuery::bind(&setup, read).and_then(|bound| bound.step) != Some(step.id)
+            || input["profile"] != profile
+        {
+            return Err("catalogue family or profile changed".into());
+        }
+        let program = closed_query(&setup, read, (target, Default::default()))
+            .ok_or("unbound read")?
+            .map_err(|e| e.reason)?;
+        if !program.setup.is_empty() || program.warning.is_some() || input["writer"] != program.sql
+        {
+            return Err("catalogue writer program changed".into());
+        }
+        if let Some(Ok(_)) = open_input(|| closed_query(&setup, read, (target, Default::default())))
+        {
+            return Err("closed catalogue binding succeeded without fixture facts".into());
+        }
+        readers.push((step.lowering)(
+            std::slice::from_ref(binding),
+            &[],
+            &ProvenanceLog::default(),
+        )?);
+        writers.push(program.sql);
+    }
+    Ok(StepLowering {
+        writer: writers.join(";\n"),
+        duckdb: readers.join("\n"),
+        settings: BTreeMap::new(),
+        guards: BTreeMap::new(),
     })
 }
 

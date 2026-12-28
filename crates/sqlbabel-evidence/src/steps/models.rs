@@ -6,6 +6,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::steps::types::CurrentClasses;
 
+/// The previous inputs and the reason a new proof supersedes them.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ProofRevision {
+    pub(crate) supersedes: String,
+    pub(crate) reason: String,
+}
+
 /// A mutation of the writer's lowering, which must give results other than DuckDB's.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mutation {
@@ -208,9 +216,9 @@ pub struct ClassLayout {
 
 /// What the steps' and writers' lowerings give now, which every proof must match.
 #[derive(Clone, Copy, Debug)]
-pub struct CurrentSteps {
+pub struct CurrentSteps<F = fn(&str, &str) -> Option<StepLowering>> {
     /// A writer's lowering of a step of fixed types, or `None` when it has none.
-    pub lowering: fn(&str, &str) -> Option<StepLowering>,
+    pub lowering: F,
     /// A writer's type classes of a typed step, or `None` for a step of fixed types; empty when the writer lowers no tuple of it.
     pub classes: CurrentClasses,
     /// The proof directories a writer lists as proven for a typed step, whose sites it lowers without marking them unverified.

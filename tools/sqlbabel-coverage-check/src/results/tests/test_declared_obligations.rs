@@ -2,10 +2,70 @@ use crate::results::models::{
     Classification, ObligationState, RecordedStatement, ResultState, StatementOutcome,
 };
 use crate::results::tests::helpers::{
-    COUNT_IF_CASE, DIVERGED, DIVERGENCE, declared, declared_signoff, measure_declared_citing,
-    statement,
+    COUNT_IF_CASE, DIVERGED, DIVERGENCE, convert_refused, convert_refused_signoff, declared,
+    declared_signoff, measure_declared_citing, statement,
 };
-use crate::results::tests::test_types::{DeclaredObligationTestCase, LimitTestCase};
+use crate::results::tests::test_types::{
+    ConversionLinksTestCase, DeclaredObligationTestCase, LimitTestCase,
+};
+
+#[test]
+fn given_a_signed_conversion_refusal_when_measuring_then_only_its_linked_form_is_refused() {
+    let test_cases = [
+        ConversionLinksTestCase {
+            description: "the only link is a signed conversion refusal",
+            key: "fn:COUNT_IF",
+            matches: vec![],
+            expected_form: (ResultState::Refused, 1),
+        },
+        ConversionLinksTestCase {
+            description: "a matching link remains beside the refusal",
+            key: "fn:COUNT_IF",
+            matches: vec![statement(
+                COUNT_IF_CASE,
+                StatementOutcome::Matching,
+                &["fn:COUNT_IF"],
+            )],
+            expected_form: (ResultState::MatchingWithDeclaredRefusals, 2),
+        },
+        ConversionLinksTestCase {
+            description: "the refusal belongs to SUM, leaving COUNT_IF with no links",
+            key: "fn:SUM",
+            matches: vec![],
+            expected_form: (ResultState::Unmeasured, 0),
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = ("SBL0003", test_case.key);
+        let declared = convert_refused(refusal, &[DIVERGED], &[DIVERGED]);
+        let review = convert_refused_signoff(refusal, &[DIVERGED], &[DIVERGED]);
+        let mut statements = test_case.matches;
+        statements.push(RecordedStatement {
+            codes: vec![refusal.0.to_owned()],
+            refused: vec![test_case.key.to_owned()],
+            ..statement(
+                DIVERGED,
+                StatementOutcome::Refused,
+                &std::collections::BTreeSet::from([test_case.key, "fn:COUNT_IF"])
+                    .into_iter()
+                    .collect::<Vec<_>>(),
+            )
+        });
+        let report = measure_declared_citing(statements, (&declared, &review), &[DIVERGED])
+            .expect(test_case.description);
+        let form = report
+            .form_results
+            .iter()
+            .find(|form| form.id == "sf.functions.count-if")
+            .expect("COUNT_IF");
+        assert_eq!(
+            (form.state, form.statements),
+            test_case.expected_form,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_only_a_signed_guard_when_classifying_then_the_limit_stays_unmeasured() {

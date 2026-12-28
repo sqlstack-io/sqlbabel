@@ -12,7 +12,7 @@ use sqlbabel_syntax::expressions::queries::models::With;
 
 use crate::lineage::_helpers::checks::issues::each_child;
 use crate::lineage::_helpers::tracing::expressions::is_aggregate;
-use crate::lineage::models::{FromItems, Lineage, NamedQuery, ResolvedQuery};
+use crate::lineage::models::{FromItems, Lineage, LineageContext, NamedQuery, ResolvedQuery};
 
 /// The queries resolved with one CTE list in reach and no enclosing level, by their nodes' addresses.
 struct Frame {
@@ -113,8 +113,10 @@ pub(crate) fn analysing() -> Analysis {
 }
 
 /// Whether `node` or any node under it is an aggregate, each node judged once per analysis.
-pub(crate) fn holds_aggregate(node: &Expression) -> bool {
-    holds(node, &|kept| &mut kept.aggregates, &is_aggregate)
+pub(crate) fn holds_aggregate(node: &Expression, context: LineageContext<'_>) -> bool {
+    holds(node, &|kept| &mut kept.aggregates, &|node| {
+        is_aggregate(node, context)
+    })
 }
 
 /// Whether `node` or any node under it is an UNPIVOT, each node judged once per analysis.

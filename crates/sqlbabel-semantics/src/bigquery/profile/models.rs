@@ -8,6 +8,7 @@ use crate::bigquery::profile::_helpers::refusals::statement_refusals;
 use crate::bigquery::profile::_helpers::typing::{
     bigquery_cast_spelling, bigquery_common_type, bigquery_literal_type, bigquery_type,
 };
+use crate::bigquery::profile::constants::BIGQUERY_AGGREGATES;
 use crate::bigquery::profile::constants::{BIGQUERY_DATE_PART_FUNCTIONS, BIGQUERY_WEEKDAY_PARTS};
 use crate::dialects::types::DialectProfile;
 use crate::lineage::constants::SNOWFLAKE_VALUES_COLUMN;
@@ -47,6 +48,10 @@ impl DialectProfile for BigQuery {
 pub(crate) struct BigQueryRules;
 
 impl DialectRules for BigQueryRules {
+    fn additional_aggregates(&self) -> &'static [&'static str] {
+        BIGQUERY_AGGREGATES
+    }
+
     fn coercion_engine(&self) -> Engine {
         Engine::BigQuery
     }
