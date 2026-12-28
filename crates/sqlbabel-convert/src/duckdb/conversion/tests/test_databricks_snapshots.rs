@@ -1,6 +1,7 @@
 //! The setup writer can read only snapshots whose complete history is known.
 
 use crate::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
+use crate::duckdb::conversion::main::open_input::open_input;
 use crate::duckdb::conversion::tests::test_types::MetricTestCase;
 
 #[test]
@@ -62,6 +63,7 @@ fn given_a_refresh_when_reading_a_clone_then_keep_the_rows_at_copy_time() {
         BEGIN TRANSACTION; DELETE FROM "CURRENT_ROWS";
         INSERT INTO "CURRENT_ROWS" SELECT "K", "V" + 4 AS "V" FROM "BASE"; COMMIT"#;
     let query = r#"SELECT "K", "V" FROM "SAVED" ORDER BY "K""#;
+    assert!(open_input(|| analyze_databricks_setup(setup, query)).is_err());
     let tag = r#"CREATE MACRO "ADJUST"(x DECIMAL(38,0)) AS (x + 5)::DECIMAL(38,0);
         CREATE TEMP TABLE "tag_TITLE" (tag_value VARCHAR);
         INSERT INTO "tag_TITLE" VALUES ('New')"#;
@@ -128,6 +130,7 @@ fn given_a_database_copy_when_inserting_then_read_the_original_snapshot() {
         ATTACH ':memory:' AS "B"; COPY FROM DATABASE "A" TO "B";
         INSERT INTO "A"."STORE"."ITEMS" VALUES (3)"#;
     let query = r#"SELECT "SKU" FROM "B"."STORE"."ITEMS" ORDER BY "SKU""#;
+    assert!(open_input(|| analyze_databricks_setup(setup, query)).is_err());
     let test_cases = [
         MetricTestCase {
             description: "later insert does not reach the copy",
