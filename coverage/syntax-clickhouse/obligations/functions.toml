@@ -65901,6 +65901,14 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "ch.functions.table.file.o019"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.table-functions.file / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.table.filecluster.o001"
 kind = "positive"
 required = true
@@ -66223,6 +66231,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.table.fuzzjson.o031"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.table-functions.fuzz-json / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.table.fuzzquery.o001"
 kind = "positive"
 required = true
@@ -66298,6 +66314,14 @@ id = "ch.functions.table.fuzzquery.o012"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.table.fuzzquery.o015"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.table-functions.fuzz-query / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.table.gcs.o001"
@@ -74355,6 +74379,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.time-series.timeseriesidtogroup.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesIdToGroup"
+note = "Exercise timeSeriesIdToGroup with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.time-series.timeseriesidtotags.o001"
 kind = "positive"
 required = true
@@ -74380,6 +74412,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.time-series.timeseriesidtotags.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesIdToTags"
+note = "Exercise timeSeriesIdToTags with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.time-series.timeseriesidtotagsgroup.o001"
 kind = "positive"
 required = true
@@ -74403,6 +74443,14 @@ id = "ch.functions.time-series.timeseriesidtotagsgroup.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.time-series.timeseriesidtotagsgroup.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesIdToGroup"
+note = "Exercise timeSeriesIdToGroup with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.time-series.timeseriesjointags.o001"
@@ -87320,6 +87368,14 @@ required = true
 target = "concrete inputs"
 anchor = "doc.window-functions.index / Syntax"
 note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
+id = "ch.functions.window.o041"
+kind = "positive"
+required = true
+target = "partition, ordering and frame"
+anchor = "doc.window-functions / Syntax"
+note = "Use a registered aggregate with all three window clauses together."
 
 [[obligation]]
 id = "ch.functions.window.cume-dist.o001"
