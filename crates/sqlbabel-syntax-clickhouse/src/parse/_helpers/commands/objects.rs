@@ -108,7 +108,7 @@ impl Parser<'_> {
         {
             vec![self.object_name(true)?]
         } else if matches!(object, "ROW POLICY" | "POLICY") {
-            self.drop_policy_names()?
+            self.policy_names(false)?.0
         } else if !data {
             let names = self.comma_list(Self::access_name)?;
             if object == MASKING_POLICY_KEYWORD {
@@ -174,16 +174,43 @@ impl Parser<'_> {
         }
         self.utility_with_output(&kind, operands, options)
     }
-    fn drop_policy_names(&mut self) -> Parsing<Vec<Expression>> {
+
+    fn policy_table(&mut self) -> Parsing<Expression> {
+        if self.eat(TokenKind::Asterisk) {
+            return Ok(var("*"));
+        }
+        if self.kind_at(1, TokenKind::Dot) && self.kind_at(2, TokenKind::Asterisk) {
+            let db = self.ident()?;
+            self.at += 2;
+            return Ok(call("DATABASE WILDCARD", vec![Expression::Identifier(db)]));
+        }
+        let table = self.object_name(false)?;
+        Ok(if self.eat(TokenKind::Asterisk) {
+            call("PREFIX", vec![table])
+        } else {
+            table
+        })
+    }
+
+    pub(crate) fn policy_names(
+        &mut self,
+        definition: bool,
+    ) -> Parsing<(Vec<Expression>, bool, Option<Expression>)> {
         let mut groups: Vec<Expression> = Vec::new();
+        let mut cluster = None;
         loop {
             let names = if groups.is_empty() {
                 self.comma_list(Self::access_name)?
             } else {
                 vec![self.access_name()?]
             };
+            if definition && self.kw_at(3, "ON") {
+                cluster = self
+                    .on_cluster()?
+                    .map(|c| Expression::OnCluster(Box::new(c)));
+            }
             self.expect_kw("ON")?;
-            let mut tables = vec![self.object_name(false)?];
+            let mut tables = vec![self.policy_table()?];
             while groups.is_empty() && names.len() == 1 && self.is(TokenKind::Comma) {
                 let cluster_clause = self.kw_at(3, "CLUSTER")
                     && (self.is_at(4, is_identifier) || self.kind_at(4, TokenKind::StringLiteral));
@@ -191,17 +218,17 @@ impl Parser<'_> {
                     break;
                 }
                 self.at += 1;
-                tables.push(self.object_name(false)?);
+                tables.push(self.policy_table()?);
             }
             let singleton = names.len() == 1 && tables.len() == 1;
             groups.push(call(
                 "ON",
                 vec![call("POLICIES", names), call("TABLES", tables)],
             ));
-            if !singleton || !self.eat(TokenKind::Comma) {
-                break;
+            if cluster.is_some() || !singleton || !self.eat(TokenKind::Comma) {
+                let single = singleton && groups.len() == 1;
+                return Ok((groups, single, cluster));
             }
         }
-        Ok(groups)
     }
 }

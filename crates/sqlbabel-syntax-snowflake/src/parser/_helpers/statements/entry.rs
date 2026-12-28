@@ -1688,12 +1688,6 @@ impl Parser {
             limit,
             offset,
             row_limit_span,
-            limit_comma: false,
-            offset_row: false,
-            fetch_row: false,
-            limit_by_count: None,
-            limit_by_offset: None,
-            limit_by_comma: false,
             limit_by,
             fetch,
             distinct,
@@ -1728,6 +1722,7 @@ impl Parser {
             table_statement: false,
             from_first: false,
             pipe_operators: Vec::new(),
+            ..Select::default()
         };
         self.select_modifiers_start = modifiers_start;
 

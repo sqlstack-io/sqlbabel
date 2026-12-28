@@ -11674,3 +11674,791 @@ anchor = "doc.table-functions.executable / Syntax"
 sql = "SELECT * FROM executable ( 'missing_script' , TSV , 'c1 Int32' , SETTINGS max_threads = )"
 context = "raw"
 expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ ROW ]"
+note = ""
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ IF NOT EXISTS | OR REPLACE ]"
+note = ""
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ <db1> . ]"
+note = ""
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "operand_type_class"
+target = "<db1> in [ <db1> . ]"
+note = "a valid operand"
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
+note = ""
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "operand_type_class"
+target = "<policy_name2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ <db2> . ]"
+note = ""
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "operand_type_class"
+target = "<db2> in [ <db2> . ]"
+note = "a valid operand"
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "operand_type_class"
+target = "<table2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ IN <access_storage_type> ]"
+note = ""
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "operand_type_class"
+target = "<access_storage_type> in [ IN <access_storage_type> ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ FOR SELECT ]"
+note = ""
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ AS { PERMISSIVE | RESTRICTIVE } ]"
+note = ""
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ TO { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1> [ , <role2> ... ] } ]"
+note = ""
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "operand_type_class"
+target = "<role1> in [ TO { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1> [ , <role2> ... ] } ]"
+note = "a valid operand"
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ , <role2> ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster_name1> ]"
+note = ""
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON CLUSTER c ON db1 . t1 USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "operand_type_class"
+target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON CLUSTER c ON db1 . t1 USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "alternative"
+target = "[ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ] → <db2> . * ..."
+note = ""
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE POLICY p ON db1 . * , q ON db2 . * USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "operand_type_class"
+target = "<db2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
+note = "a valid operand"
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE POLICY p ON db1 . * , q ON db2 . * USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "operand_type_class"
+target = "<role1> in [ TO { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1> [ , <role2> ... ] } ] #2"
+note = "a valid operand"
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO ALL EXCEPT r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ , <role2> ... ] #2"
+note = "the list continued at least once"
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO ALL EXCEPT r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ ROW ]"
+note = ""
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ IF EXISTS ]"
+note = ""
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ <database1> . ]"
+note = ""
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "operand_type_class"
+target = "<database1> in [ <database1> . ]"
+note = "a valid operand"
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
+note = ""
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "operand_type_class"
+target = "<name2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ <database2> . ]"
+note = ""
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "operand_type_class"
+target = "<database2> in [ <database2> . ]"
+note = "a valid operand"
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "operand_type_class"
+target = "<table2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ AS { PERMISSIVE | RESTRICTIVE } ]"
+note = ""
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ FOR SELECT ]"
+note = ""
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ USING { <condition> | NONE } ]"
+note = ""
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "operand_type_class"
+target = "<condition> in [ USING { <condition> | NONE } ]"
+note = "a valid expression"
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ TO { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } ]"
+note = ""
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "operand_type_class"
+target = "<role> in [ TO { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } ]"
+note = "a valid operand"
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ , ... ] #2"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster_name1> ]"
+note = ""
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON CLUSTER c ON db1 . t1 RENAME TO renamed AS RESTRICTIVE FOR SELECT USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "operand_type_class"
+target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON CLUSTER c ON db1 . t1 RENAME TO renamed AS RESTRICTIVE FOR SELECT USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ RENAME TO <new_name1> ]"
+note = ""
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON CLUSTER c ON db1 . t1 RENAME TO renamed AS RESTRICTIVE FOR SELECT USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "operand_type_class"
+target = "<new_name1> in [ RENAME TO <new_name1> ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON CLUSTER c ON db1 . t1 RENAME TO renamed AS RESTRICTIVE FOR SELECT USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "operand_type_class"
+target = "<role> in [ TO { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } ] #2"
+note = "a valid operand"
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO ALL EXCEPT r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ , ... ] #3"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS p ON db1 . t1 , q ON db2 . t2 ON CLUSTER c AS PERMISSIVE FOR SELECT USING c1 = 1 , FOR SELECT USING c2 = 2 TO ALL EXCEPT r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "ch.security_admin.create.row-policy"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster_name2> ]"
+note = ""
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[suppress]]
+form = "ch.security_admin.create.row-policy"
+kind = "operand_type_class"
+target = "<cluster_name2> in [ ON CLUSTER <cluster_name2> ]"
+note = "a valid identifier"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[suppress]]
+form = "ch.security_admin.create.row-policy"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[suppress]]
+form = "ch.security_admin.create.row-policy"
+kind = "identifier_class"
+target = "<cluster_name2>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[suppress]]
+form = "ch.security_admin.create.row-policy"
+kind = "identifier_class"
+target = "<cluster_name2>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "positive"
+target = "CREATE POLICY p ON t1 , q ON t2 ON CLUSTER \"Cluster A\" USING c1 = 1"
+note = "One cluster follows the complete list of policy targets."
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE POLICY p ON t1 , q ON t2 ON CLUSTER \"Cluster A\" USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "positive"
+target = "CREATE POLICY p ON t1 , q ON t2 ON CLUSTER SELECT USING c1 = 1"
+note = "One cluster follows the complete list of policy targets."
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE POLICY p ON t1 , q ON t2 ON CLUSTER SELECT USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "positive"
+target = "CREATE POLICY p ON t1 , q ON t2 ON CLUSTER \"SELECT\" USING c1 = 1"
+note = "One cluster follows the complete list of policy targets."
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE POLICY p ON t1 , q ON t2 ON CLUSTER \"SELECT\" USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "negative_neighbour"
+target = "CREATE POLICY v1 ON t1 . * , v1 ON CLUSTER \"v1 Q\" ON t2 USING c1 = 1"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 51 (ON)."
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE POLICY v1 ON t1 . * , v1 ON CLUSTER \"v1 Q\" ON t2 USING c1 = 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "negative_neighbour"
+target = "CREATE POLICY v1 ON t1 . * , v1 ON CLUSTER SELECT ON t2 USING c1 = 1"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 51 (ON)."
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE POLICY v1 ON t1 . * , v1 ON CLUSTER SELECT ON t2 USING c1 = 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "negative_neighbour"
+target = "CREATE POLICY v1 ON v1 . * v1 . * USING c1 = 1"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 28 (v1)."
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE POLICY v1 ON v1 . * v1 . * USING c1 = 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "negative_neighbour"
+target = "CREATE POLICY v1 ON t1 . * , v1 ON CLUSTER \"SELECT\" ON t2 USING c1 = 1"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 53 (ON)."
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE POLICY v1 ON t1 . * , v1 ON CLUSTER \"SELECT\" ON t2 USING c1 = 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "negative_neighbour"
+target = "CREATE ROW POLICY IF NOT EXISTS v1 ON CLUSTER v1 ON v1 . t1 . * , v1 ON CLUSTER v1 ON v1 . t2 IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO v1 , v1"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 61 (.)."
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS v1 ON CLUSTER v1 ON v1 . t1 . * , v1 ON CLUSTER v1 ON v1 . t2 IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO v1 , v1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "negative_neighbour"
+target = "CREATE ROW POLICY IF NOT EXISTS v1 ON CLUSTER v1 ON v1 . t1 . * , v1 ON CLUSTER v1 ON v1 . t2 IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO ALL EXCEPT v1 , v1"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 61 (.)."
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS v1 ON CLUSTER v1 ON v1 . t1 . * , v1 ON CLUSTER v1 ON v1 . t2 IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO ALL EXCEPT v1 , v1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.row-policy"
+kind = "negative_neighbour"
+target = "CREATE ROW POLICY IF NOT EXISTS v1 ON CLUSTER v1 ON v1 . t1 . * v1 . * IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO v1 , v1"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 61 (.)."
+anchor = "doc.statements.create.row-policy / Syntax"
+sql = "CREATE ROW POLICY IF NOT EXISTS v1 ON CLUSTER v1 ON v1 . t1 . * v1 . * IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO v1 , v1"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster_name2> ]"
+note = ""
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[suppress]]
+form = "ch.security_admin.alter.row-policy"
+kind = "operand_type_class"
+target = "<cluster_name2> in [ ON CLUSTER <cluster_name2> ]"
+note = "a valid identifier"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[suppress]]
+form = "ch.security_admin.alter.row-policy"
+kind = "option_present"
+target = "[ RENAME TO <new_name2> ]"
+note = ""
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[suppress]]
+form = "ch.security_admin.alter.row-policy"
+kind = "operand_type_class"
+target = "<new_name2> in [ RENAME TO <new_name2> ]"
+note = "a valid identifier"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[suppress]]
+form = "ch.security_admin.alter.row-policy"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[suppress]]
+form = "ch.security_admin.alter.row-policy"
+kind = "identifier_class"
+target = "<cluster_name2>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[suppress]]
+form = "ch.security_admin.alter.row-policy"
+kind = "identifier_class"
+target = "<new_name2>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[suppress]]
+form = "ch.security_admin.alter.row-policy"
+kind = "identifier_class"
+target = "<cluster_name2>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[suppress]]
+form = "ch.security_admin.alter.row-policy"
+kind = "identifier_class"
+target = "<new_name2>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "positive"
+target = "ALTER POLICY p ON t1 , q ON t2 ON CLUSTER \"Cluster A\" USING c1 = 1"
+note = "One cluster follows the complete list of policy targets."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER POLICY p ON t1 , q ON t2 ON CLUSTER \"Cluster A\" USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "positive"
+target = "ALTER POLICY q ON t2 RENAME TO \"Cluster A\""
+note = "Rename a single policy at a time."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER POLICY q ON t2 RENAME TO \"Cluster A\""
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "positive"
+target = "ALTER POLICY p ON t1 , q ON t2 ON CLUSTER SELECT USING c1 = 1"
+note = "One cluster follows the complete list of policy targets."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER POLICY p ON t1 , q ON t2 ON CLUSTER SELECT USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "positive"
+target = "ALTER POLICY q ON t2 RENAME TO SELECT"
+note = "Rename a single policy at a time."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER POLICY q ON t2 RENAME TO SELECT"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "positive"
+target = "ALTER POLICY p ON t1 , q ON t2 ON CLUSTER \"SELECT\" USING c1 = 1"
+note = "One cluster follows the complete list of policy targets."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER POLICY p ON t1 , q ON t2 ON CLUSTER \"SELECT\" USING c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "positive"
+target = "ALTER POLICY q ON t2 RENAME TO \"SELECT\""
+note = "Rename a single policy at a time."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER POLICY q ON t2 RENAME TO \"SELECT\""
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "negative_neighbour"
+target = "ALTER POLICY v1 ON t1 , v1 ON CLUSTER SELECT ON t2"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 46 (ON)."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER POLICY v1 ON t1 , v1 ON CLUSTER SELECT ON t2"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "negative_neighbour"
+target = "ALTER POLICY v1 ON t1 , v1 ON CLUSTER \"SELECT\" ON t2"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 48 (ON)."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER POLICY v1 ON t1 , v1 ON CLUSTER \"SELECT\" ON t2"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "negative_neighbour"
+target = "ALTER POLICY v1 ON t1 , v1 ON t2 RENAME TO \"v1 Q\""
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 34 (RENAME)."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER POLICY v1 ON t1 , v1 ON t2 RENAME TO \"v1 Q\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "negative_neighbour"
+target = "ALTER POLICY v1 ON t1 , v1 ON t2 RENAME TO \"SELECT\""
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 34 (RENAME)."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER POLICY v1 ON t1 , v1 ON t2 RENAME TO \"SELECT\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "negative_neighbour"
+target = "ALTER ROW POLICY IF EXISTS v1 ON CLUSTER v1 ON v1 . t1 RENAME TO v1 , v1 ON CLUSTER v1 ON v1 . t2 RENAME TO v1 AS PERMISSIVE FOR SELECT USING c1 = 1 , c1 = 1 TO ALL EXCEPT r1 , r1"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 69 (,)."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS v1 ON CLUSTER v1 ON v1 . t1 RENAME TO v1 , v1 ON CLUSTER v1 ON v1 . t2 RENAME TO v1 AS PERMISSIVE FOR SELECT USING c1 = 1 , c1 = 1 TO ALL EXCEPT r1 , r1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "negative_neighbour"
+target = "ALTER ROW POLICY IF EXISTS v1 ON CLUSTER v1 ON v1 . t1 RENAME TO v1 , v1 ON CLUSTER v1 ON v1 . t2 RENAME TO v1 AS PERMISSIVE FOR SELECT USING c1 = 1 , c1 = 1 TO r1 , r1"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 69 (,)."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER ROW POLICY IF EXISTS v1 ON CLUSTER v1 ON v1 . t1 RENAME TO v1 , v1 ON CLUSTER v1 ON v1 . t2 RENAME TO v1 AS PERMISSIVE FOR SELECT USING c1 = 1 , c1 = 1 TO r1 , r1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "negative_neighbour"
+target = "ALTER POLICY v1 ON t1 , v1 ON CLUSTER \"v1 Q\" ON t2"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 46 (ON)."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER POLICY v1 ON t1 , v1 ON CLUSTER \"v1 Q\" ON t2"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.row-policy"
+kind = "negative_neighbour"
+target = "ALTER POLICY v1 ON t1 , v1 ON t2 RENAME TO SELECT"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 34 (RENAME)."
+anchor = "doc.statements.alter.row-policy / Syntax"
+sql = "ALTER POLICY v1 ON t1 , v1 ON t2 RENAME TO SELECT"
+context = "raw"
+expect = "reject"

@@ -1,7 +1,7 @@
 //! Role, quota and settings profile definitions.
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
-use crate::parse::_helpers::tree::nodes::{call, string, var};
+use crate::parse::_helpers::tree::nodes::{binary, call, string, var};
 use crate::parse::_helpers::values::primary::interval_unit;
 use crate::parse::constants::{
     ALTER_KEYWORD, DROP_KEYWORD, MODIFY_KEYWORD, QUOTA_KEYWORD, ROLE_KEYWORD,
@@ -13,7 +13,15 @@ use sqlbabel_syntax::expressions::statements::models::UtilityStatement;
 impl Parser<'_> {
     pub(crate) fn access_definition(&mut self, verb: &str) -> Parsing<Expression> {
         self.at += 1;
-        let entity = self.statement_words(&["ROLE", "SETTINGS PROFILE", "PROFILE", "QUOTA"])?;
+        let entity = self.statement_words(&[
+            "ROLE",
+            "SETTINGS PROFILE",
+            "PROFILE",
+            "QUOTA",
+            "ROW POLICY",
+            "POLICY",
+            "MASKING POLICY",
+        ])?;
         let profile = matches!(entity, "SETTINGS PROFILE" | "PROFILE");
         let alter = verb == ALTER_KEYWORD;
         let mut options: Vec<Expression> = Vec::new();
@@ -24,9 +32,22 @@ impl Parser<'_> {
         } else if !alter && self.eat_kws(&["OR", "REPLACE"]) {
             options.push(var("OR REPLACE"));
         }
-        let operands = self.comma_list(Self::access_name)?;
+        if matches!(entity, "MASKING POLICY") {
+            return self.masking_policy(verb, options);
+        }
+        let policy = matches!(entity, "ROW POLICY" | "POLICY");
+        let (operands, single) = if policy {
+            let (targets, single, cluster) = self.policy_names(true)?;
+            options.extend(cluster);
+            (targets, single)
+        } else {
+            let names = self.comma_list(Self::access_name)?;
+            let single = names.len() == 1;
+            (names, single)
+        };
         let mut storage = false;
-        let mut cluster = false;
+        let mut cluster = matches!(options.last(), Some(Expression::OnCluster(_)));
+        let mut restricted = false;
         let mut renamed = false;
         let mut keyed = false;
         loop {
@@ -36,7 +57,7 @@ impl Parser<'_> {
             } else if !storage && self.eat_kw("IN") {
                 options.push(call("IN", vec![Expression::Identifier(self.ident()?)]));
                 storage = true;
-            } else if alter && !renamed && operands.len() == 1 && self.eat_kws(&["RENAME", "TO"]) {
+            } else if alter && !renamed && single && self.eat_kws(&["RENAME", "TO"]) {
                 options.push(call("RENAME TO", vec![self.access_name()?]));
                 renamed = true;
             } else if entity != ROLE_KEYWORD && self.eat_kw("TO") {
@@ -45,6 +66,18 @@ impl Parser<'_> {
                     options.push(Expression::OnCluster(Box::new(c)));
                 }
                 break;
+            } else if policy {
+                if !restricted && self.eat_kw("AS") {
+                    options.push(call(
+                        "AS",
+                        vec![var(self.statement_words(&["RESTRICTIVE", "PERMISSIVE"])?)],
+                    ));
+                    restricted = true;
+                } else if self.kw_in(0, &["FOR", "USING", "WITH"]) {
+                    options.extend(self.comma_list(Self::policy_filter)?);
+                } else {
+                    break;
+                }
             } else if entity == QUOTA_KEYWORD {
                 if !keyed && self.eat_kws(&["NOT", "KEYED"]) {
                     options.push(var("NOT KEYED"));
@@ -95,6 +128,83 @@ impl Parser<'_> {
         Ok(Expression::UtilityStatement(Box::new(UtilityStatement {
             kind: format!("{verb} {entity}"),
             operands,
+            options,
+            into: None,
+        })))
+    }
+
+    fn policy_filter(&mut self) -> Parsing<Expression> {
+        let mut parts: Vec<Expression> = Vec::new();
+        if self.eat_kw("FOR") {
+            parts.push(call(
+                "FOR",
+                self.comma_list(|p| Ok(var(p.statement_words(&["ALL", "SELECT"])?)))?,
+            ));
+        }
+        let start = parts.len();
+        for (words, label) in [
+            (&["USING"][..], "USING"),
+            (&["WITH", "CHECK"][..], "WITH CHECK"),
+        ] {
+            if self.eat_kws(words) {
+                let predicate = if self.eat_kw("NONE") {
+                    var("NONE")
+                } else {
+                    self.expression()?
+                };
+                parts.push(call(label, vec![predicate]));
+            }
+        }
+        if parts.len() == start {
+            return Err(self.error());
+        }
+        Ok(call("FILTER", parts))
+    }
+
+    fn masking_policy(&mut self, verb: &str, mut options: Vec<Expression>) -> Parsing<Expression> {
+        let name = self.access_name()?;
+        self.expect_kw("ON")?;
+        let table = Expression::Table(Box::new(self.table_name()?));
+        let mut seen: Vec<&str> = Vec::new();
+        let mut clustered = false;
+        loop {
+            if !clustered && let Some(cluster) = self.on_cluster()? {
+                options.push(Expression::OnCluster(Box::new(cluster)));
+                clustered = true;
+                continue;
+            }
+            let Some(clause) = self.optional(|p| {
+                p.statement_words(&["UPDATE", "WHERE", "TO", "PRIORITY", "RENAME TO", "IN"])
+            }) else {
+                break;
+            };
+            if seen.contains(&clause) {
+                return Err(self.error());
+            }
+            seen.push(clause);
+            let args = match clause {
+                "UPDATE" => self.comma_list(|p| {
+                    let column = Expression::Identifier(p.ident()?);
+                    p.expect_kind(TokenKind::Equals)?;
+                    Ok(binary(Expression::Eq, column, p.expression()?))
+                })?,
+                "WHERE" => vec![self.expression()?],
+                "PRIORITY" => {
+                    self.unsigned_number()?;
+                    vec![self.operand()?]
+                }
+                "TO" => self.role_set(true, true)?,
+                "RENAME TO" if verb != ALTER_KEYWORD => return Err(self.error()),
+                _ => vec![self.access_name()?],
+            };
+            options.push(call(clause, args));
+        }
+        if verb != ALTER_KEYWORD && !seen.contains(&"UPDATE") {
+            return Err(self.error());
+        }
+        Ok(Expression::UtilityStatement(Box::new(UtilityStatement {
+            kind: format!("{verb} MASKING POLICY"),
+            operands: vec![name, call("ON", vec![table])],
             options,
             into: None,
         })))

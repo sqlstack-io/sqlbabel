@@ -3004,3 +3004,13 @@ ids = ["ch.functions.geo.coordinates.pointinpolygon.o004"]
 retired_in = "0ce1a796eb52b1092ae2ffaad4884f6f3cb763eb"
 reason = "ClickHouse 26.1.12.23 parses an equality without SETTINGS as an ordinary argument."
 ids = ["ch.functions.table.executable.o013"]
+
+[[retired]]
+retired_in = "cdaf6f53b0f81b49f4cade6d4c8c93ad23fdea6f"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+ids = ["ch.security_admin.create.row-policy.o032", "ch.security_admin.create.row-policy.o035", "ch.security_admin.create.row-policy.o087", "ch.security_admin.create.row-policy.o096", "ch.security_admin.create.row-policy.o112"]
+
+[[retired]]
+retired_in = "cdaf6f53b0f81b49f4cade6d4c8c93ad23fdea6f"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+ids = ["ch.security_admin.alter.row-policy.o031", "ch.security_admin.alter.row-policy.o034", "ch.security_admin.alter.row-policy.o043", "ch.security_admin.alter.row-policy.o046", "ch.security_admin.alter.row-policy.o088", "ch.security_admin.alter.row-policy.o099", "ch.security_admin.alter.row-policy.o103", "ch.security_admin.alter.row-policy.o118", "ch.security_admin.alter.row-policy.o120"]

@@ -289,7 +289,7 @@ impl Parser<'_> {
     /// One argument list after its `(`, up to and with its `)`.
     fn arguments(&mut self, table: bool) -> Parsing<Arguments> {
         let quantifier = self.quantifier()?;
-        let mut items = Vec::new();
+        let mut items: Vec<Expression> = Vec::new();
         if !self.eat(TokenKind::ClosingRoundBracket) {
             loop {
                 if table

@@ -2063,22 +2063,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o002"
-kind = "option_present"
-required = true
-target = "[ ROW ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o003"
 kind = "option_absent"
 required = true
 target = "[ ROW ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o004"
-kind = "option_present"
-required = true
-target = "[ IF EXISTS ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o005"
@@ -2108,12 +2096,6 @@ target = "<name1>"
 note = "a numeric literal in place of <name1>"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o009"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name1> ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o010"
 kind = "option_absent"
 required = true
@@ -2127,24 +2109,11 @@ target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
 note = "omit <cluster_name1>"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o012"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o106"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
 note = "a numeric literal in place of <cluster_name1>"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o014"
-kind = "option_present"
-required = true
-target = "[ <database1> . ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o015"
@@ -2158,13 +2127,6 @@ kind = "required_operand_missing"
 required = true
 target = "<database1> in [ <database1> . ]"
 note = "omit <database1>"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o017"
-kind = "operand_type_class"
-required = true
-target = "<database1> in [ <database1> . ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o018"
@@ -2188,12 +2150,6 @@ target = "<table1>"
 note = "a numeric literal in place of <table1>"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o021"
-kind = "option_present"
-required = true
-target = "[ RENAME TO <new_name1> ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o022"
 kind = "option_absent"
 required = true
@@ -2207,24 +2163,11 @@ target = "<new_name1> in [ RENAME TO <new_name1> ]"
 note = "omit <new_name1>"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o024"
-kind = "operand_type_class"
-required = true
-target = "<new_name1> in [ RENAME TO <new_name1> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o108"
 kind = "negative_neighbour"
 required = true
 target = "<new_name1> in [ RENAME TO <new_name1> ]"
 note = "a numeric literal in place of <new_name1>"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o026"
-kind = "option_present"
-required = true
-target = "[ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o027"
@@ -2240,24 +2183,11 @@ target = "<name2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2>
 note = "omit <name2>"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o029"
-kind = "operand_type_class"
-required = true
-target = "<name2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o109"
 kind = "negative_neighbour"
 required = true
 target = "<name2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
 note = "a numeric literal in place of <name2>"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o031"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name2> ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o032"
@@ -2273,24 +2203,11 @@ target = "<cluster_name2> in [ ON CLUSTER <cluster_name2> ]"
 note = "omit <cluster_name2>"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o034"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name2> in [ ON CLUSTER <cluster_name2> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o110"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name2> in [ ON CLUSTER <cluster_name2> ]"
 note = "a numeric literal in place of <cluster_name2>"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o036"
-kind = "option_present"
-required = true
-target = "[ <database2> . ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o037"
@@ -2306,13 +2223,6 @@ target = "<database2> in [ <database2> . ]"
 note = "omit <database2>"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o039"
-kind = "operand_type_class"
-required = true
-target = "<database2> in [ <database2> . ]"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o040"
 kind = "required_operand_missing"
 required = true
@@ -2320,24 +2230,11 @@ target = "<table2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2
 note = "omit <table2>"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o041"
-kind = "operand_type_class"
-required = true
-target = "<table2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o111"
 kind = "negative_neighbour"
 required = true
 target = "<table2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
 note = "a numeric literal in place of <table2>"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o043"
-kind = "option_present"
-required = true
-target = "[ RENAME TO <new_name2> ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o044"
@@ -2353,24 +2250,11 @@ target = "<new_name2> in [ RENAME TO <new_name2> ]"
 note = "omit <new_name2>"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o046"
-kind = "operand_type_class"
-required = true
-target = "<new_name2> in [ RENAME TO <new_name2> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o112"
 kind = "negative_neighbour"
 required = true
 target = "<new_name2> in [ RENAME TO <new_name2> ]"
 note = "a numeric literal in place of <new_name2>"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o048"
-kind = "option_present"
-required = true
-target = "[ AS { PERMISSIVE | RESTRICTIVE } ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o049"
@@ -2391,22 +2275,10 @@ required = true
 target = "{ PERMISSIVE | RESTRICTIVE } → RESTRICTIVE"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o052"
-kind = "option_present"
-required = true
-target = "[ FOR SELECT ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o053"
 kind = "option_absent"
 required = true
 target = "[ FOR SELECT ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o054"
-kind = "option_present"
-required = true
-target = "[ USING { <condition> | NONE } ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o055"
@@ -2427,30 +2299,10 @@ required = true
 target = "{ <condition> | NONE } → NONE"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o058"
-kind = "operand_type_class"
-required = true
-target = "<condition> in [ USING { <condition> | NONE } ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o059"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o060"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o061"
-kind = "option_present"
-required = true
-target = "[ TO { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o062"
@@ -2484,20 +2336,6 @@ target = "<role> in [ TO { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] 
 note = "omit <role>"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o067"
-kind = "operand_type_class"
-required = true
-target = "<role> in [ TO { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o068"
-kind = "option_present"
-required = true
-target = "[ , ... ] #2"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o069"
 kind = "option_absent"
 required = true
@@ -2509,20 +2347,6 @@ kind = "required_operand_missing"
 required = true
 target = "<role> in [ TO { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } ] #2"
 note = "omit <role>"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o071"
-kind = "operand_type_class"
-required = true
-target = "<role> in [ TO { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } ] #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o072"
-kind = "option_present"
-required = true
-target = "[ , ... ] #3"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o073"
@@ -2615,12 +2439,6 @@ required = true
 note = "the form without its required { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } in [ TO { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } ]"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o088"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o089"
 kind = "identifier_class"
 required = true
@@ -2701,22 +2519,6 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o099"
-kind = "identifier_class"
-required = true
-target = "<cluster_name2>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.security_admin.alter.row-policy.o118"
-kind = "identifier_class"
-required = true
-target = "<cluster_name2>"
-anchor = "doc.identifiers-syntax"
-note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
-
-[[obligation]]
 id = "ch.security_admin.alter.row-policy.o101"
 kind = "identifier_class"
 required = true
@@ -2733,20 +2535,289 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o103"
-kind = "identifier_class"
+id = "ch.security_admin.alter.row-policy.o002"
+kind = "option_present"
 required = true
-target = "<new_name2>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
+target = "[ ROW ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o120"
-kind = "identifier_class"
+id = "ch.security_admin.alter.row-policy.o004"
+kind = "option_present"
 required = true
-target = "<new_name2>"
-anchor = "doc.identifiers-syntax"
-note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+target = "[ IF EXISTS ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o014"
+kind = "option_present"
+required = true
+target = "[ <database1> . ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o017"
+kind = "operand_type_class"
+required = true
+target = "<database1> in [ <database1> . ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o026"
+kind = "option_present"
+required = true
+target = "[ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o029"
+kind = "operand_type_class"
+required = true
+target = "<name2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o036"
+kind = "option_present"
+required = true
+target = "[ <database2> . ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o039"
+kind = "operand_type_class"
+required = true
+target = "<database2> in [ <database2> . ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o041"
+kind = "operand_type_class"
+required = true
+target = "<table2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o048"
+kind = "option_present"
+required = true
+target = "[ AS { PERMISSIVE | RESTRICTIVE } ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o052"
+kind = "option_present"
+required = true
+target = "[ FOR SELECT ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o054"
+kind = "option_present"
+required = true
+target = "[ USING { <condition> | NONE } ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o058"
+kind = "operand_type_class"
+required = true
+target = "<condition> in [ USING { <condition> | NONE } ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o059"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o061"
+kind = "option_present"
+required = true
+target = "[ TO { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o067"
+kind = "operand_type_class"
+required = true
+target = "<role> in [ TO { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o068"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o009"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster_name1> ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o012"
+kind = "operand_type_class"
+required = true
+target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o021"
+kind = "option_present"
+required = true
+target = "[ RENAME TO <new_name1> ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o024"
+kind = "operand_type_class"
+required = true
+target = "<new_name1> in [ RENAME TO <new_name1> ]"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o071"
+kind = "operand_type_class"
+required = true
+target = "<role> in [ TO { <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } ] #2"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o072"
+kind = "option_present"
+required = true
+target = "[ , ... ] #3"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o121"
+kind = "positive"
+required = true
+target = "ALTER POLICY p ON t1 , q ON t2 ON CLUSTER \"Cluster A\" USING c1 = 1"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "One cluster follows the complete list of policy targets."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o122"
+kind = "positive"
+required = true
+target = "ALTER POLICY q ON t2 RENAME TO \"Cluster A\""
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "Rename a single policy at a time."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o123"
+kind = "positive"
+required = true
+target = "ALTER POLICY p ON t1 , q ON t2 ON CLUSTER SELECT USING c1 = 1"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "One cluster follows the complete list of policy targets."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o124"
+kind = "positive"
+required = true
+target = "ALTER POLICY q ON t2 RENAME TO SELECT"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "Rename a single policy at a time."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o125"
+kind = "positive"
+required = true
+target = "ALTER POLICY p ON t1 , q ON t2 ON CLUSTER \"SELECT\" USING c1 = 1"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "One cluster follows the complete list of policy targets."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o126"
+kind = "positive"
+required = true
+target = "ALTER POLICY q ON t2 RENAME TO \"SELECT\""
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "Rename a single policy at a time."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o127"
+kind = "negative_neighbour"
+required = true
+target = "ALTER POLICY v1 ON t1 , v1 ON CLUSTER SELECT ON t2"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 46 (ON)."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o128"
+kind = "negative_neighbour"
+required = true
+target = "ALTER POLICY v1 ON t1 , v1 ON CLUSTER \"SELECT\" ON t2"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 48 (ON)."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o129"
+kind = "negative_neighbour"
+required = true
+target = "ALTER POLICY v1 ON t1 , v1 ON t2 RENAME TO \"v1 Q\""
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 34 (RENAME)."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o130"
+kind = "negative_neighbour"
+required = true
+target = "ALTER POLICY v1 ON t1 , v1 ON t2 RENAME TO \"SELECT\""
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 34 (RENAME)."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o131"
+kind = "negative_neighbour"
+required = true
+target = "ALTER ROW POLICY IF EXISTS v1 ON CLUSTER v1 ON v1 . t1 RENAME TO v1 , v1 ON CLUSTER v1 ON v1 . t2 RENAME TO v1 AS PERMISSIVE FOR SELECT USING c1 = 1 , c1 = 1 TO ALL EXCEPT r1 , r1"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 69 (,)."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o132"
+kind = "negative_neighbour"
+required = true
+target = "ALTER ROW POLICY IF EXISTS v1 ON CLUSTER v1 ON v1 . t1 RENAME TO v1 , v1 ON CLUSTER v1 ON v1 . t2 RENAME TO v1 AS PERMISSIVE FOR SELECT USING c1 = 1 , c1 = 1 TO r1 , r1"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 69 (,)."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o133"
+kind = "negative_neighbour"
+required = true
+target = "ALTER POLICY v1 ON t1 , v1 ON CLUSTER \"v1 Q\" ON t2"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 46 (ON)."
+
+[[obligation]]
+id = "ch.security_admin.alter.row-policy.o134"
+kind = "negative_neighbour"
+required = true
+target = "ALTER POLICY v1 ON t1 , v1 ON t2 RENAME TO SELECT"
+anchor = "doc.statements.alter.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 34 (RENAME)."
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o001"
@@ -7501,22 +7572,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o002"
-kind = "option_present"
-required = true
-target = "[ ROW ]"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o003"
 kind = "option_absent"
 required = true
 target = "[ ROW ]"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o004"
-kind = "option_present"
-required = true
-target = "[ IF NOT EXISTS | OR REPLACE ]"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o005"
@@ -7558,12 +7617,6 @@ target = "<policy_name1>"
 note = "a numeric literal in place of <policy_name1>"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o011"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name1> ]"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o012"
 kind = "option_absent"
 required = true
@@ -7577,24 +7630,11 @@ target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
 note = "omit <cluster_name1>"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o014"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o101"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
 note = "a numeric literal in place of <cluster_name1>"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o016"
-kind = "option_present"
-required = true
-target = "[ <db1> . ]"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o017"
@@ -7608,13 +7648,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db1> in [ <db1> . ]"
 note = "omit <db1>"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o019"
-kind = "operand_type_class"
-required = true
-target = "<db1> in [ <db1> . ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o020"
@@ -7650,12 +7683,6 @@ target = "<db1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o025"
-kind = "option_present"
-required = true
-target = "[ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o026"
 kind = "option_absent"
 required = true
@@ -7668,12 +7695,6 @@ required = true
 target = "[ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [… → , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2>"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o028"
-kind = "alternative"
-required = true
-target = "[ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ] → <db2> . * ..."
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o029"
 kind = "required_operand_missing"
 required = true
@@ -7681,24 +7702,11 @@ target = "<policy_name2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON
 note = "omit <policy_name2>"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o030"
-kind = "operand_type_class"
-required = true
-target = "<policy_name2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o103"
 kind = "negative_neighbour"
 required = true
 target = "<policy_name2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
 note = "a numeric literal in place of <policy_name2>"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o032"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name2> ]"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o033"
@@ -7714,24 +7722,11 @@ target = "<cluster_name2> in [ ON CLUSTER <cluster_name2> ]"
 note = "omit <cluster_name2>"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o035"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name2> in [ ON CLUSTER <cluster_name2> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o104"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name2> in [ ON CLUSTER <cluster_name2> ]"
 note = "a numeric literal in place of <cluster_name2>"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o037"
-kind = "option_present"
-required = true
-target = "[ <db2> . ]"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o038"
@@ -7747,25 +7742,11 @@ target = "<db2> in [ <db2> . ]"
 note = "omit <db2>"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o040"
-kind = "operand_type_class"
-required = true
-target = "<db2> in [ <db2> . ]"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o041"
 kind = "required_operand_missing"
 required = true
 target = "<table2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
 note = "omit <table2>"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o042"
-kind = "operand_type_class"
-required = true
-target = "<table2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o105"
@@ -7782,19 +7763,6 @@ target = "<db2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> 
 note = "omit <db2>"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o045"
-kind = "operand_type_class"
-required = true
-target = "<db2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o046"
-kind = "option_present"
-required = true
-target = "[ IN <access_storage_type> ]"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o047"
 kind = "option_absent"
 required = true
@@ -7808,24 +7776,11 @@ target = "<access_storage_type> in [ IN <access_storage_type> ]"
 note = "omit <access_storage_type>"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o106"
-kind = "operand_type_class"
-required = true
-target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o107"
 kind = "negative_neighbour"
 required = true
 target = "<access_storage_type> in [ IN <access_storage_type> ]"
 note = "a numeric literal in place of <access_storage_type>"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o051"
-kind = "option_present"
-required = true
-target = "[ FOR SELECT ]"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o052"
@@ -7848,12 +7803,6 @@ target = "<condition>"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o055"
-kind = "option_present"
-required = true
-target = "[ AS { PERMISSIVE | RESTRICTIVE } ]"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o056"
 kind = "option_absent"
 required = true
@@ -7870,12 +7819,6 @@ id = "ch.security_admin.create.row-policy.o058"
 kind = "alternative"
 required = true
 target = "{ PERMISSIVE | RESTRICTIVE } → RESTRICTIVE"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o059"
-kind = "option_present"
-required = true
-target = "[ TO { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1> [ , <role2> ... ] } ]"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o060"
@@ -7909,20 +7852,6 @@ target = "<role1> in [ TO { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1>
 note = "omit <role1>"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o065"
-kind = "operand_type_class"
-required = true
-target = "<role1> in [ TO { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1> [ , <role2> ... ] } ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o066"
-kind = "option_present"
-required = true
-target = "[ , <role2> ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o067"
 kind = "option_absent"
 required = true
@@ -7934,20 +7863,6 @@ kind = "required_operand_missing"
 required = true
 target = "<role1> in [ TO { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1> [ , <role2> ... ] } ] #2"
 note = "omit <role1>"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o069"
-kind = "operand_type_class"
-required = true
-target = "<role1> in [ TO { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1> [ , <role2> ... ] } ] #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o070"
-kind = "option_present"
-required = true
-target = "[ , <role2> ... ] #2"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o071"
@@ -8046,12 +7961,6 @@ required = true
 note = "the form without its required { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1> [ , <role2> ... ] } in [ TO { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1> [ , <role2> ... ] } ]"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o087"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o088"
 kind = "identifier_class"
 required = true
@@ -8116,22 +8025,6 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o096"
-kind = "identifier_class"
-required = true
-target = "<cluster_name2>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.security_admin.create.row-policy.o112"
-kind = "identifier_class"
-required = true
-target = "<cluster_name2>"
-anchor = "doc.identifiers-syntax"
-note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
-
-[[obligation]]
 id = "ch.security_admin.create.row-policy.o098"
 kind = "identifier_class"
 required = true
@@ -8162,6 +8055,251 @@ required = true
 target = "<access_storage_type>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o002"
+kind = "option_present"
+required = true
+target = "[ ROW ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o004"
+kind = "option_present"
+required = true
+target = "[ IF NOT EXISTS | OR REPLACE ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o016"
+kind = "option_present"
+required = true
+target = "[ <db1> . ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o019"
+kind = "operand_type_class"
+required = true
+target = "<db1> in [ <db1> . ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o025"
+kind = "option_present"
+required = true
+target = "[ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o030"
+kind = "operand_type_class"
+required = true
+target = "<policy_name2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o037"
+kind = "option_present"
+required = true
+target = "[ <db2> . ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o040"
+kind = "operand_type_class"
+required = true
+target = "<db2> in [ <db2> . ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o042"
+kind = "operand_type_class"
+required = true
+target = "<table2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o046"
+kind = "option_present"
+required = true
+target = "[ IN <access_storage_type> ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o106"
+kind = "operand_type_class"
+required = true
+target = "<access_storage_type> in [ IN <access_storage_type> ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o051"
+kind = "option_present"
+required = true
+target = "[ FOR SELECT ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o055"
+kind = "option_present"
+required = true
+target = "[ AS { PERMISSIVE | RESTRICTIVE } ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o059"
+kind = "option_present"
+required = true
+target = "[ TO { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1> [ , <role2> ... ] } ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o065"
+kind = "operand_type_class"
+required = true
+target = "<role1> in [ TO { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1> [ , <role2> ... ] } ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o066"
+kind = "option_present"
+required = true
+target = "[ , <role2> ... ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o011"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster_name1> ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o014"
+kind = "operand_type_class"
+required = true
+target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o028"
+kind = "alternative"
+required = true
+target = "[ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ] → <db2> . * ..."
+anchor = "doc.statements.create.row-policy / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o045"
+kind = "operand_type_class"
+required = true
+target = "<db2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o069"
+kind = "operand_type_class"
+required = true
+target = "<role1> in [ TO { <role1> [ , <role2> ... ] | ALL | ALL EXCEPT <role1> [ , <role2> ... ] } ] #2"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o070"
+kind = "option_present"
+required = true
+target = "[ , <role2> ... ] #2"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o116"
+kind = "positive"
+required = true
+target = "CREATE POLICY p ON t1 , q ON t2 ON CLUSTER \"Cluster A\" USING c1 = 1"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "One cluster follows the complete list of policy targets."
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o117"
+kind = "positive"
+required = true
+target = "CREATE POLICY p ON t1 , q ON t2 ON CLUSTER SELECT USING c1 = 1"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "One cluster follows the complete list of policy targets."
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o118"
+kind = "positive"
+required = true
+target = "CREATE POLICY p ON t1 , q ON t2 ON CLUSTER \"SELECT\" USING c1 = 1"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "One cluster follows the complete list of policy targets."
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o119"
+kind = "negative_neighbour"
+required = true
+target = "CREATE POLICY v1 ON t1 . * , v1 ON CLUSTER \"v1 Q\" ON t2 USING c1 = 1"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 51 (ON)."
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o120"
+kind = "negative_neighbour"
+required = true
+target = "CREATE POLICY v1 ON t1 . * , v1 ON CLUSTER SELECT ON t2 USING c1 = 1"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 51 (ON)."
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o121"
+kind = "negative_neighbour"
+required = true
+target = "CREATE POLICY v1 ON v1 . * v1 . * USING c1 = 1"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 28 (v1)."
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o122"
+kind = "negative_neighbour"
+required = true
+target = "CREATE POLICY v1 ON t1 . * , v1 ON CLUSTER \"SELECT\" ON t2 USING c1 = 1"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 53 (ON)."
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o123"
+kind = "negative_neighbour"
+required = true
+target = "CREATE ROW POLICY IF NOT EXISTS v1 ON CLUSTER v1 ON v1 . t1 . * , v1 ON CLUSTER v1 ON v1 . t2 IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO v1 , v1"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 61 (.)."
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o124"
+kind = "negative_neighbour"
+required = true
+target = "CREATE ROW POLICY IF NOT EXISTS v1 ON CLUSTER v1 ON v1 . t1 . * , v1 ON CLUSTER v1 ON v1 . t2 IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO ALL EXCEPT v1 , v1"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 61 (.)."
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o125"
+kind = "negative_neighbour"
+required = true
+target = "CREATE ROW POLICY IF NOT EXISTS v1 ON CLUSTER v1 ON v1 . t1 . * v1 . * IN local_directory FOR SELECT USING c1 = 1 AS PERMISSIVE TO v1 , v1"
+anchor = "doc.statements.create.row-policy / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 61 (.)."
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o001"
