@@ -8,7 +8,7 @@ use crate::lineage::tests::helpers::typed_column;
 use crate::lineage::tests::test_types::TypedShopSchema;
 
 /// `sql`'s one statement, read by the Databricks parser, refusing any gap.
-fn databricks_statement(sql: &str) -> sqlbabel_syntax::Expression {
+pub(crate) fn databricks_statement(sql: &str) -> sqlbabel_syntax::Expression {
     sqlbabel_syntax_databricks::parse_strict(sql)
         .unwrap_or_else(|error| panic!("{sql}: {error:?}"))
         .statements

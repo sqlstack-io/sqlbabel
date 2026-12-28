@@ -225,7 +225,7 @@ fn expression_lineage_level(
             combined(parts, TransformKind::Expression)
         }
         _ if graph_query(expression) => unresolved(),
-        _ if is_aggregate(expression) => {
+        _ if is_aggregate(expression, context) => {
             children_lineage(expression, scope, context, TransformKind::Aggregation)
         }
         _ => children_lineage(expression, scope, context, TransformKind::Expression),
@@ -402,7 +402,7 @@ fn cast_nullability(
     }
 }
 
-pub(crate) fn is_aggregate(expression: &Expression) -> bool {
+pub(crate) fn is_aggregate(expression: &Expression, context: LineageContext<'_>) -> bool {
     match expression {
         Expression::AggregateFunction(_)
         | Expression::Count(_)
@@ -442,7 +442,13 @@ pub(crate) fn is_aggregate(expression: &Expression) -> bool {
         | Expression::BitwiseXorAgg(_)
         | Expression::ArgMax(_)
         | Expression::ArgMin(_) => true,
-        Expression::Function(function) => aggregate_name(&function.name),
+        Expression::Function(function) => {
+            let additional = dialect_rules(context.profile).additional_aggregates();
+            aggregate_name(&function.name)
+                || additional
+                    .iter()
+                    .any(|name| function.name.eq_ignore_ascii_case(name))
+        }
         _ => false,
     }
 }

@@ -229,8 +229,8 @@ fn ordinal_projection<'s>(group: &'s Expression, select: &'s Select) -> Option<&
     }
 }
 
-/// Whether `order` is DuckDB or Snowflake ORDER BY ALL.
-fn order_by_all(order: &OrderBy, _level: RuleLevel<'_, '_>) -> bool {
+/// Databricks keeps ALL as a bare sort key. A real input column takes precedence.
+pub(crate) fn order_by_all(order: &OrderBy, level: RuleLevel<'_, '_>) -> bool {
     if order.siblings {
         return false;
     }
@@ -245,7 +245,10 @@ fn order_by_all(order: &OrderBy, _level: RuleLevel<'_, '_>) -> bool {
         Expression::Identifier(identifier) => identifier,
         _ => return false,
     };
-    !name.quoted && name.name.eq_ignore_ascii_case("ALL")
+    !name.quoted
+        && name.name.eq_ignore_ascii_case("ALL")
+        && (Engine::of(level.context) != Engine::Databricks
+            || !level.input_names().contains(level.key(name).as_str()))
 }
 
 /// The output aliases later clauses may read in place of the expressions they name.
@@ -770,7 +773,7 @@ fn placement(
         {
             findings.push(rule("E232", MISSING_OVER.to_owned(), node, select));
         }
-        let aggregate: bool = is_aggregate(node) && !placed.window_function;
+        let aggregate: bool = is_aggregate(node, level.context) && !placed.window_function;
         if aggregate && (!aggregates || placed.inside_aggregate) {
             findings.push(rule("E231", MISPLACED_AGGREGATE.to_owned(), node, select));
             continue;
@@ -790,7 +793,7 @@ fn placement(
 }
 
 /// Whether `expression` holds an aggregate of this level, not counting window functions' own.
-fn ordinary_aggregate(expression: &Expression) -> bool {
+fn ordinary_aggregate(expression: &Expression, context: LineageContext<'_>) -> bool {
     let mut pending: Vec<&Expression> = vec![expression];
     while let Some(node) = pending.pop() {
         if query_start(node) {
@@ -805,7 +808,7 @@ fn ordinary_aggregate(expression: &Expression) -> bool {
             );
             continue;
         }
-        if is_aggregate(node) {
+        if is_aggregate(node, context) {
             return true;
         }
         each_child(node, |child| pending.push(child));
@@ -1136,16 +1139,19 @@ fn grouping(
         return Vec::new();
     }
     let aggregate_query: bool = select.group_by.is_some()
-        || select.expressions.iter().any(ordinary_aggregate)
+        || select
+            .expressions
+            .iter()
+            .any(|item| ordinary_aggregate(item, level.context))
         || select
             .having
             .iter()
-            .any(|having| ordinary_aggregate(&having.this))
+            .any(|having| ordinary_aggregate(&having.this, level.context))
         || select
             .order_by
             .iter()
             .flat_map(|order| order.expressions.iter())
-            .any(|ordered| ordinary_aggregate(&ordered.this));
+            .any(|ordered| ordinary_aggregate(&ordered.this, level.context));
     let group_all: bool = select
         .group_by
         .as_ref()
@@ -1285,8 +1291,8 @@ fn grouping(
                 }
             }
             if query_start(current)
-                || is_aggregate(current)
-                || matches!(current, Expression::WithinGroup(group) if is_aggregate(&group.this))
+                || is_aggregate(current, level.context)
+                || matches!(current, Expression::WithinGroup(group) if is_aggregate(&group.this, level.context))
                 || unmarked_groups
                     .iter()
                     .any(|group| same_group(group, unmarked(current), level))
