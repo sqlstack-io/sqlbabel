@@ -12,6 +12,26 @@ use crate::parse::tests::test_types::{
 fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
     let test_cases = [
         VerdictTestCase {
+            description: "a transaction needs the second keyword",
+            sql: "BEGIN",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a transaction ends without a second keyword",
+            sql: "COMMIT TRANSACTION",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a numeric setting cannot use boolean shorthand",
+            sql: "SET max_threads",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a query parameter requires a value",
+            sql: "SET param_x",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "a second argument list cannot be empty",
             sql: "SELECT quantile(0.5)()",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
@@ -518,6 +538,18 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
 #[test]
 fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
     let test_cases = [
+        ValueTestCase {
+            description: "DATABASE alone is a database name",
+            sql: "USE DATABASE",
+            pointer: "/0/use/this/name",
+            expected_json: r#""DATABASE""#,
+        },
+        ValueTestCase {
+            description: "the second setting uses boolean shorthand",
+            sql: "SET max_threads = 2, force_index_by_date",
+            pointer: "/0/set_statement/items/1/no_equals",
+            expected_json: "true",
+        },
         ValueTestCase {
             description: "hex bytes form UTF-8 characters while escaped backslashes stay literal",
             sql: r"SELECT 'a/\xC3\xA9\xF0\x9F\x90\x8B\\x1'",

@@ -494,7 +494,7 @@ impl Parser<'_> {
     }
 
     /// `DEFAULT`, `disk(...)`, `ParserLiteral` or a `{'k': v}` map.
-    fn setting_value(&mut self) -> Parsing<Expression> {
+    pub(crate) fn setting_value(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         if self.kw("DEFAULT") {
             self.at += 1;

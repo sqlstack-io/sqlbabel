@@ -85,6 +85,9 @@ impl Parser<'_> {
         match word.as_str() {
             "SELECT" | "WITH" | "FROM" => self.query_with_output(),
             _ if self.is(TokenKind::OpeningRoundBracket) => self.query_with_output(),
+            "BEGIN" | "START" | "COMMIT" | "ROLLBACK" | "USE" | "SET" => {
+                self.session_statement(&word)
+            }
             "INSERT" => self.insert_statement(),
             "DELETE" => self.delete_statement(),
             "TRUNCATE" => self.truncate_statement(),
