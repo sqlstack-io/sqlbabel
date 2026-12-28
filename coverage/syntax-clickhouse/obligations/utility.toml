@@ -9441,12 +9441,6 @@ required = true
 target = "[ QUERIES ALL | QUERIES DEFAULT | QUERIES CUSTOM | TCP | TCP WITH PROXY | TCP SECURE | HTTP | HTTPS | MYSQL | GRPC |…"
 
 [[obligation]]
-id = "ch.utility.system.start-listen.o008"
-kind = "option_absent"
-required = true
-target = "[ QUERIES ALL | QUERIES DEFAULT | QUERIES CUSTOM | TCP | TCP WITH PROXY | TCP SECURE | HTTP | HTTPS | MYSQL | GRPC |…"
-
-[[obligation]]
 id = "ch.utility.system.start-listen.o009"
 kind = "alternative"
 required = true
@@ -9593,6 +9587,38 @@ required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.utility.system.start-listen.o035"
+kind = "negative_neighbour"
+required = true
+target = "SYSTEM START LISTEN ON CLUSTER \"SELECT\""
+anchor = "doc.statements.system / SYSTEM START LISTEN"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 40 (end of query)."
+
+[[obligation]]
+id = "ch.utility.system.start-listen.o036"
+kind = "negative_neighbour"
+required = true
+target = "SYSTEM START LISTEN ON CLUSTER \"default Q\""
+anchor = "doc.statements.system / SYSTEM START LISTEN"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 43 (end of query)."
+
+[[obligation]]
+id = "ch.utility.system.start-listen.o037"
+kind = "negative_neighbour"
+required = true
+target = "SYSTEM START LISTEN"
+anchor = "doc.statements.system / SYSTEM START LISTEN"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 20 (end of query)."
+
+[[obligation]]
+id = "ch.utility.system.start-listen.o038"
+kind = "negative_neighbour"
+required = true
+target = "SYSTEM START LISTEN ON CLUSTER SELECT"
+anchor = "doc.statements.system / SYSTEM START LISTEN"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 38 (end of query)."
 
 [[obligation]]
 id = "ch.utility.system.start-merges.o001"
@@ -11300,12 +11326,6 @@ required = true
 target = "[ QUERIES ALL | QUERIES DEFAULT | QUERIES CUSTOM | TCP | TCP WITH PROXY | TCP SECURE | HTTP | HTTPS | MYSQL | GRPC |…"
 
 [[obligation]]
-id = "ch.utility.system.stop-listen.o008"
-kind = "option_absent"
-required = true
-target = "[ QUERIES ALL | QUERIES DEFAULT | QUERIES CUSTOM | TCP | TCP WITH PROXY | TCP SECURE | HTTP | HTTPS | MYSQL | GRPC |…"
-
-[[obligation]]
 id = "ch.utility.system.stop-listen.o009"
 kind = "alternative"
 required = true
@@ -11452,6 +11472,38 @@ required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.utility.system.stop-listen.o035"
+kind = "negative_neighbour"
+required = true
+target = "SYSTEM STOP LISTEN ON CLUSTER SELECT"
+anchor = "doc.statements.system / SYSTEM STOP LISTEN"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 37 (end of query)."
+
+[[obligation]]
+id = "ch.utility.system.stop-listen.o036"
+kind = "negative_neighbour"
+required = true
+target = "SYSTEM STOP LISTEN ON CLUSTER \"SELECT\""
+anchor = "doc.statements.system / SYSTEM STOP LISTEN"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 39 (end of query)."
+
+[[obligation]]
+id = "ch.utility.system.stop-listen.o037"
+kind = "negative_neighbour"
+required = true
+target = "SYSTEM STOP LISTEN ON CLUSTER \"default Q\""
+anchor = "doc.statements.system / SYSTEM STOP LISTEN"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 42 (end of query)."
+
+[[obligation]]
+id = "ch.utility.system.stop-listen.o038"
+kind = "negative_neighbour"
+required = true
+target = "SYSTEM STOP LISTEN"
+anchor = "doc.statements.system / SYSTEM STOP LISTEN"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 19 (end of query)."
 
 [[obligation]]
 id = "ch.utility.system.stop-merges.o001"

@@ -2914,3 +2914,28 @@ ids = ["ch.dml.insert-into.except-values.o013", "ch.dml.insert-into.except-value
 retired_in = "7d890bfb6ab3d5302954887569c4d3d9b878a8f6"
 reason = "ClickHouse 26.1.12.23 accepts empty Array() arguments at parse time; type validation happens later."
 ids = ["ch.ddl.dictionaries.create-dictionary-array-array.o024"]
+
+[[retired]]
+retired_in = "11c90df1d10b5f160db38d207d6df480454f3bbf"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 24 (.); ALTER DATABASE takes one database identifier, not a qualified pair."
+ids = ["ch.ddl.alter.database-comment.o002", "ch.ddl.alter.database-comment.o005", "ch.ddl.alter.database-comment.o019", "ch.ddl.alter.database-comment.o020", "ch.ddl.alter.database-comment.o029"]
+
+[[retired]]
+retired_in = "11c90df1d10b5f160db38d207d6df480454f3bbf"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 26 (,); only a single database pair may precede ON CLUSTER."
+ids = ["ch.ddl.rename.database-to.o006", "ch.ddl.rename.database-to.o016"]
+
+[[retired]]
+retired_in = "11c90df1d10b5f160db38d207d6df480454f3bbf"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 53 (default); multiple policy names take one table, not an independent list of tables."
+ids = ["ch.ddl.drop.policy-on.o035"]
+
+[[retired]]
+retired_in = "11c90df1d10b5f160db38d207d6df480454f3bbf"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 20 (end of query); LISTEN requires a protocol or a query group."
+ids = ["ch.utility.system.start-listen.o008"]
+
+[[retired]]
+retired_in = "11c90df1d10b5f160db38d207d6df480454f3bbf"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 19 (end of query); LISTEN requires a protocol or a query group."
+ids = ["ch.utility.system.stop-listen.o008"]

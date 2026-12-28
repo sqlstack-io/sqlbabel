@@ -5343,3 +5343,403 @@ anchor = "doc.statements.system / SYSTEM RESTORE DATABASE REPLICA"
 sql = "SYSTEM RESTORE DATABASE REPLICA ON CLUSTER 1 v1"
 context = "raw"
 expect = "reject"
+
+[[limit]]
+form = "ch.ddl.alter.database-comment"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster> ]"
+note = ""
+anchor = "doc.statements.alter.database-comment / Syntax"
+sql = "ALTER DATABASE v1 ON CLUSTER default MODIFY COMMENT 'Comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.database-comment"
+kind = "operand_type_class"
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.database-comment / Syntax"
+sql = "ALTER DATABASE v1 ON CLUSTER default MODIFY COMMENT 'Comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.rename.database-to"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster> ]"
+note = ""
+anchor = "doc.statements.rename / RENAME DATABASE"
+sql = "RENAME DATABASE db_one TO db_two ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.rename.database-to"
+kind = "operand_type_class"
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+note = "a valid identifier"
+anchor = "doc.statements.rename / RENAME DATABASE"
+sql = "RENAME DATABASE db_one TO db_two ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "option_present"
+target = "[ ROW ]"
+note = ""
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS p1 , p2 ON default . t1 FROM local_directory ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "option_present"
+target = "[ IF EXISTS ]"
+note = ""
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS p1 , p2 ON default . t1 FROM local_directory ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS p1 , p2 ON default . t1 FROM local_directory ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "option_present"
+target = "[ <database> . ]"
+note = ""
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS p1 , p2 ON default . t1 FROM local_directory ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "operand_type_class"
+target = "<database> in [ <database> . ]"
+note = "a valid identifier"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS p1 , p2 ON default . t1 FROM local_directory ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster_name> ]"
+note = ""
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS p1 , p2 ON default . t1 FROM local_directory ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "operand_type_class"
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+note = "a valid identifier"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS p1 , p2 ON default . t1 FROM local_directory ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "option_present"
+target = "[ FROM <access_storage_type> ]"
+note = ""
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS p1 , p2 ON default . t1 FROM local_directory ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "operand_type_class"
+target = "<access_storage_type> in [ FROM <access_storage_type> ]"
+note = "a valid identifier"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS p1 , p2 ON default . t1 FROM local_directory ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "option_present"
+target = "[ , ... ] #2"
+note = "the list continued at least once"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS p1 ON default . t1 , default . t2 FROM local_directory ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "ch.ddl.alter.database-comment"
+kind = "option_present"
+target = "[ <db> . ]"
+note = ""
+reason = "ClickHouse 26.1.12.23: Code 62 at position 24 (.); ALTER DATABASE takes one database identifier, not a qualified pair."
+
+[[suppress]]
+form = "ch.ddl.alter.database-comment"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ]"
+note = "a valid identifier"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 24 (.); ALTER DATABASE takes one database identifier, not a qualified pair."
+
+[[suppress]]
+form = "ch.ddl.alter.database-comment"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 24 (.); ALTER DATABASE takes one database identifier, not a qualified pair."
+
+[[suppress]]
+form = "ch.ddl.alter.database-comment"
+kind = "identifier_class"
+target = "<db>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 24 (.); ALTER DATABASE takes one database identifier, not a qualified pair."
+
+[[suppress]]
+form = "ch.ddl.alter.database-comment"
+kind = "identifier_class"
+target = "<db>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 24 (.); ALTER DATABASE takes one database identifier, not a qualified pair."
+
+[[limit]]
+form = "ch.ddl.alter.database-comment"
+kind = "positive"
+target = "ALTER DATABASE \"sales.archive\" MODIFY COMMENT 'Comment'"
+note = "A dot inside one quoted name is not a qualification."
+anchor = "doc.statements.alter.database-comment / Syntax"
+sql = "ALTER DATABASE \"sales.archive\" MODIFY COMMENT 'Comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.database-comment"
+kind = "negative_neighbour"
+target = "ALTER DATABASE default . v1 ON CLUSTER default MODIFY COMMENT 'Comment'"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 24 (.)."
+anchor = "doc.statements.alter.database-comment / Syntax"
+sql = "ALTER DATABASE default . v1 ON CLUSTER default MODIFY COMMENT 'Comment'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.alter.database-comment"
+kind = "negative_neighbour"
+target = "ALTER DATABASE \"SELECT\" . v1 MODIFY COMMENT 'Comment'"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 25 (.)."
+anchor = "doc.statements.alter.database-comment / Syntax"
+sql = "ALTER DATABASE \"SELECT\" . v1 MODIFY COMMENT 'Comment'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.alter.database-comment"
+kind = "negative_neighbour"
+target = "ALTER DATABASE \"default Q\" . v1 MODIFY COMMENT 'Comment'"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 28 (.)."
+anchor = "doc.statements.alter.database-comment / Syntax"
+sql = "ALTER DATABASE \"default Q\" . v1 MODIFY COMMENT 'Comment'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.alter.database-comment"
+kind = "negative_neighbour"
+target = "ALTER DATABASE SELECT . v1 MODIFY COMMENT 'Comment'"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 23 (.)."
+anchor = "doc.statements.alter.database-comment / Syntax"
+sql = "ALTER DATABASE SELECT . v1 MODIFY COMMENT 'Comment'"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.ddl.rename.database-to"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 26 (,); only a single database pair may precede ON CLUSTER."
+
+[[suppress]]
+form = "ch.ddl.rename.database-to"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 26 (,); only a single database pair may precede ON CLUSTER."
+
+[[limit]]
+form = "ch.ddl.rename.database-to"
+kind = "negative_neighbour"
+target = "RENAME DATABASE db_one TO db_two , db_three TO db_four ON CLUSTER default"
+note = "A complete second pair is refused at the comma too."
+anchor = "doc.statements.rename / RENAME DATABASE"
+sql = "RENAME DATABASE db_one TO db_two , db_three TO db_four ON CLUSTER default"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.rename.database-to"
+kind = "positive"
+target = "RENAME DATABASE db_one TO db_two"
+note = "One database pair without a cluster."
+anchor = "doc.statements.rename / RENAME DATABASE"
+sql = "RENAME DATABASE db_one TO db_two"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.rename.database-to"
+kind = "negative_neighbour"
+target = "RENAME DATABASE v1 TO v1 , v1 ON CLUSTER default"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 26 (,)."
+anchor = "doc.statements.rename / RENAME DATABASE"
+sql = "RENAME DATABASE v1 TO v1 , v1 ON CLUSTER default"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.ddl.drop.policy-on"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 53 (default); multiple policy names take one table, not an independent list of tables."
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "negative_neighbour"
+target = "DROP ROW POLICY IF EXISTS p1 , p2 ON default . t1 , default . t2 FROM local_directory ON CLUSTER default"
+note = "Multiple names and multiple tables remain invalid with FROM before ON CLUSTER."
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS p1 , p2 ON default . t1 , default . t2 FROM local_directory ON CLUSTER default"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "positive"
+target = "DROP ROW POLICY IF EXISTS p1 ON default . t1 , p2 ON default . t2 FROM local_directory ON CLUSTER default"
+note = "Two distinct policy and table pairs use separate ON clauses."
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS p1 ON default . t1 , p2 ON default . t2 FROM local_directory ON CLUSTER default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.drop.policy-on"
+kind = "negative_neighbour"
+target = "DROP ROW POLICY IF EXISTS t2 , t2 ON default . t2 , default . t2 ON CLUSTER default FROM local_directory"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 53 (default)."
+anchor = "doc.statements.drop / DROP ROW POLICY"
+sql = "DROP ROW POLICY IF EXISTS t2 , t2 ON default . t2 , default . t2 ON CLUSTER default FROM local_directory"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.utility.system.start-listen"
+kind = "option_absent"
+target = "[ QUERIES ALL | QUERIES DEFAULT | QUERIES CUSTOM | TCP | TCP WITH PROXY | TCP SECURE | HTTP | HTTPS | MYSQL | GRPC |…"
+note = ""
+reason = "ClickHouse 26.1.12.23: Code 62 at position 20 (end of query); LISTEN requires a protocol or a query group."
+
+[[limit]]
+form = "ch.utility.system.start-listen"
+kind = "negative_neighbour"
+target = "SYSTEM START LISTEN ON CLUSTER \"SELECT\""
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 40 (end of query)."
+anchor = "doc.statements.system / SYSTEM START LISTEN"
+sql = "SYSTEM START LISTEN ON CLUSTER \"SELECT\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.start-listen"
+kind = "negative_neighbour"
+target = "SYSTEM START LISTEN ON CLUSTER \"default Q\""
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 43 (end of query)."
+anchor = "doc.statements.system / SYSTEM START LISTEN"
+sql = "SYSTEM START LISTEN ON CLUSTER \"default Q\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.start-listen"
+kind = "negative_neighbour"
+target = "SYSTEM START LISTEN"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 20 (end of query)."
+anchor = "doc.statements.system / SYSTEM START LISTEN"
+sql = "SYSTEM START LISTEN"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.start-listen"
+kind = "negative_neighbour"
+target = "SYSTEM START LISTEN ON CLUSTER SELECT"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 38 (end of query)."
+anchor = "doc.statements.system / SYSTEM START LISTEN"
+sql = "SYSTEM START LISTEN ON CLUSTER SELECT"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.utility.system.stop-listen"
+kind = "option_absent"
+target = "[ QUERIES ALL | QUERIES DEFAULT | QUERIES CUSTOM | TCP | TCP WITH PROXY | TCP SECURE | HTTP | HTTPS | MYSQL | GRPC |…"
+note = ""
+reason = "ClickHouse 26.1.12.23: Code 62 at position 19 (end of query); LISTEN requires a protocol or a query group."
+
+[[limit]]
+form = "ch.utility.system.stop-listen"
+kind = "negative_neighbour"
+target = "SYSTEM STOP LISTEN ON CLUSTER SELECT"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 37 (end of query)."
+anchor = "doc.statements.system / SYSTEM STOP LISTEN"
+sql = "SYSTEM STOP LISTEN ON CLUSTER SELECT"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.stop-listen"
+kind = "negative_neighbour"
+target = "SYSTEM STOP LISTEN ON CLUSTER \"SELECT\""
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 39 (end of query)."
+anchor = "doc.statements.system / SYSTEM STOP LISTEN"
+sql = "SYSTEM STOP LISTEN ON CLUSTER \"SELECT\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.stop-listen"
+kind = "negative_neighbour"
+target = "SYSTEM STOP LISTEN ON CLUSTER \"default Q\""
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 42 (end of query)."
+anchor = "doc.statements.system / SYSTEM STOP LISTEN"
+sql = "SYSTEM STOP LISTEN ON CLUSTER \"default Q\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.stop-listen"
+kind = "negative_neighbour"
+target = "SYSTEM STOP LISTEN"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 19 (end of query)."
+anchor = "doc.statements.system / SYSTEM STOP LISTEN"
+sql = "SYSTEM STOP LISTEN"
+context = "raw"
+expect = "reject"

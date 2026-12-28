@@ -28,6 +28,8 @@ def _statement_example(sql: str, *, object_choice: bool) -> str:
         return f"{first} , source_two TO target_two{on}{cluster}"
     if sql.startswith("SYSTEM RESTORE DATABASE REPLICA "):
         return re.sub(r"( \S+)( ON CLUSTER .+)$", r"\2\1", sql)
+    if re.fullmatch(r'SYSTEM (START|STOP) LISTEN(?: ON CLUSTER (?:"[^"]+"|\w+))?', sql):
+        return sql + " TCP"
     if sql.startswith("SYSTEM FLUSH LOGS ON CLUSTER ") and " , " in sql:
         # The generic repeater includes the cluster in the second log name.
         first, _, tail = sql.partition(" , ")
