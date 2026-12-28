@@ -109,6 +109,16 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
             expected_signature: Err("clickhouse.map"),
         },
         ConstructorTestCase {
+            description: "a successful OrNull conversion is still a nullable map key",
+            query: "SELECT map(toUInt8OrNull('1'), 'x') AS r",
+            expected_signature: Err("clickhouse.map"),
+        },
+        ConstructorTestCase {
+            description: "folding preserves the declared nullability of text and numeric casts",
+            query: "SELECT [toUInt8OrNull('1'), accurateCastOrNull(1, 'UInt8'), toUInt8(1)] AS r",
+            expected_signature: Ok("clickhouse.array(Nullable(UInt8),Nullable(UInt8),UInt8)"),
+        },
+        ConstructorTestCase {
             description: "a column could equal the other key",
             query: "SELECT map(s, x1, 'a', 2) AS r FROM input",
             expected_signature: Err("clickhouse.map"),

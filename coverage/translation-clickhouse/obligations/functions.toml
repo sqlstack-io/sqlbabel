@@ -6472,6 +6472,72 @@ cases = ["cases/translation/functions/array.arraymap.toml#v002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.array.arraymap.t003"
+form = "ch.functions.array.arraymap"
+kind = "type_combination"
+target = "Array(Int32)"
+note = "Widen signed elements before adding an unsigned literal and keep empty arrays."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.arraymap.toml#v004_boundary"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.arraymap.t004"
+form = "ch.functions.array.arraymap"
+kind = "type_combination"
+target = "Array(Int32), UInt32"
+note = "Widen before multiplying opposite signedness at both endpoints."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.arraymap.toml#v005_boundary"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.arraymap.t005"
+form = "ch.functions.array.arraymap"
+kind = "null_argument"
+target = "Int8"
+note = "Keep the middle element NULL when adding a signed input."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.arraymap.toml#v006_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.arraymap.t006"
+form = "ch.functions.array.arraymap"
+kind = "type_combination"
+target = "UInt8"
+note = "The binder shadows the input column of the same name."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.arraymap.toml#v007_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.arraymap.t007"
+form = "ch.functions.array.arraymap"
+kind = "type_combination"
+target = "UInt32"
+note = "Multiply unsigned values without signed overflow."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.arraymap.toml#v008_boundary"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.arraymap.t008"
+form = "ch.functions.array.arraymap"
+kind = "null_argument"
+target = "Array(Int32), Nullable(UInt8)"
+note = "A NULL scalar capture preserves the length and order of the array."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.arraymap.toml#v009_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.array.arraymax.t001"
 form = "ch.functions.array.arraymax"
 kind = "type_combination"
@@ -30753,17 +30819,6 @@ id = "ch.functions.table.format.t001"
 form = "ch.functions.table.format"
 kind = "type_combination"
 target = "no input"
-note = "Read up to two rows directly from format without an enclosing count."
-catches = "the arguments' types read another way, or the result computed in another type"
-reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.format.toml#direct"]
-required = true
-
-[[obligation]]
-id = "ch.functions.table.format.t002"
-form = "ch.functions.table.format"
-kind = "type_combination"
-target = "no input"
 note = "table.format with constant arguments."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -30771,18 +30826,18 @@ cases = ["cases/translation/functions/table.format.toml#v001_types"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.fuzzjson.t001"
-form = "ch.functions.table.fuzzjson"
+id = "ch.functions.table.format.t002"
+form = "ch.functions.table.format"
 kind = "type_combination"
 target = "no input"
-note = "Read up to two rows directly from fuzzjson without an enclosing count."
+note = "Read up to two rows directly from format without an enclosing count."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.fuzzjson.toml#direct"]
+cases = ["cases/translation/functions/table.format.toml#v002_direct"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.fuzzjson.t002"
+id = "ch.functions.table.fuzzjson.t001"
 form = "ch.functions.table.fuzzjson"
 kind = "type_combination"
 target = "no input"
@@ -30793,18 +30848,18 @@ cases = ["cases/translation/functions/table.fuzzjson.toml#v001_types"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.fuzzquery.t001"
-form = "ch.functions.table.fuzzquery"
+id = "ch.functions.table.fuzzjson.t002"
+form = "ch.functions.table.fuzzjson"
 kind = "type_combination"
 target = "no input"
-note = "Read up to two rows directly from fuzzquery without an enclosing count."
+note = "Read up to two rows directly from fuzzjson without an enclosing count."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.fuzzquery.toml#direct"]
+cases = ["cases/translation/functions/table.fuzzjson.toml#v002_direct"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.fuzzquery.t002"
+id = "ch.functions.table.fuzzquery.t001"
 form = "ch.functions.table.fuzzquery"
 kind = "type_combination"
 target = "no input"
@@ -30815,18 +30870,18 @@ cases = ["cases/translation/functions/table.fuzzquery.toml#v001_types"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.generate.t001"
-form = "ch.functions.table.generate"
+id = "ch.functions.table.fuzzquery.t002"
+form = "ch.functions.table.fuzzquery"
 kind = "type_combination"
 target = "no input"
-note = "Read up to two rows directly from generate without an enclosing count."
+note = "Read up to two rows directly from fuzzquery without an enclosing count."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.generate.toml#direct"]
+cases = ["cases/translation/functions/table.fuzzquery.toml#v002_direct"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.generate.t002"
+id = "ch.functions.table.generate.t001"
 form = "ch.functions.table.generate"
 kind = "type_combination"
 target = "no input"
@@ -30837,18 +30892,18 @@ cases = ["cases/translation/functions/table.generate.toml#v001_types"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.generate-series.t001"
-form = "ch.functions.table.generate-series"
+id = "ch.functions.table.generate.t002"
+form = "ch.functions.table.generate"
 kind = "type_combination"
 target = "no input"
-note = "Read up to two rows directly from generate-series without an enclosing count."
+note = "Read up to two rows directly from generate without an enclosing count."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.generate-series.toml#direct"]
+cases = ["cases/translation/functions/table.generate.toml#v002_direct"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.generate-series.t002"
+id = "ch.functions.table.generate-series.t001"
 form = "ch.functions.table.generate-series"
 kind = "type_combination"
 target = "no input"
@@ -30859,18 +30914,18 @@ cases = ["cases/translation/functions/table.generate-series.toml#v001_types"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.loop.loop.t001"
-form = "ch.functions.table.loop.loop"
+id = "ch.functions.table.generate-series.t002"
+form = "ch.functions.table.generate-series"
 kind = "type_combination"
 target = "no input"
-note = "Read up to two rows directly from loop.loop without an enclosing count."
+note = "Read up to two rows directly from generate-series without an enclosing count."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.loop.loop.toml#direct"]
+cases = ["cases/translation/functions/table.generate-series.toml#v002_direct"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.loop.loop.t002"
+id = "ch.functions.table.loop.loop.t001"
 form = "ch.functions.table.loop.loop"
 kind = "type_combination"
 target = "no input"
@@ -30881,18 +30936,18 @@ cases = ["cases/translation/functions/table.loop.loop.toml#v001_types"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.loop.loop-2.t001"
-form = "ch.functions.table.loop.loop-2"
+id = "ch.functions.table.loop.loop.t002"
+form = "ch.functions.table.loop.loop"
 kind = "type_combination"
 target = "no input"
-note = "Read up to two rows directly from loop.loop-2 without an enclosing count."
+note = "Read up to two rows directly from loop.loop without an enclosing count."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.loop.loop-2.toml#direct"]
+cases = ["cases/translation/functions/table.loop.loop.toml#v002_direct"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.loop.loop-2.t002"
+id = "ch.functions.table.loop.loop-2.t001"
 form = "ch.functions.table.loop.loop-2"
 kind = "type_combination"
 target = "no input"
@@ -30903,18 +30958,18 @@ cases = ["cases/translation/functions/table.loop.loop-2.toml#v001_types"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.loop.loop-other-table-function.t001"
-form = "ch.functions.table.loop.loop-other-table-function"
+id = "ch.functions.table.loop.loop-2.t002"
+form = "ch.functions.table.loop.loop-2"
 kind = "type_combination"
 target = "no input"
-note = "Read up to two rows directly from loop.loop-other-table-function without an enclosing count."
+note = "Read up to two rows directly from loop.loop-2 without an enclosing count."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.loop.loop-other-table-function.toml#direct"]
+cases = ["cases/translation/functions/table.loop.loop-2.toml#v002_direct"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.loop.loop-other-table-function.t002"
+id = "ch.functions.table.loop.loop-other-table-function.t001"
 form = "ch.functions.table.loop.loop-other-table-function"
 kind = "type_combination"
 target = "no input"
@@ -30925,18 +30980,18 @@ cases = ["cases/translation/functions/table.loop.loop-other-table-function.toml#
 required = true
 
 [[obligation]]
-id = "ch.functions.table.loop.loop.syntax.t001"
-form = "ch.functions.table.loop.loop.syntax"
+id = "ch.functions.table.loop.loop-other-table-function.t002"
+form = "ch.functions.table.loop.loop-other-table-function"
 kind = "type_combination"
 target = "no input"
-note = "Read up to two rows directly from loop.loop.syntax without an enclosing count."
+note = "Read up to two rows directly from loop.loop-other-table-function without an enclosing count."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.loop.loop.syntax.toml#direct"]
+cases = ["cases/translation/functions/table.loop.loop-other-table-function.toml#v002_direct"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.loop.loop.syntax.t002"
+id = "ch.functions.table.loop.loop.syntax.t001"
 form = "ch.functions.table.loop.loop.syntax"
 kind = "type_combination"
 target = "no input"
@@ -30947,18 +31002,18 @@ cases = ["cases/translation/functions/table.loop.loop.syntax.toml#v001_types"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.merge.t001"
-form = "ch.functions.table.merge"
+id = "ch.functions.table.loop.loop.syntax.t002"
+form = "ch.functions.table.loop.loop.syntax"
 kind = "type_combination"
 target = "no input"
-note = "Read up to two rows directly from merge without an enclosing count."
+note = "Read up to two rows directly from loop.loop.syntax without an enclosing count."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.merge.toml#direct"]
+cases = ["cases/translation/functions/table.loop.loop.syntax.toml#v002_direct"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.merge.t002"
+id = "ch.functions.table.merge.t001"
 form = "ch.functions.table.merge"
 kind = "type_combination"
 target = "no input"
@@ -30969,18 +31024,18 @@ cases = ["cases/translation/functions/table.merge.toml#v001_types"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.null.t001"
-form = "ch.functions.table.null"
+id = "ch.functions.table.merge.t002"
+form = "ch.functions.table.merge"
 kind = "type_combination"
 target = "no input"
-note = "Count the rows returned by the empty null table."
+note = "Read up to two rows directly from merge without an enclosing count."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.null.toml#direct"]
+cases = ["cases/translation/functions/table.merge.toml#v002_direct"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.null.t002"
+id = "ch.functions.table.null.t001"
 form = "ch.functions.table.null"
 kind = "type_combination"
 target = "no input"
@@ -30991,18 +31046,18 @@ cases = ["cases/translation/functions/table.null.toml#v001_types"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.numbers.t001"
-form = "ch.functions.table.numbers"
+id = "ch.functions.table.null.t002"
+form = "ch.functions.table.null"
 kind = "type_combination"
 target = "no input"
-note = "Read up to two rows directly from numbers without an enclosing count."
+note = "Count the rows returned by the empty null table."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.numbers.toml#direct"]
+cases = ["cases/translation/functions/table.null.toml#v002_direct"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.numbers.t002"
+id = "ch.functions.table.numbers.t001"
 form = "ch.functions.table.numbers"
 kind = "type_combination"
 target = "no input"
@@ -31013,18 +31068,18 @@ cases = ["cases/translation/functions/table.numbers.toml#v001_types"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.values.t001"
-form = "ch.functions.table.values"
+id = "ch.functions.table.numbers.t002"
+form = "ch.functions.table.numbers"
 kind = "type_combination"
 target = "no input"
-note = "Read up to two rows directly from values without an enclosing count."
+note = "Read up to two rows directly from numbers without an enclosing count."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/table.values.toml#direct"]
+cases = ["cases/translation/functions/table.numbers.toml#v002_direct"]
 required = true
 
 [[obligation]]
-id = "ch.functions.table.values.t002"
+id = "ch.functions.table.values.t001"
 form = "ch.functions.table.values"
 kind = "type_combination"
 target = "no input"
@@ -31032,6 +31087,17 @@ note = "table.values with constant arguments."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/table.values.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.values.t002"
+form = "ch.functions.table.values"
+kind = "type_combination"
+target = "no input"
+note = "Read up to two rows directly from values without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.values.toml#v002_direct"]
 required = true
 
 [[obligation]]
@@ -40360,70 +40426,4 @@ note = "window.row-number with Nullable(UInt8)."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/window.row-number.toml#v002_null"]
-required = true
-
-[[obligation]]
-id = "ch.functions.array.arraymap.t004"
-form = "ch.functions.array.arraymap"
-kind = "type_combination"
-target = "Array(Int32)"
-note = "Widen signed elements before adding an unsigned literal and keep empty arrays."
-catches = "wrong lambda binding, narrowing before arithmetic, or lost array elements"
-reading = "arrayMap binds the element before resolving a captured column and promotes integers before arithmetic"
-cases = ["cases/translation/functions/array.arraymap.toml#v004_boundary"]
-required = true
-
-[[obligation]]
-id = "ch.functions.array.arraymap.t005"
-form = "ch.functions.array.arraymap"
-kind = "type_combination"
-target = "Array(Int32)"
-note = "Widen before multiplying opposite signedness at both endpoints."
-catches = "wrong lambda binding, narrowing before arithmetic, or lost array elements"
-reading = "arrayMap binds the element before resolving a captured column and promotes integers before arithmetic"
-cases = ["cases/translation/functions/array.arraymap.toml#v005_boundary"]
-required = true
-
-[[obligation]]
-id = "ch.functions.array.arraymap.t006"
-form = "ch.functions.array.arraymap"
-kind = "null_argument"
-target = "Int8"
-note = "Keep the middle element NULL when adding a signed input."
-catches = "wrong lambda binding, narrowing before arithmetic, or lost array elements"
-reading = "arrayMap binds the element before resolving a captured column and promotes integers before arithmetic"
-cases = ["cases/translation/functions/array.arraymap.toml#v006_null"]
-required = true
-
-[[obligation]]
-id = "ch.functions.array.arraymap.t007"
-form = "ch.functions.array.arraymap"
-kind = "type_combination"
-target = "UInt8"
-note = "The binder shadows the input column of the same name."
-catches = "wrong lambda binding, narrowing before arithmetic, or lost array elements"
-reading = "arrayMap binds the element before resolving a captured column and promotes integers before arithmetic"
-cases = ["cases/translation/functions/array.arraymap.toml#v007_types"]
-required = true
-
-[[obligation]]
-id = "ch.functions.array.arraymap.t008"
-form = "ch.functions.array.arraymap"
-kind = "type_combination"
-target = "UInt32"
-note = "Multiply unsigned values without signed overflow."
-catches = "wrong lambda binding, narrowing before arithmetic, or lost array elements"
-reading = "arrayMap binds the element before resolving a captured column and promotes integers before arithmetic"
-cases = ["cases/translation/functions/array.arraymap.toml#v008_boundary"]
-required = true
-
-[[obligation]]
-id = "ch.functions.array.arraymap.t009"
-form = "ch.functions.array.arraymap"
-kind = "null_argument"
-target = "Array(Int32)"
-note = "A NULL scalar capture preserves the length and order of the array."
-catches = "wrong lambda binding, narrowing before arithmetic, or lost array elements"
-reading = "arrayMap binds the element before resolving a captured column and promotes integers before arithmetic"
-cases = ["cases/translation/functions/array.arraymap.toml#v009_null"]
 required = true

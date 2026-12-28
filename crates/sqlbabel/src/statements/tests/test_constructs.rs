@@ -1064,6 +1064,7 @@ fn given_clickhouse_effects_when_the_operation_is_unsupported_then_the_report_ke
             operation: "update",
             sql: "ALTER TABLE items UPDATE units = units + 1 WHERE id = 2",
             expected_refused: "spelling:stmt_alter_update",
+            expected_node: "node:eq",
             expected_add: true,
         },
         EffectRefusalTestCase {
@@ -1071,6 +1072,23 @@ fn given_clickhouse_effects_when_the_operation_is_unsupported_then_the_report_ke
             operation: "delete",
             sql: "ALTER TABLE items DELETE WHERE id = 2",
             expected_refused: "spelling:stmt_alter_delete",
+            expected_node: "node:eq",
+            expected_add: false,
+        },
+        EffectRefusalTestCase {
+            description: "column names do not declare a codec or table comment",
+            operation: "create",
+            sql: "CREATE TABLE items (comment Int32, codec Int32) ENGINE = MergeTree ORDER BY comment",
+            expected_refused: "spelling:stmt_create_engine",
+            expected_node: "node:order_by",
+            expected_add: false,
+        },
+        EffectRefusalTestCase {
+            description: "a default reading ephemeral does not define an ephemeral column",
+            operation: "create",
+            sql: "CREATE TABLE items (ephemeral Int32, units Int32 DEFAULT ephemeral) ENGINE = Memory",
+            expected_refused: "spelling:stmt_create_engine",
+            expected_node: "node:create_table",
             expected_add: false,
         },
     ];
@@ -1139,7 +1157,10 @@ state = [{{ table = "items" }}]"#,
             test_case.description
         );
         assert!(
-            statement.constructs.iter().any(|key| key == "node:eq"),
+            statement
+                .constructs
+                .iter()
+                .any(|key| key == test_case.expected_node),
             "{}",
             test_case.description
         );

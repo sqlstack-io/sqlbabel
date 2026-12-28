@@ -41,7 +41,6 @@ const FLOAT_WORDS: &[&str] = &["inf", "nan"];
 
 /// Boundaries and clause names in the local effect grammar.
 const DELIMITER: &str = ";";
-const ENGINE_KEYWORD: &str = "ENGINE";
 const FORMAT_KEYWORD: &str = "FORMAT";
 const EXCEPT_KEYWORD: &str = "EXCEPT";
 
@@ -455,27 +454,42 @@ fn operation(words: &[&str]) -> Option<&'static str> {
 
 /// A primary key inside the column list and one after ENGINE have different catalogue forms.
 fn create_table(words: &[&str]) -> Option<&'static str> {
-    let engine = words.iter().position(|word| *word == ENGINE_KEYWORD)?;
+    let engine = words.windows(2).position(|pair| pair == ["ENGINE", "="])?;
     let tail = &words[engine..];
+    let columns = &words[..engine];
+    let primary = |part: &[&str]| part.windows(2).any(|pair| pair == ["PRIMARY", "KEY"]);
     if tail.windows(2).any(|pair| pair == ["AS", "SELECT"]) {
         Some("create_select")
-    } else if tail.contains(&"COMMENT") {
+    } else if matches!(tail, [.., "COMMENT", text] if text.starts_with('\'')) {
         Some("create_comment")
-    } else if tail.contains(&"PRIMARY") {
+    } else if primary(tail) {
         Some("create_engine_primary")
-    } else if words[..engine].contains(&"PRIMARY") {
+    } else if primary(columns) {
         Some("create_primary")
+    } else if columns.windows(4).any(|part| {
+        matches!(
+            part,
+            [
+                "(" | ",",
+                _,
+                "INT32" | "INT64" | "UINT32" | "FLOAT64" | "STRING",
+                "EPHEMERAL"
+            ]
+        )
+    }) {
+        Some("create_ephemeral")
     } else {
-        let columns = &words[..engine];
-        Some(match columns {
-            c if c.contains(&"ASSUME") => "create_assume",
-            c if c.contains(&"CHECK") => "create_check",
-            c if c.contains(&"EPHEMERAL") => "create_ephemeral",
-            c if c.contains(&"CODEC") && c.contains(&"FPC") => "codec_fpc",
-            c if c.contains(&"CODEC") && c.contains(&"GCD") => "codec_gcd",
-            c if c.contains(&"CODEC") => "create_codec",
-            _ => "create_engine",
-        })
+        columns
+            .windows(3)
+            .find_map(|part| match part {
+                ["CONSTRAINT", _, "ASSUME"] => Some("create_assume"),
+                ["CONSTRAINT", _, "CHECK"] => Some("create_check"),
+                ["CODEC", "(", "FPC"] => Some("codec_fpc"),
+                ["CODEC", "(", "GCD"] => Some("codec_gcd"),
+                ["CODEC", "(", _] => Some("create_codec"),
+                _ => None,
+            })
+            .or(Some("create_engine"))
     }
 }
 

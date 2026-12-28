@@ -224,6 +224,17 @@ cases = ["cases/translation/ddl/alter.partition.detach-partition-part.toml#e001"
 required = true
 
 [[obligation]]
+id = "ch.ddl.alter.partition.detach-partition-part.t002"
+form = "ch.ddl.alter.partition.detach-partition-part"
+kind = "effect"
+target = "no input"
+note = "Reattaching partition 1 recovers its rows alongside the untouched partition."
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/alter.partition.detach-partition-part.toml#e002"]
+required = true
+
+[[obligation]]
 id = "ch.ddl.alter.partition.drop-partition-part.t001"
 form = "ch.ddl.alter.partition.drop-partition-part"
 kind = "effect"
@@ -606,6 +617,17 @@ note = "DETACH TABLE items"
 catches = "a different statement outcome, affected-row count, error kind or state"
 reading = "the statements and state probes of the recorded case"
 cases = ["cases/translation/ddl/detach.toml#e001"]
+required = true
+
+[[obligation]]
+id = "ch.ddl.detach.t002"
+form = "ch.ddl.detach"
+kind = "effect"
+target = "no input"
+note = "Reattaching a detached table recovers its rows before the next insert."
+catches = "a different statement outcome, affected-row count, error kind or state"
+reading = "the statements and state probes of the recorded case"
+cases = ["cases/translation/ddl/detach.toml#e002"]
 required = true
 
 [[obligation]]

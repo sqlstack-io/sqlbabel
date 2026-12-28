@@ -1401,6 +1401,83 @@ cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t0
 required = true
 
 [[obligation]]
+id = "ch.expressions.type.special-data-types.interval.t003"
+form = "ch.expressions.type.special-data-types.interval"
+kind = "type_combination"
+target = "Date"
+note = "Check Date + INTERVAL 1 DAY at both unsigned counter limits."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t003"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.special-data-types.interval.t004"
+form = "ch.expressions.type.special-data-types.interval"
+kind = "type_combination"
+target = "Date"
+note = "Check Date - INTERVAL 1 DAY at both unsigned counter limits."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t004"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.special-data-types.interval.t005"
+form = "ch.expressions.type.special-data-types.interval"
+kind = "null_argument"
+target = "Nullable(Date)"
+note = "Check Date + INTERVAL -2 WEEK at both unsigned counter limits."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t005"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.special-data-types.interval.t006"
+form = "ch.expressions.type.special-data-types.interval"
+kind = "type_combination"
+target = "DateTime"
+note = "Check DateTime + INTERVAL 1 SECOND at both unsigned counter limits."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t006"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.special-data-types.interval.t007"
+form = "ch.expressions.type.special-data-types.interval"
+kind = "type_combination"
+target = "DateTime"
+note = "Check DateTime - INTERVAL 1 SECOND at both unsigned counter limits."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t007"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.special-data-types.interval.t008"
+form = "ch.expressions.type.special-data-types.interval"
+kind = "null_argument"
+target = "Nullable(DateTime)"
+note = "Check DateTime + INTERVAL 2 MINUTE at both unsigned counter limits."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t008"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.special-data-types.interval.t009"
+form = "ch.expressions.type.special-data-types.interval"
+kind = "type_combination"
+target = "DateTime"
+note = "Check DateTime - INTERVAL 3 HOUR at both unsigned counter limits."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t009"]
+required = true
+
+[[obligation]]
 id = "ch.expressions.type.special-data-types.nothing.t001"
 form = "ch.expressions.type.special-data-types.nothing"
 kind = "type_combination"
@@ -1629,81 +1706,4 @@ note = "type.variant with Nullable(UInt8)."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/expressions/type.variant.values.toml#v002_null"]
-required = true
-
-[[obligation]]
-id = "ch.expressions.type.special-data-types.interval.t003"
-form = "ch.expressions.type.special-data-types.interval"
-kind = "type_combination"
-target = "Date"
-note = "Check Date + INTERVAL 1 DAY at both unsigned counter limits."
-catches = "a date or timestamp that overflows or saturates instead of wrapping, or a lost NULL"
-reading = "ClickHouse stores dates as unsigned days and UTC timestamps as unsigned seconds"
-cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t003"]
-required = true
-
-[[obligation]]
-id = "ch.expressions.type.special-data-types.interval.t004"
-form = "ch.expressions.type.special-data-types.interval"
-kind = "type_combination"
-target = "Date"
-note = "Check Date - INTERVAL 1 DAY at both unsigned counter limits."
-catches = "a date or timestamp that overflows or saturates instead of wrapping, or a lost NULL"
-reading = "ClickHouse stores dates as unsigned days and UTC timestamps as unsigned seconds"
-cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t004"]
-required = true
-
-[[obligation]]
-id = "ch.expressions.type.special-data-types.interval.t005"
-form = "ch.expressions.type.special-data-types.interval"
-kind = "null_argument"
-target = "Nullable(Date)"
-note = "Check Date + INTERVAL -2 WEEK at both unsigned counter limits."
-catches = "a date or timestamp that overflows or saturates instead of wrapping, or a lost NULL"
-reading = "ClickHouse stores dates as unsigned days and UTC timestamps as unsigned seconds"
-cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t005"]
-required = true
-
-[[obligation]]
-id = "ch.expressions.type.special-data-types.interval.t006"
-form = "ch.expressions.type.special-data-types.interval"
-kind = "type_combination"
-target = "DateTime"
-note = "Check DateTime + INTERVAL 1 SECOND at both unsigned counter limits."
-catches = "a date or timestamp that overflows or saturates instead of wrapping, or a lost NULL"
-reading = "ClickHouse stores dates as unsigned days and UTC timestamps as unsigned seconds"
-cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t006"]
-required = true
-
-[[obligation]]
-id = "ch.expressions.type.special-data-types.interval.t007"
-form = "ch.expressions.type.special-data-types.interval"
-kind = "type_combination"
-target = "DateTime"
-note = "Check DateTime - INTERVAL 1 SECOND at both unsigned counter limits."
-catches = "a date or timestamp that overflows or saturates instead of wrapping, or a lost NULL"
-reading = "ClickHouse stores dates as unsigned days and UTC timestamps as unsigned seconds"
-cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t007"]
-required = true
-
-[[obligation]]
-id = "ch.expressions.type.special-data-types.interval.t008"
-form = "ch.expressions.type.special-data-types.interval"
-kind = "null_argument"
-target = "Nullable(DateTime)"
-note = "Check DateTime + INTERVAL 2 MINUTE at both unsigned counter limits."
-catches = "a date or timestamp that overflows or saturates instead of wrapping, or a lost NULL"
-reading = "ClickHouse stores dates as unsigned days and UTC timestamps as unsigned seconds"
-cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t008"]
-required = true
-
-[[obligation]]
-id = "ch.expressions.type.special-data-types.interval.t009"
-form = "ch.expressions.type.special-data-types.interval"
-kind = "type_combination"
-target = "DateTime"
-note = "Check DateTime - INTERVAL 3 HOUR at both unsigned counter limits."
-catches = "a date or timestamp that overflows or saturates instead of wrapping, or a lost NULL"
-reading = "ClickHouse stores dates as unsigned days and UTC timestamps as unsigned seconds"
-cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t009"]
 required = true

@@ -204,14 +204,14 @@ pub(crate) fn converted(
         Mode::Default => Mode::AccurateDefault,
         mode => mode,
     };
-    if let Some(folded) = folded(value, &target, mode) {
-        return Ok(folded);
-    }
     let nullable = match mode {
         Mode::Default | Mode::AccurateDefault => false,
         Mode::AccurateNull => true,
         _ => value.nullable,
     };
+    if let Some(folded) = folded(value, &target, mode) {
+        return Ok(Emitted { nullable, ..folded });
+    }
     let (sql, test) = number_conversion(value, &target, mode).ok_or_else(|| {
         refuse(format!(
             "no rule converts {} to {} as ClickHouse does",
@@ -611,11 +611,17 @@ fn from_text(
         ));
     }
     if let Some(Literal::Text(text)) = &value.literal {
-        return folded_text(text, &target, (mode, fallback), (&pattern, unread)).ok_or_else(|| {
-            refuse(format!(
-                "no rule reads '{text}' as {} as ClickHouse does",
-                target.written()
-            ))
+        let folded =
+            folded_text(text, &target, (mode, fallback), (&pattern, unread)).ok_or_else(|| {
+                refuse(format!(
+                    "no rule reads '{text}' as {} as ClickHouse does",
+                    target.written()
+                ))
+            })?;
+        return Ok(Emitted {
+            nullable: matches!(mode, Mode::Null | Mode::AccurateNull)
+                || (value.nullable && matches!(mode, Mode::Plain | Mode::Zero)),
+            ..folded
         });
     }
     let matched = format!("regexp_full_match({x}, {})", quoted_text(&pattern));

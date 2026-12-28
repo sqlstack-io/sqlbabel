@@ -50,6 +50,7 @@ pub(crate) struct EffectRefusalTestCase {
     pub(crate) operation: &'static str,
     pub(crate) sql: &'static str,
     pub(crate) expected_refused: &'static str,
+    pub(crate) expected_node: &'static str,
     pub(crate) expected_add: bool,
 }
 
