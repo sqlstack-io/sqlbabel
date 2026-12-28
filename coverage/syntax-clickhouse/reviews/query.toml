@@ -667,3 +667,54 @@ note = "Syntax only. The strict tree preserves the written modifiers and identif
 
 [review.definitions]
 "ch.query.select.order-by.order-by-modifiers" = "04d6e9c7b7b6a0f80ab24d124bfae565d620ab362dbbd5339b9b4195dd98b539"
+
+[[review]]
+id = "ch-query-040"
+family = "query"
+parser_tree = "e4c437ba696c7d68be1329d55454fff9bc518d6b"
+reviewed_utc = "2026-12-28T12:13:57Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.except.except-from",
+]
+note = "Syntax only. All five quoted keyword variants now preserve the transformed star."
+
+[review.fingerprints]
+"ch.query.select.except.except-from" = "5ff7eec4c06ba44c86386cd5ae582b8959f0c155a8c22d229773fad967895fff"
+
+[review.definitions]
+"ch.query.select.except.except-from" = "473927894bfc9d939a528f493d5aefce78c3f1214de0d29a7fe10b9fe898f082"
+
+[[review]]
+id = "ch-query-041"
+family = "query"
+parser_tree = "e4c437ba696c7d68be1329d55454fff9bc518d6b"
+reviewed_utc = "2026-12-28T12:13:57Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.order-by",
+]
+note = "Syntax only. The missing operands now target the filled sort key. String STEP and STALENESS parse before semantic failure."
+
+[review.fingerprints]
+"ch.query.select.order-by" = "4e52698b1ff22d655fd5a3ddd48151c15d7f0865b0dea51523fa4f4370073a2f"
+
+[review.definitions]
+"ch.query.select.order-by" = "864b9fbe2c4204d0d0f5d10249a2db36e6c00bab696d6a898c8fd07352ff89c5"
+
+[[review]]
+id = "ch-query-042"
+family = "query"
+parser_tree = "e4c437ba696c7d68be1329d55454fff9bc518d6b"
+reviewed_utc = "2026-12-28T12:13:57Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.select-join-on-using",
+]
+note = "Syntax only. The quoted alias-list entry survives. An unaliased WITH expression omits alias. Ordered LIMIT, fill, compression and ARRAY controls isolate the intended tokens."
+
+[review.fingerprints]
+"ch.query.select.select-join-on-using" = "0386dd512c6b0a098476435bb0885b317ca93c90605197bfe3a4dddd2cd75971"
+
+[review.definitions]
+"ch.query.select.select-join-on-using" = "5899b5946de8f2272cac55a496ae3d17f03bbbf78d433f43ff33bd985c8ccf1b"
