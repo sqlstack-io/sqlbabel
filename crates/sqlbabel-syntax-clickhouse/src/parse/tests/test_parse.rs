@@ -885,6 +885,18 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"AND STDOUT\"",
         },
         ValueTestCase {
+            description: "PARALLEL WITH keeps all statements in order",
+            sql: "SELECT 2 PARALLEL WITH SELECT 5 PARALLEL WITH SELECT 7",
+            pointer: "/0/utility_statement/operands/2/select/expressions/0/literal/value",
+            expected_json: "\"7\"",
+        },
+        ValueTestCase {
+            description: "EXPLAIN keeps settings separate from the subject and output format",
+            sql: "EXPLAIN PLAN indexes = 1 SELECT 3 FORMAT TSV",
+            pointer: "/0/utility_statement/options/1/eq/left/column/name/name",
+            expected_json: "\"indexes\"",
+        },
+        ValueTestCase {
             description: "OPTIMIZE preserves FINAL as an option",
             sql: "OPTIMIZE TABLE orders FINAL",
             pointer: "/0/utility_statement/options/0/var/this",

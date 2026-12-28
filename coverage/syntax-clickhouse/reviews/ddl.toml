@@ -1903,3 +1903,190 @@ note = "Syntax only. Checked 11 obligations; structured reader and offline Click
 
 [review.definitions]
 "ch.ddl.dictionaries.source-odbc" = "7b5f2a30f0e8d1cfb08fb9e436312e35c4cb66c89b2f92824562bc4e476a4b0f"
+
+[[review]]
+id = "ch-ddl-113"
+family = "ddl"
+parser_tree = "0542c0b076ca6d877cba8fe1044dd73fb1ff8fc0"
+reviewed_utc = "2026-12-28T09:34:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.attach.database",
+]
+note = "Syntax only. Checked 24 obligations and reconstructed the structured statements. Offline ClickHouse 26.1.12.23 agrees."
+
+[review.fingerprints]
+"ch.ddl.attach.database" = "c9ad4d90cd2c669b3f85cf2997d3fd9bfd1d40252c5b855450f9082eca473954"
+
+[review.definitions]
+"ch.ddl.attach.database" = "51c950c78d059a4a728a1407314bbe4bed18fd26b9489af8b155f2d07b3f23f5"
+
+[[review]]
+id = "ch-ddl-114"
+family = "ddl"
+parser_tree = "0542c0b076ca6d877cba8fe1044dd73fb1ff8fc0"
+reviewed_utc = "2026-12-28T09:34:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.function",
+]
+note = "Syntax only. Checked 26 obligations and reconstructed the structured statements. Offline ClickHouse 26.1.12.23 agrees."
+
+[review.fingerprints]
+"ch.ddl.create.function" = "1ef0199723f44949ecc5103eceb8ab59ee477f5d92d72036b40cf5a70ba981e5"
+
+[review.definitions]
+"ch.ddl.create.function" = "df41a906a75429843f725fdbee7562df12a8bd8d72d64946ee7a67921ac9da06"
+
+[[review]]
+id = "ch-ddl-115"
+family = "ddl"
+parser_tree = "0542c0b076ca6d877cba8fe1044dd73fb1ff8fc0"
+reviewed_utc = "2026-12-28T09:34:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.dictionaries.source-file",
+]
+note = "Syntax only. Checked 11 obligations and reconstructed the structured statements. Offline ClickHouse 26.1.12.23 agrees. o002 omits the path value. o004 preserves the path key and uses the accepted bare identifier m1."
+
+[review.fingerprints]
+"ch.ddl.dictionaries.source-file" = "f26edb71c8fdebe09aa6a9ca79ef049f9385c0537c1f18f15774b2fdb678ce09"
+
+[review.definitions]
+"ch.ddl.dictionaries.source-file" = "bbe3433ded18e92024a42ae691fcedf643894ec6940b4453fe8749ad473c5cf4"
+
+[[review]]
+id = "ch-ddl-116"
+family = "ddl"
+parser_tree = "0542c0b076ca6d877cba8fe1044dd73fb1ff8fc0"
+reviewed_utc = "2026-12-28T09:34:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.dictionaries.source-file-settings",
+]
+note = "Syntax only. Checked 17 obligations and reconstructed the structured statements. Offline ClickHouse 26.1.12.23 agrees. o002 omits the path value. o004 preserves the path key and uses the accepted bare identifier m1."
+
+[review.fingerprints]
+"ch.ddl.dictionaries.source-file-settings" = "8f344a36550efa0429a028ccb56585042a40c7c65b68009a6572f1bc353a71d6"
+
+[review.definitions]
+"ch.ddl.dictionaries.source-file-settings" = "291818fc4193406684adcd688357550261f58d3e6409cfc12d23e8b50dba681a"
+
+[[review]]
+id = "ch-ddl-117"
+family = "ddl"
+parser_tree = "0542c0b076ca6d877cba8fe1044dd73fb1ff8fc0"
+reviewed_utc = "2026-12-28T09:34:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.drop.profile",
+]
+note = "Syntax only. Checked 29 obligations and reconstructed the structured statements. Offline ClickHouse 26.1.12.23 agrees."
+
+[review.fingerprints]
+"ch.ddl.drop.profile" = "cd5d523ec20c921cbe508494d6827c423b78746b732a8fc19b4454bb5c1731a3"
+
+[review.definitions]
+"ch.ddl.drop.profile" = "7fb14e261617f6efe721be035ffbb4dcc488a9242809d9c6b8f339cd613ddfb1"
+
+[[review]]
+id = "ch-ddl-118"
+family = "ddl"
+parser_tree = "0542c0b076ca6d877cba8fe1044dd73fb1ff8fc0"
+reviewed_utc = "2026-12-28T09:34:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.drop.quota",
+]
+note = "Syntax only. Checked 27 obligations and reconstructed the structured statements. Offline ClickHouse 26.1.12.23 agrees."
+
+[review.fingerprints]
+"ch.ddl.drop.quota" = "e0dacba8eddb3262446381045eab9d59b315a5948299d89c5f07b7ed0ca029f9"
+
+[review.definitions]
+"ch.ddl.drop.quota" = "50bfa67542baf28933e8591e440aa934babc85c3b558c984f59308e2032cc3c0"
+
+[[review]]
+id = "ch-ddl-119"
+family = "ddl"
+parser_tree = "0542c0b076ca6d877cba8fe1044dd73fb1ff8fc0"
+reviewed_utc = "2026-12-28T09:34:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.drop.role",
+]
+note = "Syntax only. Checked 27 obligations and reconstructed the structured statements. Offline ClickHouse 26.1.12.23 agrees."
+
+[review.fingerprints]
+"ch.ddl.drop.role" = "d10e91dbcee31e2b53d82c23aeb33162fb3f9b13d29c3bba689458458f34f520"
+
+[review.definitions]
+"ch.ddl.drop.role" = "d3c76d05c054946eb772f5ee8fbef26b2c805c7f6bdd3a6dced5fe6568077a2d"
+
+[[review]]
+id = "ch-ddl-120"
+family = "ddl"
+parser_tree = "0542c0b076ca6d877cba8fe1044dd73fb1ff8fc0"
+reviewed_utc = "2026-12-28T09:34:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.drop.user",
+]
+note = "Syntax only. Checked 27 obligations and reconstructed the structured statements. Offline ClickHouse 26.1.12.23 agrees."
+
+[review.fingerprints]
+"ch.ddl.drop.user" = "fadbadfb26b6778c2ac54603e4f6ab2a1274ce56b7aae9741861e05bae2b823f"
+
+[review.definitions]
+"ch.ddl.drop.user" = "ea88d36152b8fb3639ba988a7b9fac9e9df28b730faf176c7b09d7931eaf341a"
+
+[[review]]
+id = "ch-ddl-121"
+family = "ddl"
+parser_tree = "0542c0b076ca6d877cba8fe1044dd73fb1ff8fc0"
+reviewed_utc = "2026-12-28T09:34:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.rename.dictionary-to",
+]
+note = "Syntax only. Checked 25 obligations and reconstructed the structured statements. Offline ClickHouse 26.1.12.23 agrees. Multiple rename pairs verified only for tables or dictionaries, not databases."
+
+[review.fingerprints]
+"ch.ddl.rename.dictionary-to" = "1c294871aa67aab7a751437b64a274913390ec210f921d85fa3363ff4fa1b93c"
+
+[review.definitions]
+"ch.ddl.rename.dictionary-to" = "446f505531fdc3f7065a543d86a0ce7abefc09f1aed5472bd893c672403a5876"
+
+[[review]]
+id = "ch-ddl-122"
+family = "ddl"
+parser_tree = "0542c0b076ca6d877cba8fe1044dd73fb1ff8fc0"
+reviewed_utc = "2026-12-28T09:34:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.rename.table-to",
+]
+note = "Syntax only. Checked 31 obligations and reconstructed the structured statements. Offline ClickHouse 26.1.12.23 agrees. Multiple rename pairs verified only for tables or dictionaries, not databases."
+
+[review.fingerprints]
+"ch.ddl.rename.table-to" = "db3c0c6eb7d851acab057f813e7a114013563c948a369131e7ae5f2e9f8c24f8"
+
+[review.definitions]
+"ch.ddl.rename.table-to" = "bfa1f15fb78336dd0e79c8f232b4d7e6c3447ad15597a6e19b9a3b706e8ac441"
+
+[[review]]
+id = "ch-ddl-123"
+family = "ddl"
+parser_tree = "0542c0b076ca6d877cba8fe1044dd73fb1ff8fc0"
+reviewed_utc = "2026-12-28T09:34:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.rename.to",
+]
+note = "Syntax only. Checked 28 obligations and reconstructed the structured statements. Offline ClickHouse 26.1.12.23 agrees. Multiple rename pairs verified only for tables or dictionaries, not databases."
+
+[review.fingerprints]
+"ch.ddl.rename.to" = "dd7ce5a97dfdf9dcaf26315085266fd0c8d615fc9087d2d93b85dbd740454103"
+
+[review.definitions]
+"ch.ddl.rename.to" = "a546c20631966a75c92fbeaf41d0251f40203099d3e90083331354aec97d2e1a"

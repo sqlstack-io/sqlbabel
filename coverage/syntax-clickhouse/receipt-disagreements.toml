@@ -146,7 +146,6 @@ other_receipts_contradicted = [
   "k5aa4ca97cbe7",
 ]
 "ch.query.select.union" = [
-  "k7a2a6b4b5724",
   "k9abd207bdba4",
 ]
 "ch.security_admin.alter.quota" = [
@@ -644,64 +643,6 @@ other_receipts_contradicted = [
   "kfb8c4ecadcbd",
   "kfe8e23fb10ca",
 ]
-"ch.utility.explain.explain" = [
-  "k0c2c728d3a81",
-  "k1b25a9693418",
-  "k25a561086363",
-  "k6fb7de4ed954",
-  "k81de022b5548",
-  "ka1ec43e7a4d7",
-  "ka42f134d4d23",
-  "ka9144ac92b0c",
-  "kb1ad856ac7cf",
-  "kc24bdeaba0df",
-  "kd3d0392bf9fe",
-  "kd72f64e77c79",
-  "kdb4f9c2a1e51",
-  "kebd9be88c9f7",
-  "kee0e1c52226a",
-]
-"ch.utility.explain.explain-syntax-select-from" = [
-  "k05120f6cace2",
-  "k12776c8920ea",
-  "k12fd215215cc",
-  "k1ba414fc524e",
-  "k20dfa7913fb5",
-  "k2e052684401d",
-  "k32bbb63c5c6d",
-  "k369ba9b7931c",
-  "k393924ab9fb7",
-  "k3a7c212261f4",
-  "k414fa50dba5f",
-  "k46673dd48f2a",
-  "k4efad258bcbf",
-  "k520be24430c7",
-  "k64e952e7dea9",
-  "k7affd393f162",
-  "k84d13fb9d9de",
-  "k871cd6dad460",
-  "k873ff71fac8b",
-  "k8eedf4e4ea1c",
-  "k9db9aa1135ec",
-  "ka3fad4e955fc",
-  "kb205dff5eb68",
-  "kb6f032f9fd36",
-  "kb8e78dd162a5",
-  "kbfb2e55e517c",
-  "kc64203aeb083",
-  "kcf1b6cd20390",
-  "kd604768b042f",
-  "ke7757fc4f767",
-  "ke9be3d789619",
-  "kee4f139563f2",
-  "kef301b33bf82",
-  "kfacb446acd1f",
-  "kfff935c53f82",
-]
-"ch.utility.parallel-with" = [
-  "k62141e521bd1",
-  "ka5d58cd69b92",
-]
 
 [parsed_cases_refused]
 "ch.ddl.create.view.create-view-as-select" = [
@@ -723,12 +664,6 @@ other_receipts_contradicted = [
 "ch.query.select.offset.subscript" = [
   "k772dddaca299",
   "kc90ef26b07f1",
-]
-"ch.utility.parallel-with" = [
-  "k1ba0c182fe92",
-  "k25c1391db8b1",
-  "k340c17af3724",
-  "keb612e7f89bb",
 ]
 
 # Receipted syntax refusals whose case a fix replaced, with the reason.

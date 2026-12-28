@@ -3,7 +3,7 @@
 use sqlbabel_syntax::expressions::columns::models::{AlterTable, AlterTableAction};
 use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
 use sqlbabel_syntax::expressions::queries::models::{SelectInto, Where};
-use sqlbabel_syntax::expressions::statements::models::Truncate;
+use sqlbabel_syntax::expressions::statements::models::{Truncate, UtilityStatement};
 use sqlbabel_syntax::expressions::tables::models::OnCluster;
 use sqlbabel_syntax::{Expression, Gap};
 
@@ -55,7 +55,7 @@ impl Parser<'_> {
         }
         self.opaque = false;
         let start = self.at;
-        let parsed: Parsing<Expression> = self.statement();
+        let parsed = self.parallel_statements();
         if let Some(error) = self.too_deep.take() {
             return Err(error);
         }
@@ -81,12 +81,33 @@ impl Parser<'_> {
         self.error_with("Empty query", true)
     }
 
+    /// Keep each statement as a separate operand. Whether they can run together
+    /// is a semantic check made after ClickHouse has parsed the whole list.
+    fn parallel_statements(&mut self) -> Parsing<Expression> {
+        let first = self.statement()?;
+        if !self.kws(&["PARALLEL", "WITH"]) {
+            return Ok(first);
+        }
+        let mut operands = vec![first];
+        while self.eat_kws(&["PARALLEL", "WITH"]) {
+            operands.push(self.statement()?);
+        }
+        Ok(Expression::UtilityStatement(Box::new(UtilityStatement {
+            kind: "PARALLEL WITH".to_owned(),
+            operands,
+            options: Vec::new(),
+            into: None,
+        })))
+    }
+
     /// One statement, as `ParserQuery` tries its parsers.
     pub(crate) fn statement(&mut self) -> Parsing<Expression> {
         let word: String = self.word_at(0).unwrap_or_default();
         match word.as_str() {
             "SELECT" | "WITH" | "FROM" => self.query_with_output(),
             _ if self.is(TokenKind::OpeningRoundBracket) => self.query_with_output(),
+            "" | "PARALLEL" => Err(self.error()),
+            "EXPLAIN" => self.deeper(Self::explain_statement),
             "BEGIN" | "START" | "COMMIT" | "ROLLBACK" | "USE" | "SET" => {
                 self.session_statement(&word)
             }
@@ -159,6 +180,65 @@ impl Parser<'_> {
             }
             _ => self.unsupported_statement(),
         }
+    }
+
+    fn explain_statement(&mut self) -> Parsing<Expression> {
+        self.expect_kw("EXPLAIN")?;
+        let mode = self.optional(|p| {
+            p.statement_words(&[
+                "AST",
+                "SYNTAX",
+                "QUERY TREE",
+                "PLAN",
+                "PIPELINE",
+                "ESTIMATE",
+                "TABLE OVERRIDE",
+            ])
+        });
+        let mut options = Vec::new();
+        if let Some(mode) = mode {
+            options.push(var(mode));
+        }
+        if self.kind_at(1, TokenKind::Equals) {
+            options.extend(self.settings_list()?);
+        }
+        let subject = if mode == Some("TABLE OVERRIDE") {
+            let function = self.ident()?;
+            self.expect_kind(TokenKind::OpeningRoundBracket)?;
+            let source = self.function_layer(vec![function])?;
+            if self.eat_kw("COLUMNS") {
+                self.expect_kind(TokenKind::OpeningRoundBracket)?;
+                let columns =
+                    self.comma_list(|p| Ok(Expression::ColumnDef(Box::new(p.table_column()?))))?;
+                self.expect_kind(TokenKind::ClosingRoundBracket)?;
+                options.push(call("COLUMNS", columns));
+            }
+            while self.kw_in(0, &["PARTITION", "PRIMARY", "ORDER", "SAMPLE", "TTL"]) {
+                let clause = self.statement_words(&[
+                    "PARTITION BY",
+                    "PRIMARY KEY",
+                    "ORDER BY",
+                    "SAMPLE BY",
+                    "TTL",
+                ])?;
+                options.push(call(clause, vec![self.expression()?]));
+            }
+            source
+        } else if self.kw_in(0, &["SELECT", "WITH", "FROM"])
+            || self.is(TokenKind::OpeningRoundBracket)
+        {
+            self.select_with_union()?
+        } else if self.kw_in(
+            0,
+            &[
+                "INSERT", "CREATE", "ALTER", "DELETE", "UPDATE", "EXPLAIN", "SHOW",
+            ],
+        ) {
+            self.statement()?
+        } else {
+            return Err(self.error());
+        };
+        self.utility_with_output("EXPLAIN", vec![subject], options)
     }
 
     /// A statement this parser does not read: its tokens up to the `;`, as a gap.
