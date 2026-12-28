@@ -52,6 +52,8 @@ pub const VECTOR_METRIC_ID: &str = "clickhouse.vector_metric";
 pub const INTEGER_MATH_ID: &str = "clickhouse.integer_math";
 /// Half-rank interpolation where the source difference does not overflow.
 pub const INTERPOLATED_MEDIAN_ID: &str = "clickhouse.interpolated_median";
+/// The largest complete sample held by ClickHouse's default quantile reservoir.
+pub const RESERVOIR_CAPACITY: usize = 8192;
 /// Whole-group statistics with exact integer accumulation.
 pub const INTEGER_MOMENTS_ID: &str = "clickhouse.integer_moments";
 /// Bounded conversions to Int128 and UInt128.

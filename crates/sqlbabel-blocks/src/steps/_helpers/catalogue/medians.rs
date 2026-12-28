@@ -4,7 +4,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::blocks::constants::{QUANTILE_CONT, QUANTILE_DISC};
 use crate::steps::_helpers::sites::marking::closed;
-use crate::steps::constants::{EXACT_MEDIAN_ID, INTERPOLATED_MEDIAN_ID};
+use crate::steps::constants::{EXACT_MEDIAN_ID, INTERPOLATED_MEDIAN_ID, RESERVOIR_CAPACITY};
 use crate::steps::models::{ArrayStep, ElementKind, ScalarOperand, TypedStep};
 
 impl ScalarOperand {
@@ -13,30 +13,38 @@ impl ScalarOperand {
         self,
         (name, level): (&str, &str),
         sql: &str,
-        bounds: Option<(i128, i128)>,
+        (bounds, rows): (Option<(i128, i128)>, usize),
         log: &ProvenanceLog,
     ) -> Option<String> {
-        if !matches!(name, "quantileExactInclusive" | "quantileExactExclusive")
-            || !matches!(level, "0.5")
-        {
+        if !matches!(level, "0.5") {
             return None;
         }
-        let domain = match self.kind {
-            ElementKind::Integer {
-                signed: true,
-                bits: 32,
-            } => {
-                let (min, max) = bounds?;
-                if max.abs_diff(min) > i32::MAX as u128 {
-                    return None;
+        let domain = match (name, self.kind) {
+            (
+                "median" | "quantile",
+                ElementKind::Integer {
+                    signed: false,
+                    bits: 8,
+                },
+            ) if rows <= RESERVOIR_CAPACITY => "rows<=8192",
+            ("quantileExactInclusive" | "quantileExactExclusive", kind) => match kind {
+                ElementKind::Integer {
+                    signed: true,
+                    bits: 32,
+                } => {
+                    let (min, max) = bounds?;
+                    if max.abs_diff(min) > i32::MAX as u128 {
+                        return None;
+                    }
+                    "span<=2147483647"
                 }
-                "span<=2147483647"
-            }
-            ElementKind::Integer { bits: 8 | 16, .. }
-            | ElementKind::Integer {
-                signed: false,
-                bits: 32,
-            } => "full",
+                ElementKind::Integer { bits: 8 | 16, .. }
+                | ElementKind::Integer {
+                    signed: false,
+                    bits: 32,
+                } => "full",
+                _ => return None,
+            },
             _ => return None,
         };
         let result = Self {

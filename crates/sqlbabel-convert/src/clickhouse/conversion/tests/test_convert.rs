@@ -287,6 +287,16 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
 fn given_unproven_input_bounds_when_converting_then_the_query_is_refused() {
     let test_cases = [
         ConstructTestCase {
+            description: "a fused square plus 1024 rounds differently from a rounded square plus 1024",
+            query: "WITH input AS (SELECT * FROM values('x UInt32',4294967295,32)) SELECT varPop(x) AS r FROM input",
+            expected_construct: "fn:VARPOP",
+        },
+        ConstructTestCase {
+            description: "cancellation cannot prove every partial sum is exact",
+            query: "WITH input AS (SELECT * FROM values('x Int64',9007199254740992,-1)) SELECT sumKahan(x) AS r FROM input",
+            expected_construct: "fn:SUMKAHAN",
+        },
+        ConstructTestCase {
             description: "the replaced column has different values",
             query: "WITH input AS (SELECT * REPLACE (if(x=1,-2147483648,0)::Int32 AS x) \
                 FROM values('x Int32',1,2)) SELECT sum(x) AS r FROM input",

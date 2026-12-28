@@ -150,8 +150,16 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
         return Err(not_fixture());
     }
     for (column, values) in columns.iter_mut().zip(bounds) {
-        column.bounds =
-            values.and_then(|values| Some((*values.iter().min()?, *values.iter().max()?)));
+        if let Some(values) = values {
+            column.bounds = values
+                .iter()
+                .min()
+                .copied()
+                .zip(values.iter().max().copied());
+            if matches!(column.data_type, ClickHouseType::Integer { .. }) {
+                column.integers = values;
+            }
+        }
     }
     let names: Vec<String> = columns.iter().map(|column| quoted(&column.name)).collect();
     Ok(Table {
@@ -224,6 +232,7 @@ fn structure_columns(structure: &str) -> Result<Vec<Column>, Refusal> {
             data_type,
             nullable,
             bounds: None,
+            integers: Vec::new(),
             max_bytes: 0,
         });
     }

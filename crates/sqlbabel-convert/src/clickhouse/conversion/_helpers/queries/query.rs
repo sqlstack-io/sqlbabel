@@ -243,9 +243,12 @@ fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     };
     let name = identifier(label)?;
     let level = field(level, "value").as_str().unwrap_or_default();
-    if let Some(sql) =
-        operand.interpolated_median((&name, level), &value.sql, value.bounds, site.log)
-    {
+    if let Some(sql) = operand.interpolated_median(
+        (&name, level),
+        &value.sql,
+        (value.bounds, site.scope.rows),
+        site.log,
+    ) {
         return Ok(Emitted::typed(sql, ClickHouseType::Float64, value.nullable));
     }
     let sql = operand
@@ -311,10 +314,18 @@ fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refus
         };
         values.push((value, ty));
     }
-    let operands: Vec<_> = values
-        .iter()
-        .map(|(v, t)| (v.sql.as_str(), *t, v.bounds))
-        .collect();
+    let mut operands: Vec<(&str, ScalarOperand, &[i128])> = Vec::new();
+    for (value, ty) in &values {
+        let Some(column) = site
+            .scope
+            .columns
+            .iter()
+            .find(|c| quoted(&c.name) == value.sql)
+        else {
+            return Ok(None);
+        };
+        operands.push((value.sql.as_str(), *ty, column.integers.as_slice()));
+    }
     if let Some((sql, nullable)) =
         ScalarOperand::integer_moments(name, &operands, site.scope.rows, site.log)
     {
@@ -323,6 +334,18 @@ fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refus
     let [(value, ty)] = values.as_slice() else {
         return Ok(None);
     };
+    if let Some(sql) = ty.interpolated_median(
+        (name, "0.5"),
+        &value.sql,
+        (value.bounds, site.scope.rows),
+        site.log,
+    ) {
+        return Ok(Some(Emitted::typed(
+            sql,
+            ClickHouseType::Float64,
+            value.nullable,
+        )));
+    }
     if let Some((sql, signed)) = ty.sum_count(name, &value.sql, site.log) {
         let fields = Box::new([
             (ClickHouseType::integer(signed, 64), false),
