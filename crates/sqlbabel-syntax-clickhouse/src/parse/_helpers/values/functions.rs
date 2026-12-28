@@ -294,7 +294,9 @@ impl Parser<'_> {
         let start: usize = self.offset();
         let toplevel: Arguments = self.arguments()?;
         let (parameters, arguments) = match self.eat(TokenKind::OpeningRoundBracket) {
-            true if toplevel.distinct => return Err(self.error()),
+            true if toplevel.distinct || self.is(TokenKind::ClosingRoundBracket) => {
+                return Err(self.error());
+            }
             true => (Some(toplevel.items), self.arguments()?),
             false => (None, toplevel),
         };
@@ -376,8 +378,9 @@ impl Parser<'_> {
             parser.expect_kind(TokenKind::ClosingRoundBracket)?;
             Ok(parts)
         });
-        if let Ok(parts) = plain {
-            return Ok(parts);
+        // A bare frame keyword cannot be reinterpreted as a parent window name.
+        if plain.is_ok() || self.kw_in(0, &["ROWS", "RANGE", "GROUPS"]) {
+            return plain;
         }
         let parent: Identifier = self.ident()?;
         let parts: Over = self.window_parts(Some(parent))?;
