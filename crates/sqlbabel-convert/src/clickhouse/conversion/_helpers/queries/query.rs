@@ -238,13 +238,15 @@ fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         kind: ElementKind::Integer { signed, bits },
         nullable: value.nullable,
     };
+    let name = identifier(label)?;
+    let level = field(level, "value").as_str().unwrap_or_default();
+    if let Some(sql) =
+        operand.interpolated_median((&name, level), &value.sql, value.bounds, site.log)
+    {
+        return Ok(Emitted::typed(sql, ClickHouseType::Float64, value.nullable));
+    }
     let sql = operand
-        .exact_median(
-            &identifier(label)?,
-            field(level, "value").as_str().unwrap_or_default(),
-            &value.sql,
-            site.log,
-        )
+        .exact_median(&name, level, &value.sql, site.log)
         .ok_or_else(unsupported)?;
     Ok(Emitted::typed(sql, value.data_type, value.nullable))
 }
@@ -271,17 +273,26 @@ fn reduction(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal
         kind: ElementKind::Integer { signed, bits },
         nullable: value.nullable,
     };
+    if let Some((sql, signed)) = ty.sum_count(name, &value.sql, site.log) {
+        let fields = Box::new([
+            (ClickHouseType::integer(signed, 64), false),
+            (ClickHouseType::integer(false, 64), false),
+        ]);
+        return Ok(Some(Emitted::typed(
+            sql,
+            ClickHouseType::Tuple(fields),
+            false,
+        )));
+    }
     let Some((sql, result)) = ty.integer_aggregate(name, &value.sql, site.log) else {
         return Ok(None);
     };
-    let ElementKind::Integer { signed, bits } = result.kind else {
-        return Ok(None);
+    let data_type = match result.kind {
+        ElementKind::Integer { signed, bits } => ClickHouseType::Integer { signed, bits },
+        ElementKind::Float64 => ClickHouseType::Float64,
+        _ => return Ok(None),
     };
-    Ok(Some(Emitted::typed(
-        sql,
-        ClickHouseType::Integer { signed, bits },
-        result.nullable,
-    )))
+    Ok(Some(Emitted::typed(sql, data_type, result.nullable)))
 }
 
 /// An aggregate alias hides even a same-named input. Check before a NULL test can fold away the reference.

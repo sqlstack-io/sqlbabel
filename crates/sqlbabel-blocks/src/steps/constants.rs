@@ -50,8 +50,11 @@ pub const TUPLE_OPERATION_ID: &str = "clickhouse.tuple_operation";
 pub const VECTOR_METRIC_ID: &str = "clickhouse.vector_metric";
 /// Real-valued functions of integer inputs converted to double precision.
 pub const INTEGER_MATH_ID: &str = "clickhouse.integer_math";
+/// Half-rank interpolation where the source difference does not overflow.
+pub const INTERPOLATED_MEDIAN_ID: &str = "clickhouse.interpolated_median";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    INTERPOLATED_MEDIAN_ID,
     INTEGER_MATH_ID,
     VECTOR_METRIC_ID,
     TUPLE_OPERATION_ID,

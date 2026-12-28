@@ -8,6 +8,8 @@ pub const TYPED_ARRAY: &str = "duckdb.typed_array";
 pub const LIST_TRANSFORM: &str = "duckdb.list_transform";
 /// Discrete order statistics without interpolation.
 pub const QUANTILE_DISC: &str = "duckdb.quantile_disc";
+/// Continuous order statistics over exactly representable values.
+pub const QUANTILE_CONT: &str = "duckdb.quantile_cont";
 /// Whole-group integer reductions with explicit empty-group defaults.
 pub const INTEGER_REDUCTION: &str = "duckdb.integer_reduction";
 /// Real-valued functions with integer inputs and explicit domain guards.

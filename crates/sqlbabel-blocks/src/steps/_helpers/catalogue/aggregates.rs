@@ -7,7 +7,47 @@ use crate::steps::_helpers::sites::marking::closed;
 use crate::steps::constants::INTEGER_AGGREGATE_ID;
 use crate::steps::models::{ArrayStep, ElementKind, ScalarOperand, TypedStep};
 
+fn wrapped_sum(x: &str, signed: bool, width: u8) -> String {
+    let modulus = 1_i128 << width;
+    let offset = if signed { modulus / 2 } else { 0 };
+    format!("(((sum({x}::HUGEINT) % {modulus} + {modulus} + {offset}) % {modulus}) - {offset})")
+}
+
 impl ScalarOperand {
+    /// The sum and count are both non-null even when there are no contributing rows.
+    pub fn sum_count(self, name: &str, sql: &str, log: &ProvenanceLog) -> Option<(String, bool)> {
+        let ElementKind::Integer {
+            signed,
+            bits: 8 | 16 | 32 | 64,
+        } = self.kind
+        else {
+            return None;
+        };
+        if !matches!(name, "sumCount") {
+            return None;
+        }
+        let (family, target) = if signed {
+            ("Int64", "BIGINT")
+        } else {
+            ("UInt64", "UBIGINT")
+        };
+        let signature = format!(
+            "Aggregate(sumCount,{})->Tuple({family},UInt64)",
+            self.family()
+        );
+        let step = TypedStep {
+            id: INTEGER_AGGREGATE_ID,
+            block: INTEGER_REDUCTION,
+        };
+        let (site, marked) = step.open(vec![signature], &[sql], log);
+        let sum = wrapped_sum(&marked[0], signed, 64);
+        let result = format!(
+            "row(CAST(coalesce({sum},0) AS {target}),count({})::UBIGINT)",
+            marked[0]
+        );
+        Some((closed(site, &result, log), signed))
+    }
+
     /// Keep the result width and nullability in the signature, including narrow wrapping sums.
     pub fn integer_aggregate(
         self,
@@ -23,6 +63,10 @@ impl ScalarOperand {
             return None;
         };
         let output = match name {
+            "avg" => Self {
+                kind: ElementKind::Float64,
+                nullable: self.nullable,
+            },
             "count" | "uniqExact" => Self {
                 kind: ElementKind::Integer {
                     signed: false,
@@ -61,21 +105,17 @@ impl ScalarOperand {
             "groupBitAnd" | "BIT_AND" => format!("bit_and({x})"),
             "groupBitXor" | "BIT_XOR" => format!("bit_xor({x})"),
             "singleValueOrNull" => format!("CASE WHEN min({x}) = max({x}) THEN min({x}) END"),
-            _ => {
-                let width = if matches!(name, "sumWithOverflow") {
-                    bits
-                } else {
-                    64
-                };
-                let modulus = 1_i128 << width;
-                let offset = if signed { modulus / 2 } else { 0 };
-                format!(
-                    "(((sum({x}::HUGEINT) % {modulus} + {modulus} + {offset}) % {modulus}) - {offset})"
-                )
+            "avg" => {
+                let integer = if signed { "BIGINT" } else { "UBIGINT" };
+                let sum = wrapped_sum(x, signed, 64);
+                format!("CAST({sum} AS {integer})::DOUBLE / count({x})::DOUBLE")
             }
+            "sumWithOverflow" => wrapped_sum(x, signed, bits),
+            _ => wrapped_sum(x, signed, 64),
         };
         let cast = format!("CAST({reduction} AS {target})");
         let empty = match name {
+            "avg" => "'NaN'::DOUBLE".to_owned(),
             "groupBitAnd" | "BIT_AND" => format!("~ CAST(0 AS {target})"),
             _ => format!("CAST(0 AS {target})"),
         };
