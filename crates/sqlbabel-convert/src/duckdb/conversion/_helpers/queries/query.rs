@@ -17,6 +17,7 @@ use crate::duckdb::conversion::_helpers::expressions::casts::{converted, target_
 use crate::duckdb::conversion::_helpers::expressions::datetimes::clock_sql;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
+use crate::duckdb::conversion::_helpers::expressions::literals::number;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::direct::direct_result;
@@ -73,7 +74,7 @@ pub(crate) fn statement(
             format!("BigQuery does not preserve a period in the result column name {name:?}"),
         ));
     }
-    if needs_precision_check(node) || columns.iter().any(|(_, ty)| ty.needs_bignumeric()) {
+    if needs_precision_check(node) {
         for (column, (name, data_type)) in columns.iter().enumerate() {
             require_scalar_precision(name, *data_type)?;
             let (difference, allowed, reason) = match data_type {
@@ -146,6 +147,11 @@ fn needs_precision_check(node: &Value) -> bool {
             (node["from"].is_null() && !node["where_clause"].is_null())
                 || (matches!(node["data_type"].as_str(), Some("decimal"))
                     && target_type(node).is_ok_and(DuckdbType::needs_bignumeric))
+                || (matches!(node["literal_type"].as_str(), Some("number"))
+                    && node["value"].as_str().is_some_and(|text| {
+                        number(text, false, Limits::BigQuery)
+                            .is_ok_and(|value| value.data_type.needs_bignumeric())
+                    }))
                 || fields.values().any(needs_precision_check)
         }
         Value::Array(items) => items.iter().any(needs_precision_check),
@@ -384,9 +390,7 @@ fn select(
     sql.push_str(&percent_limit(select, sorting, !filters.is_empty())?);
     sql.push_str(&order_and_limit(select, sorting)?);
     if (deduplicated || scope.projected_group.get())
-        && !(final_output
-            && (needs_precision_check(payload)
-                || columns.iter().any(|(_, ty)| ty.needs_bignumeric())))
+        && !(final_output && needs_precision_check(payload))
     {
         check_group_precision(
             &columns,

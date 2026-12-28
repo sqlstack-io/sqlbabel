@@ -39,7 +39,7 @@ use crate::duckdb::conversion::_helpers::databricks::text::{
     literal as text_literal, text_index, text_operator,
 };
 use crate::duckdb::conversion::_helpers::expressions::casts::{blob_text, target_type, uuid_text};
-use crate::duckdb::conversion::_helpers::expressions::literals::number;
+use crate::duckdb::conversion::_helpers::expressions::literals::{number, numeric_fits};
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     naive_instant, time_micros, zoned_instant,
 };
@@ -1392,7 +1392,11 @@ fn literal(kind: &str, payload: &Value) -> Result<(String, DuckdbType), Refusal>
             Ok((format!("CAST('{value:?}' AS DOUBLE)"), DuckdbType::Double))
         }
         Some("number") => {
-            let value = number(text, negative, Limits::default()).map_err(|mut failure| {
+            let limits = Limits::default();
+            let value = number(text, negative, limits).and_then(|value| {
+                numeric_fits(value.data_type, limits)?;
+                Ok(value)
+            }).map_err(|mut failure| {
                 failure.reason = format!("no exact Databricks conversion for numeric literal `{text}`: expected a signed 64-bit integer or a decimal with at most 29 whole and 9 fractional digits");
                 failure
             })?;

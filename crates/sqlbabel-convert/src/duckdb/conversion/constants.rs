@@ -420,6 +420,15 @@ pub const DUCKDB_STATE_REASON: &str = "the table function reads DuckDB's own cat
 pub const CLICKHOUSE_SERIES_LIMIT: usize = 1_000;
 /// The function the writer parses VARCHAR as DOUBLE with, used nowhere else, so a statement that holds it is known to need precise parsing.
 pub const CLICKHOUSE_TEXT_DOUBLE: &str = "toFloat64OrNull(";
+/// How the ClickHouse writer opens a GROUP BY of written-out grouping sets, used nowhere else, so a statement that holds it is known to group by sets.
+pub const CLICKHOUSE_GROUPING_SETS: &str = " GROUP BY GROUPING SETS (";
+/// The call the writer reads grouping bits with, used nowhere else.
+pub const CLICKHOUSE_GROUPING_CALL: &str = "toInt64(grouping(";
+/// A HAVING condition no group fails that makes ClickHouse aggregate, without which it drops the empty grouping set's row from a SELECT holding no aggregate.
+pub const CLICKHOUSE_TOTALS_HAVING: &str = "count() >= 0";
+/// The settings under which ClickHouse reads a key its grouping set leaves out as NULL and sets a grouping bit where the key is left out, as DuckDB does.
+pub const CLICKHOUSE_GROUPING_SETTINGS: &str =
+    "group_by_use_nulls = 1, force_grouping_standard_compatibility = 1";
 /// The setting under which ClickHouse parses text as the nearest DOUBLE; its default parser can land an ulp away even for `1.68`.
 pub const CLICKHOUSE_PRECISE_FLOATS: &str = "precise_float_parsing = 1";
 /// The engine of a table an effect case creates: Memory applies an `ALTER TABLE` mutation before the statement returns.
