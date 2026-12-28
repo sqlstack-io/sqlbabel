@@ -1,7 +1,8 @@
-//! Role and settings profile definitions and their ordered setting changes.
+//! Role, quota and settings profile definitions.
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
-use crate::parse::_helpers::tree::nodes::{call, var};
+use crate::parse::_helpers::tree::nodes::{call, string, var};
+use crate::parse::_helpers::values::primary::interval_unit;
 use crate::scan::models::TokenKind;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::statements::models::UtilityStatement;
@@ -9,8 +10,8 @@ use sqlbabel_syntax::expressions::statements::models::UtilityStatement;
 impl Parser<'_> {
     pub(crate) fn access_definition(&mut self, verb: &str) -> Parsing<Expression> {
         self.at += 1;
-        let entity = self.statement_words(&["ROLE", "SETTINGS PROFILE", "PROFILE"])?;
-        let profile = entity != "ROLE";
+        let entity = self.statement_words(&["ROLE", "SETTINGS PROFILE", "PROFILE", "QUOTA"])?;
+        let profile = matches!(entity, "SETTINGS PROFILE" | "PROFILE");
         let alter = verb == "ALTER";
         let mut options = Vec::new();
         if alter && self.eat_kws(&["IF", "EXISTS"]) {
@@ -24,6 +25,7 @@ impl Parser<'_> {
         let mut storage = false;
         let mut cluster = false;
         let mut renamed = false;
+        let mut keyed = false;
         loop {
             if !cluster && let Some(c) = self.on_cluster()? {
                 options.push(Expression::OnCluster(Box::new(c)));
@@ -34,12 +36,50 @@ impl Parser<'_> {
             } else if alter && !renamed && operands.len() == 1 && self.eat_kws(&["RENAME", "TO"]) {
                 options.push(call("RENAME TO", vec![self.access_name()?]));
                 renamed = true;
-            } else if profile && self.eat_kw("TO") {
+            } else if entity != "ROLE" && self.eat_kw("TO") {
                 options.push(call("TO", self.role_set(true, true)?));
                 if !cluster && let Some(c) = self.on_cluster()? {
                     options.push(Expression::OnCluster(Box::new(c)));
                 }
                 break;
+            } else if entity == "QUOTA" {
+                if !keyed && self.eat_kws(&["NOT", "KEYED"]) {
+                    options.push(var("NOT KEYED"));
+                    keyed = true;
+                } else if !keyed && self.kw_in(0, &["KEY", "KEYED"]) {
+                    let op = self.statement_words(&["KEY BY", "KEYED BY"])?;
+                    let mut keys = Vec::new();
+                    let names = self.comma_list(|p| {
+                        if p.string_next() {
+                            let text = p.string_literal()?;
+                            keys.push(text.clone());
+                            Ok(string(&text))
+                        } else {
+                            let id = p.ident()?;
+                            keys.push(id.name.clone());
+                            Ok(Expression::Identifier(id))
+                        }
+                    })?;
+                    let key = keys.join("_or_").replace(' ', "_").to_ascii_lowercase();
+                    if !matches!(
+                        key.as_str(),
+                        "none"
+                            | "user_name"
+                            | "ip_address"
+                            | "forwarded_ip_address"
+                            | "client_key"
+                            | "client_key_or_user_name"
+                            | "client_key_or_ip_address"
+                    ) {
+                        return Err(self.error());
+                    }
+                    options.push(call(op, names));
+                    keyed = true;
+                } else if self.kw("FOR") {
+                    options.extend(self.comma_list(Self::quota_interval)?);
+                } else {
+                    break;
+                }
             } else if self.kw_in(0, &["SETTING", "SETTINGS", "PROFILE", "PROFILES"])
                 || profile && self.kw("INHERIT")
                 || alter && self.kw_in(0, &["ADD", "MODIFY", "DROP"])
@@ -55,6 +95,101 @@ impl Parser<'_> {
             options,
             into: None,
         })))
+    }
+
+    fn quota_interval(&mut self) -> Parsing<Expression> {
+        self.expect_kw("FOR")?;
+        let mut args = Vec::new();
+        if self.eat_kw("RANDOMIZED") {
+            args.push(var("RANDOMIZED"));
+        }
+        if self.eat_kw("INTERVAL") {
+            args.push(var("INTERVAL"));
+        }
+        if !self.is(TokenKind::Number) && !self.is(TokenKind::Minus) && !self.is(TokenKind::Plus) {
+            return Err(self.error());
+        }
+        let count = self.literal_value()?;
+        let unit = self.word_at(0).unwrap_or_default();
+        if interval_unit(&unit).is_none() {
+            return Err(self.error());
+        }
+        self.at += 1;
+        args.push(call(&unit, vec![count]));
+        if self.kw_in(0, &["NO", "TRACKING"]) {
+            args.push(var(self.statement_words(&["NO LIMITS", "TRACKING ONLY"])?));
+        } else {
+            let mut prefixed = false;
+            loop {
+                let max = self.eat_kw("MAX");
+                prefixed |= max;
+                let resources = &[
+                    "QUERIES",
+                    "QUERY SELECTS",
+                    "QUERY INSERTS",
+                    "ERRORS",
+                    "RESULT ROWS",
+                    "RESULT BYTES",
+                    "READ ROWS",
+                    "READ BYTES",
+                    "EXECUTION TIME",
+                    "WRITTEN BYTES",
+                    "FAILED SEQUENTIAL AUTHENTICATIONS",
+                ];
+                let resource = if let Some(keyword) =
+                    self.optional(|p| p.statement_words(resources))
+                {
+                    var(keyword)
+                } else {
+                    let id = self.ident()?;
+                    if !resources.contains(&id.name.replace('_', " ").to_ascii_uppercase().as_str())
+                        || id.name.contains(' ')
+                        || id.name != id.name.to_ascii_lowercase()
+                    {
+                        return Err(self.error());
+                    }
+                    Expression::Identifier(id)
+                };
+                if prefixed {
+                    self.eat(TokenKind::Equals);
+                } else {
+                    self.expect_kw("MAX")?;
+                }
+                let value = if self.string_next() {
+                    let text = self.string_literal()?;
+                    let size = text.trim();
+                    let digits = ["Ki", "ki", "Mi", "Gi", "Ti", "k", "K", "M", "G", "T"]
+                        .iter()
+                        .find_map(|suffix| size.strip_suffix(suffix))
+                        .unwrap_or(size);
+                    if digits.parse::<u64>().is_err() {
+                        return Err(self.error());
+                    }
+                    string(&text)
+                } else if self.is(TokenKind::Number)
+                    || self.is(TokenKind::Minus)
+                    || self.is(TokenKind::Plus)
+                {
+                    self.literal_value()?
+                } else {
+                    return Err(self.error());
+                };
+                args.push(call(
+                    if max {
+                        "MAX"
+                    } else if prefixed {
+                        "LIMIT"
+                    } else {
+                        "POSTFIX MAX"
+                    },
+                    vec![resource, value],
+                ));
+                if self.kw_at(1, "FOR") || !self.eat(TokenKind::Comma) {
+                    break;
+                }
+            }
+        }
+        Ok(call("FOR", args))
     }
 
     fn profile_changes(

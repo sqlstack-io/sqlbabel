@@ -125,7 +125,7 @@ impl Parser<'_> {
             "DESCRIBE" | "DESC" | "CHECK" | "EXISTS" => self.table_utility(&word),
             "RENAME" | "EXCHANGE" => self.rename_objects(&word),
             "CREATE" | "ALTER" if self.kw_at(1, "NAMED") => self.named_collection(&word),
-            "CREATE" | "ALTER" if self.kw_in(1, &["ROLE", "PROFILE", "SETTINGS"]) => {
+            "CREATE" | "ALTER" if self.kw_in(1, &["ROLE", "PROFILE", "SETTINGS", "QUOTA"]) => {
                 self.access_definition(&word)
             }
             "REPLACE" if self.kw_at(1, "DICTIONARY") => {

@@ -2396,3 +2396,54 @@ note = "ClickHouse 26.1.12.23 syntax only. Conditional creation and replacement 
 
 [review.definitions]
 "ch.ddl.create.view.create-view-as-select" = "7fbfd9b5620f3089aa49c6ab1647283f1a42bda281e0f2673f3c2007829038e0"
+
+[[review]]
+id = "ch-ddl-142"
+family = "ddl"
+parser_tree = "b4f2eb4e550646f3d0d1fb478c673720e5507dfb"
+reviewed_utc = "2026-12-28T10:27:15Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.column.modify-column-alter-column",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Int32 FIRST now records First separately from the type. The older FIRST type case remains distinct. Wrapped settings are column options."
+
+[review.fingerprints]
+"ch.ddl.alter.column.modify-column-alter-column" = "3095be9ccd78fe990a8c36a643cae80547e27ef4881056508c4d242b3bcd537e"
+
+[review.definitions]
+"ch.ddl.alter.column.modify-column-alter-column" = "0c321a53cf81ec9ae33fbba2b0b650d0197d698bad34db314a1d2b8bac9d1d78"
+
+[[review]]
+id = "ch-ddl-143"
+family = "ddl"
+parser_tree = "b4f2eb4e550646f3d0d1fb478c673720e5507dfb"
+reviewed_utc = "2026-12-28T10:27:15Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.view.create-view-as-select.parameterized-view",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Both typed parameter positions retain their names and types. Bare keywords parse and the four quoted controls fail."
+
+[review.fingerprints]
+"ch.ddl.create.view.create-view-as-select.parameterized-view" = "c97ba9f6a85461497c72171d465c17846ee5661435ee076b5b18bb1c7c1059e6"
+
+[review.definitions]
+"ch.ddl.create.view.create-view-as-select.parameterized-view" = "719ffd22d41c1360751d0d4b2cdeb30a672a575ef8864c0129d10db6e026d004"
+
+[[review]]
+id = "ch-ddl-144"
+family = "ddl"
+parser_tree = "b4f2eb4e550646f3d0d1fb478c673720e5507dfb"
+reviewed_utc = "2026-12-28T10:27:15Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.view.create-window-view-as",
+]
+note = "ClickHouse 26.1.12.23 syntax only. INNER storage remains distinct from the destination table or output engine. Both destination conflicts fail. Code 344 confirms parsing only; execution is disabled."
+
+[review.fingerprints]
+"ch.ddl.create.view.create-window-view-as" = "f5299882a2e64a53bc30089dd2b68e77bb9528ece5595103773e0ecb79a3716c"
+
+[review.definitions]
+"ch.ddl.create.view.create-window-view-as" = "4970d0f24461b5282ac708ab99d0db408e5db47c6a2317acd49b704d05e82e01"
