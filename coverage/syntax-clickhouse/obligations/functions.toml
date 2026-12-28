@@ -883,37 +883,11 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.functions.aggregate.categoricalinformationvalue.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.functions.aggregate.categoricalinformationvalue.o002"
-kind = "operand_type_class"
-required = true
-target = "<category1>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.functions.aggregate.categoricalinformationvalue.o003"
 kind = "option_present"
 required = true
 target = "[ , <category2> , ... , ]"
 note = "the list continued at least once"
-
-[[obligation]]
-id = "ch.functions.aggregate.categoricalinformationvalue.o004"
-kind = "option_absent"
-required = true
-target = "[ , <category2> , ... , ]"
-
-[[obligation]]
-id = "ch.functions.aggregate.categoricalinformationvalue.o006"
-kind = "operand_type_class"
-required = true
-target = "<tag>"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.functions.aggregate.categoricalinformationvalue.o007"
@@ -926,6 +900,36 @@ id = "ch.functions.aggregate.categoricalinformationvalue.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.aggregate.categoricalinformationvalue.o001"
+kind = "positive"
+required = true
+anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.functions.aggregate.categoricalinformationvalue.o002"
+kind = "operand_type_class"
+required = true
+target = "<category1>"
+anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.aggregate.categoricalinformationvalue.o004"
+kind = "option_absent"
+required = true
+target = "[ , <category2> , ... , ]"
+anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
+
+[[obligation]]
+id = "ch.functions.aggregate.categoricalinformationvalue.o006"
+kind = "operand_type_class"
+required = true
+target = "<tag>"
+anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
+note = "a valid operand"
 
 [[obligation]]
 id = "ch.functions.aggregate.combinators.ordefault.o001"
@@ -2609,24 +2613,11 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.functions.aggregate.grouparrayinsertat.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
 id = "ch.functions.aggregate.grouparrayinsertat.o002"
 kind = "required_operand_missing"
 required = true
 target = "<default_x>"
 note = "omit <default_x>"
-
-[[obligation]]
-id = "ch.functions.aggregate.grouparrayinsertat.o003"
-kind = "operand_type_class"
-required = true
-target = "<default_x>"
-note = "a valid expression"
 
 [[obligation]]
 id = "ch.functions.aggregate.grouparrayinsertat.o004"
@@ -2636,21 +2627,8 @@ target = "<size>"
 note = "omit <size>"
 
 [[obligation]]
-id = "ch.functions.aggregate.grouparrayinsertat.o005"
-kind = "operand_type_class"
-required = true
-target = "<size>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.functions.aggregate.grouparrayinsertat.o006"
 kind = "option_present"
-required = true
-target = "[ <x> , <pos> ]"
-
-[[obligation]]
-id = "ch.functions.aggregate.grouparrayinsertat.o007"
-kind = "option_absent"
 required = true
 target = "[ <x> , <pos> ]"
 
@@ -2705,6 +2683,45 @@ id = "ch.functions.aggregate.grouparrayinsertat.o015"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ) #2"
+
+[[obligation]]
+id = "ch.functions.aggregate.grouparrayinsertat.o016"
+kind = "negative_neighbour"
+required = true
+target = "SELECT groupArrayInsertAt ( 1 , 2 ) ( )"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+note = "ClickHouse 26.1.12.23 rejects an empty second argument list (Code 62). Omit the entire parameter list for the unparameterized call instead."
+
+[[obligation]]
+id = "ch.functions.aggregate.grouparrayinsertat.o017"
+kind = "positive"
+required = true
+target = "SELECT groupArrayInsertAt ( 7 , 0 )"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+note = "Without parameters, supply the value and position in a single argument list."
+
+[[obligation]]
+id = "ch.functions.aggregate.grouparrayinsertat.o001"
+kind = "positive"
+required = true
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.functions.aggregate.grouparrayinsertat.o003"
+kind = "operand_type_class"
+required = true
+target = "<default_x>"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.functions.aggregate.grouparrayinsertat.o005"
+kind = "operand_type_class"
+required = true
+target = "<size>"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+note = "a valid operand"
 
 [[obligation]]
 id = "ch.functions.aggregate.grouparrayintersect.o001"
@@ -5187,12 +5204,6 @@ target = "[ <mode> , ... ]"
 note = "the list continued at least once"
 
 [[obligation]]
-id = "ch.functions.aggregate.parametric.windowfunnel.o008"
-kind = "option_absent"
-required = true
-target = "[ <mode> , ... ]"
-
-[[obligation]]
 id = "ch.functions.aggregate.parametric.windowfunnel.o009"
 kind = "required_operand_missing"
 required = true
@@ -5271,6 +5282,13 @@ id = "ch.functions.aggregate.parametric.windowfunnel.o020"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ) #2"
+
+[[obligation]]
+id = "ch.functions.aggregate.parametric.windowfunnel.o008"
+kind = "option_absent"
+required = true
+target = "[ <mode> , ... ]"
+anchor = "doc.aggregate-functions.parametric-functions / windowFunnel"
 
 [[obligation]]
 id = "ch.functions.aggregate.quantile.median.o001"
@@ -35490,12 +35508,6 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
 id = "ch.functions.geo.coordinates.pointinellipses.o002"
 kind = "required_operand_missing"
 required = true
@@ -35503,81 +35515,11 @@ target = "<x>"
 note = "omit <x>"
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o003"
-kind = "operand_type_class"
-required = true
-target = "<x>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.functions.geo.coordinates.pointinellipses.o004"
 kind = "required_operand_missing"
 required = true
 target = "<y>"
 note = "omit <y>"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o005"
-kind = "operand_type_class"
-required = true
-target = "<y>"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o006"
-kind = "operand_type_class"
-required = true
-target = "<x> #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o007"
-kind = "operand_type_class"
-required = true
-target = "<y> #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o008"
-kind = "operand_type_class"
-required = true
-target = "<a>"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o009"
-kind = "operand_type_class"
-required = true
-target = "<b>"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o010"
-kind = "operand_type_class"
-required = true
-target = "<x> #3"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o011"
-kind = "operand_type_class"
-required = true
-target = "<y> #3"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o012"
-kind = "operand_type_class"
-required = true
-target = "<a> #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o013"
-kind = "operand_type_class"
-required = true
-target = "<b> #2"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.functions.geo.coordinates.pointinellipses.o014"
@@ -35600,10 +35542,91 @@ anchor = "doc.functions.geo.coordinates / pointInEllipses"
 note = "Exercise pointInEllipses with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o001"
+id = "ch.functions.geo.coordinates.pointinellipses.o001"
 kind = "positive"
 required = true
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
 note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o003"
+kind = "operand_type_class"
+required = true
+target = "<x>"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o005"
+kind = "operand_type_class"
+required = true
+target = "<y>"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o006"
+kind = "operand_type_class"
+required = true
+target = "<x> #2"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o007"
+kind = "operand_type_class"
+required = true
+target = "<y> #2"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o008"
+kind = "operand_type_class"
+required = true
+target = "<a>"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o009"
+kind = "operand_type_class"
+required = true
+target = "<b>"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o010"
+kind = "operand_type_class"
+required = true
+target = "<x> #3"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o011"
+kind = "operand_type_class"
+required = true
+target = "<y> #3"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o012"
+kind = "operand_type_class"
+required = true
+target = "<a> #2"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o013"
+kind = "operand_type_class"
+required = true
+target = "<b> #2"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "a valid operand"
 
 [[obligation]]
 id = "ch.functions.geo.coordinates.pointinpolygon.o002"
@@ -35613,13 +35636,6 @@ target = "<x>"
 note = "omit <x>"
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o003"
-kind = "operand_type_class"
-required = true
-target = "<x>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.functions.geo.coordinates.pointinpolygon.o004"
 kind = "required_operand_missing"
 required = true
@@ -35627,24 +35643,11 @@ target = "<y>"
 note = "omit <y>"
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o005"
-kind = "operand_type_class"
-required = true
-target = "<y>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.functions.geo.coordinates.pointinpolygon.o006"
 kind = "option_present"
 required = true
 target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
 note = "the list continued at least once"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o007"
-kind = "option_absent"
-required = true
-target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
 
 [[obligation]]
 id = "ch.functions.geo.coordinates.pointinpolygon.o008"
@@ -35677,6 +35680,36 @@ required = true
 target = "concrete inputs"
 anchor = "doc.functions.geo.coordinates / pointInPolygon"
 note = "Exercise pointInPolygon with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o001"
+kind = "positive"
+required = true
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o003"
+kind = "operand_type_class"
+required = true
+target = "<x>"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o005"
+kind = "operand_type_class"
+required = true
+target = "<y>"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o007"
+kind = "option_absent"
+required = true
+target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
 
 [[obligation]]
 id = "ch.functions.geo.flipcoordinates.o001"
@@ -63661,13 +63694,6 @@ target = "<container_name>"
 note = "omit <container_name>"
 
 [[obligation]]
-id = "ch.functions.table.azureblobstorage.o010"
-kind = "operand_type_class"
-required = true
-target = "<container_name>"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.functions.table.azureblobstorage.o012"
 kind = "operand_type_class"
 required = true
@@ -63903,6 +63929,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.table.azureblobstorage.o010"
+kind = "operand_type_class"
+required = true
+target = "<container_name>"
+anchor = "doc.table-functions.azure-blob-storage / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
 id = "ch.functions.table.azureblobstoragecluster.o001"
 kind = "positive"
 required = true
@@ -63954,13 +63988,6 @@ kind = "required_operand_missing"
 required = true
 target = "<container_name>"
 note = "omit <container_name>"
-
-[[obligation]]
-id = "ch.functions.table.azureblobstoragecluster.o010"
-kind = "operand_type_class"
-required = true
-target = "<container_name>"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.functions.table.azureblobstoragecluster.o012"
@@ -64116,6 +64143,14 @@ required = true
 target = "<account_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.table.azureblobstoragecluster.o010"
+kind = "operand_type_class"
+required = true
+target = "<container_name>"
+anchor = "doc.table-functions.azure-blob-storage-cluster / Syntax"
+note = "a valid identifier"
 
 [[obligation]]
 id = "ch.functions.table.cluster.cluster.o001"
@@ -64537,13 +64572,6 @@ target = "<container_name>"
 note = "omit <container_name>"
 
 [[obligation]]
-id = "ch.functions.table.deltalake.deltalakeazure.o008"
-kind = "operand_type_class"
-required = true
-target = "<container_name>"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.functions.table.deltalake.deltalakeazure.o010"
 kind = "operand_type_class"
 required = true
@@ -64688,6 +64716,14 @@ required = true
 target = "<account_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.table.deltalake.deltalakeazure.o008"
+kind = "operand_type_class"
+required = true
+target = "<container_name>"
+anchor = "doc.table-functions.deltalake / Syntax"
+note = "a valid identifier"
 
 [[obligation]]
 id = "ch.functions.table.deltalake.deltalakelocal.o001"
@@ -64920,13 +64956,6 @@ kind = "required_operand_missing"
 required = true
 target = "<container_name>"
 note = "omit <container_name>"
-
-[[obligation]]
-id = "ch.functions.table.deltalakecluster.deltalakeazurecluster.o010"
-kind = "operand_type_class"
-required = true
-target = "<container_name>"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.functions.table.deltalakecluster.deltalakeazurecluster.o012"
@@ -65172,6 +65201,14 @@ required = true
 target = "<named_collection>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.table.deltalakecluster.deltalakeazurecluster.o010"
+kind = "operand_type_class"
+required = true
+target = "<container_name>"
+anchor = "doc.table-functions.deltalake-cluster / Syntax"
+note = "a valid identifier"
 
 [[obligation]]
 id = "ch.functions.table.deltalakecluster.deltalakecluster.o001"
@@ -65722,23 +65759,10 @@ target = "<structure>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.table.executable.o008"
-kind = "option_present"
-required = true
-target = "[ <input_query> ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.functions.table.executable.o009"
 kind = "option_absent"
 required = true
 target = "[ <input_query> ... ]"
-
-[[obligation]]
-id = "ch.functions.table.executable.o010"
-kind = "option_present"
-required = true
-target = "[ , SETTINGS ... ]"
 
 [[obligation]]
 id = "ch.functions.table.executable.o011"
@@ -65765,12 +65789,6 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.functions.table.executable.o015"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.functions.table.executable.o016"
 kind = "identifier_class"
 required = true
@@ -65787,29 +65805,38 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.table.executable.o008"
+kind = "option_present"
+required = true
+target = "[ <input_query> ... ]"
+anchor = "doc.table-functions.executable / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.functions.table.executable.o010"
+kind = "option_present"
+required = true
+target = "[ , SETTINGS ... ]"
+anchor = "doc.table-functions.executable / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.executable.o015"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.table-functions.executable / Syntax"
+note = "every independent option of one production together"
+
+[[obligation]]
 id = "ch.functions.table.file.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.functions.table.file.o002"
-kind = "option_present"
-required = true
-target = "[ <path_to_archive> :: ]"
-
-[[obligation]]
 id = "ch.functions.table.file.o003"
 kind = "option_absent"
 required = true
 target = "[ <path_to_archive> :: ]"
-
-[[obligation]]
-id = "ch.functions.table.file.o004"
-kind = "operand_type_class"
-required = true
-target = "<path_to_archive> in [ <path_to_archive> :: ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.functions.table.file.o005"
@@ -65819,48 +65846,16 @@ target = "<path>"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "ch.functions.table.file.o006"
-kind = "option_present"
-required = true
-target = "[ , <format> ]"
-
-[[obligation]]
 id = "ch.functions.table.file.o007"
 kind = "option_absent"
 required = true
 target = "[ , <format> ]"
 
 [[obligation]]
-id = "ch.functions.table.file.o008"
-kind = "operand_type_class"
-required = true
-target = "<format> in [ , <format> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.file.o009"
-kind = "option_present"
-required = true
-target = "[ , <structure> ]"
-
-[[obligation]]
 id = "ch.functions.table.file.o010"
 kind = "option_absent"
 required = true
 target = "[ , <structure> ]"
-
-[[obligation]]
-id = "ch.functions.table.file.o011"
-kind = "operand_type_class"
-required = true
-target = "<structure> in [ , <structure> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.file.o012"
-kind = "option_present"
-required = true
-target = "[ , <compression> ]"
 
 [[obligation]]
 id = "ch.functions.table.file.o013"
@@ -65876,13 +65871,6 @@ target = "<compression> in [ , <compression> ]"
 note = "omit <compression>"
 
 [[obligation]]
-id = "ch.functions.table.file.o015"
-kind = "operand_type_class"
-required = true
-target = "<compression> in [ , <compression> ]"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.functions.table.file.o016"
 kind = "negative_neighbour"
 required = true
@@ -65895,18 +65883,79 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.functions.table.file.o018"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.functions.table.file.o019"
 kind = "positive"
 required = true
 target = "concrete inputs"
 anchor = "doc.table-functions.file / Syntax"
 note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
+id = "ch.functions.table.file.o002"
+kind = "option_present"
+required = true
+target = "[ <path_to_archive> :: ]"
+anchor = "doc.table-functions.file / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.file.o004"
+kind = "operand_type_class"
+required = true
+target = "<path_to_archive> in [ <path_to_archive> :: ]"
+anchor = "doc.table-functions.file / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.file.o006"
+kind = "option_present"
+required = true
+target = "[ , <format> ]"
+anchor = "doc.table-functions.file / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.file.o008"
+kind = "operand_type_class"
+required = true
+target = "<format> in [ , <format> ]"
+anchor = "doc.table-functions.file / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.file.o009"
+kind = "option_present"
+required = true
+target = "[ , <structure> ]"
+anchor = "doc.table-functions.file / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.file.o011"
+kind = "operand_type_class"
+required = true
+target = "<structure> in [ , <structure> ]"
+anchor = "doc.table-functions.file / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.file.o012"
+kind = "option_present"
+required = true
+target = "[ , <compression> ]"
+anchor = "doc.table-functions.file / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.file.o015"
+kind = "operand_type_class"
+required = true
+target = "<compression> in [ , <compression> ]"
+anchor = "doc.table-functions.file / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.file.o018"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.table-functions.file / Syntax"
+note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.functions.table.filecluster.o001"
@@ -66239,27 +66288,8 @@ anchor = "doc.table-functions.fuzz-json / Syntax"
 note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
-id = "ch.functions.table.fuzzquery.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.functions.table.fuzzquery.o014"
-kind = "operand_type_class"
-required = true
-target = "<query>"
-note = "a valid string_literal"
-
-[[obligation]]
 id = "ch.functions.table.fuzzquery.o003"
 kind = "option_present"
-required = true
-target = "[ , <max_query_length> [ , <random_seed> ] ]"
-
-[[obligation]]
-id = "ch.functions.table.fuzzquery.o004"
-kind = "option_absent"
 required = true
 target = "[ , <max_query_length> [ , <random_seed> ] ]"
 
@@ -66322,6 +66352,28 @@ required = true
 target = "concrete inputs"
 anchor = "doc.table-functions.fuzz-query / Syntax"
 note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
+id = "ch.functions.table.fuzzquery.o001"
+kind = "positive"
+required = true
+anchor = "doc.table-functions.fuzz-query / Syntax"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.functions.table.fuzzquery.o014"
+kind = "operand_type_class"
+required = true
+target = "<query>"
+anchor = "doc.table-functions.fuzz-query / Syntax"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "ch.functions.table.fuzzquery.o004"
+kind = "option_absent"
+required = true
+target = "[ , <max_query_length> [ , <random_seed> ] ]"
+anchor = "doc.table-functions.fuzz-query / Syntax"
 
 [[obligation]]
 id = "ch.functions.table.gcs.o001"
@@ -67178,13 +67230,6 @@ target = "<container_name>"
 note = "omit <container_name>"
 
 [[obligation]]
-id = "ch.functions.table.iceberg.icebergazure.o008"
-kind = "operand_type_class"
-required = true
-target = "<container_name>"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.functions.table.iceberg.icebergazure.o010"
 kind = "operand_type_class"
 required = true
@@ -67398,6 +67443,14 @@ required = true
 target = "<named_collection>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.table.iceberg.icebergazure.o008"
+kind = "operand_type_class"
+required = true
+target = "<container_name>"
+anchor = "doc.table-functions.iceberg / Syntax"
+note = "a valid identifier"
 
 [[obligation]]
 id = "ch.functions.table.iceberg.iceberghdfs.o001"
@@ -67952,13 +68005,6 @@ target = "<container_name>"
 note = "omit <container_name>"
 
 [[obligation]]
-id = "ch.functions.table.icebergcluster.icebergazurecluster.o010"
-kind = "operand_type_class"
-required = true
-target = "<container_name>"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.functions.table.icebergcluster.icebergazurecluster.o012"
 kind = "operand_type_class"
 required = true
@@ -68202,6 +68248,14 @@ required = true
 target = "<named_collection>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.table.icebergcluster.icebergazurecluster.o010"
+kind = "operand_type_class"
+required = true
+target = "<container_name>"
+anchor = "doc.table-functions.iceberg-cluster / Syntax"
+note = "a valid identifier"
 
 [[obligation]]
 id = "ch.functions.table.icebergcluster.iceberghdfscluster.o001"
@@ -69154,23 +69208,10 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.functions.table.mergetreeindex.o005"
-kind = "option_present"
-required = true
-target = "[ , <with_marks> = <true> ]"
-
-[[obligation]]
 id = "ch.functions.table.mergetreeindex.o006"
 kind = "option_absent"
 required = true
 target = "[ , <with_marks> = <true> ]"
-
-[[obligation]]
-id = "ch.functions.table.mergetreeindex.o007"
-kind = "operand_type_class"
-required = true
-target = "<with_marks> in [ , <with_marks> = <true> ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.functions.table.mergetreeindex.o008"
@@ -69180,30 +69221,10 @@ target = "<true> in [ , <with_marks> = <true> ]"
 note = "omit <true>"
 
 [[obligation]]
-id = "ch.functions.table.mergetreeindex.o009"
-kind = "operand_type_class"
-required = true
-target = "<true> in [ , <with_marks> = <true> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.mergetreeindex.o010"
-kind = "option_present"
-required = true
-target = "[ , <with_minmax> = <true> ]"
-
-[[obligation]]
 id = "ch.functions.table.mergetreeindex.o011"
 kind = "option_absent"
 required = true
 target = "[ , <with_minmax> = <true> ]"
-
-[[obligation]]
-id = "ch.functions.table.mergetreeindex.o012"
-kind = "operand_type_class"
-required = true
-target = "<with_minmax> in [ , <with_minmax> = <true> ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.functions.table.mergetreeindex.o013"
@@ -69211,13 +69232,6 @@ kind = "required_operand_missing"
 required = true
 target = "<true> in [ , <with_minmax> = <true> ]"
 note = "omit <true>"
-
-[[obligation]]
-id = "ch.functions.table.mergetreeindex.o014"
-kind = "operand_type_class"
-required = true
-target = "<true> in [ , <with_minmax> = <true> ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.functions.table.mergetreeindex.o015"
@@ -69230,12 +69244,6 @@ id = "ch.functions.table.mergetreeindex.o016"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "ch.functions.table.mergetreeindex.o017"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.functions.table.mergetreeindex.o018"
@@ -69268,6 +69276,59 @@ required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.table.mergetreeindex.o005"
+kind = "option_present"
+required = true
+target = "[ , <with_marks> = <true> ]"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.mergetreeindex.o007"
+kind = "operand_type_class"
+required = true
+target = "<with_marks> in [ , <with_marks> = <true> ]"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.mergetreeindex.o009"
+kind = "operand_type_class"
+required = true
+target = "<true> in [ , <with_marks> = <true> ]"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.mergetreeindex.o010"
+kind = "option_present"
+required = true
+target = "[ , <with_minmax> = <true> ]"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.mergetreeindex.o012"
+kind = "operand_type_class"
+required = true
+target = "<with_minmax> in [ , <with_minmax> = <true> ]"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.mergetreeindex.o014"
+kind = "operand_type_class"
+required = true
+target = "<true> in [ , <with_minmax> = <true> ]"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.mergetreeindex.o017"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.functions.table.mergetreeprojection.o001"
@@ -70258,13 +70319,6 @@ target = "<container_name>"
 note = "omit <container_name>"
 
 [[obligation]]
-id = "ch.functions.table.paimon.paimonazure.o008"
-kind = "operand_type_class"
-required = true
-target = "<container_name>"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.functions.table.paimon.paimonazure.o010"
 kind = "operand_type_class"
 required = true
@@ -70409,6 +70463,14 @@ required = true
 target = "<account_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.table.paimon.paimonazure.o008"
+kind = "operand_type_class"
+required = true
+target = "<container_name>"
+anchor = "doc.table-functions.paimon / Syntax"
+note = "a valid identifier"
 
 [[obligation]]
 id = "ch.functions.table.paimon.paimonhdfs.o001"
@@ -70744,13 +70806,6 @@ target = "<container_name>"
 note = "omit <container_name>"
 
 [[obligation]]
-id = "ch.functions.table.paimoncluster.paimonazurecluster.o010"
-kind = "operand_type_class"
-required = true
-target = "<container_name>"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.functions.table.paimoncluster.paimonazurecluster.o012"
 kind = "operand_type_class"
 required = true
@@ -70911,6 +70966,14 @@ required = true
 target = "<account_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.table.paimoncluster.paimonazurecluster.o010"
+kind = "operand_type_class"
+required = true
+target = "<container_name>"
+anchor = "doc.table-functions.paimon-cluster / Syntax"
+note = "a valid identifier"
 
 [[obligation]]
 id = "ch.functions.table.paimoncluster.paimonhdfscluster.o001"
@@ -72444,12 +72507,6 @@ target = "<url>"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "ch.functions.table.s3.s3.o054"
-kind = "option_present"
-required = true
-target = "[ , { NOSIGN | <access_key_id> , <secret_access_key> [ , <session_token> ] } ]"
-
-[[obligation]]
 id = "ch.functions.table.s3.s3.o055"
 kind = "option_absent"
 required = true
@@ -72508,29 +72565,10 @@ target = "<session_token> in [ , <session_token> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.table.s3.s3.o014"
-kind = "option_present"
-required = true
-target = "[ , <format> ]"
-
-[[obligation]]
 id = "ch.functions.table.s3.s3.o015"
 kind = "option_absent"
 required = true
 target = "[ , <format> ]"
-
-[[obligation]]
-id = "ch.functions.table.s3.s3.o017"
-kind = "operand_type_class"
-required = true
-target = "<format> in [ , <format> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.s3.s3.o018"
-kind = "option_present"
-required = true
-target = "[ , <structure> ]"
 
 [[obligation]]
 id = "ch.functions.table.s3.s3.o019"
@@ -72539,36 +72577,10 @@ required = true
 target = "[ , <structure> ]"
 
 [[obligation]]
-id = "ch.functions.table.s3.s3.o021"
-kind = "operand_type_class"
-required = true
-target = "<structure> in [ , <structure> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.s3.s3.o022"
-kind = "option_present"
-required = true
-target = "[ , <compression_method> ]"
-
-[[obligation]]
 id = "ch.functions.table.s3.s3.o023"
 kind = "option_absent"
 required = true
 target = "[ , <compression_method> ]"
-
-[[obligation]]
-id = "ch.functions.table.s3.s3.o025"
-kind = "operand_type_class"
-required = true
-target = "<compression_method> in [ , <compression_method> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.s3.s3.o026"
-kind = "option_present"
-required = true
-target = "[ , <headers> ]"
 
 [[obligation]]
 id = "ch.functions.table.s3.s3.o027"
@@ -72577,36 +72589,10 @@ required = true
 target = "[ , <headers> ]"
 
 [[obligation]]
-id = "ch.functions.table.s3.s3.o029"
-kind = "operand_type_class"
-required = true
-target = "<headers> in [ , <headers> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.s3.s3.o030"
-kind = "option_present"
-required = true
-target = "[ , <partition_strategy> ]"
-
-[[obligation]]
 id = "ch.functions.table.s3.s3.o031"
 kind = "option_absent"
 required = true
 target = "[ , <partition_strategy> ]"
-
-[[obligation]]
-id = "ch.functions.table.s3.s3.o033"
-kind = "operand_type_class"
-required = true
-target = "<partition_strategy> in [ , <partition_strategy> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.s3.s3.o034"
-kind = "option_present"
-required = true
-target = "[ , <partition_columns_in_data_file> ]"
 
 [[obligation]]
 id = "ch.functions.table.s3.s3.o035"
@@ -72620,13 +72606,6 @@ kind = "required_operand_missing"
 required = true
 target = "<partition_columns_in_data_file> in [ , <partition_columns_in_data_file> ]"
 note = "omit <partition_columns_in_data_file>"
-
-[[obligation]]
-id = "ch.functions.table.s3.s3.o037"
-kind = "operand_type_class"
-required = true
-target = "<partition_columns_in_data_file> in [ , <partition_columns_in_data_file> ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.functions.table.s3.s3.o038"
@@ -72694,12 +72673,6 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.functions.table.s3.s3.o049"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.functions.table.s3.s3.o050"
 kind = "identifier_class"
 required = true
@@ -72730,6 +72703,110 @@ required = true
 target = "<named_collection>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o014"
+kind = "option_present"
+required = true
+target = "[ , <format> ]"
+anchor = "doc.table-functions.s3 / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o017"
+kind = "operand_type_class"
+required = true
+target = "<format> in [ , <format> ]"
+anchor = "doc.table-functions.s3 / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o018"
+kind = "option_present"
+required = true
+target = "[ , <structure> ]"
+anchor = "doc.table-functions.s3 / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o021"
+kind = "operand_type_class"
+required = true
+target = "<structure> in [ , <structure> ]"
+anchor = "doc.table-functions.s3 / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o022"
+kind = "option_present"
+required = true
+target = "[ , <compression_method> ]"
+anchor = "doc.table-functions.s3 / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o025"
+kind = "operand_type_class"
+required = true
+target = "<compression_method> in [ , <compression_method> ]"
+anchor = "doc.table-functions.s3 / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o026"
+kind = "option_present"
+required = true
+target = "[ , <headers> ]"
+anchor = "doc.table-functions.s3 / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o029"
+kind = "operand_type_class"
+required = true
+target = "<headers> in [ , <headers> ]"
+anchor = "doc.table-functions.s3 / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o030"
+kind = "option_present"
+required = true
+target = "[ , <partition_strategy> ]"
+anchor = "doc.table-functions.s3 / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o033"
+kind = "operand_type_class"
+required = true
+target = "<partition_strategy> in [ , <partition_strategy> ]"
+anchor = "doc.table-functions.s3 / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o034"
+kind = "option_present"
+required = true
+target = "[ , <partition_columns_in_data_file> ]"
+anchor = "doc.table-functions.s3 / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o037"
+kind = "operand_type_class"
+required = true
+target = "<partition_columns_in_data_file> in [ , <partition_columns_in_data_file> ]"
+anchor = "doc.table-functions.s3 / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o049"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.table-functions.s3 / Syntax"
+note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.table.s3.s3.o054"
+kind = "option_present"
+required = true
+target = "[ , { NOSIGN | <access_key_id> , <secret_access_key> [ , <session_token> ] } ]"
+anchor = "doc.table-functions.s3 / Syntax"
 
 [[obligation]]
 id = "ch.functions.table.s3.s3-extra-credentials.o001"
@@ -72837,12 +72914,6 @@ target = "<url>"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "ch.functions.table.s3cluster.o049"
-kind = "option_present"
-required = true
-target = "[ , { NOSIGN | <access_key_id> , <secret_access_key> [ , <session_token> ] } ]"
-
-[[obligation]]
 id = "ch.functions.table.s3cluster.o050"
 kind = "option_absent"
 required = true
@@ -72901,29 +72972,10 @@ target = "<session_token> in [ , <session_token> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.table.s3cluster.o016"
-kind = "option_present"
-required = true
-target = "[ , <format> ]"
-
-[[obligation]]
 id = "ch.functions.table.s3cluster.o017"
 kind = "option_absent"
 required = true
 target = "[ , <format> ]"
-
-[[obligation]]
-id = "ch.functions.table.s3cluster.o018"
-kind = "operand_type_class"
-required = true
-target = "<format> in [ , <format> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.s3cluster.o019"
-kind = "option_present"
-required = true
-target = "[ , <structure> ]"
 
 [[obligation]]
 id = "ch.functions.table.s3cluster.o020"
@@ -72932,55 +72984,16 @@ required = true
 target = "[ , <structure> ]"
 
 [[obligation]]
-id = "ch.functions.table.s3cluster.o021"
-kind = "operand_type_class"
-required = true
-target = "<structure> in [ , <structure> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.s3cluster.o022"
-kind = "option_present"
-required = true
-target = "[ , <compression_method> ]"
-
-[[obligation]]
 id = "ch.functions.table.s3cluster.o023"
 kind = "option_absent"
 required = true
 target = "[ , <compression_method> ]"
 
 [[obligation]]
-id = "ch.functions.table.s3cluster.o024"
-kind = "operand_type_class"
-required = true
-target = "<compression_method> in [ , <compression_method> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.s3cluster.o025"
-kind = "option_present"
-required = true
-target = "[ , <headers> ]"
-
-[[obligation]]
 id = "ch.functions.table.s3cluster.o026"
 kind = "option_absent"
 required = true
 target = "[ , <headers> ]"
-
-[[obligation]]
-id = "ch.functions.table.s3cluster.o027"
-kind = "operand_type_class"
-required = true
-target = "<headers> in [ , <headers> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.s3cluster.o028"
-kind = "option_present"
-required = true
-target = "[ , <extra_credentials> ]"
 
 [[obligation]]
 id = "ch.functions.table.s3cluster.o029"
@@ -72994,13 +73007,6 @@ kind = "required_operand_missing"
 required = true
 target = "<extra_credentials> in [ , <extra_credentials> ]"
 note = "omit <extra_credentials>"
-
-[[obligation]]
-id = "ch.functions.table.s3cluster.o031"
-kind = "operand_type_class"
-required = true
-target = "<extra_credentials> in [ , <extra_credentials> ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.functions.table.s3cluster.o032"
@@ -73082,12 +73088,6 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.functions.table.s3cluster.o044"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.functions.table.s3cluster.o045"
 kind = "identifier_class"
 required = true
@@ -73118,6 +73118,95 @@ required = true
 target = "<named_collection>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.table.s3cluster.o016"
+kind = "option_present"
+required = true
+target = "[ , <format> ]"
+anchor = "doc.table-functions.s3cluster / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.s3cluster.o018"
+kind = "operand_type_class"
+required = true
+target = "<format> in [ , <format> ]"
+anchor = "doc.table-functions.s3cluster / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.s3cluster.o019"
+kind = "option_present"
+required = true
+target = "[ , <structure> ]"
+anchor = "doc.table-functions.s3cluster / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.s3cluster.o021"
+kind = "operand_type_class"
+required = true
+target = "<structure> in [ , <structure> ]"
+anchor = "doc.table-functions.s3cluster / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.s3cluster.o022"
+kind = "option_present"
+required = true
+target = "[ , <compression_method> ]"
+anchor = "doc.table-functions.s3cluster / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.s3cluster.o024"
+kind = "operand_type_class"
+required = true
+target = "<compression_method> in [ , <compression_method> ]"
+anchor = "doc.table-functions.s3cluster / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.s3cluster.o025"
+kind = "option_present"
+required = true
+target = "[ , <headers> ]"
+anchor = "doc.table-functions.s3cluster / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.s3cluster.o027"
+kind = "operand_type_class"
+required = true
+target = "<headers> in [ , <headers> ]"
+anchor = "doc.table-functions.s3cluster / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.s3cluster.o028"
+kind = "option_present"
+required = true
+target = "[ , <extra_credentials> ]"
+anchor = "doc.table-functions.s3cluster / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.s3cluster.o031"
+kind = "operand_type_class"
+required = true
+target = "<extra_credentials> in [ , <extra_credentials> ]"
+anchor = "doc.table-functions.s3cluster / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.s3cluster.o044"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.table-functions.s3cluster / Syntax"
+note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.table.s3cluster.o049"
+kind = "option_present"
+required = true
+target = "[ , { NOSIGN | <access_key_id> , <secret_access_key> [ , <session_token> ] } ]"
+anchor = "doc.table-functions.s3cluster / Syntax"
 
 [[obligation]]
 id = "ch.functions.table.sqlite.o001"
@@ -73476,48 +73565,16 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.functions.table.url.o002"
-kind = "option_present"
-required = true
-target = "[ , <format> ]"
-
-[[obligation]]
 id = "ch.functions.table.url.o003"
 kind = "option_absent"
 required = true
 target = "[ , <format> ]"
 
 [[obligation]]
-id = "ch.functions.table.url.o004"
-kind = "operand_type_class"
-required = true
-target = "<format> in [ , <format> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.url.o005"
-kind = "option_present"
-required = true
-target = "[ , <structure> ]"
-
-[[obligation]]
 id = "ch.functions.table.url.o006"
 kind = "option_absent"
 required = true
 target = "[ , <structure> ]"
-
-[[obligation]]
-id = "ch.functions.table.url.o007"
-kind = "operand_type_class"
-required = true
-target = "<structure> in [ , <structure> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.table.url.o008"
-kind = "option_present"
-required = true
-target = "[ , <headers> ]"
 
 [[obligation]]
 id = "ch.functions.table.url.o009"
@@ -73533,13 +73590,6 @@ target = "<headers> in [ , <headers> ]"
 note = "omit <headers>"
 
 [[obligation]]
-id = "ch.functions.table.url.o011"
-kind = "operand_type_class"
-required = true
-target = "<headers> in [ , <headers> ]"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.functions.table.url.o012"
 kind = "negative_neighbour"
 required = true
@@ -73552,9 +73602,55 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.table.url.o002"
+kind = "option_present"
+required = true
+target = "[ , <format> ]"
+anchor = "doc.table-functions.url / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.url.o004"
+kind = "operand_type_class"
+required = true
+target = "<format> in [ , <format> ]"
+anchor = "doc.table-functions.url / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.url.o005"
+kind = "option_present"
+required = true
+target = "[ , <structure> ]"
+anchor = "doc.table-functions.url / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.url.o007"
+kind = "operand_type_class"
+required = true
+target = "<structure> in [ , <structure> ]"
+anchor = "doc.table-functions.url / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.table.url.o008"
+kind = "option_present"
+required = true
+target = "[ , <headers> ]"
+anchor = "doc.table-functions.url / Syntax"
+
+[[obligation]]
+id = "ch.functions.table.url.o011"
+kind = "operand_type_class"
+required = true
+target = "<headers> in [ , <headers> ]"
+anchor = "doc.table-functions.url / Syntax"
+note = "a valid operand"
+
+[[obligation]]
 id = "ch.functions.table.url.o015"
 kind = "interaction_all_options"
 required = true
+anchor = "doc.table-functions.url / Syntax"
 note = "every independent option of one production together"
 
 [[obligation]]
@@ -86468,12 +86564,6 @@ required = true
 target = "[ <machine_id> ]"
 
 [[obligation]]
-id = "ch.functions.uuid.generatesnowflakeid.o007"
-kind = "option_absent"
-required = true
-target = "[ <machine_id> ]"
-
-[[obligation]]
 id = "ch.functions.uuid.generatesnowflakeid.o008"
 kind = "operand_type_class"
 required = true
@@ -86491,6 +86581,13 @@ id = "ch.functions.uuid.generatesnowflakeid.o010"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.uuid.generatesnowflakeid.o007"
+kind = "option_absent"
+required = true
+target = "[ <machine_id> ]"
+anchor = "doc.functions.uuid-functions / generateSnowflakeID"
 
 [[obligation]]
 id = "ch.functions.uuid.generateuuidv4.o001"

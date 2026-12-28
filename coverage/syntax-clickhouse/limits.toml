@@ -10292,3 +10292,900 @@ anchor = "doc.statements.alter.column / MODIFY COLUMN"
 sql = "ALTER TABLE t1 MODIFY COLUMN v1 FIRST"
 context = "raw"
 expect = "accept"
+
+[[limit]]
+form = "ch.functions.aggregate.categoricalinformationvalue"
+kind = "positive"
+target = ""
+note = "the documented form with every required part and no optional part"
+anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
+sql = "SELECT categoricalInformationValue ( 1 , 0 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.aggregate.categoricalinformationvalue"
+kind = "operand_type_class"
+target = "<category1>"
+note = "a valid operand"
+anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
+sql = "SELECT categoricalInformationValue ( 1 , 0 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.aggregate.categoricalinformationvalue"
+kind = "option_absent"
+target = "[ , <category2> , ... , ]"
+note = ""
+anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
+sql = "SELECT categoricalInformationValue ( 1 , 0 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.aggregate.categoricalinformationvalue"
+kind = "operand_type_class"
+target = "<tag>"
+note = "a valid operand"
+anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
+sql = "SELECT categoricalInformationValue ( 1 , 0 )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "ch.functions.aggregate.grouparrayinsertat"
+kind = "option_absent"
+target = "[ <x> , <pos> ]"
+note = ""
+reason = "ClickHouse 26.1.12.23 rejects an empty second argument list (Code 62). Omit the entire parameter list for the unparameterized call instead."
+
+[[limit]]
+form = "ch.functions.aggregate.grouparrayinsertat"
+kind = "negative_neighbour"
+target = "SELECT groupArrayInsertAt ( 1 , 2 ) ( )"
+note = "ClickHouse 26.1.12.23 rejects an empty second argument list (Code 62). Omit the entire parameter list for the unparameterized call instead."
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+sql = "SELECT groupArrayInsertAt ( 1 , 2 ) ( )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.aggregate.grouparrayinsertat"
+kind = "positive"
+target = "SELECT groupArrayInsertAt ( 7 , 0 )"
+note = "Without parameters, supply the value and position in a single argument list."
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+sql = "SELECT groupArrayInsertAt ( 7 , 0 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.aggregate.grouparrayinsertat"
+kind = "positive"
+target = ""
+note = "the documented form with every required part and no optional part"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+sql = "SELECT groupArrayInsertAt ( 1 , 2 ) ( 7 , 0 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.aggregate.grouparrayinsertat"
+kind = "operand_type_class"
+target = "<default_x>"
+note = "a valid expression"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+sql = "SELECT groupArrayInsertAt ( 1 , 2 ) ( 7 , 0 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.aggregate.grouparrayinsertat"
+kind = "operand_type_class"
+target = "<size>"
+note = "a valid operand"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+sql = "SELECT groupArrayInsertAt ( 1 , 2 ) ( 7 , 0 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.aggregate.parametric.windowfunnel"
+kind = "option_absent"
+target = "[ <mode> , ... ]"
+note = ""
+anchor = "doc.aggregate-functions.parametric-functions / windowFunnel"
+sql = "SELECT windowFunnel ( 60 , 'strict_order' ) ( now ( ) , 1 , 0 , 1 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "positive"
+target = ""
+note = "the documented form with every required part and no optional part"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<x>"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<y>"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<x> #2"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<y> #2"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<a>"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<b>"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<x> #3"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<y> #3"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<a> #2"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "operand_type_class"
+target = "<b> #2"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "positive"
+target = ""
+note = "the documented form with every required part and no optional part"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon ( ( 1 , 2 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "operand_type_class"
+target = "<x>"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon ( ( 1 , 2 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "operand_type_class"
+target = "<y>"
+note = "a valid operand"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon ( ( 1 , 2 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "option_absent"
+target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
+note = ""
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon ( ( 1 , 2 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.executable"
+kind = "option_present"
+target = "[ <input_query> ... ]"
+note = "the list continued at least once"
+anchor = "doc.table-functions.executable / Syntax"
+sql = "SELECT * FROM executable ( 'missing_script' , TSV , 'c1 Int32' , ( SELECT 1 ) , ( SELECT 2 ) , SETTINGS max_threads = 1 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.executable"
+kind = "option_present"
+target = "[ , SETTINGS ... ]"
+note = ""
+anchor = "doc.table-functions.executable / Syntax"
+sql = "SELECT * FROM executable ( 'missing_script' , TSV , 'c1 Int32' , ( SELECT 1 ) , ( SELECT 2 ) , SETTINGS max_threads = 1 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.executable"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.table-functions.executable / Syntax"
+sql = "SELECT * FROM executable ( 'missing_script' , TSV , 'c1 Int32' , ( SELECT 1 ) , ( SELECT 2 ) , SETTINGS max_threads = 1 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.file"
+kind = "option_present"
+target = "[ <path_to_archive> :: ]"
+note = ""
+anchor = "doc.table-functions.file / Syntax"
+sql = "SELECT * FROM file ( 'archive.zip :: data.tsv' , TSV , 'c1 Int32' , 'auto' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.file"
+kind = "operand_type_class"
+target = "<path_to_archive> in [ <path_to_archive> :: ]"
+note = "a valid operand"
+anchor = "doc.table-functions.file / Syntax"
+sql = "SELECT * FROM file ( 'archive.zip :: data.tsv' , TSV , 'c1 Int32' , 'auto' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.file"
+kind = "option_present"
+target = "[ , <format> ]"
+note = ""
+anchor = "doc.table-functions.file / Syntax"
+sql = "SELECT * FROM file ( 'archive.zip :: data.tsv' , TSV , 'c1 Int32' , 'auto' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.file"
+kind = "operand_type_class"
+target = "<format> in [ , <format> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.file / Syntax"
+sql = "SELECT * FROM file ( 'archive.zip :: data.tsv' , TSV , 'c1 Int32' , 'auto' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.file"
+kind = "option_present"
+target = "[ , <structure> ]"
+note = ""
+anchor = "doc.table-functions.file / Syntax"
+sql = "SELECT * FROM file ( 'archive.zip :: data.tsv' , TSV , 'c1 Int32' , 'auto' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.file"
+kind = "operand_type_class"
+target = "<structure> in [ , <structure> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.file / Syntax"
+sql = "SELECT * FROM file ( 'archive.zip :: data.tsv' , TSV , 'c1 Int32' , 'auto' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.file"
+kind = "option_present"
+target = "[ , <compression> ]"
+note = ""
+anchor = "doc.table-functions.file / Syntax"
+sql = "SELECT * FROM file ( 'archive.zip :: data.tsv' , TSV , 'c1 Int32' , 'auto' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.file"
+kind = "operand_type_class"
+target = "<compression> in [ , <compression> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.file / Syntax"
+sql = "SELECT * FROM file ( 'archive.zip :: data.tsv' , TSV , 'c1 Int32' , 'auto' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.file"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.table-functions.file / Syntax"
+sql = "SELECT * FROM file ( 'archive.zip :: data.tsv' , TSV , 'c1 Int32' , 'auto' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.fuzzquery"
+kind = "positive"
+target = ""
+note = "the documented form with every required part and no optional part"
+anchor = "doc.table-functions.fuzz-query / Syntax"
+sql = "SELECT * FROM fuzzQuery ( 'SELECT 1' ) LIMIT 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.fuzzquery"
+kind = "operand_type_class"
+target = "<query>"
+note = "a valid string_literal"
+anchor = "doc.table-functions.fuzz-query / Syntax"
+sql = "SELECT * FROM fuzzQuery ( 'SELECT 1' ) LIMIT 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.fuzzquery"
+kind = "option_absent"
+target = "[ , <max_query_length> [ , <random_seed> ] ]"
+note = ""
+anchor = "doc.table-functions.fuzz-query / Syntax"
+sql = "SELECT * FROM fuzzQuery ( 'SELECT 1' ) LIMIT 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.uuid.generatesnowflakeid"
+kind = "option_absent"
+target = "[ <machine_id> ]"
+note = ""
+anchor = "doc.functions.uuid-functions / generateSnowflakeID"
+sql = "SELECT generateSnowflakeID ( 1 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.azureblobstorage"
+kind = "operand_type_class"
+target = "<container_name>"
+note = "a valid identifier"
+anchor = "doc.table-functions.azure-blob-storage / Syntax"
+sql = "SELECT * FROM azureBlobStorage ( 'DefaultEndpointsProtocol=https' , \"SELECT\" , 'p1' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.azureblobstoragecluster"
+kind = "operand_type_class"
+target = "<container_name>"
+note = "a valid identifier"
+anchor = "doc.table-functions.azure-blob-storage-cluster / Syntax"
+sql = "SELECT * FROM azureBlobStorageCluster ( default , 'DefaultEndpointsProtocol=https' , \"SELECT\" , 'p1' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.deltalake.deltalakeazure"
+kind = "operand_type_class"
+target = "<container_name>"
+note = "a valid identifier"
+anchor = "doc.table-functions.deltalake / Syntax"
+sql = "SELECT * FROM deltaLakeAzure ( 'DefaultEndpointsProtocol=https' , \"SELECT\" , 'p1' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.deltalakecluster.deltalakeazurecluster"
+kind = "operand_type_class"
+target = "<container_name>"
+note = "a valid identifier"
+anchor = "doc.table-functions.deltalake-cluster / Syntax"
+sql = "SELECT * FROM deltaLakeAzureCluster ( default , 'DefaultEndpointsProtocol=https' , \"SELECT\" , 'p1' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.iceberg.icebergazure"
+kind = "operand_type_class"
+target = "<container_name>"
+note = "a valid identifier"
+anchor = "doc.table-functions.iceberg / Syntax"
+sql = "SELECT * FROM icebergAzure ( 'DefaultEndpointsProtocol=https' , \"SELECT\" , 'p1' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.icebergcluster.icebergazurecluster"
+kind = "operand_type_class"
+target = "<container_name>"
+note = "a valid identifier"
+anchor = "doc.table-functions.iceberg-cluster / Syntax"
+sql = "SELECT * FROM icebergAzureCluster ( default , 'DefaultEndpointsProtocol=https' , \"SELECT\" , 'p1' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.paimon.paimonazure"
+kind = "operand_type_class"
+target = "<container_name>"
+note = "a valid identifier"
+anchor = "doc.table-functions.paimon / Syntax"
+sql = "SELECT * FROM paimonAzure ( 'DefaultEndpointsProtocol=https' , \"SELECT\" , 'p1' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.paimoncluster.paimonazurecluster"
+kind = "operand_type_class"
+target = "<container_name>"
+note = "a valid identifier"
+anchor = "doc.table-functions.paimon-cluster / Syntax"
+sql = "SELECT * FROM paimonAzureCluster ( default , 'DefaultEndpointsProtocol=https' , \"SELECT\" , 'p1' )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.url"
+kind = "option_present"
+target = "[ , <format> ]"
+note = ""
+anchor = "doc.table-functions.url / Syntax"
+sql = "SELECT * FROM url ( 'http://localhost/f.csv' , TSV , 'c1 Int32' , headers ( 'X-Example' = 'value' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.url"
+kind = "operand_type_class"
+target = "<format> in [ , <format> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.url / Syntax"
+sql = "SELECT * FROM url ( 'http://localhost/f.csv' , TSV , 'c1 Int32' , headers ( 'X-Example' = 'value' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.url"
+kind = "option_present"
+target = "[ , <structure> ]"
+note = ""
+anchor = "doc.table-functions.url / Syntax"
+sql = "SELECT * FROM url ( 'http://localhost/f.csv' , TSV , 'c1 Int32' , headers ( 'X-Example' = 'value' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.url"
+kind = "operand_type_class"
+target = "<structure> in [ , <structure> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.url / Syntax"
+sql = "SELECT * FROM url ( 'http://localhost/f.csv' , TSV , 'c1 Int32' , headers ( 'X-Example' = 'value' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.url"
+kind = "option_present"
+target = "[ , <headers> ]"
+note = ""
+anchor = "doc.table-functions.url / Syntax"
+sql = "SELECT * FROM url ( 'http://localhost/f.csv' , TSV , 'c1 Int32' , headers ( 'X-Example' = 'value' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.url"
+kind = "operand_type_class"
+target = "<headers> in [ , <headers> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.url / Syntax"
+sql = "SELECT * FROM url ( 'http://localhost/f.csv' , TSV , 'c1 Int32' , headers ( 'X-Example' = 'value' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.url"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.table-functions.url / Syntax"
+sql = "SELECT * FROM url ( 'http://localhost/f.csv' , TSV , 'c1 Int32' , headers ( 'X-Example' = 'value' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "option_present"
+target = "[ , <format> ]"
+note = ""
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "operand_type_class"
+target = "<format> in [ , <format> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "option_present"
+target = "[ , <structure> ]"
+note = ""
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "operand_type_class"
+target = "<structure> in [ , <structure> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "option_present"
+target = "[ , <compression_method> ]"
+note = ""
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "operand_type_class"
+target = "<compression_method> in [ , <compression_method> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "option_present"
+target = "[ , <headers> ]"
+note = ""
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "operand_type_class"
+target = "<headers> in [ , <headers> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "option_present"
+target = "[ , <partition_strategy> ]"
+note = ""
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "operand_type_class"
+target = "<partition_strategy> in [ , <partition_strategy> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "option_present"
+target = "[ , <partition_columns_in_data_file> ]"
+note = ""
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "operand_type_class"
+target = "<partition_columns_in_data_file> in [ , <partition_columns_in_data_file> ]"
+note = "a valid identifier"
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3.s3"
+kind = "option_present"
+target = "[ , { NOSIGN | <access_key_id> , <secret_access_key> [ , <session_token> ] } ]"
+note = ""
+anchor = "doc.table-functions.s3 / Syntax"
+sql = "SELECT * FROM s3 ( 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , 'hive' , false )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3cluster"
+kind = "option_present"
+target = "[ , <format> ]"
+note = ""
+anchor = "doc.table-functions.s3cluster / Syntax"
+sql = "SELECT * FROM s3Cluster ( default , 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , extra_credentials ( role_arn = 'example' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3cluster"
+kind = "operand_type_class"
+target = "<format> in [ , <format> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.s3cluster / Syntax"
+sql = "SELECT * FROM s3Cluster ( default , 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , extra_credentials ( role_arn = 'example' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3cluster"
+kind = "option_present"
+target = "[ , <structure> ]"
+note = ""
+anchor = "doc.table-functions.s3cluster / Syntax"
+sql = "SELECT * FROM s3Cluster ( default , 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , extra_credentials ( role_arn = 'example' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3cluster"
+kind = "operand_type_class"
+target = "<structure> in [ , <structure> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.s3cluster / Syntax"
+sql = "SELECT * FROM s3Cluster ( default , 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , extra_credentials ( role_arn = 'example' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3cluster"
+kind = "option_present"
+target = "[ , <compression_method> ]"
+note = ""
+anchor = "doc.table-functions.s3cluster / Syntax"
+sql = "SELECT * FROM s3Cluster ( default , 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , extra_credentials ( role_arn = 'example' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3cluster"
+kind = "operand_type_class"
+target = "<compression_method> in [ , <compression_method> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.s3cluster / Syntax"
+sql = "SELECT * FROM s3Cluster ( default , 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , extra_credentials ( role_arn = 'example' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3cluster"
+kind = "option_present"
+target = "[ , <headers> ]"
+note = ""
+anchor = "doc.table-functions.s3cluster / Syntax"
+sql = "SELECT * FROM s3Cluster ( default , 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , extra_credentials ( role_arn = 'example' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3cluster"
+kind = "operand_type_class"
+target = "<headers> in [ , <headers> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.s3cluster / Syntax"
+sql = "SELECT * FROM s3Cluster ( default , 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , extra_credentials ( role_arn = 'example' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3cluster"
+kind = "option_present"
+target = "[ , <extra_credentials> ]"
+note = ""
+anchor = "doc.table-functions.s3cluster / Syntax"
+sql = "SELECT * FROM s3Cluster ( default , 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , extra_credentials ( role_arn = 'example' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3cluster"
+kind = "operand_type_class"
+target = "<extra_credentials> in [ , <extra_credentials> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.s3cluster / Syntax"
+sql = "SELECT * FROM s3Cluster ( default , 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , extra_credentials ( role_arn = 'example' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3cluster"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.table-functions.s3cluster / Syntax"
+sql = "SELECT * FROM s3Cluster ( default , 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , extra_credentials ( role_arn = 'example' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.s3cluster"
+kind = "option_present"
+target = "[ , { NOSIGN | <access_key_id> , <secret_access_key> [ , <session_token> ] } ]"
+note = ""
+anchor = "doc.table-functions.s3cluster / Syntax"
+sql = "SELECT * FROM s3Cluster ( default , 'http://localhost/f.csv' , NOSIGN , TSV , 'c1 Int32' , 'auto' , headers ( 'X-Example' = 'value' ) , extra_credentials ( role_arn = 'example' ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.mergetreeindex"
+kind = "option_present"
+target = "[ , <with_marks> = <true> ]"
+note = ""
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+sql = "SELECT * FROM mergeTreeIndex ( default , t1 , with_marks = true , with_minmax = true )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.mergetreeindex"
+kind = "operand_type_class"
+target = "<with_marks> in [ , <with_marks> = <true> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+sql = "SELECT * FROM mergeTreeIndex ( default , t1 , with_marks = true , with_minmax = true )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.mergetreeindex"
+kind = "operand_type_class"
+target = "<true> in [ , <with_marks> = <true> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+sql = "SELECT * FROM mergeTreeIndex ( default , t1 , with_marks = true , with_minmax = true )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.mergetreeindex"
+kind = "option_present"
+target = "[ , <with_minmax> = <true> ]"
+note = ""
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+sql = "SELECT * FROM mergeTreeIndex ( default , t1 , with_marks = true , with_minmax = true )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.mergetreeindex"
+kind = "operand_type_class"
+target = "<with_minmax> in [ , <with_minmax> = <true> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+sql = "SELECT * FROM mergeTreeIndex ( default , t1 , with_marks = true , with_minmax = true )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.mergetreeindex"
+kind = "operand_type_class"
+target = "<true> in [ , <with_minmax> = <true> ]"
+note = "a valid operand"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+sql = "SELECT * FROM mergeTreeIndex ( default , t1 , with_marks = true , with_minmax = true )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.mergetreeindex"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+sql = "SELECT * FROM mergeTreeIndex ( default , t1 , with_marks = true , with_minmax = true )"
+context = "raw"
+expect = "accept"

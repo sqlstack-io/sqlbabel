@@ -1100,6 +1100,18 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
 fn given_two_spellings_when_parsing_then_only_the_same_spelling_gives_the_same_tree() {
     let test_cases = [
         SpellingTestCase {
+            description: "explicit ALL survives aggregate parsing",
+            sql: "SELECT sum(ALL 1)",
+            other_sql: "SELECT sum(1)",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "table function settings stay inside the call",
+            sql: "SELECT * FROM executable('script', TSV, 'x Int32', (SELECT 1), SETTINGS max_threads=1)",
+            other_sql: "SELECT * FROM executable('script', TSV, 'x Int32', (SELECT 1)) SETTINGS max_threads=1",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
             description: "unwrapped settings apply to ALTER, not the modified column",
             sql: "ALTER TABLE t MODIFY COLUMN x UInt64 SETTINGS mutations_sync = 1",
             other_sql: "ALTER TABLE t MODIFY COLUMN x UInt64 SETTINGS (mutations_sync = 1)",

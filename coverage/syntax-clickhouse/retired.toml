@@ -2979,3 +2979,8 @@ ids = ["ch.ddl.create.view.create-window-view-as.o053"]
 retired_in = "c815dab4f88025b28813e2a026cee1ccf8751c60"
 reason = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
 ids = ["ch.ddl.create.view.create-view-as-select.parameterized-view.o030", "ch.ddl.create.view.create-view-as-select.parameterized-view.o032", "ch.ddl.create.view.create-view-as-select.parameterized-view.o038", "ch.ddl.create.view.create-view-as-select.parameterized-view.o039"]
+
+[[retired]]
+retired_in = "b1117ea4465856ef8707d0e2368dbd44b6ff4120"
+reason = "ClickHouse 26.1.12.23 rejects an empty second argument list (Code 62). Omit the entire parameter list for the unparameterized call instead."
+ids = ["ch.functions.aggregate.grouparrayinsertat.o007"]

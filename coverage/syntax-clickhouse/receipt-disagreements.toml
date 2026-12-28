@@ -302,11 +302,6 @@ other_receipts_contradicted = [
 ]
 
 [parsed_cases_refused]
-"ch.functions.table.view" = [
-  "k2f6ce5aab43c",
-  "kc74aaddda0d4",
-  "kf909c497e990",
-]
 "ch.query.select.offset.subscript" = [
   "k772dddaca299",
   "kc90ef26b07f1",
@@ -3641,3 +3636,10 @@ other_receipts_contradicted = [
 "ch.ddl.create.view.alter-table-modify-sql.kb78b0de65a18" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.k0a0268f8f7f9, the same obligations with a complete target for the security clause."
 "ch.ddl.create.view.alter-table-modify-sql.kd5bafe9d37d1" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.k317629b1dde9, the same obligations with a complete target for the security clause."
 "ch.ddl.create.view.alter-table-modify-sql.kf62c3d9d1da7" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.k7fa492f9ea43, the same obligations with a complete target for the security clause."
+"ch.functions.aggregate.categoricalinformationvalue.kf8231c7eaf20" = "Superseded by ch.functions.aggregate.categoricalinformationvalue.k8fbe2ec96336, with the same obligations exercised using complete ClickHouse argument syntax."
+"ch.functions.aggregate.parametric.windowfunnel.k3ba88c676777" = "Superseded by ch.functions.aggregate.parametric.windowfunnel.k07be1e6608e2, with the same obligations exercised using complete ClickHouse argument syntax."
+"ch.functions.geo.coordinates.pointinellipses.k551b55d1b219" = "Superseded by ch.functions.geo.coordinates.pointinellipses.k3cbf4bcf930a, with the same obligations exercised using complete ClickHouse argument syntax."
+"ch.functions.geo.coordinates.pointinpolygon.k238dc75dc812" = "Superseded by ch.functions.geo.coordinates.pointinpolygon.k1a1ea5ae601b, with the same obligations exercised using complete ClickHouse argument syntax."
+"ch.functions.table.executable.k2d39897e1154" = "Superseded by ch.functions.table.executable.kcf49e01de7a3, with the same obligations exercised using complete ClickHouse argument syntax."
+"ch.functions.table.file.k085fffc30c31" = "Superseded by ch.functions.table.file.kff3b2de314cc, with the same obligations exercised using complete ClickHouse argument syntax."
+"ch.functions.uuid.generatesnowflakeid.k45b2ed9216b6" = "Superseded by ch.functions.uuid.generatesnowflakeid.kba0b4cbc04b9, with the same obligations exercised using complete ClickHouse argument syntax."

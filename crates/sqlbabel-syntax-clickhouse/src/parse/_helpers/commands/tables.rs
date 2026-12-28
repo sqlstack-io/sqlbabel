@@ -11,7 +11,7 @@ use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{
-    JoinConstraint, TableAlias, join, subquery, table, tuple,
+    JoinConstraint, TableAlias, function, join, subquery, table, tuple,
 };
 use crate::parse::constants::{INNER_JOIN, MAX_TABLE_NAME_PARTS};
 use crate::scan::main::unquote::unquote;
@@ -274,7 +274,16 @@ impl Parser<'_> {
         }
         let parts: Vec<Identifier> = self.compound_identifier()?;
         if self.eat(TokenKind::OpeningRoundBracket) {
-            let call: Expression = self.function_layer(parts)?;
+            let call = if matches!(parts.as_slice(), [id] if id.name.eq_ignore_ascii_case("view")) {
+                let query = self.select_with_union()?;
+                self.expect_kind(TokenKind::ClosingRoundBracket)?;
+                Expression::Function(Box::new(function(
+                    parts,
+                    vec![subquery(query, None, false)],
+                )))
+            } else {
+                self.general_function(parts, true)?
+            };
             return Ok(match self.table_alias(bare_alias)? {
                 Some(alias) => {
                     let mut node: Alias = Alias::new(call, alias.name);

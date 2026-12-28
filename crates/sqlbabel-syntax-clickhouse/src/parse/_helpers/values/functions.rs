@@ -1,7 +1,7 @@
 //! `getFunctionLayer` and its special layers, windows and `ORDER BY` elements.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_syntax::expressions::functions::models::ParameterizedAgg;
+use sqlbabel_syntax::expressions::functions::models::{ParameterizedAgg, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, Null};
 use sqlbabel_syntax::expressions::operators::models::WithFill;
 use sqlbabel_syntax::expressions::queries::models::{
@@ -21,7 +21,7 @@ use crate::scan::models::TokenKind;
 /// What the arguments of a call that is no special layer were.
 struct Arguments {
     items: Vec<Expression>,
-    distinct: bool,
+    quantifier: SetQuantifier,
 }
 
 /// The special layer a call's name selects; `tuple` alone is matched with its case.
@@ -90,7 +90,7 @@ impl Parser<'_> {
             }
             Layer::Trim(left, right) => self.trim_layer(&label, left, right),
             Layer::DateAdd | Layer::DateDiff => self.date_layer(&label, selected == Layer::DateAdd),
-            Layer::Function => self.general_function(name),
+            Layer::Function => self.general_function(name, false),
         }
     }
 
@@ -263,7 +263,7 @@ impl Parser<'_> {
     }
 
     /// `ALL` or `DISTINCT` leading arguments; either alone before `,` or `)` is a name.
-    fn quantifier(&mut self) -> Parsing<bool> {
+    fn quantifier(&mut self) -> Parsing<SetQuantifier> {
         let start: usize = self.at;
         let mut all: bool = self.eat_kw("ALL");
         let distinct: bool = self.eat_kw("DISTINCT");
@@ -277,27 +277,57 @@ impl Parser<'_> {
             && (self.is(TokenKind::Comma) || self.is(TokenKind::ClosingRoundBracket))
         {
             self.at = start;
-            return Ok(false);
+            return Ok(SetQuantifier::None);
         }
-        Ok(distinct)
+        Ok(if all {
+            SetQuantifier::All
+        } else {
+            SetQuantifier::from_distinct(distinct)
+        })
     }
 
     /// One argument list after its `(`, up to and with its `)`.
-    fn arguments(&mut self) -> Parsing<Arguments> {
-        let distinct: bool = self.quantifier()?;
-        let items: Vec<Expression> = self.layer_elements(TokenKind::ClosingRoundBracket)?;
-        Ok(Arguments { items, distinct })
+    fn arguments(&mut self, table: bool) -> Parsing<Arguments> {
+        let quantifier = self.quantifier()?;
+        let mut items = Vec::new();
+        if !self.eat(TokenKind::ClosingRoundBracket) {
+            loop {
+                if table
+                    && self.kw("SETTINGS")
+                    && let Some(settings) = self.optional(|p| {
+                        p.at += 1;
+                        p.settings_list()
+                    })
+                {
+                    items.push(call("SETTINGS", settings));
+                    break;
+                }
+                items.push(self.element()?);
+                if !self.eat(TokenKind::Comma) {
+                    break;
+                }
+            }
+            self.expect_kind(TokenKind::ClosingRoundBracket)?;
+        }
+        Ok(Arguments { items, quantifier })
     }
 
     /// `FunctionLayer`: `f(args)`, `f(params)(args)`, then `FILTER`, null treatment and `OVER`.
-    fn general_function(&mut self, name: Vec<Identifier>) -> Parsing<Expression> {
+    pub(crate) fn general_function(
+        &mut self,
+        name: Vec<Identifier>,
+        table: bool,
+    ) -> Parsing<Expression> {
         let start: usize = self.offset();
-        let toplevel: Arguments = self.arguments()?;
+        let toplevel: Arguments = self.arguments(table)?;
+        let parameter_all = toplevel.quantifier == SetQuantifier::All;
         let (parameters, arguments) = match self.eat(TokenKind::OpeningRoundBracket) {
-            true if toplevel.distinct || self.is(TokenKind::ClosingRoundBracket) => {
+            true if toplevel.quantifier.is_distinct()
+                || self.is(TokenKind::ClosingRoundBracket) =>
+            {
                 return Err(self.error());
             }
-            true => (Some(toplevel.items), self.arguments()?),
+            true => (Some(toplevel.items), self.arguments(false)?),
             false => (None, toplevel),
         };
         let filter: Option<Expression> = match self.eat_kw("FILTER") {
@@ -319,7 +349,7 @@ impl Parser<'_> {
             true => Some(self.window_reference()?),
             false => None,
         };
-        let arguments_distinct: bool = arguments.distinct;
+        let quantified = arguments.quantifier != SetQuantifier::None;
         let filtered: bool = filter.is_some();
         let mut node: Expression = match parameters {
             Some(params) => {
@@ -332,7 +362,7 @@ impl Parser<'_> {
             }
             None => {
                 let single_not: bool = matches!(name.as_slice(), [single] if single.name.eq_ignore_ascii_case("not") && !single.quoted);
-                if single_not && arguments.items.len() == 1 && !arguments.distinct {
+                if single_not && arguments.items.len() == 1 && !quantified {
                     let mut items: Vec<Expression> = arguments.items;
                     return Ok(Expression::Not(Box::new(
                         sqlbabel_syntax::expressions::operators::models::UnaryOp::new(
@@ -341,14 +371,14 @@ impl Parser<'_> {
                     )));
                 }
                 let call = function(name, arguments.items);
-                match arguments.distinct || filtered || ignore_nulls.is_some() {
-                    true => aggregate(call, arguments.distinct, filter, ignore_nulls),
+                match quantified || filtered || ignore_nulls.is_some() {
+                    true => aggregate(call, arguments.quantifier, filter, ignore_nulls),
                     false => Expression::Function(Box::new(call)),
                 }
             }
         };
         if matches!(node, Expression::ParameterizedAgg(_))
-            && (arguments_distinct || filtered || ignore_nulls.is_some())
+            && (quantified || filtered || ignore_nulls.is_some() || parameter_all)
         {
             self.gap("parametric_aggregate_modifier", start);
         }
