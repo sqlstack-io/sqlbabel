@@ -414,6 +414,12 @@ fn given_typed_operands_when_converting_then_only_proved_step_sites_are_placed()
             expected_steps: &["snowflake.number_to_float", "snowflake.covar_pop"],
         },
         PlacedStepsTestCase {
+            description: "an outer filter does not supply a nested covariance",
+            sql: "WITH t AS (SELECT 1 AS n) SELECT (SELECT COVAR_POP(n,n) AS c FROM t) AS r FROM t WHERE n < 0",
+            holding: Holding::Json,
+            expected_steps: &["snowflake.number_to_float", "snowflake.covar_pop"],
+        },
+        PlacedStepsTestCase {
             description: "the same predicate outside a pair aggregate stays unmarked",
             sql: "WITH t AS (SELECT 1 AS n) SELECT n FROM t WHERE n < 0",
             holding: Holding::Json,

@@ -652,7 +652,6 @@ pub(crate) fn comparison_predicate(
         false => comparable(left, right, &construct, site.context)?,
     };
     let bound = if site.placement.pair_filter
-        && kind == "lt"
         && matches!(left.data_type, SnowflakeType::Number { scale: 0, .. })
         && let Some(Literal::Number(digits)) = &right.literal
         && digits.len() == 1

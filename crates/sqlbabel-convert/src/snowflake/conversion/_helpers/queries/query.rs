@@ -979,10 +979,18 @@ fn select_tail(
     let mut sql = String::new();
     if let Some(condition) = clause_condition(select, "where_clause") {
         let _rule = context.log.rule(WHERE);
-        let pair_filter = condition.get("lt").is_some()
-            && matches!(outputs, [(_, value)] if sites(&value.sql, context.log).is_ok_and(|(_, placed)| {
-                placed.iter().any(|s| s.step.starts_with("snowflake.covar_") || s.step.starts_with("snowflake.regr_"))
-            }));
+        let pair_filter = if let [(_, value)] = outputs
+            && condition.pointer("/lt/right/literal").is_some()
+            && condition.pointer("/lt/left/column").is_some()
+            && let Ok((projection, placed)) = sites(&value.sql, context.log)
+        {
+            placed.iter().any(|s| {
+                (s.step.starts_with("snowflake.covar_") || s.step.starts_with("snowflake.regr_"))
+                    && s.spans.contains(&(0..projection.len()))
+            })
+        } else {
+            false
+        };
         sql.push_str(&format!(
             " WHERE {}",
             condition_sql(
