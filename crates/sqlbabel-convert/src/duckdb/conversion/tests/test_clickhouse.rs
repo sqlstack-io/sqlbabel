@@ -1335,6 +1335,18 @@ fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay
             expected_open: false,
         },
         InputFactsTestCase {
+            description: "a strict decimal cast checks the actual count even when the fixture overflows",
+            query: format!("WITH t(x) AS (VALUES {}) SELECT count(*)::DECIMAL(1,0) AS n FROM t", ["(1)"; 10].join(",")),
+            expected_fixture: false,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "a lenient decimal cast cannot use a raising overflow check",
+            query: "WITH t(x) AS (VALUES (1)) SELECT try_cast(x AS DECIMAL(1,0)) AS n FROM t".into(),
+            expected_fixture: true,
+            expected_open: false,
+        },
+        InputFactsTestCase {
             description: "count comparisons need no knowledge of which rows have NULLs",
             query: "WITH t(x) AS (VALUES (1),(NULL)) SELECT count(x) = 1 AS r FROM t".into(),
             expected_fixture: true,

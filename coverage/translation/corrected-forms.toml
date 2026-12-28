@@ -1,0 +1,100 @@
+[[corrected]]
+form = "sf.ddl.alter-database.set"
+base = "matching"
+head = "refused"
+reason = "The old answer repeated source database attributes that the local catalogue does not retain."
+[[corrected]]
+form = "sf.ddl.alter-dynamic-table.set"
+base = "matching"
+head = "refused"
+reason = "The local snapshot has no scheduler. The old answer repeated scheduling settings from the script."
+[[corrected]]
+form = "sf.ddl.alter-dynamic-table.suspend-resume"
+base = "matching"
+head = "refused"
+reason = "The local snapshot has no scheduler. The old answer repeated scheduling settings from the script."
+[[corrected]]
+form = "sf.ddl.alter-function.set-secure"
+base = "matching"
+head = "refused"
+reason = "The SQL macro has no source security, logging or tracing settings to read at runtime."
+[[corrected]]
+form = "sf.ddl.alter-function.set.javascript-handler"
+base = "matching"
+head = "refused"
+reason = "The converted function is a SQL macro. The old answer reported the source language instead."
+[[corrected]]
+form = "sf.ddl.alter-function.unset-secure-log-level-trace-level"
+base = "matching"
+head = "refused"
+reason = "The SQL macro has no source security, logging or tracing settings to read at runtime."
+[[corrected]]
+form = "sf.ddl.alter-schema.enable-disable-managed-access"
+base = "matching"
+head = "refused"
+reason = "The old answer repeated source schema attributes that the local catalogue does not retain."
+[[corrected]]
+form = "sf.ddl.alter-schema.set"
+base = "matching"
+head = "refused"
+reason = "The old answer repeated source schema attributes that the local catalogue does not retain."
+[[corrected]]
+form = "sf.ddl.create-database.create-or-alter-database"
+base = "matching"
+head = "refused"
+reason = "The old answer repeated source database attributes that the local catalogue does not retain."
+[[corrected]]
+form = "sf.ddl.create-schema.create-or-alter-schema"
+base = "matching"
+head = "refused"
+reason = "The old answer repeated source schema attributes that the local catalogue does not retain."
+[[corrected]]
+form = "sf.ddl.create-stage.create-or-alter-stage.create-or-alter-stage"
+base = "matching"
+head = "refused"
+reason = "The old answer supplied external stage settings unavailable from the local catalogue."
+[[corrected]]
+form = "sf.ddl.create-stage.create-stage-clone"
+base = "matching"
+head = "refused"
+reason = "The old answer supplied external stage settings unavailable from the local catalogue."
+[[corrected]]
+form = "sf.ddl.create-stage.create-stage-externalstageparams-directorytableparams"
+base = "matching"
+head = "refused"
+reason = "The old answer supplied external stage settings unavailable from the local catalogue."
+[[corrected]]
+form = "sf.ddl.show-databases"
+base = "matching"
+head = "refused"
+reason = "The old answer repeated source database attributes that the local catalogue does not retain."
+[[corrected]]
+form = "sf.ddl.show-dynamic-tables"
+base = "matching"
+head = "refused"
+reason = "The local snapshot has no scheduler. The old answer repeated scheduling settings from the script."
+[[corrected]]
+form = "sf.ddl.show-primary-keys"
+base = "matching"
+head = "refused"
+reason = "The old answer reported an informational primary key that the converted table never installed."
+[[corrected]]
+form = "sf.ddl.show-schemas"
+base = "matching"
+head = "refused"
+reason = "The old answer repeated source schema attributes that the local catalogue does not retain."
+[[corrected]]
+form = "sf.security_admin.show-user-functions"
+base = "matching"
+head = "refused"
+reason = "The converted function is a SQL macro. The old answer reported the source language instead."
+[[corrected]]
+form = "sf.transaction_session.alter-session.set-sessionparams"
+base = "matching"
+head = "refused"
+reason = "The old answer reported source session parameters that the converted session does not implement."
+[[corrected]]
+form = "sf.transaction_session.alter-session.unset"
+base = "matching"
+head = "refused"
+reason = "The old answer reported source session parameters that the converted session does not implement."

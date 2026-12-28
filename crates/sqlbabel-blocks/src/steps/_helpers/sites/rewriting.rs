@@ -11,9 +11,10 @@ use crate::blocks::constants::RAISE_MARKER;
 use crate::macros::constants::{HELPER_CALL_PREFIX, SITE_PARAMETER};
 use crate::macros::main::all_helper_macros::all_helper_macros;
 use crate::raises::constants::RAISE_OPENING;
+use crate::steps::_helpers::catalogue::numbers::{DIVIDE, restored_divisor};
 use crate::steps::constants::{DECIMAL38_FAMILY, STEP_CALL};
 use crate::steps::main::all_steps::all_steps;
-use crate::steps::models::{OperandType, SortOrder, StepSite};
+use crate::steps::models::{Discharge, OperandType, SortOrder, StepSite};
 
 /// One span of a site the writer lowers: its step id, the span, the first span of each operand inside it with the DECIMAL type a NUMBER operand is cast to, and each of the step's guard messages as the span's own raise writes it, still quoted for SQL.
 pub(crate) struct Occurrence {
@@ -34,7 +35,10 @@ pub(crate) fn occurrences(
         if SortOrder::named(&site.step).is_some() {
             continue;
         }
-        let guards: Vec<&str> = guard_messages(&site.step);
+        let guards = all_steps()
+            .iter()
+            .find(|step| step.id == site.step)
+            .map_or(&[][..], |step| step.guards);
         for span in &site.spans {
             let operands: Option<Vec<(Range<usize>, Option<String>)>> = site
                 .operands
@@ -50,7 +54,15 @@ pub(crate) fn occurrences(
             raised.extend(helper_raises(sql, span, &ranges));
             let messages: Option<Vec<String>> = guards
                 .iter()
-                .map(|guard| raised_message(&raised, guard))
+                .map(|guard| {
+                    raised_message(&raised, guard.raises).or_else(|| {
+                        let Discharge::Literal { operand, holds, .. } = guard.discharge else {
+                            return None;
+                        };
+                        holds(sql.get(ranges.get(operand)?.clone())?)
+                            .then(|| guard.raises.replace('\'', "''"))
+                    })
+                })
                 .collect();
             if let Some(guards) = messages {
                 found.push(Occurrence {
@@ -70,17 +82,6 @@ pub(crate) fn occurrences(
         (occurrence.span.start, Reverse(occurrence.span.end), !wraps)
     });
     found
-}
-
-/// The messages the guards of step `id` raise, in the step's order; none for an unregistered step.
-fn guard_messages(id: &str) -> Vec<&'static str> {
-    let mut messages: Vec<&'static str> = Vec::new();
-    if let Some(step) = all_steps().iter().find(|step| step.id == id) {
-        for guard in step.guards {
-            messages.push(guard.raises);
-        }
-    }
-    messages
 }
 
 /// Each operand type of step `id`, in its order; none for an unregistered step.
@@ -214,6 +215,10 @@ pub(crate) fn rendered(sql: &str, range: Range<usize>, found: &[Occurrence]) -> 
                 continue;
             }
             arguments.push(match cast {
+                Some(ty) if occurrence.step == DIVIDE.id && k == 1 => {
+                    let right = restored_divisor(&value, ty).unwrap_or(value);
+                    format!("CAST({right} AS {ty})")
+                }
                 Some(ty) => format!("CAST({value} AS {ty})"),
                 None => value,
             });

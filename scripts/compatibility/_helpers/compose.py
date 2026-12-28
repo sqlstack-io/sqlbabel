@@ -23,13 +23,19 @@ from scripts.compatibility._helpers.receipts import (
     fingerprint,
     frozen_target,
     observations,
+    observed_rows,
     payload,
     replay_controls,
     route_controls,
     source_context,
     supplements,
 )
-from scripts.compatibility._helpers.route_forms import catalogue_step, route_forms, scripted
+from scripts.compatibility._helpers.route_forms import (
+    catalogue_step,
+    route_forms,
+    scripted,
+    uncovered_cast,
+)
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
     branches,
@@ -47,7 +53,9 @@ from scripts.compatibility._helpers.route_rows import (
 )
 from scripts.compatibility._helpers.writers import (
     attach_supplements,
+    reader_follows_input,
     reader_rows,
+    require_metric_variation,
     route_sample,
     setup_link,
     setup_programs,
@@ -825,11 +833,13 @@ def _select_routes(
         yield requested, row, link
 
 
-def _verified_inputs(*, links: Path, target: str, suffix: str) -> tuple[Row, Row]:
-    index: Row = json.loads(links.read_bytes())
+def _checked_policies(
+    *, directory: Path, root: Path, target: str, index: Row
+) -> tuple[Row, tuple[Row, Row]]:
     if index["policy_sha256"] != digest(Path("crates/sqlbabel-policy/policy.toml").read_bytes()):
         raise InputMismatch("stale reader policy")
-    writer: Row = json.loads((links.parent / f"native-{target}.json").read_bytes())["writer"]
+    writer: Row = json.loads((directory / f"native-{target}.json").read_bytes())["writer"]
+    suffix: str = "" if target == BIGQUERY else f"-{target}"
     if (
         writer["target"] != target
         or writer["policy_sha256"]
@@ -837,7 +847,7 @@ def _verified_inputs(*, links: Path, target: str, suffix: str) -> tuple[Row, Row
         or writer["module_sha256"] != digest(Path(_native.__file__).read_bytes())
     ):
         raise InputMismatch("stale writer")
-    return index, writer
+    return writer, _policies(root=root, target=target, suffix=suffix)
 
 
 def compose(*, directory: Path, root: Path, target: str, open_input: bool = False) -> Row:
@@ -846,9 +856,8 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
         pinned_snapshot(dialect=SNOWFLAKE, pin=pins[SNOWFLAKE]) / "convert/snowflake/results"
     )
     links: Path = directory / "reader-links.json"
-    suffix: str = "" if target == BIGQUERY else f"-{target}"
-    index, writer = _verified_inputs(links=links, target=target, suffix=suffix)
-    rules: tuple[Row, Row] = _policies(root=root, target=target, suffix=suffix)
+    index: Row = json.loads(links.read_bytes())
+    writer, rules = _checked_policies(directory=directory, root=root, target=target, index=index)
     receipts: dict[str, Row] = {r["key"]: r for r in observations(root=root, target=target)}
     programs: dict[tuple[str, str], Row] = _previous_programs(root=root, target=target)
     extra: dict[tuple[str, str, str], list[Row]] = supplements(root=root, target=target)
@@ -868,6 +877,7 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
     observations_by_sql: dict[tuple[str, str, str], Row] = backfill(root=root, target=target)
     controls: dict[tuple[str, str, str], list[Row]] = route_controls(target)
     effects: dict[str, Row] = effect_receipts() if target == DATABRICKS else {}
+    metrics: dict[tuple[str, str], list[tuple]] = {}
 
     def emissions() -> Iterator[tuple[Row, Row]]:
         hashes: dict[str, str] = {key: r["metadata_sha256"] for key, r in receipts.items()}
@@ -942,6 +952,16 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
                     )
                     or observed
                 )
+                if (
+                    open_input
+                    and reason == ROWS
+                    and not reader_follows_input(connection=connection, row=row)
+                ):
+                    reason = UNPROVED
+                if open_input and row["source_setup"] and not row["effect"] and reason == ROWS:
+                    metrics[requested, row["ref"]] = observed_rows(
+                        receipt=receipt, target=json.loads(receipt["metadata"]), physical=False
+                    )
             closed: str | None = (
                 catalogue_step(
                     row=row,
@@ -990,9 +1010,17 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
                 "refusals": link.get("program", {}).get("refusals", []),
                 **({"steps": sorted(steps)} if steps else {}),
                 **({"catalogue_step": closed} if closed else {}),
+                "uncovered_cast": bool(steps)
+                and not closed
+                and uncovered_cast(
+                    connection=connection,
+                    sql=row["conversion"].get("step_sql", {}).get(target, row["conversion"]["sql"]),
+                    steps=steps,
+                ),
                 "blocks": row["conversion"].get("provenance", {}).get("building_blocks", []),
                 "scripted": scripted(row["conversion"]),
             }
+    cases = require_metric_variation(cases=cases, programs=setups, values=metrics, target=target)
     report: Row = {
         "method": "composed",
         "engine": duckdb.__version__,

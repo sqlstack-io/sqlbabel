@@ -1815,6 +1815,72 @@ fn given_the_sqlite_catalogue_when_reading_aggregate_calls_then_the_names_are_it
 }
 
 #[test]
+fn given_clickhouse_query_shapes_when_reading_spellings_then_each_keys_its_own_form() {
+    use sqlbabel_parse::clickhouse::parse::main::parse::parse;
+
+    let test_cases = [
+        SqliteSpellingsTestCase {
+            description: "a table CTE names a query",
+            sql: "WITH q AS (SELECT 1) SELECT * FROM q",
+            expected_keys: &["spelling:with_table"],
+            expected_absent_keys: &["spelling:with_scalar"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a scalar WITH binds an expression",
+            sql: "WITH 3 AS x SELECT x",
+            expected_keys: &["spelling:with_scalar"],
+            expected_absent_keys: &["spelling:with_table"],
+        },
+        SqliteSpellingsTestCase {
+            description: "comma sources differ from an explicit join",
+            sql: "SELECT x FROM a, b",
+            expected_keys: &["spelling:from_comma"],
+            expected_absent_keys: &["spelling:with_table"],
+        },
+        SqliteSpellingsTestCase {
+            description: "scalar formatting over a different table function",
+            sql: "SELECT format('{}', number) FROM numbers(2)",
+            expected_keys: &["spelling:format_scalar"],
+            expected_absent_keys: &["spelling:format_table"],
+        },
+        SqliteSpellingsTestCase {
+            description: "an aliased format source supplies rows",
+            sql: "SELECT * FROM format(CSV, 'x UInt8', '1') AS t",
+            expected_keys: &["spelling:format_table"],
+            expected_absent_keys: &["spelling:format_scalar"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a framed window over an explicit join",
+            sql: "SELECT count() OVER (ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM a JOIN b ON a.x = b.x",
+            expected_keys: &["spelling:window_frame"],
+            expected_absent_keys: &["spelling:from_comma"],
+        },
+        SqliteSpellingsTestCase {
+            description: "the parameterized spelling preserves the selected alias",
+            sql: "SELECT lttb(3)(x, y) FROM a",
+            expected_keys: &["spelling:parameterized_lttb"],
+            expected_absent_keys: &["spelling:parameterized_largesttrianglethreebuckets"],
+        },
+    ];
+    for test_case in test_cases {
+        let parsed = parse(test_case.sql).expect("valid ClickHouse query");
+        let keys = tree_spellings(&parsed.statements[0], EvidenceDialect::ClickHouse);
+        let present: Vec<&str> = test_case
+            .expected_keys
+            .iter()
+            .chain(test_case.expected_absent_keys)
+            .copied()
+            .filter(|key| keys.contains(*key))
+            .collect();
+        assert_eq!(
+            present, test_case.expected_keys,
+            "{}: {keys:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_clickhouse_spellings_the_tree_reads_as_one_when_reading_spellings_then_each_keys_its_own_form()
  {
     let test_cases = [

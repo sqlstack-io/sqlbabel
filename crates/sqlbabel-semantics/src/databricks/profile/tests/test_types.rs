@@ -1,3 +1,9 @@
+pub(crate) struct RowSourcesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_sources: &'static [&'static str],
+}
+
 pub(crate) struct DatabricksOutputsTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,

@@ -2,3 +2,5 @@
 
 mod _helpers;
 pub mod main;
+#[cfg(any(feature = "databricks", feature = "clickhouse"))]
+pub mod models;

@@ -221,6 +221,22 @@ pub(crate) const OFFSET_TEXT: Step = Step {
     properties: &[Property::NullPropagating, Property::Deterministic],
 };
 
+/// Read the local date before converting the timestamp to an instant loses its offset.
+pub(crate) const OFFSET_DATE: Step = Step {
+    id: "snowflake.offset_date",
+    meaning: "Local date of validated YYYY-MM-DD HH:MM:SS[.fraction] ±HH[:]MM text in TIMESTAMP_NS range",
+    block: DATE_PART,
+    lowering: |args, _, log| {
+        log.building_block(DATE_PART);
+        let [text] = args else {
+            return Err("expected one offset timestamp".to_owned());
+        };
+        Ok(format!("CAST(left({text}, 10) AS DATE)"))
+    },
+    result: |_| Ok(SnowflakeType::Date),
+    ..OFFSET_TEXT
+};
+
 /// The requested weekday strictly after the input date.
 pub(crate) const NEXT_DAY: Step = Step {
     id: "snowflake.next_day",

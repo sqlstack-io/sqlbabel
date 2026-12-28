@@ -8,8 +8,8 @@ commit = "2d720136e7c20dabb703715c94d056bd29bac85c"
 content_sha256 = "75360bc4148ad9e14c5aedd6e6401abe59e9a9bdb4ed288c54927d636802b285"
 
 [pins.clickhouse]
-commit = "ff52ee086fc30d9fc4d2f78dd1f5d223b14b9ae3"
-content_sha256 = "d188da5c1c4b5bce8fd3d9ca1a1de22cf572bbeefe86c53eb4f91849523113a2"
+commit = "107d6b9555b414c192b0f2b6ec04d1a70287b1b8"
+content_sha256 = "0f74504342db8043f1b13b1e3b52c251dc863d4073fa42c288f649450d7ee79e"
 
 [pins.databricks]
 commit = "8a116493b800175950fb272fe5742bcaf4350a7a"
@@ -32,5 +32,5 @@ commit = "63517d41343ff2ab900ca92de5eead7314748022"
 content_sha256 = "eabc9e5ee7f767d9bc97b09aeb39f9093fcfbf21dac7276e44cb7501b1a92bfa"
 
 [pins.steps]
-commit = "3b4b745c9501904964c3a96975666b9744961ec2"
-content_sha256 = "6134ba48b698ccbf5d88b2de1b2a7cb301732f93233d2d234198321cb40af091"
+commit = "b95019859fc1f0cb2c6680ba4b315faff3cb445c"
+content_sha256 = "cfde148abf21ab53cdcb584a9cb2dafecaf8cc2320420e5acab89f61188079b0"

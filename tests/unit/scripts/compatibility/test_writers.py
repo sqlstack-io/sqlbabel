@@ -4,6 +4,7 @@ import base64
 import json
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from scripts.compatibility._helpers.compose import _bound_read, _gap
@@ -15,10 +16,72 @@ from scripts.compatibility._helpers.receipts import (
 )
 from scripts.compatibility._helpers.route_forms import pin_losses
 from scripts.compatibility._helpers.route_rows import effect_key
-from scripts.compatibility._helpers.writers import contract_key, writer_link
+from scripts.compatibility._helpers.writers import (
+    contract_key,
+    metric_probe,
+    metric_read,
+    reader_follows_input,
+    require_metric_variation,
+    writer_link,
+)
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
-from tests.unit.scripts.compatibility._test_types import OpenInputTestCase, WriterTestCase
+from tests.unit.scripts.compatibility._test_types import (
+    OpenInputTestCase,
+    ScriptedTestCase,
+    WriterTestCase,
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ScriptedTestCase("copied day", {"expression": "31"}, False),
+        ScriptedTestCase("dummy read", {"expression": "31 + length(t) * 0"}, False),
+        ScriptedTestCase("local day", {"expression": "day(CAST(left(t, 19) AS TIMESTAMP))"}, True),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_zoned_timestamp_when_only_the_input_changes_then_require_the_read_to_follow(
+    test_case: ScriptedTestCase,
+) -> None:
+    cell: str = "'2024-12-31 23:30:00.250 -0800'"
+    expression: object = test_case.conversion["expression"]
+    row: Row = {
+        "inputs": [{"type": "TIMESTAMP_TZ", "cells": [cell]}],
+        "mode": "default",
+        "source_sql": f"WITH input AS (SELECT CAST({cell} AS TIMESTAMP_TZ) AS t) SELECT DAYOFMONTH(t) AS r FROM input",
+        "conversion": {
+            "sql": f"WITH input AS (SELECT {cell} AS t) SELECT {expression} AS r FROM input"
+        },
+    }
+    with duckdb.connect() as db:
+        assert reader_follows_input(connection=db, row=row) == test_case.expected_scripted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ScriptedTestCase("copied equality", {"expression": "TRUE"}, False),
+        ScriptedTestCase("live comparison", {"expression": "MIN(t) = MAX(t)"}, True),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_equal_timestamps_when_one_changes_then_the_comparison_must_change(
+    test_case: ScriptedTestCase,
+) -> None:
+    cell: str = "'2024-01-15 10:00:00 +00:00'"
+    cast: str = f"CAST({cell} AS TIMESTAMP_TZ(9))"
+    inputs: str = f"WITH input AS (SELECT {cast} AS t UNION ALL SELECT {cast})"
+    reader: str = inputs.replace("TIMESTAMP_TZ(9)", "TIMESTAMPTZ")
+    row: Row = {
+        "inputs": [{"type": "TIMESTAMP_TZ(9)", "cells": [cell, cell]}],
+        "mode": "default",
+        "source_sql": f"{inputs} SELECT MIN(t) = MAX(t) FROM input",
+        "conversion": {"sql": f"{reader} SELECT {test_case.conversion['expression']} FROM input"},
+    }
+    with duckdb.connect() as db:
+        assert reader_follows_input(connection=db, row=row) == test_case.expected_scripted
 
 
 @pytest.mark.parametrize(
@@ -295,3 +358,128 @@ def test_given_open_input_when_a_program_relies_on_the_fixture_then_its_receipt_
     opened: Row = writer_link(row=row, writer=writer, receipts=receipts, open_input=True)
     assert opened["program"]["sql"].endswith(test_case.expected_ending)
     assert opened["state"] == "unproved"
+    erased: Row = {**row, "source_setup": ["CREATE TABLE orders (id INT)"]}
+    assert (
+        writer_link(row=erased, writer=writer, receipts=receipts, open_input=True)["state"]
+        == "requires_script"
+    )
+    assert metric_probe(erased) is None
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ScriptedTestCase(
+            "a setup metric reads the changed input, even with an unrelated CTE copy",
+            {
+                "setup": ['CREATE TEMPORARY TABLE "T" AS SELECT 3 AS n UNION ALL SELECT 7'],
+                "sql": 'WITH "INPUT" AS (SELECT 3 AS n UNION ALL SELECT 7) SELECT SUM(n) FROM "T"',
+            },
+            True,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_setup_when_probing_then_change_the_actual_metric_input(
+    test_case: ScriptedTestCase,
+) -> None:
+    probe: Row | None = metric_probe({"conversion": test_case.conversion})
+    assert (probe is not None) == test_case.expected_scripted
+    assert probe is not None
+    with duckdb.connect() as db:
+        db.execute(probe["conversion"]["setup"][0])
+        assert db.execute(probe["conversion"]["sql"]).fetchall() == [(17,)]
+    assert metric_read(sql="SELECT maxOrNull(v) FROM (SELECT 1 AS v) AS `src`", target="clickhouse")
+    assert (
+        metric_read(
+            sql="WITH `INPUT` AS (SELECT 3 AS n) SELECT 'SUM(n)' FROM `INPUT`",
+            target="databricks",
+        )
+        is None
+    )
+    assert (
+        metric_read(
+            sql="SELECT 10 FROM (SELECT 3 AS n) AS metric_input /* SUM(n) */",
+            target="bigquery",
+        )
+        is None
+    )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        WriterTestCase("fixed despite aggregate", "databricks", "10 + 0 * COUNT(*)", "unproved"),
+        WriterTestCase("reads both inputs", "databricks", "SUM(n)", "rows"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_two_inputs_when_an_aggregate_is_constant_then_deny_open_credit(
+    test_case: WriterTestCase,
+) -> None:
+    programs: dict[tuple[str, str], Row] = {
+        ("default", str(n)): {
+            "sql": f"WITH `src` AS (SELECT {n} AS n) SELECT {test_case.other} FROM `src`"
+        }
+        for n in (3, 7)
+    }
+    cases: dict[tuple[str, str], Row] = {}
+    for selected, ref in programs:
+        for mode in ("default", "allowed"):
+            cases[mode, ref] = {"reason": "rows", "selected_mode": selected}
+    with duckdb.connect() as db:
+        values: dict[tuple[str, str], list[tuple]] = {
+            key: db.execute(programs["default", key[1]]["sql"].replace("`", '"')).fetchall()
+            for key in cases
+        }
+    cases = require_metric_variation(
+        cases=cases, programs=programs, values=values, target=test_case.target
+    )
+    assert {case["reason"] for case in cases.values()} == {test_case.expected_state}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ScriptedTestCase(
+            "table listing",
+            {
+                "setup": ["CREATE TABLE items(id INT)", "CREATE TABLE extra(id INT)"],
+                "sql": "SELECT count(*) FROM duckdb_tables() WHERE NOT internal",
+            },
+            False,
+        ),
+        ScriptedTestCase(
+            "column listing",
+            {
+                "setup": ["CREATE TABLE items(id INT)", "ALTER TABLE items ADD COLUMN extra INT"],
+                "sql": "SELECT count(*) FROM duckdb_columns() WHERE table_name = 'items'",
+            },
+            False,
+        ),
+        ScriptedTestCase(
+            "stage listing",
+            {
+                "setup": [
+                    "CREATE TABLE stage_files AS SELECT 'a' AS path",
+                    "INSERT INTO stage_files VALUES ('b')",
+                ],
+                "sql": "SELECT count(*) FROM stage_files",
+            },
+            False,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_listing_when_the_catalogue_changes_then_a_snapshot_cannot_prove_the_read(
+    test_case: ScriptedTestCase,
+) -> None:
+    source: Row = test_case.conversion
+    with duckdb.connect() as db:
+        for count, statement in enumerate(source["setup"], 1):
+            db.execute(statement)
+            assert db.execute(source["sql"]).fetchall() == [(count,)]
+            assert (
+                metric_probe({"conversion": {**source, "setup": source["setup"][:count]}})
+                is not None
+            ) == test_case.expected_scripted

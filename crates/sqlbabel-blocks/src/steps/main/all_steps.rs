@@ -1,12 +1,13 @@
 //! `all_steps`: every registered step.
 
 use crate::steps::_helpers::catalogue::auto_dates::{AUTO_DATE, TRY_AUTO_DATE};
+use crate::steps::_helpers::catalogue::closed;
 use crate::steps::_helpers::catalogue::moments::{
     CORR, COVAR_POP, COVAR_SAMP, FLOAT_SUM, REGR_AVGX, REGR_AVGY, REGR_INTERCEPT, REGR_R2,
     REGR_SLOPE, REGR_SXX, REGR_SXY, REGR_SYY,
 };
 use crate::steps::_helpers::catalogue::numbers::{
-    ADD, DIVIDE, MULTIPLY, NUMBER_TO_FLOAT, SUBTRACT,
+    ADD, DIVIDE, MULTIPLY, NUMBER_TO_FLOAT, ONE_DIGIT, SUBTRACT, TWO_DIGITS,
 };
 use crate::steps::_helpers::catalogue::ordering::{ASC_FIRST, ASC_LAST, DESC_FIRST, DESC_LAST};
 use crate::steps::_helpers::catalogue::spatial::{
@@ -20,8 +21,8 @@ use crate::steps::_helpers::catalogue::temporal::{
     DATE_DAYOFWEEKISO, DATE_DAYOFYEAR, DATE_MONTH, DATE_QUARTER, DATE_WEEK, DATE_YEAR,
     DATE_YEAROFWEEK, DATE_YMD, DAY_NUMBER, DIFF_DAY, DIFF_MONTH, DIFF_QUARTER, DIFF_WEEK,
     DIFF_YEAR, EPOCH_MICROSECONDS, EPOCH_MILLISECONDS, EPOCH_SECONDS, FROM_PARTS, NANOS_DAY,
-    NANOS_DAYOFWEEK, NANOS_DAYOFYEAR, NANOS_WEEK, NANOS_YEAROFWEEK, NEXT_DAY, OFFSET_TEXT,
-    PREVIOUS_DAY, RECORDED_ZONE, TIME_COMPACT, TIME_DIFF_HOUR, TIME_DIFF_MICROSECOND,
+    NANOS_DAYOFWEEK, NANOS_DAYOFYEAR, NANOS_WEEK, NANOS_YEAROFWEEK, NEXT_DAY, OFFSET_DATE,
+    OFFSET_TEXT, PREVIOUS_DAY, RECORDED_ZONE, TIME_COMPACT, TIME_DIFF_HOUR, TIME_DIFF_MICROSECOND,
     TIME_DIFF_MILLISECOND, TIME_DIFF_MINUTE, TIME_DIFF_SECOND, TIME_HM, TIME_PERIOD, TIMESTAMP_DAY,
     TIMESTAMP_DAYOFWEEK, TIMESTAMP_DAYOFYEAR, TIMESTAMP_WEEK, TIMESTAMP_YEAROFWEEK, TRUNC_DAY,
     TRUNC_MONTH, TRUNC_QUARTER, TRUNC_WEEK, TRUNC_YEAR, TRY_DATE_YMD, TRY_TIME_COMPACT,
@@ -35,6 +36,13 @@ use crate::steps::models::Step;
 /// Every registered step, each id once.
 pub fn all_steps() -> &'static [Step] {
     &[
+        closed::TABLE,
+        closed::DATABASE,
+        closed::MACRO,
+        closed::SEQUENCE,
+        closed::STAGE,
+        closed::TYPE,
+        closed::VARIABLE,
         ARRAY_SIZE,
         ARRAY_CONTAINS,
         VARIANT_OUTPUT,
@@ -44,6 +52,8 @@ pub fn all_steps() -> &'static [Step] {
         MULTIPLY,
         DIVIDE,
         NUMBER_TO_FLOAT,
+        ONE_DIGIT,
+        TWO_DIGITS,
         FLOAT_SUM,
         CORR,
         COVAR_POP,
@@ -68,6 +78,7 @@ pub fn all_steps() -> &'static [Step] {
         EPOCH_MILLISECONDS,
         EPOCH_MICROSECONDS,
         OFFSET_TEXT,
+        OFFSET_DATE,
         RECORDED_ZONE,
         COMPACT,
         COMPACT_ORDERED,

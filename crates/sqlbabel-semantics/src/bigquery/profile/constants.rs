@@ -22,3 +22,23 @@ pub(crate) const SUBPIPELINE_TAG: &str = "SUBPIPELINE";
 pub(crate) const SUBPIPELINE_RULE: &str = "E289";
 /// BigQuery's message for it.
 pub(crate) const SUBPIPELINE_REFUSAL: &str = "Statement not supported: SubpipelineStatement";
+/// Additional GoogleSQL aggregates, including the namespace of sketch functions.
+pub(crate) const BIGQUERY_AGGREGATES: &[&str] = &[
+    "APPROX_QUANTILES",
+    "APPROX_TOP_COUNT",
+    "APPROX_TOP_SUM",
+    "ARRAY_CONCAT_AGG",
+    "COUNTIF",
+    "HLL_COUNT.INIT",
+    "HLL_COUNT.MERGE",
+    "HLL_COUNT.MERGE_PARTIAL",
+    "JSON_ARRAY_AGG",
+    "JSON_OBJECT_AGG",
+    "KLL_QUANTILES.INIT_INT64",
+    "KLL_QUANTILES.MERGE_INT64",
+    "LOGICAL_AND",
+    "LOGICAL_OR",
+    "ST_CENTROID_AGG",
+    "ST_EXTENT",
+    "ST_UNION_AGG",
+];

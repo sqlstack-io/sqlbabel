@@ -3,10 +3,14 @@
 use std::collections::BTreeSet;
 
 use regex::Regex;
+use sqlbabel_blocks::steps::constants::{
+    CATALOGUE_DATABASE, CATALOGUE_MACRO, CATALOGUE_SEQUENCE, CATALOGUE_STAGE, CATALOGUE_TABLE,
+    CATALOGUE_TYPE, CATALOGUE_VARIABLE,
+};
 
 use crate::duckdb::analysis::_helpers::relations::relation_query;
 
-pub(super) const LOCAL: &str =
+pub(in crate::duckdb::analysis) const LOCAL: &str =
     "database_name = current_database() AND schema_name = current_schema()";
 pub(super) const STAGE_GUARD: &str = "SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '_sqlbabel')";
 const TAG_COLUMNS: &str = "(object_name VARCHAR PRIMARY KEY, tag_value VARCHAR)";
@@ -191,17 +195,15 @@ fn function(create: &str, steps: &[&str], sql: &str) -> Option<String> {
         return None;
     }
     let note = comment(steps, &format!("MACRO \"{name}\""))?.unwrap_or("'user-defined function'");
-    for language in ["SQL", "JAVASCRIPT"] {
-        let suffix = format!("'{language}' AS \"language\"");
-        if sql
-            == format!(
-                "SELECT function_name AS \"name\", coalesce(comment, 'user-defined function') AS \"description\", {suffix} FROM duckdb_functions() WHERE {LOCAL} AND function_type = 'macro' AND function_name = '{name}'"
-            )
-        {
-            return Some(format!(
-                "SELECT '{name}' AS \"name\", {note} AS \"description\", {suffix}"
-            ));
-        }
+    let suffix = "'SQL' AS \"language\"";
+    if sql
+        == format!(
+            "SELECT function_name AS \"name\", coalesce(comment, 'user-defined function') AS \"description\", {suffix} FROM duckdb_functions() WHERE {LOCAL} AND function_type = 'macro' AND function_name = '{name}'"
+        )
+    {
+        return Some(format!(
+            "SELECT '{name}' AS \"name\", {note} AS \"description\", {suffix}"
+        ));
     }
     constant(sql)
 }
@@ -290,7 +292,7 @@ fn stage(steps: &[&str], sql: &str) -> Option<String> {
     constant(sql)
 }
 
-pub(crate) fn catalogue_query(setup: &str, sql: &str) -> Option<String> {
+pub(crate) fn catalogue_query(setup: &str, sql: &str) -> Option<(&'static str, String)> {
     const MAX_BYTES: usize = 16384;
     if setup.len() > MAX_BYTES || sql.len() > MAX_BYTES || !sql.starts_with("SELECT ") {
         return None;
@@ -302,19 +304,19 @@ pub(crate) fn catalogue_query(setup: &str, sql: &str) -> Option<String> {
     }
     let (first, rest) = steps.split_first()?;
     if first.starts_with("CREATE TABLE ") {
-        return relation_query(&steps, sql);
+        return Some((CATALOGUE_TABLE, relation_query(&steps, sql)?));
     }
     if first.starts_with("CREATE MACRO ") {
-        return function(first, rest, sql);
+        return Some((CATALOGUE_MACRO, function(first, rest, sql)?));
     }
     if first.starts_with("ATTACH ") {
-        return database(&steps, sql);
+        return Some((CATALOGUE_DATABASE, database(&steps, sql)?));
     }
     if first.starts_with("SET VARIABLE ") {
-        return variable_read(&steps, sql);
+        return Some((CATALOGUE_VARIABLE, variable_read(&steps, sql)?));
     }
     if *first == STAGE_GUARD {
-        return stage(rest, sql);
+        return Some((CATALOGUE_STAGE, stage(rest, sql)?));
     }
     if first.starts_with("CREATE TYPE ") {
         let [name] = fields(first, r#"CREATE TYPE "([A-Z_]+_TYPE)" AS DECIMAL\(10,0\)"#)?;
@@ -332,8 +334,9 @@ pub(crate) fn catalogue_query(setup: &str, sql: &str) -> Option<String> {
                 comment(rest, &format!("TYPE \"{name}\""))?.unwrap_or(NULL_TEXT),
             ),
         };
-        return Some(format!(
-            "SELECT {count}::DECIMAL(18,0) AS N, {note} AS NOTE"
+        return Some((
+            CATALOGUE_TYPE,
+            format!("SELECT {count}::DECIMAL(18,0) AS N, {note} AS NOTE"),
         ));
     }
     if rest.is_empty() && first.starts_with("CREATE SEQUENCE ") {
@@ -343,11 +346,14 @@ pub(crate) fn catalogue_query(setup: &str, sql: &str) -> Option<String> {
         )?;
         if sql
             == format!(
-                "SELECT sequence_name AS \"name\", start_value::DECIMAL(38,0) AS \"next_value\", increment_by::DECIMAL(38,0) AS \"interval\", 'Y' AS \"ordered\" FROM duckdb_sequences() WHERE {LOCAL} AND sequence_name = '{name}'"
+                "SELECT sequence_name AS \"name\", coalesce(last_value + increment_by, start_value)::DECIMAL(38,0) AS \"next_value\", increment_by::DECIMAL(38,0) AS \"interval\", 'Y' AS \"ordered\" FROM duckdb_sequences() WHERE {LOCAL} AND sequence_name = '{name}'"
             )
         {
-            return Some(format!(
-                "SELECT '{name}' AS \"name\", {start}::DECIMAL(38,0) AS \"next_value\", {increment}::DECIMAL(38,0) AS \"interval\", 'Y' AS \"ordered\""
+            return Some((
+                CATALOGUE_SEQUENCE,
+                format!(
+                    "SELECT '{name}' AS \"name\", {start}::DECIMAL(38,0) AS \"next_value\", {increment}::DECIMAL(38,0) AS \"interval\", 'Y' AS \"ordered\""
+                ),
             ));
         }
     }

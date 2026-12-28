@@ -45,6 +45,7 @@ from scripts.compatibility.constants import (
     ROUTINE_SCRIPTS,
     ROWS,
     SCOPED_DIGEST,
+    SCOPED_LIMITS,
     SCOPED_RECEIPT,
     SESSION_DIGEST,
     SESSION_RECEIPT,
@@ -66,6 +67,7 @@ from scripts.compatibility.constants import (
 )
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
+from sqlbabel import _native
 
 
 def digest(path: Path) -> str:
@@ -230,6 +232,8 @@ def lifecycle_observations(snapshot: Path) -> dict[str, Row]:
                 "source_observation": {"receipt": receipt, "steps": steps},
                 "reason": f"{reason} Use unqualified names. The standalone command refuses.",
             }
+    for form, limitation in SCOPED_LIMITS.items():
+        links[form].update(outcome="refused", reason=limitation)
     return links
 
 
@@ -448,7 +452,9 @@ def catalogue_proofs(*, pins: Row, target: str) -> dict[str, set[str]]:
     writer: Path = pinned_snapshot(dialect=STEPS, pin=pins[STEPS]) / STEPS / target
     proofs: dict[str, set[str]] = {}
     for step in CATALOGUE_STEPS.intersection(step_blocks()):
-        path: Path = writer / step / STEP_PROOF_RECEIPT
+        path: Path = (
+            Path(_native._proof_directory(writer / step, step, target)) / STEP_PROOF_RECEIPT
+        )
         if not path.is_file():
             continue
         receipt: Row = json.loads(path.read_bytes())
@@ -478,13 +484,26 @@ def proven_steps(*, pins: Row, target: str, include_refusals: bool = True) -> fr
         return frozenset()
     proven: set[str] = set()
     for proof in writer.iterdir():
-        if (proof / STEP_PROOF_RECEIPT).is_file():
+        if not proof.is_dir():
+            continue
+        active: Path = Path(_native._proof_directory(proof, proof.name, target))
+        if (active / STEP_PROOF_RECEIPT).is_file():
             proven.add(proof.name)
-        sites: Path = proof / STEP_SITES
+        sites: Path = active / STEP_SITES
         if sites.is_file():
+            checked: set[Path] = set()
             for line in sites.read_text(encoding="utf-8").splitlines():
-                if line.strip() and (site := json.loads(line)) and (proof / site["class"]).is_dir():
-                    proven.add(f"{proof.name}({site['types']})")
+                if not line.strip() or not (site := json.loads(line)):
+                    continue
+                directory: Path = proof / site["class"]
+                if not directory.is_dir():
+                    continue
+                if directory not in checked:
+                    for member in directory.iterdir():
+                        if member.is_dir():
+                            _native._proof_directory(member, proof.name, target)
+                    checked.add(directory)
+                proven.add(f"{proof.name}({site['types']})")
     refusals: Path = writer / STEP_REFUSALS
     if include_refusals and refusals.is_file():
         proven.update(

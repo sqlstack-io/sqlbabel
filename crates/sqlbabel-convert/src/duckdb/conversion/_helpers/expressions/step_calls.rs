@@ -13,7 +13,7 @@ use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
 use sqlbabel_blocks::steps::constants::SPLIT_CALENDAR_PARTS;
 use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
 use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
-use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
+use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, OFFSET_DATE_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
@@ -116,6 +116,9 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
     if id == RECORDED_ZONE_ID {
         let check = checked_zone("ERROR({guard.0})");
         return Some(format!("WITH(z AS {{zone}}, {check})"));
+    }
+    if id == OFFSET_DATE_ID {
+        return Some("CAST(LEFT({stamp}, 10) AS DATE)".to_owned());
     }
     if id == OFFSET_TEXT_ID {
         return Some(offset_format());
@@ -223,7 +226,9 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         FLOAT_SUM_ID => Some(DuckdbType::Double),
         _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
         OFFSET_TEXT_ID | RECORDED_ZONE_ID => Some(DuckdbType::Varchar),
-        DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
+        OFFSET_DATE_ID | DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => {
+            Some(DuckdbType::Date)
+        }
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
         _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
         "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
@@ -360,7 +365,7 @@ fn column_type(family: &str) -> Result<&'static str, String> {
         ("time", _) => Ok("TIME"),
         ("date", _) => Ok("DATE"),
         ("timestamp" | "timestamp_ns", _) => Ok("DATETIME"),
-        (WINDOW_FAMILY | "bigint", _) => Ok("INT64"),
+        (WINDOW_FAMILY | "bigint" | "integer", _) => Ok("INT64"),
         (_, Some(_)) => Ok("NUMERIC"),
         _ => Err(format!(
             "BigQuery takes no step operand of family {family} yet"

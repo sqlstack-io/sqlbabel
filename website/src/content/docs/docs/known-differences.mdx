@@ -21,6 +21,7 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 
 | Known difference | Name | Default |
 |------------------|------|---------|
+| [SHOW reports DuckDB attributes](#catalogue_attributes) | `catalogue_attributes` | allowed |
 | [A FLOAT in a VARIANT column can lose its type between models](#variant_chain_type) | `variant_chain_type` | refused |
 | [VARIANT columns of source tables are trusted to hold plain JSON](#source_variant_json) | `source_variant_json` | refused |
 | [Your Python functions are trusted to run locally as in Snowflake](#project_udf) | `project_udf` | refused |
@@ -40,6 +41,14 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 | [CURRENT_DATE and CURRENT_TIMESTAMP read DuckDB's clock](#current_time) | `current_time` | allowed |
 | [Approximate distinct counts use a different algorithm](#hll_estimate) | `hll_estimate` | refused |
 | [ANY_VALUE may return another of the group's values](#any_value_choice) | `any_value_choice` | allowed |
+
+### `catalogue_attributes`
+
+**SHOW reports DuckDB attributes.** Allowed by default.
+
+- **What differs:** DuckDB reports SQL macros and ordinary tables, databases and schemas.
+- **Fine when:** You want the attributes of the converted objects.
+- **Wrong when:** DuckDB reports its own language or options instead of the Snowflake declarations, with no error.
 
 ### `variant_chain_type`
 
