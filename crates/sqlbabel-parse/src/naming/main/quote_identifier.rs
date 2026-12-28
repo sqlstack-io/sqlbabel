@@ -2,19 +2,7 @@
 
 use sqlbabel_syntax::Dialect;
 
-/// Quote and escape one valid decoded identifier part, preserving case. Quote dotted paths one part at a time.
-///
-/// Quoting does not validate result field names. BigQuery accepts an escaped backtick
-/// in an intermediate alias but rejects it in the final schema. Give the column a
-/// valid name in the outer `SELECT`:
-///
-/// ```sql
-/// -- Returns 4 in safe_name.
-/// WITH src AS (SELECT 4 AS `a\`b`) SELECT `a\`b` AS safe_name FROM src;
-///
-/// -- Fails with "Invalid field name" because SELECT * keeps the alias.
-/// WITH src AS (SELECT 4 AS `a\`b`) SELECT * FROM src;
-/// ```
+/// Quote and escape one decoded path part, preserving case. BigQuery accepts escaped backticks in intermediate aliases but rejects them in result field names.
 pub fn quote_identifier(name: &str, dialect: Dialect) -> String {
     match dialect {
         Dialect::SqlServer => format!("[{}]", name.replace(']', "]]")),
