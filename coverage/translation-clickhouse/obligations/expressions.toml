@@ -114,6 +114,28 @@ cases = ["cases/translation/expressions/operator.arrow.toml#t001"]
 required = true
 
 [[obligation]]
+id = "ch.expressions.operator.arrow.t002"
+form = "ch.expressions.operator.arrow"
+kind = "type_combination"
+target = "UInt8"
+note = "operator.arrow with UInt8."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.arrow.values.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.arrow.t003"
+form = "ch.expressions.operator.arrow"
+kind = "null_argument"
+target = "Nullable(UInt8)"
+note = "operator.arrow with Nullable(UInt8)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.arrow.values.toml#v002_null"]
+required = true
+
+[[obligation]]
 id = "ch.expressions.operator.bang.t001"
 form = "ch.expressions.operator.bang"
 kind = "type_combination"
@@ -188,6 +210,28 @@ note = "tuple element by index."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/expressions/operator.dot.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.dot.t002"
+form = "ch.expressions.operator.dot"
+kind = "type_combination"
+target = "UInt8"
+note = "operator.dot with UInt8."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.dot.values.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.dot.t003"
+form = "ch.expressions.operator.dot"
+kind = "null_argument"
+target = "Nullable(UInt8)"
+note = "operator.dot with Nullable(UInt8)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.dot.values.toml#v002_null"]
 required = true
 
 [[obligation]]
@@ -598,6 +642,28 @@ cases = ["cases/translation/expressions/operator.subscript.toml#t001"]
 required = true
 
 [[obligation]]
+id = "ch.expressions.operator.subscript.t002"
+form = "ch.expressions.operator.subscript"
+kind = "type_combination"
+target = "UInt8"
+note = "operator.subscript with UInt8."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.subscript.values.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.subscript.t003"
+form = "ch.expressions.operator.subscript"
+kind = "null_argument"
+target = "Nullable(UInt8)"
+note = "operator.subscript with Nullable(UInt8)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.subscript.values.toml#v002_null"]
+required = true
+
+[[obligation]]
 id = "ch.expressions.operator.subscript-dot.t001"
 form = "ch.expressions.operator.subscript-dot"
 kind = "type_combination"
@@ -697,6 +763,17 @@ cases = ["cases/translation/expressions/syntax.numeric-literal.toml#t002"]
 required = true
 
 [[obligation]]
+id = "ch.expressions.syntax.query-parameter.t001"
+form = "ch.expressions.syntax.query-parameter"
+kind = "type_combination"
+target = "no input"
+note = "syntax.query-parameter with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/syntax.query-parameter.toml#v001_types"]
+required = true
+
+[[obligation]]
 id = "ch.expressions.syntax.quoted-identifier.t001"
 form = "ch.expressions.syntax.quoted-identifier"
 kind = "type_combination"
@@ -716,6 +793,17 @@ note = "string literal."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/expressions/syntax.string-literal.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.aggregatefunction.t001"
+form = "ch.expressions.type.aggregatefunction"
+kind = "type_combination"
+target = "no input"
+note = "type.aggregatefunction with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.aggregatefunction.toml#v001_types"]
 required = true
 
 [[obligation]]
@@ -818,6 +906,28 @@ cases = ["cases/translation/expressions/type.decimal.toml#t002"]
 required = true
 
 [[obligation]]
+id = "ch.expressions.type.dynamic.t001"
+form = "ch.expressions.type.dynamic"
+kind = "type_combination"
+target = "UInt8"
+note = "type.dynamic with UInt8."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.dynamic.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.dynamic.t002"
+form = "ch.expressions.type.dynamic"
+kind = "null_argument"
+target = "Nullable(UInt8)"
+note = "type.dynamic with Nullable(UInt8)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.dynamic.toml#v002_null"]
+required = true
+
+[[obligation]]
 id = "ch.expressions.type.enum.t001"
 form = "ch.expressions.type.enum"
 kind = "type_combination"
@@ -826,6 +936,28 @@ note = "CAST to Enum."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/expressions/type.enum.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.enum.t002"
+form = "ch.expressions.type.enum"
+kind = "type_combination"
+target = "String"
+note = "type.enum with String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.enum.values.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.enum.t003"
+form = "ch.expressions.type.enum"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "type.enum with Nullable(String) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.enum.values.toml#v002_null"]
 required = true
 
 [[obligation]]
@@ -870,6 +1002,28 @@ note = "Point value."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/expressions/type.geo.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.geo.t002"
+form = "ch.expressions.type.geo"
+kind = "type_combination"
+target = "Float64"
+note = "type.geo with Float64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.geo.values.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.geo.t003"
+form = "ch.expressions.type.geo"
+kind = "null_argument"
+target = "Nullable(Float64)"
+note = "type.geo with Nullable(Float64) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.geo.values.toml#v002_null"]
 required = true
 
 [[obligation]]
@@ -994,6 +1148,28 @@ cases = ["cases/translation/expressions/type.ipv4.toml#t001"]
 required = true
 
 [[obligation]]
+id = "ch.expressions.type.ipv4.t002"
+form = "ch.expressions.type.ipv4"
+kind = "type_combination"
+target = "String"
+note = "type.ipv4 with String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.ipv4.values.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.ipv4.t003"
+form = "ch.expressions.type.ipv4"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "type.ipv4 with Nullable(String) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.ipv4.values.toml#v002_null"]
+required = true
+
+[[obligation]]
 id = "ch.expressions.type.ipv6.t001"
 form = "ch.expressions.type.ipv6"
 kind = "type_combination"
@@ -1002,6 +1178,28 @@ note = "CAST to IPv6."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/expressions/type.ipv6.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.ipv6.t002"
+form = "ch.expressions.type.ipv6"
+kind = "type_combination"
+target = "String"
+note = "type.ipv6 with String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.ipv6.values.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.ipv6.t003"
+form = "ch.expressions.type.ipv6"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "type.ipv6 with Nullable(String) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.ipv6.values.toml#v002_null"]
 required = true
 
 [[obligation]]
@@ -1038,6 +1236,72 @@ cases = ["cases/translation/expressions/type.map.map-subscript.toml#t001"]
 required = true
 
 [[obligation]]
+id = "ch.expressions.type.map.map-subscript.t002"
+form = "ch.expressions.type.map.map-subscript"
+kind = "type_combination"
+target = "String"
+note = "type.map.map-subscript with String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.map.map-subscript.values.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.map.map-subscript.t003"
+form = "ch.expressions.type.map.map-subscript"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "type.map.map-subscript with Nullable(String) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.map.map-subscript.values.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.nested-data-structures.t001"
+form = "ch.expressions.type.nested-data-structures"
+kind = "type_combination"
+target = "UInt8"
+note = "type.nested-data-structures with UInt8."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.nested-data-structures.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.nested-data-structures.t002"
+form = "ch.expressions.type.nested-data-structures"
+kind = "null_argument"
+target = "Nullable(UInt8)"
+note = "type.nested-data-structures with Nullable(UInt8) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.nested-data-structures.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.t001"
+form = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip"
+kind = "type_combination"
+target = "String"
+note = "type.newjson.json-max-dynamic-paths-max-dynamic-types-skip with String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.t002"
+form = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "type.newjson.json-max-dynamic-paths-max-dynamic-types-skip with Nullable(String) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.toml#v002_null"]
+required = true
+
+[[obligation]]
 id = "ch.expressions.type.nullable.t001"
 form = "ch.expressions.type.nullable"
 kind = "type_combination"
@@ -1046,6 +1310,50 @@ note = "CAST to Nullable."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/expressions/type.nullable.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.qbit.t001"
+form = "ch.expressions.type.qbit"
+kind = "type_combination"
+target = "Float64"
+note = "type.qbit with Float64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.qbit.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.qbit.t002"
+form = "ch.expressions.type.qbit"
+kind = "null_argument"
+target = "Nullable(Float64)"
+note = "type.qbit with Nullable(Float64) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.qbit.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.simpleaggregatefunction.t001"
+form = "ch.expressions.type.simpleaggregatefunction"
+kind = "type_combination"
+target = "UInt8"
+note = "type.simpleaggregatefunction with UInt8."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.simpleaggregatefunction.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.simpleaggregatefunction.t002"
+form = "ch.expressions.type.simpleaggregatefunction"
+kind = "null_argument"
+target = "Nullable(UInt8)"
+note = "type.simpleaggregatefunction with Nullable(UInt8) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.simpleaggregatefunction.toml#v002_null"]
 required = true
 
 [[obligation]]
@@ -1079,6 +1387,17 @@ note = "Nullable(Nothing)."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/expressions/type.special-data-types.nothing.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.special-data-types.nothing.t002"
+form = "ch.expressions.type.special-data-types.nothing"
+kind = "type_combination"
+target = "no input"
+note = "type.special-data-types.nothing with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.special-data-types.nothing.values.toml#v001_types"]
 required = true
 
 [[obligation]]
@@ -1126,6 +1445,28 @@ cases = ["cases/translation/expressions/type.time.toml#t001"]
 required = true
 
 [[obligation]]
+id = "ch.expressions.type.time.t002"
+form = "ch.expressions.type.time"
+kind = "type_combination"
+target = "String"
+note = "type.time with String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.time.values.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.time.t003"
+form = "ch.expressions.type.time"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "type.time with Nullable(String) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.time.values.toml#v002_null"]
+required = true
+
+[[obligation]]
 id = "ch.expressions.type.time64.t001"
 form = "ch.expressions.type.time64"
 kind = "type_combination"
@@ -1134,6 +1475,28 @@ note = "CAST to Time64."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/expressions/type.time64.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.time64.t002"
+form = "ch.expressions.type.time64"
+kind = "type_combination"
+target = "String"
+note = "type.time64 with String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.time64.values.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.time64.t003"
+form = "ch.expressions.type.time64"
+kind = "null_argument"
+target = "Nullable(String)"
+note = "type.time64 with Nullable(String) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.time64.values.toml#v002_null"]
 required = true
 
 [[obligation]]
@@ -1178,4 +1541,26 @@ note = "CAST to Variant."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/expressions/type.variant.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.variant.t002"
+form = "ch.expressions.type.variant"
+kind = "type_combination"
+target = "UInt8"
+note = "type.variant with UInt8."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.variant.values.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.variant.t003"
+form = "ch.expressions.type.variant"
+kind = "null_argument"
+target = "Nullable(UInt8)"
+note = "type.variant with Nullable(UInt8)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.variant.values.toml#v002_null"]
 required = true
