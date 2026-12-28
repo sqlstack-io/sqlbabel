@@ -573,6 +573,33 @@ def _pair_reviewed(*, row: Row, program: Row, receipt: Row, rules: tuple[Row, Ro
     return key in _pair_reviews().get(row["ref"], [])
 
 
+@cache
+def _notice_retirements() -> Row:
+    return json.loads(Path("coverage/translation-duckdb/notice-retirements.json").read_bytes())
+
+
+def retirement_key(*, row: Row, link: Row, previous: Row, rules: tuple[Row, Row]) -> str:
+    """Bind the old and new notices to the exact translation and its live observation."""
+    reader, writer = rules
+    first: Row = row["conversion"]["provenance"]["divergences"]
+    return fingerprint(
+        {
+            "case": row["ref"],
+            "mode": row["mode"],
+            "source": row["hash"],
+            "expected": row["expected"],
+            "engine": duckdb.__version__,
+            "reader": row["conversion"],
+            "writer": {k: v for k, v in link["program"].items() if k != WRITER_BINARY},
+            "previous": previous,
+            "report": link[POLICY_REPORT],
+            "reader_policy": {k: reader.get(k) for k in first},
+            "writer_policy": {k: writer.get(k) for k in previous["warnings"]},
+            "receipt": link["receipt"]["sha256"],
+        }
+    )
+
+
 def _policy_gap(
     *,
     row: Row,
@@ -662,7 +689,28 @@ def _policy_gap(
             return "changed_writer_notice"
         return None
     program = report
-    if previous is not None and (
+    reviews: list[Row] | None = (
+        _notice_retirements().get(row.get("ref"), {}).get(row.get("mode"))
+        if program.get("profile") == ROUTE_PROFILES[BIGQUERY]
+        else None
+    )
+    if reviews is not None:
+        if (
+            second
+            or not previous
+            or not previous.get("warnings")
+            or previous["assumptions"]
+            or observed != ROWS
+            or POLICY_REPORT not in link
+            or not link.get("receipt", {}).get("rechecked")
+            or {
+                "retired": previous["warnings"],
+                "key": retirement_key(row=row, link=link, previous=previous, rules=rules),
+            }
+            not in reviews
+        ):
+            return "changed_writer_notice"
+    elif previous is not None and (
         previous["warnings"] != second
         or previous["notes"] != program.get("notes", [])
         or previous["assumptions"]
