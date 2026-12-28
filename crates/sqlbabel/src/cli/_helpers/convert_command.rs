@@ -42,7 +42,7 @@ use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::tokens::models::SourceLocation;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::analysis::constants::STAGE_SCHEMA;
+use crate::analysis::constants::{CATALOGUE_ATTRIBUTES, STAGE_SCHEMA};
 use crate::analysis::main::check_dialect_source::check_dialect_source;
 use crate::analysis::main::check_source::check_source;
 use crate::analysis::main::dialect_rejections::dialect_rejections;
@@ -57,7 +57,7 @@ use crate::analysis::main::routine_script::routine_script;
 use crate::analysis::main::stage_script::stage_script;
 use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
-use crate::analysis::models::{ExternalView, RuleDialect};
+use crate::analysis::models::{ExternalView, PipelineConverter, RuleDialect};
 use crate::cli::_helpers::project::{
     dialect_choices, duckdb_sources, every_policy, project_choices, refused_uses,
     unconfirmed_assumptions,
@@ -908,12 +908,61 @@ pub(crate) fn analysis_report(
         .flatten()
         .or_else(|| namespace_script(sql, options).map(|sql| (sql, Vec::new())));
     if let Some((statements, notes)) = script {
-        return Ok(ConvertReport {
+        let mut report = ConvertReport {
             converted: true,
             profile,
             sql: statements.join(";\n"),
             session_notes: notes.clone(),
             notes,
+            ..empty_report()
+        };
+        if PipelineConverter::catalogue_difference(sql) {
+            let name = CATALOGUE_ATTRIBUTES;
+            let Some(rule) = options.divergences.get(name) else {
+                let reason = format!(
+                    "SHOW requires the refused known difference {name}: DuckDB reports its own object attributes"
+                );
+                return Ok(ConvertReport {
+                    profile: report.profile,
+                    refusals: vec![ConvertRefusal {
+                        category: "known difference".to_owned(),
+                        construct: "node:show".to_owned(),
+                        line: None,
+                        column: None,
+                        diagnostic: unplaced_diagnostic(MISSING_RULE, reason.clone()),
+                        reason,
+                    }],
+                    ..empty_report()
+                });
+            };
+            report
+                .divergences
+                .insert(name.to_owned(), rule.constructs.clone());
+            report
+                .divergence_failures
+                .insert(name.to_owned(), evidence_policy().divergences[name].failure);
+            report.known_differences.push(difference_use(
+                snowflake_difference(name),
+                (name, "node:show", None),
+                (allowed_by(choices, name), None),
+            ));
+            report.notes.push(rule.reason.clone());
+        }
+        return Ok(report);
+    }
+    if analysis.statements > 1
+        && let Some(reason) = PipelineConverter::unsupported_show(sql)
+    {
+        return Ok(ConvertReport {
+            profile,
+            refusals: vec![ConvertRefusal {
+                category: "missing rule".to_owned(),
+                construct: "node:show".to_owned(),
+                line: None,
+                column: None,
+                diagnostic: unplaced_diagnostic(MISSING_RULE, reason.clone()),
+                reason,
+            }],
             ..empty_report()
         });
     }

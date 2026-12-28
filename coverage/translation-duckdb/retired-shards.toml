@@ -15,3 +15,9 @@ directory = "coverage/translation-duckdb/route-observations"
 sha256 = "cc98edae650fbdb20d2a466a018c2894f5f51e1958cd98a45b15270b1da04b93"
 reason = "Bind 43 Databricks reads to their unchanged source cases and recordings instead of the full evidence snapshot. All programs and results are unchanged."
 replaced_by = "77adf98c9640bf0b76d89c45aafb693246ea80511f52f82671f76c4082341ea4"
+
+[[retired]]
+directory = "coverage/translation-duckdb/route-observations"
+sha256 = "77adf98c9640bf0b76d89c45aafb693246ea80511f52f82671f76c4082341ea4"
+reason = "The reader policy changed. Re-recorded all 43 bound reads. Keep the 18 unchanged active programs. The reader now refuses 16 SHOW scripts, seven require runtime catalogue support and two integer projections use separate step proofs."
+replaced_by = "abc6ccb427598ffbfeebb5445609151901a5eb7e2fe73bc5073828dd7fec4ff8"

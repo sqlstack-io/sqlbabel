@@ -19,6 +19,7 @@ use sqlbabel_convert::snowflake::conversion::models::{ConversionOptions, Fixture
 use sqlbabel_diagnostics::classification::constants::PROJECT_FUNCTION_CONSTRUCT;
 use sqlbabel_diagnostics::provenance::main::merge_provenance::merge_provenance;
 use sqlbabel_diagnostics::provenance::models::Provenance;
+use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 use sqlbabel_diagnostics::snowflake::classification::main::cast_type_name::cast_type_name;
 use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::constants::{INPUT_RELATION, NO_EFFECT_RULE, ORDINAL_COLUMN};
@@ -168,6 +169,79 @@ impl From<CasePreparationError> for Conversion {
 }
 
 impl PipelineConverter {
+    /// Only inspect accepted scripts. A missing attribute matters when the projection asks for it.
+    pub(crate) fn catalogue_difference(sql: &str) -> bool {
+        let Some(tokens) = crate::analysis::_helpers::snowflake::conversion::projection_words(sql)
+        else {
+            return false;
+        };
+        let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+        let mut javascript = false;
+        let mut transient = false;
+        let mut clustered = false;
+        let mut extension = false;
+        for step in words.split(|word| *word == crate::analysis::constants::TERMINATOR) {
+            match step {
+                ["CREATE", "FUNCTION", ..] => {
+                    javascript = step.windows(2).any(|w| w == ["LANGUAGE", "JAVASCRIPT"])
+                }
+                ["CREATE", "TRANSIENT", ..] => {
+                    transient = true;
+                    clustered |= step.windows(2).any(|w| w == ["CLUSTER", "BY"]);
+                }
+                ["ALTER", .., "DROP", "CLUSTERING", "KEY"] => clustered = false,
+                [
+                    "ALTER",
+                    ..,
+                    "SET",
+                    "MAX_DATA_EXTENSION_TIME_IN_DAYS",
+                    "=",
+                    _,
+                ] => extension = true,
+                ["ALTER", .., "UNSET", "MAX_DATA_EXTENSION_TIME_IN_DAYS"] => extension = false,
+                ["SHOW", "SCHEMAS" | "DATABASES", ..] => return true,
+                ["SHOW", ..]
+                    if (javascript && step.contains(&"\"language\""))
+                        || (transient
+                            && step.contains(&"\"kind\"")
+                            && step.contains(&"TABLES"))
+                        || (clustered && step.contains(&"\"cluster_by\""))
+                        || (extension && step.contains(&"\"override\"")) =>
+                {
+                    return true;
+                }
+                _ => (),
+            }
+        }
+        false
+    }
+
+    pub(crate) fn unsupported_show(sql: &str) -> Option<String> {
+        let tokens = crate::analysis::_helpers::snowflake::conversion::projection_words(sql)?;
+        let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+        let mut names: Vec<String> = Vec::new();
+        for step in words.split(|word| *word == crate::analysis::constants::TERMINATOR) {
+            let name = match step {
+                ["SHOW", "PRIMARY", "KEYS", ..] => "SHOW PRIMARY KEYS".to_owned(),
+                ["SHOW", "DYNAMIC", "TABLES", ..] => "SHOW DYNAMIC TABLES".to_owned(),
+                ["SHOW", "FILE", "FORMATS", ..] => "SHOW FILE FORMATS".to_owned(),
+                ["SHOW", "USER", "FUNCTIONS", ..] => "SHOW USER FUNCTIONS".to_owned(),
+                ["SHOW", kind, ..] if kind.bytes().all(|c| c.is_ascii_uppercase()) => {
+                    format!("SHOW {kind}")
+                }
+                _ => continue,
+            };
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        (!names.is_empty()).then(|| {
+            format!(
+                "No runtime catalogue translation for this script: {}",
+                names.join(", ")
+            )
+        })
+    }
     /// Convert a catalogue read with the same local objects as the recorded source.
     pub(crate) fn catalogue_script(
         setup: &[String],
@@ -377,15 +451,41 @@ impl CaseConverter for PipelineConverter {
                     || stage_read
                     || policy_read
                     || setup.len() == count
-                    || (setup.len() == 1 && case.query_sql.starts_with("SHOW ")))
+                    || case.query_sql.starts_with("SHOW "))
                 && let Some(sql) = setup.pop()
             {
+                if case.query_sql.starts_with("SHOW ")
+                    && Self::catalogue_difference(&format!(
+                        "{};{}",
+                        case.setup.join(";"),
+                        case.query_sql
+                    ))
+                {
+                    return Conversion::Refused {
+                        reasons: vec![format!(
+                            "{}: SHOW reports different DuckDB attributes (catalogue_attributes); no exact replay",
+                            RefusalCategory::DivergenceRefused.label()
+                        )],
+                        constructs: vec!["node:show".to_owned()],
+                    };
+                }
                 return Conversion::Converted {
                     sql,
                     setup,
                     raises: Default::default(),
                     python: None,
                     provenance: Box::default(),
+                };
+            }
+            if case.source_sql.starts_with("SHOW ")
+                && let Some(reason) = Self::unsupported_show(&case.source_sql)
+            {
+                return Conversion::Refused {
+                    reasons: vec![format!(
+                        "{}: {reason}",
+                        RefusalCategory::MissingRule.label()
+                    )],
+                    constructs: vec!["node:show".to_owned()],
                 };
             }
         }

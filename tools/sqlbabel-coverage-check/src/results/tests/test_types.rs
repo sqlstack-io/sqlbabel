@@ -38,6 +38,13 @@ pub(crate) struct DeclaredObligationTestCase {
     pub(crate) expected_states: (ObligationState, ResultState),
 }
 
+pub(crate) struct ConversionLinksTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) key: &'static str,
+    pub(crate) matches: Vec<RecordedStatement>,
+    pub(crate) expected_form: (ResultState, usize),
+}
+
 pub(crate) struct LimitTestCase {
     pub(crate) description: &'static str,
     pub(crate) review: String,

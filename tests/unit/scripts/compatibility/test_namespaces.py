@@ -16,8 +16,8 @@ from tests.unit.scripts.compatibility._test_types import (
     ColumnTestCase,
     CommandTestCase,
     NamespaceTestCase,
+    ReviewTestCase,
     SessionTestCase,
-    StaleTestCase,
 )
 
 
@@ -316,17 +316,33 @@ def test_given_untracked_or_unsupported_namespace_effects_when_converting_then_r
 @pytest.mark.parametrize(
     "test_case",
     (
-        StaleTestCase("strict result", "matching", "strict outcome changed"),
-        StaleTestCase("strict refusal", "refused", "strict outcome changed"),
+        ReviewTestCase(
+            "strict result", "sf.ddl.alter-database.primary", "matching", "strict outcome changed"
+        ),
+        ReviewTestCase(
+            "strict refusal", "sf.ddl.alter-database.primary", "refused", "strict outcome changed"
+        ),
+        ReviewTestCase(
+            "signed refusal now matches",
+            "sf.ddl.alter-database.set",
+            "matching",
+            "strict outcome changed",
+        ),
+        ReviewTestCase(
+            "unsigned refusal",
+            "sf.ddl.alter-database.rename-to",
+            "refused",
+            "strict outcome changed",
+        ),
     ),
     ids=lambda case: case.description,
 )
 def test_given_namespace_evidence_when_inputs_change_then_stale_counts_are_rejected(
-    test_case: StaleTestCase, tmp_path: Path
+    test_case: ReviewTestCase, tmp_path: Path
 ) -> None:
     root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"])
     baseline: Row = json.loads(Path("coverage/translation/results-baseline.json").read_text())
-    baseline["forms"]["sf.ddl.alter-database.primary"] = test_case.outcome
+    baseline["forms"][test_case.original] = test_case.replacement
     with pytest.raises(InputMismatch, match=test_case.expected_message):
         namespace_assessments(snapshot=root, forms=baseline["forms"])
     path: Path = tmp_path / NAMESPACE_RECEIPT
@@ -334,3 +350,44 @@ def test_given_namespace_evidence_when_inputs_change_then_stale_counts_are_rejec
     path.write_text("{}")
     with pytest.raises(InputMismatch, match="reviewed receipt"):
         namespace_assessments(snapshot=tmp_path, forms=baseline["forms"])
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ReviewTestCase(
+            "another form signed",
+            "corrected-form:sf.ddl.alter-database.set",
+            "corrected-form:sf.ddl.alter-database.rename-to",
+            "unsigned or stale correction",
+        ),
+        ReviewTestCase(
+            "reason changed after review",
+            "The old answer repeated source database attributes",
+            "Different reason",
+            "unsigned or stale correction",
+        ),
+        ReviewTestCase(
+            "unknown scope", 'scope = "full"', 'scope = "other"', "unsigned or stale correction"
+        ),
+        ReviewTestCase(
+            "missing timestamp", "reviewed_utc =", "other =", "unsigned or stale correction"
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_correction_when_its_review_does_not_match_then_reject_the_refusal(
+    test_case: ReviewTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root: Path = Path(os.environ["SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE"]).resolve()
+    source: Path = Path("coverage/translation")
+    baseline: Row = json.loads((source / "results-baseline.json").read_text())
+    target: Path = tmp_path / source
+    (target / "reviews").mkdir(parents=True)
+    (target / "obligations").symlink_to((source / "obligations").resolve())
+    for name in ("corrected-forms.toml", "reviews/results.toml"):
+        text: str = (source / name).read_text()
+        (target / name).write_text(text.replace(test_case.original, test_case.replacement))
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(InputMismatch, match=test_case.expected_message):
+        namespace_assessments(snapshot=root, forms=baseline["forms"])
