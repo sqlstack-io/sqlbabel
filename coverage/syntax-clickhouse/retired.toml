@@ -2904,3 +2904,13 @@ ids = [
   "ch.expressions.type.string.string.o031",
   "ch.expressions.type.string.string-aliases.o009",
 ]
+
+[[retired]]
+retired_in = "7d890bfb6ab3d5302954887569c4d3d9b878a8f6"
+reason = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
+ids = ["ch.dml.insert-into.except-values.o013", "ch.dml.insert-into.except-values.o014", "ch.dml.insert-into.except-values.o015", "ch.dml.insert-into.except-values.o016"]
+
+[[retired]]
+retired_in = "7d890bfb6ab3d5302954887569c4d3d9b878a8f6"
+reason = "ClickHouse 26.1.12.23 accepts empty Array() arguments at parse time; type validation happens later."
+ids = ["ch.ddl.dictionaries.create-dictionary-array-array.o024"]

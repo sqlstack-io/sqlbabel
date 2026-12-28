@@ -5128,3 +5128,138 @@ anchor = "doc.window-functions / Syntax"
 sql = "SELECT sum(c1) OVER (PARTITION BY c2 ORDER BY c1 ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM t1"
 context = "raw"
 expect = "accept"
+
+[[suppress]]
+form = "ch.dml.insert-into.except-values"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ( #3"
+reason = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
+
+[[limit]]
+form = "ch.dml.insert-into.except-values"
+kind = "positive"
+target = "missing opening row delimiter"
+note = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
+anchor = "doc.statements.insert-into / Syntax"
+sql = "INSERT INTO t1 ( * EXCEPT ( c2 ) ) Values 2 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.dml.insert-into.except-values"
+kind = "negative_neighbour"
+target = "missing EXCEPT separator"
+note = "Reject the statement with missing EXCEPT separator."
+anchor = "doc.statements.insert-into / Syntax"
+sql = "INSERT INTO t1 ( * EXCEPT ( c1 c2 ) ) Values ( 2 )"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.dml.insert-into.except-values"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required 2"
+reason = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
+
+[[limit]]
+form = "ch.dml.insert-into.except-values"
+kind = "positive"
+target = "missing first field"
+note = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
+anchor = "doc.statements.insert-into / Syntax"
+sql = "INSERT INTO t1 ( * EXCEPT ( c2 ) ) Values ( , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.dml.insert-into.except-values"
+kind = "negative_neighbour"
+target = "missing first EXCEPT column"
+note = "Reject the statement with missing first EXCEPT column."
+anchor = "doc.statements.insert-into / Syntax"
+sql = "INSERT INTO t1 ( * EXCEPT ( , c2 ) ) Values ( 2 )"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.dml.insert-into.except-values"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required 2 #2"
+reason = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
+
+[[limit]]
+form = "ch.dml.insert-into.except-values"
+kind = "positive"
+target = "missing second field"
+note = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
+anchor = "doc.statements.insert-into / Syntax"
+sql = "INSERT INTO t1 ( * EXCEPT ( c2 ) ) Values ( 2 , )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.dml.insert-into.except-values"
+kind = "negative_neighbour"
+target = "numeric EXCEPT column"
+note = "Reject the statement with numeric EXCEPT column."
+anchor = "doc.statements.insert-into / Syntax"
+sql = "INSERT INTO t1 ( * EXCEPT ( c2 , 2 ) ) Values ( 2 )"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.dml.insert-into.except-values"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ) #3"
+reason = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
+
+[[limit]]
+form = "ch.dml.insert-into.except-values"
+kind = "positive"
+target = "missing closing row delimiter"
+note = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
+anchor = "doc.statements.insert-into / Syntax"
+sql = "INSERT INTO t1 ( * EXCEPT ( c2 ) ) Values ( 2 , 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.dml.insert-into.except-values"
+kind = "negative_neighbour"
+target = "unclosed EXCEPT list"
+note = "Reject the statement with unclosed EXCEPT list."
+anchor = "doc.statements.insert-into / Syntax"
+sql = "INSERT INTO t1 ( * EXCEPT ( c2 Values ( 2 )"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.ddl.dictionaries.create-dictionary-array-array"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required Float64"
+reason = "ClickHouse 26.1.12.23 accepts empty Array() arguments at parse time; type validation happens later."
+
+[[limit]]
+form = "ch.ddl.dictionaries.create-dictionary-array-array"
+kind = "positive"
+target = "empty innermost Array arguments"
+note = "ClickHouse 26.1.12.23 accepts empty Array() arguments at parse time; type validation happens later."
+anchor = "doc.dictionaries.index / Polygon dictionaries"
+sql = "CREATE DICTIONARY v1 ( polygon Array ( Array ( Array ( Array ( ) ) ) ) , v1 String , area UInt64 ) PRIMARY KEY polygon LAYOUT ( POLYGON ( STORE_POLYGON_KEY_COLUMN 1 ) )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.dictionaries.create-dictionary-array-array"
+kind = "negative_neighbour"
+target = "missing first Array argument"
+note = "Reject the statement with missing first Array argument."
+anchor = "doc.dictionaries.index / Polygon dictionaries"
+sql = "CREATE DICTIONARY v1 ( polygon Array ( Array ( Array ( Array ( , Float64 ) ) ) ) , v1 String , area UInt64 ) PRIMARY KEY polygon LAYOUT ( POLYGON ( STORE_POLYGON_KEY_COLUMN 1 ) )"
+context = "raw"
+expect = "reject"

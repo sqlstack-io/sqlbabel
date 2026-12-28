@@ -20920,12 +20920,6 @@ required = true
 note = "the form without its required ( #5"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-array-array.o024"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required Float64"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-array-array.o025"
 kind = "negative_neighbour"
 required = true
@@ -21058,6 +21052,22 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-array-array.o050"
+kind = "positive"
+required = true
+target = "empty innermost Array arguments"
+anchor = "doc.dictionaries.index / Polygon dictionaries"
+note = "ClickHouse 26.1.12.23 accepts empty Array() arguments at parse time; type validation happens later."
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-array-array.o051"
+kind = "negative_neighbour"
+required = true
+target = "missing first Array argument"
+anchor = "doc.dictionaries.index / Polygon dictionaries"
+note = "Reject the statement with missing first Array argument."
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-id-uint64.o001"
