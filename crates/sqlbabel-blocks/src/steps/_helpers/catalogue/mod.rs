@@ -17,6 +17,7 @@ pub(crate) mod spatial;
 pub(crate) mod temporal;
 pub(crate) mod tuple_math;
 pub(crate) mod tuples;
+pub(crate) mod type_properties;
 pub(crate) mod variants;
 pub(crate) mod vectors;
 pub(crate) mod weighted;

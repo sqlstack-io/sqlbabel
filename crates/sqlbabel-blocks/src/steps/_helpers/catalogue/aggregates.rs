@@ -21,42 +21,56 @@ impl ScalarOperand {
         sql: &str,
         rows: usize,
         log: &ProvenanceLog,
-    ) -> Option<(String, bool)> {
-        let (domain, nullable) = match (name, self.kind) {
+    ) -> Option<(String, u8, bool)> {
+        let (domain, bits, nullable) = match (name, self.kind) {
             (
                 "uniqCombined" | "uniqCombined64",
                 ElementKind::Integer {
                     signed: false,
                     bits: 8,
                 },
-            ) => ("full_byte_domain", self.nullable),
+            ) => ("full_byte_domain", 64, self.nullable),
+            (
+                "groupBitmap",
+                ElementKind::Integer {
+                    signed: false,
+                    bits: 32,
+                },
+            ) if rows <= u32::MAX as usize => ("rows<=4294967295", 32, self.nullable),
             (
                 "uniqHLL12",
                 ElementKind::Integer {
                     signed: false,
                     bits: 32,
                 },
-            ) if rows <= HLL_SMALL_CAPACITY => ("rows<=16", false),
+            ) if rows <= HLL_SMALL_CAPACITY => ("rows<=16", 64, false),
             _ => return None,
         };
-        let result = if nullable {
-            "Nullable(UInt64)"
-        } else {
-            "UInt64"
-        };
+        let result = Self {
+            kind: ElementKind::Integer {
+                signed: false,
+                bits,
+            },
+            nullable,
+        }
+        .family();
         let signature = format!("Aggregate({name},{},{domain})->{result}", self.family());
         let step = TypedStep {
             id: INTEGER_AGGREGATE_ID,
             block: INTEGER_REDUCTION,
         };
         let (site, marked) = step.open(vec![signature], &[sql], log);
-        let count = format!("count(DISTINCT {})::UBIGINT", marked[0]);
+        let target = match bits {
+            32 => "UINTEGER",
+            _ => "UBIGINT",
+        };
+        let count = format!("count(DISTINCT {})::{target}", marked[0]);
         let value = if nullable {
-            format!("nullif({count},0::UBIGINT)")
+            format!("nullif({count},0::{target})")
         } else {
             count
         };
-        Some((closed(site, &value, log), nullable))
+        Some((closed(site, &value, log), bits, nullable))
     }
 
     /// The sum and count are both non-null even when there are no contributing rows.

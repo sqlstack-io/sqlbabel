@@ -58,14 +58,19 @@ pub const RESERVOIR_CAPACITY: usize = 8192;
 pub const TIMING_CAPACITY: usize = 31;
 /// UInt32 keys are stored directly until this many distinct values have been inserted.
 pub const HLL_SMALL_CAPACITY: usize = 16;
+/// At accuracy 100, every GK merge delta stays zero and all TDigest centroids stay separate.
+pub const EXACT_RANK_CAPACITY: usize = 49;
 /// Whole-group byte reductions with separate weight, determinator and ordering domains.
 pub const WEIGHTED_REDUCTION_ID: &str = "clickhouse.weighted_reduction";
 /// Whole-group statistics with exact integer accumulation.
 pub const INTEGER_MOMENTS_ID: &str = "clickhouse.integer_moments";
 /// Bounded conversions to Int128 and UInt128.
 pub const WIDE_INTEGER_CAST_ID: &str = "clickhouse.wide_integer_cast";
+/// Type-dependent constants and overflow checks on physical inputs.
+pub const TYPE_PROPERTY_ID: &str = "clickhouse.type_property";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    TYPE_PROPERTY_ID,
     WEIGHTED_REDUCTION_ID,
     WIDE_INTEGER_CAST_ID,
     INTEGER_MOMENTS_ID,

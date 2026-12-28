@@ -1,7 +1,7 @@
 //! Function calls: the operators' functions, comparisons, logic, NULLs, conditionals and conversions by name.
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::models::ArrayStep;
+use sqlbabel_blocks::steps::models::{ArrayStep, ElementKind, ScalarOperand};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::conversions::{
@@ -27,8 +27,76 @@ use crate::clickhouse::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::clickhouse::conversion::_helpers::support::typing::{coerced, supertype};
-use crate::clickhouse::conversion::constants::NULL_RULE;
-use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
+use crate::clickhouse::conversion::constants::{DECIMAL_OVERFLOW, NULL_RULE, TYPE_DEFAULT};
+use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
+
+/// Bind a lone projection so another alias cannot replace the physical input.
+pub(crate) fn type_property(
+    name: &str,
+    args: &[Value],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let outside = || {
+        outside_function(
+            name,
+            format!("{name} has no verified physical type for these arguments"),
+        )
+    };
+    let [arg] = args else {
+        return Err(outside());
+    };
+    if name == TYPE_DEFAULT {
+        if matches!(node_kind(arg), Some(("literal", _)))
+            && let Some(Literal::Text(text)) = expression(arg, site)?.literal
+            && let Some(sql) = ScalarOperand::type_default(&text, site.log)
+        {
+            return Ok(Emitted::typed(
+                sql,
+                ClickHouseType::integer(false, 32),
+                false,
+            ));
+        }
+        return Err(outside());
+    }
+    let input = if name == DECIMAL_OVERFLOW {
+        let Some(("function", payload)) = node_kind(arg) else {
+            return Err(outside());
+        };
+        let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
+        let [input, scale] = list(call, "args") else {
+            return Err(outside());
+        };
+        if field(call, "name").as_str() != Some("toDecimal32")
+            || !matches!(field(call, "set_quantifier").as_str(), None | Some("none"))
+            || !matches!(node_kind(scale), Some(("literal", _)))
+            || expression(scale, site)?.literal != Some(Literal::Integer(2))
+        {
+            return Err(outside());
+        }
+        input
+    } else {
+        arg
+    };
+    if !matches!(node_kind(input), Some(("column", _))) {
+        return Err(outside());
+    }
+    let value = expression(input, site)?;
+    let ClickHouseType::Integer { signed, bits } = value.data_type else {
+        return Err(outside());
+    };
+    let ty = ScalarOperand {
+        kind: ElementKind::Integer { signed, bits },
+        nullable: value.nullable,
+    };
+    let sql = ty
+        .type_property(name, &value.sql, site.log)
+        .ok_or_else(outside)?;
+    if name == DECIMAL_OVERFLOW {
+        Ok(Emitted::typed(sql, value.data_type, value.nullable))
+    } else {
+        Ok(Emitted::typed(sql, ClickHouseType::String, false))
+    }
+}
 
 /// A call of a function a rule converts, by its name as ClickHouse matches it: case-sensitively. `toLowCardinality` gives its argument, as it changes only how ClickHouse stores a column.
 pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -48,6 +116,15 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     let wrong = || outside_function(&name, "no rule takes these arguments".to_owned());
     let args = list(function, "args");
+    if matches!(
+        name.as_str(),
+        "toTypeName" | "toColumnTypeName" | DECIMAL_OVERFLOW | TYPE_DEFAULT
+    ) {
+        return Err(outside_function(
+            &name,
+            format!("{name} requires a single direct projection"),
+        ));
+    }
     if args.is_empty()
         && let Some((sql, element, target)) = ArrayStep::empty(&name, site.log)
     {

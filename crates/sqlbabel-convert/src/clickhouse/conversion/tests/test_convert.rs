@@ -287,6 +287,41 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
 fn given_unproven_input_bounds_when_converting_then_the_query_is_refused() {
     let test_cases = [
         ConstructTestCase {
+            description: "a later alias replaces the byte with a value that overflows Decimal32",
+            query: "WITH input AS (SELECT * FROM values('x UInt8',1)) SELECT isDecimalOverflow(toDecimal32(x,2)) AS r, toUInt32(100000000) AS x FROM input",
+            expected_construct: "fn:ISDECIMALOVERFLOW",
+        },
+        ConstructTestCase {
+            description: "a constant has a different column representation",
+            query: "SELECT toColumnTypeName(1) AS r",
+            expected_construct: "fn:TOCOLUMNTYPENAME",
+        },
+        ConstructTestCase {
+            description: "the physical column type has no recorded spelling",
+            query: "WITH input AS (SELECT * FROM values('x Int8',1)) SELECT toTypeName(x) AS r FROM input",
+            expected_construct: "fn:TOTYPENAME",
+        },
+        ConstructTestCase {
+            description: "scaling a byte by ten million can overflow Decimal32",
+            query: "WITH input AS (SELECT * FROM values('x UInt8',255)) SELECT isDecimalOverflow(toDecimal32(x,7)) AS r FROM input",
+            expected_construct: "fn:ISDECIMALOVERFLOW",
+        },
+        ConstructTestCase {
+            description: "a column is not a literal type name",
+            query: "WITH input AS (SELECT * FROM values('x String','UInt32')) SELECT defaultValueOfTypeName(x) AS r FROM input",
+            expected_construct: "fn:DEFAULTVALUEOFTYPENAME",
+        },
+        ConstructTestCase {
+            description: "fifty rows exceed the exact summary bound",
+            query: "WITH input AS (SELECT * FROM values('x UInt8',0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49)) SELECT quantileGK(100,0.5)(x) AS r FROM input",
+            expected_construct: "node:parameterized_agg",
+        },
+        ConstructTestCase {
+            description: "lower accuracy can compress the summary earlier",
+            query: "WITH input AS (SELECT * FROM values('x UInt8',0,255)) SELECT quantileGK(10,0.5)(x) AS r FROM input",
+            expected_construct: "node:parameterized_agg",
+        },
+        ConstructTestCase {
             description: "a seventeenth observation can require estimation",
             query: "WITH input AS (SELECT * FROM values('x UInt32',0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16)) SELECT uniqHLL12(x) AS r FROM input",
             expected_construct: "fn:UNIQHLL12",

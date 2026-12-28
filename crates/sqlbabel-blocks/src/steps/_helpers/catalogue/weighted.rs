@@ -6,7 +6,9 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::blocks::constants::INTEGER_REDUCTION;
 use crate::steps::_helpers::sites::marking::closed;
-use crate::steps::constants::{RESERVOIR_CAPACITY, TIMING_CAPACITY, WEIGHTED_REDUCTION_ID};
+use crate::steps::constants::{
+    EXACT_RANK_CAPACITY, RESERVOIR_CAPACITY, TIMING_CAPACITY, WEIGHTED_REDUCTION_ID,
+};
 use crate::steps::models::{ElementKind, ScalarOperand, TypedStep};
 
 const BYTE: ElementKind = ElementKind::Integer {
@@ -22,6 +24,62 @@ const KEY: ScalarOperand = ScalarOperand {
 };
 
 impl ScalarOperand {
+    /// Small uncompressed summaries select the lower middle; GK quartiles always return a non-null array.
+    pub fn small_rank(
+        (name, levels): (&str, &[&str]),
+        columns: &[(&str, Self, &[i128])],
+        rows: usize,
+        log: &ProvenanceLog,
+    ) -> Option<(String, Self, bool)> {
+        let [(x, ty, _)] = columns else {
+            return None;
+        };
+        if ty.kind != BYTE || rows > EXACT_RANK_CAPACITY {
+            return None;
+        }
+        let (kind, array, empty) = match (name, levels) {
+            ("quantileGK" | "medianGK", ["100", "0.5"]) => (BYTE, false, "0::UTINYINT"),
+            ("quantilesGK", ["100", "0.25", "0.75"]) => (BYTE, true, "[0,0]::UTINYINT[]"),
+            ("quantileTDigest" | "medianTDigest", ["0.5"]) => {
+                (ElementKind::Float32, false, "'NaN'::FLOAT")
+            }
+            _ => return None,
+        };
+        let output = Self {
+            kind,
+            nullable: ty.nullable && !array,
+        };
+        let result = if array {
+            format!("Array({})", output.family())
+        } else {
+            output.family()
+        };
+        let signature = format!(
+            "{name}({},{},rows<=49)->{result}",
+            ty.family(),
+            levels.join(",")
+        );
+        let step = TypedStep {
+            id: WEIGHTED_REDUCTION_ID,
+            block: INTEGER_REDUCTION,
+        };
+        let (site, marked) = step.open(vec![signature], &[x], log);
+        let x = &marked[0];
+        let rank = if array {
+            format!("quantile_disc({x},[0.25,0.75])")
+        } else if kind == BYTE {
+            format!("quantile_disc({x},0.5)")
+        } else {
+            format!("quantile_disc({x},0.5)::FLOAT")
+        };
+        let sql = if output.nullable {
+            rank
+        } else {
+            format!("coalesce({rank},{empty})")
+        };
+        Some((closed(site, &sql, log), output, array))
+    }
+
     /// Retain a NULL outer tuple when no eligible observation exists, not a pair of NULL fields.
     pub fn extreme_pair(
         name: &str,

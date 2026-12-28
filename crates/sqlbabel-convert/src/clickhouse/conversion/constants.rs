@@ -3,6 +3,8 @@
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 pub(crate) const LOW_CARDINALITY: &str = "LowCardinality";
 pub(crate) const NUMBER_LITERAL: &str = "number";
+pub(crate) const TYPE_DEFAULT: &str = "defaultValueOfTypeName";
+pub(crate) const DECIMAL_OVERFLOW: &str = "isDecimalOverflow";
 
 /// A query block: its source, filter, ordering and limit.
 pub const SELECT_RULE: &str = "rule.clickhouse.select";

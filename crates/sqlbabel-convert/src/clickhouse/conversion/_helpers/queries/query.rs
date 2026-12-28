@@ -8,12 +8,15 @@ use crate::clickhouse::conversion::_helpers::expressions::dispatch::expression;
 use crate::clickhouse::conversion::_helpers::expressions::literals::{
     condition, quoted_text, rendered,
 };
+use crate::clickhouse::conversion::_helpers::functions::calls::type_property;
 use crate::clickhouse::conversion::_helpers::queries::fixture::fixture;
 use crate::clickhouse::conversion::_helpers::support::scope::{Column, Scope, Site};
 use crate::clickhouse::conversion::_helpers::support::tree::{
     digits_value, field, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::clickhouse::conversion::constants::{ORDER_RULE, SELECT_RULE};
+use crate::clickhouse::conversion::constants::{
+    DECIMAL_OVERFLOW, ORDER_RULE, SELECT_RULE, TYPE_DEFAULT,
+};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// A common table expression: its name, its DuckDB definition and its columns.
@@ -231,7 +234,7 @@ fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         }
         levels.push(field(level, "value").as_str().ok_or_else(unsupported)?);
     }
-    if !matches!(levels.len(), 1 | 2)
+    if !matches!(levels.len(), 1..=3)
         || !matches!(inputs.len(), 1 | 2)
         || !inputs
             .iter()
@@ -249,15 +252,23 @@ fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refus
 
     let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
     let inputs = list(call, "args");
+    if !matches!(field(call, "set_quantifier").as_str(), None | Some("none")) {
+        return Ok(None);
+    }
+    let name = field(call, "name").as_str().unwrap_or_default();
+    if matches!(
+        name,
+        "toTypeName" | "toColumnTypeName" | DECIMAL_OVERFLOW | TYPE_DEFAULT
+    ) {
+        return type_property(name, inputs, site).map(Some);
+    }
     if !matches!(inputs.len(), 1 | 2)
         || !inputs
             .iter()
             .all(|input| matches!(node_kind(input), Some(("column", _))))
-        || !matches!(field(call, "set_quantifier").as_str(), None | Some("none"))
     {
         return Ok(None);
     }
-    let name = field(call, "name").as_str().unwrap_or_default();
     if let [input] = inputs
         && (name.starts_with("toInt128") || name.starts_with("toUInt128"))
     {
@@ -323,6 +334,27 @@ fn reduction(
             return Ok(None);
         };
         operands.push((value.sql.as_str(), *ty, column.integers.as_slice()));
+    }
+    if let Some((sql, output, array)) =
+        ScalarOperand::small_rank((name, levels), &operands, site.scope.rows, site.log)
+    {
+        let data_type = match (array, output.kind) {
+            (
+                true,
+                ElementKind::Integer {
+                    signed: false,
+                    bits: 8,
+                },
+            ) => ClickHouseType::Array {
+                element: "UInt8",
+                target: "UTINYINT",
+                nullable: false,
+            },
+            (false, ElementKind::Integer { signed, bits }) => ClickHouseType::integer(signed, bits),
+            (false, ElementKind::Float32) => ClickHouseType::Float32,
+            _ => return Ok(None),
+        };
+        return Ok(Some(Emitted::typed(sql, data_type, output.nullable)));
     }
     if levels.len() > 1 {
         return Ok(
@@ -397,10 +429,12 @@ fn reduction(
             .exact_median(name, level, &value.sql, site.log)
             .map(|sql| Emitted::typed(sql, value.data_type.clone(), value.nullable)));
     }
-    if let Some((sql, nullable)) = ty.small_distinct(name, &value.sql, site.scope.rows, site.log) {
+    if let Some((sql, bits, nullable)) =
+        ty.small_distinct(name, &value.sql, site.scope.rows, site.log)
+    {
         return Ok(Some(Emitted::typed(
             sql,
-            ClickHouseType::integer(false, 64),
+            ClickHouseType::integer(false, bits),
             nullable,
         )));
     }
