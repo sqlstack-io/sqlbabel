@@ -11,8 +11,8 @@ use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::blocks::models::Divisor;
 use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::steps::constants::CLOCK_DIFFERENCES;
 use sqlbabel_blocks::steps::constants::DATE_FROM_PARTS_ID;
+use sqlbabel_blocks::steps::constants::{CALENDAR_STEPS, CLOCK_DIFFERENCES, OFFSET_DATE_ID};
 use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_BOUNDARIES};
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::temporal::constants::DATE_FORMATS;
@@ -268,6 +268,18 @@ pub(crate) fn date_part(
         };
         return Ok(Emitted::new(cast(&part, ty, log).map_err(refuse)?, ty));
     }
+    let value = if source.get("column").is_some()
+        && matches!(value.data_type, SnowflakeType::TimestampTz { .. })
+        && let Some(text) = &value.clock_text
+        && CALENDAR_STEPS.iter().any(|(name, _)| *name == unit)
+    {
+        Emitted::new(
+            marked(OFFSET_DATE_ID, &[text], &[], site.context.log).map_err(refuse)?,
+            SnowflakeType::Date,
+        )
+    } else {
+        value
+    };
     let operand = zoned_part_operand(value, &unit, (construct, site)).map_err(refuse)?;
     let operand = match operand {
         ZonedPart::Epoch(sql) => {
