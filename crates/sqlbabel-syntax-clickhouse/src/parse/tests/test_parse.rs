@@ -512,9 +512,27 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
         VerdictTestCase {
             description: "CREATE TEMPORARY needs TABLE or VIEW",
             sql: "CREATE TEMPORARY scratch AS SELECT 1",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("unsupported_statement"),
-            },
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "temporary views and temporary tables have different replacement rules",
+            sql: "CREATE TEMPORARY VIEW scratch AS SELECT 1",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a refresh interval can have an offset and dependencies",
+            sql: "CREATE MATERIALIZED VIEW v REFRESH EVERY 1 HOUR OFFSET 1 MINUTE DEPENDS ON orders APPEND TO totals EMPTY AS SELECT 1",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a relative refresh cannot have an offset",
+            sql: "ALTER TABLE v MODIFY REFRESH AFTER 1 HOUR OFFSET 1 MINUTE",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "replacement and conditional creation conflict",
+            sql: "CREATE OR REPLACE VIEW IF NOT EXISTS v AS SELECT 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
             description: "ALTER ... DELETE takes a subquery in its predicate",

@@ -9,7 +9,7 @@ use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::expressions::operators::models::PrimaryKey;
 use sqlbabel_syntax::expressions::queries::models::{OrderBy, Ordered};
 use sqlbabel_syntax::expressions::schema_objects::models::{
-    CreateDatabase, CreateFunction, CreateView, FunctionBody, FunctionParameter,
+    CreateDatabase, CreateFunction, CreateView, FunctionBody, FunctionParameter, ViewColumn,
 };
 use sqlbabel_syntax::expressions::tables::models::{
     CreateTable, EngineProperty, OnCluster, PartitionedByProperty, SampleProperty,
@@ -35,14 +35,23 @@ impl Parser<'_> {
         }
         self.expect_kw("CREATE")?;
         let or_replace: bool = self.eat_kws(&["OR", "REPLACE"]);
-        let temporary: bool = self.kws(&["TEMPORARY", "TABLE"]);
-        if temporary {
-            self.at += 1;
+        if self.kw("MATERIALIZED") || self.kws(&["TEMPORARY", "VIEW"]) {
+            if or_replace {
+                return Err(self.error());
+            }
+            let materialized = self.eat_kw("MATERIALIZED");
+            if !materialized {
+                self.expect_kw("TEMPORARY")?;
+            }
+            return self.create_view(false, !materialized, materialized);
+        }
+        if self.eat_kw("TEMPORARY") {
+            return self.create_table(or_replace, true, false);
         }
         match self.word_at(0).as_deref() {
             Some("DATABASE") => self.create_database(or_replace),
-            Some("TABLE") => self.create_table(or_replace, temporary, false),
-            Some("VIEW") => self.create_view(or_replace),
+            Some("TABLE") => self.create_table(or_replace, false, false),
+            Some("VIEW") => self.create_view(or_replace, false, false),
             Some("FUNCTION") => self.create_function(or_replace),
             Some("DICTIONARY") => self.create_dictionary(if or_replace {
                 "CREATE OR REPLACE DICTIONARY"
@@ -50,9 +59,8 @@ impl Parser<'_> {
                 "CREATE DICTIONARY"
             }),
             Some(
-                "MATERIALIZED" | "LIVE" | "WINDOW" | "TEMPORARY" | "USER" | "ROLE" | "ROW"
-                | "MASKING" | "POLICY" | "QUOTA" | "SETTINGS" | "PROFILE" | "WORKLOAD" | "RESOURCE"
-                | "NAMED" | "INDEX" | "UNIQUE",
+                "LIVE" | "WINDOW" | "USER" | "ROLE" | "ROW" | "MASKING" | "POLICY" | "QUOTA"
+                | "SETTINGS" | "PROFILE" | "WORKLOAD" | "RESOURCE" | "NAMED" | "INDEX" | "UNIQUE",
             ) => {
                 self.at = at;
                 self.unsupported_statement()
@@ -120,7 +128,7 @@ impl Parser<'_> {
         node.replace_only = replace_only;
         node.or_replace = or_replace;
         node.temporary = temporary;
-        node.if_not_exists = self.if_not_exists();
+        node.if_not_exists = !or_replace && !replace_only && self.if_not_exists();
         node.name = self.table_name()?;
         if self.eat_kw("UUID") {
             node.uuid = Some(self.string_literal()?);
@@ -428,6 +436,18 @@ impl Parser<'_> {
         if self.eat_kw("TTL") {
             column.ttl_expr = Some(boxed(self.expression()?));
         }
+        if self.eat_kw("SETTINGS") {
+            let wrapped = self.eat(TokenKind::OpeningRoundBracket);
+            let expressions = self.settings_list()?;
+            if wrapped {
+                self.expect_kind(TokenKind::ClosingRoundBracket)?;
+            }
+            column
+                .options
+                .push(Expression::SettingsProperty(Box::new(SettingsProperty {
+                    expressions,
+                })));
+        }
         Ok(column)
     }
 
@@ -446,20 +466,177 @@ impl Parser<'_> {
         Ok(())
     }
 
-    /// `VIEW [IF NOT EXISTS] name [ON CLUSTER c] AS query`.
-    fn create_view(&mut self, or_replace: bool) -> Parsing<Expression> {
+    fn create_view(
+        &mut self,
+        or_replace: bool,
+        temporary: bool,
+        materialized: bool,
+    ) -> Parsing<Expression> {
         self.expect_kw("VIEW")?;
-        let if_not_exists: bool = self.if_not_exists();
+        let if_not_exists = !or_replace && self.if_not_exists();
         let name = self.table_name()?;
         let on_cluster: Option<OnCluster> = self.on_cluster()?;
+        let mut options = Vec::new();
+        let refresh = materialized && self.eat_kw("REFRESH");
+        if refresh {
+            options.push(call("REFRESH", self.refresh_schedule()?));
+        }
+        let to_table = if materialized && self.eat_kw("TO") {
+            Some(self.table_name()?)
+        } else {
+            None
+        };
+        let mut columns = Vec::new();
+        if self.eat(TokenKind::OpeningRoundBracket) {
+            columns = self.comma_list(|p| {
+                let mut column = ViewColumn::new(String::new());
+                column.name = p.ident()?;
+                Ok(column)
+            })?;
+            self.expect_kind(TokenKind::ClosingRoundBracket)?;
+        }
+        let mut table_properties = Vec::new();
+        let mut population = None;
+        if materialized && to_table.is_none() {
+            table_properties = self.storage(table_properties)?;
+            if self.eat_kw("POPULATE") {
+                population = Some("POPULATE".to_owned());
+            }
+        }
+        if materialized
+            && (to_table.is_none() || refresh)
+            && population.is_none()
+            && self.eat_kw("EMPTY")
+        {
+            population = Some("EMPTY".to_owned());
+        }
+        self.view_security(&mut options)?;
         self.expect_kw("AS")?;
         let query: Expression = self.select_with_union()?;
         let mut node: CreateView = CreateView::new(String::new(), query);
+        if self.eat_kw("COMMENT") {
+            node.comment = Some(self.string_literal()?);
+        }
+        node.temporary = temporary;
+        node.materialized = materialized;
+        node.columns = columns;
+        node.to_table = to_table;
+        node.table_properties = table_properties;
+        node.clickhouse_population = population;
+        node.options = options;
         node.name = name;
         node.or_replace = or_replace;
         node.if_not_exists = if_not_exists;
         node.on_cluster = on_cluster;
         Ok(Expression::CreateView(Box::new(node)))
+    }
+
+    fn view_security(&mut self, options: &mut Vec<Expression>) -> Parsing<()> {
+        let mut definer = false;
+        let mut security = false;
+        loop {
+            if !definer && self.eat_kw("DEFINER") {
+                self.expect_kind(TokenKind::Equals)?;
+                let user = if self.eat_kw("CURRENT_USER") {
+                    var("CURRENT_USER")
+                } else {
+                    self.access_name()?
+                };
+                options.push(call("DEFINER", vec![user]));
+                definer = true;
+            } else if !security && self.eat_kws(&["SQL", "SECURITY"]) {
+                let mode = self.statement_words(&["DEFINER", "INVOKER", "NONE"])?;
+                options.push(call("SQL SECURITY", vec![var(mode)]));
+                security = true;
+            } else {
+                return Ok(());
+            }
+        }
+    }
+
+    fn refresh_schedule(&mut self) -> Parsing<Vec<Expression>> {
+        let mode = self.statement_words(&["EVERY", "AFTER"])?;
+        let (period, minimum) = self.refresh_interval(mode)?;
+        let mut schedule = vec![period];
+        if mode == "EVERY" && self.eat_kw("OFFSET") {
+            let (offset, maximum) = self.refresh_interval("OFFSET")?;
+            if maximum >= minimum {
+                return Err(self.error());
+            }
+            schedule.push(offset);
+        }
+        if self.eat_kws(&["RANDOMIZE", "FOR"]) {
+            schedule.push(self.refresh_interval("RANDOMIZE FOR")?.0);
+        }
+        if mode == "EVERY" && self.eat_kws(&["DEPENDS", "ON"]) {
+            schedule.push(call(
+                "DEPENDS ON",
+                self.comma_list(|p| Ok(Expression::Table(Box::new(p.table_name()?))))?,
+            ));
+        }
+        if self.eat_kw("SETTINGS") {
+            schedule.push(call("SETTINGS", self.settings_list()?));
+        }
+        if self.eat_kw("APPEND") {
+            schedule.push(var("APPEND"));
+        }
+        Ok(schedule)
+    }
+
+    /// Compare the longest possible offset against the shortest possible period,
+    /// as CalendarTimeInterval does for months and complete years.
+    fn refresh_interval(&mut self, clause: &str) -> Parsing<(Expression, u128)> {
+        use sqlbabel_syntax::expressions::types::models::IntervalUnit;
+        let mut parts = Vec::new();
+        let mut seen = Vec::new();
+        let (mut months, mut seconds) = (0u128, 0u128);
+        loop {
+            let Some(count) = self
+                .peek()
+                .filter(|t| t.kind == TokenKind::Number)
+                .and_then(|t| t.value.parse::<u64>().ok())
+                .map(u128::from)
+            else {
+                return Err(self.error());
+            };
+            let value = self.literal_value()?;
+            let unit = self.word_at(0).unwrap_or_default();
+            let Some(kind) = crate::parse::_helpers::values::primary::interval_unit(&unit) else {
+                return Err(self.error());
+            };
+            if seen.contains(&kind) {
+                return Err(self.error());
+            }
+            seen.push(kind);
+            match kind {
+                IntervalUnit::Year => months += count * 12,
+                IntervalUnit::Quarter => months += count * 3,
+                IntervalUnit::Month => months += count,
+                IntervalUnit::Week => seconds += count * 604800,
+                IntervalUnit::Day => seconds += count * 86400,
+                IntervalUnit::Hour => seconds += count * 3600,
+                IntervalUnit::Minute => seconds += count * 60,
+                IntervalUnit::Second => seconds += count,
+                _ => return Err(self.error()),
+            }
+            self.at += 1;
+            parts.push(call(&unit, vec![value]));
+            if !self.is(TokenKind::Number) {
+                break;
+            }
+        }
+        if (matches!(clause, "EVERY" | "AFTER") && months == 0 && seconds == 0)
+            || (clause == "EVERY" && months != 0 && seconds != 0)
+        {
+            return Err(self.error());
+        }
+        let (year, month) = if clause == "OFFSET" {
+            (366, 31)
+        } else {
+            (365, 28)
+        };
+        let days = months / 12 * year + months % 12 * month;
+        Ok((call(clause, parts), days * 86400 + seconds))
     }
 
     /// `ParserCreateFunctionQuery`: `FUNCTION [IF NOT EXISTS] name [ON CLUSTER c] AS lambda`.
@@ -651,9 +828,8 @@ impl Parser<'_> {
             "CLEAR STATISTICS",
             "MATERIALIZE STATISTICS",
             "ALTER COLUMN",
-            "MODIFY SQL SECURITY",
-            "MODIFY DEFINER",
             "MODIFY REFRESH",
+            "MODIFY",
             "UNLOCK SNAPSHOT",
         ])?;
         let mut operands = Vec::new();
@@ -673,6 +849,13 @@ impl Parser<'_> {
             "MODIFY TTL" => operands = self.comma_list(Self::ttl_element)?,
             "MODIFY SAMPLE BY" | "MODIFY ORDER BY" => operands.push(self.expression()?),
             "MODIFY QUERY" => operands.push(self.select_with_union()?),
+            "MODIFY" => {
+                self.view_security(&mut operands)?;
+                if operands.is_empty() {
+                    return Err(self.error());
+                }
+            }
+            "MODIFY REFRESH" => operands = self.refresh_schedule()?,
             "MODIFY SETTING" => operands = self.settings_list()?,
             "RESET SETTING" => {
                 operands = self.comma_list(|p| Ok(Expression::Identifier(p.ident()?)))?
