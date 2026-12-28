@@ -113,7 +113,7 @@ fn unwrapped(mut node: &Value) -> &Value {
 }
 
 /// Whether `node` holds a window call outside any subquery.
-fn holds_window(node: &Value) -> bool {
+pub(super) fn holds_window(node: &Value) -> bool {
     match node {
         Value::Object(fields) => fields.iter().any(|(kind, value)| {
             matches!(kind.as_str(), "window_function")
