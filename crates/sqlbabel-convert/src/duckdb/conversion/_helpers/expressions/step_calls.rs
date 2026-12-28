@@ -118,7 +118,10 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
         return Some(format!("WITH(z AS {{zone}}, {check})"));
     }
     if id == OFFSET_DATE_ID {
-        return Some("CAST(LEFT({stamp}, 10) AS DATE)".to_owned());
+        return Some(
+            "IF(LEFT({stamp}, 4) = '0000', ERROR({guard.0}), CAST(LEFT({stamp}, 10) AS DATE))"
+                .to_owned(),
+        );
     }
     if id == OFFSET_TEXT_ID {
         return Some(offset_format());

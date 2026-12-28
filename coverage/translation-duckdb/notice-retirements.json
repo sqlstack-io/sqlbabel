@@ -1,0 +1,508 @@
+{
+  "translation/functions/year.day.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "87abce4ea83e7107240e3e56517b7234af3052b151799ca7b6b1b7bb54758333",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "355376d3427dc87c93b71b6481bada641ee44f88364af0d0e6ec47a97c406f72",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "6b8b33b505baddfb26de77c6e99801c1562fea812863a2b6887bb3157f8cfc1e",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "7fa48b04cf86cfb2c7ed6b0f191f5f0f5281821dd9fd7109bb5b8f73c10cd83e",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ]
+  },
+  "translation/functions/year.dayofmonth.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "df7e86a090ab60e91cdf429bdb06da77a427c593bd903bcdbf398625b13b83ad",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "f03aa8b0f7484af61548db9fcd76ee7d7497b98da8ac0bd39d626bccd060e396",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "596591c9409b5cd7cd2f65d7420dc9b3f64a2ab4ff9674dd7ed306b148b015c7",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "697ff7a966e9c93f7606447fb45121ce6be3469e5158d591de78d97d6e93674f",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ]
+  },
+  "translation/functions/year.dayofweek.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "66cad0def9f9026934ded0f5668a93ee632b03b2b218061c67ba2a328dd4a7b1",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "cd91be55141a9b8bbd88f455e341a55042a7b82c647a5bab32486a6a33929b21",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "8beae05d93c47e33a57a23a07f141c2b8db1345be6d904ee4dfe43921a3c9038",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "6b243256e2fca84aab2f8967f286b3d231718e7487492161f3013d9f17c7fd75",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ]
+  },
+  "translation/functions/year.dayofweekiso.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "c3cf62ce6250aea74b616b33566b6e0d5168f7e39845d97df894e11e6ad938b4",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "1d85554a5acc739220c83ad266736184ad4b66613b352716f68af6e16a439aa8",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "512bcc378ce92b36a96fa4626f687cdae029eee6248cf6b71288f53de170593c",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "61438ee442fff21bf855d028acead5658cce0c7d072ec03390d97e1c3f6d01b6",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ]
+  },
+  "translation/functions/year.dayofyear.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "40a5894a69f8b8ce620714d3cc46a9d430608f54aa934c87e632ccd5c5bfcfd3",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "01f904887c2e8109df92ccc9c1b0bf9e0ca456df912fb18999c35ac93dba7968",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "fff0f640a07f30a465799b9ed6b9d4d6fc6d445ee89751249bc7eaaccfb5f06f",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "cbd015b2e48afa384a609c824d1b0d4b336144f2920a1dd60d17a894f543b3c1",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ]
+  },
+  "translation/functions/year.month.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "10461f1cc3a88db56ba531e505bec5e210cef9c7fed7e431727ea4d78b2d41db",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "241337c7e82cad3092aa92919c1c66ac005eceedf82f91fc756b591c878bd534",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "43afc5b6e610a8ad36b9d57b5ce3117d00d392941172b49da28c28523189c36b",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "f1bf9648acab0124ade3bd14357b2118643dc8e92447a3abf088deb63c9c16bf",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ]
+  },
+  "translation/functions/year.quarter.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "15c931de7708c45a94e8e5bf755ede24a90c2e76dfe56a51eb5b3e61e07aa296",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ],
+          "text_raise": [
+            "TIMESTAMP"
+          ]
+        }
+      },
+      {
+        "key": "26a3faf8f2734e2c4a46bc6b3b74f7e822ecece563167f7856a958435c2a3dcc",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ],
+          "text_raise": [
+            "TIMESTAMP"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "d44c6f911d693a90de69ba5908fce6aa430d37898193df8080092767f2d1cde6",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ],
+          "text_raise": [
+            "TIMESTAMP"
+          ]
+        }
+      },
+      {
+        "key": "cbbaa20fb364c7a590ee7c35df10ca321f0d47eb16b4730542e722586c1f0b6b",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ],
+          "text_raise": [
+            "TIMESTAMP"
+          ]
+        }
+      }
+    ]
+  },
+  "translation/functions/year.week.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "711293340103137ab3af293485ce8c92d2c2bdb4be7ddc34a9fc308aa8d81f7e",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "dbf6c1771e5b5cc178a15955df22fce79c84f715fd90c7895beea3cf7882f56a",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "2eec9e33021ef56e69dc379051fb019ed950d5a6c18b3998d59e7dfb3762b34b",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "f00d97d2795ae43411f59ecd889a9cdeafcc45686a7d040d8a2430b92ea7377a",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ]
+  },
+  "translation/functions/year.weekiso.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "90b97453d0c8bf5e73225479d15351bd99fa9e48cf846ce0da11d508326354bd",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "a7f931234ee0639625ea55c5aa09ebd5bd951b3a82d9b4f9cfb3df07ee8c3353",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "6fc32bf3d134b9a1b7478af8463197d476284f2e45104fac0a415a8891cc890f",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "e91782954624970b3645979fc88039f1f95bf89b84d8d409d2a1692cfc1f344c",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ]
+  },
+  "translation/functions/year.weekofyear.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "fc30a0ad47a47544950e865eaf238163a98caa2a4e058cf5c0ddec963832ea00",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "28ebd2d0ed5840340849fa40355f4e26ce65969ad1215678fec290275af846b1",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "ff01efa3925064feceb0a15133b3814a402c8749e9e0c813cc85a9dbd035da0b",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "263aa59b52f73c091c7b77c5f20395ee45a4f4c4bea7539155e6e46570e2df53",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ]
+  },
+  "translation/functions/year.year.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "ce60905cf46fb3b54a12d50e327233c0e164afce609c7700098ff1743005abbe",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "304444d3295559ae0165b61315d97499cd1e7ebf1444581435ee82d07d8e8224",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "9dcb95f9d98f384cf901d0eac5dcc1029807478283538160bb8dae77b179a6c6",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "8a86d77e1b994305af960bd5906be788440037ee6d6d12c1bee29eb65a5f0263",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ]
+  },
+  "translation/functions/year.yearofweek.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "b541f413821fdfaf2908d1992a4317c7ffd6c9da4735ef3f7c27d9a1521ecd8b",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "fd79434bbb65deec0d254f3adaf3ce7e0fce6bdf53409697b6ce4652767f096f",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "b5358abdd9f881481e703311968d5665652b1f68c71d20d58cf7902669d4d41e",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "9e8e7391fcf83d4ac17cb6256ad5566f8e1dc98a843b1f6fe763cf890fb326d5",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ]
+  },
+  "translation/functions/year.yearofweekiso.toml#t003_timestamp_tz": {
+    "allowed": [
+      {
+        "key": "cedb2e6e56ffdcb61fb67bb4d8cc119661dc0d0e7009108661198bb4dc03adb6",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "7f1eb0d6cd782fde98453644823886f1d46ba230229fae7370c2c84a251be35e",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ],
+    "default": [
+      {
+        "key": "dde247faa6703ae6ea41ed61f416e5e59a137ee92c9424b650d488695003e018",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      },
+      {
+        "key": "79220409027c8365bb19292f01c12062778238c19397dd0d08e38a4d22a27362",
+        "retired": {
+          "temporal_range_raise": [
+            "make_timestamp"
+          ]
+        }
+      }
+    ]
+  }
+}

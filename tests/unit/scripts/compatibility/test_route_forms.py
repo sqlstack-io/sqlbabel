@@ -11,6 +11,7 @@ from scripts.compatibility._helpers import inputs
 from scripts.compatibility._helpers.compose import (
     _array_output_site,
     _guard_gap,
+    _notice_retirements,
     _observed_trigger,
     _policy_gap,
     _replay_inputs,
@@ -19,6 +20,7 @@ from scripts.compatibility._helpers.compose import (
     difference_key,
     disclosed,
     precision_warning,
+    retirement_key,
     reviewed_warning,
 )
 from scripts.compatibility._helpers.receipts import control_receipt, digest, fingerprint
@@ -72,6 +74,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteQuotientTestCase,
     RouteRaiseTestCase,
     RouteReplayTestCase,
+    RouteRetirementTestCase,
     RouteShapeTestCase,
     RouteSnapshotTestCase,
     RouteSortedKeysTestCase,
@@ -2186,6 +2189,61 @@ def test_given_a_stepped_program_when_replayed_then_require_the_same_writer_poli
     assert gap({**program, "policy_report": report}) == test_case.expected_gap
     with pytest.raises(InputMismatch, match="policy report"):
         gap({**program, "policy_report": {**report, "sql": "SELECT NULL"}})
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RouteRetirementTestCase("reviewed", expected_gap=None),
+        RouteRetirementTestCase("unrecorded", recorded="allowed"),
+        RouteRetirementTestCase("other case", ref="other"),
+        RouteRetirementTestCase("other receipt", receipt="other"),
+        RouteRetirementTestCase("changed policy", failure="value"),
+        RouteRetirementTestCase("changed original", previous="altered"),
+        RouteRetirementTestCase("partial", retired=("range",)),
+        RouteRetirementTestCase("still emitted", emitted=("range", "text")),
+        RouteRetirementTestCase("altered fingerprint", suffix="x"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_reviewed_retirement_when_replayed_then_require_exact_binding(
+    test_case: RouteRetirementTestCase, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    row: Row = {
+        "ref": "example",
+        "mode": "default",
+        "hash": "source",
+        "expected": {},
+        "baseline_statement": {"outcome": "matching"},
+        "conversion": {"raises": {}, "provenance": {"divergences": {}}},
+        "overrides": [],
+        "expected_divergence": None,
+    }
+    notices: Row = {"range": ["add"], "text": ["cast"]}
+    previous: Row = {"sql": "old", "warnings": notices, "notes": ["bounded"], "assumptions": []}
+    rules: tuple[Row, Row] = ({}, {"range": {"failure": "loud"}, "text": {"failure": "loud"}})
+    target: Row = {"sql": "new", "profile": ROUTE_PROFILES[BIGQUERY], "setup": []}
+    report: Row = {**target, "converted": True, "refusals": [], "divergences": {}}
+    link: Row = setup_link(
+        link={"receipt": {"sha256": "live", "rechecked": True}},
+        program={**target, "provenance": {"divergences": {}}, "policy_report": report},
+    )
+    review: Row = {
+        "retired": {k: notices[k] for k in test_case.retired},
+        "key": retirement_key(row=row, link=link, previous=previous, rules=rules)
+        + test_case.suffix,
+    }
+    monkeypatch.setitem(_notice_retirements(), test_case.ref, {test_case.recorded: [review]})
+    row["ref"] = test_case.ref
+    link["receipt"]["sha256"] = test_case.receipt
+    rules[1]["text"]["failure"] = test_case.failure
+    previous["sql"] = test_case.previous
+    report["divergences"] = {k: notices[k] for k in test_case.emitted}
+    link["program"]["provenance"]["divergences"] = report["divergences"]
+    gap: str | None = _policy_gap(
+        row=row, link=link, previous=previous, observed="rows", rules=rules
+    )
+    assert gap == test_case.expected_gap
 
 
 @pytest.mark.parametrize(

@@ -273,6 +273,7 @@ pub(crate) fn date_part(
         && let Some(text) = &value.clock_text
         && CALENDAR_STEPS.iter().any(|(name, _)| *name == unit)
     {
+        diverge(site.context, TIMESTAMP_RANGE, &node_construct("cast"))?;
         Emitted::new(
             marked(OFFSET_DATE_ID, &[text], &[], site.context.log).map_err(refuse)?,
             SnowflakeType::Date,
