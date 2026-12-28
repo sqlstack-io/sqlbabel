@@ -4,6 +4,7 @@ use std::sync::Arc;
 use arrow::array::StringArray;
 use arrow::datatypes::{DataType, Field, Schema};
 use arrow::record_batch::RecordBatch;
+use sqlbabel_compare::comparison::models::RecordedResult;
 use sqlbabel_compare::values::main::canonical_rows::canonical_rows;
 use sqlbabel_compare::values::models::{CanonicalValue, ResultSet};
 use sqlbabel_diagnostics::failures::models::ErrorKind;
@@ -45,6 +46,26 @@ pub(crate) fn read_recorded(
     binary: &[String],
     result_format: Option<&str>,
 ) -> Option<Decoded> {
+    let result = recorded(type_name, cells, binary, result_format)?;
+    let values = canonical_rows(&result.rows)
+        .expect("decoded cells are canonical")
+        .into_iter()
+        .map(|mut row| row.remove(0))
+        .collect();
+    Some(Decoded {
+        canonical_type: result.columns[0].snowflake_type.clone(),
+        data_type: result.rows.schema.field(0).data_type().clone(),
+        values,
+    })
+}
+
+/// Build the recorded column before comparison with a DuckDB replay.
+pub(crate) fn recorded(
+    type_name: &str,
+    cells: &[Option<&str>],
+    binary: &[String],
+    result_format: Option<&str>,
+) -> Option<RecordedResult> {
     let column = WarehouseColumn {
         name: "r".to_owned(),
         type_code: None,
@@ -90,17 +111,7 @@ pub(crate) fn read_recorded(
         .recorded_result(&metadata, &rows)
         .expect("ClickHouse stores text")
         .ok()?;
-    let result = clickhouse_evidence().decode_rows(result, binary).ok()?;
-    let values = canonical_rows(&result.rows)
-        .expect("decoded cells are canonical")
-        .into_iter()
-        .map(|mut row| row.remove(0))
-        .collect();
-    Some(Decoded {
-        canonical_type: result.columns[0].snowflake_type.clone(),
-        data_type: result.rows.schema.field(0).data_type().clone(),
-        values,
-    })
+    clickhouse_evidence().decode_rows(result, binary).ok()
 }
 
 /// A column read back as `canonical_type`, held as `data_type`, with `values`.

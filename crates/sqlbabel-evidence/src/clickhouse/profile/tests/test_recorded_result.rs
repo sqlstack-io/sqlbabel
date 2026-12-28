@@ -1,16 +1,125 @@
 //! ClickHouse's text cells read by their canonical type as the values DuckDB holds, or refused.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use arrow::datatypes::{DataType, Field, IntervalUnit, TimeUnit};
+use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay;
+use sqlbabel_compare::comparison::models::RowOrder;
+use sqlbabel_compare::values::main::canonical_rows::canonical_rows;
 use sqlbabel_compare::values::models::CanonicalValue;
+use sqlbabel_policy::policy::main::load_policy::load_policy;
 
 use crate::clickhouse::profile::main::clickhouse_evidence::clickhouse_evidence;
 use crate::clickhouse::profile::tests::helpers::{
-    decoded, naive, number, read, read_recorded, utc,
+    decoded, naive, number, read, read_recorded, recorded, utc,
 };
-use crate::clickhouse::profile::tests::test_types::RecordedCellsTestCase;
+use crate::clickhouse::profile::tests::test_types::{
+    IntegerReplayTestCase, RecordedCellsTestCase, SignedEndpointTestCase,
+};
+use crate::replay::main::replay_on_engine::replay_on_engine;
+use crate::replay::models::ReplaySettings;
 use crate::reverse::types::ReverseTarget;
+
+#[test]
+fn given_signed_endpoints_when_replayed_then_all_digits_survive() {
+    let test_cases = [
+        SignedEndpointTestCase {
+            description: "minimum signed integer",
+            digits: "-170141183460469231731687303715884105728",
+            expected_value: i128::MIN,
+        },
+        SignedEndpointTestCase {
+            description: "maximum signed integer",
+            digits: "170141183460469231731687303715884105727",
+            expected_value: i128::MAX,
+        },
+    ];
+    let settings = ReplaySettings {
+        time_zone: "UTC".to_owned(),
+        null_order: "nulls_last".to_owned(),
+    };
+    for test_case in test_cases {
+        let sql = format!("SELECT '{}'::HUGEINT AS r", test_case.digits);
+        let replay = replay_on_engine((&[], &sql), None, &settings).expect(test_case.description);
+        assert_eq!(
+            canonical_rows(&replay).expect(test_case.description),
+            vec![vec![number(test_case.expected_value, 0)]],
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_wide_integers_when_replayed_then_only_declared_logical_types_match() {
+    let test_cases = [
+        IntegerReplayTestCase {
+            description: "signed integer retains its logical type",
+            source: "Int128",
+            setup: &[],
+            sql: "SELECT 7::HUGEINT AS r",
+            expected_match: true,
+        },
+        IntegerReplayTestCase {
+            description: "an actual decimal has no signed integer provenance",
+            source: "Int128",
+            setup: &[],
+            sql: "SELECT 7::DECIMAL(38,0) AS r",
+            expected_match: false,
+        },
+        IntegerReplayTestCase {
+            description: "lossless signed bytes do not acquire a decimal equality",
+            source: "Decimal(38, 0)",
+            setup: &["SET arrow_lossless_conversion = true"],
+            sql: "SELECT 7::HUGEINT AS r",
+            expected_match: false,
+        },
+        IntegerReplayTestCase {
+            description: "signedness matters on positive inputs",
+            source: "UInt128",
+            setup: &[],
+            sql: "SELECT 7::HUGEINT AS r",
+            expected_match: false,
+        },
+        IntegerReplayTestCase {
+            description: "an unsigned result cannot match signed evidence",
+            source: "Int128",
+            setup: &[],
+            sql: "SELECT 7::UHUGEINT AS r",
+            expected_match: false,
+        },
+        IntegerReplayTestCase {
+            description: "a one-unit change fails",
+            source: "Int128",
+            setup: &[],
+            sql: "SELECT 8::HUGEINT AS r",
+            expected_match: false,
+        },
+    ];
+    let settings = ReplaySettings {
+        time_zone: "UTC".to_owned(),
+        null_order: "nulls_last".to_owned(),
+    };
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-clickhouse.toml");
+    let policy = load_policy(&path).expect("ClickHouse policy");
+    for test_case in test_cases {
+        let source =
+            recorded(test_case.source, &[Some("7")], &[], None).expect(test_case.description);
+        let setup: Vec<String> = test_case.setup.iter().map(|sql| sql.to_string()).collect();
+        let replay = replay_on_engine((&setup, test_case.sql), None, &settings)
+            .expect(test_case.description);
+        let comparison =
+            compare_with_replay(&source, &replay, RowOrder::Ordered, &policy.comparator);
+        assert_eq!(
+            comparison.is_ok(),
+            test_case.expected_match,
+            "{}: {comparison:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_ordered_map_evidence_when_read_then_only_distinct_typed_pairs_survive() {
@@ -155,7 +264,13 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             ),
         },
         RecordedCellsTestCase {
-            description: "an Int128 beyond 38 digits fails",
+            description: "the signed maximum needs 39 digits and fails",
+            type_name: "Int128",
+            cells: &[Some("170141183460469231731687303715884105727")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "the signed minimum needs 39 digits and fails",
             type_name: "Int128",
             cells: &[Some("-170141183460469231731687303715884105728")],
             expected_decoded: None,

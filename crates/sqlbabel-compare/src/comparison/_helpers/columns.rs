@@ -9,7 +9,8 @@ use sqlbabel_policy::policy::models::{
 use crate::comparison::_helpers::rows::RowRules;
 use crate::comparison::_helpers::type_names::duckdb_type_name;
 use crate::comparison::constants::{
-    ARRAY_START, SEMI_STRUCTURED_TYPES, STRUCT_START, UNNAMED_DUCKDB_FIELD, UNNAMED_RECORDED_FIELD,
+    ARRAY_START, DUCKDB_LOGICAL_TYPE, HUGEINT, INT128, SEMI_STRUCTURED_TYPES, STRUCT_START,
+    UNNAMED_DUCKDB_FIELD, UNNAMED_RECORDED_FIELD,
 };
 use crate::comparison::models::{Mismatch, MismatchKind, RecordedResult, RowOrder};
 use crate::values::models::ResultSet;
@@ -48,7 +49,17 @@ pub(crate) fn check_columns(
         }
         let duckdb_type = duckdb_type_name(field.data_type());
         let original = recorded.rows.schema.field(index).data_type();
-        let matches = if matches!(original, DataType::Map(..))
+        let matches = if column.snowflake_type == INT128
+            && matches!(original, DataType::Decimal128(38, 0))
+            && original == field.data_type()
+            && field
+                .metadata()
+                .get(DUCKDB_LOGICAL_TYPE)
+                .is_some_and(|kind| kind == HUGEINT)
+            && matching_type_equality(&comparator.type_equality, INT128, HUGEINT).is_some()
+        {
+            true
+        } else if matches!(original, DataType::Map(..))
             || matches!(field.data_type(), DataType::Map(..))
         {
             matches!(original, DataType::Map(..))

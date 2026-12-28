@@ -8,6 +8,7 @@ use arrow::datatypes::{DataType, Field, Schema, i256};
 use arrow::record_batch::RecordBatch;
 use duckdb::core::{LogicalTypeHandle, LogicalTypeId};
 use duckdb::{Connection, Statement};
+use sqlbabel_compare::comparison::constants::{DUCKDB_LOGICAL_TYPE, HUGEINT};
 use sqlbabel_compare::values::models::ResultSet;
 
 /// Read the statement once, including statements that change the database and return rows.
@@ -26,7 +27,18 @@ pub(crate) fn execute(connection: &Connection, sql: &str) -> Result<ResultSet, Q
         .collect();
     let lossless_needed = types.iter().any(unsigned);
     if !lossless_needed && !types.iter().any(|kind| kind.id() == LogicalTypeId::Bignum) {
-        return rows(&mut statement).map_err(QueryError::Engine);
+        let result = rows(&mut statement).map_err(QueryError::Engine)?;
+        if types
+            .iter()
+            .zip(result.schema.fields())
+            .any(|(kind, field)| {
+                kind.id() == LogicalTypeId::Hugeint
+                    && matches!(field.data_type(), DataType::Decimal128(38, 0))
+            })
+        {
+            return exact_rows(result, &types).map_err(QueryError::Export);
+        }
+        return Ok(result);
     }
     if types
         .iter()
@@ -87,7 +99,13 @@ fn exact_rows(result: ResultSet, types: &[LogicalTypeHandle]) -> Result<ResultSe
                 LogicalTypeId::Hugeint => DataType::Decimal128(38, 0),
                 _ => return Arc::clone(field),
             };
-            Arc::new(Field::new(field.name(), data_type, field.is_nullable()))
+            let mut output = Field::new(field.name(), data_type, field.is_nullable());
+            if kind.id() == LogicalTypeId::Hugeint {
+                output
+                    .metadata_mut()
+                    .insert(DUCKDB_LOGICAL_TYPE.to_owned(), HUGEINT.to_owned());
+            }
+            Arc::new(output)
         })
         .collect();
     let schema = Arc::new(Schema::new(fields));
