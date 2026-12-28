@@ -227,6 +227,8 @@ impl Parser {
                     use_inner_keyword,
                     use_outer_keyword,
                     deferred_condition: false,
+                    locality: None,
+                    strictness: None,
                     join_hint,
                     match_condition,
                     pivots: Vec::new(),

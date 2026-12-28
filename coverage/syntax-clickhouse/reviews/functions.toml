@@ -29977,3 +29977,2402 @@ note = "kfa148e525d31 covers the full window combination with c2 partition, c1 o
 
 [review.definitions]
 "ch.functions.window" = "d06ee221d29b51c045b6217ca11d852e8f62dcd505d3dbff29cc6b2313771487"
+
+[[review]]
+id = "ch-functions-1764"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.embedded-dict.regionhierarchy",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.embedded-dict.regionhierarchy" = "5f0ebaf6085654120e1f84f2923af0c0e9cd1f965cc0b1bbd4ac2df5d7f948c0"
+
+[review.definitions]
+"ch.functions.embedded-dict.regionhierarchy" = "fd79e3ec4304c3fcf722e28407c477c27f6e32d265f69007d0645d8788ec5810"
+
+[[review]]
+id = "ch-functions-1765"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.embedded-dict.regionin",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.embedded-dict.regionin" = "e303e69f4113622db40760ea51bafc4539bab90136e8e3c411bf06a53e8fb112"
+
+[review.definitions]
+"ch.functions.embedded-dict.regionin" = "72bf232eb06ffc3194f3d240c50372ef533550fc2a2e2eab82c91099adf0fa27"
+
+[[review]]
+id = "ch-functions-1766"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.embedded-dict.regiontoarea",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.embedded-dict.regiontoarea" = "e75d22f6daaa3934b0007f5d9c98d13982b9175799a8a2313f04324e5e88c6ff"
+
+[review.definitions]
+"ch.functions.embedded-dict.regiontoarea" = "9b8a35a827aba39986da7c514f26b04e3262d65be6567c887e8ab3a2645027b5"
+
+[[review]]
+id = "ch-functions-1767"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.embedded-dict.regiontocity",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.embedded-dict.regiontocity" = "4f1298afd5ee5499bc84439a42e2c8d4561d4d3fd04161f7299160897d1f0a9c"
+
+[review.definitions]
+"ch.functions.embedded-dict.regiontocity" = "4a94193cdf780682520a73790c1b23349d9acc405669b6e6cdf0901c3d12fe10"
+
+[[review]]
+id = "ch-functions-1768"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.embedded-dict.regiontocontinent",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.embedded-dict.regiontocontinent" = "fd790ade1152c691eb20c2edb5364e5d15d78d823e43e4f709a41f4d88dde04c"
+
+[review.definitions]
+"ch.functions.embedded-dict.regiontocontinent" = "470c88b53ee1986ffd6779fd509aac212d2f2fcf5d01ab3175051ca8a72c399c"
+
+[[review]]
+id = "ch-functions-1769"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.embedded-dict.regiontocountry",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.embedded-dict.regiontocountry" = "7fb06d655cbae3a0d574ccc075e5efeca9e2203a56e0fe16474e1b96a86ea34a"
+
+[review.definitions]
+"ch.functions.embedded-dict.regiontocountry" = "912e91c54c0bf9c72f79a63b17136fdd8bfee1d639613063361793cf85577919"
+
+[[review]]
+id = "ch-functions-1770"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.embedded-dict.regiontodistrict",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.embedded-dict.regiontodistrict" = "52968f28c2cb310433eedc2ec274c6554e922e8523fbc0af3272bdbb46f961ba"
+
+[review.definitions]
+"ch.functions.embedded-dict.regiontodistrict" = "02d23f488de561e2e6fb5034c8820bd0eb7f0c47942f2e9c085b243736105b88"
+
+[[review]]
+id = "ch-functions-1771"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.embedded-dict.regiontoname",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.embedded-dict.regiontoname" = "597b489b80b9350a8d3555a6663d2c9125b18d3d4b413630f7a970c1777f81ad"
+
+[review.definitions]
+"ch.functions.embedded-dict.regiontoname" = "c2da586f779d400ff438f1993b8f2efccc3bd4efaed3e088b87e1b6e3b702d95"
+
+[[review]]
+id = "ch-functions-1772"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.embedded-dict.regiontopopulation",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.embedded-dict.regiontopopulation" = "fdad4a201c5ed452a4326dacf3db32e56c0c58ba36bf519620cebcd9aa16e09e"
+
+[review.definitions]
+"ch.functions.embedded-dict.regiontopopulation" = "7284a3ffe9c44597c6cbd7150035254f51f3882bbf45652323aba242941fa8e2"
+
+[[review]]
+id = "ch-functions-1773"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.embedded-dict.regiontotopcontinent",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.embedded-dict.regiontotopcontinent" = "e66437ad2bd3489dd128e75d750b523fe250d20514396a23e1610a397eceacba"
+
+[review.definitions]
+"ch.functions.embedded-dict.regiontotopcontinent" = "c39b29424f6c61542d4fc073ba9ffeae247b38d5fa5db829c73ff05d0baf763a"
+
+[[review]]
+id = "ch-functions-1774"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictget",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictget" = "c0d2d48b7908d3a240b4e8e8a9c20ce13c179e0fb22d3428b47165d8934dc438"
+
+[review.definitions]
+"ch.functions.ext-dict.dictget" = "c47f4c900219f551115a03cfdf7f3fef5f202a6be7a6134eccc0795f983f7d83"
+
+[[review]]
+id = "ch-functions-1775"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetall",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetall" = "43765449657df5c2ec549c48dfeaccb01b2e7cd3f860ecc58f56cac9ad75147d"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetall" = "e22137f53909d9e988d2307e47410ee07cad280c28db1d44aee89756b64876a5"
+
+[[review]]
+id = "ch-functions-1776"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetchildren",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetchildren" = "7618842c932fcdbc315e66be3cc359be49a7d5efd42793c41caecfa9179c7fba"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetchildren" = "dbe7bc46deef17fa0e9fad57eef69dd7f7c150afdf6e45a6ff10db0a37bce552"
+
+[[review]]
+id = "ch-functions-1777"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetdate",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetdate" = "9b9423ddc76f8228deb56e592830443fc4adbe9bc34dd6025dcf7d59118356b8"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetdate" = "b9eb39b36bf3fb4d627aef246c6786efd9fca944ed5db252b03364d716c9e978"
+
+[[review]]
+id = "ch-functions-1778"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetdateordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetdateordefault" = "5580d4fa2625cb45eedec11a6d7eb291707ba02164d450634cb660f4ccb812d7"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetdateordefault" = "b3ddc549f5a8b527052a27f144bdb6d9cfc173c27be5d74c19363acfdcc51ff2"
+
+[[review]]
+id = "ch-functions-1779"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetdatetime",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetdatetime" = "c2b64046ba4f9d14c6285570bacc16cf166e756ee35d9336bd9a275313e4aeed"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetdatetime" = "59192021c0610ea525880cb9a62cab2cdb4cd09c06190a5a2e3e049a5b80f545"
+
+[[review]]
+id = "ch-functions-1780"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetdatetimeordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetdatetimeordefault" = "00dc799fb87db1cb47c82d0ae0af43e51302c13fe92ffc39331db266df2871e7"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetdatetimeordefault" = "72e48bc506a260ff841ab0b157681b90a7fa2e2f50f68465cc3fbb82cf24ead9"
+
+[[review]]
+id = "ch-functions-1781"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetdescendants",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetdescendants" = "890b940d0ccd9a882cfb99a26b8de488a345a07b349282749dd19ee2880798d3"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetdescendants" = "90ed396e8b0bd2584824e6c3664fbe38943a946fa0968b2c3031c1ea803f9b75"
+
+[[review]]
+id = "ch-functions-1782"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetfloat32",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetfloat32" = "d83df8bb4469b4671db8a82fc25501b58dd6b94f6457e5ea8369e77f56226509"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetfloat32" = "a73f8c76d1a903bfabb16d238b69edeecebf70129cf4983cdfbaa1c131c14aa1"
+
+[[review]]
+id = "ch-functions-1783"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetfloat32ordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetfloat32ordefault" = "88c5abb7e674f1cf4ab217cd38574c9381c546929d465aaf537ecd7daaec1fff"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetfloat32ordefault" = "b025df54f70585418993ff0804e700bff52133fcd8a303fe8d1ed3e2ac492391"
+
+[[review]]
+id = "ch-functions-1784"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetfloat64",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetfloat64" = "35f757e4814588628d4233be681ac064fbb1f91682dd8370b203eccebfd7e1c1"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetfloat64" = "d750b1aa96d7b147452c186eab7cbe8f51fee03345213ce3bbaff8c61f5ab254"
+
+[[review]]
+id = "ch-functions-1785"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetfloat64ordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetfloat64ordefault" = "712b0b10da1deab00b28048088b2ce18e83ea5559ff80ddd13dc1c566538b5ee"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetfloat64ordefault" = "64094b9a1b6f55950cf2b247c90969e31815307d5818e8debe8cfcdf32de23c0"
+
+[[review]]
+id = "ch-functions-1786"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgethierarchy",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgethierarchy" = "facd17b3c8ca5d5249d5fe5c874214ac8393a7670e28897ffd015f580f562902"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgethierarchy" = "4049702dc492e716f357e9c0e8ca4b55032a946fb1ff327efb0cfd30f3aa321b"
+
+[[review]]
+id = "ch-functions-1787"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetint16",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetint16" = "a561894abb4308e40567cc057b4aecf9f88f1add769eb66779e4b072d4f75023"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetint16" = "2efba6a7e5552357a34bd73c9cfbfcd0297ab29313e3bdb74aab33f785bd7130"
+
+[[review]]
+id = "ch-functions-1788"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetint16ordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetint16ordefault" = "5853f2c6863ba78f5fe4ff57a216fd457402ac2fb7462674b2174ae56d6f4bca"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetint16ordefault" = "60a273bf4dca56b30a6b036daaea12376af7267961411a8189ddc59bddfe535c"
+
+[[review]]
+id = "ch-functions-1789"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetint32",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetint32" = "b94012c0aca96e54cc21209a567c61c41e2ae141c71682a65ed8a88cbeba17d1"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetint32" = "ec975893b3e43634b684137599b577148623f6b8d08003d729ae98a1303f1392"
+
+[[review]]
+id = "ch-functions-1790"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetint32ordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetint32ordefault" = "2215290a37b1ba199e2536fababf23dcbef4b16c717670f028f06cc245280bbe"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetint32ordefault" = "06022df3b6aeddb2c4e0641bf0a4bdd6ef401974ae9e0b9b0dde22cb4c2af17d"
+
+[[review]]
+id = "ch-functions-1791"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetint64",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetint64" = "a9c050635248eaa416c743dde1b5f2bbfac9fa571a305da2712618151736ca44"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetint64" = "2c923cd12e7eec598af86c232d21031cbc23e64032819ade299bb527b017b8d2"
+
+[[review]]
+id = "ch-functions-1792"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetint64ordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetint64ordefault" = "c8ba3a944469a9b964e3f2a11076c2e8d5d3f8a6ee821d2a56ad8f39def0c21d"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetint64ordefault" = "af40b8ab6d7074f33c0c77e7fc312d4be58c716f890c805c20c17a7caa559470"
+
+[[review]]
+id = "ch-functions-1793"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetint8",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetint8" = "e0e39869d4a09effc5902e6c167c4aa0f6f802ad9be395f9faa42aed7f3b981c"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetint8" = "c6c8421bc2d1f59c0c32db83ca5fe24b42e26a240dd30569f3277c51a2608d13"
+
+[[review]]
+id = "ch-functions-1794"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetint8ordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetint8ordefault" = "44eb8c758d2def98221355db66d8d0bc01083bd6e9563d058c6758274b395780"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetint8ordefault" = "a963d3d01467ca68124c7ee2744c13b6a863710d00de4131745447f1f48d1767"
+
+[[review]]
+id = "ch-functions-1795"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetipv4",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetipv4" = "f5f2c67ba76fa10f209bd1f9197d5845b0cedc662ba00b77b73d5d50ea7210a3"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetipv4" = "2a807d60a70cdd0ea3fc09005c210b7c3311b27bc6bbad617663b98750d5826e"
+
+[[review]]
+id = "ch-functions-1796"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetipv4ordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetipv4ordefault" = "25d8b677c5c0aea233570ffb18ead5c101c45eb786810e8e3fa3cb279a1bb6af"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetipv4ordefault" = "53da4f4d59ddf935d444192f9eccbc2aba43bf313bdd71995e2462fd88382979"
+
+[[review]]
+id = "ch-functions-1797"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetipv6",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetipv6" = "c83675b627759c97f91b4ea3d36982da6b895b2eba67122e8f551df782ba9916"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetipv6" = "6f766bff3a954bd800492ba616bd8fac776dbacc2ed44b10eb99c8cd9187d93e"
+
+[[review]]
+id = "ch-functions-1798"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetipv6ordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetipv6ordefault" = "3ff73ffab5249a48384039498e1e383a13810233a561642c2c299de5de32b3c3"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetipv6ordefault" = "3efdb048f73018ce00623f85ef1cbffd089c26377937af8521d3f2fa92ff1cd7"
+
+[[review]]
+id = "ch-functions-1799"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetkeys",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetkeys" = "ca120a3de58feab133cde7f9415160372f461d20ac1088ae481db56b7a500847"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetkeys" = "6174a43586920e2cdbc94b416cb83d259f621fd0d32b8311560097fb3514d7a8"
+
+[[review]]
+id = "ch-functions-1800"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetordefault" = "f1326263c84ed0e1d6d0dae7e3c0ba75ff4e6cc4f0de273322f737ac51b7d1fc"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetordefault" = "cc5353aad518ba8ca3d3419c6cfae0c8a154734ec330a18d92d918ba19f103b6"
+
+[[review]]
+id = "ch-functions-1801"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetornull",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetornull" = "69adfdd66bb811994decdba989ae339cc3e6f625add0037cd85f0dffcaa82e39"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetornull" = "f05b6e200ce8aea96ce25fbbd6eabd957d4ed81d8b4e663b427fccae0cd7e9d7"
+
+[[review]]
+id = "ch-functions-1802"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetstring",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetstring" = "47b1986c7ea59431bc9926897c827c76fc5fa30f67b71ca8110ba70b7a801aee"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetstring" = "1df29e2c6e1002d87b7884fbcfc4523d8577c0310a6141cfbab4904a3bc26153"
+
+[[review]]
+id = "ch-functions-1803"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetstringordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetstringordefault" = "c7a130a2f6268a587f6cb3e3a4dc7e9c096be07dc22f861d44e609b838531763"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetstringordefault" = "cbe5586eacfe39db5ac364f821e4955b9ff98d4e3bdfaf5c3027d7e14acc6845"
+
+[[review]]
+id = "ch-functions-1804"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetuint16",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetuint16" = "bc017a36de80df0ab903b34fbfd9db90e13ff0304c7fa87354d2870177a4b2a5"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetuint16" = "3c0363243429821c5be6b980c99fc3afbd061fcd048b266a4de0742a58004c26"
+
+[[review]]
+id = "ch-functions-1805"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetuint16ordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetuint16ordefault" = "3e5736f32ad38fb1669fdf84ceba0001a0c8dcbfd42188cde02f28fbae31d30f"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetuint16ordefault" = "5645709db5e08ccf1ba0b145c39ab4bb3451a687154f6770f7bac71a287701a9"
+
+[[review]]
+id = "ch-functions-1806"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetuint32",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetuint32" = "d2364ad305991a34084d053f261983ae8f7c7e67dbdd1c09999f33eecf4c6a02"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetuint32" = "77afff119b1058cdd3dd1cf088c25313a68a05b543cb384e2f411fe4da1e06cd"
+
+[[review]]
+id = "ch-functions-1807"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetuint32ordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetuint32ordefault" = "ee068851a5a5199d8538edc4120590899302d9e3b3bf6499cd1249233592cc9d"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetuint32ordefault" = "272991b34fd5be3cf66de66eed9eee9f81af27c5f163209c35db17cf0f4f6f77"
+
+[[review]]
+id = "ch-functions-1808"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetuint64",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetuint64" = "de1f63a689bf6583f89df46e3b1ba5afa6d437f1a12d1e99a408963fe2b7962d"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetuint64" = "27ee6142f0b1665c17769d40936db39f23e18497f91e1ff602322b10361bed41"
+
+[[review]]
+id = "ch-functions-1809"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetuint64ordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetuint64ordefault" = "be09184103fdee812dff2f6d2c9e00359a4f266211a72b19ce57d6a335e3ee5b"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetuint64ordefault" = "4b199128fa31dd49a35bbe4346f6035a36e035d3261239df026acd2f61c611ca"
+
+[[review]]
+id = "ch-functions-1810"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetuint8",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetuint8" = "763d98649fa3570017587443a18bddadbb56307ac242827847645156e00450a0"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetuint8" = "5b2e1a867537daa777e40d7ebed8e1bcad360682f6b5d752aad74d610e08c570"
+
+[[review]]
+id = "ch-functions-1811"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetuint8ordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetuint8ordefault" = "d2e3c3dbdba0fbe0a68e0074ec52445b0f3952990732f287a75da2ce8d21fe36"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetuint8ordefault" = "764edecba3cd63c2b20115aca903e43335c0a9da1cb758142bd8cb36fe939cc6"
+
+[[review]]
+id = "ch-functions-1812"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetuuid",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetuuid" = "449a76acd32d114b6894c417795a9d9fc8ff75280464ff56b7d6dea623b3424c"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetuuid" = "5dd9e2eda69596cc1e3dcaab48b61fa79b2548bc6fa741512c4fa0d9086afc2d"
+
+[[review]]
+id = "ch-functions-1813"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictgetuuidordefault",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictgetuuidordefault" = "97233d1bba22ee3ec1108624db6749a52e48cfed70ac92f704c0a7c89d2d1ad0"
+
+[review.definitions]
+"ch.functions.ext-dict.dictgetuuidordefault" = "263632978726da5813709714c895775add4d1079c8ec14b15f4b0ec1bb5e299a"
+
+[[review]]
+id = "ch-functions-1814"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dicthas",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dicthas" = "54e103dcdc95f6a7a551c7e3e3d5e4eb2a5b350d7d9d20be2ea54ad979c10252"
+
+[review.definitions]
+"ch.functions.ext-dict.dicthas" = "92bcffe1a5e5859666c970a6b2c0e948c4a5fa9892b65cf2ecc8ace3047e8090"
+
+[[review]]
+id = "ch-functions-1815"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.ext-dict.dictisin",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.ext-dict.dictisin" = "d615d5b0834bfcfefc4015cabf91a0640c774be6836c117ee2f17ef197c47feb"
+
+[review.definitions]
+"ch.functions.ext-dict.dictisin" = "520208bcca0e52cd0a2f83f76c55ccaa43aaa86f4afb5de1181a142e039c59f3"
+
+[[review]]
+id = "ch-functions-1816"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.files",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.files" = "af8b328b56356c5b38689655502ecd80b6910f5ca518cf6a8e69cbbad0daa0cc"
+
+[review.definitions]
+"ch.functions.files" = "5ab518e278cc15d64339997c1d4b7d5f57cc964baaa30f150b3e28ccafd1e63b"
+
+[[review]]
+id = "ch-functions-1817"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.machine-learning",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.machine-learning" = "a59c1c402dcecabafa7a7fb7c727bb832ce6d9fae751930ecd15e3af96a026b3"
+
+[review.definitions]
+"ch.functions.machine-learning" = "96383937385b044672aa363ff8e7dfe2c3caed79d5aa5c67eef1d6e6b185f29f"
+
+[[review]]
+id = "ch-functions-1818"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.nlp.detectlanguageunknown",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.nlp.detectlanguageunknown" = "47130edd1aad9037eee1cc2cde15c925a025de4124e9049b49b086375887d6ef"
+
+[review.definitions]
+"ch.functions.nlp.detectlanguageunknown" = "9857703f860b95997cf74de4dcda0e2ecd9f33e210c1bf872bec635cbfe8fa69"
+
+[[review]]
+id = "ch-functions-1819"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.nlp.detectprogramminglanguage",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.nlp.detectprogramminglanguage" = "f607173973f2b5e237e84770fb52f99fc28b47a5efd23c81b6e61d86454f3e0d"
+
+[review.definitions]
+"ch.functions.nlp.detectprogramminglanguage" = "c00bd333b1ec4989a17db20f4bb27e6433edc0d0969537bb566ec253649d9e81"
+
+[[review]]
+id = "ch-functions-1820"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.nlp.lemmatize",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.nlp.lemmatize" = "fbacc1c7656fcd1b5458963a11685894a495b246af2bf31a81f4851304724254"
+
+[review.definitions]
+"ch.functions.nlp.lemmatize" = "a30c03a7c6a9ba25ab4b43da1caee430ca1b3a4ca299d1ec16a42a33d8832cb5"
+
+[[review]]
+id = "ch-functions-1821"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.nlp.synonyms",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.nlp.synonyms" = "e20ae9c3e7691e55d645c23ecca843cd8f0fe07981595a5f2d1698c75affd6e7"
+
+[review.definitions]
+"ch.functions.nlp.synonyms" = "f48820afb5afa425671af19c778153462617193cdeaab4f77df25b81222f0410"
+
+[[review]]
+id = "ch-functions-1822"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.applyfilter",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.other.applyfilter" = "b0c475227febdfe58042a4b706949ecc7a719630bd6a3771b4d076e95934b22c"
+
+[review.definitions]
+"ch.functions.other.applyfilter" = "202869d51934769eaf967d2cc7f5b2fa35555cabd2b97fb8073607fe7e08cb76"
+
+[[review]]
+id = "ch-functions-1823"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.catboostevaluate",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.other.catboostevaluate" = "e72d89c13fd07142575483cd3f34334e6210fcf78a8a6e0ced0329714054d680"
+
+[review.definitions]
+"ch.functions.other.catboostevaluate" = "868997e4a86c2305a9ab6b94e449a8e6fddb40f0a8436e5a256abde2497f6ea0"
+
+[[review]]
+id = "ch-functions-1824"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.file",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.other.file" = "af8b328b56356c5b38689655502ecd80b6910f5ca518cf6a8e69cbbad0daa0cc"
+
+[review.definitions]
+"ch.functions.other.file" = "246544946ccad8c7baa3369f34d64999d04bc573e7c07cd401b61df5ee9cb5b9"
+
+[[review]]
+id = "ch-functions-1825"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.generateserialid",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.other.generateserialid" = "bb136bb172904eb6e6d0f4b552fac38aaac667da73b3264ce7d3d8c6aee15271"
+
+[review.definitions]
+"ch.functions.other.generateserialid" = "fc5510a9ff9c8055af5d07e9c065b89850f1c274416d9c858044e57be86dddda"
+
+[[review]]
+id = "ch-functions-1826"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.getmacro",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.other.getmacro" = "995cfaca3b0a5a72f24434418daad5cb891c2568b20ab7a171a01ceab3c63198"
+
+[review.definitions]
+"ch.functions.other.getmacro" = "b44918186b0ce5c6dcf0e0af4fa969c121d165c824447565eac52d1b495ca679"
+
+[[review]]
+id = "ch-functions-1827"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.joinget",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.other.joinget" = "ac2431d81d7a022cc525c0a6aac3ac58d5631a86cb300727bcf92180e230c80f"
+
+[review.definitions]
+"ch.functions.other.joinget" = "e4bc4657250c4585a7a1e2e651af516226eef36ba11d54c31d56b57e7d8e1b43"
+
+[[review]]
+id = "ch-functions-1828"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.joingetornull",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.other.joingetornull" = "bc68c5694f43ea3378a9e3075f4ffdbb8f09dc00e90be38eb91302f29743e6a1"
+
+[review.definitions]
+"ch.functions.other.joingetornull" = "8ce8c6c9387e1eb726ecd690d0003b4702da68d1a7255e1fb710b1179b9bd5d7"
+
+[[review]]
+id = "ch-functions-1829"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.macnumtostring",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.other.macnumtostring" = "200838f1d63ccba7384dbed964a83aba1c5277d44cff8fa391dac94dbdd14e6f"
+
+[review.definitions]
+"ch.functions.other.macnumtostring" = "f2c13afd00739d95b905f2afc8ec3c6d6ba22e32a5da1937ef76bab25edad986"
+
+[[review]]
+id = "ch-functions-1830"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.showcertificate",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.other.showcertificate" = "7e3693888e6e23431ac02fd662d9b52b8973850cce4e8e6eca0716f5fd612b2f"
+
+[review.definitions]
+"ch.functions.other.showcertificate" = "fc016b37826b5e1d3398795754502077d8316e50ac37f669771a9e56fa81b249"
+
+[[review]]
+id = "ch-functions-1831"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.transactionlatestsnapshot",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.other.transactionlatestsnapshot" = "4115f6781a2474a274b4215ccacaf5a7538e6bfaf4539f273196ca704a8f30ed"
+
+[review.definitions]
+"ch.functions.other.transactionlatestsnapshot" = "2df2f3bbc6809824a9dee77598f5073a3fdc3953de0e3d142323a28711e89232"
+
+[[review]]
+id = "ch-functions-1832"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.transactionoldestsnapshot",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.other.transactionoldestsnapshot" = "b5e73670ce5e1d2e51547479bb3ae7dd34ebc35deace590f4bf91fcff9944715"
+
+[review.definitions]
+"ch.functions.other.transactionoldestsnapshot" = "ea0bdb8ed452110b5a84f5fdb4eab6d05fa0127fa61e59be656fbfb795a48da7"
+
+[[review]]
+id = "ch-functions-1833"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.rounding.ceiling",
+]
+resolves = ["ch-functions-138"]
+note = "Syntax only. The pinned Syntax text uses ceiling(x[, N]); both arities are structured. The alternate system function name is outside the declared obligations and receives no separate credit."
+
+[review.fingerprints]
+"ch.functions.rounding.ceiling" = "aa7f4d35348089d47917ed768a84b566ba4109f2a7b7ba7bb73cfa2b23de4c23"
+
+[review.definitions]
+"ch.functions.rounding.ceiling" = "8d93fdbd1072b2fe9983dd768a83df960e7f4cda5be8cf3bcef7f9100d1bc61f"
+
+[[review]]
+id = "ch-functions-1834"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.rounding.truncate",
+]
+resolves = ["ch-functions-146"]
+note = "Syntax only. The pinned Syntax text uses truncate(x[, N]); both arities are structured. The alternate system function name is outside the declared obligations and receives no separate credit."
+
+[review.fingerprints]
+"ch.functions.rounding.truncate" = "ccdffbd4e461e042b7ebaf2200d692898095dc5331f51c16fb6e2a540c069537"
+
+[review.definitions]
+"ch.functions.rounding.truncate" = "1579bb8351118eb02b7f989222c8bda7ae5c22dcf98ebbb0a2905fd79f45adf6"
+
+[[review]]
+id = "ch-functions-1835"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table" = "605de8ce5570875cc57f1367625b5a983fc87fd13ab67de4a4a9a114d679bf37"
+
+[review.definitions]
+"ch.functions.table" = "071b8f979f486e83135f3b2d7dc0d8a1c4da4734be5d63d0d721372a877369a2"
+
+[[review]]
+id = "ch-functions-1836"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.arrowflight",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.arrowflight" = "f68bdc86cc9f408de013eaa594ae019a9ce8c4077405620df1a099fbe858ece7"
+
+[review.definitions]
+"ch.functions.table.arrowflight" = "e2169ab8775d75e869576e1355ffb28fd8fdf830192da978dd7cf0a375a9ca34"
+
+[[review]]
+id = "ch-functions-1837"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.deltalake.deltalake",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.deltalake.deltalake" = "8e4b35ea3b789277fe5e5a9a544cddcc940a8ea19401fcc03aa5124131151462"
+
+[review.definitions]
+"ch.functions.table.deltalake.deltalake" = "54705a0f8dbf45ff277df04f989094d1f6daa255db50f65836b2dc448e795e68"
+
+[[review]]
+id = "ch-functions-1838"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.deltalake.deltalakelocal",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.deltalake.deltalakelocal" = "358216e91f796ba0cf4a12485bc38d0fcece381769dabea7a0f0f91f41ebcc1b"
+
+[review.definitions]
+"ch.functions.table.deltalake.deltalakelocal" = "fdbadc32f315d4d96a0d92ac44878e66d52e8908e814ba0e360a83cb45005cfd"
+
+[[review]]
+id = "ch-functions-1839"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.deltalake.deltalakes3",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.deltalake.deltalakes3" = "9165e3c006f47885f1f815cf5fe7b7a0d8b1cd28abc1d4640a60d54cc3918f8c"
+
+[review.definitions]
+"ch.functions.table.deltalake.deltalakes3" = "8531852e9a3fa281f0ca319c1633cf04a125a113caa31205eea522fdd4a372fa"
+
+[[review]]
+id = "ch-functions-1840"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.deltalakecluster.deltalakecluster",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.deltalakecluster.deltalakecluster" = "0b137ab2fb95af852fbe9945d99da6249447e6172dcf92fc445397325280aa08"
+
+[review.definitions]
+"ch.functions.table.deltalakecluster.deltalakecluster" = "8712332ef753560d037f44436c634a9875dc0885af21e22a6f366cd742eb7686"
+
+[[review]]
+id = "ch-functions-1841"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.deltalakecluster.deltalakes3cluster",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.deltalakecluster.deltalakes3cluster" = "d5a3988ce0aaa58a9415c5140e4f68d3ea24999a1d52c1ba93c710522c43409a"
+
+[review.definitions]
+"ch.functions.table.deltalakecluster.deltalakes3cluster" = "0d1e2d17e08ddd33009ad87c068617f41c93f390aeb796cd6e7ab06ac533111e"
+
+[[review]]
+id = "ch-functions-1842"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.dictionary",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.dictionary" = "52cba9dd82f6f4e05113b4c4679e05f6e40838859586c2ea3736e8c3d0fe3bac"
+
+[review.definitions]
+"ch.functions.table.dictionary" = "69cd7dbbeea4a3da13b9b45e3eab14db029cb7c558fb27e7dd53caf6747bbcfd"
+
+[[review]]
+id = "ch-functions-1843"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.filecluster",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.filecluster" = "a5a19a0fc8f0e6e6522db2d7a44f4609a8d725684d48ab500eabc2be9449ab7f"
+
+[review.definitions]
+"ch.functions.table.filecluster" = "ad2f566b41eca21561549d1ed2fbeafba75f115c55cb53c7fcc153ee086df4a4"
+
+[[review]]
+id = "ch-functions-1844"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.gcs",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.gcs" = "da7bda86b4dc3ada39afdaf7321e28e97bc7aae0f203550b9f7c37da34256fa0"
+
+[review.definitions]
+"ch.functions.table.gcs" = "765ecdee0bf4da889fad0cc51be921aaaf8531a09a5b0752872a608410220bac"
+
+[[review]]
+id = "ch-functions-1845"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.hdfs",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.hdfs" = "f521ace54aa762f6ea05ba264a16100106745769cabef7f0044002d0e63d45ab"
+
+[review.definitions]
+"ch.functions.table.hdfs" = "0837ba77a519a72b1d67a4bffcb9df7a2d2ec936dc3fc5e651fb336271e6d124"
+
+[[review]]
+id = "ch-functions-1846"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.hdfscluster",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.hdfscluster" = "e825b23fbca22f02039d89d12e22d82113f0eca986eb7d675cd5263fafec6930"
+
+[review.definitions]
+"ch.functions.table.hdfscluster" = "24f577b822b4b0d040d43205945b7fc424b320ce3b06bbfd42f53c058f134862"
+
+[[review]]
+id = "ch-functions-1847"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.hudi",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.hudi" = "a8a8cf822c63a8bfcfdbbe1bba611fbbc44e21e0d9a3e0f64ff8aa656a65574b"
+
+[review.definitions]
+"ch.functions.table.hudi" = "38d8f14176610a9859373a9b8fcdabe9c1652918cdfccd26d8bb4577d0b02669"
+
+[[review]]
+id = "ch-functions-1848"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.hudicluster",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.hudicluster" = "be34629de6cf9451eb44591cae2e3a48273bb30a03d569af565727eb52efd9fe"
+
+[review.definitions]
+"ch.functions.table.hudicluster" = "49e246c264ad479f96c622bd92f559345ed4a4ac9f7a49b3599f1aef910d31d5"
+
+[[review]]
+id = "ch-functions-1849"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.iceberg.iceberghdfs",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.iceberg.iceberghdfs" = "82e37adba75b8f0d6362800fe61bdb65334cba650589129f382dec1820abb526"
+
+[review.definitions]
+"ch.functions.table.iceberg.iceberghdfs" = "4aacc943dfb089027bae7b3d6f85cda1c65bad7172ab300e407df12bfbc7408e"
+
+[[review]]
+id = "ch-functions-1850"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.iceberg.iceberglocal",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.iceberg.iceberglocal" = "520cf8ce712b7859650ad63c5850f8a08d5f940a9d9bcc02fc7f1355d90721b7"
+
+[review.definitions]
+"ch.functions.table.iceberg.iceberglocal" = "6fdf3cfc0bc93ee0ae25b2e8b751fc0298981e3b253ea70722a5de7a1152b1a1"
+
+[[review]]
+id = "ch-functions-1851"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.iceberg.icebergs3",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.iceberg.icebergs3" = "3a85c433b02e4776f5b36d51be82152d5df0aee0b0dbcf6502cdc514c21184e1"
+
+[review.definitions]
+"ch.functions.table.iceberg.icebergs3" = "aeb8ce292a35250d9be36075d87e2119b35ea11e86dafd2400b59ad6aa49e626"
+
+[[review]]
+id = "ch-functions-1852"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.icebergcluster.iceberghdfscluster",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.icebergcluster.iceberghdfscluster" = "19a71d612bf394194992d44fa07b8e3fd7b04f207c56496f3cca75fa8006f0ea"
+
+[review.definitions]
+"ch.functions.table.icebergcluster.iceberghdfscluster" = "12594959a7033abe134bd1b868bb8815350a67e69865068d6b0f8a573b37ee33"
+
+[[review]]
+id = "ch-functions-1853"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.icebergcluster.icebergs3cluster",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.icebergcluster.icebergs3cluster" = "6521e358ce26e2acc8594ac318a75134180fdb6c859e136dd74778142801dfc7"
+
+[review.definitions]
+"ch.functions.table.icebergcluster.icebergs3cluster" = "b5a82c869b273f18c78d17e05c39285fcabf4a2fd2c95c05ce8d73c523376b22"
+
+[[review]]
+id = "ch-functions-1854"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.input",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.input" = "f474072fadc97f0465a987128676b28f6aa00f9ce8f1488ad7c5298b6c0282be"
+
+[review.definitions]
+"ch.functions.table.input" = "6453590cda8470daf122913ff68f6ff65be7d239f9adf25987fd41b61ac814e6"
+
+[[review]]
+id = "ch-functions-1855"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.jdbc",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.jdbc" = "28bfe8ef0b4ae13485e46c22fb848f0710b2b780a67aadf2c2bd06e1ef5f68d5"
+
+[review.definitions]
+"ch.functions.table.jdbc" = "0b8f4e4efd109f547ff578642e6a7194d0f4c5fe344ce55a0de0e64e8831e985"
+
+[[review]]
+id = "ch-functions-1856"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.mergetreeprojection",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.mergetreeprojection" = "34a2cc1631e42b3c02d88e1309f3e73c37ab5af378d9f1f9fa29b5f6130dfb1e"
+
+[review.definitions]
+"ch.functions.table.mergetreeprojection" = "6c4bd53ab166d7b85ab0d3c21f18bb45fac38a9609fced5cdd07d7bc4ca8cb5e"
+
+[[review]]
+id = "ch-functions-1857"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.mongodb",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.mongodb" = "d7ee6ed13dc7a52d32951a0aa51a135d716c2665ab43f99e3805bd978edb0783"
+
+[review.definitions]
+"ch.functions.table.mongodb" = "4b04523b6c3d4e6ebc62d23e72f3be2acbd419dd5d831a7a23321aac591bf406"
+
+[[review]]
+id = "ch-functions-1858"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.mysql",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.mysql" = "1eb6cbed36e0e1c813b638fdd99a109fabe0bcca20a444d52a530a837a9043b3"
+
+[review.definitions]
+"ch.functions.table.mysql" = "a0d2b0c29e26c9f1b9e856dc3981146ad93eca53bfee7ad4f975ec26948a1159"
+
+[[review]]
+id = "ch-functions-1859"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.odbc",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.odbc" = "8ebd10e0b0168f16c71db05abd164dc1470b703916ba70f59d5d92bdb1e4d943"
+
+[review.definitions]
+"ch.functions.table.odbc" = "4431dfd4d4e8ba9d89ea4f746be701e4708361458878cf647be64729f84bc1cb"
+
+[[review]]
+id = "ch-functions-1860"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.paimon.paimon",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.paimon.paimon" = "fe6d0310a35d6dd2a41fc36b6e010afc9eb9abe09b3d374be90ea4722993c036"
+
+[review.definitions]
+"ch.functions.table.paimon.paimon" = "c063333ab60174895bcd5eca4b124cee6a4ba0c1e28c9bfc777a24cc57a41751"
+
+[[review]]
+id = "ch-functions-1861"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.paimon.paimonhdfs",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.paimon.paimonhdfs" = "8c4c5f445c86576f9bc12137eea59342bace44cc814200d9fa4442e4152aeefe"
+
+[review.definitions]
+"ch.functions.table.paimon.paimonhdfs" = "807f5aa6c615adafe5cd78ffa8f78931e143b12ab48ecb770f0877088ee89aca"
+
+[[review]]
+id = "ch-functions-1862"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.paimon.paimonlocal",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.paimon.paimonlocal" = "a196f456a11f97f60eb6ff63703b60956bcc93ae6367e28f588ee3b2f4eb096a"
+
+[review.definitions]
+"ch.functions.table.paimon.paimonlocal" = "ba70b0eb269bcc2976bee3e05e321e85d42df4ca71cca7db263874faf62a83a7"
+
+[[review]]
+id = "ch-functions-1863"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.paimon.paimons3",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.paimon.paimons3" = "b3cf13ee2248f53060ad415897101efc41bb73bee31e4ad47f8a8005b0c45e92"
+
+[review.definitions]
+"ch.functions.table.paimon.paimons3" = "06a5400e79b3e47a8e02c46c43c693954e8bd2b1e00b61da46dfa9ff363edd8f"
+
+[[review]]
+id = "ch-functions-1864"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.paimoncluster.paimonhdfscluster",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.paimoncluster.paimonhdfscluster" = "822c00549520699f4d475af58193fd5c69e6ec5ec661d424289fdfbef58e8d04"
+
+[review.definitions]
+"ch.functions.table.paimoncluster.paimonhdfscluster" = "b9656296c2b753b62a03948241618015f6aeb228ed926012633f5f2f8b8b87e5"
+
+[[review]]
+id = "ch-functions-1865"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.paimoncluster.paimons3cluster",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.paimoncluster.paimons3cluster" = "f479e730d4eea9690f1d388a1d7a4438dbe8588110f445466386f7a59d51147e"
+
+[review.definitions]
+"ch.functions.table.paimoncluster.paimons3cluster" = "6ef87158b8aed89ed93fed4a18f0002ced632089af7090e470c0636150c51916"
+
+[[review]]
+id = "ch-functions-1866"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.postgresql",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.postgresql" = "e2a67f10de4a03df4cb83a6ecaf346e00aee41394f9545bb985665db30006e2e"
+
+[review.definitions]
+"ch.functions.table.postgresql" = "78be4e0bbfe24666fe2f4df432fc5520b4e8889249ebb07939ef7ee9a54decbd"
+
+[[review]]
+id = "ch-functions-1867"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.prometheusquery",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.prometheusquery" = "4696b920aff06a506f09d19bcd5cd2114f4283b354a123ceebd10c6cd4574ef3"
+
+[review.definitions]
+"ch.functions.table.prometheusquery" = "81da39f55b8d59c140500f7e2588ddce653ab7ee5e2f4f8a3732889aae13611b"
+
+[[review]]
+id = "ch-functions-1868"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.prometheusqueryrange",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.prometheusqueryrange" = "58ad938d5945c44f5ad571c5359c51ae612f77f245e1e2939f3b318eba20a079"
+
+[review.definitions]
+"ch.functions.table.prometheusqueryrange" = "16f051845b726d0ece5a6bf6677e4d3dd97d3165b0142f913d12b5d172c7442c"
+
+[[review]]
+id = "ch-functions-1869"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.redis",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.redis" = "6bfa6bf1f930c8ef2669223b7cbb66b04817f09ea7a6045e9b8298ec81dc5795"
+
+[review.definitions]
+"ch.functions.table.redis" = "9d53977c7066cde0c0bc7e6864c62ab3da693f07f35b8a1fa1089fe51aad6264"
+
+[[review]]
+id = "ch-functions-1870"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.remote.remote",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.remote.remote" = "7c03802d94e7d5d7211cd6ee76f5aaec48c1a702ba3031f0b96113de56285422"
+
+[review.definitions]
+"ch.functions.table.remote.remote" = "f7eda1bbab6156ce3f32b96905e55faeb3acc1df2a6efe136b0498d2b893958e"
+
+[[review]]
+id = "ch-functions-1871"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.remote.remotesecure",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.remote.remotesecure" = "5eabb3ce408bdf5a822328285a8b4a149e54aa2cefdf9d5207cc8a4e1a2d94c8"
+
+[review.definitions]
+"ch.functions.table.remote.remotesecure" = "318bc27a1ab41755a4ffb2c77a9b1c3b06bbb5a5840646a71d379b809f16500f"
+
+[[review]]
+id = "ch-functions-1872"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.sqlite",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.sqlite" = "0fa883718a520ccc381d011cf0500bae1bdfb05913b632ed802b896c17b01fba"
+
+[review.definitions]
+"ch.functions.table.sqlite" = "d5712986fd5eeb63ad34e03fb54d487fe0038e82e3d36ea425639d2aa386a7bd"
+
+[[review]]
+id = "ch-functions-1873"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.timeseriesdata",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.timeseriesdata" = "12022741a8ef265bfd888d8fe77735a7536040fd73e44c24b8823b8fc4b05014"
+
+[review.definitions]
+"ch.functions.table.timeseriesdata" = "a33e71c37d78e5ffa9e4f3ffc9856cb1b30f4e2f0dd5017939758a7502583672"
+
+[[review]]
+id = "ch-functions-1874"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.timeseriesmetrics",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.timeseriesmetrics" = "87dc418ef5d8fa6787db0ef5ac5298fed74bd297145685cf45742905e12e1ead"
+
+[review.definitions]
+"ch.functions.table.timeseriesmetrics" = "ec793f106974d22be7438435f221d9ce8dd531fe61fedf8c9b37d8d29a3eda99"
+
+[[review]]
+id = "ch-functions-1875"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.timeseriesselector",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.timeseriesselector" = "1385001344a472499231ce3ee4f9a7e521cf14b62255928c7ee73a277f771eda"
+
+[review.definitions]
+"ch.functions.table.timeseriesselector" = "202999c01fef614bd52dcb576937672bcb451a54130c64143f085f38b78d1e10"
+
+[[review]]
+id = "ch-functions-1876"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.timeseriestags",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.timeseriestags" = "a866b4221ce8e25f5b8058083c15141ee56b8bacc7e26e1ed9777d119aeccc53"
+
+[review.definitions]
+"ch.functions.table.timeseriestags" = "144436b643a1d06852d249cf81b1483183ac4200c5c8779bbc4870c19151835d"
+
+[[review]]
+id = "ch-functions-1877"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.urlcluster",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.urlcluster" = "bf19384a231b11a403e68c00fb68abe457ec5cba977af5befb8c274804057559"
+
+[review.definitions]
+"ch.functions.table.urlcluster" = "28878c8373f751a3251075e8fe947279397dd5775adc8dc4985fd022bc210da3"
+
+[[review]]
+id = "ch-functions-1878"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.ytsaurus",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.ytsaurus" = "7eee8f95ee89afedfa987a343bb67777ba679cbb8b1d9125d6b4e2a6b17b86aa"
+
+[review.definitions]
+"ch.functions.table.ytsaurus" = "f43004faf3484c32edf6e77121294fc058d76efc2fad6399901f36c8a46f4330"
+
+[[review]]
+id = "ch-functions-1879"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.url.cuttofirstsignificantsubdomaincustom",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.url.cuttofirstsignificantsubdomaincustom" = "2f6a51e01750db6736800bd2cdbdee62d236423c51d1ae60444291b776f07d75"
+
+[review.definitions]
+"ch.functions.url.cuttofirstsignificantsubdomaincustom" = "c991a664ffd8c7bb5f5b3335d72c2371effac3a1f4b6bc56ef62dad7560fa153"
+
+[[review]]
+id = "ch-functions-1880"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.url.cuttofirstsignificantsubdomaincustomrfc",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.url.cuttofirstsignificantsubdomaincustomrfc" = "9700141366413715a442426e26c2a2eda4d1e671366dd7e4c47cba247d38cb59"
+
+[review.definitions]
+"ch.functions.url.cuttofirstsignificantsubdomaincustomrfc" = "829bd52808274c461d33f4dd40d0e42d8d38b6d5de0d7424f75605e429e10ed2"
+
+[[review]]
+id = "ch-functions-1881"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.url.cuttofirstsignificantsubdomaincustomwithwww",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.url.cuttofirstsignificantsubdomaincustomwithwww" = "661f3761ede1d9e43555bd6b511a865d34168a5a9eb41480a6bead164356ae7a"
+
+[review.definitions]
+"ch.functions.url.cuttofirstsignificantsubdomaincustomwithwww" = "e9424355b4d81357552b04dda589aa304b5e0f60e59c446f06cad714fe0cf16e"
+
+[[review]]
+id = "ch-functions-1882"
+family = "functions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.functions.url.cuttofirstsignificantsubdomaincustomwithwwwrfc",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. Argument positions and quoting survive. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.functions.url.cuttofirstsignificantsubdomaincustomwithwwwrfc" = "78fd07486d325290ad26c6593bd6bf47260e91d313df27d91ea6836afb83a487"
+
+[review.definitions]
+"ch.functions.url.cuttofirstsignificantsubdomaincustomwithwwwrfc" = "d5a9fd8173dffa7ff0ee3b4c2f3acda1af13eae8b3dedc31b40d7725feb7292e"
+
+[[review]]
+id = "ch-functions-1883"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.azureblobstorage",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.azureblobstorage" = "d251abf2e8ec6a8595b297316e97de7f82af6c98e200890560f6a211acfbb42c"
+
+[review.definitions]
+"ch.functions.table.azureblobstorage" = "e30c6ed7134ac3d4fa49646e479e110b0444842c9c767c53b8d3a470e798b63e"
+
+[[review]]
+id = "ch-functions-1884"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.azureblobstoragecluster",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.azureblobstoragecluster" = "ab88177e4942041302172e07acf625fb9ef832ea498a78050607858d0e7d4c7a"
+
+[review.definitions]
+"ch.functions.table.azureblobstoragecluster" = "a3e2c9582fc972fe65032f3ff413a00f2ebb5398ef98b6a309796348d6ebb6b8"
+
+[[review]]
+id = "ch-functions-1885"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.deltalake.deltalakeazure",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.deltalake.deltalakeazure" = "97c7bee28028fcd99b9844c8b9c746e4edaf1910f61a878bd0191ec9909f2eb7"
+
+[review.definitions]
+"ch.functions.table.deltalake.deltalakeazure" = "c2a82acb90a3eee223467f9c3887768a5607429397fa7981a2d5a56ba1c4d47c"
+
+[[review]]
+id = "ch-functions-1886"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.deltalakecluster.deltalakeazurecluster",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.deltalakecluster.deltalakeazurecluster" = "1245f5e1a4f0ac0b3aa4d8b561a1b4a2b17bf76656a81499939dc176687f4f71"
+
+[review.definitions]
+"ch.functions.table.deltalakecluster.deltalakeazurecluster" = "35a00bf75cc2833bccc21db24431faf7fbaf2f124ba12262affaa0eb02260ff3"
+
+[[review]]
+id = "ch-functions-1887"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.file",
+]
+note = "Syntax only. Strict trees and native whole-text parsing agree. Argument positions and quoting survive. No execution, service or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.file" = "d08e8fb078a376201522f03eae700447f5b5c5bf2a481cb90447e303cd6eefd1"
+
+[review.definitions]
+"ch.functions.table.file" = "a0955fbcd75c4a147aa9268fca09760d5254bb6d1beaff2371c94d71c6d0fba6"
+
+[[review]]
+id = "ch-functions-1888"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.fuzzquery",
+]
+note = "Syntax only. Strict trees and native whole-text parsing agree. Argument positions and quoting survive. No execution, service or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.fuzzquery" = "3c410ac98c6b5ae6b752e605315622e8b458fc8337044c4df0483bff29816e9a"
+
+[review.definitions]
+"ch.functions.table.fuzzquery" = "4e3d0f013f677e75cdb5dc62bfde2c493d644eddfe4e86967b7e12064a1d7f2f"
+
+[[review]]
+id = "ch-functions-1889"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.iceberg.icebergazure",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.iceberg.icebergazure" = "81cd70e6b7d2695df0fb34ea6d80a3422b45255338904127331d5c0864f5354b"
+
+[review.definitions]
+"ch.functions.table.iceberg.icebergazure" = "53397744686cac9c4d26e392d4596f87d66f18a55b3a005c23ca871592c589cf"
+
+[[review]]
+id = "ch-functions-1890"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.icebergcluster.icebergazurecluster",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.icebergcluster.icebergazurecluster" = "099a176d4fd2f066af41acdd82639ee1a636d90490cc935fb7503151bae5955b"
+
+[review.definitions]
+"ch.functions.table.icebergcluster.icebergazurecluster" = "b2338dc0fdb891696df6159eb69e0f16a948bf90ec0f8344e6860f4b21ae6b40"
+
+[[review]]
+id = "ch-functions-1891"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.paimon.paimonazure",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.paimon.paimonazure" = "aa27fc1d6ed721f98706c6b0317ccfb1ca2fd603c268882be5defa647a4b47f3"
+
+[review.definitions]
+"ch.functions.table.paimon.paimonazure" = "4406a11780336a33921772eecef4750787f105d84d06973580c8c864ad8fc74b"
+
+[[review]]
+id = "ch-functions-1892"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.paimoncluster.paimonazurecluster",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.paimoncluster.paimonazurecluster" = "4214326fcf8a143def43e8e3363e42fa29cde2524e55f374bc9ba71ea83a9a66"
+
+[review.definitions]
+"ch.functions.table.paimoncluster.paimonazurecluster" = "b010af2ef4722f063c834bd1eac17fc09e245ff784b301c5b3ebb4242fd0baa0"
+
+[[review]]
+id = "ch-functions-1893"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.s3.s3",
+]
+note = "Syntax only. The full call contains a structured headers assignment. No external service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.s3.s3" = "31598ef127108af924c17872479dd9d94640fa348d17f35786342e701bba0a17"
+
+[review.definitions]
+"ch.functions.table.s3.s3" = "72a4f6a056333c73af0b538ed891a21fa577e8a93f3390884ba1a923862eb0cb"
+
+[[review]]
+id = "ch-functions-1894"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.s3cluster",
+]
+note = "Syntax only. The full call contains a structured headers assignment and extra_credentials assignment. No external service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.s3cluster" = "91a5656dbc1677a598445f99a467431413f810f9aa470459d62dbfe02101a0d4"
+
+[review.definitions]
+"ch.functions.table.s3cluster" = "590d4990c12bd9a6413c8a42dfba2fab68c027a46d4cc4ffbc57bc58e1744777"
+
+[[review]]
+id = "ch-functions-1895"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.url",
+]
+note = "Syntax only. The full call contains a structured headers assignment. No external service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.url" = "b3f6d74f927a3ec1b090197c5576c72077df4e8579885e1bac6bc0049f507e46"
+
+[review.definitions]
+"ch.functions.table.url" = "00ee607544ee507f268e916f7853450a4381ebb349b30b4f1100a3bfc64ad2c0"
+
+[[review]]
+id = "ch-functions-1896"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.view",
+]
+note = "Syntax only. Strict trees and native whole-text parsing agree. Argument positions and quoting survive. No execution, service or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.view" = "1b3cfbb1e5365ec7eb309b2243893f526d583b7bf31c54bd797b416fa4ada2f1"
+
+[review.definitions]
+"ch.functions.table.view" = "b5f473bf0ada9db541db456514a896e13ec465e637f2fb1e5d55fb8fd630b169"
+
+[[review]]
+id = "ch-functions-1897"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.categoricalinformationvalue",
+]
+note = "Syntax only. The corrected negative controls isolate the named missing operands or delimiters. The complete call retains its arguments."
+
+[review.fingerprints]
+"ch.functions.aggregate.categoricalinformationvalue" = "cb0fd6e013a9a307d1cbc7e885b7600af96217f24a0235d03a219c043b59f940"
+
+[review.definitions]
+"ch.functions.aggregate.categoricalinformationvalue" = "0012b01470282c304df1cbea8b33035a375b4f4434de2200713c1a688b39b639"
+
+[[review]]
+id = "ch-functions-1898"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.grouparrayinsertat",
+]
+note = "Syntax only. The corrected negative controls isolate the named missing operands or delimiters. The complete call retains its arguments."
+
+[review.fingerprints]
+"ch.functions.aggregate.grouparrayinsertat" = "608e3a3e2b22f52ad7b72d7b2181ad7a1e2fdd8cb6cca5affa759d8930fa7bf1"
+
+[review.definitions]
+"ch.functions.aggregate.grouparrayinsertat" = "e5287f252bd7555348a682a8e29c9dd4066eca859d329cf196b8c4a085c18805"
+
+[[review]]
+id = "ch-functions-1899"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.parametric.windowfunnel",
+]
+note = "Syntax only. The corrected negative controls isolate the named missing operands or delimiters. The complete call retains its arguments."
+
+[review.fingerprints]
+"ch.functions.aggregate.parametric.windowfunnel" = "2903dbcf26f32be0b4bc8a5da98c3cfbc7e4d8938f0ef6455065dc4ea6db60b5"
+
+[review.definitions]
+"ch.functions.aggregate.parametric.windowfunnel" = "c2eca085f5f207a9d7313b2d93f3798693228d2781a36d7be8207feb5ddb9732"
+
+[[review]]
+id = "ch-functions-1900"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.coordinates.pointinellipses",
+]
+note = "Syntax only. The corrected negative controls isolate the named missing operands or delimiters. The complete call retains its arguments."
+
+[review.fingerprints]
+"ch.functions.geo.coordinates.pointinellipses" = "4f00f748828763938cbe812e7504c8e5b038ca809a05519917b47948de1c7af6"
+
+[review.definitions]
+"ch.functions.geo.coordinates.pointinellipses" = "852fa2155d772a3b0d4d11786cf93e6466c0b42a09c2dbacd282f99d9a9ae97e"
+
+[[review]]
+id = "ch-functions-1901"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.coordinates.pointinpolygon",
+]
+note = "Syntax only. The vertex array survives, including its tuples. A single coordinate is a one-element tuple; a second comma without a value is rejected."
+
+[review.fingerprints]
+"ch.functions.geo.coordinates.pointinpolygon" = "a3af8432ec3f711f72c75bf05207d315eb216a65d4f9b60dd9ff394ad401def4"
+
+[review.definitions]
+"ch.functions.geo.coordinates.pointinpolygon" = "6f94f1cdac5ffea80127a5ea33a55b7cf73a99112a5adf936eda7085c571a92e"
+
+[[review]]
+id = "ch-functions-1902"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.executable",
+]
+note = "Syntax only. A bare equality is an ordinary argument. The SETTINGS clause retains its own assignments and rejects a missing value."
+
+[review.fingerprints]
+"ch.functions.table.executable" = "7745d657b84347047cdc46d6426eaeaecfb542f57f6f5f4756fe3bb059206c77"
+
+[review.definitions]
+"ch.functions.table.executable" = "7abecf0129a827a5e1606150be18e4eeecdc7c87e779fc3825e29f6b88100f9b"
+
+[[review]]
+id = "ch-functions-1903"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.mergetreeindex",
+]
+note = "Syntax only. Both named flags survive with their values. Missing values are tested separately for with_marks and with_minmax."
+
+[review.fingerprints]
+"ch.functions.table.mergetreeindex" = "28a43f941aa64502476f542e3d39356c5eee2dfdfd98579817738401ae89db9b"
+
+[review.definitions]
+"ch.functions.table.mergetreeindex" = "a85da0c825e8b2e38322f7a1193b94eec7e5750e2d957a96923a1ab0a6a4724d"
+
+[[review]]
+id = "ch-functions-1904"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.uuid.generatesnowflakeid",
+]
+note = "Syntax only. The corrected negative controls isolate the named missing operands or delimiters. The complete call retains its arguments."
+
+[review.fingerprints]
+"ch.functions.uuid.generatesnowflakeid" = "28efac0cc0a24ad46f31f0471348f7c3b3cf91ec503089d3618b933685102ae0"
+
+[review.definitions]
+"ch.functions.uuid.generatesnowflakeid" = "ff67e084c2f91cd49690ce4eba3cea98912df446868ae788c1fcb85efe5eff05"

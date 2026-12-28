@@ -3,31 +3,16 @@
 use crate::parser::constants::AT_SIGN;
 use crate::parser::constants::SECOND_PREVIOUS_OFFSET;
 use crate::parser::models::Parser;
-use sqlbabel_syntax::expressions::functions::models::Function;
-use sqlbabel_syntax::expressions::functions::models::JSONTable;
-use sqlbabel_syntax::expressions::functions::models::SetQuantifier;
-use sqlbabel_syntax::expressions::names::models::BooleanLiteral;
-use sqlbabel_syntax::expressions::names::models::Identifier;
-use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_syntax::expressions::names::models::TableRef;
-use sqlbabel_syntax::expressions::operators::models::Alias;
-use sqlbabel_syntax::expressions::operators::models::ClassMethodCall;
-use sqlbabel_syntax::expressions::operators::models::Lateral;
-use sqlbabel_syntax::expressions::operators::models::Parameter;
-use sqlbabel_syntax::expressions::operators::models::ParameterStyle;
-use sqlbabel_syntax::expressions::queries::models::From;
-use sqlbabel_syntax::expressions::queries::models::GroupBy;
-use sqlbabel_syntax::expressions::queries::models::Having;
-use sqlbabel_syntax::expressions::queries::models::JoinedTable;
-use sqlbabel_syntax::expressions::queries::models::Limit;
-use sqlbabel_syntax::expressions::queries::models::Offset;
-use sqlbabel_syntax::expressions::queries::models::Select;
-use sqlbabel_syntax::expressions::queries::models::Subquery;
-use sqlbabel_syntax::expressions::queries::models::Where;
+use sqlbabel_syntax::expressions::functions::models::{Function, JSONTable, SetQuantifier};
+use sqlbabel_syntax::expressions::names::models::{BooleanLiteral, Identifier, Literal, TableRef};
+use sqlbabel_syntax::expressions::operators::models::{
+    Alias, ClassMethodCall, Lateral, Parameter, ParameterStyle,
+};
+use sqlbabel_syntax::expressions::queries::models::{
+    From, GroupBy, Having, JoinedTable, Limit, Offset, Select, Subquery, Where,
+};
 use sqlbabel_syntax::expressions::stages::models::StageReference;
-use sqlbabel_syntax::expressions::statements::models::Annotated;
-use sqlbabel_syntax::expressions::statements::models::Paren;
-use sqlbabel_syntax::expressions::statements::models::Var;
+use sqlbabel_syntax::expressions::statements::models::{Annotated, Paren, Var};
 use sqlbabel_syntax::expressions::tree::models::Expression;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::SourceSpan;
@@ -406,7 +391,7 @@ impl Parser {
         };
 
         let prewhere = if self.match_token(TokenType::Prewhere) {
-            Some(self.parse_expression()?)
+            Some(Box::new(self.parse_expression()?))
         } else {
             None
         };
@@ -510,6 +495,14 @@ impl Parser {
             sort_by: None,
             limit,
             offset,
+            limit_comma: false,
+            limit_with_ties: false,
+            table_column_aliases: Vec::new(),
+            offset_row: false,
+            fetch_row: false,
+            limit_by_count: None,
+            limit_by_offset: None,
+            limit_by_comma: false,
             limit_by: None,
             fetch: None,
             distinct: false,
@@ -1958,6 +1951,7 @@ impl Parser {
             let table_name = Identifier {
                 name: string_token.text.to_string(),
                 quoted: true,
+                quote_delimiter: None,
                 trailing_comments: Vec::new(),
                 span: Some(string_token.span),
             };

@@ -1709,6 +1709,17 @@ cases = ["cases/translation/functions/aggregate.grouping-function.toml#v002_null
 required = true
 
 [[obligation]]
+id = "ch.functions.aggregate.grouping-function.t003"
+form = "ch.functions.aggregate.grouping-function"
+kind = "type_combination"
+target = "UInt8"
+note = "Group by the argument without a rollup or ordering."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/aggregate.grouping-function.toml#v004_isolated"]
+required = true
+
+[[obligation]]
 id = "ch.functions.aggregate.groupuniqarray.t001"
 form = "ch.functions.aggregate.groupuniqarray"
 kind = "type_combination"

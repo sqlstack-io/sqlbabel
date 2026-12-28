@@ -39,7 +39,10 @@ pub(crate) fn is_identifier(token: &Token) -> bool {
 /// A name token as an identifier; a quoted name is marked so.
 pub(crate) fn identifier(token: &Token) -> Identifier {
     match token.kind {
-        TokenKind::QuotedIdentifier => Identifier::quoted(unquote(&token.value)),
+        TokenKind::QuotedIdentifier => Identifier {
+            quote_delimiter: token.value.chars().next().filter(|c| *c != '"'),
+            ..Identifier::quoted(unquote(&token.value))
+        },
         _ => Identifier::new(token.value.clone()),
     }
     .with_span(token.span)

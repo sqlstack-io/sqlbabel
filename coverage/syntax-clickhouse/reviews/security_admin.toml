@@ -356,3 +356,71 @@ note = "ClickHouse 26.1.12.23 syntax only. Key lists, intervals, limits and role
 
 [review.definitions]
 "ch.security_admin.create.quota" = "6d9f6f635a051bab8c20bdb704ef5da61f665abf873a9a992717318c674f501d"
+
+[[review]]
+id = "ch-security-admin-022"
+family = "security_admin"
+parser_tree = "fa86ce558e995d9211721cfffe85c1be33434da0"
+reviewed_utc = "2026-12-28T11:41:00Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.alter.row-policy",
+]
+note = "Syntax only. A single policy can be renamed. Two targets retain separate bindings and filters, one cluster and the role exclusions. Multi-target renames are rejected."
+
+[review.fingerprints]
+"ch.security_admin.alter.row-policy" = "217151f1c5f0e7b3b749f97a55e08323e601a2077f4e3b5eb6a99ac056f2eb6c"
+
+[review.definitions]
+"ch.security_admin.alter.row-policy" = "87dbd1390029fe64eee9c3652eeb23e7bffbe4d572de1313e70b85f7338a88bd"
+
+[[review]]
+id = "ch-security-admin-023"
+family = "security_admin"
+parser_tree = "fa86ce558e995d9211721cfffe85c1be33434da0"
+reviewed_utc = "2026-12-28T11:41:00Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.create.row-policy",
+]
+note = "Syntax only. Policy groups, wildcard targets, cluster, filters and role lists are structured. A single cluster applies to the list; independent per-pair clusters are rejected."
+
+[review.fingerprints]
+"ch.security_admin.create.row-policy" = "a38aa2eddbe430f94604091f74722348e06a3cab2245da91929084b6c1dcf9fd"
+
+[review.definitions]
+"ch.security_admin.create.row-policy" = "e4de54ecca85db13ed1c2435bf6c4bafd72c3f4bbc9265f3d7360719383f927b"
+
+[[review]]
+id = "ch-security-admin-024"
+family = "security_admin"
+parser_tree = "f7f564eb1a9f0045029c73c382fbf084f6cc0fb3"
+reviewed_utc = "2026-12-28T11:49:40Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.alter.user",
+]
+note = "Syntax only. Method and account expiry bind separately. Quoted names, hosts, roles, grants and settings retain structure. SALT follows the reviewed SHA256_HASH reading. Rejected originals remain negative controls."
+
+[review.fingerprints]
+"ch.security_admin.alter.user" = "196f0e4942dd58680acacaa65e270f4de0d34aba661b37c5691a3bd61965697b"
+
+[review.definitions]
+"ch.security_admin.alter.user" = "38e7faeb4ebcbda096a97d0464462df069aacd7bf1d732c946ab7c6608cd50ca"
+
+[[review]]
+id = "ch-security-admin-025"
+family = "security_admin"
+parser_tree = "f7f564eb1a9f0045029c73c382fbf084f6cc0fb3"
+reviewed_utc = "2026-12-28T11:49:40Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.create.user",
+]
+note = "Syntax only. Method and account expiry bind separately. Quoted names, hosts, roles, grants and settings retain structure. SALT follows the reviewed SHA256_HASH reading. Rejected originals remain negative controls."
+
+[review.fingerprints]
+"ch.security_admin.create.user" = "a451dd7d523ce358e6d64f07606a4adea01ffdfb216647ddddb051a013bc88cb"
+
+[review.definitions]
+"ch.security_admin.create.user" = "3878d8a641e5afb28f88994c67ee1457166abe631ea90224d0c09dce4cecd1d4"

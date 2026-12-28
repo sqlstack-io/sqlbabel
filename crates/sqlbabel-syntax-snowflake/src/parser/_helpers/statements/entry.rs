@@ -1501,7 +1501,7 @@ impl Parser {
         let lateral_views = self.parse_lateral_views()?;
 
         let prewhere = if self.match_token(TokenType::Prewhere) {
-            Some(self.parse_expression()?)
+            Some(Box::new(self.parse_expression()?))
         } else {
             None
         };
@@ -1679,6 +1679,7 @@ impl Parser {
             table_statement: false,
             from_first: false,
             pipe_operators: Vec::new(),
+            ..Select::default()
         };
         self.select_modifiers_start = modifiers_start;
 

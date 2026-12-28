@@ -905,6 +905,7 @@ impl Parser {
                 let field_ident = Identifier {
                     name: token.text,
                     quoted: token.token_type == TokenType::QuotedIdentifier,
+                    quote_delimiter: None,
                     trailing_comments: Vec::new(),
                     span: Some(token.span),
                 };

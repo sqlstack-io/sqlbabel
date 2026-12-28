@@ -496,6 +496,7 @@ impl Parser {
         Ok(Identifier {
             name,
             quoted: true,
+            quote_delimiter: None,
             trailing_comments: Vec::new(),
             span: Some(start.through(self.previous().span)),
         })
@@ -620,6 +621,7 @@ impl Parser {
             return Ok(Identifier {
                 name,
                 quoted: false,
+                quote_delimiter: None,
                 trailing_comments: Vec::new(),
                 span: Some(token.span),
             });
@@ -1091,6 +1093,7 @@ impl Parser {
             identifiers.push(Identifier {
                 name,
                 quoted,
+                quote_delimiter: None,
                 trailing_comments,
                 span: Some(start.through(self.previous().span)),
             });
@@ -1123,6 +1126,7 @@ impl Parser {
             identifiers.push(Identifier {
                 name,
                 quoted: final_quoted,
+                quote_delimiter: None,
                 trailing_comments,
                 span: Some(start.through(self.previous().span)),
             });
@@ -1151,6 +1155,7 @@ impl Parser {
             let identifier = Identifier {
                 name,
                 quoted,
+                quote_delimiter: None,
                 trailing_comments,
                 span: Some(start.through(self.previous().span)),
             };
@@ -1206,6 +1211,7 @@ impl Parser {
                 let identifier = Identifier {
                     name,
                     quoted,
+                    quote_delimiter: None,
                     trailing_comments,
                     span: Some(start.through(self.previous().span)),
                 };

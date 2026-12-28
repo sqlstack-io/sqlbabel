@@ -264,7 +264,28 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
     {
         keys.insert(format!("{SPELLING}select_without_from"));
     }
+    if dialect == EvidenceDialect::ClickHouse
+        && let Expression::Select(select) = statement
+    {
+        if select.group_by.is_some() && select.expressions.iter().any(|item| {
+            let projection = match item {
+                Expression::Alias(alias) => &alias.this,
+                other => other,
+            };
+            matches!(projection, Expression::Function(f) if f.name.eq_ignore_ascii_case("grouping"))
+        }) {
+            keys.insert(format!("{SPELLING}grouping_call"));
+        }
+        if select.joins.is_empty()
+            && matches!(select.from.as_ref().map(|from| from.expressions.as_slice()),
+                Some([Expression::Function(f)]) if f.name.eq_ignore_ascii_case("view"))
+        {
+            keys.insert("node:from".to_owned());
+            keys.insert(format!("{SPELLING}view_query"));
+        }
+    }
     let mut table_formats: Vec<&Expression> = Vec::new();
+    let mut applied_stars: Vec<&Expression> = Vec::new();
     let mut pending: Vec<(&Expression, bool)> = vec![(statement, false)];
     while let Some((node, windowed)) = pending.pop() {
         let window_call = match node {
@@ -316,7 +337,14 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
         }
         if dialect == EvidenceDialect::ClickHouse {
             match node {
-                Expression::Star(star) if star.except.is_none() && star.replace.is_none() => {
+                Expression::Function(f) if f.name.eq_ignore_ascii_case("apply") => {
+                    applied_stars.extend(f.args.first());
+                }
+                Expression::Star(star)
+                    if star.except.is_none()
+                        && star.replace.is_none()
+                        && !applied_stars.iter().any(|input| std::ptr::eq(*input, node)) =>
+                {
                     keys.insert(format!("{SPELLING}plain_star"));
                 }
                 Expression::Select(select) => {

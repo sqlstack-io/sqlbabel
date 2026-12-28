@@ -269,6 +269,7 @@ impl Parser {
                 table.hints.push(Expression::Identifier(Identifier {
                     name: format!("INDEXED BY {}", index_name),
                     quoted: false,
+                    quote_delimiter: None,
                     trailing_comments: Vec::new(),
                     span: None,
                 }));
@@ -280,6 +281,7 @@ impl Parser {
                 table.hints.push(Expression::Identifier(Identifier {
                     name: "NOT INDEXED".to_string(),
                     quoted: false,
+                    quote_delimiter: None,
                     trailing_comments: Vec::new(),
                     span: None,
                 }));
@@ -303,6 +305,7 @@ impl Parser {
                 table.hints.push(Expression::Identifier(Identifier {
                     name: format!("INDEXED BY {}", index_name),
                     quoted: false,
+                    quote_delimiter: None,
                     trailing_comments: Vec::new(),
                     span: None,
                 }));

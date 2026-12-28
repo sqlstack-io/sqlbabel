@@ -467,6 +467,7 @@ impl Parser {
                             let name_id = Identifier {
                                 name: name_text,
                                 quoted,
+                                quote_delimiter: None,
                                 trailing_comments: Vec::new(),
                                 span: None,
                             };

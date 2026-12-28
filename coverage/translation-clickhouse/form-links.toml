@@ -820,15 +820,15 @@ constructs = ["fn:LOOP", "spelling:loop_qualified"]
 forms = ["ch.functions.table.loop.loop.syntax"]
 
 [[link]]
-constructs = ["spelling:json_array_path"]
+constructs = ["node:dot", "fn:[]", "spelling:json_array_path"]
 forms = ["ch.expressions.type.newjson.select-from"]
 
 [[link]]
-constructs = ["spelling:grouping_call"]
+constructs = ["node:select", "clause:group_by", "fn:GROUPING", "spelling:grouping_call"]
 forms = ["ch.functions.aggregate.grouping-function"]
 
 [[link]]
-constructs = ["spelling:view_query"]
+constructs = ["node:from", "fn:VIEW", "spelling:view_query"]
 forms = ["ch.functions.table.view"]
 
 [[link]]
@@ -840,7 +840,7 @@ constructs = ["spelling:select_all"]
 forms = ["ch.query.select.all.select-all"]
 
 [[link]]
-constructs = ["spelling:star_apply"]
+constructs = ["node:star", "fn:APPLY", "spelling:star_apply"]
 forms = ["ch.query.select.apply-modifier"]
 
 [[link]]
@@ -848,19 +848,19 @@ constructs = ["spelling:from_first"]
 forms = ["ch.query.select.from.from-first"]
 
 [[link]]
-constructs = ["spelling:top_count"]
+constructs = ["node:select", "clause:top", "spelling:top_count"]
 forms = ["ch.query.select.limit.select-top-from-numbers"]
 
 [[link]]
-constructs = ["spelling:top_fraction"]
+constructs = ["node:select", "clause:top", "spelling:top_fraction"]
 forms = ["ch.query.select.limit.select-top-from-numbers.syntax"]
 
 [[link]]
-constructs = ["spelling:offset_rows"]
+constructs = ["node:select", "clause:offset", "clause:fetch", "spelling:offset_rows"]
 forms = ["ch.query.select.offset.subscript"]
 
 [[link]]
-constructs = ["spelling:collate"]
+constructs = ["node:collation", "spelling:collate"]
 forms = ["ch.query.select.order-by.order-by-modifiers"]
 
 [[link]]

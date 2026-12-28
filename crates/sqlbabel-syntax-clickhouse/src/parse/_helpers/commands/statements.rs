@@ -125,7 +125,14 @@ impl Parser<'_> {
             "DESCRIBE" | "DESC" | "CHECK" | "EXISTS" => self.table_utility(&word),
             "RENAME" | "EXCHANGE" => self.rename_objects(&word),
             "CREATE" | "ALTER" if self.kw_at(1, "NAMED") => self.named_collection(&word),
-            "CREATE" | "ALTER" if self.kw_in(1, &["ROLE", "PROFILE", "SETTINGS", "QUOTA"]) => {
+            "CREATE" | "ALTER"
+                if self.kw_in(
+                    1,
+                    &[
+                        "USER", "ROLE", "PROFILE", "SETTINGS", "QUOTA", "POLICY", "ROW", "MASKING",
+                    ],
+                ) =>
+            {
                 self.access_definition(&word)
             }
             "REPLACE" if self.kw_at(1, "DICTIONARY") => {
@@ -149,7 +156,7 @@ impl Parser<'_> {
                 self.utility_with_output("WATCH", vec![table], options)
             }
             "CREATE" | "REPLACE" => self.create_statement(),
-            "TABLE" => Err(self.error()),
+            "TABLE" | "UNION" | "EXCEPT" | "INTERSECT" => Err(self.error()),
             "DROP" | "DETACH" | "UNDROP" | "ATTACH" => self.object_statement(&word),
             "ALTER" if self.kw_in(1, &["TABLE", "TEMPORARY"]) => self.alter_statement(),
             "ALTER" if self.kw_at(1, "DATABASE") => {
@@ -181,6 +188,7 @@ impl Parser<'_> {
             {
                 Err(self.error())
             }
+            _ if self.kw_at(1, "FROM") => Err(self.error()),
             _ => self.unsupported_statement(),
         }
     }

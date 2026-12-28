@@ -12,6 +12,26 @@ use crate::parse::tests::test_types::{
 fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
     let test_cases = [
         VerdictTestCase {
+            description: "NOT IDENTIFIED accepts an immediate expiry on creation and alteration",
+            sql: "CREATE USER u NOT IDENTIFIED VALID UNTIL '2027-01-01'; ALTER USER u NOT IDENTIFIED VALID UNTIL '2027-02-01'",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a method expiry needs a value",
+            sql: "CREATE USER u NOT IDENTIFIED VALID UNTIL",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a method cannot have two expiries",
+            sql: "ALTER USER u NOT IDENTIFIED VALID UNTIL '2027-01-01' VALID UNTIL '2028-01-01'",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "HOST separates the method from its expiry",
+            sql: "CREATE USER u NOT IDENTIFIED HOST LOCAL VALID UNTIL '2027-01-01'",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "FORMAT requires data before a statement terminator",
             sql: "INSERT INTO t FORMAT CSV;",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
@@ -134,11 +154,9 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             },
         },
         VerdictTestCase {
-            description: "a trailing WITH ROLLUP stays outside the tree",
+            description: "a trailing WITH ROLLUP is a grouping modifier",
             sql: "SELECT a FROM t GROUP BY a WITH ROLLUP",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("group_by_modifier"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
             description: "the ternary operator is accepted",
@@ -328,11 +346,9 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             },
         },
         VerdictTestCase {
-            description: "a LIMIT after LIMIT BY is accepted, but the shared tree has one limit",
+            description: "a LIMIT after LIMIT BY has independent bounds",
             sql: "SELECT a FROM t ORDER BY a LIMIT 1 BY a LIMIT 5",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("limit_after_limit_by"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
             description: "a query parameter is kept with its type",
@@ -357,11 +373,9 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
-            description: "[] after a dotted name reads a JSON array subcolumn, which the shared tree lacks",
+            description: "[] after a dotted name reads a JSON array subcolumn",
             sql: "SELECT c1.a.b[].c, c1.a[][].b FROM t1",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("json_array_subcolumn"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
             description: "[] needs a dotted name before it",
@@ -394,11 +408,9 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
-            description: "GLOBAL and ANY on a join are a gap",
+            description: "GLOBAL and ANY qualify the same join",
             sql: "SELECT a, b FROM t GLOBAL ANY LEFT JOIN u USING a",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("join_locality_or_strictness"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
             description: "the log list is optional",
@@ -1004,6 +1016,24 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"Int8\"",
         },
         ValueTestCase {
+            description: "a trailing comma makes a single item a tuple",
+            sql: "SELECT (7,)",
+            pointer: "/0/select/expressions/0/tuple/expressions/0/literal/value",
+            expected_json: "\"7\"",
+        },
+        ValueTestCase {
+            description: "the per-group count follows the comma",
+            sql: "SELECT a FROM t LIMIT 2, 3 BY a LIMIT 5 OFFSET 4",
+            pointer: "/0/select/limit_by_count/literal/value",
+            expected_json: "\"3\"",
+        },
+        ValueTestCase {
+            description: "the query offset belongs to the final limit",
+            sql: "SELECT a FROM t LIMIT 2, 3 BY a LIMIT 5 OFFSET 4",
+            pointer: "/0/select/offset/this/literal/value",
+            expected_json: "\"4\"",
+        },
+        ValueTestCase {
             description: "LIMIT n BY keeps its columns",
             sql: "SELECT a FROM t ORDER BY a LIMIT 1 BY a",
             pointer: "/0/select/limit_by/0/column/name/name",
@@ -1134,8 +1164,105 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
 }
 
 #[test]
+fn given_with_expressions_when_serializing_then_only_written_aliases_appear() {
+    let test_cases = [
+        ValueTestCase {
+            description: "an unnamed WITH item has no alias",
+            sql: "WITH c1 SELECT c1 FROM t1 JOIN (SELECT 1) ON c1",
+            pointer: "/0/select/with/ctes/0",
+            expected_json: "false",
+        },
+        ValueTestCase {
+            description: "a quoted WITH alias is present",
+            sql: "WITH c2 AS \"x\" SELECT x",
+            pointer: "/0/select/with/ctes/0",
+            expected_json: "true",
+        },
+    ];
+    for test_case in test_cases {
+        let parsed = parse_strict(test_case.sql).expect(test_case.description);
+        let tree = serde_json::to_value(&parsed.statements).expect(test_case.description);
+        let item = tree
+            .pointer(test_case.pointer)
+            .expect(test_case.description);
+        assert_eq!(
+            item.get("alias").is_some().to_string(),
+            test_case.expected_json,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_two_spellings_when_parsing_then_only_the_same_spelling_gives_the_same_tree() {
     let test_cases = [
+        SpellingTestCase {
+            description: "a quoted alias retains its delimiter",
+            sql: "SELECT 1 AS `c 1`",
+            other_sql: "SELECT 1 AS \"c 1\"",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "projection comments retain their position",
+            sql: "SELECT /* x */ 1",
+            other_sql: "SELECT 1 /* x */",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "a trailing line comment retains its delimiter",
+            sql: "SELECT 1 # x\n",
+            other_sql: "SELECT 1 -- x\n",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "a table IN operand retains its database",
+            sql: "SELECT 1 GLOBAL NOT IN db.t",
+            other_sql: "SELECT 1 GLOBAL NOT IN t",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "each JSON array path segment survives",
+            sql: "SELECT c.a[][].b FROM t",
+            other_sql: "SELECT c.a[].b FROM t",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "strictness affects how many matching rows a join returns",
+            sql: "SELECT a FROM t GLOBAL ANY LEFT JOIN u USING a",
+            other_sql: "SELECT a FROM t GLOBAL ALL LEFT JOIN u USING a",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "a column transform retains its lambda body",
+            sql: "SELECT * APPLY(x -> x + 1) FROM t",
+            other_sql: "SELECT * APPLY(x -> x + 2) FROM t",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "interpolation retains the expression for each filled value",
+            sql: "SELECT x FROM t ORDER BY x WITH FILL INTERPOLATE (x AS 2)",
+            other_sql: "SELECT x FROM t ORDER BY x WITH FILL INTERPOLATE (x AS 3)",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "LIMIT retains comma and OFFSET spellings",
+            sql: "SELECT 1 LIMIT 1, 2",
+            other_sql: "SELECT 1 LIMIT 2 OFFSET 1",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "explicit ALL survives aggregate parsing",
+            sql: "SELECT sum(ALL 1)",
+            other_sql: "SELECT sum(1)",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "table function settings stay inside the call",
+            sql: "SELECT * FROM executable('script', TSV, 'x Int32', (SELECT 1), SETTINGS max_threads=1)",
+            other_sql: "SELECT * FROM executable('script', TSV, 'x Int32', (SELECT 1)) SETTINGS max_threads=1",
+            expected_same_tree: false,
+        },
         SpellingTestCase {
             description: "unwrapped settings apply to ALTER, not the modified column",
             sql: "ALTER TABLE t MODIFY COLUMN x UInt64 SETTINGS mutations_sync = 1",
