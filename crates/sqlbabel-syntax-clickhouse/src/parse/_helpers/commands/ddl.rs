@@ -497,8 +497,10 @@ impl Parser<'_> {
         };
         let mut columns = Vec::new();
         let mut schema = None;
-        if !window && self.eat(TokenKind::OpeningRoundBracket) {
-            if self.kind_at(1, TokenKind::Comma) || self.kind_at(1, TokenKind::ClosingRoundBracket)
+        if self.eat(TokenKind::OpeningRoundBracket) {
+            if !window
+                && (self.kind_at(1, TokenKind::Comma)
+                    || self.kind_at(1, TokenKind::ClosingRoundBracket))
             {
                 columns = self.comma_list(|p| {
                     let mut column = ViewColumn::new(String::new());
@@ -531,6 +533,7 @@ impl Parser<'_> {
         if window {
             for clause in ["WATERMARK", "ALLOWED_LATENESS"] {
                 if self.eat_kw(clause) {
+                    self.eat(TokenKind::Equals);
                     options.push(call(clause, vec![self.expression()?]));
                 }
             }
@@ -538,8 +541,7 @@ impl Parser<'_> {
         if (window || materialized && to_table.is_none()) && self.eat_kw("POPULATE") {
             population = Some("POPULATE".to_owned());
         }
-        if materialized
-            && (to_table.is_none() || refresh)
+        if (window || materialized && (to_table.is_none() || refresh))
             && population.is_none()
             && self.eat_kw("EMPTY")
         {

@@ -525,6 +525,21 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
+            description: "window view event time clauses accept equals signs",
+            sql: "CREATE WINDOW VIEW test.wv TO test.dst WATERMARK=ASCENDING ALLOWED_LATENESS=INTERVAL '2' SECOND AS SELECT count(a) AS count, tumbleEnd(wid) AS w_end FROM test.mt GROUP BY tumble(timestamp, INTERVAL '5' SECOND) AS wid",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "window views admit typed columns and EMPTY",
+            sql: "CREATE WINDOW VIEW wv (c UInt8) EMPTY AS SELECT 1 AS c",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "window view column declarations require types",
+            sql: "CREATE WINDOW VIEW wv (c) AS SELECT 1 AS c",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "column settings require parentheses",
             sql: "CREATE TABLE t (x UInt64 SETTINGS max_compress_block_size = 1024) ENGINE = Memory",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
