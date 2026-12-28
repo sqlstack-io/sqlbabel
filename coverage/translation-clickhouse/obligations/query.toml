@@ -1,0 +1,70 @@
+# Translation obligations of family query: per form, the generated cases' type
+# combinations and NULL arguments, each met by its one case. Written by
+# scripts/build_translation_obligations_clickhouse.py from the published cases' tags;
+# boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "ch.query.select.from.from-comma.t001"
+form = "ch.query.select.from.from-comma"
+kind = "type_combination"
+target = "Int32"
+note = "select.from.from-comma with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.from.from-comma.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.from.from-comma.t002"
+form = "ch.query.select.from.from-comma"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.from.from-comma with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.from.from-comma.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.with.as.t001"
+form = "ch.query.select.with.as"
+kind = "type_combination"
+target = "Int32"
+note = "select.with.as with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.with.as.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.with.as.t002"
+form = "ch.query.select.with.as"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.with.as with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.with.as.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.with.as.common-scalar-expressions.t001"
+form = "ch.query.select.with.as.common-scalar-expressions"
+kind = "type_combination"
+target = "Int32"
+note = "select.with.as.common-scalar-expressions with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.with.as.common-scalar-expressions.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.with.as.common-scalar-expressions.t002"
+form = "ch.query.select.with.as.common-scalar-expressions"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.with.as.common-scalar-expressions with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.with.as.common-scalar-expressions.toml#v002_null"]
+required = true
