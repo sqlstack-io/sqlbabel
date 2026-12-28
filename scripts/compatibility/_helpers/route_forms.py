@@ -4,8 +4,11 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from scripts.compatibility._helpers.receipts import fingerprint
 from scripts.compatibility.constants import (
     CANDIDATE,
+    CATALOGUE_STEPS,
+    CLOSED_SETUP,
     EFFECT,
     EMPTY,
     EMULATED,
@@ -17,9 +20,11 @@ from scripts.compatibility.constants import (
     MET,
     NATIVE,
     REJECTION,
+    ROUTE_PROFILES,
     ROWS,
     SPELLING_BLOCKS,
     STEPPED,
+    SUPPLEMENT,
     UNMEASURED,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -105,7 +110,14 @@ def credit(*, linked: set[str], cases: dict[str, Row], blocks: dict[str, str]) -
     emulated: bool = False
     for ref in linked:
         if cases[ref].get("scripted"):
-            return EMULATED
+            step: str = cases[ref].get("catalogue_step", "")
+            if (
+                step not in CATALOGUE_STEPS
+                or step not in blocks
+                or step not in cases[ref].get("steps", ())
+            ):
+                return EMULATED
+            emulated = True
         meaning: set[str] = set(cases[ref].get("blocks", ())) - SPELLING_BLOCKS
         stepped: set[str] = {
             blocks[name]
@@ -116,6 +128,47 @@ def credit(*, linked: set[str], cases: dict[str, Row], blocks: dict[str, str]) -
             return EMULATED
         emulated = emulated or bool(meaning)
     return STEPPED if emulated else NATIVE
+
+
+def catalogue_step(
+    *, row: Row, program: Row, receipt: Row, proofs: dict[str, set[str]], positive: frozenset[str]
+) -> str | None:
+    """Match the fresh converter's entire closed program and its exact live observation."""
+    step: str = program.get("catalogue_step", "")
+    if step not in CATALOGUE_STEPS or step not in proofs:
+        return None
+    source: Row = row["conversion"]
+    setup: list[str] = source.get("setup", [])
+    observation: Row = receipt.get(SUPPLEMENT, {})
+    if (
+        not setup
+        or not positive.issuperset(source.get("steps", ()))
+        or not row.get("source_setup")
+        or not row.get("source_sql")
+        or setup != program.get(CLOSED_SETUP)
+        or source.get("python")
+        or source.get("statements")
+        or row.get("effect")
+        or row.get("overrides")
+        or program.get("setup") != []
+        or not receipt.get("rechecked")
+        or not observation.get("statement_sha256")
+        or observation.get("source") != row["hash"]
+        or ROUTE_PROFILES.get(observation.get("target", "")) != program["profile"]
+    ):
+        return None
+    binding: str = fingerprint(
+        {
+            "source_setup": row["source_setup"],
+            "source_sql": row["source_sql"],
+            "setup": setup,
+            "read": source["sql"],
+            "profile": program["profile"],
+            "writer": program["sql"],
+            "receipt": receipt["sha256"],
+        }
+    )
+    return step if binding in proofs[step] else None
 
 
 def scripted(conversion: Row) -> bool:

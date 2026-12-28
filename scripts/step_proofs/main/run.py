@@ -52,7 +52,7 @@ def run_step_proof(argv: list[str] | None = None) -> int:
     results: list[Ran]
     engine, results = _results(
         writer=arguments.writer,
-        queries=[query.read_text(encoding="utf-8") for query in queries],
+        queries=[query.read_bytes().decode("utf-8") for query in queries],
     )
     for query, ran in zip(queries, results, strict=True):
         error: object = error_of(ran.text)
