@@ -101,7 +101,7 @@ fn to_scale(
                 _ => same_value(value.clone(), nullable),
             })
         }
-        data_type => Err(wrong(&format!("no rule rounds {}", data_type.written()))),
+        ref data_type => Err(wrong(&format!("no rule rounds {}", data_type.written()))),
     }
 }
 
@@ -150,7 +150,7 @@ fn float_to_scale(
         }
         (None, None) => return None,
     };
-    Some(Emitted::typed(sql, value.data_type, nullable))
+    Some(Emitted::typed(sql, value.data_type.clone(), nullable))
 }
 
 /// A decimal rounded at `places` digits in its own type, `None` where DuckDB has no such rounding or the result may outgrow the type.
@@ -186,7 +186,7 @@ fn decimal_to_scale(
             .map(|(low, high)| (low.min(0) - 1, high.max(0) + 1)),
         ..Emitted::typed(
             format!("CAST({rounded} AS {})", value.data_type.duckdb_name()),
-            value.data_type,
+            value.data_type.clone(),
             nullable,
         )
     })
@@ -220,7 +220,7 @@ fn round_to_exp2(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Em
             value.data_type.duckdb_name(),
             x = value.sql
         ),
-        value.data_type,
+        value.data_type.clone(),
         value.nullable,
     ))
 }

@@ -6,6 +6,11 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::steps::constants::{CLOSING, MARKER_CLOSE, MARKER_OPEN, OPERAND_TAG, SITE_TAG};
 use crate::steps::models::{Step, StepTypes};
 
+/// The same exact proof key for a typed descriptor and its recorded site.
+pub(crate) fn typed_key(id: &str, families: &[String]) -> String {
+    format!("{id}({})", families.join(","))
+}
+
 /// Registers a site of `step` over `operands` of `types`, or finds the one already over the same text, giving its index for [`closed`] and each operand marked, to pass to the step's block in place of the operand.
 pub(crate) fn opened(
     step: &Step,

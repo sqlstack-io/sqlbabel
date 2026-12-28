@@ -13,6 +13,57 @@ use crate::clickhouse::profile::tests::test_types::RecordedCellsTestCase;
 use crate::reverse::types::ReverseTarget;
 
 #[test]
+fn given_ordered_map_evidence_when_read_then_only_distinct_typed_pairs_survive() {
+    let pair = |key: &str, value| {
+        CanonicalValue::Struct(vec![CanonicalValue::Text(key.to_owned()), number(value, 0)])
+    };
+    let entries = DataType::Struct(
+        vec![
+            Field::new("key", DataType::Utf8, false),
+            Field::new("value", DataType::UInt8, false),
+        ]
+        .into(),
+    );
+    let test_cases = [
+        RecordedCellsTestCase {
+            description: "pair order is the original insertion order",
+            type_name: "Map(String, UInt8)",
+            cells: &[Some(r#"[["z","9"],["a","3"]]"#)],
+            expected_decoded: decoded(
+                "MAP<STRING,UINT8>",
+                DataType::Map(Arc::new(Field::new("entries", entries, false)), false),
+                vec![CanonicalValue::List(vec![pair("z", 9), pair("a", 3)])],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a repeated key invalidates the recording",
+            type_name: "Map(String, UInt8)",
+            cells: &[Some(r#"[["z","9"],["z","3"]]"#)],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "relabeling an object does not recover lost entries",
+            type_name: "Map(String, UInt8)",
+            cells: &[Some(r#"{"z":9,"a":3}"#)],
+            expected_decoded: None,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            read_recorded(
+                test_case.type_name,
+                test_case.cells,
+                &[],
+                Some("MAP_PAIRS_V1")
+            ),
+            test_case.expected_decoded,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
     let text = |value: &str| CanonicalValue::Text(value.to_owned());
     let timestamp = DataType::Timestamp(TimeUnit::Microsecond, None);
@@ -667,7 +718,7 @@ fn given_blob_result_columns_when_recorded_then_the_script_hexes_them_and_readin
     ];
     for test_case in test_cases {
         assert_eq!(
-            read_recorded(test_case.type_name, test_case.cells, &binary),
+            read_recorded(test_case.type_name, test_case.cells, &binary, None),
             test_case.expected_decoded,
             "{}",
             test_case.description

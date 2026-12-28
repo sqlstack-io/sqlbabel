@@ -73,7 +73,7 @@ pub(crate) fn concat_call(
             ClickHouseType::Integer { bits, .. } if bits <= MAX_INTEGER_BITS => {
                 format!("CAST({} AS VARCHAR)", value.sql)
             }
-            data_type => {
+            ref data_type => {
                 return Err(outside_function(
                     name,
                     format!("no rule writes {} as text here", data_type.written()),

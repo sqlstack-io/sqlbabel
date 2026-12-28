@@ -4,6 +4,10 @@
 pub const TYPE_NAME: &str = "duckdb.type";
 /// An array with each element cast to the resolved type.
 pub const TYPED_ARRAY: &str = "duckdb.typed_array";
+/// A positional row without field coercion.
+pub const POSITIONAL_ROW: &str = "duckdb.positional_row";
+/// An ordered map with distinct keys and separately typed values.
+pub const TYPED_MAP: &str = "duckdb.typed_map";
 /// Explicit casts: `duckdb.cast`.
 pub const CAST: &str = "duckdb.cast";
 /// Truncating timestamp precision changes: `duckdb.truncate_timestamp`.

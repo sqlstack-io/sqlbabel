@@ -48,8 +48,8 @@ fn mac(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     let number = ClickHouseType::integer(false, 64);
     let x = &value.sql;
     let _rule = site.log.rule(ENCODING_RULE);
-    let width = match (name, value.data_type) {
-        ("MACNumToString", ty) if ty == number => {
+    let width = match (name, &value.data_type) {
+        ("MACNumToString", ty) if *ty == number => {
             return Ok(Emitted::typed(
                 format!(
                     "array_to_string(regexp_extract_all(lpad(right(hex({x}), 12), 12, '0'), '..'), ':')"
@@ -70,7 +70,7 @@ fn mac(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     let bytes = format!("octet_length(encode({x}))");
     let digits = format!("regexp_replace(left({x}, {width}), '[:-]', '', 'g')");
     let pattern = format!("([0-9a-fA-F]{{2}}[:-]){{{}}}[0-9a-fA-F]{{2}}", width / 3);
-    let failure = raise(UNREAD_TEXT_ERROR, number);
+    let failure = raise(UNREAD_TEXT_ERROR, &number);
     Ok(Emitted::typed(
         format!(
             "CASE WHEN {x} IS NULL THEN NULL WHEN {bytes} NOT BETWEEN {width} AND 17 THEN 0::UBIGINT WHEN regexp_full_match(left({x}, {width}), '{pattern}') THEN CAST(('0x' || {digits}) AS UBIGINT) ELSE {failure} END"
@@ -90,11 +90,11 @@ fn ipv4(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
         "IPv4NumToString" | "IPv4NumToStringClassC" | "INET_NTOA"
     );
     let expected = if write {
-        number
+        &number
     } else {
-        ClickHouseType::String
+        &ClickHouseType::String
     };
-    if value.data_type != expected {
+    if &value.data_type != expected {
         return Err(outside_function(
             name,
             format!("expected {}", expected.written()),
@@ -125,7 +125,7 @@ fn ipv4(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
     let fallback = match name {
         "IPv4StringToNumOrNull" => "NULL".to_owned(),
         "IPv4StringToNumOrDefault" => "0::UINTEGER".to_owned(),
-        _ => raise(UNREAD_TEXT_ERROR, number),
+        _ => raise(UNREAD_TEXT_ERROR, &number),
     };
     let parts: Vec<_> = [24, 16, 8, 0]
         .into_iter()
@@ -184,7 +184,7 @@ fn encoded(
     let unsigned = ClickHouseType::integer(false, bits);
     let _rule = site.log.rule(ENCODING_RULE);
     if let Some(number) = integer_literal(value) {
-        let bytes = u64::try_from(wrapped_constant(number, unsigned).ok_or_else(refused)?)
+        let bytes = u64::try_from(wrapped_constant(number, &unsigned).ok_or_else(refused)?)
             .map_err(|_| refused())?
             .to_be_bytes();
         let first = bytes
@@ -196,7 +196,7 @@ fn encoded(
     let value_bits = narrowed(
         (&value.sql, &value.data_type.duckdb_name()),
         range_of(value).ok_or_else(refused)?,
-        unsigned,
+        &unsigned,
     )
     .ok_or_else(refused)?;
     let sql = match binary {

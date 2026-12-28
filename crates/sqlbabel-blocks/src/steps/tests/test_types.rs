@@ -1,10 +1,10 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
-use crate::steps::models::ArrayOperand;
+use crate::steps::models::ScalarOperand;
 
-pub(crate) struct ArraySignatureTestCase {
+pub(crate) struct ConstructorSignatureTestCase {
     pub(crate) description: &'static str,
-    pub(crate) operands: Vec<(&'static str, ArrayOperand)>,
+    pub(crate) operands: Vec<(&'static str, ScalarOperand)>,
     pub(crate) expected_accepted: bool,
 }
 

@@ -7,9 +7,13 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
 use crate::clickhouse::conversion::constants::MAX_INTEGER_BITS;
 
 /// A ClickHouse type a converted value is known to have, `Nullable` aside, which [`Emitted`] tracks apart.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ClickHouseType {
+    /// A map's resolved ClickHouse and DuckDB type names, including value nullability.
+    Map(Box<(String, String)>),
+    /// An unnamed tuple, with each field's type and nullability in source order.
+    Tuple(Box<[(ClickHouseType, bool)]>),
     /// A one-dimensional array of a resolved scalar type.
     Array {
         /// ClickHouse element name before applying Nullable.
@@ -82,22 +86,30 @@ impl ClickHouseType {
     }
 
     /// The type without its time zone: `DateTime` for a zoned `DateTime`, `DateTime64(p)` for a zoned `DateTime64(p)`, any other type itself.
-    pub fn naive(self) -> Self {
-        match self {
+    pub fn naive(&self) -> Self {
+        match *self {
             Self::ZonedDateTime { .. } => Self::DateTime,
             Self::ZonedDateTime64 { precision, .. } => Self::DateTime64 { precision },
-            other => other,
+            ref other => other.clone(),
         }
     }
 
     /// Whether the type is a zoned `DateTime` or `DateTime64`, its DuckDB value a `TIMESTAMPTZ`.
-    pub fn is_zoned(self) -> bool {
-        self != self.naive()
+    pub fn is_zoned(&self) -> bool {
+        matches!(
+            self,
+            Self::ZonedDateTime { .. } | Self::ZonedDateTime64 { .. }
+        )
     }
 
     /// The DuckDB type holding the same values.
-    pub fn duckdb_name(self) -> String {
-        match self {
+    pub fn duckdb_name(&self) -> String {
+        match *self {
+            Self::Map(ref names) => names.1.clone(),
+            Self::Tuple(ref fields) => {
+                let types: Vec<_> = fields.iter().map(|(ty, _)| ty.duckdb_name()).collect();
+                format!("STRUCT({})", types.join(", "))
+            }
             Self::Array { target, .. } => format!("{target}[]"),
             Self::Integer { signed, bits } => {
                 let name = match bits {
@@ -126,8 +138,9 @@ impl ClickHouseType {
     }
 
     /// The ClickHouse name of the type as a recording's metadata canonicalises it: upper case, without spaces.
-    pub fn name(self) -> String {
-        match self {
+    pub fn name(&self) -> String {
+        match *self {
+            Self::Tuple(_) | Self::Map(_) => self.written().replace(' ', "").to_ascii_uppercase(),
             Self::Array { .. } => self.written().to_ascii_uppercase(),
             Self::Integer { signed, bits } => match signed {
                 true => format!("INT{bits}"),
@@ -153,8 +166,19 @@ impl ClickHouseType {
     }
 
     /// The type as ClickHouse writes it, as a cast's target or an error names it.
-    pub fn written(self) -> String {
-        match self {
+    pub fn written(&self) -> String {
+        match *self {
+            Self::Map(ref names) => names.0.clone(),
+            Self::Tuple(ref fields) => {
+                let types: Vec<_> = fields
+                    .iter()
+                    .map(|(ty, nullable)| match nullable {
+                        true => format!("Nullable({})", ty.written()),
+                        false => ty.written(),
+                    })
+                    .collect();
+                format!("Tuple({})", types.join(", "))
+            }
             Self::Array {
                 element, nullable, ..
             } => match nullable {
@@ -185,24 +209,24 @@ impl ClickHouseType {
     }
 
     /// Whether the type is a signed integer, `None` for other types.
-    pub fn signed(self) -> Option<bool> {
-        match self {
+    pub fn signed(&self) -> Option<bool> {
+        match *self {
             Self::Integer { signed, .. } => Some(signed),
             _ => None,
         }
     }
 
     /// The bits of an integer type, `None` for other types.
-    pub fn bits(self) -> Option<u8> {
-        match self {
+    pub fn bits(&self) -> Option<u8> {
+        match *self {
             Self::Integer { bits, .. } => Some(bits),
             _ => None,
         }
     }
 
     /// The smallest and largest value of an integer type of at most 64 bits, `None` for other types.
-    pub fn range(self) -> Option<(i128, i128)> {
-        match self {
+    pub fn range(&self) -> Option<(i128, i128)> {
+        match *self {
             Self::Integer { signed: true, bits } if bits <= MAX_INTEGER_BITS => {
                 Some((-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1))
             }
@@ -216,18 +240,18 @@ impl ClickHouseType {
     }
 
     /// Whether the type is a float.
-    pub fn is_float(self) -> bool {
+    pub fn is_float(&self) -> bool {
         matches!(self, Self::Float32 | Self::Float64)
     }
 
     /// Whether the type is text: `String` or `FixedString`.
-    pub fn is_text(self) -> bool {
+    pub fn is_text(&self) -> bool {
         matches!(self, Self::String | Self::FixedString { .. })
     }
 
     /// Whether the type is a number: an integer of at most 64 bits, a float or a decimal.
-    pub fn is_number(self) -> bool {
-        self.range().is_some() && self != Self::Bool
+    pub fn is_number(&self) -> bool {
+        self.range().is_some() && *self != Self::Bool
             || self.is_float()
             || matches!(self, Self::Decimal { .. })
     }

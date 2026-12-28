@@ -103,7 +103,7 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
                     ),
                 ));
             };
-            let number = match (&value, column.data_type) {
+            let number = match (&value, &column.data_type) {
                 (Cell::Number(digits), _) => Some(digits),
                 (Cell::Text(digits), ClickHouseType::Decimal { .. }) => Some(digits),
                 _ => None,
@@ -261,7 +261,7 @@ fn cell_sql(value: Cell, column: &Column) -> Result<String, Refusal> {
         Cell::Number(digits) => digits,
         Cell::Text(text) if matches!(column.data_type, ClickHouseType::Decimal { .. }) => text,
         Cell::Text(text) => {
-            return text_cell(&text, column.data_type)
+            return text_cell(&text, &column.data_type)
                 .ok_or_else(outside)
                 .map(|sql| format!("CAST({sql} AS {duckdb})"));
         }
@@ -357,7 +357,7 @@ fn date(text: &str) -> Option<&str> {
 }
 
 /// A string cell as a DuckDB literal of what ClickHouse stores from it: text as it is, a `FixedString`'s padded with zero bytes to its length and refused beyond it, dates and times only in their plain form within range.
-fn text_cell(text: &str, data_type: ClickHouseType) -> Option<String> {
+fn text_cell(text: &str, data_type: &ClickHouseType) -> Option<String> {
     let literal = format!("'{}'", text.replace('\'', "''"));
     let time = |text: &str, fraction: u8| {
         let (clock, digits) = match text.split_once('.') {
@@ -381,7 +381,7 @@ fn text_cell(text: &str, data_type: ClickHouseType) -> Option<String> {
         ClickHouseType::String => Some(literal),
         ClickHouseType::FixedString { length } => Some(zero_padded(
             &literal,
-            (length as usize).checked_sub(text.len())?,
+            (*length as usize).checked_sub(text.len())?,
         )),
         ClickHouseType::Date => within(date(text)?, DATE_RANGE).then_some(literal),
         ClickHouseType::Date32 => within(date(text)?, DATE32_RANGE).then_some(literal),
@@ -390,9 +390,9 @@ fn text_cell(text: &str, data_type: ClickHouseType) -> Option<String> {
             date(day)?;
             let fraction = match data_type {
                 ClickHouseType::DateTime64 { precision } => precision,
-                _ => 0,
+                _ => &0,
             };
-            time(clock, fraction)?;
+            time(clock, *fraction)?;
             let range = match data_type {
                 ClickHouseType::DateTime => DATETIME_RANGE,
                 _ => DATETIME64_RANGE,

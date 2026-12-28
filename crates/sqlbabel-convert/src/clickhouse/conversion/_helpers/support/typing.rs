@@ -124,16 +124,16 @@ fn wrapped<'a>(text: &'a str, name: &str) -> Option<&'a str> {
 /// The result type ClickHouse gives `+`, `-`, `*`, `/`, `intDiv` or `%` of two numbers, `None` where no rule computes it.
 pub(crate) fn arithmetic_type(
     operator: &str,
-    left: ClickHouseType,
-    right: ClickHouseType,
+    left: &ClickHouseType,
+    right: &ClickHouseType,
 ) -> Option<ClickHouseType> {
     if left.is_float() || right.is_float() {
         return match operator {
             "intDiv" => match (left, right.bits().is_some() || right.is_float()) {
                 (ClickHouseType::Float32, true) => Some(ClickHouseType::integer(true, 32)),
                 (ClickHouseType::Float64, true) => Some(ClickHouseType::integer(true, 64)),
-                (ClickHouseType::Integer { bits, .. }, _) if bits <= MAX_INTEGER_BITS => {
-                    Some(ClickHouseType::integer(true, bits))
+                (ClickHouseType::Integer { bits, .. }, _) if *bits <= MAX_INTEGER_BITS => {
+                    Some(ClickHouseType::integer(true, *bits))
                 }
                 _ => None,
             },
@@ -142,11 +142,11 @@ pub(crate) fn arithmetic_type(
         };
     }
     let (
-        ClickHouseType::Integer {
+        &ClickHouseType::Integer {
             signed: left_signed,
             bits: left_bits,
         },
-        ClickHouseType::Integer {
+        &ClickHouseType::Integer {
             signed: right_signed,
             bits: right_bits,
         },
@@ -173,27 +173,27 @@ pub(crate) fn arithmetic_type(
 }
 
 /// The type ClickHouse finds for values of `types` together, as `if`, `multiIf`, `CASE` and `greatest` do; `None` where it has none or makes a `Variant`.
-pub(crate) fn supertype(types: &[ClickHouseType]) -> Option<ClickHouseType> {
+pub(crate) fn supertype(types: &[&ClickHouseType]) -> Option<ClickHouseType> {
     let mut types = types
         .iter()
         .copied()
-        .filter(|data_type| *data_type != ClickHouseType::Nothing);
-    let first = types.next()?;
+        .filter(|data_type| **data_type != ClickHouseType::Nothing);
+    let first = types.next()?.clone();
     types.try_fold(first, joined)
 }
 
 /// The supertype of two types.
-fn joined(left: ClickHouseType, right: ClickHouseType) -> Option<ClickHouseType> {
-    if left == right {
+fn joined(left: ClickHouseType, right: &ClickHouseType) -> Option<ClickHouseType> {
+    if left == *right {
         return Some(left);
     }
-    match (left, right) {
+    match (&left, right) {
         (
-            ClickHouseType::Integer {
+            &ClickHouseType::Integer {
                 signed: left_signed,
                 bits: left_bits,
             },
-            ClickHouseType::Integer {
+            &ClickHouseType::Integer {
                 signed: right_signed,
                 bits: right_bits,
             },
@@ -234,7 +234,7 @@ fn joined(left: ClickHouseType, right: ClickHouseType) -> Option<ClickHouseType>
 }
 
 /// `value` as DuckDB SQL of `target`'s DuckDB type: as it is when the types match, an integer constant as its digits where it fits, else cast; `value` must hold only values `target` holds.
-pub(crate) fn coerced(value: &Emitted, target: ClickHouseType) -> String {
+pub(crate) fn coerced(value: &Emitted, target: &ClickHouseType) -> String {
     if value.data_type.duckdb_name() == target.duckdb_name() {
         return value.sql.clone();
     }
@@ -242,7 +242,7 @@ pub(crate) fn coerced(value: &Emitted, target: ClickHouseType) -> String {
 }
 
 /// Whether every value of `from` is one `to` holds exactly.
-pub(crate) fn holds(to: ClickHouseType, from: ClickHouseType) -> bool {
+pub(crate) fn holds(to: &ClickHouseType, from: &ClickHouseType) -> bool {
     match (to.range(), from.range()) {
         (Some((to_low, to_high)), Some((from_low, from_high))) => {
             to_low <= from_low && from_high <= to_high

@@ -1,9 +1,9 @@
 use crate::clickhouse::conversion::models::ClickHouseType;
 
-pub(crate) struct ArrayTestCase {
+pub(crate) struct ConstructorTestCase {
     pub(crate) description: &'static str,
     pub(crate) query: &'static str,
-    pub(crate) expected_signature: Option<&'static str>,
+    pub(crate) expected_signature: Result<&'static str, &'static str>,
 }
 
 pub(crate) struct FieldTestCase {

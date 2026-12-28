@@ -92,6 +92,7 @@ pub(crate) fn column_values(array: &dyn Array) -> Result<Vec<CanonicalValue>, St
         DataType::List(_) => lists(array.as_list::<i32>().iter(), array.len())?,
         DataType::LargeList(_) => lists(array.as_list::<i64>().iter(), array.len())?,
         DataType::FixedSizeList(_, _) => lists(array.as_fixed_size_list().iter(), array.len())?,
+        DataType::Map(..) => maps(array)?,
         DataType::Struct(_) => structs(array)?,
         other => {
             return Err(format!(
@@ -145,6 +146,36 @@ fn lists(
         });
     }
     Ok(out)
+}
+
+/// Keep pairs in insertion order. Never let a repeated key overwrite its predecessor.
+fn maps(array: &dyn Array) -> Result<Vec<CanonicalValue>, String> {
+    let mut rows = Vec::with_capacity(array.len());
+    for entries in array.as_map().iter() {
+        let Some(entries) = entries else {
+            rows.push(CanonicalValue::Null);
+            continue;
+        };
+        let pairs = structs(&entries)?;
+        let mut seen: std::collections::HashSet<&CanonicalValue> = std::collections::HashSet::new();
+        for pair in &pairs {
+            let CanonicalValue::Struct(fields) = pair else {
+                return Err("null map entry".to_owned());
+            };
+            let [key, _] = fields.as_slice() else {
+                return Err("invalid map entry".to_owned());
+            };
+            if !matches!(
+                key,
+                CanonicalValue::Text(_) | CanonicalValue::Number { scale: 0, .. }
+            ) || !seen.insert(key)
+            {
+                return Err("unsupported or duplicate map key".to_owned());
+            }
+        }
+        rows.push(CanonicalValue::List(pairs));
+    }
+    Ok(rows)
 }
 
 /// Each struct of `array` as its fields' canonical values in field order, NULL kept.

@@ -22,6 +22,9 @@ pub struct JournalRow {
     /// The rows as text cells, NULL as null: strings as the server wrote them, other JSON values as Python's `json.dumps` writes them.
     #[serde(default)]
     pub rows: Vec<Vec<Option<String>>>,
+    /// Ordered pairs read before JSON object decoding, absent for ordinary recordings.
+    #[serde(default)]
+    pub result_format: Option<String>,
     /// How many rows the server returned, for succeeded statements; a journal holding fewer is incomplete.
     #[serde(default)]
     pub row_count: Option<usize>,

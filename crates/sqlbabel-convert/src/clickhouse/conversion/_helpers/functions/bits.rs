@@ -73,7 +73,7 @@ fn integers<'a, const N: usize>(
 }
 
 /// The type ClickHouse gives a bit function of two integers: signed if either is, as wide as the wider.
-fn combined(left: ClickHouseType, right: ClickHouseType) -> Option<ClickHouseType> {
+fn combined(left: &ClickHouseType, right: &ClickHouseType) -> Option<ClickHouseType> {
     Some(ClickHouseType::integer(
         left.signed()? || right.signed()?,
         left.bits()?.max(right.bits()?),
@@ -81,7 +81,7 @@ fn combined(left: ClickHouseType, right: ClickHouseType) -> Option<ClickHouseTyp
 }
 
 /// `value` as DuckDB SQL of `target`, wrapped modulo 2^bits as ClickHouse converts it where its values may not fit.
-fn in_type(value: &Emitted, target: ClickHouseType) -> Option<String> {
+fn in_type(value: &Emitted, target: &ClickHouseType) -> Option<String> {
     if let Some(number) = integer_literal(value) {
         return Some(format!(
             "CAST({} AS {})",
@@ -104,8 +104,8 @@ fn refused(name: &str) -> Refusal {
 /// `bitAnd`, `bitOr` and `bitXor`: both values in the combined type, then the operation.
 fn logical(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [left, right] = integers(name, arguments)?;
-    let result = combined(left.data_type, right.data_type).ok_or_else(|| refused(name))?;
-    let (x, y) = match (in_type(left, result), in_type(right, result)) {
+    let result = combined(&left.data_type, &right.data_type).ok_or_else(|| refused(name))?;
+    let (x, y) = match (in_type(left, &result), in_type(right, &result)) {
         (Some(x), Some(y)) => (x, y),
         _ => return Err(refused(name)),
     };
@@ -122,7 +122,7 @@ fn logical(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted,
 fn byte_swap(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value] = integers(name, arguments)?;
     let bits = value.data_type.bits().ok_or_else(|| refused(name))?;
-    let x = in_type(value, value.data_type).ok_or_else(|| refused(name))?;
+    let x = in_type(value, &value.data_type).ok_or_else(|| refused(name))?;
     let digits = bits / 4;
     let wide = format!(
         "CAST(('0x' || array_to_string(list_reverse(regexp_extract_all(lpad(right(hex({x}), {digits}), {digits}, '0'), '..')), '')) AS HUGEINT)"
@@ -130,21 +130,21 @@ fn byte_swap(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitte
     let sql = narrowed(
         (&wide, "HUGEINT"),
         (0, (1i128 << bits) - 1),
-        value.data_type,
+        &value.data_type,
     )
     .ok_or_else(|| refused(name))?;
     let _rule = site.log.rule(BIT_RULE);
-    Ok(Emitted::typed(sql, value.data_type, value.nullable))
+    Ok(Emitted::typed(sql, value.data_type.clone(), value.nullable))
 }
 
 /// `bitNot(x)`: every bit of `x` flipped, in its type.
 fn bit_not(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value] = integers(name, arguments)?;
-    let x = in_type(value, value.data_type).ok_or_else(|| refused(name))?;
+    let x = in_type(value, &value.data_type).ok_or_else(|| refused(name))?;
     let _rule = site.log.rule(BIT_RULE);
     Ok(Emitted::typed(
         format!("(~ {x})"),
-        value.data_type,
+        value.data_type.clone(),
         value.nullable,
     ))
 }
@@ -154,7 +154,7 @@ fn shift_guards(
     shift: &Emitted,
     (low, high): (i128, i128),
     bits: u8,
-    result: ClickHouseType,
+    result: &ClickHouseType,
 ) -> Vec<String> {
     let mut whens: Vec<String> = Vec::new();
     if low < 0 {
@@ -174,13 +174,17 @@ fn shift_guards(
 fn negative_shift(
     shift: &Emitted,
     value: &Emitted,
-    result: ClickHouseType,
+    result: &ClickHouseType,
     name: &str,
 ) -> Option<Result<Emitted, Refusal>> {
     integer_literal(shift).filter(|shift| *shift < 0)?;
     Some(match value.nullable {
         true => Err(refused(name)),
-        false => Ok(Emitted::typed(raise(ARGUMENT_ERROR, result), result, false)),
+        false => Ok(Emitted::typed(
+            raise(ARGUMENT_ERROR, result),
+            result.clone(),
+            false,
+        )),
     })
 }
 
@@ -199,7 +203,7 @@ fn guarded(whens: &[String], value: Emitted) -> Emitted {
 /// ClickHouse uses an arithmetic right shift for signed values, even inside a rotation.
 fn rotate(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value, shift] = integers(name, arguments)?;
-    let result = combined(value.data_type, shift.data_type).ok_or_else(|| refused(name))?;
+    let result = combined(&value.data_type, &shift.data_type).ok_or_else(|| refused(name))?;
     let (Some(bits @ (32 | 64)), Some((_, high)), Some(false)) =
         (result.bits(), range_of(shift), shift.data_type.signed())
     else {
@@ -208,7 +212,7 @@ fn rotate(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, 
     if high >= i128::from(bits) {
         return Err(refused(name));
     }
-    let x = in_type(value, result).ok_or_else(|| refused(name))?;
+    let x = in_type(value, &result).ok_or_else(|| refused(name))?;
     let n = as_duckdb(shift, "INTEGER");
     let complement = format!("(({bits} - {n}) % {bits})");
     let (left, right) = match name {
@@ -218,7 +222,7 @@ fn rotate(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, 
     let wide = format!("CAST({x} AS HUGEINT) * (1::HUGEINT << {left})");
     let (low, high) = result.range().ok_or_else(|| refused(name))?;
     let range = (low << (bits - 1), high << (bits - 1));
-    let wrapped = narrowed((&wide, "HUGEINT"), range, result).ok_or_else(|| refused(name))?;
+    let wrapped = narrowed((&wide, "HUGEINT"), range, &result).ok_or_else(|| refused(name))?;
     let _rule = site.log.rule(BIT_RULE);
     Ok(Emitted::typed(
         format!(
@@ -233,13 +237,13 @@ fn rotate(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, 
 /// `bitShiftLeft(x, n)`: `x * 2^n` wrapped into the combined type, 0 for `n` of its width or more, raising for a negative `n`.
 fn shift_left(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value, shift] = integers(name, arguments)?;
-    let result = combined(value.data_type, shift.data_type).ok_or_else(|| refused(name))?;
+    let result = combined(&value.data_type, &shift.data_type).ok_or_else(|| refused(name))?;
     let (bits, (low, high), range) = match (result.bits(), range_of(shift), range_of(value)) {
         (Some(bits), Some(shifts), Some(range)) => (bits, shifts, range),
         _ => return Err(refused(name)),
     };
     let nullable = value.nullable || shift.nullable;
-    if let Some(negative) = negative_shift(shift, value, result, name) {
+    if let Some(negative) = negative_shift(shift, value, &result, name) {
         return negative;
     }
     let _rule = site.log.rule(BIT_RULE);
@@ -270,7 +274,7 @@ fn shift_left(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitt
     };
     let shifted = integer_result((&wide, working), exact, (result, nullable), name)?;
     Ok(guarded(
-        &shift_guards(shift, (low, high), bits, result),
+        &shift_guards(shift, (low, high), bits, &shifted.data_type),
         shifted,
     ))
 }
@@ -278,14 +282,14 @@ fn shift_left(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitt
 /// `bitShiftRight(x, n)`: `x` in the combined type shifted right arithmetically, 0 for `n` of its width or more, raising for a negative `n`.
 fn shift_right(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value, shift] = integers(name, arguments)?;
-    let result = combined(value.data_type, shift.data_type).ok_or_else(|| refused(name))?;
+    let result = combined(&value.data_type, &shift.data_type).ok_or_else(|| refused(name))?;
     let (Some(bits), Some((low, high)), Some(x)) =
-        (result.bits(), range_of(shift), in_type(value, result))
+        (result.bits(), range_of(shift), in_type(value, &result))
     else {
         return Err(refused(name));
     };
     let nullable = value.nullable || shift.nullable;
-    if let Some(negative) = negative_shift(shift, value, result, name) {
+    if let Some(negative) = negative_shift(shift, value, &result, name) {
         return negative;
     }
     let _rule = site.log.rule(BIT_RULE);
@@ -297,7 +301,7 @@ fn shift_right(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emit
         None => format!("CAST({x} >> {} AS {})", shift.sql, result.duckdb_name()),
     };
     Ok(guarded(
-        &shift_guards(shift, (low, high), bits, result),
+        &shift_guards(shift, (low, high), bits, &result),
         Emitted::typed(sql, result, nullable),
     ))
 }
@@ -318,7 +322,7 @@ fn test(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
     if !integral(value) || !positions.iter().all(integral) || !matches!(name, "bitTest") && signed {
         return Err(refused(name));
     }
-    let (Some(bits), Some(x)) = (value.data_type.bits(), in_type(value, value.data_type)) else {
+    let (Some(bits), Some(x)) = (value.data_type.bits(), in_type(value, &value.data_type)) else {
         return Err(refused(name));
     };
     let _rule = site.log.rule(BIT_RULE);
@@ -332,12 +336,20 @@ fn test(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
         match (constant_outside, name, value.nullable) {
             (false, _, _) => {}
             (true, "bitTest", false) => {
-                return Ok(Emitted::typed(raise(ARGUMENT_ERROR, result), result, false));
+                return Ok(Emitted::typed(
+                    raise(ARGUMENT_ERROR, &result),
+                    result,
+                    false,
+                ));
             }
             (true, "bitTest", true) => return Err(refused(name)),
             (true, _, _) => {
                 site.scope.reject(ARGUMENT_ERROR);
-                return Ok(Emitted::typed(raise(ARGUMENT_ERROR, result), result, false));
+                return Ok(Emitted::typed(
+                    raise(ARGUMENT_ERROR, &result),
+                    result,
+                    false,
+                ));
             }
         }
         if low < 0 {
@@ -361,7 +373,7 @@ fn test(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
         format!(
             "CASE WHEN {} THEN {} ELSE {} END",
             outside.join(" OR "),
-            raise(ARGUMENT_ERROR, result),
+            raise(ARGUMENT_ERROR, &result),
             tested.sql
         ),
         result,
@@ -372,7 +384,7 @@ fn test(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
 /// `bitCount(x)`: the set bits of `x` at its width, as a `UInt8`.
 fn bit_count(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value] = integers(name, arguments)?;
-    let (Some(bits), Some(x)) = (value.data_type.bits(), in_type(value, value.data_type)) else {
+    let (Some(bits), Some(x)) = (value.data_type.bits(), in_type(value, &value.data_type)) else {
         return Err(refused(name));
     };
     let _rule = site.log.rule(BIT_RULE);
@@ -390,7 +402,7 @@ fn bit_count(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitte
 fn hamming(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [left, right] = integers(name, arguments)?;
     let wide = ClickHouseType::integer(true, 64);
-    let (Some(x), Some(y)) = (in_type(left, wide), in_type(right, wide)) else {
+    let (Some(x), Some(y)) = (in_type(left, &wide), in_type(right, &wide)) else {
         return Err(refused(name));
     };
     let _rule = site.log.rule(BIT_RULE);
@@ -435,16 +447,16 @@ fn reinterpret(
 ) -> Result<Emitted, Refusal> {
     let [value] = integers(name, arguments)?;
     let storage = match target {
-        ClickHouseType::Date => ClickHouseType::integer(false, 16),
-        ClickHouseType::DateTime => ClickHouseType::integer(false, 32),
-        _ => target,
+        ClickHouseType::Date => &ClickHouseType::integer(false, 16),
+        ClickHouseType::DateTime => &ClickHouseType::integer(false, 32),
+        _ => &target,
     };
     let (Some(bits), Some(width)) = (value.data_type.bits(), storage.bits()) else {
         return Err(refused(name));
     };
     let raw = if width > bits {
         let unsigned =
-            in_type(value, ClickHouseType::integer(false, bits)).ok_or_else(|| refused(name))?;
+            in_type(value, &ClickHouseType::integer(false, bits)).ok_or_else(|| refused(name))?;
         format!("CAST({unsigned} AS {})", storage.duckdb_name())
     } else {
         in_type(value, storage).ok_or_else(|| refused(name))?

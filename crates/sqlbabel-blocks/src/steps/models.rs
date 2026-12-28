@@ -4,10 +4,27 @@ use std::ops::Range;
 
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::steps::_helpers::sites::marking::{closed, mark_operands};
-use crate::steps::constants::{CLICKHOUSE_ARRAY_ID, WINDOW_FAMILY};
+use crate::steps::_helpers::sites::marking::{closed, mark_operands, typed_key};
+use crate::steps::constants::WINDOW_FAMILY;
 use crate::steps::types::StepBlock;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+
+/// Literal shifts on unsigned counters, with the normalized signed amount bound at resolution.
+#[derive(Clone, Copy, Debug)]
+pub struct ShiftStep {
+    pub(crate) clock: ShiftClock,
+    pub(crate) nullable: bool,
+    pub(crate) amount: i64,
+}
+
+/// ClickHouse stores Date and UTC DateTime in different units and widths.
+#[derive(Clone, Copy, Debug)]
+pub enum ShiftClock {
+    /// Days since 1970.
+    Date,
+    /// Seconds since 1970.
+    DateTime,
+}
 
 /// Scalar domains accepted by the variadic constructor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,14 +50,14 @@ pub enum ElementKind {
 
 /// A scalar source type and its nullability, in argument order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ArrayOperand {
+pub struct ScalarOperand {
     /// Canonical ClickHouse type without Nullable.
     pub kind: ElementKind,
     /// Whether NULL belongs to the domain.
     pub nullable: bool,
 }
 
-impl ArrayOperand {
+impl ScalarOperand {
     /// The concrete type used to identify this operand in proofs.
     pub fn family(self) -> String {
         let name = match self.kind {
@@ -62,13 +79,33 @@ impl ArrayOperand {
     }
 }
 
-/// A resolved variadic step. The ordered signature fixes both arity and result.
+/// The ordered signature fixes arity and concrete types for every lowering.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ArrayStep {
+pub(crate) struct Signature {
+    pub(crate) id: &'static str,
     /// The DuckDB building block for this constructor.
     pub(crate) block: &'static str,
     /// The source types that determined this result.
-    pub(crate) operands: Vec<ArrayOperand>,
+    pub(crate) operands: Vec<ScalarOperand>,
+}
+
+/// A positional tuple retains its field types independently.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TupleStep(pub(crate) Signature);
+
+/// A map fixes its key expressions as well as both common types.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MapStep {
+    pub(crate) signature: Signature,
+    pub(crate) key_sql: Vec<String>,
+    pub(crate) keys: ArrayStep,
+    pub(crate) values: ArrayStep,
+}
+
+/// A resolved array step has a single common element type.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ArrayStep {
+    pub(crate) signature: Signature,
     /// The resolved element type before lowering.
     pub(crate) element: &'static str,
     /// Whether the array can hold NULL elements.
@@ -78,14 +115,19 @@ pub struct ArrayStep {
 }
 
 impl ArrayStep {
+    /// The exact proof key of this ordered signature.
+    pub fn key(&self) -> String {
+        self.signature.key()
+    }
+
     /// The source element and its DuckDB representation.
     pub fn result(&self) -> (&'static str, bool, &'static str) {
         (self.element, self.nullable, self.target)
     }
 
     /// Lower only the ordered signature resolved for this site.
-    pub fn lower(&self, operands: &[(&str, ArrayOperand)]) -> Result<String, String> {
-        self.check(operands)?;
+    pub fn lower(&self, operands: &[(&str, ScalarOperand)]) -> Result<String, String> {
+        self.signature.check(operands)?;
         let elements: Vec<String> = operands
             .iter()
             .map(|(sql, _)| format!("CAST({sql} AS {})", self.target))
@@ -96,30 +138,49 @@ impl ArrayStep {
     /// Mark each argument separately, retaining order, width and nullability.
     pub fn marked(
         &self,
-        operands: &[(&str, ArrayOperand)],
+        operands: &[(&str, ScalarOperand)],
         log: &ProvenanceLog,
     ) -> Result<String, String> {
-        self.check(operands)?;
-        let families: Vec<String> = self
-            .operands
+        self.signature
+            .marked(operands, log, |typed| self.lower(typed))
+    }
+}
+
+impl Signature {
+    pub(crate) fn key(&self) -> String {
+        typed_key(self.id, &self.families())
+    }
+
+    fn families(&self) -> Vec<String> {
+        self.operands
             .iter()
             .map(|operand| operand.family())
-            .collect();
+            .collect()
+    }
+
+    pub(crate) fn marked(
+        &self,
+        operands: &[(&str, ScalarOperand)],
+        log: &ProvenanceLog,
+        lower: impl FnOnce(&[(&str, ScalarOperand)]) -> Result<String, String>,
+    ) -> Result<String, String> {
+        self.check(operands)?;
         let sql: Vec<&str> = operands.iter().map(|(sql, _)| *sql).collect();
-        let (site, marked) = mark_operands(CLICKHOUSE_ARRAY_ID, families, &sql, log);
+        let (site, marked) = mark_operands(self.id, self.families(), &sql, log);
         let typed: Vec<_> = marked
             .iter()
             .map(String::as_str)
             .zip(self.operands.iter().copied())
             .collect();
         log.building_block(self.block);
-        Ok(closed(site, &self.lower(&typed)?, log))
+        Ok(closed(site, &lower(&typed)?, log))
     }
 
-    fn check(&self, operands: &[(&str, ArrayOperand)]) -> Result<(), String> {
+    pub(crate) fn check(&self, operands: &[(&str, ScalarOperand)]) -> Result<(), String> {
         if operands.iter().map(|(_, ty)| ty).ne(&self.operands) {
             return Err(format!(
-                "{CLICKHOUSE_ARRAY_ID}: operand count or ordered types changed"
+                "{}: operand count or ordered types changed",
+                self.id
             ));
         }
         Ok(())
@@ -300,6 +361,13 @@ pub struct StepSite {
     pub spans: Vec<Range<usize>>,
     /// Its operands, in the step's order.
     pub operands: Vec<SiteOperand>,
+}
+
+impl StepSite {
+    /// Whether this base ID requires an ordered concrete family for every operand.
+    pub fn is_typed_id(id: &str) -> bool {
+        crate::steps::constants::TYPED_IDS.contains(&id)
+    }
 }
 
 /// The precisions and scales at which a writer, or DuckDB, changes how it stores a NUMBER: a value up to a precision in `precision` is held one way and a value past it another.

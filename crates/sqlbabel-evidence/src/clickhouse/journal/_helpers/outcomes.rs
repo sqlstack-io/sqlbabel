@@ -142,7 +142,7 @@ pub(crate) fn metadata(
         arrow_sha256,
         error,
         source_dialect: EvidenceDialect::ClickHouse,
-        result_format: None,
+        result_format: row.result_format.clone(),
         clock: None,
     }
 }

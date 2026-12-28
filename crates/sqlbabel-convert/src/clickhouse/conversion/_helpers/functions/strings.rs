@@ -77,7 +77,7 @@ pub(crate) fn multi_search(
 /// Text from a single integer. Wider JSON integers may be quoted by the output settings.
 fn integer_text(name: &str, arguments: &[Emitted], site: Site<'_>) -> Option<Emitted> {
     let [value] = arguments else { return None };
-    let sql = match (name, value.data_type) {
+    let sql = match (name, &value.data_type) {
         (
             "toJSONString",
             ClickHouseType::Integer {

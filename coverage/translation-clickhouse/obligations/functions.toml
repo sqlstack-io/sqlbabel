@@ -31497,6 +31497,28 @@ cases = ["cases/translation/functions/tuple-map.map.toml#v002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.tuple-map.map.t003"
+form = "ch.functions.tuple-map.map"
+kind = "type_combination"
+target = "Int32, UInt8"
+note = "Keep the order and association of two distinct string keys."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/tuple-map.map.toml#v004_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.tuple-map.map.t004"
+form = "ch.functions.tuple-map.map"
+kind = "type_combination"
+target = "String"
+note = "Widen signed and unsigned keys independently of the values."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/tuple-map.map.toml#v005_types"]
+required = true
+
+[[obligation]]
 id = "ch.functions.tuple-map.map-from-arrays.t001"
 form = "ch.functions.tuple-map.map-from-arrays"
 kind = "type_combination"

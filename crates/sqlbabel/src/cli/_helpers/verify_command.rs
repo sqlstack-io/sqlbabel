@@ -2,7 +2,7 @@
 
 use sqlbabel_blocks::blocks::constants::QUERY_NULL_ORDER;
 use sqlbabel_blocks::steps::constants::{
-    DECIMAL38_FAMILY, DUCKDB_FLOAT, PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS, VARIADIC_IDS,
+    DECIMAL38_FAMILY, DUCKDB_FLOAT, PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS, TYPED_IDS,
     WINDOW_FAMILY,
 };
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
@@ -839,7 +839,7 @@ fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
     let ids: Vec<&str> = all_steps()
         .iter()
         .map(|step| step.id)
-        .chain(VARIADIC_IDS.iter().copied())
+        .chain(TYPED_IDS.iter().copied())
         .collect();
     let current = CurrentSteps {
         lowering: current_lowering,
@@ -1335,7 +1335,7 @@ fn write_text(dir: &Path, name: &str, text: &str) -> Result<(), String> {
 
 /// `writer`'s type classes of step `id` as `step-proofs` checks them, or `None` for a step of fixed types.
 pub(crate) fn current_classes(writer: &str, id: &str) -> Result<Option<Vec<StepClass>>, String> {
-    if VARIADIC_IDS.contains(&id) {
+    if sqlbabel_blocks::steps::models::StepSite::is_typed_id(id) {
         return Ok(None);
     }
     let step = registered(id)?;

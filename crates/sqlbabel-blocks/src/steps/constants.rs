@@ -6,8 +6,22 @@ use crate::times::models::TimeFormat;
 
 /// The variadic constructor with ClickHouse element promotion.
 pub const CLICKHOUSE_ARRAY_ID: &str = "clickhouse.array";
+/// The positional constructor that retains each field type.
+pub const CLICKHOUSE_TUPLE_ID: &str = "clickhouse.tuple";
+/// The ordered map constructor with distinct keys.
+pub const CLICKHOUSE_MAP_ID: &str = "clickhouse.map";
+/// Date arithmetic on a wrapping unsigned day count.
+pub const SHIFT_DAYS_ID: &str = "clickhouse.shift_days";
+/// UTC DateTime arithmetic on a wrapping unsigned second count.
+pub const SHIFT_SECONDS_ID: &str = "clickhouse.shift_seconds";
 /// Steps whose sites carry every operand's concrete type in order.
-pub const VARIADIC_IDS: &[&str] = &[CLICKHOUSE_ARRAY_ID];
+pub const TYPED_IDS: &[&str] = &[
+    CLICKHOUSE_ARRAY_ID,
+    CLICKHOUSE_TUPLE_ID,
+    CLICKHOUSE_MAP_ID,
+    SHIFT_DAYS_ID,
+    SHIFT_SECONDS_ID,
+];
 
 /// How a tuple holds a FLOAT result, which has no precision or scale.
 pub(crate) const FLOAT_RESULT: (u8, u8) = (0, 0);

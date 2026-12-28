@@ -8,7 +8,24 @@ use crate::comparison::tests::test_types::{ColumnToleranceTestCase, ReplayTestCa
 
 #[test]
 fn given_recorded_and_replayed_results_when_comparing_then_only_exact_agreement_matches() {
+    use arrow::array::{MapBuilder, StringBuilder};
     use arrow::datatypes::{DataType, Field};
+    let map = |pairs: [(&str, &str); 2]| {
+        let mut builder = MapBuilder::new(None, StringBuilder::new(), StringBuilder::new());
+        for (key, value) in pairs {
+            builder.keys().append_value(key);
+            builder.values().append_value(value);
+        }
+        builder.append(true).expect("one complete map");
+        std::sync::Arc::new(builder.finish())
+    };
+    let source = || {
+        column(
+            "M",
+            "MAP<VARCHAR(1),VARCHAR(1)>",
+            map([("z", "1"), ("a", "2")]),
+        )
+    };
     let vector = |element, n| {
         arrow::array::new_null_array(
             &DataType::FixedSizeList(Field::new("item", element, true).into(), n),
@@ -16,6 +33,42 @@ fn given_recorded_and_replayed_results_when_comparing_then_only_exact_agreement_
         )
     };
     let test_cases = [
+        ReplayTestCase {
+            description: "typed pairs in the same order match",
+            recorded: vec![source()],
+            replayed: vec![source()],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: None,
+        },
+        ReplayTestCase {
+            description: "bag row order never sorts entries inside a map",
+            recorded: vec![source()],
+            replayed: vec![column("M", "", map([("a", "2"), ("z", "1")]))],
+            order: RowOrder::Bag,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "a repeated map key cannot overwrite an earlier value",
+            recorded: vec![source()],
+            replayed: vec![column("M", "", map([("z", "1"), ("z", "2")]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Unsupported),
+        },
+        ReplayTestCase {
+            description: "the declared map value type must also agree",
+            recorded: vec![column(
+                "M",
+                "MAP<VARCHAR(1),DATE>",
+                map([("z", "1"), ("a", "2")]),
+            )],
+            replayed: vec![source()],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::ColumnType),
+        },
         ReplayTestCase {
             description: "a NULL spatial dimension cannot be widened to the point count type",
             recorded: vec![column(

@@ -240,7 +240,7 @@ fn shift(name: &str, value: &Emitted, count: &Emitted) -> Option<Emitted> {
         );
         let error = raise(
             "calendar shift beyond 2299",
-            ClickHouseType::integer(true, 64),
+            &ClickHouseType::integer(true, 64),
         );
         format!(
             "CASE WHEN year({shifted}) > 2299 THEN {error} WHEN {shifted} < TIMESTAMP '1970-01-01' THEN 0 ELSE CAST(epoch({shifted}) AS BIGINT) END"
@@ -288,7 +288,10 @@ fn calendar(name: &str, value: &Emitted) -> Option<Emitted> {
                 format!("CAST(millisecond({x}) % 1000 AS USMALLINT)"),
                 ClickHouseType::integer(false, 16),
             ),
-            "toStartOfSecond" => (format!("date_trunc('second', {x})"), value.data_type),
+            "toStartOfSecond" => (
+                format!("date_trunc('second', {x})"),
+                value.data_type.clone(),
+            ),
             "toStartOfMicrosecond" => (x.clone(), ClickHouseType::DateTime64 { precision: 6 }),
             "toStartOfMillisecond" if precision <= MILLISECOND_DIGITS => (
                 x.clone(),
@@ -435,7 +438,7 @@ fn from_ticks(
     let target = ClickHouseType::DateTime64 { precision };
     let error = raise(
         "no rule reads Unix ticks outside the DateTime64 range",
-        target,
+        &target,
     );
     let instant = format!(
         "CASE WHEN {micros} NOT BETWEEN epoch_us(TIMESTAMP '{min}') AND epoch_us(TIMESTAMP '{max}.999999') THEN {error} ELSE make_timestamp(CAST({micros} AS BIGINT)) END"

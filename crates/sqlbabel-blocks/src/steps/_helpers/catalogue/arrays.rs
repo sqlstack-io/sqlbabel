@@ -2,11 +2,11 @@
 
 use crate::blocks::constants::TYPED_ARRAY;
 use crate::steps::constants::CLICKHOUSE_ARRAY_ID;
-use crate::steps::models::{ArrayOperand, ArrayStep, ElementKind};
+use crate::steps::models::{ArrayStep, ElementKind, ScalarOperand, Signature};
 
 impl ArrayStep {
     /// Resolve the common type across the original domains, avoiding an intermediate Int64 in mixed float arrays.
-    pub fn resolve(operands: &[ArrayOperand]) -> Result<Self, String> {
+    pub fn resolve(operands: &[ScalarOperand]) -> Result<Self, String> {
         let unsupported = || {
             let types: Vec<String> = operands.iter().map(|operand| operand.family()).collect();
             format!(
@@ -51,8 +51,11 @@ impl ArrayStep {
             _ => return Err(unsupported()),
         };
         Ok(ArrayStep {
-            block: TYPED_ARRAY,
-            operands: operands.to_vec(),
+            signature: Signature {
+                id: CLICKHOUSE_ARRAY_ID,
+                block: TYPED_ARRAY,
+                operands: operands.to_vec(),
+            },
             element: name,
             nullable: operands.iter().any(|operand| operand.nullable),
             target,

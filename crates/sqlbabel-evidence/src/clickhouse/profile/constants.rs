@@ -2,6 +2,9 @@
 
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
+/// Map cells captured as ordered pairs of text cells before object decoding.
+pub(crate) const MAP_PAIRS: &str = "MAP_PAIRS_V1";
+
 /// Local table and view fixtures: SQL words, engine names, columns and objects.
 pub(crate) const EFFECT_WORDS: &[&str] = &[
     "CREATE",

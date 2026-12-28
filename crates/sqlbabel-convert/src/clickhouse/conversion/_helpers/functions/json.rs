@@ -41,7 +41,7 @@ pub(crate) fn json_call(name: &str, value: &Emitted, args: &[Emitted]) -> Option
             field
         }
     };
-    let failure = raise(UNREAD_TEXT_ERROR, result);
+    let failure = raise(UNREAD_TEXT_ERROR, &result);
     let ty = result.duckdb_name();
     Some(Emitted::typed(
         format!(

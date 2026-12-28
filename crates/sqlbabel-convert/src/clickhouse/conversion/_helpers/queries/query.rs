@@ -234,7 +234,7 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
                             bounds: column.bounds,
                             ..Emitted::typed(
                                 quoted(&column.name),
-                                column.data_type,
+                                column.data_type.clone(),
                                 column.nullable,
                             )
                         },

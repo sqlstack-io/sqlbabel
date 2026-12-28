@@ -71,7 +71,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         }
     };
     match name.as_str() {
-        "array" => constructor(&arguments, site).map_err(|reason| outside_function(&name, reason)),
+        "array" | "tuple" | "map" => {
+            constructor(&name, &arguments, site).map_err(|reason| outside_function(&name, reason))
+        }
         "plus" => arithmetic(("+", "add"), pair(arguments)?, site),
         "minus" => arithmetic(("-", "sub"), pair(arguments)?, site),
         "multiply" => arithmetic(("*", "mul"), pair(arguments)?, site),
@@ -124,6 +126,14 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         "toNullable" | "toLowCardinality" => {
             let value = one(arguments)?;
             match value.data_type {
+                ClickHouseType::Map(_) => Err(outside_function(
+                    &name,
+                    format!("clickhouse.map: {name} cannot wrap a Map"),
+                )),
+                ClickHouseType::Tuple(_) => Err(outside_function(
+                    &name,
+                    format!("clickhouse.tuple: {name} cannot wrap a Tuple"),
+                )),
                 ClickHouseType::Array { .. } => Err(outside_function(
                     &name,
                     format!("clickhouse.array: {name} cannot wrap an Array"),
@@ -208,11 +218,11 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
 
 /// `coalesce` or `ifNull`: the first value not NULL, in the supertype of the values.
 fn coalesce(name: &str, values: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
-    let types: Vec<ClickHouseType> = values.iter().map(|value| value.data_type).collect();
+    let types: Vec<&ClickHouseType> = values.iter().map(|value| &value.data_type).collect();
     let Some(result) = supertype(&types) else {
         return match types
             .iter()
-            .all(|data_type| *data_type == ClickHouseType::Nothing)
+            .all(|data_type| **data_type == ClickHouseType::Nothing)
         {
             true => Ok(nothing()),
             false => Err(outside_function(
@@ -229,7 +239,7 @@ fn coalesce(name: &str, values: &[Emitted], site: Site<'_>) -> Result<Emitted, R
     let nullable = present.iter().all(|value| value.nullable);
     let mut parts: Vec<String> = Vec::new();
     for value in present {
-        parts.push(coerced(value, result));
+        parts.push(coerced(value, &result));
         if !value.nullable {
             break;
         }
