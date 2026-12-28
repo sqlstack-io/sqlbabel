@@ -1165,12 +1165,14 @@ impl Parser {
             Expression::Var(v) => Identifier {
                 name: v.this,
                 quoted: false,
+                quote_delimiter: None,
                 trailing_comments: Vec::new(),
                 span: None,
             },
             _ => Identifier {
                 name: String::new(),
                 quoted: false,
+                quote_delimiter: None,
                 trailing_comments: Vec::new(),
                 span: None,
             },
@@ -1183,6 +1185,7 @@ impl Parser {
                 parts.push(Identifier {
                     name: token.text,
                     quoted: token.token_type == TokenType::QuotedIdentifier,
+                    quote_delimiter: None,
                     trailing_comments: Vec::new(),
                     span: Some(token.span),
                 });
@@ -1803,6 +1806,7 @@ impl Parser {
             return Ok(Some(Expression::Identifier(Identifier {
                 name: String::new(),
                 quoted: false,
+                quote_delimiter: None,
                 trailing_comments: Vec::new(),
                 span: None,
             })));

@@ -7,12 +7,14 @@ use sqlbabel_syntax::expressions::queries::models::{
     Cte, Fetch, GroupBy, Having, Limit, NamedWindow, Offset, OrderBy, Ordered, Qualify, Select,
     Top, Where, With,
 };
+use sqlbabel_syntax::expressions::statements::models::Annotated;
 use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
     binary, call, column_from, cte, set_operation, string, var,
 };
+use crate::scan::main::lex::lex;
 use crate::scan::main::unquote::unquote;
 use crate::scan::models::TokenKind;
 
@@ -104,6 +106,7 @@ impl Parser<'_> {
     fn select_query(&mut self) -> Parsing<Expression> {
         let first: usize = self.at;
         let mut select: Select = Select::new();
+        select.leading_comments = self.comments_before_next();
         if self.eat_kw("WITH") {
             select.with = Some(self.with_clause()?);
         }
@@ -113,6 +116,7 @@ impl Parser<'_> {
         }
         self.expect_kw("SELECT")?;
         select.select_span = self.token_range(self.at - 1);
+        select.post_select_comments = self.comments_before_next();
         select = self.select_head(select)?;
         if !from_first && self.eat_kw("FROM") {
             select = self.clause_tables(select, true)?;
@@ -188,10 +192,34 @@ impl Parser<'_> {
             let item: Expression = parser.aliased()?;
             item_spans.0.extend(parser.item_range(item_head));
             item_head = parser.at + 1;
-            Ok(item)
+            let trailing_comments = parser.comments_before_next();
+            if trailing_comments.is_empty() {
+                Ok(item)
+            } else {
+                Ok(Expression::Annotated(Box::new(Annotated {
+                    this: item,
+                    trailing_comments,
+                    type_assertion: None,
+                    type_like: None,
+                })))
+            }
         })?;
         select.item_spans = item_spans;
         Ok(select)
+    }
+
+    /// Preserve delimiters and nesting from the trivia between significant tokens.
+    fn comments_before_next(&self) -> Vec<String> {
+        let start = self.at.checked_sub(1).map_or(0, |i| self.tokens[i].end);
+        let trivia = &self.sql[start..self.offset()];
+        if trivia.trim().is_empty() {
+            return Vec::new();
+        }
+        lex(trivia)
+            .into_iter()
+            .filter(|token| token.kind == TokenKind::Comment)
+            .map(|token| token.value)
+            .collect()
     }
 
     /// `PREWHERE` and `WHERE`.

@@ -9,7 +9,7 @@ use sqlbabel_syntax::tokens::models::{SeparatorSpans, SourceSpan};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
-    boolean, call, case, column_from, literal, null, star, string, subquery, tuple, var,
+    boolean, call, case, column_from, dot, literal, null, star, string, subquery, tuple, var,
 };
 use crate::parse::constants::{
     COLUMN_NAME_PARTS, IDENTIFIER_PARAMETER_TYPE, INTERVAL_UNITS, TRUE_KEYWORD,
@@ -274,12 +274,7 @@ impl Parser<'_> {
 
     /// A name: a call when `(` follows, a qualified asterisk, or a compound identifier.
     fn name_operand(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
         let parts: Vec<Identifier> = self.compound_identifier()?;
-        if parts.len() > 1 && self.json_array_subcolumn() {
-            self.gap("json_array_subcolumn", start);
-            return Ok(column_from(parts));
-        }
         if self.is(TokenKind::OpeningRoundBracket) {
             self.at += 1;
             return self.function_layer(parts);
@@ -292,28 +287,29 @@ impl Parser<'_> {
             );
             return self.star_transformers(node);
         }
-        self.within_depth(parts.len().saturating_sub(COLUMN_NAME_PARTS))?;
-        Ok(column_from(parts))
-    }
-
-    /// After a dotted name, `[]` and the path past it: a JSON `Array(JSON)` subcolumn, consumed.
-    fn json_array_subcolumn(&mut self) -> bool {
-        let mut found: bool = false;
+        let mut links = parts.len().saturating_sub(COLUMN_NAME_PARTS);
+        self.within_depth(links)?;
+        let dotted = parts.len() > 1;
+        let mut path = column_from(parts);
+        if !dotted {
+            return Ok(path);
+        }
         loop {
             if self.is(TokenKind::OpeningSquareBracket)
                 && self.kind_at(1, TokenKind::ClosingSquareBracket)
             {
                 self.at += 2;
-                found = true;
-            } else if found
-                && self.is(TokenKind::Dot)
-                && self.is_at(1, crate::parse::_helpers::tree::cursor::is_identifier)
-            {
-                self.at += 2;
+                path = call("[]", vec![path]);
+            } else if self.is(TokenKind::Dot) && self.is_at(1, is_identifier) {
+                self.at += 1;
+                path = dot(path, self.ident()?);
             } else {
-                return found;
+                break;
             }
+            links += 1;
+            self.within_depth(links)?;
         }
+        Ok(path)
     }
 
     /// `ParserSubstitution`: a query parameter `{name: Type}`.

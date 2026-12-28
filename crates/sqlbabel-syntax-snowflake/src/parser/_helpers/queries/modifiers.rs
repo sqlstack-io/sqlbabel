@@ -1571,6 +1571,7 @@ impl Parser {
                 col_ident = Identifier {
                     name: format!("{}.{}", col_ident.name, part.name),
                     quoted: col_ident.quoted || part.quoted,
+                    quote_delimiter: None,
                     trailing_comments: Vec::new(),
                     span: col_ident
                         .span

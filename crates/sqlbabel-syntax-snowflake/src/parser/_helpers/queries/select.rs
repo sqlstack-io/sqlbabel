@@ -1959,6 +1959,7 @@ impl Parser {
             let table_name = Identifier {
                 name: string_token.text.to_string(),
                 quoted: true,
+                quote_delimiter: None,
                 trailing_comments: Vec::new(),
                 span: Some(string_token.span),
             };

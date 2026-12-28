@@ -353,11 +353,9 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
-            description: "[] after a dotted name reads a JSON array subcolumn, which the shared tree lacks",
+            description: "[] after a dotted name reads a JSON array subcolumn",
             sql: "SELECT c1.a.b[].c, c1.a[][].b FROM t1",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("json_array_subcolumn"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
             description: "[] needs a dotted name before it",
@@ -1146,8 +1144,69 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
 }
 
 #[test]
+fn given_with_expressions_when_serializing_then_only_written_aliases_appear() {
+    let test_cases = [
+        ValueTestCase {
+            description: "an unnamed WITH item has no alias",
+            sql: "WITH c1 SELECT c1 FROM t1 JOIN (SELECT 1) ON c1",
+            pointer: "/0/select/with/ctes/0",
+            expected_json: "false",
+        },
+        ValueTestCase {
+            description: "a quoted WITH alias is present",
+            sql: "WITH c2 AS \"x\" SELECT x",
+            pointer: "/0/select/with/ctes/0",
+            expected_json: "true",
+        },
+    ];
+    for test_case in test_cases {
+        let parsed = parse_strict(test_case.sql).expect(test_case.description);
+        let tree = serde_json::to_value(&parsed.statements).expect(test_case.description);
+        let item = tree
+            .pointer(test_case.pointer)
+            .expect(test_case.description);
+        assert_eq!(
+            item.get("alias").is_some().to_string(),
+            test_case.expected_json,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_two_spellings_when_parsing_then_only_the_same_spelling_gives_the_same_tree() {
     let test_cases = [
+        SpellingTestCase {
+            description: "a quoted alias retains its delimiter",
+            sql: "SELECT 1 AS `c 1`",
+            other_sql: "SELECT 1 AS \"c 1\"",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "projection comments retain their position",
+            sql: "SELECT /* x */ 1",
+            other_sql: "SELECT 1 /* x */",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "a trailing line comment retains its delimiter",
+            sql: "SELECT 1 # x\n",
+            other_sql: "SELECT 1 -- x\n",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "a table IN operand retains its database",
+            sql: "SELECT 1 GLOBAL NOT IN db.t",
+            other_sql: "SELECT 1 GLOBAL NOT IN t",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "each JSON array path segment survives",
+            sql: "SELECT c.a[][].b FROM t",
+            other_sql: "SELECT c.a[].b FROM t",
+            expected_same_tree: false,
+        },
         SpellingTestCase {
             description: "strictness affects how many matching rows a join returns",
             sql: "SELECT a FROM t GLOBAL ANY LEFT JOIN u USING a",

@@ -523,6 +523,7 @@ impl Parser {
         let constraint_name = Identifier {
             name: self.expect_identifier()?,
             quoted,
+            quote_delimiter: None,
             trailing_comments: Vec::new(),
             span: Some(span),
         };
@@ -635,6 +636,7 @@ impl Parser {
             collation = Identifier {
                 name: sep,
                 quoted: false,
+                quote_delimiter: None,
                 trailing_comments: Vec::new(),
                 span: None,
             };

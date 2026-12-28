@@ -3034,3 +3034,8 @@ ids = ["ch.query.select.select-join-on-using.o177"]
 retired_in = "7f495c1dde7318fa0cec3c0780b86b7d0f1945a0"
 reason = "ClickHouse 26.1.12.23: DISTINCT ON and LIMIT BY fail together. The former supplies its own per-group bound."
 ids = ["ch.query.select.select-join-on-using.o211"]
+
+[[retired]]
+retired_in = "4b7661023f774b7860b7569c851e11a3868fa4a0"
+reason = "ClickHouse 26.1.12.23: Tuple(n1) parses as a single unnamed type. A numeric literal in the field type slot fails during parsing."
+ids = ["ch.expressions.type.tuple.tuple-type.o017"]

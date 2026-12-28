@@ -3313,24 +3313,10 @@ required = true
 target = "[ FROM <const_expr> ]"
 
 [[obligation]]
-id = "ch.query.select.order-by.o008"
-kind = "required_operand_missing"
-required = true
-target = "<const_expr> in [ FROM <const_expr> ]"
-note = "omit <const_expr>"
-
-[[obligation]]
 id = "ch.query.select.order-by.o011"
 kind = "option_absent"
 required = true
 target = "[ TO <const_expr> ]"
-
-[[obligation]]
-id = "ch.query.select.order-by.o012"
-kind = "required_operand_missing"
-required = true
-target = "<const_expr> in [ TO <const_expr> ]"
-note = "omit <const_expr>"
 
 [[obligation]]
 id = "ch.query.select.order-by.o015"
@@ -3339,24 +3325,10 @@ required = true
 target = "[ STEP <const_numeric_expr> ]"
 
 [[obligation]]
-id = "ch.query.select.order-by.o016"
-kind = "required_operand_missing"
-required = true
-target = "<const_numeric_expr> in [ STEP <const_numeric_expr> ]"
-note = "omit <const_numeric_expr>"
-
-[[obligation]]
 id = "ch.query.select.order-by.o019"
 kind = "option_absent"
 required = true
 target = "[ STALENESS <const_numeric_expr> ]"
-
-[[obligation]]
-id = "ch.query.select.order-by.o020"
-kind = "required_operand_missing"
-required = true
-target = "<const_numeric_expr> in [ STALENESS <const_numeric_expr> ]"
-note = "omit <const_numeric_expr>"
 
 [[obligation]]
 id = "ch.query.select.order-by.o053"
@@ -3391,24 +3363,10 @@ required = true
 target = "[ FROM <expr> ]"
 
 [[obligation]]
-id = "ch.query.select.order-by.o028"
-kind = "required_operand_missing"
-required = true
-target = "<expr> in [ FROM <expr> ]"
-note = "omit <expr>"
-
-[[obligation]]
 id = "ch.query.select.order-by.o031"
 kind = "option_absent"
 required = true
 target = "[ TO <expr> ]"
-
-[[obligation]]
-id = "ch.query.select.order-by.o032"
-kind = "required_operand_missing"
-required = true
-target = "<expr> in [ TO <expr> ]"
-note = "omit <expr>"
 
 [[obligation]]
 id = "ch.query.select.order-by.o035"
@@ -3417,38 +3375,10 @@ required = true
 target = "[ STEP <numeric_expr> ]"
 
 [[obligation]]
-id = "ch.query.select.order-by.o036"
-kind = "required_operand_missing"
-required = true
-target = "<numeric_expr> in [ STEP <numeric_expr> ]"
-note = "omit <numeric_expr>"
-
-[[obligation]]
-id = "ch.query.select.order-by.o038"
-kind = "negative_neighbour"
-required = true
-target = "<numeric_expr> in [ STEP <numeric_expr> ]"
-note = "a string literal in place of <numeric_expr>"
-
-[[obligation]]
 id = "ch.query.select.order-by.o040"
 kind = "option_absent"
 required = true
 target = "[ STALENESS <numeric_expr> ]"
-
-[[obligation]]
-id = "ch.query.select.order-by.o041"
-kind = "required_operand_missing"
-required = true
-target = "<numeric_expr> in [ STALENESS <numeric_expr> ]"
-note = "omit <numeric_expr>"
-
-[[obligation]]
-id = "ch.query.select.order-by.o043"
-kind = "negative_neighbour"
-required = true
-target = "<numeric_expr> in [ STALENESS <numeric_expr> ]"
-note = "a string literal in place of <numeric_expr>"
 
 [[obligation]]
 id = "ch.query.select.order-by.o045"
@@ -3660,6 +3590,166 @@ required = true
 target = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 1 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 1 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 v1 AS 1 )"
 anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
 note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.order-by.o012"
+kind = "required_operand_missing"
+required = true
+target = "<const_expr> in [ TO <const_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "omit <const_expr>"
+
+[[obligation]]
+id = "ch.query.select.order-by.o016"
+kind = "required_operand_missing"
+required = true
+target = "<const_numeric_expr> in [ STEP <const_numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "omit <const_numeric_expr>"
+
+[[obligation]]
+id = "ch.query.select.order-by.o008"
+kind = "required_operand_missing"
+required = true
+target = "<const_expr> in [ FROM <const_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "omit <const_expr>"
+
+[[obligation]]
+id = "ch.query.select.order-by.o020"
+kind = "required_operand_missing"
+required = true
+target = "<const_numeric_expr> in [ STALENESS <const_numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "omit <const_numeric_expr>"
+
+[[obligation]]
+id = "ch.query.select.order-by.o028"
+kind = "required_operand_missing"
+required = true
+target = "<expr> in [ FROM <expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "omit <expr>"
+
+[[obligation]]
+id = "ch.query.select.order-by.o036"
+kind = "required_operand_missing"
+required = true
+target = "<numeric_expr> in [ STEP <numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "omit <numeric_expr>"
+
+[[obligation]]
+id = "ch.query.select.order-by.o038"
+kind = "negative_neighbour"
+required = true
+target = "<numeric_expr> in [ STEP <numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "a string literal in place of <numeric_expr>"
+
+[[obligation]]
+id = "ch.query.select.order-by.o032"
+kind = "required_operand_missing"
+required = true
+target = "<expr> in [ TO <expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "omit <expr>"
+
+[[obligation]]
+id = "ch.query.select.order-by.o041"
+kind = "required_operand_missing"
+required = true
+target = "<numeric_expr> in [ STALENESS <numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "omit <numeric_expr>"
+
+[[obligation]]
+id = "ch.query.select.order-by.o043"
+kind = "negative_neighbour"
+required = true
+target = "<numeric_expr> in [ STALENESS <numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "a string literal in place of <numeric_expr>"
+
+[[obligation]]
+id = "ch.query.select.order-by.o056"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY 1 , 1 FROM"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.order-by.o057"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY 1 , 1 STALENESS"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.order-by.o058"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY 1 , 1 STALENESS 'x'"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.order-by.o059"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY 1 , 1 STEP"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.order-by.o060"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY 1 , 1 STEP 'x'"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.order-by.o061"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY 1 , 1 TO"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.order-by.o062"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY 1 FROM , 1"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.order-by.o063"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY 1 STALENESS , 1"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.order-by.o064"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY 1 STEP , 1"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.order-by.o065"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY 1 TO , 1"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "The original incomplete clause fails before the operand can be checked."
 
 [[obligation]]
 id = "ch.query.select.order-by.order-by-modifiers.o001"
@@ -4623,37 +4713,16 @@ required = true
 target = "[ FROM <expr> ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o124"
-kind = "required_operand_missing"
-required = true
-target = "<expr> in [ FROM <expr> ]"
-note = "omit <expr>"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o127"
 kind = "option_absent"
 required = true
 target = "[ TO <expr> ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o128"
-kind = "required_operand_missing"
-required = true
-target = "<expr> in [ TO <expr> ]"
-note = "omit <expr>"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o131"
 kind = "option_absent"
 required = true
 target = "[ STEP <expr> ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o132"
-kind = "required_operand_missing"
-required = true
-target = "<expr> in [ STEP <expr> ]"
-note = "omit <expr>"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o135"
@@ -4778,13 +4847,6 @@ target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
 note = "omit <type>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o181"
-kind = "required_operand_missing"
-required = true
-target = "<level> in [ LEVEL <level> ]"
-note = "omit <level>"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o184"
 kind = "option_absent"
 required = true
@@ -4844,12 +4906,6 @@ id = "ch.query.select.select-join-on-using.o251"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required { [ <db> . ] <table> | ( <subquery> ) | <table_function> }"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o193"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required JOIN in [ ARRAY JOIN ... ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o194"
@@ -4912,22 +4968,10 @@ required = true
 note = "the form without its required BY in [ ORDER BY <expr_list> ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o206"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FILL in [ WITH FILL ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o208"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required BY in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o209"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TIES in [ WITH TIES ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o210"
@@ -5763,6 +5807,107 @@ required = true
 target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( ) ON c1"
 anchor = "doc.statements.select.index / Syntax"
 note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o193"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.select.index / Syntax"
+note = "the form without its required JOIN in [ ARRAY JOIN ... ]"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o132"
+kind = "required_operand_missing"
+required = true
+target = "<expr> in [ STEP <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "omit <expr>"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o124"
+kind = "required_operand_missing"
+required = true
+target = "<expr> in [ FROM <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "omit <expr>"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o206"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.select.index / Syntax"
+note = "the form without its required FILL in [ WITH FILL ]"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o209"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.select.index / Syntax"
+note = "the form without its required TIES in [ WITH TIES ]"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o128"
+kind = "required_operand_missing"
+required = true
+target = "<expr> in [ TO <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "omit <expr>"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o181"
+kind = "required_operand_missing"
+required = true
+target = "<level> in [ LEVEL <level> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "omit <level>"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o282"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ARRAY JOIN ( SELECT 1 ) ON c1"
+anchor = "doc.statements.select.index / Syntax"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o283"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 FROM"
+anchor = "doc.statements.select.index / Syntax"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o284"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTO OUTFILE 'm' COMPRESSION Int32 LEVEL"
+anchor = "doc.statements.select.index / Syntax"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o285"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 STEP"
+anchor = "doc.statements.select.index / Syntax"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o286"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 TO"
+anchor = "doc.statements.select.index / Syntax"
+note = "The original incomplete clause fails before the operand can be checked."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o287"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 WITH"
+anchor = "doc.statements.select.index / Syntax"
+note = "The original incomplete clause fails before the operand can be checked."
 
 [[obligation]]
 id = "ch.query.select.union.o001"

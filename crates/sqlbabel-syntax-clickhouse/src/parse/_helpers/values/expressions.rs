@@ -9,7 +9,7 @@ use sqlbabel_syntax::expressions::typed_functions::models::IfFunc;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{
-    alias, between, binary, call, in_list, lambda, null_test,
+    alias, between, binary, call, in_list, lambda, null_test, table,
 };
 use crate::parse::constants::{
     BANG_EQUALS, DOUBLE_EQUALS, PRIORITY_ACCESS, PRIORITY_ADD, PRIORITY_AND, PRIORITY_BETWEEN,
@@ -385,11 +385,18 @@ impl Parser<'_> {
                 let (items, query) = match right {
                     Expression::Tuple(tuple) => (tuple.expressions, None),
                     Expression::Subquery(subquery) => (Vec::new(), Some(subquery.this)),
+                    Expression::Column(column) => {
+                        let parts: Vec<Identifier> =
+                            column.table.into_iter().chain([column.name]).collect();
+                        (Vec::new(), Some(Expression::Table(Box::new(table(parts)))))
+                    }
                     other => (vec![other], None),
                 };
+                let is_field = matches!(query, Some(Expression::Table(_)));
                 let mut node: Expression = in_list(left, items, query, not);
                 if let Expression::In(node) = &mut node {
                     node.global = global;
+                    node.is_field = is_field;
                 }
                 node
             }

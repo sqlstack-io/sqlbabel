@@ -599,3 +599,71 @@ note = "Syntax only. Bare UNION, UNION ALL and UNION DISTINCT retain separate mo
 
 [review.definitions]
 "ch.query.select.union" = "129ab86ca161eaf950a53fb32c9d344022f5ab753b755afdb1adc5bc58f0e51b"
+
+[[review]]
+id = "ch-query-036"
+family = "query"
+parser_tree = "2c181ec3c32b87b46f7911cf4a0d732d512db1da"
+reviewed_utc = "2026-12-28T12:05:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.apply-modifier",
+]
+note = "Syntax only. The strict tree preserves the written modifiers and identifiers. Whole-text parsing and both recordings agree. No execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.apply-modifier" = "621583708f91fa38d88daaaff451d6ae6bb0f0a538964065eb288e55f9a72e1a"
+
+[review.definitions]
+"ch.query.select.apply-modifier" = "66e6c7c529e00664fc4d966df55fbe9714b8e0bb34a9167f001a5d56d573b1eb"
+
+[[review]]
+id = "ch-query-037"
+family = "query"
+parser_tree = "2c181ec3c32b87b46f7911cf4a0d732d512db1da"
+reviewed_utc = "2026-12-28T12:05:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.into-outfile",
+]
+note = "Syntax only. The strict tree preserves the written modifiers and identifiers. Whole-text parsing and both recordings agree. No execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.into-outfile" = "6e193a672806b1f24f25acbe81636f4f6a41520c1c7731fba79e9d8dc5f60dbe"
+
+[review.definitions]
+"ch.query.select.into-outfile" = "897304d0c05d9e3b9076485d7a119fc0eb57deb8c67ae3afa30ddbdfd66a4725"
+
+[[review]]
+id = "ch-query-038"
+family = "query"
+parser_tree = "2c181ec3c32b87b46f7911cf4a0d732d512db1da"
+reviewed_utc = "2026-12-28T12:05:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.join",
+]
+note = "Syntax only. The strict tree preserves the written modifiers and identifiers. Whole-text parsing and both recordings agree. No execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.join" = "803b2e5aaefd1f837564b2ac27bc58978879530b9c0e011be50536059c393065"
+
+[review.definitions]
+"ch.query.select.join" = "f07eb1cc95987db34c1760eb65a3f9785f808fa5e74d3dd4f70def877be4ca20"
+
+[[review]]
+id = "ch-query-039"
+family = "query"
+parser_tree = "2c181ec3c32b87b46f7911cf4a0d732d512db1da"
+reviewed_utc = "2026-12-28T12:05:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.order-by.order-by-modifiers",
+]
+note = "Syntax only. The strict tree preserves the written modifiers and identifiers. Whole-text parsing and both recordings agree. No execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.order-by.order-by-modifiers" = "35db12455bdc18909bddb36e687c4602896a44beb7a8539486b7980938accb75"
+
+[review.definitions]
+"ch.query.select.order-by.order-by-modifiers" = "04d6e9c7b7b6a0f80ab24d124bfae565d620ab362dbbd5339b9b4195dd98b539"

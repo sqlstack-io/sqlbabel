@@ -597,6 +597,7 @@ impl Parser {
             options.push(Expression::Identifier(Identifier {
                 name: format!("ON {} {}", kind, action),
                 quoted: false,
+                quote_delimiter: None,
                 trailing_comments: Vec::new(),
                 span: None,
             }));
@@ -616,6 +617,7 @@ impl Parser {
                 options.push(Expression::Identifier(Identifier {
                     name: format!("MATCH {}", match_type),
                     quoted: false,
+                    quote_delimiter: None,
                     trailing_comments: Vec::new(),
                     span: None,
                 }));
@@ -1532,6 +1534,7 @@ impl Parser {
             Ok(Some(Expression::Identifier(Identifier {
                 name,
                 quoted: true,
+                quote_delimiter: None,
                 trailing_comments: Vec::new(),
                 span: None,
             })))
@@ -1727,6 +1730,7 @@ impl Parser {
                     Some(Box::new(Expression::Identifier(Identifier {
                         name: full_target,
                         quoted: false,
+                        quote_delimiter: None,
                         trailing_comments: Vec::new(),
                         span: None,
                     })))
@@ -1764,6 +1768,7 @@ impl Parser {
                     this: Box::new(Expression::Identifier(Identifier {
                         name: hint_type,
                         quoted: false,
+                        quote_delimiter: None,
                         trailing_comments: Vec::new(),
                         span: None,
                     })),
@@ -1820,6 +1825,7 @@ impl Parser {
                 this: Box::new(Expression::Identifier(Identifier {
                     name: "PARTITIONS".to_string(),
                     quoted: false,
+                    quote_delimiter: None,
                     trailing_comments: Vec::new(),
                     span: None,
                 })),
@@ -1873,6 +1879,7 @@ impl Parser {
             return Ok(Some(Expression::Identifier(Identifier {
                 name: text,
                 quoted: false,
+                quote_delimiter: None,
                 trailing_comments: Vec::new(),
                 span: None,
             })));

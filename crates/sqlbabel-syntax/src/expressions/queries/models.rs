@@ -1565,7 +1565,11 @@ pub struct With {
 /// One CTE: name, optional column list, body, and optional [NOT] MATERIALIZED hint.
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Cte {
-    /// The CTE name.
+    /// The CTE name, omitted for an unaliased WITH expression.
+    #[serde(
+        default = "Identifier::empty",
+        skip_serializing_if = "Identifier::is_unwritten"
+    )]
     pub alias: Identifier,
     /// The CTE body (typically a SELECT, UNION, etc.).
     pub this: Expression,
