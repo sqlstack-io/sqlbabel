@@ -10,10 +10,12 @@ use crate::clickhouse::conversion::_helpers::expressions::literals::{
 };
 use crate::clickhouse::conversion::_helpers::functions::calls::type_property;
 use crate::clickhouse::conversion::_helpers::functions::rounding::round_down;
+use crate::clickhouse::conversion::_helpers::functions::strings::normalize_text;
 use crate::clickhouse::conversion::_helpers::queries::fixture::fixture;
 use crate::clickhouse::conversion::_helpers::support::scope::{Column, Scope, Site};
 use crate::clickhouse::conversion::_helpers::support::tree::{
-    digits_value, field, identifier, list, node_kind, outside, quoted, refused, understood,
+    digits_value, field, identifier, list, node_kind, outside, outside_function, quoted, refused,
+    understood,
 };
 use crate::clickhouse::conversion::constants::{
     DECIMAL_OVERFLOW, ORDER_RULE, SELECT_RULE, TYPE_DEFAULT,
@@ -248,7 +250,11 @@ fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
 }
 
 /// Bind direct columns for whole-group reductions and projection-only wide casts.
-fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+fn column_call(
+    payload: &Value,
+    site: Site<'_>,
+    filtered_alias: bool,
+) -> Result<Option<Emitted>, Refusal> {
     use sqlbabel_blocks::steps::models::WideIntegerInput;
 
     let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
@@ -257,6 +263,15 @@ fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refus
         return Ok(None);
     }
     let name = field(call, "name").as_str().unwrap_or_default();
+    if let Some(form) = name.strip_prefix("normalizeUTF8") {
+        if filtered_alias {
+            return Err(outside_function(
+                name,
+                format!("{name} requires a projection whose alias is not used in WHERE"),
+            ));
+        }
+        return normalize_text(name, form, inputs, site).map(Some);
+    }
     if matches!(name, "roundDown") {
         return round_down(inputs, site).map(Some);
     }
@@ -499,13 +514,14 @@ fn projected(
             let alias = understood(payload, "alias", &["this", "alias"])?;
             let name = identifier(field(alias, "alias"))?;
             let value = field(alias, "this");
+            let filtered_alias = single && filter.is_some_and(|node| references(node, &name));
             let reduced = match (single, node_kind(value)) {
                 (true, Some(("parameterized_agg", payload))) => Some(aggregate(payload, site)?),
-                (true, Some(("function", payload))) => column_call(payload, site)?,
+                (true, Some(("function", payload))) => column_call(payload, site, filtered_alias)?,
                 _ => None,
             };
             if let Some(reduced) = reduced {
-                if filter.is_some_and(|node| references(node, &name)) {
+                if filtered_alias {
                     if matches!(reduced.data_type, ClickHouseType::Integer { bits: 128, .. }) {
                         return Err(refused(
                             "where",

@@ -126,6 +126,13 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
             if let Cell::Text(text) = &value {
                 column.max_bytes = column.max_bytes.max(text.len());
             }
+            if column.data_type == ClickHouseType::String {
+                match &value {
+                    Cell::Text(text) => column.texts.push(Some(text.clone())),
+                    Cell::Null => column.texts.push(None),
+                    Cell::Number(_) => {}
+                }
+            }
             let number = match (&value, &column.data_type) {
                 (Cell::Number(digits), _) => Some(digits),
                 (Cell::Text(digits), ClickHouseType::Decimal { .. }) => Some(digits),
@@ -233,6 +240,7 @@ fn structure_columns(structure: &str) -> Result<Vec<Column>, Refusal> {
             nullable,
             bounds: None,
             integers: Vec::new(),
+            texts: Vec::new(),
             max_bytes: 0,
         });
     }

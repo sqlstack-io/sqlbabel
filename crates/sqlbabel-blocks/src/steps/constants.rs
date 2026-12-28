@@ -72,12 +72,15 @@ pub const TYPE_PROPERTY_ID: &str = "clickhouse.type_property";
 pub const ROUND_DOWN_ID: &str = "clickhouse.round_down";
 /// Ordered UTF-8 fields with an operation-specific delimiter policy.
 pub const TEXT_SPLIT_ID: &str = "clickhouse.text_split";
+/// Normalize a bounded UTF-8 column in one of the four Unicode forms.
+pub const NORMALIZE_TEXT_ID: &str = "clickhouse.normalize_text";
 /// Splits at exactly one byte, even in multibyte input.
 pub(crate) const SPLIT_BY_CHAR: &str = "splitByChar";
 /// Returns the reversed fields joined with the original separator.
 pub(crate) const REVERSE_BY_SEPARATOR: &str = "reverseBySeparator";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    NORMALIZE_TEXT_ID,
     TEXT_SPLIT_ID,
     ROUND_DOWN_ID,
     TYPE_PROPERTY_ID,

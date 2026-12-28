@@ -56,6 +56,17 @@ pub enum ShiftClock {
     DateTime,
 }
 
+/// A direct String operand before filtering, with one fact per row.
+#[derive(Debug)]
+pub struct TextColumn<'a> {
+    /// The physical column reference.
+    pub sql: &'a str,
+    /// Cell values, including NULL.
+    pub values: &'a [Option<String>],
+    /// Independent count of input rows.
+    pub rows: usize,
+}
+
 /// Literal options that participate in the proof of a text split.
 pub enum SplitOption<'a> {
     /// No mode or separator supplied.

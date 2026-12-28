@@ -19,6 +19,8 @@ pub(crate) struct Column {
     pub(crate) bounds: Option<(i128, i128)>,
     /// Every non-NULL integer before filtering, for proofs that need more than extrema.
     pub(crate) integers: Vec<i128>,
+    /// Every String cell in source order, including NULL, before filtering.
+    pub(crate) texts: Vec<Option<String>>,
     /// Longest unpadded text value in the input.
     pub(crate) max_bytes: usize,
 }

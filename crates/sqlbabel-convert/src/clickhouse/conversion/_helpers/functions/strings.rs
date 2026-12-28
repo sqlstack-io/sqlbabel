@@ -1,8 +1,11 @@
 //! String functions over UTF-8, counting bytes or code points rather than grapheme clusters.
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand, SplitOption};
+use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand, SplitOption, TextColumn};
+use sqlbabel_diagnostics::refusals::models::Refusal;
+use unicode_normalization::UnicodeNormalization;
 
+use crate::clickhouse::conversion::_helpers::expressions::dispatch::expression;
 use crate::clickhouse::conversion::_helpers::expressions::literals::predicate;
 use crate::clickhouse::conversion::_helpers::functions::json::json_call;
 use crate::clickhouse::conversion::_helpers::functions::search::{
@@ -11,9 +14,62 @@ use crate::clickhouse::conversion::_helpers::functions::search::{
 use crate::clickhouse::conversion::_helpers::functions::urls::url_call;
 use crate::clickhouse::conversion::_helpers::support::integers::integer_literal;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
-use crate::clickhouse::conversion::_helpers::support::tree::node_kind;
+use crate::clickhouse::conversion::_helpers::support::tree::{node_kind, outside_function, quoted};
 use crate::clickhouse::conversion::constants::{MAX_REPEAT, STRING_RULE};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
+
+/// Bind facts only to a direct physical column in a single projection.
+pub(crate) fn normalize_text(
+    name: &str,
+    form: &str,
+    inputs: &[Value],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let outside = || {
+        outside_function(
+            name,
+            format!(
+                "{name} requires a direct String column with proven input range and canonical order after decomposition"
+            ),
+        )
+    };
+    let [input] = inputs else {
+        return Err(outside());
+    };
+    if !matches!(node_kind(input), Some(("column", _))) {
+        return Err(outside());
+    }
+    let value = expression(input, site)?;
+    let column = site
+        .scope
+        .columns
+        .iter()
+        .find(|c| c.data_type == ClickHouseType::String && quoted(&c.name) == value.sql)
+        .ok_or_else(outside)?;
+    let ty = ScalarOperand {
+        kind: ElementKind::String,
+        nullable: column.nullable,
+    };
+    let sql = ty
+        .normalize_text(
+            form,
+            TextColumn {
+                sql: &value.sql,
+                values: &column.texts,
+                rows: site.scope.rows,
+            },
+            |s, compat| {
+                if compat {
+                    s.nfkd().collect()
+                } else {
+                    s.nfd().collect()
+                }
+            },
+            site.log,
+        )
+        .ok_or_else(outside)?;
+    Ok(Emitted::typed(sql, ClickHouseType::String, column.nullable))
+}
 
 /// Bind literal options without accepting a folded expression or a cast in their place.
 pub(crate) fn text_split(

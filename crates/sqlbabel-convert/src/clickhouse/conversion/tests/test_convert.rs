@@ -34,6 +34,13 @@ const UINT64: ClickHouseType = ClickHouseType::Integer {
 fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
     let test_cases = [
         ConstructorTestCase {
+            description: "normalization names the input domain and preserves the string family",
+            query: "SELECT normalizeUTF8NFD(s) AS r FROM input",
+            expected_signature: Ok(
+                "clickhouse.normalize_text(NFD(String,U+0001-00FF+0300-036F,ordered)->String)",
+            ),
+        },
+        ConstructorTestCase {
             description: "a supplied separator contributes its exact bytes to the proof",
             query: "SELECT splitByString('::',s) AS r FROM input",
             expected_signature: Ok(
@@ -318,6 +325,36 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
 #[test]
 fn given_unproven_input_bounds_when_converting_then_the_query_is_refused() {
     let test_cases = [
+        ConstructTestCase {
+            description: "an embedded zero would truncate the composed text",
+            query: "WITH input AS (SELECT * FROM values('x String','a\\0b')) SELECT normalizeUTF8NFC(x) AS r FROM input",
+            expected_construct: "fn:NORMALIZEUTF8NFC",
+        },
+        ConstructTestCase {
+            description: "filtering on the normalization alias is a scalar refusal",
+            query: "WITH input AS (SELECT * FROM values('x String','a')) SELECT normalizeUTF8NFD(x) AS r FROM input WHERE r='a'",
+            expected_construct: "fn:NORMALIZEUTF8NFD",
+        },
+        ConstructTestCase {
+            description: "normalization must check the last row even after NULL and before filtering",
+            query: "WITH input AS (SELECT * FROM values('x Nullable(String)','a',NULL,'Ā')) SELECT normalizeUTF8NFC(x) AS r FROM input WHERE x='a'",
+            expected_construct: "fn:NORMALIZEUTF8NFC",
+        },
+        ConstructTestCase {
+            description: "a computed value has no direct text facts",
+            query: "WITH input AS (SELECT * FROM values('x String','a')) SELECT normalizeUTF8NFC(toString(x)) AS r FROM input",
+            expected_construct: "fn:NORMALIZEUTF8NFC",
+        },
+        ConstructTestCase {
+            description: "canonical ordering crosses character boundaries",
+            query: "WITH input AS (SELECT * FROM values('x String','a\u{315}\u{300}')) SELECT normalizeUTF8NFD(x) AS r FROM input",
+            expected_construct: "fn:NORMALIZEUTF8NFD",
+        },
+        ConstructTestCase {
+            description: "decomposing the ring exposes a mark that must follow the cedilla",
+            query: "WITH input AS (SELECT * FROM values('x String','Å\u{327}')) SELECT normalizeUTF8NFKD(x) AS r FROM input",
+            expected_construct: "fn:NORMALIZEUTF8NFKD",
+        },
         ConstructTestCase {
             description: "a missing upper endpoint cannot be treated as a point",
             query: "WITH input AS (SELECT * FROM values('x UInt32, y Nullable(UInt32)',(1,NULL),(2,5))) SELECT intervalLengthSum(x,y) AS r FROM input",

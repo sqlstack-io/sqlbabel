@@ -10,6 +10,7 @@ pub(crate) mod list_operations;
 pub(crate) mod maps;
 pub(crate) mod medians;
 pub(crate) mod moments;
+pub(crate) mod normalize_text;
 pub(crate) mod numbers;
 pub(crate) mod ordering;
 pub(crate) mod shifts;
