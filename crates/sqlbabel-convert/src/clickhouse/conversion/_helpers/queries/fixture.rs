@@ -39,10 +39,13 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
         return Err(not_fixture());
     };
     let select = understood(payload, "select", &["expressions", "from"])?;
-    match list(select, "expressions") {
-        [star] if matches!(node_kind(star), Some(("star", _))) => {}
-        _ => return Err(not_fixture()),
-    }
+    let [item] = list(select, "expressions") else {
+        return Err(not_fixture());
+    };
+    let Some(("star", star)) = node_kind(item) else {
+        return Err(not_fixture());
+    };
+    understood(star, "star", &[])?;
     let from = understood(field(select, "from"), "from", &["expressions"])?;
     let [source] = list(from, "expressions") else {
         return Err(not_fixture());
