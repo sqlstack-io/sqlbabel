@@ -377,3 +377,71 @@ note = "Accepted ka20f2f8e50f4 supplies both aliases together for o027. The two 
 
 [review.definitions]
 "ch.query.select.join.paste-join" = "89d14653f6ce28b50c9aae6fd19cb758efdc09a09e3d194a6005a24eecf65935"
+
+[[review]]
+id = "ch-query-023"
+family = "query"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.except-modifier",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. The declared operands remain structured. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.except-modifier" = "6e3068fe051782ee0dbff150298f51a12c46b51fad76db80892c30135088476c"
+
+[review.definitions]
+"ch.query.select.except-modifier" = "aa780477d27df6847b8120cd396a924341b73df473d0e6411a83ba689407c5d3"
+
+[[review]]
+id = "ch-query-024"
+family = "query"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.from.from-first",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. The declared operands remain structured. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.from.from-first" = "1a159dd412bbf101211a502e191bff6b1b6efd2141c2070ea9f30b26fa802b6d"
+
+[review.definitions]
+"ch.query.select.from.from-first" = "aceef7e4a66f2255df514f2b9182013f6e0759b9bd04c05042fd262d3d50ef58"
+
+[[review]]
+id = "ch-query-025"
+family = "query"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.replace-modifier",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. The declared operands remain structured. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.replace-modifier" = "fee35d51d8cfb9acf6c0dab413fd390060eeb2e81f8f1c8911650fd6529e5090"
+
+[review.definitions]
+"ch.query.select.replace-modifier" = "6786db650f236790248fbe8fe6b59e0655d5cd20daf2731365b05a1a4f3d57fe"
+
+[[review]]
+id = "ch-query-026"
+family = "query"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.sample",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. The declared operands remain structured. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.sample" = "d64918e5b053d919446f455d314e0b826ee6dd0eed3ffdc202904f3faf65d900"
+
+[review.definitions]
+"ch.query.select.sample" = "7684324371bd7f53724432d0a17ee4b87efeaa58b4f645d911c2a0e35822240e"

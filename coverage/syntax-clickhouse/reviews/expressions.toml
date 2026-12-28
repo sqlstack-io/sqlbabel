@@ -2621,3 +2621,21 @@ note = "Both captures accepted all 10 cases. Each has a distinct nonopaque tree.
 
 [review.definitions]
 "ch.expressions.syntax.numeric-literal" = "ab7bad646723e8aea980820674ddfda3f18a643b35e36b11bc7793f17856c7f0"
+
+[[review]]
+id = "ch-expressions-155"
+family = "expressions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.special-data-types.interval",
+]
+resolves = ["ch-expressions-068"]
+note = "Syntax only. The pinned page uses INTERVAL n unit to construct intervals. All eleven declared units survive. Standalone type spellings are outside these obligations."
+
+[review.fingerprints]
+"ch.expressions.type.special-data-types.interval" = "2b78e297c9a485dfa98d2eaf7fac925a68bbe474add9a6b5792e52052f2c4eec"
+
+[review.definitions]
+"ch.expressions.type.special-data-types.interval" = "d01e96d32b5d3a5c4d076cc6a74ce99411c0f3ad640cae96bdc21016818b97b8"
