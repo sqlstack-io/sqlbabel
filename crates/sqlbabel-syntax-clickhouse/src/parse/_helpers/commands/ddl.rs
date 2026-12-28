@@ -11,6 +11,7 @@ use sqlbabel_syntax::expressions::queries::models::{OrderBy, Ordered};
 use sqlbabel_syntax::expressions::schema_objects::models::{
     CreateDatabase, CreateFunction, CreateView, FunctionBody, FunctionParameter, ViewColumn,
 };
+use sqlbabel_syntax::expressions::statements::models::Schema;
 use sqlbabel_syntax::expressions::tables::models::{
     CreateTable, EngineProperty, OnCluster, PartitionedByProperty, SampleProperty,
     SchemaCommentProperty, SettingsProperty,
@@ -19,7 +20,7 @@ use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::parse::_helpers::commands::statements::alter;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
-use crate::parse::_helpers::tree::nodes::{binary, call, function, table, var};
+use crate::parse::_helpers::tree::nodes::{binary, call, function, string, table, var};
 use crate::scan::models::TokenKind;
 
 fn boxed(this: Expression) -> Box<Expression> {
@@ -35,15 +36,12 @@ impl Parser<'_> {
         }
         self.expect_kw("CREATE")?;
         let or_replace: bool = self.eat_kws(&["OR", "REPLACE"]);
-        if self.kw("MATERIALIZED") || self.kws(&["TEMPORARY", "VIEW"]) {
+        if self.kw_in(0, &["MATERIALIZED", "WINDOW"]) || self.kws(&["TEMPORARY", "VIEW"]) {
             if or_replace {
                 return Err(self.error());
             }
-            let materialized = self.eat_kw("MATERIALIZED");
-            if !materialized {
-                self.expect_kw("TEMPORARY")?;
-            }
-            return self.create_view(false, !materialized, materialized);
+            let kind = self.statement_words(&["TEMPORARY", "MATERIALIZED", "WINDOW"])?;
+            return self.create_view(false, kind);
         }
         if self.eat_kw("TEMPORARY") {
             return self.create_table(or_replace, true, false);
@@ -51,7 +49,7 @@ impl Parser<'_> {
         match self.word_at(0).as_deref() {
             Some("DATABASE") => self.create_database(or_replace),
             Some("TABLE") => self.create_table(or_replace, false, false),
-            Some("VIEW") => self.create_view(or_replace, false, false),
+            Some("VIEW") => self.create_view(or_replace, "VIEW"),
             Some("FUNCTION") => self.create_function(or_replace),
             Some("DICTIONARY") => self.create_dictionary(if or_replace {
                 "CREATE OR REPLACE DICTIONARY"
@@ -59,8 +57,8 @@ impl Parser<'_> {
                 "CREATE DICTIONARY"
             }),
             Some(
-                "LIVE" | "WINDOW" | "USER" | "ROLE" | "ROW" | "MASKING" | "POLICY" | "QUOTA"
-                | "SETTINGS" | "PROFILE" | "WORKLOAD" | "RESOURCE" | "NAMED" | "INDEX" | "UNIQUE",
+                "LIVE" | "USER" | "ROLE" | "ROW" | "MASKING" | "POLICY" | "QUOTA" | "SETTINGS"
+                | "PROFILE" | "WORKLOAD" | "RESOURCE" | "NAMED" | "INDEX" | "UNIQUE",
             ) => {
                 self.at = at;
                 self.unsupported_statement()
@@ -436,12 +434,11 @@ impl Parser<'_> {
         if self.eat_kw("TTL") {
             column.ttl_expr = Some(boxed(self.expression()?));
         }
-        if self.eat_kw("SETTINGS") {
-            let wrapped = self.eat(TokenKind::OpeningRoundBracket);
+        // An unwrapped SETTINGS list belongs to the enclosing ALTER statement.
+        if self.kw("SETTINGS") && self.kind_at(1, TokenKind::OpeningRoundBracket) {
+            self.at += 2;
             let expressions = self.settings_list()?;
-            if wrapped {
-                self.expect_kind(TokenKind::ClosingRoundBracket)?;
-            }
+            self.expect_kind(TokenKind::ClosingRoundBracket)?;
             column
                 .options
                 .push(Expression::SettingsProperty(Box::new(SettingsProperty {
@@ -466,42 +463,80 @@ impl Parser<'_> {
         Ok(())
     }
 
-    fn create_view(
-        &mut self,
-        or_replace: bool,
-        temporary: bool,
-        materialized: bool,
-    ) -> Parsing<Expression> {
+    fn create_view(&mut self, or_replace: bool, kind: &str) -> Parsing<Expression> {
+        let materialized = kind == "MATERIALIZED";
+        let window = kind == "WINDOW";
         self.expect_kw("VIEW")?;
         let if_not_exists = !or_replace && self.if_not_exists();
         let name = self.table_name()?;
-        let on_cluster: Option<OnCluster> = self.on_cluster()?;
         let mut options = Vec::new();
+        if self.eat_kw("UUID") {
+            let uuid = self.string_literal()?;
+            if !matches!(uuid.len(), 32 | 36)
+                || !uuid.bytes().enumerate().all(|(i, b)| {
+                    if uuid.len() == 36 && matches!(i, 8 | 13 | 18 | 23) {
+                        b == b'-'
+                    } else {
+                        b.is_ascii_hexdigit()
+                    }
+                })
+            {
+                return Err(self.error());
+            }
+            options.push(call("UUID", vec![string(&uuid)]));
+        }
+        let on_cluster: Option<OnCluster> = self.on_cluster()?;
         let refresh = materialized && self.eat_kw("REFRESH");
         if refresh {
             options.push(call("REFRESH", self.refresh_schedule()?));
         }
-        let to_table = if materialized && self.eat_kw("TO") {
+        let to_table = if (materialized || window) && self.eat_kw("TO") {
             Some(self.table_name()?)
         } else {
             None
         };
         let mut columns = Vec::new();
-        if self.eat(TokenKind::OpeningRoundBracket) {
-            columns = self.comma_list(|p| {
-                let mut column = ViewColumn::new(String::new());
-                column.name = p.ident()?;
-                Ok(column)
-            })?;
+        let mut schema = None;
+        if !window && self.eat(TokenKind::OpeningRoundBracket) {
+            if self.kind_at(1, TokenKind::Comma) || self.kind_at(1, TokenKind::ClosingRoundBracket)
+            {
+                columns = self.comma_list(|p| {
+                    let mut column = ViewColumn::new(String::new());
+                    column.name = p.ident()?;
+                    Ok(column)
+                })?;
+            } else {
+                schema = Some(Box::new(Schema {
+                    this: None,
+                    expressions: self
+                        .comma_list(|p| Ok(Expression::ColumnDef(Box::new(p.table_column()?))))?,
+                }));
+            }
             self.expect_kind(TokenKind::ClosingRoundBracket)?;
         }
         let mut table_properties = Vec::new();
         let mut population = None;
-        if materialized && to_table.is_none() {
-            table_properties = self.storage(table_properties)?;
-            if self.eat_kw("POPULATE") {
-                population = Some("POPULATE".to_owned());
+        if window {
+            options.push(var("WINDOW"));
+            if self.eat_kw("INNER") {
+                if !self.kw("ENGINE") {
+                    return Err(self.error());
+                }
+                options.push(call("INNER", self.storage(Vec::new())?));
             }
+        }
+        if (window || materialized) && to_table.is_none() {
+            table_properties = self.storage(table_properties)?;
+        }
+        if window {
+            for clause in ["WATERMARK", "ALLOWED_LATENESS"] {
+                if self.eat_kw(clause) {
+                    options.push(call(clause, vec![self.expression()?]));
+                }
+            }
+        }
+        if (window || materialized && to_table.is_none()) && self.eat_kw("POPULATE") {
+            population = Some("POPULATE".to_owned());
         }
         if materialized
             && (to_table.is_none() || refresh)
@@ -510,16 +545,19 @@ impl Parser<'_> {
         {
             population = Some("EMPTY".to_owned());
         }
-        self.view_security(&mut options)?;
+        if !window {
+            self.view_security(&mut options)?;
+        }
         self.expect_kw("AS")?;
         let query: Expression = self.select_with_union()?;
         let mut node: CreateView = CreateView::new(String::new(), query);
         if self.eat_kw("COMMENT") {
             node.comment = Some(self.string_literal()?);
         }
-        node.temporary = temporary;
+        node.temporary = kind == "TEMPORARY";
         node.materialized = materialized;
         node.columns = columns;
+        node.schema = schema;
         node.to_table = to_table;
         node.table_properties = table_properties;
         node.clickhouse_population = population;

@@ -520,6 +520,26 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
+            description: "a materialized view may name a UUID and typed destination columns",
+            sql: "CREATE MATERIALIZED VIEW v UUID '00000000-0000-0000-0000-000000000001' TO t (a UInt64) AS SELECT 1 AS a",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "column settings require parentheses",
+            sql: "CREATE TABLE t (x UInt64 SETTINGS max_compress_block_size = 1024) ENGINE = Memory",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a substitution name cannot be quoted",
+            sql: r#"SELECT {"name":Int32}"#,
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a wildcard cannot take the table name as an alias",
+            sql: "SELECT * orders WHERE id = 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "a refresh interval can have an offset and dependencies",
             sql: "CREATE MATERIALIZED VIEW v REFRESH EVERY 1 HOUR OFFSET 1 MINUTE DEPENDS ON orders APPEND TO totals EMPTY AS SELECT 1",
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
@@ -1005,6 +1025,12 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
 #[test]
 fn given_two_spellings_when_parsing_then_only_the_same_spelling_gives_the_same_tree() {
     let test_cases = [
+        SpellingTestCase {
+            description: "unwrapped settings apply to ALTER, not the modified column",
+            sql: "ALTER TABLE t MODIFY COLUMN x UInt64 SETTINGS mutations_sync = 1",
+            other_sql: "ALTER TABLE t MODIFY COLUMN x UInt64 SETTINGS (mutations_sync = 1)",
+            expected_same_tree: false,
+        },
         SpellingTestCase {
             description: "spacing alone leaves the tree as it is",
             sql: "SELECT a = b",
