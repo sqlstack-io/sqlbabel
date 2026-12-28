@@ -232,6 +232,7 @@ pub(crate) fn check_call(
     node: &Expression,
     engine: Engine,
     family: &dyn Fn(&Expression) -> Family,
+    type_name: &dyn Fn(&Expression) -> Option<String>,
 ) -> Option<Checked> {
     let (name, mut arguments) = call(node)?;
     let arity_name: String = match node {
@@ -255,16 +256,46 @@ pub(crate) fn check_call(
     if engine == Engine::DuckDB && arity_name == DUCKDB_DATE_ADD {
         if let [left, right] = arguments.as_slice() {
             let pair = (family(left), family(right));
-            if !(arithmetic(engine, node, pair)
-                || pair == (Family::Timestamp, Family::String) && string_literal(right))
-            {
+            let days = match pair {
+                (Family::Date, Family::Integer) => type_name(right),
+                (Family::Integer, Family::Date) => type_name(left),
+                _ => None,
+            };
+            let accepted = match days.as_deref() {
+                Some(offset) => matches!(
+                    offset,
+                    "TINYINT"
+                        | "INT1"
+                        | "SMALLINT"
+                        | "INT2"
+                        | "SHORT"
+                        | "INTEGER"
+                        | "INT"
+                        | "INT4"
+                        | "SIGNED"
+                        | "UTINYINT"
+                        | "UINT8"
+                        | "USMALLINT"
+                        | "UINT16"
+                ),
+                None => {
+                    arithmetic(engine, node, pair)
+                        || pair == (Family::Timestamp, Family::String) && string_literal(right)
+                }
+            };
+            if !accepted {
                 findings.push(issue(
                     ("E213", TYPE_PHASE),
-                    format!(
-                        "Function 'date_add' cannot add {} and {}",
-                        pair.0.name(),
-                        pair.1.name()
-                    ),
+                    match days {
+                        Some(offset) => format!(
+                            "Function 'date_add' expects an INTEGER day count, found {offset}"
+                        ),
+                        None => format!(
+                            "Function 'date_add' cannot add {} and {}",
+                            pair.0.name(),
+                            pair.1.name()
+                        ),
+                    },
                     None,
                     node,
                 ));

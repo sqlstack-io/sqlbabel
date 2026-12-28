@@ -39,6 +39,26 @@ fn given_duckdb_dates_when_checking_interval_arithmetic_then_only_unsafe_pairs_a
             expected_codes: &[],
         },
         DateCheckTestCase {
+            description: "a wide integer cannot count days even when its value fits",
+            sql: "SELECT date_add(event_date, CAST(1 AS BIGINT)) FROM days",
+            expected_codes: &["E213"],
+        },
+        DateCheckTestCase {
+            description: "the same limit applies before the date",
+            sql: "SELECT date_add(CAST(1 AS BIGINT), event_date) FROM days",
+            expected_codes: &["E213"],
+        },
+        DateCheckTestCase {
+            description: "an unsigned small integer fits the signed day count",
+            sql: "SELECT date_add(CAST(1 AS USMALLINT), event_date) FROM days",
+            expected_codes: &[],
+        },
+        DateCheckTestCase {
+            description: "an unsigned integer of the same width does not fit",
+            sql: "SELECT date_add(event_date, CAST(1 AS UINTEGER)) FROM days",
+            expected_codes: &["E213"],
+        },
+        DateCheckTestCase {
             description: "boolean is not an interval",
             sql: "SELECT date_add(event_date, TRUE) FROM days",
             expected_codes: &["E213"],

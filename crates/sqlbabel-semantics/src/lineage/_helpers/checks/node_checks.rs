@@ -109,7 +109,7 @@ pub(crate) fn node_findings(node: &Expression, level: NodeLevel<'_, '_>) -> Vec<
         findings.append(&mut located(own, node));
         return findings;
     }
-    let checked = check_call(node, level.engine(), &family);
+    let checked = check_call(node, level.engine(), &family, &|arg| level.type_name(arg));
     let signed: bool = checked.as_ref().is_some_and(|checked| checked.signed);
     let mut call: Vec<NameFinding> = checked.map(|checked| checked.findings).unwrap_or_default();
     if let Expression::Function(function) = node
