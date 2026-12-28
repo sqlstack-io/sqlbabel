@@ -12,10 +12,10 @@ from scripts.compatibility._helpers.route_rows import closing, masked, reader_co
 from scripts.compatibility.constants import (
     ALLOWED,
     BIGQUERY,
+    CLICKHOUSE,
     CLOSED_SETUP,
     DATABRICKS,
     DIRECT_ONLY,
-    METRIC_INPUT_READ,
     OBSERVED,
     POLICY_REPORT,
     REFERENCE,
@@ -165,7 +165,7 @@ def metric_probe(row: Row) -> Row | None:
     if len(setup) != 1:
         return None
     create: str = setup[0]
-    match: re.Match[str] | None = re.match(r'CREATE TEMPORARY TABLE ("[A-Z0-9_]+") AS ', create)
+    match: re.Match[str] | None = re.match(r'CREATE TEMPORARY TABLE ("[A-Za-z0-9_]+") AS ', create)
     if not match or f"FROM {match[1]}" not in source["sql"]:
         return None
     body: str = create[match.end() :]
@@ -195,26 +195,54 @@ def metric_probe(row: Row) -> Row | None:
 def metric_read(*, sql: str, target: str) -> str | None:
     """Remove just the input rows; keep the runtime operation that must not change."""
     read: str = ""
-    if target == DATABRICKS and sql.startswith("WITH `INPUT` AS ("):
-        end: int = closing(text=sql, start=sql.index("("))
+    alias: re.Match[str] | None = re.match(r"WITH (`[A-Za-z0-9_]+`) AS \(", sql)
+    if target == DATABRICKS and alias:
+        end: int = closing(text=sql, start=alias.end() - 1)
         if end > 0:
             read = sql[end + 1 :]
-    if target == BIGQUERY:
+    if target in (BIGQUERY, CLICKHOUSE):
+        suffix: str = " AS metric_input" if target == BIGQUERY else " AS `src`"
         for match in re.finditer(r"'(?:''|[^'])*'|( FROM \()", sql):
             if not match[1]:
                 continue
             end = closing(text=sql, start=match.end() - 1)
-            if end > 0 and sql.startswith(" AS metric_input", end + 1):
+            if end > 0 and sql.startswith(suffix, end + 1):
                 read = sql[: match.start()] + sql[end + 1 :]
                 break
     operation: str = re.sub(r"'(?:''|[^'])*'", "", read)
-    if target == DATABRICKS and METRIC_INPUT_READ not in operation:
+    if alias and f"FROM {alias[1]}" not in operation:
         return None
-    if re.search(r";|--|/\*", operation) or not re.search(
-        r"\b(?:COUNT|MIN|MAX|SUM|AVG|MEDIAN|VAR_SAMP|STDDEV_SAMP)\(", operation, re.I
-    ):
+    aggregate: str = r"COUNT|MIN|MAX|SUM|AVG|MEDIAN|VAR_SAMP|STDDEV_SAMP"
+    if target == CLICKHOUSE:
+        aggregate = rf"(?:{aggregate})(?:OrNull)?|countIf|uniqExact"
+    if re.search(r";|--|/\*", operation) or not re.search(rf"\b(?:{aggregate})\(", operation, re.I):
         return None
     return read
+
+
+def require_metric_variation(
+    *,
+    cases: dict[tuple[str, str], Row],
+    programs: dict[tuple[str, str], Row],
+    values: dict[tuple[str, str], list[tuple]],
+    target: str,
+) -> dict[tuple[str, str], Row]:
+    """Identical operations must have matched different live results on different inputs."""
+    groups: dict[tuple[str, str], dict[str, object]] = {}
+    operations: dict[tuple[str, str], str] = {}
+    for key, rows in values.items():
+        if key not in programs or len(rows) != 1 or len(rows[0]) != 1:
+            continue
+        sql: str = programs[key]["sql"]
+        read: str | None = metric_read(sql=sql, target=target)
+        if read:
+            operations[key] = read
+            groups.setdefault((key[0], read), {})[sql] = rows[0][0]
+    for key in values:
+        operation: str | None = operations.get(key)
+        if not operation or len(set(groups[key[0], operation].values())) <= 1:
+            cases[key]["reason"] = UNPROVED
+    return cases
 
 
 def setup_programs(

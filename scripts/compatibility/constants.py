@@ -201,7 +201,6 @@ DRIVER_RECEIPT: str = "convert/snowflake/driver_binds/receipts/observations.json
 DRIVER_DIGEST: str = "082b99389bc4ed966204728327b5b2534951166b344116c0e7395e19a7209baf"
 MODEL_RECEIPT: str = "convert/snowflake/models/receipts/observations.json"
 MODEL_DIGEST: str = "f2dd2dff5314a6d5e6ddc58db67e2dbc726fca1c746cd394e24379c128c32e71"
-METRIC_INPUT_READ: str = "FROM `INPUT`"
 METRIC_ASSOCIATIONS: dict[int, str] = {
     14: "sf.functions.dmf-accepted-values",
     15: "sf.functions.dmf-accepted-values-percent",

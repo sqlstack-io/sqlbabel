@@ -20,6 +20,7 @@ from scripts.compatibility._helpers.writers import (
     contract_key,
     metric_probe,
     metric_read,
+    require_metric_variation,
     writer_link,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -336,6 +337,7 @@ def test_given_a_setup_when_probing_then_change_the_actual_metric_input(
     with duckdb.connect() as db:
         db.execute(probe["conversion"]["setup"][0])
         assert db.execute(probe["conversion"]["sql"]).fetchall() == [(17,)]
+    assert metric_read(sql="SELECT maxOrNull(v) FROM (SELECT 1 AS v) AS `src`", target="clickhouse")
     assert (
         metric_read(
             sql="WITH `INPUT` AS (SELECT 3 AS n) SELECT 'SUM(n)' FROM `INPUT`",
@@ -350,6 +352,35 @@ def test_given_a_setup_when_probing_then_change_the_actual_metric_input(
         )
         is None
     )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        WriterTestCase("fixed despite aggregate", "databricks", "10 + 0 * COUNT(*)", "unproved"),
+        WriterTestCase("reads both inputs", "databricks", "SUM(n)", "rows"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_two_inputs_when_an_aggregate_is_constant_then_deny_open_credit(
+    test_case: WriterTestCase,
+) -> None:
+    programs: dict[tuple[str, str], Row] = {
+        ("default", str(n)): {
+            "sql": f"WITH `src` AS (SELECT {n} AS n) SELECT {test_case.other} FROM `src`"
+        }
+        for n in (3, 7)
+    }
+    cases: dict[tuple[str, str], Row] = {key: {"reason": "rows"} for key in programs}
+    with duckdb.connect() as db:
+        values: dict[tuple[str, str], list[tuple]] = {
+            key: db.execute(program["sql"].replace("`", '"')).fetchall()
+            for key, program in programs.items()
+        }
+    cases = require_metric_variation(
+        cases=cases, programs=programs, values=values, target=test_case.target
+    )
+    assert {case["reason"] for case in cases.values()} == {test_case.expected_state}
 
 
 @pytest.mark.parametrize(
