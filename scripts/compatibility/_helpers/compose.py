@@ -53,6 +53,7 @@ from scripts.compatibility._helpers.route_rows import (
 )
 from scripts.compatibility._helpers.writers import (
     attach_supplements,
+    reader_follows_input,
     reader_rows,
     require_metric_variation,
     route_sample,
@@ -921,6 +922,12 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
                     )
                     or observed
                 )
+                if (
+                    open_input
+                    and reason == ROWS
+                    and not reader_follows_input(connection=connection, row=row)
+                ):
+                    reason = UNPROVED
                 if open_input and row["source_setup"] and not row["effect"] and reason == ROWS:
                     metrics[identity] = observed_rows(
                         receipt=receipt, target=json.loads(receipt["metadata"]), physical=False
