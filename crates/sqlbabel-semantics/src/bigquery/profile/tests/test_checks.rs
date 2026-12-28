@@ -147,6 +147,20 @@ fn given_a_bigquery_query_when_checking_it_then_findings_follow_googlesql() {
             )],
         },
         QueryFindingsTestCase {
+            description: "DATE compared with TIMESTAMP (analyzer: rejected)",
+            sql: "SELECT id FROM orders WHERE ordered_on = ordered_at",
+            expected_findings: &[(
+                "E217",
+                "Incompatible comparison between date and timestamp",
+                28,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "DATE compared with DATETIME (analyzer: accepted)",
+            sql: "SELECT id FROM orders WHERE ordered_on = CAST(ordered_at AS DATETIME)",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
             description: "DATE compared with a STRING expression (analyzer: rejected)",
             sql: "SELECT id FROM orders WHERE ordered_on = 'x' || status",
             expected_findings: &[(

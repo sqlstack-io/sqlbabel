@@ -1,3 +1,35 @@
+pub(crate) struct WarehouseTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) adapter: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_generators: Option<usize>,
+    pub(crate) expected_plain: bool,
+}
+
+pub(crate) struct NativeReaderTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) adapters: &'static [&'static str],
+    pub(crate) expected_dialect: sqlbabel_syntax::Dialect,
+    pub(crate) expected_enabled: bool,
+    pub(crate) sql: &'static str,
+}
+
+pub(crate) struct UnknownAdapterTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) expected_dialect: Option<sqlbabel_syntax::Dialect>,
+}
+
+pub(crate) struct NativeTreeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) dialect: sqlbabel_syntax::Dialect,
+    pub(crate) expected_statements: usize,
+    pub(crate) expected_gaps: &'static [(&'static str, &'static str)],
+    pub(crate) expected_nested: &'static [&'static str],
+    pub(crate) expected_path: bool,
+}
+
 pub(crate) struct CallDepthTestCase {
     pub(crate) description: &'static str,
     /// The caller's limit, or `None` for `parse_source`'s default.

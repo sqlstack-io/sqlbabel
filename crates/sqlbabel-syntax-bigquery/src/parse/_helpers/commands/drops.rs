@@ -237,6 +237,8 @@ impl Parser<'_> {
             restrict: false,
             partition: None,
             error_table: false,
+            table_keyword: false,
+            sync: false,
         })))
     }
 }

@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.170.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.169.0...v0.170.0) (2026-12-28)
+
+
+### Features
+
+* **clickhouse:** parse 305 more statement forms ([#1104](https://github.com/sqlstack-io/sqlbabel/issues/1104)) ([133b619](https://github.com/sqlstack-io/sqlbabel/commit/133b6198913467a225c5a5f0e6f3450963c880e0))
+* **parse:** read warehouse SQL through one native parser entry ([#1102](https://github.com/sqlstack-io/sqlbabel/issues/1102)) ([600af68](https://github.com/sqlstack-io/sqlbabel/commit/600af68aad87b6635d1d2b80fc0285f1bd774eee))
+* **steps:** prove closed catalogue reads and bounded integer casts ([#1101](https://github.com/sqlstack-io/sqlbabel/issues/1101)) ([9137020](https://github.com/sqlstack-io/sqlbabel/commit/91370205443a4f4bb9f8a8a94d1340be4fb8db4c))
+
+
+### Bug Fixes
+
+* **checks:** accept DuckDB date arithmetic and distinguish BigQuery timestamps ([#1106](https://github.com/sqlstack-io/sqlbabel/issues/1106)) ([ae0b0fa](https://github.com/sqlstack-io/sqlbabel/commit/ae0b0fab1999f4bb67be820e7cd34b6795855069))
+* **coverage:** require proof for each cast and vary timestamp inputs ([#1103](https://github.com/sqlstack-io/sqlbabel/issues/1103)) ([78df322](https://github.com/sqlstack-io/sqlbabel/commit/78df3222cf83e121390bee511ce38be305035ecb))
+
+## [0.169.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.168.0...v0.169.0) (2026-12-28)
+
+
+### Features
+
+* **clickhouse:** check decimal bounds on open integer inputs ([#1072](https://github.com/sqlstack-io/sqlbabel/issues/1072)) ([5c19dbd](https://github.com/sqlstack-io/sqlbabel/commit/5c19dbd8770ae0759944b4d81101b66f19524799))
+* **steps:** use shared decimal division for folded literal divisors ([#1094](https://github.com/sqlstack-io/sqlbabel/issues/1094)) ([e79e18e](https://github.com/sqlstack-io/sqlbabel/commit/e79e18ee928d81611a62e146b10e28c147a9d163))
+
+
+### Bug Fixes
+
+* **coverage:** require runtime reads for open setup credit ([#1098](https://github.com/sqlstack-io/sqlbabel/issues/1098)) ([3def638](https://github.com/sqlstack-io/sqlbabel/commit/3def63858ca1fbc29a4879c5e803f7af810ffd5b))
+* **lineage:** recognise dialect aggregates and Databricks ORDER BY ALL ([#1096](https://github.com/sqlstack-io/sqlbabel/issues/1096)) ([d72acd9](https://github.com/sqlstack-io/sqlbabel/commit/d72acd98b793d66309746ab52232cc57e2c008cb))
+
 ## [0.168.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.167.0...v0.168.0) (2026-12-28)
 
 

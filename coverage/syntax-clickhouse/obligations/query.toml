@@ -373,6 +373,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.query.select.columns.o004"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.statements.select.index / Dynamic column selection"
+note = "Exercise Dynamic column selection with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.query.select.except-modifier.o001"
 kind = "positive"
 required = true
@@ -543,6 +551,14 @@ required = true
 target = "<table_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.query.select.except-modifier.o034"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.statements.select.except-modifier / Syntax"
+note = "Exclude three columns of a qualified source that has other columns to return."
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o001"
@@ -794,6 +810,14 @@ required = true
 target = "<table1>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o050"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.statements.select.except / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.query.select.except.from-except-select-from.o001"
@@ -2189,6 +2213,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.query.select.join.o047"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.statements.select.join / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.query.select.join.paste-join.o001"
 kind = "positive"
 required = true
@@ -2389,6 +2421,14 @@ depths = [
   8,
 ]
 note = "query operands nested; no documented bound"
+
+[[obligation]]
+id = "ch.query.select.join.paste-join.o034"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.statements.select.join / PASTE JOIN usage"
+note = "Exercise PASTE JOIN usage with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.query.select.limit-by.o001"
@@ -2647,6 +2687,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.o010"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.statements.select.limit / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.query.select.offset.subscript.o001"
 kind = "positive"
 required = true
@@ -2870,6 +2918,14 @@ id = "ch.query.select.offset.subscript.syntax.o016"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.syntax.o017"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.statements.select.offset / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.query.select.order-by.o001"
@@ -3403,6 +3459,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.query.select.order-by.order-by-modifiers.o033"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.statements.select.order-by / ORDER BY Clause"
+note = "Combine direction, null position, collation and a second sort key on a string source."
+
+[[obligation]]
 id = "ch.query.select.replace-modifier.o001"
 kind = "positive"
 required = true
@@ -3677,6 +3741,14 @@ required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.query.select.sample.o018"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.statements.select.sample / SAMPLE Clause"
+note = "Exercise SAMPLE Clause with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o001"

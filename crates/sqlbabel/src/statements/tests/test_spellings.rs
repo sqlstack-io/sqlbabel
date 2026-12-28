@@ -1822,8 +1822,20 @@ fn given_clickhouse_query_shapes_when_reading_spellings_then_each_keys_its_own_f
         SqliteSpellingsTestCase {
             description: "a table CTE names a query",
             sql: "WITH q AS (SELECT 1) SELECT * FROM q",
-            expected_keys: &["spelling:with_table"],
+            expected_keys: &["spelling:with_table", "spelling:plain_star"],
             expected_absent_keys: &["spelling:with_scalar"],
+        },
+        SqliteSpellingsTestCase {
+            description: "an exclusion is not a plain star",
+            sql: "SELECT * EXCEPT (x) FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:plain_star"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a replacement is not a plain star",
+            sql: "SELECT * REPLACE (x + 1 AS x) FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:plain_star"],
         },
         SqliteSpellingsTestCase {
             description: "a scalar WITH binds an expression",
@@ -1836,6 +1848,18 @@ fn given_clickhouse_query_shapes_when_reading_spellings_then_each_keys_its_own_f
             sql: "SELECT x FROM a, b",
             expected_keys: &["spelling:from_comma"],
             expected_absent_keys: &["spelling:with_table"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a derived source carries the FROM key",
+            sql: "SELECT x FROM (SELECT 1 AS x) AS t",
+            expected_keys: &["node:from", "spelling:from_subquery"],
+            expected_absent_keys: &["spelling:from_comma"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a scalar subquery does not supply the input relation",
+            sql: "SELECT (SELECT 1) FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:from_subquery"],
         },
         SqliteSpellingsTestCase {
             description: "scalar formatting over a different table function",
@@ -1924,13 +1948,37 @@ fn given_clickhouse_spellings_the_tree_reads_as_one_when_reading_spellings_then_
             description: "an empty array keys its own spelling, a filled one does not",
             sql: "SELECT [], [1] FROM t",
             expected_keys: &["spelling:empty_array"],
-            expected_absent_keys: &[],
+            expected_absent_keys: &["spelling:json_array_path"],
+        },
+        SqliteSpellingsTestCase {
+            description: "JSON path brackets do not construct an empty array",
+            sql: "SELECT c1.a.b [ ] . c FROM t",
+            expected_keys: &["spelling:json_array_path"],
+            expected_absent_keys: &["spelling:empty_array"],
         },
         SqliteSpellingsTestCase {
             description: "a filled array keys no empty array",
             sql: "SELECT [1], x[1] FROM t",
             expected_keys: &[],
             expected_absent_keys: &["spelling:empty_array"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a comma limit writes the offset first",
+            sql: "SELECT x FROM t LIMIT 1, 3",
+            expected_keys: &["spelling:limit_comma"],
+            expected_absent_keys: &["spelling:limit_offset", "spelling:limit_count"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a count with an explicit offset is not a comma limit",
+            sql: "SELECT x FROM t LIMIT 3 OFFSET 1",
+            expected_keys: &["spelling:limit_offset"],
+            expected_absent_keys: &["spelling:limit_comma", "spelling:limit_count"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a per-group limit is distinct from a global one",
+            sql: "SELECT x FROM t LIMIT 2 BY x",
+            expected_keys: &["spelling:limit_by"],
+            expected_absent_keys: &["spelling:limit_count"],
         },
     ];
     for test_case in test_cases {

@@ -600,6 +600,9 @@ pub(crate) fn insert(table: TableRef) -> Insert {
 
 pub(crate) fn update(table: TableRef) -> Update {
     Update {
+        on_cluster: None,
+        in_partition: None,
+        settings: Vec::new(),
         keyword_span: Default::default(),
         table,
         hint: None,
@@ -625,6 +628,7 @@ pub(crate) fn update(table: TableRef) -> Update {
 
 pub(crate) fn delete(table: TableRef) -> Delete {
     Delete {
+        in_partition: None,
         keyword_span: Default::default(),
         table,
         hint: None,

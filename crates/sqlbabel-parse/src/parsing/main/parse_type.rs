@@ -3,6 +3,14 @@
 use sqlbabel_syntax::tokens::errors::ParseFailure;
 use sqlbabel_syntax::{DataType, Dialect};
 
+#[cfg(any(
+    feature = "bigquery",
+    feature = "clickhouse",
+    feature = "databricks",
+    feature = "postgres",
+    feature = "sqlserver"
+))]
+use crate::parsing::_helpers::guarded::located;
 use crate::parsing::_helpers::guarded::{failure, guarded_options};
 use crate::parsing::constants::MAX_FUNCTION_CALL_DEPTH;
 
@@ -42,26 +50,5 @@ fn at_least_line_one(text: &str, refusal: ParseFailure) -> ParseFailure {
             _ => location,
         }),
         ..refusal
-    }
-}
-
-#[cfg(any(
-    feature = "bigquery",
-    feature = "clickhouse",
-    feature = "databricks",
-    feature = "postgres",
-    feature = "sqlserver"
-))]
-/// A dialect parser's refusal `message` at byte `position` of `text`.
-fn located(text: &str, message: String, position: usize) -> ParseFailure {
-    let start: usize = text
-        .char_indices()
-        .take_while(|(offset, _)| *offset < position)
-        .count();
-    ParseFailure {
-        message,
-        location: Some(
-            sqlbabel_syntax::tokens::models::SourceLines::new(text).location(start, start),
-        ),
     }
 }

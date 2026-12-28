@@ -1328,6 +1328,9 @@ impl Parser {
         };
 
         Ok(Expression::Update(Box::new(Update {
+            on_cluster: None,
+            in_partition: None,
+            settings: Vec::new(),
             keyword_span,
             table,
             hint,
