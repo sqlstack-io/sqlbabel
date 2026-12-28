@@ -137,6 +137,8 @@ pub const NULL_PROPAGATING_CONCAT: &str = "duckdb.null_propagating_concat";
 pub const EXPLICIT_NULL_ORDER: &str = "duckdb.explicit_null_order";
 /// A query's ORDER BY term, distinct from sorting inside a window or aggregate.
 pub const QUERY_NULL_ORDER: &str = "duckdb.query_null_order";
+/// A local catalogue setup followed by its consuming query.
+pub const CLOSED_CATALOGUE: &str = "duckdb.closed_catalogue";
 /// Window frames spelled out: `duckdb.window_frame`.
 pub const WINDOW_FRAME: &str = "duckdb.window_frame";
 /// Text to NUMBER with Snowflake's accepted spellings: `duckdb.text_to_number`.

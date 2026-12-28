@@ -5,13 +5,13 @@ use std::path::Path;
 
 use crate::steps::_helpers::problems::{proof_dirs, step_problem, typed_problems};
 use crate::steps::_helpers::refused::refused;
-use crate::steps::models::CurrentSteps;
+use crate::steps::models::{CurrentSteps, StepLowering};
 
 /// What keeps each of `steps` from being proven or refused by name for each of `writers` in the evidence checkout `evidence`, against what `current` gives now.
 pub fn step_problems(
     evidence: &Path,
     (steps, writers): (&[&str], &[&str]),
-    current: &CurrentSteps,
+    current: &CurrentSteps<impl Fn(&str, &str) -> Option<StepLowering>>,
 ) -> Vec<String> {
     let registered: BTreeSet<&str> = steps.iter().copied().collect();
     let mut problems: Vec<String> = Vec::new();

@@ -4,11 +4,14 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::ExpressionWalk;
 
 use crate::lineage::_helpers::checks::coercion::{
-    comparable, invalid_literal_for, literal_coerces, predicate, temporal_function_argument,
+    arithmetic, comparable, invalid_literal_for, literal_coerces, predicate,
+    temporal_function_argument,
 };
 use crate::lineage::_helpers::checks::families::bit_string;
 use crate::lineage::_helpers::checks::issues::{issue, type_location};
-use crate::lineage::constants::{BINARY_TRIM_ARGUMENTS, BIT_SUBSTRING, TYPE_PHASE};
+use crate::lineage::constants::{
+    BINARY_TRIM_ARGUMENTS, BIT_SUBSTRING, DUCKDB_DATE_ADD, TYPE_PHASE,
+};
 use crate::lineage::main::call::call;
 use crate::lineage::main::string_literal::string_literal;
 use crate::lineage::models::Engine;
@@ -61,8 +64,11 @@ impl Accepts {
     }
 }
 
-/// A Snowflake built-in's argument count: at least, and at most when bounded.
+/// A built-in's argument count: at least, and at most when bounded.
 fn builtin_arity(engine: Engine, name: &str) -> Option<(usize, Option<usize>)> {
+    if engine == Engine::DuckDB && name == DUCKDB_DATE_ADD {
+        return Some((2, Some(2)));
+    }
     if engine != Engine::Snowflake {
         return None;
     }
@@ -226,6 +232,7 @@ pub(crate) fn check_call(
     node: &Expression,
     engine: Engine,
     family: &dyn Fn(&Expression) -> Family,
+    type_name: &dyn Fn(&Expression) -> Option<String>,
 ) -> Option<Checked> {
     let (name, mut arguments) = call(node)?;
     let arity_name: String = match node {
@@ -245,6 +252,59 @@ pub(crate) fn check_call(
             None,
             node,
         ));
+    }
+    if engine == Engine::DuckDB && arity_name == DUCKDB_DATE_ADD {
+        if let [left, right] = arguments.as_slice() {
+            let pair = (family(left), family(right));
+            let days = match pair {
+                (Family::Date, Family::Integer) => type_name(right),
+                (Family::Integer, Family::Date) => type_name(left),
+                _ => None,
+            };
+            let accepted = match days.as_deref() {
+                Some(offset) => matches!(
+                    offset,
+                    "TINYINT"
+                        | "INT1"
+                        | "SMALLINT"
+                        | "INT2"
+                        | "SHORT"
+                        | "INTEGER"
+                        | "INT"
+                        | "INT4"
+                        | "SIGNED"
+                        | "UTINYINT"
+                        | "UINT8"
+                        | "USMALLINT"
+                        | "UINT16"
+                ),
+                None => {
+                    arithmetic(engine, node, pair)
+                        || pair == (Family::Timestamp, Family::String) && string_literal(right)
+                }
+            };
+            if !accepted {
+                findings.push(issue(
+                    ("E213", TYPE_PHASE),
+                    match days {
+                        Some(offset) => format!(
+                            "Function 'date_add' expects an INTEGER day count, found {offset}"
+                        ),
+                        None => format!(
+                            "Function 'date_add' cannot add {} and {}",
+                            pair.0.name(),
+                            pair.1.name()
+                        ),
+                    },
+                    None,
+                    node,
+                ));
+            }
+        }
+        return Some(Checked {
+            findings,
+            signed: true,
+        });
     }
     let postgres: Option<&'static [Accepts]> = match engine {
         Engine::Postgres => postgres_argument_types((&name, &arity_name), &arguments, family),
