@@ -12462,3 +12462,2803 @@ anchor = "doc.statements.alter.row-policy / Syntax"
 sql = "ALTER POLICY v1 ON t1 , v1 ON t2 RENAME TO SELECT"
 context = "raw"
 expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "positive"
+target = ""
+note = "the documented form with every required part and no optional part"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ IF EXISTS ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ IF EXISTS ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<name1>"
+note = "a valid identifier"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ RENAME TO <new_name> | , <name2> [ , ... ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ RENAME TO <new_name> | , <name2> [ , ... ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ RENAME TO <new_name> | , <name2> [ , ... ] ] → , <name2> [ , ... ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 , v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 , v2 , v3 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 , v2 , v3 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ , ... ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 , v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster_name> ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ ON CLUSTER <cluster_name> ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ NOT IDENTIFIED | RESET AUTHENTICATION METHODS TO NEW | { IDENTIFIED | ADD IDENTIFIED } { [ WITH { PLAINTEXT_PASSWORD…"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ NOT IDENTIFIED | RESET AUTHENTICATION METHODS TO NEW | { IDENTIFIED | ADD IDENTIFIED } { [ WITH { PLAINTEXT_PASSWORD…"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ NOT IDENTIFIED | RESET AUTHENTICATION METHODS TO NEW | { IDENTIFIED | ADD IDENTIFIED } { [ WITH {… → WITH NO_PASSWORD"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH NO_PASSWORD"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ NOT IDENTIFIED | RESET AUTHENTICATION METHODS TO NEW | { IDENTIFIED | ADD… → { WITH LDAP SERVER 'server_name' }"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH LDAP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ NOT IDENTIFIED | RESET AUTHENTICATION METHODS TO NEW | { IDENTIFIED | ADD… → { WITH KERBEROS [ REALM 'realm' ] }"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH KERBEROS"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ NOT IDENTIFIED | RESET AUTHENTICATION METHODS TO NEW | {… → { WITH SSL_CERTIFICATE CN 'common_name' | SAN 'TYPE:subject_alt_name' }"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH SSL_CERTIFICATE CN 'common_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ NOT IDENTIFIED | RESET AUTHENTICATION METHODS TO NEW | {… → { WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa|...' }"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ NOT IDENTIFIED | RESET AUTHENTICATION METHODS TO NEW | {… → { WITH HTTP SERVER 'server_name' [ SCHEME 'Basic' ] } [ VALID UNTIL <datetime> ] [ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } } | { LDAP SERVER 'server_name' } | { ... } | ... [ , ... ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ WITH { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | DOUBLE_SHA1_PASSWORD | DOUBLE_SHA1_HASH } ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH SHA256_HASH BY 'hash' SALT 'salt'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ SALT 'salt' ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH SHA256_HASH BY 'hash' SALT 'salt'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ WITH LDAP SERVER 'server_name' } → WITH LDAP SERVER 'server_name'"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH LDAP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ WITH KERBEROS [ REALM 'realm' ] } → WITH KERBEROS [ REALM 'realm' ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH KERBEROS"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ REALM 'realm' ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH KERBEROS REALM 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ REALM 'realm' ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH KERBEROS"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ WITH SSL_CERTIFICATE CN 'common_name' | SAN 'TYPE:subject_alt_name' } → WITH SSL_CERTIFICATE CN 'common_name'"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH SSL_CERTIFICATE CN 'common_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ WITH SSL_CERTIFICATE CN 'common_name' | SAN 'TYPE:subject_alt_name' } → SAN 'TYPE:subject_alt_name'"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH SSL_CERTIFICATE SAN 'TYPE:subject_alt_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa|...' } → WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa|...'"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ WITH HTTP SERVER 'server_name' [ SCHEME 'Basic' ] } → WITH HTTP SERVER 'server_name' [ SCHEME 'Basic' ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ SCHEME 'Basic' ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'example' SCHEME 'Basic' VALID UNTIL '2030-01-01' , PLAINTEXT_PASSWORD BY 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ SCHEME 'Basic' ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ VALID UNTIL <datetime> ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'example' SCHEME 'Basic' VALID UNTIL '2030-01-01' , PLAINTEXT_PASSWORD BY 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ VALID UNTIL <datetime> ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<datetime> in [ VALID UNTIL <datetime> ]"
+note = "a valid operand"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'example' SCHEME 'Basic' VALID UNTIL '2030-01-01' , PLAINTEXT_PASSWORD BY 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } } | { LDAP SERVER…"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'example' SCHEME 'Basic' VALID UNTIL '2030-01-01' , PLAINTEXT_PASSWORD BY 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } } | { LDAP SERVER…"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD |… → , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } }"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password'… → { LDAP SERVER 'server_name' }"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , LDAP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } } | { LDAP… → { ... }"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'example' , KERBEROS"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } } | {… → ... [ , ... ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH |… → [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' }"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'example' SCHEME 'Basic' VALID UNTIL '2030-01-01' , PLAINTEXT_PASSWORD BY 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } → PLAINTEXT_PASSWORD"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , PLAINTEXT_PASSWORD BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } → SHA256_PASSWORD"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , SHA256_PASSWORD BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } → SHA256_HASH"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , SHA256_HASH BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } → ..."
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ 'password' | 'hash' } → 'password' #2"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ 'password' | 'hash' } → 'hash' #2"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , BY 'hash'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ LDAP SERVER 'server_name' } → LDAP SERVER 'server_name'"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , LDAP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ ... } → ..."
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'example' , KERBEROS"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ , ... ] #2"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'example' , KERBEROS , LDAP SERVER 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ , ... ] #2"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ [ ADD | DROP ] HOST { LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } [ , ... ] | ANY |…"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ [ ADD | DROP ] HOST { LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } [ , ... ] | ANY |…"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 NOT IDENTIFIED"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ [ ADD | DROP ] HOST { LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } [ , ... ] |… → ANY"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST ANY"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ [ ADD | DROP ] HOST { LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } [ , ... ] |… → NONE"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST NONE"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ ADD | DROP ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "{ LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } → IP 'address'"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST IP '192.0.2.1'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ , ... ] #3"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ VALID UNTIL <datetime> ] #2"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ VALID UNTIL <datetime> ] #2"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<datetime> in [ VALID UNTIL <datetime> ] #2"
+note = "a valid operand"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ DEFAULT ROLE <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ DEFAULT ROLE <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ DEFAULT ROLE <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] ] → ALL"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 DEFAULT ROLE ALL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ DEFAULT ROLE <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] ] → ALL EXCEPT <role> [ , ... ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 DEFAULT ROLE ALL EXCEPT r1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<role> in [ DEFAULT ROLE <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] ]"
+note = "a valid operand"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ , ... ] #4"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<role> in [ DEFAULT ROLE <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] ] #2"
+note = "a valid operand"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 DEFAULT ROLE ALL EXCEPT r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ , ... ] #5"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 DEFAULT ROLE ALL EXCEPT r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ , ... ] #5"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 DEFAULT ROLE ALL EXCEPT r1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ GRANTEES { <user> | <role> | ANY | NONE } [ , ... ] [ EXCEPT { <user> | <role> } [ , ... ] ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ GRANTEES { <user> | <role> | ANY | NONE } [ , ... ] [ EXCEPT { <user> | <role> } [ , ... ] ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<user> in [ GRANTEES { <user> | <role> | ANY | NONE } [ , ... ] [ EXCEPT { <user> | <role> } [ , ... ] ] ]"
+note = "a valid operand"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<role> in [ GRANTEES { <user> | <role> | ANY | NONE } [ , ... ] [ EXCEPT { <user> | <role> } [ , ... ] ] ]"
+note = "a valid operand"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 GRANTEES r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ , ... ] #6"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ EXCEPT { <user> | <role> } [ , ... ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<user> in [ EXCEPT { <user> | <role> } [ , ... ] ]"
+note = "a valid operand"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<role> in [ EXCEPT { <user> | <role> } [ , ... ] ]"
+note = "a valid operand"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 GRANTEES ANY EXCEPT r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ , ... ] #7"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ DROP ALL PROFILES ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ DROP ALL PROFILES ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ DROP ALL SETTINGS ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ DROP ALL SETTINGS ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ DROP SETTINGS <variable> [ , ... ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ DROP SETTINGS <variable> [ , ... ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ , ... ] #8"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ DROP PROFILES 'profile_name' [ , ... ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ DROP PROFILES 'profile_name' [ , ... ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ , ... ] #9"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ READONLY |…"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ READONLY |…"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ READONLY |… → ADD"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 ADD SETTINGS x = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "alternative"
+target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ =… → MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ READONLY | WRITABLE | CONST | CHANGEABLE_IN_READONLY ] [ , ... ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS v1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] […"
+note = "a valid identifier"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ = <value> ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ = <value> ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS v1 READONLY"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<value> in [ = <value> ]"
+note = "a valid expression"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ MIN [ = ] <min_value> ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ MIN [ = ] <min_value> ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS v1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ = ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<min_value> in [ MIN [ = ] <min_value> ]"
+note = "a valid expression"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ MAX [ = ] <max_value> ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ MAX [ = ] <max_value> ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS v1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ = ] #2"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "operand_type_class"
+target = "<max_value> in [ MAX [ = ] <max_value> ]"
+note = "a valid expression"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ READONLY | WRITABLE | CONST | CHANGEABLE_IN_READONLY ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ READONLY | WRITABLE | CONST | CHANGEABLE_IN_READONLY ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS v1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ , ... ] #10"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ , ... ] #10"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS v1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ ADD PROFILES 'profile_name' [ , ... ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_absent"
+target = "[ ADD PROFILES 'profile_name' [ , ... ] ]"
+note = ""
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "option_present"
+target = "[ , ... ] #11"
+note = "the list continued at least once"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO renamed ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED ADD HOST LOCAL , LOCAL DEFAULT ROLE r1 , r2 GRANTEES u1 , u2 EXCEPT u3 , u4 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS x , y DROP PROFILES 'p1' , 'p2' ADD SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2 ADD PROFILES 'p3' , 'p4'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "identifier_class"
+target = "<name1>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER \"v1 Q\" HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "identifier_class"
+target = "<name1>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER SELECT HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "identifier_class"
+target = "<name2>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 , \"v1 Q\" HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "identifier_class"
+target = "<name2>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 , \"SELECT\" HOST LOCAL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ IF NOT EXISTS | OR REPLACE ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ , <name2> [ , ... ] ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<name2> in [ , <name2> [ , ... ] ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster_name> ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ NOT IDENTIFIED | IDENTIFIED { [ WITH { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | DOUBLE_SHA1_PASSWORD |…"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ NOT IDENTIFIED | IDENTIFIED { [ WITH { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH |… → WITH NO_PASSWORD"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH NO_PASSWORD"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ NOT IDENTIFIED | IDENTIFIED { [ WITH { PLAINTEXT_PASSWORD | SHA256_PASSWORD |… → { WITH LDAP SERVER 'server_name' }"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH LDAP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ NOT IDENTIFIED | IDENTIFIED { [ WITH { PLAINTEXT_PASSWORD | SHA256_PASSWORD |… → { WITH KERBEROS [ REALM 'realm' ] }"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH KERBEROS"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ NOT IDENTIFIED | IDENTIFIED { [ WITH { PLAINTEXT_PASSWORD… → { WITH SSL_CERTIFICATE CN 'common_name' | SAN 'TYPE:subject_alt_name' }"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH SSL_CERTIFICATE CN 'common_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ NOT IDENTIFIED | IDENTIFIED { [ WITH { PLAINTEXT_PASSWORD |… → { WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa|...' }"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ NOT IDENTIFIED | IDENTIFIED { [ WITH { PLAINTEXT_PASSWORD… → { WITH HTTP SERVER 'server_name' [ SCHEME 'Basic' ] } [ VALID UNTIL <datetime> ] [ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } } | { LDAP SERVER 'server_name' } | { ... } | ... [ , ... ] ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ WITH { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | DOUBLE_SHA1_PASSWORD | DOUBLE_SHA1_HASH } ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH SHA256_HASH BY 'hash' SALT 'salt'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ SALT 'salt' ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH SHA256_HASH BY 'hash' SALT 'salt'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ WITH LDAP SERVER 'server_name' } → WITH LDAP SERVER 'server_name'"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH LDAP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ WITH KERBEROS [ REALM 'realm' ] } → WITH KERBEROS [ REALM 'realm' ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH KERBEROS"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ REALM 'realm' ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH KERBEROS REALM 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_absent"
+target = "[ REALM 'realm' ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH KERBEROS"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ WITH SSL_CERTIFICATE CN 'common_name' | SAN 'TYPE:subject_alt_name' } → WITH SSL_CERTIFICATE CN 'common_name'"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH SSL_CERTIFICATE CN 'common_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ WITH SSL_CERTIFICATE CN 'common_name' | SAN 'TYPE:subject_alt_name' } → SAN 'TYPE:subject_alt_name'"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH SSL_CERTIFICATE SAN 'TYPE:subject_alt_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa|...' } → WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa|...'"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ WITH HTTP SERVER 'server_name' [ SCHEME 'Basic' ] } → WITH HTTP SERVER 'server_name' [ SCHEME 'Basic' ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ SCHEME 'Basic' ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'example' SCHEME 'Basic' VALID UNTIL '2030-01-01' , PLAINTEXT_PASSWORD BY 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_absent"
+target = "[ SCHEME 'Basic' ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ VALID UNTIL <datetime> ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'example' SCHEME 'Basic' VALID UNTIL '2030-01-01' , PLAINTEXT_PASSWORD BY 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_absent"
+target = "[ VALID UNTIL <datetime> ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<datetime> in [ VALID UNTIL <datetime> ]"
+note = "a valid operand"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'example' SCHEME 'Basic' VALID UNTIL '2030-01-01' , PLAINTEXT_PASSWORD BY 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } } | { LDAP SERVER…"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'example' SCHEME 'Basic' VALID UNTIL '2030-01-01' , PLAINTEXT_PASSWORD BY 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_absent"
+target = "[ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } } | { LDAP SERVER…"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD |… → , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } }"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password'… → { LDAP SERVER 'server_name' }"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , LDAP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } } | { LDAP… → { ... }"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'example' , KERBEROS"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } } | {… → ... [ , ... ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH |… → [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' }"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'example' SCHEME 'Basic' VALID UNTIL '2030-01-01' , PLAINTEXT_PASSWORD BY 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_absent"
+target = "[ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } → PLAINTEXT_PASSWORD"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , PLAINTEXT_PASSWORD BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } → SHA256_PASSWORD"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , SHA256_PASSWORD BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } → SHA256_HASH"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , SHA256_HASH BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } → ..."
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ 'password' | 'hash' } → 'password' #2"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , BY 'password'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ 'password' | 'hash' } → 'hash' #2"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , BY 'hash'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ LDAP SERVER 'server_name' } → LDAP SERVER 'server_name'"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , LDAP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ ... } → ..."
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'example' , KERBEROS"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ , ... ] #2"
+note = "the list continued at least once"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'example' , KERBEROS , LDAP SERVER 'example'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_absent"
+target = "[ , ... ] #2"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 IDENTIFIED WITH HTTP SERVER 'server_name' , HTTP SERVER 'server_name'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ HOST { LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } [ , ... ] | ANY | NONE ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ HOST { LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } [ , ... ] | ANY | NONE ] → ANY"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 HOST ANY"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ HOST { LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } [ , ... ] | ANY | NONE ] → NONE"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 HOST NONE"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "{ LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } → IP 'address'"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 HOST IP '192.0.2.1'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ , ... ] #3"
+note = "the list continued at least once"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ VALID UNTIL <datetime> ] #2"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<datetime> in [ VALID UNTIL <datetime> ] #2"
+note = "a valid operand"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ IN <access_storage_type> ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<access_storage_type> in [ IN <access_storage_type> ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ DEFAULT ROLE <role> [ , ... ] ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<role> in [ DEFAULT ROLE <role> [ , ... ] ]"
+note = "a valid operand"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ , ... ] #4"
+note = "the list continued at least once"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ DEFAULT DATABASE <database> | NONE ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ DEFAULT DATABASE <database> | NONE ] → NONE"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 DEFAULT DATABASE NONE"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<database> in [ DEFAULT DATABASE <database> | NONE ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ GRANTEES { <user> | <role> | ANY | NONE } [ , ... ] [ EXCEPT { <user> | <role> } [ , ... ] ] ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<user> in [ GRANTEES { <user> | <role> | ANY | NONE } [ , ... ] [ EXCEPT { <user> | <role> } [ , ... ] ] ]"
+note = "a valid operand"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<role> in [ GRANTEES { <user> | <role> | ANY | NONE } [ , ... ] [ EXCEPT { <user> | <role> } [ , ... ] ] ]"
+note = "a valid operand"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 GRANTEES r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ , ... ] #5"
+note = "the list continued at least once"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ EXCEPT { <user> | <role> } [ , ... ] ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<user> in [ EXCEPT { <user> | <role> } [ , ... ] ]"
+note = "a valid operand"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<role> in [ EXCEPT { <user> | <role> } [ , ... ] ]"
+note = "a valid operand"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 GRANTEES ANY EXCEPT r1 , r2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ , ... ] #6"
+note = "the list continued at least once"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ READONLY | WRITABLE ] |…"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "alternative"
+target = "[ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value>… → SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ READONLY | WRITABLE ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 SETTINGS v1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ READONLY |…"
+note = "a valid identifier"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ = <value> ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_absent"
+target = "[ = <value> ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 SETTINGS v1 READONLY"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<value> in [ = <value> ]"
+note = "a valid expression"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ MIN [ = ] <min_value> ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_absent"
+target = "[ MIN [ = ] <min_value> ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 SETTINGS v1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ = ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<min_value> in [ MIN [ = ] <min_value> ]"
+note = "a valid expression"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ MAX [ = ] <max_value> ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_absent"
+target = "[ MAX [ = ] <max_value> ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 SETTINGS v1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ = ] #2"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "operand_type_class"
+target = "<max_value> in [ MAX [ = ] <max_value> ]"
+note = "a valid expression"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ READONLY | WRITABLE ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_absent"
+target = "[ READONLY | WRITABLE ]"
+note = ""
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 SETTINGS v1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "option_present"
+target = "[ , ... ] #7"
+note = "the list continued at least once"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v2 , v3 ON CLUSTER default VALID UNTIL '2030-01-01' NOT IDENTIFIED HOST LOCAL , LOCAL IN local_directory DEFAULT ROLE r1 , r2 DEFAULT DATABASE default GRANTEES u1 , u2 EXCEPT u3 , u4 SETTINGS x = 1 MIN = 1 MAX = 1 READONLY , y = 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "identifier_class"
+target = "<variable>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 SETTINGS \"v1 Q\" = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "identifier_class"
+target = "<variable>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 SETTINGS SELECT = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH HTTP SERVER 'server_name' LDAP SERVER 'server_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH HTTP SERVER 'server_name' LDAP SERVER 'server_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER IF EXISTS v1 , v1 , v1 ON CLUSTER default NOT IDENTIFIED ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 , v1 , v1 ON CLUSTER default NOT IDENTIFIED ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default WITH HTTP SERVER 'server_name' SCHEME 'Basic' VALID UNTIL now ( ) , PLAINTEXT_PASSWORD BY 'password' ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default WITH HTTP SERVER 'server_name' SCHEME 'Basic' VALID UNTIL now ( ) , PLAINTEXT_PASSWORD BY 'password' ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default NOT IDENTIFIED ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) ALL EXCEPT r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default NOT IDENTIFIED ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) ALL EXCEPT r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default IDENTIFIED WITH PLAINTEXT_PASSWORD BY 'password' SALT 'salt' ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default IDENTIFIED WITH PLAINTEXT_PASSWORD BY 'password' SALT 'salt' ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default NOT IDENTIFIED ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES r1 , r1 EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default NOT IDENTIFIED ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES r1 , r1 EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 , v1"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 , v1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH HTTP SERVER 'server_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 HOST IP 'address'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 HOST IP 'address'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default WITH KERBEROS REALM 'realm' ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default WITH KERBEROS REALM 'realm' ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 ANY"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 ANY"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 ALL EXCEPT r1"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 ALL EXCEPT r1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH HTTP SERVER 'server_name' , WITH HTTP SERVER 'server_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH HTTP SERVER 'server_name' , WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 MODIFY SETTINGS v1"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 MODIFY SETTINGS v1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH LDAP SERVER 'server_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH LDAP SERVER 'server_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH HTTP SERVER 'server_name' , BY 'password'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH HTTP SERVER 'server_name' , BY 'password'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH KERBEROS"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH KERBEROS"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH HTTP SERVER 'server_name' , SHA256_PASSWORD BY 'password'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH HTTP SERVER 'server_name' , SHA256_PASSWORD BY 'password'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH HTTP SERVER 'server_name' , PLAINTEXT_PASSWORD BY 'password'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH HTTP SERVER 'server_name' , PLAINTEXT_PASSWORD BY 'password'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER SELECT"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER SELECT"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 , \"v1 Q\""
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 , \"v1 Q\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 , \"SELECT\""
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 , \"SELECT\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa|...'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa|...'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH SSL_CERTIFICATE CN 'common_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH SSL_CERTIFICATE CN 'common_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH HTTP SERVER 'server_name' , SHA256_HASH BY 'password'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH HTTP SERVER 'server_name' , SHA256_HASH BY 'password'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH HTTP SERVER 'server_name' , BY 'hash'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH HTTP SERVER 'server_name' , BY 'hash'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 SAN 'TYPE:subject_alt_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 SAN 'TYPE:subject_alt_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 NONE"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 NONE"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER \"v1 Q\""
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER \"v1 Q\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 , SELECT"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 , SELECT"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER \"SELECT\""
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER \"SELECT\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default NOT IDENTIFIED ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default NOT IDENTIFIED ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default NOT IDENTIFIED ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT r1 , r1 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default NOT IDENTIFIED ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT r1 , r1 DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default WITH HTTP SERVER 'server_name' SCHEME 'Basic' VALID UNTIL now ( ) , now ( ) ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default WITH HTTP SERVER 'server_name' SCHEME 'Basic' VALID UNTIL now ( ) , now ( ) ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' ADD ADD PROFILES 'profile_name' , 'profile_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default NOT IDENTIFIED ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' MODIFY SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , MODIFY SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY ADD PROFILES 'profile_name' , 'profile_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER IF EXISTS v1 RENAME TO v1 ON CLUSTER default NOT IDENTIFIED ADD HOST LOCAL , LOCAL VALID UNTIL now ( ) DEFAULT ROLE r1 , r1 GRANTEES default , default EXCEPT default , default DROP ALL PROFILES DROP ALL SETTINGS DROP SETTINGS v1 , v1 DROP PROFILES 'profile_name' , 'profile_name' MODIFY SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , MODIFY SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY ADD PROFILES 'profile_name' , 'profile_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 ADD"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 ADD"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 ALL"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 ALL"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.alter.user"
+kind = "negative_neighbour"
+target = "ALTER USER v1 WITH NO_PASSWORD"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.alter.user / Syntax"
+sql = "ALTER USER v1 WITH NO_PASSWORD"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 SAN 'TYPE:subject_alt_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 SAN 'TYPE:subject_alt_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 NONE"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 NONE"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default NOT IDENTIFIED HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES r1 , r1 EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default NOT IDENTIFIED HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES r1 , r1 EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default IDENTIFIED WITH PLAINTEXT_PASSWORD BY 'password' SALT 'salt' HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default IDENTIFIED WITH PLAINTEXT_PASSWORD BY 'password' SALT 'salt' HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH KERBEROS"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH KERBEROS"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH HTTP SERVER 'server_name' , SHA256_HASH BY 'password'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH HTTP SERVER 'server_name' , SHA256_HASH BY 'password'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH LDAP SERVER 'server_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH LDAP SERVER 'server_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa|...'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa|...'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 SETTINGS SELECT"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 SETTINGS SELECT"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH HTTP SERVER 'server_name' , PLAINTEXT_PASSWORD BY 'password'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH HTTP SERVER 'server_name' , PLAINTEXT_PASSWORD BY 'password'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 ANY"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 ANY"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH HTTP SERVER 'server_name' , WITH HTTP SERVER 'server_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH HTTP SERVER 'server_name' , WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH HTTP SERVER 'server_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH HTTP SERVER 'server_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH HTTP SERVER 'server_name' , SHA256_PASSWORD BY 'password'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH HTTP SERVER 'server_name' , SHA256_PASSWORD BY 'password'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH HTTP SERVER 'server_name' , BY 'hash'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH HTTP SERVER 'server_name' , BY 'hash'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default NOT IDENTIFIED HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT r1 , r1 SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , r1 SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default NOT IDENTIFIED HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT r1 , r1 SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , r1 SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default WITH HTTP SERVER 'server_name' SCHEME 'Basic' VALID UNTIL now ( ) , PLAINTEXT_PASSWORD BY 'password' HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default WITH HTTP SERVER 'server_name' SCHEME 'Basic' VALID UNTIL now ( ) , PLAINTEXT_PASSWORD BY 'password' HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH HTTP SERVER 'server_name' , BY 'password'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH HTTP SERVER 'server_name' , BY 'password'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH HTTP SERVER 'server_name' LDAP SERVER 'server_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH HTTP SERVER 'server_name' LDAP SERVER 'server_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH SSL_CERTIFICATE CN 'common_name'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH SSL_CERTIFICATE CN 'common_name'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 WITH NO_PASSWORD"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 WITH NO_PASSWORD"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default WITH KERBEROS REALM 'realm' HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default WITH KERBEROS REALM 'realm' HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 HOST IP 'address'"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 HOST IP 'address'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 SETTINGS \"v1 Q\""
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 SETTINGS \"v1 Q\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 SETTINGS v1"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 SETTINGS v1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER v1 SETTINGS \"SELECT\""
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER v1 SETTINGS \"SELECT\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default WITH HTTP SERVER 'server_name' SCHEME 'Basic' VALID UNTIL now ( ) , now ( ) HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default WITH HTTP SERVER 'server_name' SCHEME 'Basic' VALID UNTIL now ( ) , now ( ) HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.create.user"
+kind = "negative_neighbour"
+target = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default NOT IDENTIFIED HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+note = "ClickHouse 26.1.12.23 rejected this generated user definition during parsing."
+anchor = "doc.statements.create.user / Syntax"
+sql = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default NOT IDENTIFIED HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
+context = "raw"
+expect = "reject"

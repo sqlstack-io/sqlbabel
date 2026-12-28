@@ -129,7 +129,7 @@ impl Parser<'_> {
                 if self.kw_in(
                     1,
                     &[
-                        "ROLE", "PROFILE", "SETTINGS", "QUOTA", "POLICY", "ROW", "MASKING",
+                        "USER", "ROLE", "PROFILE", "SETTINGS", "QUOTA", "POLICY", "ROW", "MASKING",
                     ],
                 ) =>
             {

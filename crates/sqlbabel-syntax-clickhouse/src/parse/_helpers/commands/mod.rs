@@ -11,3 +11,4 @@ pub(crate) mod show;
 pub(crate) mod statements;
 pub(crate) mod system;
 pub(crate) mod tables;
+pub(crate) mod users;

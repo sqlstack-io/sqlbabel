@@ -4,7 +4,7 @@ use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{binary, call, string, var};
 use crate::parse::_helpers::values::primary::interval_unit;
 use crate::parse::constants::{
-    ALTER_KEYWORD, DROP_KEYWORD, MODIFY_KEYWORD, QUOTA_KEYWORD, ROLE_KEYWORD,
+    ALTER_KEYWORD, DROP_KEYWORD, MODIFY_KEYWORD, QUOTA_KEYWORD, ROLE_KEYWORD, USER_KEYWORD,
 };
 use crate::scan::models::TokenKind;
 use sqlbabel_syntax::Expression;
@@ -14,6 +14,7 @@ impl Parser<'_> {
     pub(crate) fn access_definition(&mut self, verb: &str) -> Parsing<Expression> {
         self.at += 1;
         let entity = self.statement_words(&[
+            USER_KEYWORD,
             "ROLE",
             "SETTINGS PROFILE",
             "PROFILE",
@@ -31,6 +32,9 @@ impl Parser<'_> {
             options.push(var("IF NOT EXISTS"));
         } else if !alter && self.eat_kws(&["OR", "REPLACE"]) {
             options.push(var("OR REPLACE"));
+        }
+        if entity == USER_KEYWORD {
+            return self.user_definition(verb, options);
         }
         if matches!(entity, "MASKING POLICY") {
             return self.masking_policy(verb, options);
@@ -305,7 +309,11 @@ impl Parser<'_> {
         Ok(call("FOR", args))
     }
 
-    fn profile_changes(&mut self, alter: bool, profile: bool) -> Parsing<Vec<Expression>> {
+    pub(super) fn profile_changes(
+        &mut self,
+        alter: bool,
+        profile: bool,
+    ) -> Parsing<Vec<Expression>> {
         let mut options: Vec<Expression> = Vec::new();
         const ACTIONS: &[&str] = &["DROP", "MODIFY", "ADD"];
         const MODES: &[&str] = &["CONST", "READONLY", "WRITABLE", "CHANGEABLE_IN_READONLY"];
