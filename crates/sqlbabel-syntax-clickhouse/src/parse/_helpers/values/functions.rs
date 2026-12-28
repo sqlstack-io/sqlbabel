@@ -378,9 +378,10 @@ impl Parser<'_> {
             parser.expect_kind(TokenKind::ClosingRoundBracket)?;
             Ok(parts)
         });
-        // A bare frame keyword cannot be reinterpreted as a parent window name.
-        if plain.is_ok() || self.kw_in(0, &["ROWS", "RANGE", "GROUPS"]) {
-            return plain;
+        match plain {
+            Ok(parts) => return Ok(parts),
+            Err(error) if self.kw_in(0, &["ROWS", "RANGE", "GROUPS"]) => return Err(error),
+            Err(_) => {}
         }
         let parent: Identifier = self.ident()?;
         let parts: Over = self.window_parts(Some(parent))?;
