@@ -3,6 +3,7 @@
 pub(crate) mod ddl;
 pub(crate) mod queries;
 pub(crate) mod session;
+pub(crate) mod show;
 pub(crate) mod statements;
 pub(crate) mod system;
 pub(crate) mod tables;

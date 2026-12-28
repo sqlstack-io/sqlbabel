@@ -286,6 +286,16 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
+            description: "SHOW TABLE allows the CREATE keyword to be omitted",
+            sql: "SHOW TABLE analytics.orders",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "SHOW COLUMNS cannot qualify a table twice",
+            sql: "SHOW COLUMNS FROM analytics.orders IN reports",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "a sync source list needs a replica after the comma",
             sql: "SYSTEM SYNC REPLICA db.t LIGHTWEIGHT FROM 'r1',",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },

@@ -9,7 +9,7 @@ use crate::scan::models::TokenKind;
 
 impl Parser<'_> {
     /// A multiword keyword, leaving the cursor alone if none of the alternatives fits.
-    fn system_words(&mut self, choices: &[&'static str]) -> Parsing<&'static str> {
+    pub(crate) fn statement_words(&mut self, choices: &[&'static str]) -> Parsing<&'static str> {
         for &choice in choices {
             if choice
                 .split_ascii_whitespace()
@@ -34,7 +34,7 @@ impl Parser<'_> {
             String::new()
         };
         let action = match prefix.as_str() {
-            "CLEAR" | "DROP" => self.system_words(&[
+            "CLEAR" | "DROP" => self.statement_words(&[
                 "DNS CACHE",
                 "COMPILED EXPRESSION CACHE",
                 "FORMAT SCHEMA CACHE",
@@ -57,7 +57,7 @@ impl Parser<'_> {
                 "PAGE CACHE",
                 "S3 CLIENT CACHE",
             ])?,
-            "START" | "STOP" => self.system_words(&[
+            "START" | "STOP" => self.statement_words(&[
                 "DISTRIBUTED SENDS",
                 "FETCHES",
                 "LISTEN",
@@ -71,7 +71,7 @@ impl Parser<'_> {
                 "VIEWS",
                 "REPLICATED VIEW",
             ])?,
-            _ => self.system_words(&[
+            _ => self.statement_words(&[
                 "CANCEL VIEW",
                 "DROP DATABASE REPLICA",
                 "DROP REPLICA",
@@ -137,7 +137,7 @@ impl Parser<'_> {
             }
             "FORMAT SCHEMA CACHE" => {
                 if self.eat_kw("FOR") {
-                    options.push(var(self.system_words(&["PROTOBUF", "FILES"])?));
+                    options.push(var(self.statement_words(&["PROTOBUF", "FILES"])?));
                 }
                 return Ok(());
             }
@@ -179,7 +179,7 @@ impl Parser<'_> {
                     options.push(call("FROM SHARD", vec![self.string_expression()?]));
                 }
                 if self.eat_kw("FROM") {
-                    let kind = self.system_words(&["DATABASE", "TABLE", "ZKPATH"])?;
+                    let kind = self.statement_words(&["DATABASE", "TABLE", "ZKPATH"])?;
                     let source = match kind {
                         "DATABASE" => Expression::Identifier(self.ident()?),
                         "TABLE" if action == "DROP REPLICA" => {
@@ -219,7 +219,7 @@ impl Parser<'_> {
                             options.push(call("FROM", self.comma_list(Self::string_expression)?));
                         }
                     } else if self.kw_in(0, &["STRICT", "PULL"]) {
-                        options.push(var(self.system_words(&["STRICT", "PULL"])?));
+                        options.push(var(self.statement_words(&["STRICT", "PULL"])?));
                     }
                 }
             }
@@ -276,7 +276,7 @@ impl Parser<'_> {
         if self.eat_kw("CUSTOM") {
             return Ok(call("CUSTOM", vec![self.string_expression()?]));
         }
-        Ok(var(self.system_words(&[
+        Ok(var(self.statement_words(&[
             "QUERIES ALL",
             "QUERIES DEFAULT",
             "QUERIES CUSTOM",
@@ -309,7 +309,8 @@ impl Parser<'_> {
             let profile = handler.name.eq_ignore_ascii_case("profile");
             args.push(Expression::Identifier(handler));
             if !profile {
-                args.push(var(self.system_words(&["ENTRY", "EXIT"])?));
+                args.push(var(self.statement_words(&["ENTRY", "EXIT"])?));
+                args.push(self.literal_value()?);
                 while !self.at_end() {
                     args.push(self.literal_value()?);
                 }

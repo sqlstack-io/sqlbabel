@@ -89,6 +89,7 @@ impl Parser<'_> {
                 self.session_statement(&word)
             }
             "SYSTEM" => self.system_statement(),
+            "SHOW" => self.show_statement(),
             "INSERT" => self.insert_statement(),
             "DELETE" => self.delete_statement(),
             "TRUNCATE" => self.truncate_statement(),
@@ -155,7 +156,7 @@ impl Parser<'_> {
     }
 
     /// An `INTO OUTFILE` target: the file, its modifiers as words and its compression as a call.
-    fn outfile_target(&mut self) -> Parsing<SelectInto> {
+    pub(crate) fn outfile_target(&mut self) -> Parsing<SelectInto> {
         let this: Expression = self.string_expression()?;
         let mut expressions: Vec<Expression> = Vec::new();
         for words in [&["APPEND"][..], &["TRUNCATE"], &["AND", "STDOUT"]] {

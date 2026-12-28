@@ -74,12 +74,12 @@ impl Parser<'_> {
                 let operands = if !default && self.eat_kw("DEFAULT") {
                     vec![var("DEFAULT")]
                 } else {
-                    self.role_set(false)?
+                    self.role_set(false, true)?
                 };
                 let mut options = Vec::new();
                 if default {
                     self.expect_kw("TO")?;
-                    options.push(call("TO", self.role_set(true)?));
+                    options.push(call("TO", self.role_set(true, false)?));
                 }
                 Ok(Expression::UtilityStatement(Box::new(UtilityStatement {
                     kind: if default {
@@ -100,7 +100,7 @@ impl Parser<'_> {
         }
     }
 
-    fn role_set(&mut self, users: bool) -> Parsing<Vec<Expression>> {
+    pub(crate) fn role_set(&mut self, users: bool, allow_all: bool) -> Parsing<Vec<Expression>> {
         let item = |p: &mut Self, all: bool| {
             if p.eat_kw("NONE") {
                 Ok(var("NONE"))
@@ -119,7 +119,7 @@ impl Parser<'_> {
                 Ok(Expression::Identifier(p.ident()?))
             }
         };
-        let mut names = self.comma_list(|p| item(p, !users))?;
+        let mut names = self.comma_list(|p| item(p, allow_all))?;
         if self.eat_kw("EXCEPT") {
             names.push(call("EXCEPT", self.comma_list(|p| item(p, false))?));
         }
