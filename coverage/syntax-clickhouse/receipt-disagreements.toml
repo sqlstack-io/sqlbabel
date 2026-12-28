@@ -3912,3 +3912,7 @@ other_receipts_contradicted = [
 "ch.utility.system.restore-database-replica.k9abba1e48b84" = "Superseded by ch.utility.system.restore-database-replica.ka7c5bd8f442e, the same cluster control with ON before the database name."
 "ch.utility.system.restore-database-replica.kb6e93348b13e" = "Superseded by ch.utility.system.restore-database-replica.k67f7a016a9f6, the same cluster control with ON before the database name."
 "ch.utility.system.restore-database-replica.ke0067a659501" = "Superseded by ch.utility.system.restore-database-replica.k6aa3ac90282c, the same cluster control with ON before the database name."
+"ch.security_admin.grant.to-current-user.ke7427be234a9" = "Superseded by ch.security_admin.grant.to-current-user.kec91b45580d6, the same list obligation with the cluster named once and separate recipients."
+"ch.security_admin.move.k4d774b467fbc" = "Superseded by ch.security_admin.move.kaf5c21b068c5, the same obligation with the policy target specified."
+"ch.security_admin.revoke.on-from-current-user-all.k5429c18eccd0" = "Superseded by ch.security_admin.revoke.on-from-current-user-all.kc9ca77817189, the same list obligation with the cluster named once and separate recipients."
+"ch.security_admin.revoke.on-from-current-user-all.kf3a6b9705a2b" = "Superseded by ch.security_admin.revoke.on-from-current-user-all.kc1d06b460736, the same list obligation with the cluster named once and separate recipients."

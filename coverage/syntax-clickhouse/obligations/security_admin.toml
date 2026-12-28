@@ -5148,12 +5148,6 @@ target = "<privilege>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o004"
-kind = "option_present"
-required = true
-target = "[ ( <column_name> [ , ... ] ) ]"
-
-[[obligation]]
 id = "ch.security_admin.check-grant.o005"
 kind = "option_absent"
 required = true
@@ -5167,13 +5161,6 @@ target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
 note = "omit <column_name>"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o007"
-kind = "operand_type_class"
-required = true
-target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.check-grant.o047"
 kind = "negative_neighbour"
 required = true
@@ -5181,24 +5168,10 @@ target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
 note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o009"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.check-grant.o010"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
-
-[[obligation]]
-id = "ch.security_admin.check-grant.o011"
-kind = "option_present"
-required = true
-target = "[ , ... ] #2"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.check-grant.o012"
@@ -5279,12 +5252,6 @@ target = "<table>"
 note = "a numeric literal in place of <table>"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o024"
-kind = "option_present"
-required = true
-target = "[ * ]"
-
-[[obligation]]
 id = "ch.security_admin.check-grant.o025"
 kind = "option_absent"
 required = true
@@ -5312,12 +5279,6 @@ target = "<db> #2"
 note = "a numeric literal in place of <db>"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o029"
-kind = "option_present"
-required = true
-target = "[ * ] #2"
-
-[[obligation]]
 id = "ch.security_admin.check-grant.o030"
 kind = "option_absent"
 required = true
@@ -5343,12 +5304,6 @@ kind = "negative_neighbour"
 required = true
 target = "<table> #2"
 note = "a numeric literal in place of <table>"
-
-[[obligation]]
-id = "ch.security_admin.check-grant.o034"
-kind = "option_present"
-required = true
-target = "[ * ] #3"
 
 [[obligation]]
 id = "ch.security_admin.check-grant.o035"
@@ -5379,12 +5334,6 @@ id = "ch.security_admin.check-grant.o039"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required { <db> . <table> [ * ] | <db> [ * ] . * | * . * | <table> [ * ] | * }"
-
-[[obligation]]
-id = "ch.security_admin.check-grant.o040"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.security_admin.check-grant.o041"
@@ -5433,6 +5382,82 @@ required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.check-grant.o004"
+kind = "option_present"
+required = true
+target = "[ ( <column_name> [ , ... ] ) ]"
+anchor = "doc.statements.check-grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.check-grant.o007"
+kind = "operand_type_class"
+required = true
+target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
+anchor = "doc.statements.check-grant / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.check-grant.o009"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.check-grant / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.check-grant.o011"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+anchor = "doc.statements.check-grant / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.check-grant.o024"
+kind = "option_present"
+required = true
+target = "[ * ]"
+anchor = "doc.statements.check-grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.check-grant.o029"
+kind = "option_present"
+required = true
+target = "[ * ] #2"
+anchor = "doc.statements.check-grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.check-grant.o034"
+kind = "option_present"
+required = true
+target = "[ * ] #3"
+anchor = "doc.statements.check-grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.check-grant.o055"
+kind = "negative_neighbour"
+required = true
+target = "CHECK GRANT SELECT ( c1 , c2 ) , SELECT ( c2 , c2 ) ON default . t1 *"
+anchor = "doc.statements.check-grant / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 70 (end of query)."
+
+[[obligation]]
+id = "ch.security_admin.check-grant.o056"
+kind = "negative_neighbour"
+required = true
+target = "CHECK GRANT SELECT ( c1 , c2 ) , SELECT ( c2 , c2 ) ON default * . *"
+anchor = "doc.statements.check-grant / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 69 (end of query)."
+
+[[obligation]]
+id = "ch.security_admin.check-grant.o057"
+kind = "negative_neighbour"
+required = true
+target = "CHECK GRANT SELECT ( c1 , c2 ) , SELECT ( c2 , c2 ) ON t1 *"
+anchor = "doc.statements.check-grant / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 60 (end of query)."
 
 [[obligation]]
 id = "ch.security_admin.create.masking-policy.o001"
@@ -10795,12 +10820,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o002"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name> ]"
-
-[[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o003"
 kind = "option_absent"
 required = true
@@ -10812,13 +10831,6 @@ kind = "required_operand_missing"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "omit <cluster_name>"
-
-[[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o005"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o071"
@@ -10842,12 +10854,6 @@ target = "<privilege>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o009"
-kind = "option_present"
-required = true
-target = "[ ( <column_name> [ , ... ] ) ]"
-
-[[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o010"
 kind = "option_absent"
 required = true
@@ -10861,13 +10867,6 @@ target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
 note = "omit <column_name>"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o012"
-kind = "operand_type_class"
-required = true
-target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o072"
 kind = "negative_neighbour"
 required = true
@@ -10875,24 +10874,10 @@ target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
 note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o014"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o015"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
-
-[[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o016"
-kind = "option_present"
-required = true
-target = "[ , ... ] #2"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o017"
@@ -10973,12 +10958,6 @@ target = "<table>"
 note = "a numeric literal in place of <table>"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o029"
-kind = "option_present"
-required = true
-target = "[ * ]"
-
-[[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o030"
 kind = "option_absent"
 required = true
@@ -11006,12 +10985,6 @@ target = "<db> #2"
 note = "a numeric literal in place of <db>"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o034"
-kind = "option_present"
-required = true
-target = "[ * ] #2"
-
-[[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o035"
 kind = "option_absent"
 required = true
@@ -11037,12 +11010,6 @@ kind = "negative_neighbour"
 required = true
 target = "<table> #2"
 note = "a numeric literal in place of <table>"
-
-[[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o039"
-kind = "option_present"
-required = true
-target = "[ * ] #3"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o040"
@@ -11083,35 +11050,16 @@ target = "<role>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o046"
-kind = "option_present"
-required = true
-target = "[ , ... ] #3"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o047"
 kind = "option_absent"
 required = true
 target = "[ , ... ] #3"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o048"
-kind = "option_present"
-required = true
-target = "[ WITH GRANT OPTION ]"
-
-[[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o049"
 kind = "option_absent"
 required = true
 target = "[ WITH GRANT OPTION ]"
-
-[[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o050"
-kind = "option_present"
-required = true
-target = "[ WITH REPLACE OPTION ]"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o051"
@@ -11180,12 +11128,6 @@ required = true
 note = "the form without its required OPTION in [ WITH REPLACE OPTION ]"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o062"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o063"
 kind = "identifier_class"
 required = true
@@ -11248,6 +11190,127 @@ required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o002"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o005"
+kind = "operand_type_class"
+required = true
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.grant / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o009"
+kind = "option_present"
+required = true
+target = "[ ( <column_name> [ , ... ] ) ]"
+anchor = "doc.statements.grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o012"
+kind = "operand_type_class"
+required = true
+target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
+anchor = "doc.statements.grant / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o014"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.grant / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o016"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+anchor = "doc.statements.grant / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o046"
+kind = "option_present"
+required = true
+target = "[ , ... ] #3"
+anchor = "doc.statements.grant / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o048"
+kind = "option_present"
+required = true
+target = "[ WITH GRANT OPTION ]"
+anchor = "doc.statements.grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o050"
+kind = "option_present"
+required = true
+target = "[ WITH REPLACE OPTION ]"
+anchor = "doc.statements.grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o029"
+kind = "option_present"
+required = true
+target = "[ * ]"
+anchor = "doc.statements.grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o034"
+kind = "option_present"
+required = true
+target = "[ * ] #2"
+anchor = "doc.statements.grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o039"
+kind = "option_present"
+required = true
+target = "[ * ] #3"
+anchor = "doc.statements.grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o081"
+kind = "negative_neighbour"
+required = true
+target = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 * TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+anchor = "doc.statements.grant / Syntax"
+note = "Even with a single cluster clause, a column list cannot target a table prefix."
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o082"
+kind = "negative_neighbour"
+required = true
+target = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , default SELECT ( c2 , c2 ) ON default * . * TO default , default WITH GRANT OPTION WITH REPLACE OPTION"
+anchor = "doc.statements.grant / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 62 (()."
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o083"
+kind = "negative_neighbour"
+required = true
+target = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , default SELECT ( c2 , c2 ) ON default . t1 * TO default , default WITH GRANT OPTION WITH REPLACE OPTION"
+anchor = "doc.statements.grant / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 62 (()."
+
+[[obligation]]
+id = "ch.security_admin.grant.on-to-current-user.o084"
+kind = "negative_neighbour"
+required = true
+target = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , default SELECT ( c2 , c2 ) ON t1 * TO default , default WITH GRANT OPTION WITH REPLACE OPTION"
+anchor = "doc.statements.grant / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 62 (()."
 
 [[obligation]]
 id = "ch.security_admin.grant.read-on-to.o001"
@@ -11320,12 +11383,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.security_admin.grant.to-current-user.o002"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name> ]"
-
-[[obligation]]
 id = "ch.security_admin.grant.to-current-user.o003"
 kind = "option_absent"
 required = true
@@ -11337,13 +11394,6 @@ kind = "required_operand_missing"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "omit <cluster_name>"
-
-[[obligation]]
-id = "ch.security_admin.grant.to-current-user.o005"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.security_admin.grant.to-current-user.o032"
@@ -11365,13 +11415,6 @@ kind = "operand_type_class"
 required = true
 target = "<role>"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.grant.to-current-user.o009"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.grant.to-current-user.o010"
@@ -11412,35 +11455,16 @@ target = "<another_role>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.security_admin.grant.to-current-user.o016"
-kind = "option_present"
-required = true
-target = "[ , ... ] #2"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.grant.to-current-user.o017"
 kind = "option_absent"
 required = true
 target = "[ , ... ] #2"
 
 [[obligation]]
-id = "ch.security_admin.grant.to-current-user.o018"
-kind = "option_present"
-required = true
-target = "[ WITH ADMIN OPTION ]"
-
-[[obligation]]
 id = "ch.security_admin.grant.to-current-user.o019"
 kind = "option_absent"
 required = true
 target = "[ WITH ADMIN OPTION ]"
-
-[[obligation]]
-id = "ch.security_admin.grant.to-current-user.o020"
-kind = "option_present"
-required = true
-target = "[ WITH REPLACE OPTION ]"
 
 [[obligation]]
 id = "ch.security_admin.grant.to-current-user.o021"
@@ -11491,12 +11515,6 @@ required = true
 note = "the form without its required OPTION in [ WITH REPLACE OPTION ]"
 
 [[obligation]]
-id = "ch.security_admin.grant.to-current-user.o029"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.security_admin.grant.to-current-user.o030"
 kind = "identifier_class"
 required = true
@@ -11511,6 +11529,58 @@ required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.grant.to-current-user.o002"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.grant.to-current-user.o005"
+kind = "operand_type_class"
+required = true
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.grant / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.grant.to-current-user.o009"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.grant / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.grant.to-current-user.o016"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+anchor = "doc.statements.grant / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.grant.to-current-user.o018"
+kind = "option_present"
+required = true
+target = "[ WITH ADMIN OPTION ]"
+anchor = "doc.statements.grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.grant.to-current-user.o020"
+kind = "option_present"
+required = true
+target = "[ WITH REPLACE OPTION ]"
+anchor = "doc.statements.grant / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.grant.to-current-user.o029"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.statements.grant / Syntax"
+note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.security_admin.move.o001"
@@ -11541,12 +11611,6 @@ id = "ch.security_admin.move.o025"
 kind = "alternative"
 required = true
 target = "{ USER | ROLE | QUOTA | SETTINGS PROFILE | ROW POLICY } → SETTINGS PROFILE"
-
-[[obligation]]
-id = "ch.security_admin.move.o026"
-kind = "alternative"
-required = true
-target = "{ USER | ROLE | QUOTA | SETTINGS PROFILE | ROW POLICY } → ROW POLICY"
 
 [[obligation]]
 id = "ch.security_admin.move.o003"
@@ -11664,6 +11728,13 @@ required = true
 target = "<access_storage_type>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.move.o026"
+kind = "alternative"
+required = true
+target = "{ USER | ROLE | QUOTA | SETTINGS PROFILE | ROW POLICY } → ROW POLICY"
+anchor = "doc.statements.move / Syntax"
 
 [[obligation]]
 id = "ch.security_admin.revoke.from-current-user-all-all.o001"
@@ -11974,12 +12045,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o002"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name> ]"
-
-[[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o003"
 kind = "option_absent"
 required = true
@@ -11991,13 +12056,6 @@ kind = "required_operand_missing"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "omit <cluster_name>"
-
-[[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o005"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o065"
@@ -12021,12 +12079,6 @@ target = "<privilege>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o009"
-kind = "option_present"
-required = true
-target = "[ ( <column_name> [ , ... ] ) ]"
-
-[[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o010"
 kind = "option_absent"
 required = true
@@ -12040,13 +12092,6 @@ target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
 note = "omit <column_name>"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o012"
-kind = "operand_type_class"
-required = true
-target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o066"
 kind = "negative_neighbour"
 required = true
@@ -12054,24 +12099,10 @@ target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
 note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o014"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o015"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
-
-[[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o016"
-kind = "option_present"
-required = true
-target = "[ , ... ] #2"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o017"
@@ -12224,13 +12255,6 @@ target = "<user>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o040"
-kind = "option_present"
-required = true
-target = "[ , ... ] #3"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o041"
 kind = "option_absent"
 required = true
@@ -12254,13 +12278,6 @@ kind = "operand_type_class"
 required = true
 target = "<user> #2"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o045"
-kind = "option_present"
-required = true
-target = "[ , ... ] #4"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o046"
@@ -12321,12 +12338,6 @@ id = "ch.security_admin.revoke.on-from-current-user-all.o055"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required { { <user> | CURRENT_USER } [ , ... ] | ALL | ALL EXCEPT { <user> | CURRENT_USER } [ , ... ] }"
-
-[[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o056"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o057"
@@ -12391,6 +12402,75 @@ required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.revoke.on-from-current-user-all.o002"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.revoke / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.revoke.on-from-current-user-all.o005"
+kind = "operand_type_class"
+required = true
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.revoke / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.revoke.on-from-current-user-all.o009"
+kind = "option_present"
+required = true
+target = "[ ( <column_name> [ , ... ] ) ]"
+anchor = "doc.statements.revoke / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.revoke.on-from-current-user-all.o012"
+kind = "operand_type_class"
+required = true
+target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
+anchor = "doc.statements.revoke / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.revoke.on-from-current-user-all.o014"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.revoke / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.revoke.on-from-current-user-all.o016"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+anchor = "doc.statements.revoke / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.revoke.on-from-current-user-all.o040"
+kind = "option_present"
+required = true
+target = "[ , ... ] #3"
+anchor = "doc.statements.revoke / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.revoke.on-from-current-user-all.o056"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.statements.revoke / Syntax"
+note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.security_admin.revoke.on-from-current-user-all.o045"
+kind = "option_present"
+required = true
+target = "[ , ... ] #4"
+anchor = "doc.statements.revoke / Syntax"
+note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.set-role.default-role-none-all.o001"

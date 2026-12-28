@@ -2939,3 +2939,13 @@ ids = ["ch.utility.system.start-listen.o008"]
 retired_in = "11c90df1d10b5f160db38d207d6df480454f3bbf"
 reason = "ClickHouse 26.1.12.23: Code 62 at position 19 (end of query); LISTEN requires a protocol or a query group."
 ids = ["ch.utility.system.stop-listen.o008"]
+
+[[retired]]
+retired_in = "7effd70b6682bc3f090ad3e9b8abe4aabf4ef843"
+reason = "ClickHouse 26.1.12.23: Code 62 at end of query; column privileges require an exact table, not a wildcard."
+ids = ["ch.security_admin.check-grant.o040"]
+
+[[retired]]
+retired_in = "7effd70b6682bc3f090ad3e9b8abe4aabf4ef843"
+reason = "ClickHouse 26.1.12.23: Code 62 at TO for a table prefix with a column list. A cluster applies to the whole privilege list."
+ids = ["ch.security_admin.grant.on-to-current-user.o062"]

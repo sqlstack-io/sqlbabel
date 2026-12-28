@@ -5743,3 +5743,447 @@ anchor = "doc.statements.system / SYSTEM STOP LISTEN"
 sql = "SYSTEM STOP LISTEN"
 context = "raw"
 expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.move"
+kind = "alternative"
+target = "{ USER | ROLE | QUOTA | SETTINGS PROFILE | ROW POLICY } → ROW POLICY"
+note = ""
+anchor = "doc.statements.move / Syntax"
+sql = "MOVE ROW POLICY p1 ON t1 TO local_directory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.check-grant"
+kind = "option_present"
+target = "[ ( <column_name> [ , ... ] ) ]"
+note = ""
+anchor = "doc.statements.check-grant / Syntax"
+sql = "CHECK GRANT SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.check-grant"
+kind = "operand_type_class"
+target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
+note = "a valid identifier"
+anchor = "doc.statements.check-grant / Syntax"
+sql = "CHECK GRANT SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.check-grant"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.check-grant / Syntax"
+sql = "CHECK GRANT SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.check-grant"
+kind = "option_present"
+target = "[ , ... ] #2"
+note = "the list continued at least once"
+anchor = "doc.statements.check-grant / Syntax"
+sql = "CHECK GRANT SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.check-grant"
+kind = "option_present"
+target = "[ * ]"
+note = ""
+anchor = "doc.statements.check-grant / Syntax"
+sql = "CHECK GRANT SELECT , INSERT ON default . t1 *"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.check-grant"
+kind = "option_present"
+target = "[ * ] #2"
+note = ""
+anchor = "doc.statements.check-grant / Syntax"
+sql = "CHECK GRANT SELECT ON default * . *"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.check-grant"
+kind = "option_present"
+target = "[ * ] #3"
+note = ""
+anchor = "doc.statements.check-grant / Syntax"
+sql = "CHECK GRANT SELECT ON t1 *"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster_name> ]"
+note = ""
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "operand_type_class"
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+note = "a valid identifier"
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "option_present"
+target = "[ ( <column_name> [ , ... ] ) ]"
+note = ""
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "operand_type_class"
+target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
+note = "a valid identifier"
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "option_present"
+target = "[ , ... ] #2"
+note = "the list continued at least once"
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "option_present"
+target = "[ , ... ] #3"
+note = "the list continued at least once"
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "option_present"
+target = "[ WITH GRANT OPTION ]"
+note = ""
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "option_present"
+target = "[ WITH REPLACE OPTION ]"
+note = ""
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "option_present"
+target = "[ * ]"
+note = ""
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT , INSERT ON default . t1 * TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "option_present"
+target = "[ * ] #2"
+note = ""
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ON default * . * TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "option_present"
+target = "[ * ] #3"
+note = ""
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ON t1 * TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.to-current-user"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster_name> ]"
+note = ""
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default r1 , r2 TO u1 , u2 WITH ADMIN OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.to-current-user"
+kind = "operand_type_class"
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+note = "a valid identifier"
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default r1 , r2 TO u1 , u2 WITH ADMIN OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.to-current-user"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default r1 , r2 TO u1 , u2 WITH ADMIN OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.to-current-user"
+kind = "option_present"
+target = "[ , ... ] #2"
+note = "the list continued at least once"
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default r1 , r2 TO u1 , u2 WITH ADMIN OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.to-current-user"
+kind = "option_present"
+target = "[ WITH ADMIN OPTION ]"
+note = ""
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default r1 , r2 TO u1 , u2 WITH ADMIN OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.to-current-user"
+kind = "option_present"
+target = "[ WITH REPLACE OPTION ]"
+note = ""
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default r1 , r2 TO u1 , u2 WITH ADMIN OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.grant.to-current-user"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default r1 , r2 TO u1 , u2 WITH ADMIN OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.revoke.on-from-current-user-all"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster_name> ]"
+note = ""
+anchor = "doc.statements.revoke / Syntax"
+sql = "REVOKE ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 FROM u1 , u2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.revoke.on-from-current-user-all"
+kind = "operand_type_class"
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+note = "a valid identifier"
+anchor = "doc.statements.revoke / Syntax"
+sql = "REVOKE ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 FROM u1 , u2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.revoke.on-from-current-user-all"
+kind = "option_present"
+target = "[ ( <column_name> [ , ... ] ) ]"
+note = ""
+anchor = "doc.statements.revoke / Syntax"
+sql = "REVOKE ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 FROM u1 , u2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.revoke.on-from-current-user-all"
+kind = "operand_type_class"
+target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
+note = "a valid identifier"
+anchor = "doc.statements.revoke / Syntax"
+sql = "REVOKE ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 FROM u1 , u2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.revoke.on-from-current-user-all"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.revoke / Syntax"
+sql = "REVOKE ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 FROM u1 , u2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.revoke.on-from-current-user-all"
+kind = "option_present"
+target = "[ , ... ] #2"
+note = "the list continued at least once"
+anchor = "doc.statements.revoke / Syntax"
+sql = "REVOKE ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 FROM u1 , u2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.revoke.on-from-current-user-all"
+kind = "option_present"
+target = "[ , ... ] #3"
+note = "the list continued at least once"
+anchor = "doc.statements.revoke / Syntax"
+sql = "REVOKE ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 FROM u1 , u2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.revoke.on-from-current-user-all"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.statements.revoke / Syntax"
+sql = "REVOKE ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 FROM u1 , u2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.security_admin.revoke.on-from-current-user-all"
+kind = "option_present"
+target = "[ , ... ] #4"
+note = "the list continued at least once"
+anchor = "doc.statements.revoke / Syntax"
+sql = "REVOKE ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 FROM ALL EXCEPT u1 , u2"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "ch.security_admin.check-grant"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: Code 62 at end of query; column privileges require an exact table, not a wildcard."
+
+[[limit]]
+form = "ch.security_admin.check-grant"
+kind = "negative_neighbour"
+target = "CHECK GRANT SELECT ( c1 , c2 ) , SELECT ( c2 , c2 ) ON default . t1 *"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 70 (end of query)."
+anchor = "doc.statements.check-grant / Syntax"
+sql = "CHECK GRANT SELECT ( c1 , c2 ) , SELECT ( c2 , c2 ) ON default . t1 *"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.check-grant"
+kind = "negative_neighbour"
+target = "CHECK GRANT SELECT ( c1 , c2 ) , SELECT ( c2 , c2 ) ON default * . *"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 69 (end of query)."
+anchor = "doc.statements.check-grant / Syntax"
+sql = "CHECK GRANT SELECT ( c1 , c2 ) , SELECT ( c2 , c2 ) ON default * . *"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.check-grant"
+kind = "negative_neighbour"
+target = "CHECK GRANT SELECT ( c1 , c2 ) , SELECT ( c2 , c2 ) ON t1 *"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 60 (end of query)."
+anchor = "doc.statements.check-grant / Syntax"
+sql = "CHECK GRANT SELECT ( c1 , c2 ) , SELECT ( c2 , c2 ) ON t1 *"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: Code 62 at TO for a table prefix with a column list. A cluster applies to the whole privilege list."
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "negative_neighbour"
+target = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 * TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+note = "Even with a single cluster clause, a column list cannot target a table prefix."
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , INSERT ( c2 ) ON default . t1 * TO u1 , u2 WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "negative_neighbour"
+target = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , default SELECT ( c2 , c2 ) ON default * . * TO default , default WITH GRANT OPTION WITH REPLACE OPTION"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 62 (()."
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , default SELECT ( c2 , c2 ) ON default * . * TO default , default WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "negative_neighbour"
+target = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , default SELECT ( c2 , c2 ) ON default . t1 * TO default , default WITH GRANT OPTION WITH REPLACE OPTION"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 62 (()."
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , default SELECT ( c2 , c2 ) ON default . t1 * TO default , default WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.security_admin.grant.on-to-current-user"
+kind = "negative_neighbour"
+target = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , default SELECT ( c2 , c2 ) ON t1 * TO default , default WITH GRANT OPTION WITH REPLACE OPTION"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 62 (()."
+anchor = "doc.statements.grant / Syntax"
+sql = "GRANT ON CLUSTER default SELECT ( c1 , c2 ) , default SELECT ( c2 , c2 ) ON t1 * TO default , default WITH GRANT OPTION WITH REPLACE OPTION"
+context = "raw"
+expect = "reject"
