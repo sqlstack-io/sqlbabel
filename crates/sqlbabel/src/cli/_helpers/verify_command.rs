@@ -957,12 +957,9 @@ fn catalogue_lowering(evidence: &Path, writer: &str, step: &Step) -> Result<Step
         {
             return Err("catalogue writer program changed".into());
         }
-        if let Some(Ok(open)) =
-            open_input(|| closed_query(&setup, read, (target, Default::default())))
-            && open.setup.is_empty()
-            && open.sql == program.sql
+        if let Some(Ok(_)) = open_input(|| closed_query(&setup, read, (target, Default::default())))
         {
-            return Err("open catalogue read reused the closed program".into());
+            return Err("closed catalogue binding succeeded without fixture facts".into());
         }
         readers.push((step.lowering)(
             std::slice::from_ref(binding),

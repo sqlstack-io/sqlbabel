@@ -2422,6 +2422,11 @@ DIVIDE: tuple[str, ...] = ("s.divide(number(10,2),number(5,0))",)
     (
         CastSiteTestCase("only muted input", "x", "stepped"),
         CastSiteTestCase("unmarked sibling", "x = CAST(100 AS DECIMAL(3,0))", "emulated"),
+        CastSiteTestCase(
+            "shadowed fixture",
+            "(WITH input AS (SELECT CAST(100 AS DECIMAL(3,0)) AS y) SELECT y FROM input)",
+            "emulated",
+        ),
         CastSiteTestCase("postfix", "x::VARCHAR", "emulated"),
         CastSiteTestCase("text", "'CAST(x AS INTEGER)'", "stepped"),
         CastSiteTestCase(

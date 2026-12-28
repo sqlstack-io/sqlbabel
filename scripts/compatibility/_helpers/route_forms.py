@@ -120,7 +120,8 @@ def uncovered_cast(*, connection: duckdb.DuckDBPyConnection, sql: str, steps: se
     )
     if parsed.get("error") or len(parsed["statements"]) != 1:
         return True
-    pending: list[object] = [parsed["statements"][0]]
+    root: Row = parsed["statements"][0]["node"]
+    pending: list[object] = [root]
     while pending:
         node: object = pending.pop()
         if isinstance(node, list):
@@ -128,7 +129,7 @@ def uncovered_cast(*, connection: duckdb.DuckDBPyConnection, sql: str, steps: se
         elif isinstance(node, dict):
             if node.get("class") == CAST_NODE:
                 return True
-            if CTE_MAP in node:
+            if node is root and CTE_MAP in node:
                 pending.extend(
                     item
                     for item in node.pop(CTE_MAP)["map"]
