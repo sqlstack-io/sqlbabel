@@ -264,7 +264,7 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
     {
         keys.insert(format!("{SPELLING}select_without_from"));
     }
-    let mut table_formats = Vec::new();
+    let mut table_formats: Vec<&Expression> = Vec::new();
     let mut pending: Vec<(&Expression, bool)> = vec![(statement, false)];
     while let Some((node, windowed)) = pending.pop() {
         let window_call = match node {
