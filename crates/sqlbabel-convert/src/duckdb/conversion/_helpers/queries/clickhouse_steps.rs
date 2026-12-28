@@ -3,7 +3,19 @@
 use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
+use crate::duckdb::conversion::_helpers::support::step_operands::auto_date;
+use crate::duckdb::conversion::_helpers::support::step_operands::checked_zone;
+use crate::duckdb::conversion::_helpers::support::step_operands::ymd;
 use serde_json::Value;
+use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
+use sqlbabel_blocks::steps::constants::ORDERED_ID;
+use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
+use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
+use sqlbabel_blocks::steps::constants::{
+    CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID, POLYGONS,
+};
+use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
+use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
@@ -14,9 +26,11 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
+use crate::duckdb::conversion::_helpers::support::recognition::nanosecond_date;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    number_family, number_result, operand_column, pair_step, proven_class, step_operand,
-    summed_pair,
+    calendar_integer, clock_difference, clock_format, clock_mask, date_boundary, date_part_step,
+    date_shift, epoch_bounds, number_family, number_result, offset_format, operand_column,
+    pair_step, part_precision, proven_class, step_operand, summed_pair,
 };
 use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
 use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
@@ -39,8 +53,146 @@ const CLICKHOUSE_FLOAT: FloatSpelling = FloatSpelling {
     text: "String",
 };
 
-/// ClickHouse's lowering of step `id`, or `None` when it has none.
+/// Tie throws to the lambda argument so ClickHouse cannot evaluate them before multiIf.
+fn polygon(strings: bool, attempt: bool) -> String {
+    let coord = sqlbabel_blocks::spatial::constants::H3_WKT_COORD;
+    let shape = quoted(&format!(
+        r"\APOLYGON\(\({coord} {coord}(,{coord} {coord}){{3,4}}\)\)\z"
+    ));
+    let coord = quoted(coord);
+    let guard = "toString(throwIf(small OR NOT small, {guard.0}))";
+    let invalid = if attempt {
+        "NULL"
+    } else {
+        "toString(throwIf(small OR NOT small, {guard.1}))"
+    };
+    let overflow = if attempt {
+        "NULL"
+    } else {
+        "toString(throwIf(small OR NOT small, {guard.2}))"
+    };
+    let cells = "h3PolygonToCells(if(small, arrayZip(x,y), [(0.,0.),(0.,0.),(0.,0.),(0.,0.)]), toUInt8(if(small, assumeNotNull({level}), 0)))";
+    let json = if strings {
+        format!("toJSONString(arrayMap(c -> h3ToString(c), {cells}))")
+    } else {
+        format!("concat('[', arrayStringConcat(arrayMap(c -> toString(c), {cells}), ','), ']')")
+    };
+    format!(
+        "arrayMap(v -> arrayMap((x,y) -> arrayMap(small -> multiIf(\
+        {{text}} IS NULL, NULL, NOT match(assumeNotNull({{text}}), {shape}), {guard}, \
+        v[1]!=v[-2] OR v[2]!=v[-1] OR arrayMin(y)<-80 OR arrayMax(y)>80 OR arrayMin(x)<-170 OR arrayMax(x)>170, {guard}, \
+        {{allow}} AND length(v)=10 AND v[1]=v[7] AND v[3]=v[5] AND v[2]=v[6] AND v[4]=v[8] AND v[1]!=v[3] AND v[2]!=v[4], NULL, \
+        NOT if(length(v)=8,(v[3]-v[1])*(v[6]-v[2])!=(v[5]-v[1])*(v[4]-v[2]),v[1]=v[7] AND v[3]=v[5] AND v[2]=v[4] AND v[6]=v[8] AND v[1]!=v[3] AND v[2]!=v[6]), {guard}, \
+        {{level}}>15, {invalid}, {{level}}=15 AND length(v)=10 AND abs(v[1]-v[3]) BETWEEN 10 AND 30 AND abs(v[2]-v[6]) BETWEEN 10 AND 30, {overflow}, \
+        NOT small, {guard}, {json}), \
+        [ifNull({{level}} BETWEEN 0 AND 9 AND arrayMax(x)-arrayMin(x)<=0.001 AND arrayMax(y)-arrayMin(y)<=0.001, false)])[1], \
+        [arrayFilter((e,i)->i%2=1,v,arrayEnumerate(v))],[arrayFilter((e,i)->i%2=0,v,arrayEnumerate(v))])[1], \
+        [arrayMap(s -> toFloat64(s), extractAll(ifNull({{text}},''), {coord}))])[1]"
+    )
+}
+
+/// Check validity in a matching Gregorian year before enforcing the Date32 range.
+fn text_date(id: &str) -> Option<String> {
+    let iso = "concat(toString(1900+(toInt32OrZero(p[1])+100)%400),'-',leftPad(p[2],2,'0'),'-',leftPad(p[3],2,'0'))";
+    if matches!(id, AUTO_DATE_ID | TRY_AUTO_DATE_ID) {
+        let (value, sql) = auto_date(
+            id,
+            |p| format!("match(s,{})", quoted(p)),
+            (
+                "splitByChar(' ',ifNull(s,''))[1]",
+                "formatDateTime(d,'%a')",
+                "left(v,4) NOT BETWEEN '1900' AND '2299'",
+            ),
+            (
+                |scale| {
+                    format!(
+                        "arrayMap(days -> if(days>120529,toDate32(throwIf(days>120529,'Date32 out of range')),addDays(toDate32('1970-01-01'),days)),[intDiv(n,{scale})])[1]"
+                    )
+                },
+                |msg| format!("toDate32(throwIf(length(toString(n))>0,{msg}))"),
+            ),
+        );
+        return Some(format!(
+            r"arrayMap(s -> arrayMap(v -> arrayMap(p -> arrayMap(iso -> arrayMap(d -> arrayMap(n -> {sql},[toInt64OrZero(ifNull(s,''))])[1],[if(toString(toDate32OrNull(iso))=iso,toDate32OrNull(iso),NULL)])[1],[{iso}])[1],[splitByChar('-',ifNull(v,''))])[1],[{value}])[1],[replaceRegexpAll({{text}},'^[ \\t\\n]+|[ \\t\\n]+$','')])[1]"
+        ));
+    }
+    if let Some(sql) = clock_mask(
+        id,
+        |p| format!("match(s,{})", quoted(p)),
+        |v| format!("toInt64OrZero({v})"),
+        (
+            |h, m| format!("({h}*60+{m})*60"),
+            |g| format!("toInt64(throwIf(length(ifNull(s,''))>=0,{g}))"),
+        ),
+    ) {
+        return Some(format!(
+            "CAST(arrayMap(s -> {sql},[{{text}}])[1] AS Nullable(Time64(6)))"
+        ));
+    }
+    if matches!(id, DATE_YMD_ID | TRY_DATE_YMD_ID) {
+        let sql = ymd(
+            id,
+            |invalid| {
+                format!(
+                    "multiIf(ifNull(toString(toDate32OrNull(iso)),'')<>iso,{invalid},toInt32OrZero(p[1]) NOT BETWEEN 1900 AND 2299,toDate32(throwIf(length(iso)>0,'Date32 out of range')),toDate32OrNull(iso))"
+                )
+            },
+            |pattern| format!("match(s,{})", quoted(pattern)),
+            |message| format!("toDate32(throwIf(length(iso)>0,{message}))"),
+        );
+        return Some(format!(
+            "arrayMap(s -> arrayMap(p -> arrayMap(iso -> {sql},[{iso}])[1],[splitByChar('-',trimRight(ifNull(s,'')))])[1],[{{text}}])[1]"
+        ));
+    }
+    None
+}
+
+fn calendar_part_step(id: &str) -> Option<String> {
+    if let Some((unit, ty)) = calendar_integer(id) {
+        let Ok((sql, _)) = super::clickhouse_dates::extract(unit, "{date}", ty) else {
+            return None;
+        };
+        return Some(sql);
+    }
+    if let Some(p) = part_precision(id) {
+        return Some(format!("CAST({{part}} AS Nullable(Decimal({p}, 0)))"));
+    }
+    if let Some((unit, precision)) = date_part_step(id) {
+        let Ok((sql, _)) = super::clickhouse_dates::extract(unit, "{date}", DuckdbType::Date)
+        else {
+            return None;
+        };
+        return Some(format!("CAST({sql} AS Nullable(Decimal({precision}, 0)))"));
+    }
+    None
+}
+
+/// ClickHouse's lowering of step `id`, or `None` when it has none. Date32 starts on a Monday, so counting whole weeks from its first day avoids the undercount of `dateDiff('week')` from 1900.
 pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    if matches!(id, CHILD_COUNT_ID | CHILD_CONTAINS_ID) {
+        let children = "h3ToChildren(c,toUInt8(if({level} BETWEEN r AND least(r+2,15),assumeNotNull({level}),r)))";
+        let read = if id == CHILD_COUNT_ID {
+            format!("toDecimal64(length({children}),0)")
+        } else {
+            format!(
+                "if(isNull({{member}}),NULL,has({children},toUInt64(assumeNotNull({{member}}))))"
+            )
+        };
+        let ty = if id == CHILD_COUNT_ID {
+            "Decimal(9,0)"
+        } else {
+            "Bool"
+        };
+        return Some(format!(
+            "arrayMap(c -> arrayMap(r -> CAST(multiIf(isNull({{cell}}),NULL,NOT h3IsValid(c),throwIf(r=r,{{guard.0}}),{{level}} NOT BETWEEN r AND 15,throwIf(r=r,{{guard.1}}),{{level}} > r+2,throwIf(r=r,{{guard.2}}),{read}) AS Nullable({ty})),[h3GetResolution(c)])[1],[toUInt64(ifNull({{cell}},0))])[1]"
+        ));
+    }
+    if let Some(&(_, (strings, false, attempt))) = POLYGONS.iter().find(|(key, _)| *key == id) {
+        return Some(polygon(strings, attempt));
+    }
+    if let Some(sql) = text_date(id) {
+        return Some(sql);
+    }
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
@@ -50,10 +202,101 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     if let Some(sql) = pair_step(id, "min(", " * 1e0", "toFloat64(throwIf(1, {guard.0}))") {
         return Some(sql);
     }
+    if let Some(sql) = calendar_part_step(id) {
+        return Some(sql);
+    }
+    if let Some((unit, precision)) = clock_difference(id) {
+        let clocks = ("assumeNotNull({start})", "assumeNotNull({end})");
+        let Ok((value, _)) = super::clickhouse_times::time_diff(unit, clocks, false) else {
+            return None;
+        };
+        return Some(format!(
+            "if(isNull({{start}}) OR isNull({{end}}), NULL, CAST({value} AS Nullable(Decimal({precision}, 0))))"
+        ));
+    }
+    if let Some((low, high, factor)) = epoch_bounds(id) {
+        let start = -2_208_988_800_000_000_i128 / factor;
+        let end = 10_413_792_000_000_000_i128 / factor - 1;
+        return Some(format!(
+            "fromUnixTimestamp64Micro(multiIf({{units}} IS NULL, NULL, {{units}} NOT BETWEEN {low} AND {high}, toInt64(throwIf(1, {{guard.0}})), {{units}} NOT BETWEEN {start} AND {end}, toInt64(throwIf(1, 'DateTime64 out of range')), toInt64({{units}}) * {factor}), 'UTC')"
+        ));
+    }
+    if matches!(id, DISK_ID | DISK_STRINGS_ID) {
+        let ring = "h3kRing(toUInt64(assumeNotNull({cell})), toUInt32(if({radius} BETWEEN 0 AND 2, assumeNotNull({radius}), 0)))";
+        let cells = match id {
+            DISK_STRINGS_ID => format!("toJSONString(arrayMap(c -> h3ToString(c), {ring}))"),
+            _ => format!(
+                "concat('[', arrayStringConcat(arrayMap(c -> toString(c), {ring}), ','), ']')"
+            ),
+        };
+        return Some(format!(
+            "multiIf({{cell}} IS NULL OR {{radius}} IS NULL, NULL, {{radius}} < 0, toString(throwIf(1, {{guard.0}})), {{radius}} > 2, toString(throwIf(1, {{guard.1}})), {cells})"
+        ));
+    }
+    if id == RECORDED_ZONE_ID {
+        let check = checked_zone("toString(throwIf(isNotNull(z),{guard.0}))");
+        return Some(format!("arrayMap(z -> {check}, [{{zone}}])[1]"));
+    }
+    if id == OFFSET_TEXT_ID {
+        return Some(offset_format());
+    }
+    if id == DATE_FROM_PARTS_ID {
+        let first = "addMonths(makeDate32({year}, 1, 1), {month} - 1)";
+        return Some(format!(
+            "multiIf({{year}} IS NULL OR {{month}} IS NULL OR {{day}} IS NULL, NULL, {{year}} NOT BETWEEN 1900 AND 2299 OR {{month}} NOT BETWEEN 1 - ({{year}} - 1900) * 12 AND (2300 - {{year}}) * 12, toDate32(throwIf(1, 'Date32 month out of range')), {{day}} NOT BETWEEN 1 + dateDiff('day', {first}, toDate32('1900-01-01')) AND 1 + dateDiff('day', {first}, toDate32('2299-12-31')), toDate32(throwIf(1, 'Date32 day out of range')), addDays({first}, {{day}} - 1))"
+        ));
+    }
+    if id == CHECK_AMOUNT_ID {
+        return Some(format!(
+            "if(abs({{amount}}) > {DATE_ADD_AMOUNT_LIMIT}, toDecimal128(throwIf(1, {{guard.0}}), 0), {{amount}})"
+        ));
+    }
+    if let Some((unit, per, limit)) = date_shift(id) {
+        let (op, field) = match unit {
+            "DAY" | "WEEK" => ("addDays", "day"),
+            _ => ("addMonths", "month"),
+        };
+        return Some(format!(
+            "multiIf({{amount}} NOT BETWEEN -{limit} AND {limit}, toDate32(throwIf(1, {{guard.0}})), {{date}} IS NULL OR {{amount}} IS NULL, NULL, {{amount}} * {per} NOT BETWEEN dateDiff('{field}', {{date}}, toDate32('1900-01-01')) AND dateDiff('{field}', {{date}}, toDate32('2299-12-31')), toDate32(throwIf(1, 'Date32 out of range')), {op}({{date}}, {{amount}} * {per}))"
+        ));
+    }
+    if let Some((unit, trunc)) = date_boundary(id) {
+        if trunc {
+            let Ok((sql, _)) = super::clickhouse_dates::truncated(unit, "{date}", DuckdbType::Date)
+            else {
+                return None;
+            };
+            return Some(format!("toDate32({sql})"));
+        }
+        let difference = match unit {
+            "WEEK" => {
+                let week = |day: &str| {
+                    format!("intDiv(toInt32({day}) - toInt32(toDate32('1900-01-01')), 7)")
+                };
+                format!("{} - {}", week("{end}"), week("{start}"))
+            }
+            _ => format!("dateDiff('{unit}', {{start}}, {{end}})"),
+        };
+        return Some(format!("CAST({difference} AS Nullable(Decimal(9, 0)))"));
+    }
     if id == FLOAT_SUM_ID {
         return Some(float_sum());
     }
+    if matches!(id, "snowflake.next_day" | "snowflake.previous_day") {
+        let sign = match id {
+            "snowflake.next_day" => "+",
+            _ => "-",
+        };
+        let index = r"toInt32(indexOf(['mo','tu','we','th','fr','sa','su'], lowerUTF8(leftUTF8(replaceRegexpOne({day}, '^\\p{Zs}+', ''), 2))))";
+        let days = format!("(1 + modulo(6 {sign} ({index} - toInt32(toDayOfWeek({{date}}))), 7))");
+        return Some(format!(
+            "if({{date}} IS NULL OR {{day}} IS NULL, NULL, addDays({{date}}, 0 {sign} {days} + \
+             throwIf({index} = 0, {{guard.0}}) + throwIf(toInt32({{date}}) {sign} {days} NOT BETWEEN \
+             toInt32(toDate32('1900-01-01')) AND toInt32(toDate32('2299-12-31')), 'Date32 out of range')))"
+        ));
+    }
     match id {
+        ORDERED_ID => Some("if(JSONLength({cells}) > 1, toString(throwIf(1, {guard.0})), {cells})"),
         "snowflake.array_size" => {
             Some("if(JSONType({array}) = 'Array', toDecimal32(JSONLength({array}), 0), NULL)")
         }
@@ -85,23 +328,24 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         return Some(ty);
     }
     match id {
-        "snowflake.array_size" => Some(DuckdbType::Decimal {
+        _ if clock_format(id).is_some() => Some(DuckdbType::Time),
+        AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
+        CHILD_COUNT_ID | "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
         }),
-        "snowflake.array_contains" => Some(DuckdbType::Boolean),
-        "snowflake.json_output" => Some(DuckdbType::Json),
+        CHILD_CONTAINS_ID | "snowflake.array_contains" => Some(DuckdbType::Boolean),
+        ORDERED_ID | "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
-        _ => None,
-    }
-}
-
-/// The DuckDB type of an operand of `family`, as the writer holds it.
-fn operand_type(family: &str) -> Option<DuckdbType> {
-    match family {
-        "variant" => Some(DuckdbType::Json),
-        "float" => Some(DuckdbType::Double),
+        _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
+        _ if POLYGONS.iter().any(|(key, _)| *key == id) => Some(DuckdbType::Json),
+        DISK_ID | DISK_STRINGS_ID => Some(DuckdbType::Json),
+        OFFSET_TEXT_ID | RECORDED_ZONE_ID => Some(DuckdbType::Varchar),
+        DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
+        _ if date_shift(id).is_some() => Some(DuckdbType::Date),
+        _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
+        "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
         _ => None,
     }
 }
@@ -129,7 +373,16 @@ pub(crate) fn step_call(
     let (operands, guards) = operands.split_at(called(step));
     let operands = operands
         .iter()
-        .map(|node| scalar(node, input, log))
+        .zip(step.operands)
+        .map(|(node, operand)| {
+            if matches!(operand.ty, OperandType::Scalar("date"))
+                && let Some(timestamp) = nanosecond_date(node)
+                && let (sql, DuckdbType::TimestampNs) = scalar(timestamp, input, log)?
+            {
+                return Ok((format!("toDate32({sql})"), DuckdbType::Date));
+            }
+            scalar(node, input, log)
+        })
         .collect::<Result<Vec<_>, _>>()?;
     let guards = guards
         .iter()
@@ -290,8 +543,7 @@ fn lowered(
         .filter(|operand| operand.ty != OperandType::Window);
     for (operand, (value, ty)) in called_operands.zip(operands) {
         let family = operand.ty.family();
-        let fixed = operand_type(&family);
-        let Some((family, number)) = step_operand(family, *ty, fixed) else {
+        let Some((family, number)) = step_operand(family, *ty) else {
             return Err(unsupported("step operand"));
         };
         values.push((operand.name.to_owned(), format!("({value})")));
@@ -319,8 +571,14 @@ fn lowered(
 /// The ClickHouse column type holding an operand of `family`, or why ClickHouse cannot take one yet.
 fn column_type(family: &str) -> Result<String, String> {
     match family {
-        "variant" => return Ok("Nullable(String)".to_owned()),
+        "variant" | "text" => return Ok("Nullable(String)".to_owned()),
         "float" => return Ok("Nullable(Float64)".to_owned()),
+        "time" => return Ok("Nullable(Time64(6))".to_owned()),
+        "date" => return Ok("Nullable(Date32)".to_owned()),
+        "timestamp" | "timestamp_ns" => return Ok("Nullable(DateTime64(6, 'UTC'))".to_owned()),
+        "integer" => return Ok("Nullable(Int32)".to_owned()),
+        "boolean" => return Ok("Nullable(Bool)".to_owned()),
+        "bigint" => return Ok("Nullable(Int64)".to_owned()),
         WINDOW_FAMILY => return Ok("Int64".to_owned()),
         _ => {}
     }
@@ -348,6 +606,8 @@ pub(crate) fn clickhouse_step_script(
         guards,
         scale,
         float,
+        timestamp,
+        clock,
     } = *inputs;
     let mut columns: Vec<String> = vec!["ordinal UInt32".to_owned()];
     let mut bound = lowering.to_owned();
@@ -380,6 +640,12 @@ pub(crate) fn clickhouse_step_script(
         quoted(&columns.join(", ")),
         values.join(", ")
     );
+    if clock {
+        bound = format!("toInt64(CAST({bound} AS Nullable(Decimal64(6))) * 1000000)*1000");
+    }
+    if timestamp {
+        bound = format!("toUnixTimestamp64Micro({bound})");
+    }
     let (group, key) = proof_grouping(operands);
     if float {
         return Ok(format!(

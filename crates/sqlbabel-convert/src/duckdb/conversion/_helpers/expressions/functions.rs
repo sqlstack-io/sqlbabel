@@ -452,11 +452,7 @@ fn absolute(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
             )
         }
         (Some(Constant::Decimal(value)), data_type @ DuckdbType::Decimal { .. }) => {
-            crate::duckdb::conversion::_helpers::expressions::literals::decimal(
-                value.abs(),
-                data_type,
-                site.limits,
-            )
+            Ok(constant(Constant::Decimal(value.abs()), data_type))
         }
         (Some(Constant::Double(value)), _) => {
             Ok(constant(Constant::Double(value.abs()), DuckdbType::Double))

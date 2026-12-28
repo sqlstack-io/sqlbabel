@@ -7,16 +7,22 @@ import json
 import re
 from collections import defaultdict
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 import duckdb
+import pyarrow.ipc
 
 from scripts.compatibility.constants import (
     CHANGES,
     CLICKHOUSE,
+    CLICKHOUSE_DATE,
     CLICKHOUSE_FLOAT,
     DATABRICKS,
+    DATE_TYPE,
     ERROR,
+    EXACT_TYPES,
+    FIXED,
     GROUPED_PATH,
     NAN_TEXT,
     ROUTE_MANIFEST,
@@ -39,6 +45,29 @@ def digest(data: bytes) -> str:
 
 def fingerprint(data: Row) -> str:
     return digest(json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
+
+
+def source_context(row: Row) -> str:
+    """Bind a receipt to this source case and recording, independently of unrelated pin changes."""
+    fields: tuple[str, ...] = (
+        "source",
+        "ref",
+        "hash",
+        "source_setup",
+        "source_sql",
+        "profile",
+        "policy_sha256",
+        "parameters",
+        "pinned",
+        "order",
+        "bindings",
+        "clock",
+        "inputs",
+        "overrides",
+        "effect",
+        "expected",
+    )
+    return fingerprint({key: row[key] for key in fields})
 
 
 def frozen_files(root: Path) -> Row:
@@ -370,3 +399,77 @@ def replay_controls(
                 continue
         raise InputMismatch(f"guard result changed: {row['ref']}")
     return proof
+
+
+def checked_table(*, data: bytes, metadata: Row) -> pyarrow.Table:
+    if digest(data) != metadata["arrow_sha256"]:
+        raise InputMismatch("stale result data")
+    table: pyarrow.Table = pyarrow.ipc.open_file(data).read_all()
+    if table.num_rows != metadata["row_count"] or table.num_columns != len(metadata["columns"]):
+        raise InputMismatch("receipt dimensions disagree")
+    return table
+
+
+def table_rows(table: pyarrow.Table) -> list[tuple]:
+    return list(zip(*(column.to_pylist() for column in table.columns), strict=True))
+
+
+def physical_rows(table: pyarrow.Table) -> list[tuple]:
+    """Keep epoch days and nanoseconds outside Python datetime's range and precision limits."""
+    column: pyarrow.ChunkedArray = table.column(0)
+    if column.type == pyarrow.date32():
+        return list(zip(column.cast(pyarrow.int32()).to_pylist(), strict=True))
+    return list(
+        zip(column.cast(pyarrow.time64("ns")).cast(pyarrow.int64()).to_pylist(), strict=True)
+    )
+
+
+def _clock_ns(value: str | None) -> int | None:
+    if value is None:
+        return None
+    match: re.Match[str] | None = re.fullmatch(
+        r"([01][0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9])(?:\.([0-9]{1,9}))?", value
+    )
+    if match is None:
+        raise InputMismatch("invalid clock observation")
+    seconds: int = int(match[1]) * 3600 + int(match[2]) * 60 + int(match[3])
+    return seconds * 1_000_000_000 + int((match[4] or "").ljust(9, "0"))
+
+
+def _epoch_day(value: str | None) -> int | None:
+    """Each 400-year Gregorian cycle has the same leap days, even across year zero."""
+    if value is None:
+        return None
+    match: re.Match[str] | None = re.fullmatch(r"([+-]?[0-9]{4,7})-([0-9]{2})-([0-9]{2})", value)
+    if match is None:
+        raise InputMismatch("invalid date observation")
+    cycles, year = divmod(int(match[1]) - 2000, 400)
+    equivalent: date = date(2000 + year, int(match[2]), int(match[3]))
+    return cycles * 146097 + (equivalent - date(1970, 1, 1)).days
+
+
+def observed_rows(*, receipt: Row, target: Row, physical: bool) -> list[tuple]:
+    if SUPPLEMENT not in receipt:
+        return table_rows(
+            checked_table(data=base64.b64decode(receipt["arrow"], validate=True), metadata=target)
+        )
+    rows: list[tuple] = receipt[SUPPLEMENT]["rows"]
+    if not physical:
+        return rows
+    if target["columns"][0]["type_name"] in (DATE_TYPE, CLICKHOUSE_DATE):
+        return [(_epoch_day(value),) for (value,) in rows]
+    return [(_clock_ns(value),) for (value,) in rows]
+
+
+def supported(*, source: Row, target: Row, intermediate: tuple) -> bool:
+    if source["name"] != target["name"] or source["name"] != intermediate[0]:
+        return False
+    if source["type_name"] == FIXED:
+        physical: str = f"DECIMAL({source['precision']},{source['scale']})"
+        return (
+            str(intermediate[1]) == physical
+            and target["type_name"] == physical
+            and source["precision"] == target["precision"]
+            and source["scale"] == target["scale"]
+        )
+    return (source["type_name"], str(intermediate[1]), target["type_name"]) in EXACT_TYPES

@@ -11,9 +11,9 @@ use crate::blocks::constants::RAISE_MARKER;
 use crate::macros::constants::{HELPER_CALL_PREFIX, SITE_PARAMETER};
 use crate::macros::main::all_helper_macros::all_helper_macros;
 use crate::raises::constants::RAISE_OPENING;
-use crate::steps::constants::STEP_CALL;
+use crate::steps::constants::{DECIMAL38_FAMILY, STEP_CALL};
 use crate::steps::main::all_steps::all_steps;
-use crate::steps::models::{OperandType, StepSite};
+use crate::steps::models::{OperandType, SortOrder, StepSite};
 
 /// One span of a site the writer lowers: its step id, the span, the first span of each operand inside it with the DECIMAL type a NUMBER operand is cast to, and each of the step's guard messages as the span's own raise writes it, still quoted for SQL.
 pub(crate) struct Occurrence {
@@ -23,7 +23,7 @@ pub(crate) struct Occurrence {
     guards: Vec<String>,
 }
 
-/// Each span of each site whose step `lowers` accepts, that holds every operand and raises every guard of its step itself, outermost first.
+/// Outermost first, spans holding their operands and guards that `lowers` accepts as calls; ORDER BY modifiers stay on the parsed key.
 pub(crate) fn occurrences(
     sql: &str,
     sites: &[StepSite],
@@ -31,6 +31,9 @@ pub(crate) fn occurrences(
 ) -> Vec<Occurrence> {
     let mut found: Vec<Occurrence> = Vec::new();
     for site in sites.iter().filter(|site| lowers(site)) {
+        if SortOrder::named(&site.step).is_some() {
+            continue;
+        }
         let guards: Vec<&str> = guard_messages(&site.step);
         for span in &site.spans {
             let operands: Option<Vec<(Range<usize>, Option<String>)>> = site
@@ -174,8 +177,11 @@ fn unidentified(message: &str) -> String {
     }
 }
 
-/// The DECIMAL type an operand of `family` `number(p,s)` is cast to in a step call, so the writer lowers the very type class the site names; `None` for another family.
+/// Cast each numeric operand to the precise type the step proof covers.
 fn decimal(family: &str) -> Option<String> {
+    if family == DECIMAL38_FAMILY {
+        return Some("DECIMAL(38,0)".to_owned());
+    }
     let numbers = family.strip_prefix("number(")?.strip_suffix(')')?;
     Some(format!("DECIMAL({numbers})"))
 }

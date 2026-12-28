@@ -1,10 +1,5 @@
-//! Marking and reading step markers.
+//! Step definitions, proof classes and reader sites.
 
-pub(crate) mod classes;
-pub(crate) mod markers;
-pub(crate) mod marking;
-pub(crate) mod moments;
-pub(crate) mod number_values;
-pub(crate) mod numbers;
-pub(crate) mod rewriting;
-pub(crate) mod variants;
+pub(crate) mod catalogue;
+pub(crate) mod proofs;
+pub(crate) mod sites;

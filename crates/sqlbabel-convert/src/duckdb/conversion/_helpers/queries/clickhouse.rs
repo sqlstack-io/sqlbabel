@@ -68,6 +68,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_times::{
 use crate::duckdb::conversion::_helpers::queries::typed_input;
 use crate::duckdb::conversion::_helpers::support::guard_tests::guarded_value;
 use crate::duckdb::conversion::_helpers::support::open_input::input_open;
+use crate::duckdb::conversion::_helpers::support::recognition::weekday;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Limits, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::decimal_text;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -889,7 +890,7 @@ fn table_function_limit(name: &str) -> Refusal {
     }
 }
 
-/// A column cast checks known values against the target range. For open integer columns, including counts without a row bound, a strict decimal cast checks the range at execution.
+/// Strict integer-to-decimal casts on open inputs check the range at execution.
 fn cast(
     kind: &str,
     payload: &Value,
@@ -907,18 +908,26 @@ fn cast(
     if dest == ty || (dest == DuckdbType::Varchar && matches!(ty, DuckdbType::Signed { .. })) {
         return Ok((typed(&sql, dest)?, dest));
     }
-    if input_open()
-        && !lenient
-        && matches!(ty, DuckdbType::Signed { .. })
-        && let DuckdbType::Decimal { precision, scale } = dest
-    {
-        return Ok((
-            typed(&integer_decimal(&sql, precision, scale)?, dest)?,
-            dest,
-        ));
-    }
     if matches!(ty, DuckdbType::Signed { .. }) && dest == DuckdbType::Double {
         return Ok((typed(&format!("toFloat64({sql})"), dest)?, dest));
+    }
+    if input_open() {
+        match (ty, dest) {
+            (
+                DuckdbType::Signed { .. } | DuckdbType::Hugeint,
+                DuckdbType::Decimal { precision, scale },
+            ) if !lenient => {
+                let checked = integer_decimal(&sql, precision, scale)?;
+                return Ok((typed(&checked, dest)?, dest));
+            }
+            (DuckdbType::Decimal { .. }, DuckdbType::Double) => {
+                return Ok((format!("{CLICKHOUSE_TEXT_DOUBLE}toString({sql}))"), dest));
+            }
+            (DuckdbType::Decimal { scale: 0, .. }, DuckdbType::Hugeint) => {
+                return Ok((typed(&sql, dest)?, dest));
+            }
+            _ => {}
+        }
     }
     if let Some(converted) = numeric_cast((&sql, ty), dest, &input.values(arg, log)?)? {
         return Ok(converted);
@@ -1323,7 +1332,12 @@ pub(crate) fn scalar(
             let sql = predicate(node, input, log)?;
             return Ok((format!("toBool({sql})"), DuckdbType::Boolean));
         }
-        Some(("subscript", payload)) => return subscript(payload, input, log),
+        Some(("subscript", payload)) => {
+            return match weekday(node) {
+                Some(args) => step_call(&args, None, input, log),
+                None => subscript(payload, input, log),
+            };
+        }
         Some(("array_slice", payload))
             if matches!(
                 scalar(&payload["this"], input, log),
@@ -1389,6 +1403,9 @@ pub(crate) fn scalar(
     }
     if let Some(test) = node.get("is_null") {
         let test = understood(test, "is_null", &["this", "not"])?;
+        if field(test, "this").get("null").is_some() {
+            return Ok(((!flag(test, "not")).to_string(), DuckdbType::Boolean));
+        }
         let (sql, _) = scalar(field(test, "this"), input, log)?;
         let op = if flag(test, "not") {
             "IS NOT NULL"

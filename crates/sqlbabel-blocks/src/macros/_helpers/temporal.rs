@@ -22,6 +22,11 @@ pub(crate) fn timestamp_body(on_failure: TextFailure, date_only: bool) -> String
     ))
 }
 
+/// Reuse the released date grammar, widening the day length before DuckDB multiplies it.
+pub(crate) fn date_body(failure: TextFailure) -> String {
+    timestamp_body(failure, true).replace("86400 * ", "86400::BIGINT * ")
+}
+
 /// The text argument read as the UTC wall time of the instant it names.
 pub(crate) fn zoned_body(on_failure: TextFailure) -> String {
     sited(&inline_zoned(

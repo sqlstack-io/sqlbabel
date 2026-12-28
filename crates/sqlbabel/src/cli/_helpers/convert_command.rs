@@ -8,6 +8,7 @@ use std::process::ExitCode;
 
 use sqlbabel_blocks::layout::main::layout_sql::layout_sql;
 use sqlbabel_blocks::macros::main::explain_helper::explain_helper;
+use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_blocks::steps::main::rewritten::rewritten;
 use sqlbabel_blocks::steps::main::site_types::site_types;
 use sqlbabel_blocks::steps::models::StepSite;
@@ -96,14 +97,16 @@ use sqlbabel_convert::databricks::zones::main::with_zone_rules::with_zone_rules;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
 use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as analyze_duckdb_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_project::analyze_project;
+use sqlbabel_convert::duckdb::analysis::main::closed_query::closed_query;
 use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
 use sqlbabel_convert::duckdb::conversion::constants::{
     BIT_AS_TEXT, CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
-    JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, MICROSECOND_RESULT,
-    NUMERIC_RESULT_PRECISION, SAMPLE_DIFFERENT_ROWS, STATISTIC_ROUNDING, TIME_WITH_OFFSET_AS_TEXT,
-    UNCOMPENSATED_SUM, UPPER_DIFFERENT_CHARACTERS, WIDE_INTEGER_AS_TEXT,
+    JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, MAX_DECIMAL_PRECISION,
+    MICROSECOND_RESULT, NUMERIC_RESULT_PRECISION, NUMERIC_SCALE, SAMPLE_DIFFERENT_ROWS,
+    STATISTIC_ROUNDING, TIME_WITH_OFFSET_AS_TEXT, UNCOMPENSATED_SUM, UPPER_DIFFERENT_CHARACTERS,
+    WIDE_INTEGER_AS_TEXT,
 };
-use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
+use sqlbabel_convert::duckdb::conversion::models::{DuckdbOptions, DuckdbType};
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
 use sqlbabel_convert::postgres::analysis::main::analyze_effect::analyze_effect as analyze_postgres_effect;
 use sqlbabel_convert::snowflake::analysis::main::with_divergence_help::with_divergence_help;
@@ -370,6 +373,7 @@ fn run_printed(arguments: &RunArguments, palette: &Palette) -> RunPrinted {
         verdict: format!("sqlbabel run: failed: {error}\n"),
     };
     let convert = ConvertArguments {
+        placed_steps: false,
         path: arguments.path.clone(),
         dialect: SourceDialect::Snowflake,
         target: TargetDialect::Duckdb,
@@ -837,6 +841,7 @@ fn empty_report() -> ConvertReport {
         macros: Vec::new(),
         setup: Vec::new(),
         overrides: Vec::new(),
+        writer_provenance: Provenance::default(),
         reader_sites: Vec::new(),
     }
 }
@@ -1000,6 +1005,7 @@ pub(crate) fn analysis_report(
         macros,
         setup: Vec::new(),
         overrides: override_listings(options),
+        writer_provenance: Provenance::default(),
         reader_sites: match converted {
             true => analysis
                 .conversions
@@ -1133,7 +1139,7 @@ pub(crate) fn duckdb_report(
     arguments: &ConvertArguments,
     sql: &str,
 ) -> Result<ConvertReport, String> {
-    writer_report(arguments, sql, false)
+    writer_report(arguments, sql, arguments.placed_steps)
 }
 
 /// The report of DuckDB `sql`, whose step calls the writer lowers when `steps` says a reader's site table placed them.
@@ -1200,11 +1206,34 @@ fn writer_report(
                 (converted.sql, converted.provenance)
             })
         };
-        Ok(converted_script(
-            sql,
-            &DUCKDB_SCRIPTS,
-            (&query, &DUCKDB_SCRIPTS.effects),
-        ))
+        let effects = |statements: &[String]| {
+            if let [input, read] = statements
+                && let Some(result) = closed_query(input, read, (Dialect::BigQuery, options))
+            {
+                let mut metric = result?;
+                if let [(_, DuckdbType::Decimal { precision, scale })] = metric.columns.as_slice()
+                    && (*precision, *scale) != (MAX_DECIMAL_PRECISION, NUMERIC_SCALE)
+                {
+                    metric
+                        .provenance
+                        .divergences
+                        .entry(NUMERIC_RESULT_PRECISION.to_owned())
+                        .or_default()
+                        .insert("select".to_owned());
+                    metric
+                        .provenance
+                        .column_divergences
+                        .entry(NUMERIC_RESULT_PRECISION.to_owned())
+                        .or_default()
+                        .insert(0);
+                }
+                setup.replace(metric.setup);
+                result_warning.replace(metric.warning);
+                return Ok((metric.sql, metric.provenance));
+            }
+            (DUCKDB_SCRIPTS.effects)(statements)
+        };
+        Ok(converted_script(sql, &DUCKDB_SCRIPTS, (&query, &effects)))
     })?;
     if report.converted {
         report.setup = setup.into_inner();
@@ -1341,7 +1370,8 @@ fn dialect_report(
         &arguments.session,
         (reporting.dialect, policy, reporting.declared),
     )?;
-    let (converted_sql, divergences, refusals) = gated(convert()?, &choices);
+    let (converted_sql, writer_provenance, refusals) = gated(convert()?, &choices);
+    let divergences = writer_provenance.divergences.clone();
     let warnings = unconfirmed_assumptions(&choices, &divergences, (policy, reporting.declared));
     let mut known_differences: Vec<KnownDifferenceUse> = Vec::new();
     for (name, constructs) in &divergences {
@@ -1383,6 +1413,7 @@ fn dialect_report(
         sql: converted_sql,
         divergence_failures: divergence_failures(&divergences, policy),
         divergences: listed(divergences),
+        writer_provenance,
         known_differences,
         notes,
         warnings,
@@ -1413,13 +1444,13 @@ fn retitled(mut diagnostics: Vec<Diagnostic>, title: &str) -> Vec<Diagnostic> {
 fn gated(
     conversion: ScriptConversion,
     choices: &DialectChoices,
-) -> (String, BTreeMap<String, BTreeSet<String>>, Vec<Refusal>) {
+) -> (String, Provenance, Vec<Refusal>) {
     match conversion {
         Ok((sql, provenance)) => match refused_uses(choices, &provenance.divergences) {
-            refusals if refusals.is_empty() => (sql, provenance.divergences, refusals),
-            refusals => (String::new(), BTreeMap::new(), refusals),
+            refusals if refusals.is_empty() => (sql, provenance, refusals),
+            refusals => (String::new(), Provenance::default(), refusals),
         },
-        Err(refusal) => (String::new(), BTreeMap::new(), vec![refusal]),
+        Err(refusal) => (String::new(), Provenance::default(), vec![refusal]),
     }
 }
 
@@ -1750,11 +1781,27 @@ fn write_intermediate(
         .map(|(sql, _)| sql.as_str())
         .collect::<Vec<_>>()
         .join(";\n");
-    let plain = || writer_report(&writer, &writer_program(reader, &reader.sql), false);
+    let program = |query: &str, macros: &[String]| {
+        reader
+            .setup
+            .iter()
+            .chain(macros)
+            .map(String::as_str)
+            .chain([query])
+            .collect::<Vec<_>>()
+            .join(";\n")
+    };
+    let plain = || writer_report(&writer, &program(&reader.sql, &reader.macros), false);
     if lowered == unchanged {
         return plain();
     }
-    let stepped = writer_report(&writer, &writer_program(reader, &lowered), true)?;
+    let mut stepped = writer_report(&writer, &program(&lowered, &reader.macros), true)?;
+    if !stepped.converted && !reader.macros.is_empty() && reader.overrides.is_empty() {
+        let remaining = helper_statements(&[&lowered]);
+        if remaining != reader.macros {
+            stepped = writer_report(&writer, &program(&lowered, &remaining), true)?;
+        }
+    }
     if stepped.converted {
         return Ok(stepped);
     }
@@ -1764,18 +1811,6 @@ fn write_intermediate(
     } else {
         stepped
     })
-}
-
-/// The DuckDB program a writer converts: the reader's setup and macros, then `query`.
-fn writer_program(reader: &ConvertReport, query: &str) -> String {
-    reader
-        .setup
-        .iter()
-        .chain(&reader.macros)
-        .map(String::as_str)
-        .chain([query])
-        .collect::<Vec<_>>()
-        .join(";\n")
 }
 
 /// The family of each operand of `site`, in order.

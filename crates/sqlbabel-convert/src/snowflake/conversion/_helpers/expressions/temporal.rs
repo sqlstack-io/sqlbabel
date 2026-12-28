@@ -1,28 +1,35 @@
 //! Timestamp literals and casts between DATE and timestamps.
 
+use crate::snowflake::conversion::_helpers::support::steps::parsed_clock;
+use crate::snowflake::conversion::constants::WEEKDAY_RULE;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::{NANOSECOND_DIGITS, SUBMICRO_MESSAGE};
 use sqlbabel_blocks::blocks::main::cast::cast;
 use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::blocks::models::TextFailure;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::temporal::constants::{DUCKDB_CURRENT_DATE, DUCKDB_CURRENT_TIMESTAMP};
+use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
 use sqlbabel_blocks::temporal::main::submicro_check::submicro_check;
 use sqlbabel_blocks::temporal::main::truncate_timestamp::truncate_timestamp;
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
 use sqlbabel_blocks::times::constants::{MICROSECOND_PRECISION, TIME_SUBMICRO};
 use sqlbabel_blocks::times::main::epoch_clock::epoch_clock;
-use sqlbabel_blocks::times::main::text_to_time::text_to_time;
 use sqlbabel_blocks::times::models::TimeFormat;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::diagnostics::constants::ZONED_LOCAL_TIME;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
-use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{builtin, to_time};
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
+    builtin, temporal_operand, to_time,
+};
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Literal};
 use crate::snowflake::conversion::_helpers::support::site::Site;
@@ -454,13 +461,32 @@ pub(super) fn formatted_clock(value: &Value, site: Site<'_>) -> Result<Option<Em
     )))
 }
 
+/// Both CAST and TO_DATE call the same registered parser after their own input handling.
+pub(super) fn auto_date(
+    input: &str,
+    trying: bool,
+    log: &sqlbabel_diagnostics::provenance::models::ProvenanceLog,
+) -> Result<String, String> {
+    use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
+    sqlbabel_blocks::steps::main::marked::marked(
+        if trying {
+            TRY_AUTO_DATE_ID
+        } else {
+            AUTO_DATE_ID
+        },
+        &[input],
+        &[],
+        log,
+    )
+}
+
 /// AUTO date and timestamp input, including dotted dates with trailing text rejected by TRY_TO_DATE.
 pub(super) fn auto_temporal(
     input: String,
     trying: bool,
     date_only: bool,
     site: Site<'_>,
-) -> Emitted {
+) -> Result<Emitted, String> {
     use crate::snowflake::conversion::_helpers::support::failure::text_failure;
     use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
     let data_type = match date_only {
@@ -474,10 +500,12 @@ pub(super) fn auto_temporal(
     } else {
         input
     };
-    Emitted::new(
-        text_to_timestamp(&input, (text_failure(trying), date_only), site.context.log),
-        data_type,
-    )
+    let sql = if date_only {
+        auto_date(&input, trying, site.context.log)?
+    } else {
+        text_to_timestamp(&input, (text_failure(trying), false), site.context.log)
+    };
+    Ok(Emitted::new(sql, data_type))
 }
 
 /// A NULL mask returns NULL rather than selecting AUTO.
@@ -506,12 +534,8 @@ pub(super) fn clock_format_column(
         TextFailure::Text
     };
     let read = |format| {
-        text_to_time(
-            "clock_pair['v']",
-            (format, NANOSECOND_DIGITS),
-            failure,
-            site.context.log,
-        )
+        parsed_clock("clock_pair['v']", format, failure, site.context.log)
+            .map_err(|reason| outside_conditions(construct.clone(), reason))
     };
     let sql = format!(
         "list_transform([struct_pack(v := {}, f := {})], lambda clock_pair: CASE \
@@ -520,9 +544,9 @@ pub(super) fn clock_format_column(
         WHEN clock_pair['f'] = 'HH12:MI AM' THEN {} ELSE {} END)[1]",
         input.sql,
         mask.sql,
-        read(TimeFormat::HourMinute),
-        read(TimeFormat::CompactHourMinute),
-        read(TimeFormat::HourMinutePeriod),
+        read(TimeFormat::HourMinute)?,
+        read(TimeFormat::CompactHourMinute)?,
+        read(TimeFormat::HourMinutePeriod)?,
         raised(&format!("{DATE_TEXT_SPELLING}: unsupported clock format"))
     );
     Ok(Emitted::new(
@@ -760,7 +784,7 @@ pub(super) fn written_offset(
     };
     let text = convert_expression(input, site)?;
     let wall = text_to_timestamp("stamp", (failure, false), site.context.log);
-    let formatted = super::casts::written_clock(&wall, "stamp", true);
+    let formatted = super::casts::written_clock(&wall, "stamp", Some(site.context.log));
     let unsupported = raised("Expected a timestamp with an explicit numeric offset");
     Ok(Some(Emitted::new(
         format!(
@@ -772,4 +796,54 @@ pub(super) fn written_offset(
         ),
         SnowflakeType::Varchar,
     )))
+}
+
+/// NEXT_DAY and PREVIOUS_DAY always move at least one day, even on the requested weekday.
+pub(crate) fn weekday(
+    (value, day): (&Value, &Value),
+    step: &str,
+    construct: &Construct,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.context.log.rule(WEEKDAY_RULE);
+    let (operand, _) = temporal_operand(value, construct, site)?;
+    let day = convert_expression(day, site)?;
+    if !matches!(day.data_type, SnowflakeType::Varchar | SnowflakeType::Null) {
+        return Err(outside_conditions(
+            construct.clone(),
+            "a non-text weekday".to_owned(),
+        ));
+    }
+    let date = match operand.data_type {
+        SnowflakeType::TimestampNtz { precision } => {
+            truncate_timestamp_to_date(&operand.sql, precision, site.context.log)
+        }
+        _ => operand.sql,
+    };
+    Ok(Emitted::new(
+        marked(step, &[&date, &day.sql], &[], site.context.log)
+            .map_err(|reason| missing(construct.clone(), reason))?,
+        SnowflakeType::Date,
+    ))
+}
+
+/// Mark only the exact operand type and integral scales covered by warehouse proofs.
+pub(super) fn integer_epoch(
+    operand: &Emitted,
+    scale: u8,
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    if matches!(
+        operand.data_type,
+        SnowflakeType::Number {
+            precision: 38,
+            scale: 0
+        }
+    ) && let Some((_, id)) = sqlbabel_blocks::steps::constants::EPOCH_STEPS
+        .iter()
+        .find(|(s, _)| *s == scale)
+    {
+        return marked(id, &[&operand.sql], &[], log);
+    }
+    Ok(epoch_to_timestamp(&operand.sql, scale, log))
 }

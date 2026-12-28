@@ -3,7 +3,17 @@
 use crate::duckdb::conversion::_helpers::support::templates::filled;
 use std::collections::BTreeMap;
 
+use crate::duckdb::conversion::_helpers::support::step_operands::auto_date;
+use crate::duckdb::conversion::_helpers::support::step_operands::checked_zone;
+use crate::duckdb::conversion::_helpers::support::step_operands::ymd;
 use serde_json::Value;
+use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
+use sqlbabel_blocks::steps::constants::ORDERED_ID;
+use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
+use sqlbabel_blocks::steps::constants::SPLIT_CALENDAR_PARTS;
+use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
+use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
+use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
@@ -19,11 +29,13 @@ use crate::duckdb::conversion::_helpers::expressions::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    number_family, number_result, operand_column, pair_step, proven_class, step_operand,
-    summed_pair,
+    calendar_integer, clock_difference, clock_format, clock_mask, date_boundary, date_part_step,
+    date_shift, epoch_bounds, number_family, number_result, offset_format, operand_column,
+    pair_step, part_precision, proven_class, step_operand, summed_pair,
 };
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
+use crate::duckdb::conversion::constants::TEMPORAL_RANGE_DIVERGENCE;
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, StepInputs};
 use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
 use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
@@ -42,6 +54,24 @@ const BIGQUERY_FLOAT: FloatSpelling = FloatSpelling {
 
 /// BigQuery rounds wide JSON numbers and caps pair coordinates beyond the guard bound to avoid overflow before the singleton CASE.
 pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String> {
+    if matches!(id, AUTO_DATE_ID | TRY_AUTO_DATE_ID) {
+        let (value, sql) = auto_date(
+            id,
+            |p| format!("REGEXP_CONTAINS(s,r'{p}')"),
+            (
+                "SPLIT(s,' ')[OFFSET(0)]",
+                "FORMAT_DATE('%a',d)",
+                "left(v,4)='0000'",
+            ),
+            (
+                |scale| format!("DATE_FROM_UNIX_DATE(DIV(n,{scale}))"),
+                |msg| format!("ERROR({msg})"),
+            ),
+        );
+        return Some(format!(
+            r"WITH(s AS TRIM({{text}},' \t\n'),n AS SAFE_CAST(s AS INT64),v AS {value},d AS SAFE.PARSE_DATE('%Y-%m-%d',IF(left(v,4)='0000',concat('2000',substr(v,5)),v)),{sql})"
+        ));
+    }
     if let Some(lowering) = number_step(id, types) {
         return Some(lowering);
     }
@@ -61,10 +91,103 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
                 .replace("{y}", "LEAST(16777217e0, GREATEST(-16777217e0, {y}))"),
         );
     }
+    if let Some((unit, ty)) = calendar_integer(id) {
+        return super::datetimes::calendar_part(unit, &computed("{date}".to_owned(), ty, true))
+            .map(|(sql, _)| sql);
+    }
+    if part_precision(id).is_some() {
+        return Some("CAST({part} AS NUMERIC)".to_owned());
+    }
+    if let Some((unit, _)) = date_part_step(id) {
+        let date = computed("{date}".to_owned(), DuckdbType::Date, true);
+        let (sql, _) = super::datetimes::calendar_part(unit, &date)?;
+        return Some(format!("CAST({sql} AS NUMERIC)"));
+    }
+    if let Some((unit, _)) = clock_difference(id) {
+        return Some(format!(
+            "CAST(TIME_DIFF({{end}}, {{start}}, {unit}) AS NUMERIC)"
+        ));
+    }
+    if let Some((low, high, factor)) = epoch_bounds(id) {
+        return Some(format!(
+            "DATETIME(TIMESTAMP_MICROS(IF({{units}} NOT BETWEEN {low} AND {high}, ERROR({{guard.0}}), CAST({{units}} AS INT64) * {factor})), 'UTC')"
+        ));
+    }
+    if id == RECORDED_ZONE_ID {
+        let check = checked_zone("ERROR({guard.0})");
+        return Some(format!("WITH(z AS {{zone}}, {check})"));
+    }
+    if id == OFFSET_TEXT_ID {
+        return Some(offset_format());
+    }
+    if let Some(sql) = clock_mask(
+        id,
+        |p| format!("REGEXP_CONTAINS(s,r'{p}')"),
+        |v| format!("SAFE_CAST({v} AS INT64)"),
+        (
+            |h, m| format!("TIME({h},{m},0)"),
+            |g| format!("TIME(CAST(ERROR({g}) AS TIMESTAMP))"),
+        ),
+    ) {
+        return Some(format!("WITH(s AS {{text}}, {sql})"));
+    }
+    if matches!(id, DATE_YMD_ID | TRY_DATE_YMD_ID) {
+        let sql = ymd(
+            id,
+            |invalid| {
+                let value = "SAFE.PARSE_DATE('%Y-%m-%d', RTRIM(s,' '))";
+                if id == TRY_DATE_YMD_ID {
+                    value.to_owned()
+                } else {
+                    format!("coalesce({value},{invalid})")
+                }
+            },
+            |pattern| format!("REGEXP_CONTAINS(s,r'{pattern}')"),
+            |message| format!("ERROR({message})"),
+        );
+        return Some(format!("WITH(s AS {{text}}, {sql})"));
+    }
+    if id == DATE_FROM_PARTS_ID {
+        return Some("DATE_ADD(DATE_ADD(DATE({year}, 1, 1), INTERVAL ({month} - 1) MONTH), INTERVAL ({day} - 1) DAY)".to_owned());
+    }
+    if id == CHECK_AMOUNT_ID {
+        return Some(format!(
+            "IF(ABS({{amount}}) > {DATE_ADD_AMOUNT_LIMIT}, ERROR({{guard.0}}), {{amount}})"
+        ));
+    }
+    if let Some((unit, _, limit)) = date_shift(id) {
+        return Some(format!(
+            "IF({{amount}} NOT BETWEEN -{limit} AND {limit}, ERROR({{guard.0}}), DATE_ADD({{date}}, INTERVAL {{amount}} {unit}))"
+        ));
+    }
+    if let Some((unit, trunc)) = date_boundary(id) {
+        let field = match unit {
+            "WEEK" => "ISOWEEK",
+            _ => unit,
+        };
+        return Some(if trunc {
+            format!("DATE_TRUNC({{date}}, {field})")
+        } else {
+            format!("CAST(DATE_DIFF({{end}}, {{start}}, {field}) AS NUMERIC)")
+        });
+    }
     if id == FLOAT_SUM_ID {
         return Some(float_sum());
     }
+    if matches!(id, "snowflake.next_day" | "snowflake.previous_day") {
+        let sign = match id {
+            "snowflake.next_day" => "+",
+            _ => "-",
+        };
+        return Some(format!(
+            "CASE WHEN {{date}} IS NULL OR {{day}} IS NULL THEN NULL ELSE {{date}} {sign} (1 + MOD(6 {sign} \
+             ((CASE LOWER(LEFT(REGEXP_REPLACE({{day}}, r'^\\p{{Zs}}+', ''), 2)) WHEN 'mo' THEN 1 WHEN 'tu' THEN 2 WHEN 'we' THEN 3 \
+             WHEN 'th' THEN 4 WHEN 'fr' THEN 5 WHEN 'sa' THEN 6 WHEN 'su' THEN 7 ELSE ERROR({{guard.0}}) END) \
+             - (1 + MOD(EXTRACT(DAYOFWEEK FROM {{date}}) + 5, 7))), 7)) END"
+        ));
+    }
     match id {
+        ORDERED_ID => Some("IF(ARRAY_LENGTH(JSON_QUERY_ARRAY({cells})) > 1, ERROR({guard.0}), {cells})"),
         "snowflake.array_size" => Some(
             "CAST(ARRAY_LENGTH(JSON_QUERY_ARRAY(PARSE_JSON({array}, wide_number_mode => 'round'))) AS NUMERIC)",
         ),
@@ -88,23 +211,22 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         return Some(ty);
     }
     match id {
+        _ if clock_format(id).is_some() => Some(DuckdbType::Time),
+        AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
         "snowflake.array_size" => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
         }),
         "snowflake.array_contains" => Some(DuckdbType::Boolean),
-        "snowflake.json_output" => Some(DuckdbType::Json),
+        ORDERED_ID | "snowflake.json_output" => Some(DuckdbType::Json),
         "snowflake.variant_text" => Some(DuckdbType::Varchar),
         FLOAT_SUM_ID => Some(DuckdbType::Double),
-        _ => None,
-    }
-}
-
-/// The DuckDB type of an operand of `family`, as the writer holds it.
-fn operand_type(family: &str) -> Option<DuckdbType> {
-    match family {
-        "variant" => Some(DuckdbType::Json),
-        "float" => Some(DuckdbType::Double),
+        _ if epoch_bounds(id).is_some() => Some(DuckdbType::Timestamp),
+        OFFSET_TEXT_ID | RECORDED_ZONE_ID => Some(DuckdbType::Varchar),
+        DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
+        _ if date_shift(id).is_some() => Some(DuckdbType::Date),
+        _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
+        "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
         _ => None,
     }
 }
@@ -158,8 +280,7 @@ pub(super) fn step_call(
     for (operand, node) in called(step).into_iter().zip(operands) {
         let family = operand.ty.family();
         let value = expression(node, inner)?;
-        let fixed = operand_type(&family);
-        let Some((family, number)) = step_operand(family, value.data_type, fixed) else {
+        let Some((family, number)) = step_operand(family, value.data_type) else {
             return Err(refused_function(
                 "sqlbabel_step",
                 "the step operand has another type".to_owned(),
@@ -181,6 +302,26 @@ pub(super) fn step_call(
     }
     if step.types == StepTypes::Numbers && !proven_class(BIGQUERY_WRITER, step, &types, &lowering) {
         site.log.divergence(UNPROVEN_STEP_CLASS, "fn:sqlbabel_step");
+    }
+    match id.as_str() {
+        DATE_FROM_PARTS_ID => {
+            for operator in ["add", "make_date", "to_days", "to_months"] {
+                site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, operator);
+            }
+        }
+        "snowflake.next_day" => site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "add"),
+        "snowflake.previous_day" => site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "sub"),
+        _ if SPLIT_CALENDAR_PARTS
+            .iter()
+            .any(|&(_, (_, _, nanos), _)| id == nanos) =>
+        {
+            site.log
+                .divergence(TEMPORAL_RANGE_DIVERGENCE, "make_timestamp")
+        }
+        _ if date_shift(&id).is_some() => {
+            site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "date_add")
+        }
+        _ => {}
     }
     if aggregate {
         families.push(WINDOW_FAMILY.to_owned());
@@ -214,9 +355,12 @@ pub(crate) fn aggregate_step(call: &Value) -> bool {
 /// The BigQuery column type holding an operand of `family`, or why BigQuery cannot take one yet.
 fn column_type(family: &str) -> Result<&'static str, String> {
     match (family, number_family(family)) {
-        ("variant", _) => Ok("STRING"),
+        ("variant" | "text", _) => Ok("STRING"),
         ("float", _) => Ok("FLOAT64"),
-        (WINDOW_FAMILY, _) => Ok("INT64"),
+        ("time", _) => Ok("TIME"),
+        ("date", _) => Ok("DATE"),
+        ("timestamp" | "timestamp_ns", _) => Ok("DATETIME"),
+        (WINDOW_FAMILY | "bigint", _) => Ok("INT64"),
         (_, Some(_)) => Ok("NUMERIC"),
         _ => Err(format!(
             "BigQuery takes no step operand of family {family} yet"
@@ -238,11 +382,13 @@ pub(crate) fn bigquery_step_script(
         guards,
         scale,
         float,
+        timestamp,
+        clock,
     } = *inputs;
     let mut types: Vec<&str> = Vec::with_capacity(operands.len());
     let mut bound = lowering.to_owned();
     for (k, (name, family)) in operands.iter().enumerate() {
-        types.push(if float && number_family(family).is_some() {
+        types.push(if (float || timestamp) && number_family(family).is_some() {
             "BIGNUMERIC"
         } else {
             column_type(family)?
@@ -265,6 +411,12 @@ pub(crate) fn bigquery_step_script(
         })
         .collect();
     let from = format!("UNNEST([{}])", structs.join(", "));
+    if clock {
+        bound = format!("TIME_DIFF({bound}, TIME '00:00:00', MICROSECOND)*1000");
+    }
+    if timestamp {
+        bound = format!("DATETIME_DIFF({bound}, DATETIME '1970-01-01 00:00:00', MICROSECOND)");
+    }
     let (group, key) = proof_grouping(operands);
     if float {
         return Ok(format!(

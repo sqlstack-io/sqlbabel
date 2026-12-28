@@ -89,7 +89,7 @@ pub(crate) fn number(text: &str, negative: bool, limits: Limits) -> Result<Emitt
         scale: u8::try_from(fraction.len()).unwrap_or(MAX_DECIMAL_PRECISION),
     };
     let unscaled = if negative { -unscaled } else { unscaled };
-    decimal(unscaled, data_type, limits)
+    Ok(constant(Constant::Decimal(unscaled), data_type))
 }
 
 /// An integer literal: INTEGER when it fits 32 bits, BIGINT when 64, HUGEINT when 128. DuckDB types -2147483648 as BIGINT, as the magnitude of INTEGER's minimum does not fit an INTEGER.
@@ -124,16 +124,6 @@ pub(crate) fn integer_value(
     }
     emitted.atomic = value >= 0;
     Ok(emitted)
-}
-
-/// A known DECIMAL, refused unless the target holds every value of its type.
-pub(crate) fn decimal(
-    unscaled: i128,
-    data_type: DuckdbType,
-    limits: Limits,
-) -> Result<Emitted, Refusal> {
-    numeric_fits(data_type, limits)?;
-    Ok(constant(Constant::Decimal(unscaled), data_type))
 }
 
 /// Whether the target holds every value of `data_type`: on BigQuery, whether NUMERIC, 29 digits before the point and 9 after, does.

@@ -13,6 +13,7 @@ from scripts.compatibility.constants import (
     DATABRICKS,
     DIRECT_ONLY,
     OBSERVED,
+    POLICY_REPORT,
     REFERENCE,
     REFUSAL,
     ROUTE_SAMPLE,
@@ -165,7 +166,17 @@ def setup_programs(
 
 
 def setup_link(*, link: Row, program: Row) -> Row:
-    bound: Row = {**link, "program": program}
+    bound: Row = {**link, "program": program.copy()}
+    if POLICY_REPORT in program:
+        report: Row = bound["program"].pop(POLICY_REPORT)
+        if (
+            not report["converted"]
+            or report["refusals"]
+            or any(report[key] != program[key] for key in ("sql", "setup", "profile"))
+            or report["divergences"] != program["provenance"]["divergences"]
+        ):
+            raise InputMismatch("writer policy report does not match the stepped program")
+        bound[POLICY_REPORT] = report
     return {**bound, "invocation": fingerprint(bound), "state": DIRECT_ONLY}
 
 

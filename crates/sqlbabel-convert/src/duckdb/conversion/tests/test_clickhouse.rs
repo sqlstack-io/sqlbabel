@@ -8,10 +8,13 @@ use crate::duckdb::analysis::main::analyze_project::analyze_project;
 use crate::duckdb::conversion::main::open_input::open_input;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, InputFactsTestCase, OpenInputTestCase,
-    RefuseTestCase, StepCallTestCase,
+    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, InputFactsTestCase, MetricTestCase,
+    OpenInputTestCase, RefuseTestCase, StepCallTestCase,
 };
 use serde_json::Map;
+use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
+use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_syntax::tokens::models::Dialect;
 
 /// The setup every effect case below starts from: one table of three rows, one with a NULL.
@@ -19,6 +22,68 @@ const EFFECT_SETUP: [&str; 2] = [
     "CREATE TABLE t (a INTEGER, b VARCHAR)",
     "INSERT INTO t VALUES (1, 'x'), (2, 'y'), (3, NULL)",
 ];
+
+#[test]
+fn given_plain_weekday_shifts_when_converting_then_clickhouse_and_bigquery_keep_the_guard() {
+    let guard = "CAST(CAST('sqlbabel:100059#df29545b5bc5: Weekday is not recognized' AS INTEGER) AS \"NULL\")";
+    let query = |direction, day| {
+        format!(
+            "WITH t AS (SELECT CAST('2024-03-01' AS DATE) AS d, 'Friday' AS w) SELECT {} AS r FROM t",
+            weekday_shift("t.d", day, direction, guard)
+        )
+    };
+    let test_cases = [
+        MetricTestCase {
+            description: "following weekday",
+            setup: None,
+            query: query("+", "t.w"),
+            expected_sql: Some("6 +"),
+        },
+        MetricTestCase {
+            description: "preceding weekday",
+            setup: None,
+            query: query("-", "t.w"),
+            expected_sql: Some("6 -"),
+        },
+        MetricTestCase {
+            description: "a number has no weekday prefix",
+            setup: None,
+            query: query("+", "CAST(1 AS INTEGER)"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "weekday of an exact nanosecond timestamp",
+            setup: None,
+            query: format!(
+                "WITH t AS (SELECT CAST('2024-02-29 23:59:00' AS TIMESTAMP_NS) AS d) SELECT {} AS r FROM t",
+                weekday_shift(
+                    &truncate_timestamp_to_date("t.d", 9, &ProvenanceLog::default()),
+                    "'th'",
+                    "+",
+                    guard
+                )
+            ),
+            expected_sql: Some("6 +"),
+        },
+    ];
+    for test_case in test_cases {
+        let results = [
+            analyze_clickhouse(&test_case.query),
+            analyze(&test_case.query, DuckdbOptions::default()),
+        ];
+        assert_eq!(
+            results.each_ref().map(|r| r.as_ref().ok().map(|v| v
+                .sql
+                .contains("sqlbabel:100059#df29545b5bc5")
+                && test_case
+                    .expected_sql
+                    .is_some_and(|fragment| v.sql.contains(fragment)))),
+            [test_case.expected_sql.map(|_| true); 2],
+            "{}: {results:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
@@ -1210,6 +1275,30 @@ fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay
             expected_open: false,
         },
         InputFactsTestCase {
+            description: "a partition bit aggregate preserves bits above 64 and checks result precision",
+            query: "WITH t(k,x) AS (VALUES (1,18446744073709551617::DECIMAL(38,0)),(1,2::DECIMAL(38,0))) SELECT CAST(bit_or(x::HUGEINT) OVER (PARTITION BY k) AS DECIMAL(38,0)) AS r FROM t".into(),
+            expected_fixture: false,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "the final bit of a signed wide column is its sign",
+            query: "WITH t(x) AS (VALUES ((-1)::DECIMAL(38,0))) SELECT ((x::HUGEINT >> 127) & 1)::DECIMAL(38,0) AS b FROM t".into(),
+            expected_fixture: false,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "the full range of a scale-zero decimal fits HUGEINT",
+            query: "WITH t(x) AS (VALUES (1::DECIMAL(38,0))) SELECT x::HUGEINT AS h FROM t".into(),
+            expected_fixture: false,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "an integral sample cannot justify truncating a scaled decimal",
+            query: "WITH t(x) AS (VALUES (1::DECIMAL(38,2))) SELECT x::HUGEINT AS h FROM t".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
             description: "case-insensitive ordering is not binary string ordering",
             query: "WITH t(k,x) AS (VALUES ('A',1),('a',2)) SELECT x FROM t ORDER BY k COLLATE nocase".into(),
             expected_fixture: false,
@@ -1305,6 +1394,12 @@ fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
                     (\"INPUT\".\"T\" = CAST('2000-01-01' AS TIMESTAMP_NS)) AS \"E\" \
                     FROM \"INPUT\" ORDER BY \"INPUT\".\"ORDINAL\" ASC NULLS LAST",
             expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "ClickHouse parses the decimal digits precisely even when the sample fits a DOUBLE exactly",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(x) AS (VALUES (1.25::DECIMAL(38,2))) SELECT x::DOUBLE AS f FROM t",
+            expected_ending: Some("SETTINGS precise_float_parsing = 1"),
         },
         OpenInputTestCase {
             description: "ClickHouse cannot assume an ordered list has any input rows",

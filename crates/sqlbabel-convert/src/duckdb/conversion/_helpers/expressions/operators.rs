@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_arithmetic;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
 use crate::duckdb::conversion::_helpers::expressions::literals::{
-    decimal, fits, integer_value, number, numeric_fits,
+    fits, integer_value, number, numeric_fits,
 };
 use crate::duckdb::conversion::_helpers::expressions::step_calls::aggregate_step;
 use crate::duckdb::conversion::_helpers::expressions::text::case_mapped;
@@ -21,7 +21,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DECIMAL_PRODUCT_OVERFLOW_ERROR, DOUBLE_ZERO,
     INT64_DECIMAL_WIDTH, INTEGER_OVERFLOW_ERROR, JAVASCRIPT_RULE, LOGIC_RULE,
-    NUMERIC_INTEGER_DIGITS,
+    MAX_DECIMAL_PRECISION, NUMERIC_INTEGER_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
@@ -270,7 +270,7 @@ pub(crate) fn apply(
             if let (Some(a), Some(b)) = (scaled(&left, data_type), scaled(&right, data_type))
                 && let Some(value) = fold_decimal(operator, (a, b), (&left, &right))
             {
-                return decimal(value, data_type, site.limits);
+                return Ok(constant(Constant::Decimal(value), data_type));
             }
             if operator == Arithmetic::Multiply && narrow_product(left.data_type, right.data_type) {
                 return Ok(narrow_multiplied(&left, &right, data_type));
@@ -388,7 +388,7 @@ pub(crate) fn negated(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             integer_value(-value, data_type, site.limits)
         }
         (data_type @ DuckdbType::Decimal { .. }, Some(Constant::Decimal(value))) => {
-            decimal(-value, data_type, site.limits)
+            Ok(constant(Constant::Decimal(-value), data_type))
         }
         (DuckdbType::Double, Some(Constant::Double(value))) => {
             Ok(constant(Constant::Double(-value), DuckdbType::Double))
@@ -563,6 +563,18 @@ fn comparable(
     right: &Emitted,
 ) -> Result<(Emitted, Emitted, bool), Refusal> {
     let (a, b) = (left.data_type, right.data_type);
+    if let (Some((p, s)), Some((q, t))) = (a.as_decimal(), b.as_decimal())
+        && (p - s).max(q - t) + s.max(t) > MAX_DECIMAL_PRECISION
+    {
+        return Err(outside(
+            kind,
+            format!(
+                "DuckDB may overflow its common decimal type comparing {} and {}",
+                a.name(),
+                b.name()
+            ),
+        ));
+    }
     if a == DuckdbType::Null || b == DuckdbType::Null || a == b {
         return Ok((
             left.clone(),

@@ -13,23 +13,25 @@ from scripts.compatibility._helpers.compose import (
     _observed_trigger,
     _policy_gap,
     _replay_inputs,
+    _reviews,
     _stepped_guards,
+    difference_key,
+    disclosed,
     precision_warning,
+    reviewed_warning,
 )
 from scripts.compatibility._helpers.receipts import control_receipt, digest, fingerprint
 from scripts.compatibility._helpers.route_forms import route_forms, scripted
 from scripts.compatibility._helpers.route_rows import (
     _cell,
-    _reviews,
     _same_engine_or_replayed,
     _snapshot,
     _text_parse_sites,
     closed_sites,
     compare_rows,
-    difference_key,
-    reviewed_warning,
     same_rows,
 )
+from scripts.compatibility._helpers.writers import setup_link
 from scripts.compatibility.constants import (
     BIGQUERY,
     CLICKHOUSE,
@@ -70,6 +72,7 @@ from tests.unit.scripts.compatibility._test_types import (
     RouteTriggerTestCase,
     RouteVectorTestCase,
     ScriptedTestCase,
+    TemporalObservationTestCase,
 )
 
 ENTRIES: str = '[{"key":"a","value":1},{"key":"b","value":null}]'
@@ -1041,6 +1044,21 @@ def test_given_reviewed_difference_when_replayed_then_only_exact_opt_in_rows_are
         observed="reader_mismatch",
     )
     assert warning == test_case.expected_warning
+    stepped: Row = {
+        "writer": link["writer"],
+        "program": {"provenance": {"divergences": {}}},
+        "policy_report": {"divergences": {}, "notes": []},
+    }
+    assert (
+        reviewed_warning(
+            row=row,
+            link=stepped,
+            receipt={"metadata_sha256": "b"},
+            middle="a",
+            observed="reader_mismatch",
+        )
+        is None
+    )
 
 
 @pytest.mark.parametrize(
@@ -1100,6 +1118,94 @@ def test_given_unpaired_engine_when_rows_differ_then_report_the_mismatch_without
     with duckdb.connect() as connection:
         observed, _ = compare_rows(
             connection=connection, row=row, receipt=receipt, results=tmp_path
+        )
+    assert observed == test_case.expected_observation
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        TemporalObservationTestCase(
+            "exact", "'00:00:00.000000001'::TIME_NS", "00:00:00.000000001", "rows"
+        ),
+        TemporalObservationTestCase(
+            "reader ns", "TIME '00:00:00'", "00:00:00.000000001", "reader_mismatch"
+        ),
+        TemporalObservationTestCase(
+            "writer ns", "'00:00:00.000000001'::TIME_NS", "00:00:00", "target_mismatch"
+        ),
+        TemporalObservationTestCase(
+            "text", "'00:00:00.000000001'", "00:00:00.000000001", "review_schema"
+        ),
+        TemporalObservationTestCase(
+            "null to midnight",
+            "NULL::TIME",
+            "00:00:00",
+            "target_mismatch",
+            values=pa.array([None, None], pa.time64("ns")),
+        ),
+        TemporalObservationTestCase(
+            "year zero",
+            "DATE '0000-12-31'",
+            "0000-12-31",
+            "rows",
+            kind="DATE",
+            writer="databricks",
+            values=pa.array([-719163, None, 0, 2932897], pa.date32()),
+            extra_sql=" UNION ALL SELECT DATE '1970-01-01' UNION ALL SELECT DATE '10000-01-01'",
+            extra_rows=(("1970-01-01",), ("+10000-01-01",)),
+        ),
+        TemporalObservationTestCase(
+            "day difference",
+            "DATE '0000-12-31'",
+            "0001-01-01",
+            "target_mismatch",
+            kind="DATE",
+            writer="databricks",
+            values=pa.array([-719163, None, 0, 2932897], pa.date32()),
+            extra_sql=" UNION ALL SELECT DATE '1970-01-01' UNION ALL SELECT DATE '10000-01-01'",
+            extra_rows=(("1970-01-01",), ("+10000-01-01",)),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_temporal_receipt_when_comparing_then_preserve_the_physical_value(
+    test_case: TemporalObservationTestCase, tmp_path: Path
+) -> None:
+    kind: str = test_case.kind
+    values: pa.Array = test_case.values
+    table: pa.Table = pa.table({"R": values})
+    with pa.ipc.new_file(str(tmp_path / "case.arrow"), table.schema) as writer:
+        writer.write_table(table)
+    source: Row = {
+        "outcome": "rows",
+        "error": None,
+        "duckdb_version": "v" + duckdb.__version__,
+        "arrow_sha256": digest((tmp_path / "case.arrow").read_bytes()),
+        "row_count": len(values),
+        "columns": [{"name": "R", "type_name": kind}],
+    }
+    (tmp_path / "case.json").write_text(json.dumps(source))
+    row: Row = {
+        "hash": "case",
+        "order": "Ordered",
+        "expected": source,
+        "conversion": {
+            "sql": f"SELECT {test_case.sql} AS R UNION ALL SELECT NULL{test_case.extra_sql}",
+            "setup": [],
+        },
+    }
+    result: Row = {
+        "target": test_case.writer,
+        "columns": [{"name": "R", "type_text": kind}],
+        "rows": [[test_case.target], [None], *test_case.extra_rows],
+    }
+    with duckdb.connect() as connection:
+        observed, _ = compare_rows(
+            connection=connection,
+            row=row,
+            receipt=control_receipt(result=result, source="case"),
+            results=tmp_path,
         )
     assert observed == test_case.expected_observation
 
@@ -2024,6 +2130,58 @@ def test_given_shape_only_when_replayed_then_require_nonempty_rows_and_verified_
 @pytest.mark.parametrize(
     "test_case",
     (
+        RoutePolicyTestCase("unchanged notice", "rows", ("bounded dates",), None),
+        RoutePolicyTestCase("missing notice", "rows", (), "changed_writer_notice"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_stepped_program_when_replayed_then_require_the_same_writer_policy(
+    test_case: RoutePolicyTestCase,
+) -> None:
+    row: Row = {
+        "baseline_statement": {"outcome": "matching"},
+        "conversion": {"raises": {}, "provenance": {"divergences": {}}},
+        "overrides": [],
+        "expected_divergence": None,
+    }
+    notice: str = "temporal_range_raise"
+    uses: Row = {notice: ["add", "make_date"]}
+    rule: Row = {"default": "allow", "failure": "loud", "reason": "bounded dates"}
+    previous: Row = {"warnings": uses, "notes": [rule["reason"]], "assumptions": []}
+    target: Row = {
+        "sql": "SELECT DATE(2024, 1, 1)",
+        "profile": ROUTE_PROFILES[BIGQUERY],
+        "setup": [],
+    }
+    report: Row = {
+        **target,
+        "converted": True,
+        "refusals": [],
+        "divergences": uses,
+        "divergence_failures": {notice: "loud"},
+        "notes": list(test_case.notices),
+        "known_differences": [{"name": notice, "construct": op} for op in uses[notice]],
+    }
+    program: Row = {**target, "provenance": {"divergences": uses}}
+
+    def gap(value: Row) -> str | None:
+        return _policy_gap(
+            row=row,
+            link=setup_link(link={}, program=value),
+            previous=previous,
+            observed=test_case.observation,
+            rules=({}, {notice: rule}),
+        )
+
+    assert gap(program) == "combined_policy_unproved"
+    assert gap({**program, "policy_report": report}) == test_case.expected_gap
+    with pytest.raises(InputMismatch, match="policy report"):
+        gap({**program, "policy_report": {**report, "sql": "SELECT NULL"}})
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         RouteOrderTestCase("reordered bag", "Bag", False, True),
         RouteOrderTestCase("ordered", "Ordered", False, False),
         RouteOrderTestCase("changed multiplicity", "Bag", None, False),
@@ -2178,7 +2336,7 @@ def test_given_step_sites_when_composing_then_only_forms_using_proven_steps_are_
             "bigquery",
             "m",
             "values_equal_different_precision_scale",
-            False,
+            True,
         ),
         PrecisionWarningTestCase(
             "an unverified replay",
@@ -2190,6 +2348,9 @@ def test_given_step_sites_when_composing_then_only_forms_using_proven_steps_are_
         ),
         PrecisionWarningTestCase(
             "different values", "allowed", "bigquery", "m", "target_mismatch", False
+        ),
+        PrecisionWarningTestCase(
+            "different values by default", "default", "bigquery", "m", "target_mismatch", False
         ),
         PrecisionWarningTestCase(
             "ClickHouse",
@@ -2213,6 +2374,34 @@ def test_given_bigquery_decimal_parameters_dropped_when_allowed_then_warn_once_b
     )
     assert (warning is not None) is test_case.expected_warned, test_case.description
     assert warning is None or "NUMERIC has precision 38 and scale 9" in warning
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        PrecisionWarningTestCase(
+            "empty BigQuery result",
+            "allowed",
+            "bigquery",
+            "m",
+            "values_equal_different_precision_scale",
+            True,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_empty_precision_warning_when_allowed_then_it_is_not_a_row_witness(
+    test_case: PrecisionWarningTestCase,
+) -> None:
+    warning, outcome = disclosed(
+        row={"mode": test_case.mode, "expected": {"row_count": 0}},
+        link={"writer": {"target": test_case.target}},
+        receipt={},
+        middle=test_case.middle,
+        observed=test_case.observed,
+    )
+    assert (warning is not None) is test_case.expected_warned
+    assert outcome == "empty"
 
 
 SPELLING: tuple[str, ...] = ("duckdb.quoted_identifier", "duckdb.type")

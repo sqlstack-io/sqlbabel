@@ -9,14 +9,14 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, expression, string_literal,
 };
-use crate::duckdb::conversion::_helpers::databricks::moments::{
-    formula, matches_formula, qualified, same,
-};
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::spatial::normalized;
 use crate::duckdb::conversion::_helpers::databricks::spatial_text::{
     AUTO, POINT, POLYGON, decoded, decoder, literal_only, source_column, tagged, validity,
 };
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+use sqlbabel_blocks::steps::main::same::same;
 
 const NAMES: [&str; 4] = ["ST_CONTAINS", "ST_COVERS", "ST_INTERSECTS", "ST_DISJOINT"];
 const OPERANDS: [&str; 2] = ["lhs", "rhs"];

@@ -71,12 +71,12 @@ use crate::snowflake::conversion::_helpers::expressions::strings::{
     initcap, jaro_winkler, repeat, text_contains, text_md5, text_operand, text_sha2, trim_call,
     try_hex_decode,
 };
-use crate::snowflake::conversion::_helpers::expressions::temporal::current_time;
 use crate::snowflake::conversion::_helpers::expressions::temporal::temporal_cast;
+use crate::snowflake::conversion::_helpers::expressions::temporal::{current_time, weekday};
 use crate::snowflake::conversion::_helpers::expressions::temporal_functions::{
     add_months, calendar_name, convert_timezone, date_add, date_diff_call, date_from_parts_call,
     date_part, date_trunc, last_day, months_between, temporal_text, time_from_parts, time_slice,
-    timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz, variant_clock, weekday,
+    timestamp_from_parts_call, to_time, to_timestamp, to_timestamp_tz, variant_clock,
 };
 use crate::snowflake::conversion::_helpers::expressions::text_functions::{
     left_right, like_call, pad, regexp, replace, split_part, stripped_type_name, suffixed_column,
@@ -502,8 +502,8 @@ pub(crate) fn convert_function(payload: &Value, site: Site<'_>) -> Result<Emitte
             | "PERIOD_IMMEDIATELY_SUCCEEDS",
             [_, _],
         ) => period_call(&name, arguments, &construct, site),
-        ("NEXT_DAY", [value, day]) => weekday((value, day), "+", &construct, site),
-        ("PREVIOUS_DAY", [value, day]) => weekday((value, day), "-", &construct, site),
+        ("NEXT_DAY", [value, day]) => weekday((value, day), "snowflake.next_day", &construct, site),
+        ("PREVIOUS_DAY", [value, day]) => weekday((value, day), "snowflake.previous_day", &construct, site),
         ("LAST_DAY", parts) => last_day(parts, &construct, site),
         ("ADD_MONTHS", parts) => add_months(parts, &construct, site),
         ("MONTHS_BETWEEN", parts) => months_between(parts, &construct, site),

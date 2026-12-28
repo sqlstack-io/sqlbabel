@@ -204,7 +204,7 @@ reason = "BigQuery draws its own random sample. A row count limits the sample si
 [divergences.numeric_result_precision]
 constructs = ["node:select"]
 replay = "warn"
-default = "refuse"
+default = "allow"
 failure = "value"
 reason = "BigQuery drops decimal parameters from query results. NUMERIC has precision 38 and scale 9."
 

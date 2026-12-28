@@ -2,6 +2,9 @@
 
 use crate::temporal::models::{DateFormat, TimestampField};
 
+/// Numeric date mask with the year first and hyphen separators.
+pub const YMD_MASK: &str = "YYYY-MM-DD";
+
 /// Unmatched text a numeric format reads as NULL, as recorded: a letter but ISO `T`/`Z`, or digits.
 pub const NUMERIC_DATE_NULL_PATTERN: &str = r"^[ -~]*[A-SU-Ya-su-y][ -~]*$|^[0-9.:/-]+( [0-9:]+)?$|^\+\d+$|^ *\d{1,2}\. ?\d{1,2}\. ?\d{4} *$|^\d{4}-\d{1,2}-\d{1,2} $";
 
@@ -42,7 +45,7 @@ pub const DATE_FORMATS: &[DateFormat] = &[
         null_pattern: Some(r"^ \d{8} $|^\d{8}[a-zA-Z]$"),
     },
     DateFormat {
-        snowflake: "YYYY-MM-DD",
+        snowflake: YMD_MASK,
         pattern: r"^(\d{1,4})-(\d{1,2})-(\d{1,2}) *$",
         groups: (1, 2, 3),
         two_digit_year: false,
@@ -220,3 +223,6 @@ pub const FORMAT_GROUPS: &str = "format_groups";
 
 /// Snowflake's two-letter weekday prefixes in ISO order, Monday first, as a DuckDB list.
 pub const WEEKDAY_PREFIXES: &str = "['mo','tu','we','th','fr','sa','su']";
+
+/// The next or previous occurrence of a weekday.
+pub const WEEKDAY_SHIFT: &str = "duckdb.weekday_shift";

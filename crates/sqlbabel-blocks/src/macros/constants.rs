@@ -40,6 +40,10 @@ pub const TRY_TIMESTAMP_TEXT_V1: &str = "try_timestamp_text_v1";
 pub const DATE_TEXT_V1: &str = "date_text_v1";
 /// Text read as a date, NULL for text Snowflake does not read, as TRY_ forms.
 pub const TRY_DATE_TEXT_V1: &str = "try_date_text_v1";
+/// AUTO dates with whole-day divisors wide enough for microseconds and nanoseconds.
+pub const DATE_TEXT_V2: &str = "date_text_v2";
+/// The nullable AUTO date parser with wide whole-day divisors.
+pub const TRY_DATE_TEXT_V2: &str = "try_date_text_v2";
 /// Text read as the UTC wall time of the instant it names.
 pub const ZONED_TEXT_V1: &str = "zoned_text_v1";
 /// Text read as the UTC wall time of the instant it names, NULL where Snowflake reads none.

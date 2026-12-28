@@ -1,6 +1,8 @@
 """Translation changes and inconsistent receipts."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+import pyarrow as pa
 
 
 @dataclass(frozen=True)
@@ -367,3 +369,16 @@ class PrecisionWarningTestCase:
     middle: str | None
     observed: str
     expected_warned: bool
+
+
+@dataclass(frozen=True)
+class TemporalObservationTestCase:
+    description: str
+    sql: str
+    target: str
+    expected_observation: str
+    values: pa.Array = field(default_factory=lambda: pa.array([1, None], pa.time64("ns")))
+    writer: str = "bigquery"
+    kind: str = "TIME"
+    extra_sql: str = ""
+    extra_rows: tuple[tuple[str], ...] = ()

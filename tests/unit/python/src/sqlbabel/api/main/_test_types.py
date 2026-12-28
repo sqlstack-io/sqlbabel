@@ -231,3 +231,43 @@ class VariantTestCase:
     expected_rows: list[tuple[object, ...]]
     difference: str = ""
     guard: str = ""
+
+
+@dataclass(frozen=True)
+class FunctionRunTestCase:
+    description: str
+    functions: tuple[tuple[str, dict[str, Any], str], ...]
+    query: str
+    expected_rows: list[tuple[object, ...]]
+
+
+@dataclass(frozen=True)
+class FunctionRefusalTestCase:
+    description: str
+    signature: dict[str, Any]
+    body: str
+    expected_code: str
+    expected_label: str
+
+
+@dataclass(frozen=True)
+class FunctionOverrideTestCase:
+    description: str
+    bind_check: bool
+    expected_rows: list[tuple[object, ...]]
+
+
+@dataclass(frozen=True)
+class FunctionErrorTestCase:
+    description: str
+    name: str
+    options: ConvertOptions
+    expected_message: str
+
+
+@dataclass(frozen=True)
+class FunctionCommandTestCase:
+    description: str
+    header: str
+    body: str
+    expected_divergences: dict[str, tuple[str, ...]]

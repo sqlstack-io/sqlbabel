@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{name, string_
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::json_types::{numeric_kind, site, supported};
-use crate::duckdb::conversion::_helpers::databricks::moments::{formula, matches_formula};
+use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::query::{bind_input, order_and_limit};
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
@@ -18,6 +18,7 @@ use crate::duckdb::conversion::_helpers::expressions::json_literals::{Node, docu
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     calendar_date, naive_instant, zoned_instant,
 };
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, outside, understood};
 use crate::duckdb::conversion::constants::{

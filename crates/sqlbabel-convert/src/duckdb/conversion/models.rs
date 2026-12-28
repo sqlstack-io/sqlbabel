@@ -1,5 +1,6 @@
 //! DuckDB conversion results and the types conversion tracks.
 
+use crate::duckdb::conversion::constants::{NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE};
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
@@ -256,6 +257,11 @@ impl DuckdbType {
         }
     }
 
+    /// Whether the declared decimal needs more whole or fractional digits than NUMERIC.
+    pub(crate) fn needs_bignumeric(self) -> bool {
+        matches!(self, Self::Decimal {precision, scale} if scale > NUMERIC_SCALE || precision - scale > NUMERIC_INTEGER_DIGITS)
+    }
+
     /// The BigQuery type holding the type's values; a bare NULL is INT64.
     pub fn bigquery_name(self) -> &'static str {
         match self {
@@ -265,6 +271,7 @@ impl DuckdbType {
             | Self::Hugeint
             | Self::Uhugeint
             | Self::Null => "INT64",
+            ty if ty.needs_bignumeric() => "BIGNUMERIC",
             Self::Decimal { .. } => "NUMERIC",
             Self::Float | Self::Double => "FLOAT64",
             Self::Varchar | Self::Json | Self::Uuid | Self::Bit => "STRING",
@@ -276,6 +283,7 @@ impl DuckdbType {
             Self::Interval => "INTERVAL",
             Self::List(element) | Self::Array { element, .. } => match element.get() {
                 Self::Boolean => "ARRAY<BOOL>",
+                ty if ty.needs_bignumeric() => "ARRAY<BIGNUMERIC>",
                 Self::Decimal { .. } => "ARRAY<NUMERIC>",
                 Self::Float | Self::Double => "ARRAY<FLOAT64>",
                 Self::Varchar | Self::Json | Self::Uuid => "ARRAY<STRING>",
@@ -516,4 +524,8 @@ pub struct StepInputs<'a> {
     pub scale: Option<u8>,
     /// Whether the step's result is a FLOAT, whose text each engine writes as its exact binary value.
     pub float: bool,
+    /// Compare naive timestamps as exact signed microseconds from the epoch.
+    pub timestamp: bool,
+    /// Compare clock readings as exact nanoseconds since midnight.
+    pub clock: bool,
 }

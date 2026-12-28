@@ -671,6 +671,11 @@ pub(crate) struct MathsUlpsOutcome {
     pub(crate) specials_exact: bool,
 }
 
+pub(crate) struct MacroProofTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) expected_unbound: Vec<&'static str>,
+}
+
 pub(crate) struct StepProofsTestCase {
     pub(crate) description: &'static str,
     pub(crate) arguments: &'static [&'static str],

@@ -63,6 +63,21 @@ class Conversion:
 
 
 @dataclass(frozen=True)
+class FunctionConversion:
+    """A SQL function's body as a DuckDB macro or the refusing diagnostics; `report` as printed."""
+
+    converted: bool
+    name: str
+    parameters: tuple[str, ...]
+    body: str
+    macros: tuple[str, ...]
+    diagnostics: tuple[Diagnostic, ...]
+    divergences: Mapping[str, tuple[str, ...]]
+    rendered: str
+    report: Mapping[str, Any]
+
+
+@dataclass(frozen=True)
 class ConvertOptions:
     """The `sqlbabel convert` flags, one field each, and the API-only `schema` and `allow`."""
 

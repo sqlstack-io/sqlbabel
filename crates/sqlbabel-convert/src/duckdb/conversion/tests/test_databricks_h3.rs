@@ -1,6 +1,9 @@
 //! Databricks conversion of the reader's H3 reads into native H3 calls.
 
+use sqlbabel_blocks::h3::main::h3_polygon_cells::h3_polygon_cells;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
+use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::spatial::constants::POLYGON_GUARD;
 
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::tests::test_types::MetricTestCase;
@@ -10,7 +13,18 @@ fn given_the_readers_h3_setup_when_converting_h3_reads_then_databricks_calls_nat
     let load = || Some("SET autoinstall_known_extensions = false; LOAD h3;\n".to_owned());
     let pair = "list_transform([[CAST(37.5 AS DOUBLE), CAST(-200.0 AS DOUBLE)]], \
                 lambda p: h3_latlng_to_cell(p[1], p[2], 9)::DECIMAL(18,0))[1]";
+    let polygon = h3_polygon_cells(
+        ("'POLYGON((0 0,0.0001 0,0 0.0001,0 0))'", "16"),
+        (false, false, "false"),
+        (&raised(POLYGON_GUARD), "NULL", "NULL"),
+    );
     let test_cases = [
+        MetricTestCase {
+            description: "a plain TRY polygon returns NULL for an invalid resolution",
+            setup: load(),
+            query: format!("SELECT {polygon} AS cells"),
+            expected_sql: Some("> 15 THEN NULL"),
+        },
         MetricTestCase {
             description: "the setup is dropped and the longitude comes first",
             setup: load(),

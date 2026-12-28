@@ -13,6 +13,7 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_orders::positioned;
 use crate::duckdb::conversion::_helpers::queries::clickhouse_results::holds_aggregate;
+use crate::duckdb::conversion::_helpers::support::guard_tests::group_guard;
 use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::Scope;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -190,7 +191,7 @@ impl Grouping {
         true
     }
 
-    /// The GROUP BY and HAVING clauses, refused when a result name shadows a key or when a grand total may meet no row; `filtered` when a WHERE may drop every row.
+    /// Refuse grand totals when the input may be empty, including after a filter.
     pub(crate) fn tail(
         &self,
         (having, filtered): (&Value, bool),
@@ -204,14 +205,26 @@ impl Grouping {
         if self.totals() && (input_open() || input.rows.is_empty() || filtered) {
             return Err(unsupported("grand total over no rows"));
         }
+        let condition = if having.is_null() {
+            None
+        } else {
+            Some(field(understood(having, "having", &["this"])?, "this"))
+        };
+        let mut tail = self.clause(input)?;
+        if let Some((prefix, residual)) = condition.and_then(group_guard) {
+            tail.push_str(prefix);
+            if let Some(test) = residual {
+                tail.push_str(&having_clause(test, self, input, log)?);
+            }
+            return Ok(tail);
+        }
         let mut conditions: Vec<String> = Vec::new();
-        if !having.is_null() {
-            conditions.push(having_clause(having, self, input, log)?);
+        if let Some(test) = condition {
+            conditions.push(having_clause(test, self, input, log)?);
         }
         if self.totals() {
             conditions.push(CLICKHOUSE_TOTALS_HAVING.to_owned());
         }
-        let mut tail = self.clause(input)?;
         if !conditions.is_empty() {
             tail.push_str(&format!(" HAVING {}", conditions.join(" AND ")));
         }
@@ -313,17 +326,15 @@ pub(crate) fn grouping_call(
 
 /// A HAVING condition: a predicate over the keys alone, or one aggregate above an integer literal.
 fn having_clause(
-    having: &Value,
+    condition: &Value,
     group: &Grouping,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<String, Refusal> {
-    let clause = understood(having, "having", &["this"])?;
-    let condition = field(clause, "this");
     if !holds_aggregate(condition) && group.reads_keys(condition, &input.scope) {
         return Ok(format!("({})", predicate(condition, input, log)?));
     }
-    let cmp = understood(&field(clause, "this")["gt"], "gt", &["left", "right"])?;
+    let cmp = understood(&condition["gt"], "gt", &["left", "right"])?;
     let (sql, ty) = aggregate(field(cmp, "left"), input, log, "")?;
     let Some(Constant::Int(n)) = literal(field(cmp, "right"), log)?.constant else {
         return Err(unsupported("having"));

@@ -1,10 +1,50 @@
 use crate::macros::main::all_helper_statements::all_helper_statements;
 use crate::macros::main::explain_helper::explain_helper;
 use crate::macros::main::helper_statements::helper_statements;
+use crate::macros::tests::helpers::helpers;
 use crate::macros::tests::test_types::{
-    CreationTestCase, ExplainTestCase, HelperListTestCase, PinnedDefinitionTestCase,
-    UnsitedRaiseTestCase,
+    CreationTestCase, EpochDateTestCase, ExplainTestCase, HelperListTestCase,
+    PinnedDefinitionTestCase, UnsitedRaiseTestCase,
 };
+
+#[test]
+fn given_epoch_text_when_the_unit_changes_then_both_date_parsers_return_the_whole_day() {
+    let test_cases = [
+        EpochDateTestCase {
+            description: "last millisecond count",
+            input: "31535999999999",
+            expected_date: "2969-05-02",
+        },
+        EpochDateTestCase {
+            description: "first microsecond count",
+            input: "31536000000000",
+            expected_date: "1971-01-01",
+        },
+        EpochDateTestCase {
+            description: "last microsecond count",
+            input: "31535999999999999",
+            expected_date: "2969-05-02",
+        },
+        EpochDateTestCase {
+            description: "first nanosecond count",
+            input: "31536000000000000",
+            expected_date: "1971-01-01",
+        },
+    ];
+    let connection = helpers();
+    for test_case in test_cases {
+        let dates: (String,String) = connection.query_row(
+            "SELECT sqlbabel.date_text_v2('#s', ?)::VARCHAR, sqlbabel.try_date_text_v2('#s', ?)::VARCHAR",
+            [test_case.input;2], |row| Ok((row.get(0)?,row.get(1)?)),
+        ).expect("both parsers return dates");
+        assert_eq!(
+            (dates.0.as_str(), dates.1.as_str()),
+            (test_case.expected_date, test_case.expected_date),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_sql_when_listing_helpers_then_only_called_ones_come_dependencies_first() {
@@ -279,6 +319,16 @@ fn given_a_released_helper_when_defined_then_its_definition_is_unchanged() {
             description: "try_date_text_v1's released definition is unchanged; a change takes a new version",
             name: "try_date_text_v1",
             expected_md5: Some("a9d37e32dbcfd3f07b918a8f629ddf1a"),
+        },
+        PinnedDefinitionTestCase {
+            description: "date_text_v2 keeps the wide epoch divisors",
+            name: "date_text_v2",
+            expected_md5: Some("3e94e586144386f1a20151be273eaed2"),
+        },
+        PinnedDefinitionTestCase {
+            description: "try_date_text_v2 keeps the wide epoch divisors",
+            name: "try_date_text_v2",
+            expected_md5: Some("80ab860c1b55786c9880714789b2d883"),
         },
         PinnedDefinitionTestCase {
             description: "zoned_text_v1's released definition is unchanged; a change takes a new version",

@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::num::FpCategory;
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::models::SortOrder;
 use sqlbabel_diagnostics::diagnostics::constants::REPEATED_RESULT_NAME;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -12,10 +13,11 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{
     aggregate_calls, holds_aggregate,
 };
-use crate::duckdb::conversion::_helpers::expressions::casts::{converted, target_type, wide_whole};
+use crate::duckdb::conversion::_helpers::expressions::casts::{converted, target_type};
 use crate::duckdb::conversion::_helpers::expressions::datetimes::clock_sql;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
+use crate::duckdb::conversion::_helpers::expressions::literals::number;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::direct::direct_result;
@@ -83,7 +85,7 @@ pub(crate) fn statement(
                 DuckdbType::Decimal { .. } => (
                     NUMERIC_RESULT_PRECISION,
                     options.numeric_result_precision,
-                    "NUMERIC results have precision 38 and scale 9",
+                    "NUMERIC and BIGNUMERIC results drop declared decimal parameters",
                 ),
                 DuckdbType::Time | DuckdbType::Timestamp | DuckdbType::TimestampTz => (
                     MICROSECOND_RESULT,
@@ -138,13 +140,18 @@ fn precision_notice(log: &ProvenanceLog, difference: &str, column: usize) -> Res
     Ok(())
 }
 
-/// A folded wide decimal or a synthetic one-row input preserves values but cannot establish the original result precision.
+/// A wide decimal or a synthetic one-row input preserves values but cannot establish the original result precision.
 fn needs_precision_check(node: &Value) -> bool {
     match node {
         Value::Object(fields) => {
             (node["from"].is_null() && !node["where_clause"].is_null())
                 || (matches!(node["data_type"].as_str(), Some("decimal"))
-                    && target_type(node).is_ok_and(wide_whole))
+                    && target_type(node).is_ok_and(DuckdbType::needs_bignumeric))
+                || (matches!(node["literal_type"].as_str(), Some("number"))
+                    && node["value"].as_str().is_some_and(|text| {
+                        number(text, false, Limits::BigQuery)
+                            .is_ok_and(|value| value.data_type.needs_bignumeric())
+                    }))
                 || fields.values().any(needs_precision_check)
         }
         Value::Array(items) => items.iter().any(needs_precision_check),
@@ -1179,30 +1186,44 @@ fn keyed(
             .any(|name| site.scope.column_sql(name) == key.sql);
         let reversed = aggregate == Some(true);
         let (desc, nulls_first) = (flag(ordered, "desc") != reversed, nulls_first != reversed);
-        let direction = match desc {
-            true => " DESC",
-            false => "",
-        };
-        let mut text = if site.outputs
+        let text = if site.outputs
             && aggregate.is_none()
             && matches!(site.scope.grouping, Grouping::Keys(_))
             && let Some(position) = projected_subquery(&key, &site.scope.outputs, site.scope)
         {
-            format!("{position}{direction}")
+            position.to_string()
         } else {
-            format!("{}{direction}", key.sql)
+            key.sql.clone()
         };
-        match (never_null, aggregate.is_some(), nulls_first, desc) {
-            (true, _, _, _) | (false, _, false, true) | (false, true, true, false) => {}
-            (false, false, false, false) => text.push_str(" NULLS LAST"),
-            (false, false, true, _) => text.push_str(" NULLS FIRST"),
-            (false, true, false, false) => text = format!("{} IS NULL, {text}", key.operand()),
-            (false, true, true, true) => text = format!("{} IS NULL DESC, {text}", key.operand()),
-        }
-        keys.push(text);
+        let order = SortOrder {
+            descending: desc,
+            first: nulls_first,
+        };
+        let operand = aggregate.filter(|_| !never_null).map(|_| key.operand());
+        keys.push(bigquery_order(&text, order, never_null, operand.as_deref()));
         emitted.push(key);
     }
     Ok((keys.join(", "), emitted))
+}
+
+/// BigQuery omits ASC and defaults to NULLs last for DESC. Aggregates require a separate NULL key.
+pub(crate) fn bigquery_order(
+    key: &str,
+    order: SortOrder,
+    never_null: bool,
+    aggregate_operand: Option<&str>,
+) -> String {
+    let direction = if order.descending { " DESC" } else { "" };
+    let text = format!("{key}{direction}");
+    if never_null {
+        return text;
+    }
+    match (aggregate_operand, order.first, order.descending) {
+        (_, false, true) | (Some(_), true, false) => text,
+        (None, false, false) => format!("{text} NULLS LAST"),
+        (None, true, _) => format!("{text} NULLS FIRST"),
+        (Some(operand), _, _) => format!("{operand} IS NULL{direction}, {text}"),
+    }
 }
 
 /// The input fixture's CTE `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)`, or `input AS (SELECT * FROM (VALUES ...) AS input(ordinal, x1))`, as BigQuery reads it, its rows written as [`constant_relation`] writes them, and the relation it defines.

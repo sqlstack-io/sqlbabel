@@ -14,7 +14,7 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::integer_quotient::integer_quotient;
 use crate::duckdb::conversion::_helpers::databricks::moments::{
-    matches_formula, partition, qualified, same,
+    matches_formula, partition, qualified,
 };
 use crate::duckdb::conversion::_helpers::databricks::query::{
     bind_input, order_and_limit, order_term,
@@ -28,6 +28,7 @@ use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, QUERY_RULE, QUOTIENT_SITE_DIGITS, VARIANCE_ROWS, WINDOW_RULE,
 };
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+use sqlbabel_blocks::steps::main::same::same;
 
 fn invalid() -> Refusal {
     outside(

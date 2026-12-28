@@ -1,7 +1,7 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::steps::_helpers::marking::{closed, opened, opening};
+use crate::steps::_helpers::sites::marking::{closed, opened, opening};
 use crate::steps::constants::MARKER_CLOSE;
 use crate::steps::main::marked::marked;
 use crate::steps::models::{Operand, OperandType, Step, StepSite, StepTypes};

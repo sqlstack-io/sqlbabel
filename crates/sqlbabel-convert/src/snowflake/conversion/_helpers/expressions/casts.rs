@@ -18,6 +18,7 @@ use sqlbabel_blocks::floats::main::float_to_decimal::float_to_decimal;
 use sqlbabel_blocks::floats::main::float_to_text::float_to_text;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
+use sqlbabel_blocks::steps::constants::OFFSET_TEXT_ID;
 use sqlbabel_blocks::steps::main::marked_as::marked_as;
 use sqlbabel_blocks::temporal::main::epoch_to_timestamp::epoch_to_timestamp;
 use sqlbabel_blocks::temporal::main::text_to_timestamp::text_to_timestamp;
@@ -27,6 +28,7 @@ use sqlbabel_blocks::times::main::text_to_time::text_to_time;
 use sqlbabel_blocks::times::main::time_text::time_text;
 use sqlbabel_blocks::times::main::timestamp_time::timestamp_time;
 use sqlbabel_blocks::times::main::truncate_time::truncate_time;
+use sqlbabel_blocks::times::main::written_clock_text::written_clock_text;
 use sqlbabel_blocks::times::models::TimeFormat;
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_blocks::zones::main::text_to_utc_zoned::text_to_utc_zoned;
@@ -403,16 +405,17 @@ fn temporal_pair(
     };
     let _rule = cast_rule(CAST_TEMPORAL, log);
     diverge(context, TIMESTAMP_RANGE, construct)?;
-    let units = if scale == 0 {
-        operand.sql.clone()
+    let epoch = if scale == 0 {
+        super::temporal::integer_epoch(operand, scale, log)
+            .map_err(|reason| outside_conditions(construct.clone(), reason))?
     } else {
-        format!(
+        let units = format!(
             "(CAST({} AS DECIMAL(38,{scale})) * {})",
             operand.sql,
             10_u64.pow(u32::from(scale))
-        )
+        );
+        epoch_to_timestamp(&units, scale, log)
     };
-    let epoch = epoch_to_timestamp(&units, scale, log);
     let data_type = match to {
         TimestampLtz { .. } => TimestampLtz { precision: scale },
         TimestampTz { .. } => TimestampTz { precision: scale },
@@ -761,11 +764,7 @@ fn cast_sql(
         (SnowflakeType::Varchar, SnowflakeType::Date, _) => {
             let _rule = cast_rule(CAST_PARSED_TEXT, log);
             diverge(context, DATE_TEXT_SPELLING, construct).map_err(|refusal| refusal.reason)?;
-            Ok(text_to_timestamp(
-                &operand.sql,
-                (text_failure(trying), true),
-                log,
-            ))
+            super::temporal::auto_date(&operand.sql, trying, log)
         }
         (SnowflakeType::Varchar, SnowflakeType::TimestampNtz { .. }, _) => {
             let _rule = cast_rule(CAST_TEXT_TIMESTAMP, log);
@@ -1214,7 +1213,7 @@ pub(crate) fn to_varchar_call(
             .context
             .log
             .rule(crate::snowflake::conversion::constants::TEMPORAL_TEXT_FORMAT);
-        return Ok(written_clock(&local.sql, text, false));
+        return Ok(written_clock(&local.sql, text, None));
     }
     let variant_text = name == VARIANT_TEXT_FUNCTION
         || super::temporal_functions::builtin(value, "PARSE_JSON", site).is_some();
@@ -1696,17 +1695,10 @@ pub(super) fn zoned_clock_text(
 }
 
 /// Explicit TZH:TZM uses a colon; the default timestamp format uses compact offsets.
-pub(crate) fn written_clock(wall: &str, text: &str, formatted: bool) -> Emitted {
-    let (fraction, offset) = match formatted {
-        true => ("%n", "left(tz, 3) || ':' || right(tz, 2)"),
-        false => ("%g", "tz"),
-    };
-    Emitted::new(
-        format!(
-            "strftime({wall}, '%Y-%m-%d %H:%M:%S.{fraction}') || ' ' || list_transform([replace(split_part({text}, ' ', 3), ':', '')], lambda tz: CASE WHEN tz IN ('+0000','-0000') THEN 'Z' ELSE {offset} END)[1]"
-        ),
-        SnowflakeType::Varchar,
-    )
+pub(crate) fn written_clock(wall: &str, text: &str, formatted: Option<&ProvenanceLog>) -> Emitted {
+    let sql = written_clock_text(wall, text, formatted.is_some());
+    let site = formatted.and_then(|log| marked_as(OFFSET_TEXT_ID, (&[text], &[]), &sql, log));
+    Emitted::new(site.unwrap_or(sql), SnowflakeType::Varchar)
 }
 
 fn scalar_target(
