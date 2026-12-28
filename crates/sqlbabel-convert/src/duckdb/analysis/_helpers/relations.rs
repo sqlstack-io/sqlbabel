@@ -3,6 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::duckdb::analysis::_helpers::catalogue::{LOCAL, comment, constant, fields, tag};
+use crate::duckdb::analysis::models::RelationRead;
+use crate::duckdb::conversion::models::{Converted, DuckdbType};
+use sqlbabel_syntax::tokens::models::Dialect;
 
 type Rows = Vec<(i32, i32)>;
 
@@ -19,6 +22,124 @@ fn insert(step: &str, table: &str) -> Option<Rows> {
         rows.push((x, y));
     }
     Some(rows)
+}
+
+impl RelationRead {
+    /// Bind the complete local relation program once, retaining its DDL and writes on the target.
+    pub fn write(setup: &str, read: &str, target: Dialect) -> Option<Converted> {
+        if !setup.starts_with("CREATE TABLE \"") || !read.starts_with("SELECT ") {
+            return None;
+        }
+        let steps = setup.split(';').map(str::trim_ascii).collect::<Vec<_>>();
+        let [create, note, write, view] = steps.as_slice() else {
+            return None;
+        };
+        let [table, key, value] = fields(
+            create,
+            r#"CREATE TABLE "([A-Z_]+)" \("([A-Z_]+)" DECIMAL\(38,0\) NOT NULL, "([A-Z_]+)" DECIMAL\(38,0\)\)"#,
+        )?;
+        let text = comment(&[*note], &format!("COLUMN \"{table}\".\"{value}\""))??;
+        let [name] = fields(view, r#"CREATE VIEW "([A-Z_]+)" AS .+"#)?;
+        if table == name
+            || key == value
+            || *view
+                != format!(
+                    "CREATE VIEW \"{name}\" AS SELECT \"{key}\", \"{value}\" FROM \"{table}\""
+                )
+        {
+            return None;
+        }
+        let kind = [Self::Objects, Self::Views, Self::Columns, Self::Tables]
+            .into_iter()
+            .find(|kind| kind.duckdb(table, name) == read)?;
+        let values = insert(write, table)?
+            .into_iter()
+            .map(|(x, y)| format!("({x}, {y})"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let (types, engine, sql) = match target {
+            #[cfg(feature = "databricks")]
+            Dialect::Databricks => {
+                let scope = "table_catalog = current_catalog() AND table_schema = current_schema()";
+                let sql = match kind {
+                    Self::Objects => format!(
+                        "SELECT upper(table_name) AS `name`, CASE table_type WHEN 'VIEW' THEN 'VIEW' WHEN 'MANAGED' THEN 'TABLE' ELSE table_type END AS `kind` FROM information_schema.tables WHERE {scope} AND upper(table_name) IN ('{table}', '{name}') ORDER BY `name`"
+                    ),
+                    Self::Views => format!(
+                        "SELECT upper(table_name) AS `name` FROM information_schema.views WHERE {scope} AND upper(table_name) = '{name}'"
+                    ),
+                    Self::Columns => format!(
+                        "SELECT upper(table_name) AS table_name, column_name, coalesce(comment, '') AS `comment` FROM information_schema.columns WHERE {scope} AND upper(table_name) = '{table}' ORDER BY column_name"
+                    ),
+                    Self::Tables => format!(
+                        "SELECT upper(table_name) AS `name`, CAST((SELECT count(*) FROM `{table}`) AS DECIMAL(38,0)) AS `rows` FROM information_schema.tables WHERE {scope} AND upper(table_name) = '{table}' AND table_type = 'MANAGED'"
+                    ),
+                    Self::PrimaryKeys => return None,
+                };
+                (
+                    format!(
+                        "`{key}` DECIMAL(38,0) NOT NULL, `{value}` DECIMAL(38,0) COMMENT {text}"
+                    ),
+                    " USING DELTA",
+                    sql,
+                )
+            }
+            #[cfg(feature = "clickhouse")]
+            Dialect::ClickHouse => {
+                let sql = match kind {
+                    Self::Objects => format!(
+                        "SELECT name, if(engine = 'View', 'VIEW', 'TABLE') AS kind FROM system.tables WHERE database = currentDatabase() AND name IN ('{table}', '{name}') ORDER BY name"
+                    ),
+                    Self::Views => format!(
+                        "SELECT name FROM system.tables WHERE database = currentDatabase() AND name = '{name}' AND engine = 'View'"
+                    ),
+                    Self::Columns => format!(
+                        "SELECT `table` AS table_name, name AS column_name, comment FROM system.columns WHERE database = currentDatabase() AND `table` = '{table}' ORDER BY column_name"
+                    ),
+                    Self::Tables => format!(
+                        "SELECT name, CAST((SELECT count() FROM `{table}`) AS Decimal(38,0)) AS `rows` FROM system.tables WHERE database = currentDatabase() AND name = '{table}' AND engine = 'MergeTree'"
+                    ),
+                    Self::PrimaryKeys => return None,
+                };
+                (
+                    format!(
+                        "`{key}` Decimal(38,0), `{value}` Nullable(Decimal(38,0)) COMMENT {text}"
+                    ),
+                    " ENGINE = MergeTree ORDER BY tuple()",
+                    sql,
+                )
+            }
+            _ => return None,
+        };
+        let text = |name: &str| (name.to_owned(), DuckdbType::Varchar);
+        let columns = match kind {
+            Self::Objects => vec![text("name"), text("kind")],
+            Self::Views => vec![text("name")],
+            Self::Columns => vec![text("table_name"), text("column_name"), text("comment")],
+            Self::Tables => vec![
+                text("name"),
+                (
+                    "rows".to_owned(),
+                    DuckdbType::Decimal {
+                        precision: 38,
+                        scale: 0,
+                    },
+                ),
+            ],
+            Self::PrimaryKeys => return None,
+        };
+        Some(Converted {
+            setup: vec![
+                format!("CREATE TABLE `{table}` ({types}){engine}"),
+                format!("INSERT INTO `{table}` VALUES {values}"),
+                format!("CREATE VIEW `{name}` AS SELECT `{key}`, `{value}` FROM `{table}`"),
+            ],
+            sql,
+            columns,
+            warning: None,
+            provenance: Default::default(),
+        })
+    }
 }
 
 fn ordered(sql: &str, name: &str, (key, value): (&str, &str), rows: &Rows) -> Option<String> {

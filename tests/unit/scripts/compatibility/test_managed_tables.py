@@ -266,6 +266,20 @@ def test_given_new_relations_when_projecting_metadata_then_only_bound_objects_ar
         assert db.execute(statements[-3]).fetchall() == [("ORDERS", "TABLE")]
         assert db.execute(statements[-2]).fetchall() == [("ORDERS", 3)]
         assert db.execute(statements[-1]).fetchall() == []
+    for writer in ("databricks", "clickhouse"):
+        target: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+            no_config=True, strict=test_case.strict, target=writer
+        )
+        keys: sqlbabel.Conversion = sqlbabel.convert(sql=f"{setup}; {reads[3]}", options=target)
+        assert not keys.converted and not keys.setup and not keys.sql
+        assert "SHOW PRIMARY KEYS" in str(keys.report["refusals"])
+        for read in (reads[2], *reads[4:]):
+            program: sqlbabel.Conversion = sqlbabel.convert(sql=f"{setup}; {read}", options=target)
+            assert program.converted and len(program.setup) == 3
+            assert program.setup[0].startswith("CREATE TABLE")
+            assert program.setup[1].startswith("INSERT INTO")
+            assert program.setup[2].startswith("CREATE VIEW")
+            assert "information_schema." in program.sql or "system." in program.sql
     for unsupported in (
         'SHOW TABLES ->> SELECT "name", "kind", "rows" FROM $1 WHERE "name" = \'ORDERS\'',
         'SHOW VIEWS ->> SELECT "name", "is_secure", "is_materialized" FROM $1 WHERE "name" = \'ITEMS\'',
