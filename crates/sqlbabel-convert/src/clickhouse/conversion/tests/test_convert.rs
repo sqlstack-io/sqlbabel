@@ -287,6 +287,11 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
 fn given_unproven_input_bounds_when_converting_then_the_query_is_refused() {
     let test_cases = [
         ConstructTestCase {
+            description: "a missing upper endpoint cannot be treated as a point",
+            query: "WITH input AS (SELECT * FROM values('x UInt32, y Nullable(UInt32)',(1,NULL),(2,5))) SELECT intervalLengthSum(x,y) AS r FROM input",
+            expected_construct: "fn:INTERVALLENGTHSUM",
+        },
+        ConstructTestCase {
             description: "a negative boundary below Int64 promotes differently",
             query: "WITH input AS (SELECT * FROM values('x UInt8',0,1)) SELECT roundDown(x,[-9223372036854775809]) AS r FROM input",
             expected_construct: "fn:ROUNDDOWN",

@@ -24,6 +24,39 @@ const KEY: ScalarOperand = ScalarOperand {
 };
 
 impl ScalarOperand {
+    /// Each gap between adjacent endpoints belongs to the union if any span covers it.
+    pub fn interval_length(
+        columns: &[(&str, Self, &[i128])],
+        rows: usize,
+        log: &ProvenanceLog,
+    ) -> Option<String> {
+        let [(x, ty, _), (y, KEY, _)] = columns else {
+            return None;
+        };
+        if ty.kind != KEY.kind || rows > EXACT_RANK_CAPACITY {
+            return None;
+        }
+        let step = TypedStep {
+            id: WEIGHTED_REDUCTION_ID,
+            block: INTEGER_REDUCTION,
+        };
+        let signature = format!("intervalLengthSum({},rows<=49)->UInt64", ty.family());
+        let (site, args) = step.open(vec![signature, KEY.family()], &[x, y], log);
+        let (x, y) = (&args[0], &args[1]);
+        let spans =
+            format!("list([least({x},{y}),greatest({x},{y})]) FILTER (WHERE {x} IS NOT NULL)");
+        let covered = "list_bool_or(list_transform(spans,lambda s: s[1]<=ends[i] AND hi<=s[2]))";
+        let lengths = format!(
+            "list_transform(ends[2:],lambda hi,i: CASE WHEN {covered} THEN hi-ends[i] ELSE 0 END)"
+        );
+        let total = format!(
+            "list_transform([list_sort(list_distinct(flatten(spans)))],lambda ends: list_sum({lengths}))[1]"
+        );
+        let value =
+            format!("coalesce(list_transform([{spans}],lambda spans: {total})[1],0)::UBIGINT");
+        Some(closed(site, &value, log))
+    }
+
     /// Small uncompressed summaries select the lower middle; GK quartiles always return a non-null array.
     pub fn small_rank(
         (name, levels): (&str, &[&str]),

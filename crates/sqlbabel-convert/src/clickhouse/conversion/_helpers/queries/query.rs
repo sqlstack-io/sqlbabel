@@ -339,6 +339,12 @@ fn reduction(
         };
         operands.push((value.sql.as_str(), *ty, column.integers.as_slice()));
     }
+    if matches!((name, levels), ("intervalLengthSum", [])) {
+        return Ok(
+            ScalarOperand::interval_length(&operands, site.scope.rows, site.log)
+                .map(|sql| Emitted::typed(sql, ClickHouseType::integer(false, 64), false)),
+        );
+    }
     if let Some((sql, output, array)) =
         ScalarOperand::small_rank((name, levels), &operands, site.scope.rows, site.log)
     {
