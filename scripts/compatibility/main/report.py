@@ -20,7 +20,7 @@ from scripts.compatibility.types import Row
 def _write_cases(*, path: Path, fixture: Row, opened: Row) -> None:
     """Expose the witnesses behind each form without exporting SQL, inputs or warehouse metadata."""
     from scripts.compatibility._helpers.inputs import step_blocks
-    from scripts.compatibility._helpers.route_forms import credit
+    from scripts.compatibility._helpers.route_forms import credit, metric_steps
 
     blocks: dict[str, str] = step_blocks()
     with path.open("w", encoding="utf-8") as stream:
@@ -48,10 +48,14 @@ def _write_cases(*, path: Path, fixture: Row, opened: Row) -> None:
                             "case_passed": case.get("reason") in (ROWS, EMPTY, MATCHING_ERROR),
                             "reason": case.get("reason", "no_linked_case"),
                             "mismatch": result[mode]["mismatches"].get(ref),
-                            "case_credit": credit(linked={ref}, cases=cases, blocks=blocks)
+                            "case_credit": credit(
+                                linked={ref}, cases=cases, blocks=blocks, form=form
+                            )
                             if ref
                             else None,
-                            "steps": case.get("steps", []),
+                            "steps": case["metric_steps"]
+                            if case.get("metric_steps") == metric_steps(form)
+                            else case.get("steps", []),
                         }
                         print(json.dumps(record), file=stream)
 

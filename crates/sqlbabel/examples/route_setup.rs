@@ -5,6 +5,7 @@ use std::io::{self, BufRead, Write};
 
 use clap::Parser;
 use serde_json::{Value, json};
+use sqlbabel::analysis::models::PipelineConverter;
 use sqlbabel::cli::main::convert_report::convert_report;
 use sqlbabel::cli::models::{Cli, Command, ConvertArguments};
 use sqlbabel_blocks::checking::constants::LOAD_H3;
@@ -82,6 +83,17 @@ fn effect_link(row: &Value) -> Option<Value> {
     }))
 }
 
+fn bind_metric(row: &Value, writer: &str, link: &mut Value) {
+    if let Some(binding) = PipelineConverter::metric_binding(row, writer)
+        && binding["setup"] == link["closed_setup"]
+        && binding["read"] == row["conversion"]["sql"]
+        && binding["profile"] == link["profile"]
+        && binding["writer"] == link["sql"]
+    {
+        link["metric"] = binding;
+    }
+}
+
 /// Bind a temporary input to a read, retaining the setup for isolated replay.
 fn closed_link(row: &Value, writer: &str) -> Option<Value> {
     let source = &row["conversion"];
@@ -113,6 +125,8 @@ fn closed_link(row: &Value, writer: &str) -> Option<Value> {
         && let Some(id) = ClosedQuery::bind(&input, sql).and_then(|bound| bound.step)
     {
         link["catalogue_step"] = json!(id);
+    } else if target == Dialect::BigQuery {
+        bind_metric(row, writer, &mut link);
     }
     Some(link)
 }
@@ -269,6 +283,8 @@ fn programs(target: Option<&str>) -> Result<(), Box<dyn Error>> {
             link["closed_setup"] = source["setup"].clone();
             if let Some(id) = ClosedQuery::bind(&input, sql).and_then(|bound| bound.step) {
                 link["catalogue_step"] = json!(id);
+            } else {
+                bind_metric(&row, writer, &mut link);
             }
         }
         writeln!(out, "{link}")?;

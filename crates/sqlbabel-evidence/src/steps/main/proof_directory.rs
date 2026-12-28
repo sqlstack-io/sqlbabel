@@ -10,16 +10,30 @@ use crate::steps::models::ProofRevision;
 /// Resolve consecutive revisions under the append-only `receipts` directory, checking every superseded input hash and seal.
 pub fn proof_directory(root: &Path, step: &str, writer: &str) -> Result<PathBuf, String> {
     let revisions = root.join("receipts");
-    let mut active = root.to_owned();
     match revisions.symlink_metadata() {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(active),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            if step.starts_with("snowflake.metric_") {
+                proven(root, (step, writer))?;
+            }
+            return Ok(root.to_owned());
+        }
         Err(error) => return Err(error.to_string()),
         Ok(metadata) if !metadata.is_dir() => {
             return Err("invalid proof revision directory".to_owned());
         }
         Ok(_) => (),
     }
-    let entries = std::fs::read_dir(&revisions).map_err(|error| error.to_string())?;
+    latest_revision(root, &revisions, step, writer)
+}
+
+fn latest_revision(
+    root: &Path,
+    revisions: &Path,
+    step: &str,
+    writer: &str,
+) -> Result<PathBuf, String> {
+    let mut active = root.to_owned();
+    let entries = std::fs::read_dir(revisions).map_err(|error| error.to_string())?;
     for (index, entry) in entries.enumerate() {
         if !entry
             .and_then(|item| item.file_type())

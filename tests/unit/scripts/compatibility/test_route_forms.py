@@ -17,6 +17,7 @@ from scripts.compatibility._helpers.compose import (
     _replay_inputs,
     _reviews,
     _stepped_guards,
+    bind_metrics,
     difference_key,
     disclosed,
     precision_warning,
@@ -55,6 +56,7 @@ from tests.unit.scripts.compatibility._test_types import (
     CastSiteTestCase,
     CatalogueStepTestCase,
     ClickhouseNanTestCase,
+    MetricPairTestCase,
     PrecisionWarningTestCase,
     RouteArrayTestCase,
     RouteCellRefusalTestCase,
@@ -2746,5 +2748,50 @@ def test_given_a_catalogue_proof_when_reading_then_only_its_program_is_stepped(
     case: Row = {"scripted": True, "steps": [test_case.step], "catalogue_step": step}
     assert (
         credit(linked={"a"}, cases={"a": case}, blocks={test_case.step: "duckdb.catalogue"})
+        == test_case.expected_credit
+    )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        MetricPairTestCase("matched mutation", "stepped"),
+        MetricPairTestCase("foreign form", "emulated", form="sf.functions.dmf-max"),
+        MetricPairTestCase("refused mutation", "emulated", reason="refused"),
+        MetricPairTestCase("missing cast partner", "emulated", partner="absent"),
+        MetricPairTestCase("fixed result", "emulated", value=1),
+        MetricPairTestCase("same input", "emulated", cells=1),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_metric_proofs_when_scoring_then_require_one_matched_pair_for_every_site(
+    test_case: MetricPairTestCase,
+) -> None:
+    blocks: dict[str, str] = {
+        "snowflake.metric_projection": "duckdb.projection",
+        "snowflake.metric_min": "duckdb.aggregate",
+        "snowflake.metric_result_cast": "duckdb.cast",
+    }
+    common: Row = {"steps": tuple(blocks), "operation": "MIN", "type": "NUMBER(12,2)"}
+    original: Row = {**common, "id": "a", "sql": "SELECT 1", "input": [1], "value": 1}
+    mutation: Row = {
+        **common,
+        "id": "b",
+        "sql": "SELECT 3",
+        "input": [test_case.cells],
+        "value": test_case.value,
+    }
+    proofs: dict[str, dict[str, set[str]]] = {step: {"a": {"b"}} for step in blocks}
+    proofs["snowflake.metric_result_cast"]["a"] = {test_case.partner}
+    cases: dict[tuple[str, str], Row] = bind_metrics(
+        cases={
+            ("default", "a"): {"reason": "rows", "scripted": True, "blocks": ["duckdb.cast"]},
+            ("default", "b"): {"reason": test_case.reason},
+        },
+        witnesses={("default", "a"): original, ("default", "b"): mutation},
+        proofs=proofs,
+    )
+    assert (
+        credit(linked={"a"}, cases={"a": cases["default", "a"]}, blocks=blocks, form=test_case.form)
         == test_case.expected_credit
     )

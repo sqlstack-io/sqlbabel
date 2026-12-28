@@ -40,6 +40,42 @@ from scripts.compatibility.constants import (
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 
+_METRIC_FORMS: frozenset[str] = frozenset(
+    f"sf.functions.dmf-{name}"
+    for name in (
+        "blank-count",
+        "contains-spaces-count",
+        "duplicate-count",
+        "empty-string-count",
+        "false-count",
+        "invalid-latitude-count",
+        "invalid-longitude-count",
+        "invalid-percentage-range-count",
+        "invalid-probability-range-count",
+        "max",
+        "min",
+        "negative-count",
+        "not-friday-count",
+        "not-monday-count",
+        "not-null-count",
+        "not-saturday-count",
+        "not-sunday-count",
+        "not-thursday-count",
+        "not-tuesday-count",
+        "not-wednesday-count",
+        "not-weekday-count",
+        "null-count",
+        "special-character-count",
+        "string-length-max",
+        "string-length-min",
+        "true-count",
+        "unique-count",
+        "unix-zero-count",
+        "untrimmed-string-count",
+        "zero-count",
+    )
+)
+
 
 def route_forms(
     *,
@@ -101,7 +137,7 @@ def route_forms(
             "missing_obligations": missing,
             "unmet_cases": gaps,
             "obligations": len(required[key]),
-            "credit": credit(linked=linked, cases=cases, blocks=blocks or {}),
+            "credit": credit(linked=linked, cases=cases, blocks=blocks or {}, form=key),
             **({"unproven_steps": unproven} if unproven else {}),
         }
     return result
@@ -178,26 +214,44 @@ def uncovered_cast(*, connection: duckdb.DuckDBPyConnection, sql: str, steps: se
     return False
 
 
-def credit(*, linked: set[str], cases: dict[str, Row], blocks: dict[str, str]) -> str:
+def metric_steps(form: str) -> tuple[str, ...]:
+    if form not in _METRIC_FORMS:
+        return ()
+    operation: str = form.removeprefix("sf.functions.dmf-").replace("-", "_")
+    return (
+        "snowflake.metric_projection",
+        f"snowflake.metric_{operation}",
+        "snowflake.metric_result_cast",
+    )
+
+
+def credit(
+    *, linked: set[str], cases: dict[str, Row], blocks: dict[str, str], form: str = ""
+) -> str:
     """Whether the linked cases' non-spelling blocks are none, all their own steps', or not."""
     emulated: bool = False
     for ref in linked:
         if cases[ref].get("uncovered_cast"):
             return EMULATED
+        steps: set[str] = set(cases[ref].get("steps", ()))
         if cases[ref].get("scripted"):
             step: str = cases[ref].get("catalogue_step", "")
-            if (
-                step not in CATALOGUE_STEPS
-                or step not in blocks
-                or step not in cases[ref].get("steps", ())
-            ):
-                return EMULATED
+            catalogue: bool = (
+                step in CATALOGUE_STEPS and step in blocks and step in cases[ref].get("steps", ())
+            )
+            if not catalogue:
+                required: tuple[str, ...] = metric_steps(form)
+                if (
+                    not required
+                    or cases[ref].get("metric_steps") != required
+                    or not blocks.keys() >= set(required)
+                ):
+                    return EMULATED
+                steps.update(required)
             emulated = True
         meaning: set[str] = set(cases[ref].get("blocks", ())) - SPELLING_BLOCKS
         stepped: set[str] = {
-            blocks[name]
-            for step in cases[ref].get("steps", ())
-            if (name := step.split("(")[0]) in blocks
+            blocks[name] for step in steps if (name := step.split("(")[0]) in blocks
         }
         if meaning - stepped:
             return EMULATED
