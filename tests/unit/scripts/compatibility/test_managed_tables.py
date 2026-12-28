@@ -349,6 +349,11 @@ def test_given_downstream_metadata_when_projected_then_status_follows_the_leaf(
             assert reads[index] == [steps[step]["observation"]["rows"][0][:4]]
         assert reads[1] == steps[4]["observation"]["rows"]
         assert reads[4] == steps[26]["observation"]["rows"]
+        lookup: duckdb.Statement = duckdb.extract_statements(result.sql)[-1]
+        db.execute("UPDATE _sqlbabel.dynamic_tables SET scheduling_state = 'SUSPENDED'")
+        assert db.execute(lookup).fetchall() == [("QUANTITIES", "DOWNSTREAM", "FULL", "SUSPENDED")]
+        db.execute("DROP TABLE quantities")
+        assert db.execute(lookup).fetchall() == []
     for changed in (
         source.replace("TOTALS RESUME", "OTHER RESUME"),
         source.replace("TOTALS RESUME", "TOTALS REFRESH"),

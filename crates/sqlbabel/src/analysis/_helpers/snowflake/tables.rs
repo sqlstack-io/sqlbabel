@@ -87,7 +87,7 @@ fn snapshot_metadata(step: &[&str], name: &str) -> Option<String> {
 }
 
 /// The pipe exposes just the recorded fields of the named, downstream-only leaf.
-fn downstream_status(step: &[&str], leaf: &str, suspended: bool) -> Option<String> {
+fn downstream_status(step: &[&str], leaf: &str) -> Option<String> {
     let rest = step.strip_prefix(&["SHOW", "DYNAMIC", "TABLES"])?;
     let [
         "->>",
@@ -112,9 +112,8 @@ fn downstream_status(step: &[&str], leaf: &str, suspended: bool) -> Option<Strin
     if *target != format!("'{leaf}'") {
         return None;
     }
-    let state = if suspended { "SUSPENDED" } else { "ACTIVE" };
     Some(format!(
-        "SELECT {target} AS \"name\", 'DOWNSTREAM' AS \"target_lag\", 'FULL' AS \"refresh_mode\", '{state}' AS \"scheduling_state\""
+        "SELECT t.table_name AS \"name\", d.target_lag, d.refresh_mode, d.scheduling_state FROM duckdb_tables() AS t JOIN {STAGE_SCHEMA}.dynamic_tables AS d ON t.table_name = d.name WHERE t.database_name = current_database() AND t.schema_name = current_schema() AND t.table_name = {target}"
     ))
 }
 
@@ -244,6 +243,33 @@ fn bind_warehouse<'a>(words: &[&'a str]) -> Option<Vec<&'a str>> {
     used.then_some(bound)
 }
 
+fn downstream_create(id: &str, select: &str, status: bool) -> String {
+    let mut create = format!("CREATE TABLE \"{id}\" AS {select}");
+    if status {
+        create.push_str(&format!(
+            "; CREATE SCHEMA {STAGE_SCHEMA}; CREATE TABLE {STAGE_SCHEMA}.dynamic_tables (name VARCHAR PRIMARY KEY, target_lag VARCHAR, refresh_mode VARCHAR, scheduling_state VARCHAR); INSERT INTO {STAGE_SCHEMA}.dynamic_tables VALUES ('{id}', 'DOWNSTREAM', 'FULL', 'ACTIVE')"
+        ));
+    }
+    create
+}
+
+fn downstream_suspend<'a>(
+    id: &str,
+    mut statements: impl Iterator<Item = &'a [&'a str]>,
+) -> Option<Vec<String>> {
+    let mut output: Vec<String> = Vec::new();
+    output.push(format!("UPDATE {STAGE_SCHEMA}.dynamic_tables SET scheduling_state = 'SUSPENDED' WHERE name = '{id}'"));
+    output.push(downstream_status(statements.next()?, id)?);
+    if let Some(resume) = statements.next() {
+        if resume != ["ALTER", "DYNAMIC", "TABLE", id, "RESUME"] {
+            return None;
+        }
+        output.push(format!("UPDATE {STAGE_SCHEMA}.dynamic_tables SET scheduling_state = 'ACTIVE' WHERE name = '{id}'"));
+        output.push(downstream_status(statements.next()?, id)?);
+    }
+    Some(output)
+}
+
 pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>> {
     let bound;
     let (words, count) = if words.contains(&"CURRENT_WAREHOUSE") {
@@ -257,6 +283,7 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
         .unwrap_or(words)
         .split(|w| *w == TERMINATOR);
     let (base, key, value) = base_columns(statements.next()?)?;
+    let status = words.contains(&"\"scheduling_state\"");
     let mut output = vec![format!(
         "CREATE TABLE \"{base}\" (\"{key}\" DECIMAL(38,0), \"{value}\" DECIMAL(38,0))"
     )];
@@ -269,7 +296,7 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
     while let Some(statement) = statements.next() {
         let next = match statement {
             ["CREATE", "TAG", tag] => snapshot_tag(leaf?, tag, &mut statements)?,
-            ["SHOW", ..] => downstream_status(statement, leaf?, false)
+            ["SHOW", ..] => downstream_status(statement, leaf?)
                 .or_else(|| snapshot_metadata(statement, leaf?))?,
             ["DESC", "DYNAMIC", "TABLE", id, pipe @ ..] if Some(*id) == leaf => {
                 describe_numbers(id, pipe)?
@@ -296,7 +323,7 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
                 let (id, select, retention) = downstream_definition(statement, base, key, value)?;
                 leaf = Some(id);
                 retained = retention;
-                let create = format!("CREATE TABLE \"{id}\" AS {select}");
+                let create = downstream_create(id, &select, status);
                 query = Some(select);
                 create
             }
@@ -332,7 +359,9 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
             }
             ["ALTER", "DYNAMIC", "TABLE", id, action @ ..] if Some(*id) == leaf => match action {
                 ["SWAP", "WITH", other]
-                    if copy == Some(*other) && ![base, *id, *other].contains(&"_SQLBABEL_SWAP") =>
+                    if !status
+                        && copy == Some(*other)
+                        && ![base, *id, *other].contains(&"_SQLBABEL_SWAP") =>
                 {
                     std::mem::swap(&mut leaf, &mut copy);
                     format!(
@@ -340,18 +369,12 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
                     )
                 }
                 ["SUSPEND"] => {
-                    let status = downstream_status(statements.next()?, id, true)?;
-                    output.push(status);
-                    if statements.clone().next().is_none() {
-                        break;
-                    }
-                    if statements.next()? != ["ALTER", "DYNAMIC", "TABLE", *id, "RESUME"] {
-                        return None;
-                    }
-                    downstream_status(statements.next()?, id, false)?
+                    output.extend(downstream_suspend(id, statements.by_ref())?);
+                    continue;
                 }
                 ["SET", "TARGET_LAG", "=", "DOWNSTREAM"] => {
-                    downstream_status(statements.next()?, id, false)?
+                    output.push(format!("UPDATE {STAGE_SCHEMA}.dynamic_tables SET target_lag = 'DOWNSTREAM' WHERE name = '{id}'"));
+                    downstream_status(statements.next()?, id)?
                 }
                 ["REFRESH"] | ["UNSET", "INITIALIZATION_WAREHOUSE"] => {
                     if matches!(action, ["UNSET", _])
@@ -366,7 +389,11 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
                 }
                 ["RENAME", "TO", new] if new != id && *new != base && copy != Some(*new) => {
                     leaf = Some(script_identifier(new)?);
-                    format!("ALTER TABLE \"{id}\" RENAME TO \"{new}\"")
+                    let mut rename = format!("ALTER TABLE \"{id}\" RENAME TO \"{new}\"");
+                    if status {
+                        rename.push_str(&format!("; UPDATE {STAGE_SCHEMA}.dynamic_tables SET name = '{new}' WHERE name = '{id}'"));
+                    }
+                    rename
                 }
                 ["SET", "COMMENT", "=", text] if script_comment(text) => {
                     commented = true;
