@@ -1,0 +1,52 @@
+# Reviews of the pinned syntax cases and parser trees.
+
+[[review]]
+id = "ch-ddl-001"
+family = "ddl"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.table.ephemeral",
+]
+note = "Syntax only. Dedicated field absent vs present null vs expression; code 90 follows parsing."
+
+[review.fingerprints]
+"ch.ddl.create.table.ephemeral" = "9cc26740b1dc2ff4c7c83d9f116c0c2ec7366c8762b003294e522f68c1fba45e"
+
+[review.definitions]
+"ch.ddl.create.table.ephemeral" = "8670bce04e048f332c9606d15c74704c3f4b2c7414c8512511d911c0a781126a"
+
+[[review]]
+id = "ch-ddl-002"
+family = "ddl"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.view.select-from-view",
+]
+note = "Syntax only. Quoted function and both named arguments preserved. o012 rejects at opening parenthesis before extra trailing 1; clean no-FROM probe also rejected locally."
+
+[review.fingerprints]
+"ch.ddl.create.view.select-from-view" = "0d400c1dd83239710a65a1f14895dc69e7b5b7e8a23a0cae28fab68ab100b2c5"
+
+[review.definitions]
+"ch.ddl.create.view.select-from-view" = "e379238518857d6ed7868c9f94546114d579fdd84a48c741f3d0098b4eab43c8"
+
+[[review]]
+id = "ch-ddl-003"
+family = "ddl"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.dictionaries.dictget",
+]
+note = "Syntax only. Four structured arguments including today(); code 47 after parsing."
+
+[review.fingerprints]
+"ch.ddl.dictionaries.dictget" = "5098372893d0ea58c390fd09290e4162e52ea64ea500731ebda766717bdbc30d"
+
+[review.definitions]
+"ch.ddl.dictionaries.dictget" = "c495d216893566a7cee03e05fcf5016ad5a5f1d509e82758884b30814b6dae72"
