@@ -12,6 +12,26 @@ use crate::parse::tests::test_types::{
 fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
     let test_cases = [
         VerdictTestCase {
+            description: "NOT IDENTIFIED accepts an immediate expiry on creation and alteration",
+            sql: "CREATE USER u NOT IDENTIFIED VALID UNTIL '2027-01-01'; ALTER USER u NOT IDENTIFIED VALID UNTIL '2027-02-01'",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a method expiry needs a value",
+            sql: "CREATE USER u NOT IDENTIFIED VALID UNTIL",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a method cannot have two expiries",
+            sql: "ALTER USER u NOT IDENTIFIED VALID UNTIL '2027-01-01' VALID UNTIL '2028-01-01'",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "HOST separates the method from its expiry",
+            sql: "CREATE USER u NOT IDENTIFIED HOST LOCAL VALID UNTIL '2027-01-01'",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "FORMAT requires data before a statement terminator",
             sql: "INSERT INTO t FORMAT CSV;",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },

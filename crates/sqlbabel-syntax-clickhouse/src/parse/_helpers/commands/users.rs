@@ -57,7 +57,11 @@ impl Parser<'_> {
             } else if self.eat_kw("GRANTEES") {
                 ("GRANTEES", call("GRANTEES", self.role_set(true, false)?))
             } else if self.eat_kws(&["NOT", IDENTIFIED_KEYWORD]) {
-                ("AUTH", var("NOT IDENTIFIED"))
+                let method = match self.method_expiry()? {
+                    Some(expiry) => call("NOT IDENTIFIED", vec![expiry]),
+                    None => var("NOT IDENTIFIED"),
+                };
+                ("AUTH", method)
             } else if alter && self.eat_kws(&["RESET", "AUTHENTICATION", "METHODS", "TO", "NEW"]) {
                 ("AUTH", var("RESET AUTHENTICATION METHODS TO NEW"))
             } else if self.kw(IDENTIFIED_KEYWORD)
@@ -202,9 +206,14 @@ impl Parser<'_> {
                 }
             }
         }
-        if self.eat_kws(&["VALID", "UNTIL"]) {
-            parts.push(call("VALID UNTIL", vec![self.string_expression()?]));
-        }
+        parts.extend(self.method_expiry()?);
         Ok(call(kind, parts))
+    }
+
+    fn method_expiry(&mut self) -> Parsing<Option<Expression>> {
+        if !self.eat_kws(&["VALID", "UNTIL"]) {
+            return Ok(None);
+        }
+        Ok(Some(call("VALID UNTIL", vec![self.string_expression()?])))
     }
 }
