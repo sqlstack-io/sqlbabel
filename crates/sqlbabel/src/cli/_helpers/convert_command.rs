@@ -99,6 +99,7 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_effect::analyze_effect as 
 use sqlbabel_convert::duckdb::analysis::main::analyze_project::analyze_project;
 use sqlbabel_convert::duckdb::analysis::main::closed_query::closed_query;
 use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
+use sqlbabel_convert::duckdb::analysis::models::RelationRead;
 use sqlbabel_convert::duckdb::conversion::constants::{
     BIT_AS_TEXT, CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
     JSON_NUMBER_TEXT_DIVERGENCE, LIST_ANY_ORDER, LOWER_DIFFERENT_CHARACTERS, MAX_DECIMAL_PRECISION,
@@ -1209,6 +1210,20 @@ fn writer_report(
         (reporting.dialect, (reporting.policy)(), reporting.declared),
     )?;
     let (tables, warnings) = duckdb_sources(&arguments.conversion, &choices)?;
+    let program = sql.trim().strip_suffix(';').unwrap_or(sql.trim());
+    if !arguments.view
+        && let Some((input, read)) = program.rsplit_once(';')
+        && let Some(converted) = RelationRead::write(input, read.trim(), target)
+    {
+        let mut report = dialect_report(arguments, sql, reporting, || {
+            Ok(Ok((converted.sql, converted.provenance)))
+        })?;
+        if report.converted {
+            report.setup = converted.setup;
+        }
+        report.warnings.extend(warnings);
+        return Ok(report);
+    }
     if target != Dialect::BigQuery {
         let mut report = dialect_report(arguments, sql, reporting, || {
             Ok(analyze_project(
@@ -1771,6 +1786,13 @@ pub(crate) fn through_duckdb(
             result.known_differences.push(used);
         }
         for mut refusal in report.refusals.clone() {
+            if index != 0
+                && arguments.dialect == SourceDialect::Snowflake
+                && let Some(reason) = PipelineConverter::unsupported_show(sql)
+            {
+                refusal.reason = format!("{reason}. {}", refusal.reason);
+                refusal.diagnostic = unplaced_diagnostic(MISSING_RULE, refusal.reason.clone());
+            }
             refusal.reason = label(&refusal.reason);
             if let Some(diagnostic) = &mut refusal.diagnostic {
                 diagnostic.message = label(&diagnostic.message);

@@ -23,7 +23,37 @@ from tests.unit.scripts.compatibility._test_types import (
     ReadTestCase,
     ScriptTestCase,
     SessionTestCase,
+    WriterTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        WriterTestCase("current dataset", "bigquery", "table_name", "INFORMATION_SCHEMA.TABLES"),
+        WriterTestCase(
+            "current schema", "databricks", "current_schema()", "information_schema.tables"
+        ),
+        WriterTestCase("current database", "clickhouse", "currentDatabase()", "system.tables"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_view_when_listing_objects_then_the_writer_keeps_setup_and_reads_the_catalogue(
+    test_case: WriterTestCase,
+) -> None:
+    options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
+        no_config=True, target=test_case.target
+    )
+    source: str = """CREATE TABLE orders(k INT NOT NULL PRIMARY KEY,v INT COMMENT 'units');
+        INSERT INTO orders VALUES (1,2),(3,4);
+        CREATE VIEW items AS SELECT k,v FROM orders;
+        SHOW OBJECTS ->> SELECT "name","kind" FROM $1
+        WHERE "name" IN ('ORDERS','ITEMS') ORDER BY "name";"""
+    result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
+    assert result.converted and len(result.setup) == 3
+    assert test_case.expected_state in result.sql and test_case.other in result.sql
+    assert "ITEMS" in result.sql and "ORDERS" in result.sql
+    assert not sqlbabel.convert(sql=source.replace("'ITEMS'", "'OTHER'"), options=options).converted
 
 
 @pytest.mark.parametrize(

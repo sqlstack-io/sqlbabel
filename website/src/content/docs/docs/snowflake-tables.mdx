@@ -6,6 +6,13 @@ description: "Check keys, snapshots and selected Snowflake metadata in a fresh D
 Give [sqlbabel convert](/docs/cli/convert/) the whole script, including setup and reads.
 Run the result in a fresh DuckDB database with one writer. Stop at the first error.
 
+## Running a script that creates `_sqlbabel`
+
+Some converted scripts create a DuckDB schema named `_sqlbabel` to keep file formats,
+staged rows, tags or declared keys available to later statements in the same script.
+Run all the statements in order in one fresh database. If you save the database, those
+tables can still be there when you reopen it. Start a new database for the next script.
+
 ## Creating a table from a saved template
 
 If you already have two numeric column definitions from `INFER_SCHEMA`, supply them
@@ -37,8 +44,8 @@ see each table, key, column, constraint type and enforcement flag.
 
 Use a transient table with an informational key, two distinct keys in one insert and
 a view that reads both columns in order. Keep the source database isolated as well.
-The projections describe the source definitions. DuckDB enforces `NOT NULL` and omits
-the informational key.
+The listings read the DuckDB catalogue. DuckDB enforces `NOT NULL` and omits the
+informational key, so SQLBabel refuses `SHOW PRIMARY KEYS` for this table.
 
 ```sql
 CREATE TRANSIENT TABLE orders (id INT NOT NULL PRIMARY KEY, units INT COMMENT 'quantity');
@@ -48,7 +55,6 @@ DESC TABLE orders ->> SELECT "name", "type", "comment" FROM $1 ORDER BY "name";
 DESC VIEW items ->> SELECT "name", "type", "comment" FROM $1 ORDER BY "name";
 SHOW COLUMNS IN TABLE orders ->> SELECT "table_name", "column_name", "comment"
   FROM $1 ORDER BY "column_name";
-SHOW PRIMARY KEYS IN TABLE orders ->> SELECT "table_name", "column_name" FROM $1;
 SHOW OBJECTS ->> SELECT "name", "kind" FROM $1 WHERE "name" IN ('ORDERS', 'ITEMS') ORDER BY "name";
 SHOW TABLES ->> SELECT "name", "kind", "rows" FROM $1 WHERE "name" = 'ORDERS';
 SHOW VIEWS ->> SELECT "name", "is_secure", "is_materialized" FROM $1 WHERE "name" = 'ITEMS';
