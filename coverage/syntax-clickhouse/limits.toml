@@ -9987,3 +9987,308 @@ anchor = "doc.statements.create.view / Refreshable Materialized View"
 sql = "CREATE MATERIALIZED VIEW v3 REFRESH EVERY 1 HOUR OFFSET 60 MINUTE AS SELECT 1"
 context = "raw"
 expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "option_present"
+target = "[ IF NOT EXISTS ]"
+note = ""
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "option_present"
+target = "[ <db> . ]"
+note = ""
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "option_present"
+target = "[ TO [ <db> . ] <table_name> ]"
+note = ""
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "option_present"
+target = "[ <db> . ] #2"
+note = ""
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ] #2"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "operand_type_class"
+target = "<table_name> in [ TO [ <db> . ] <table_name> ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "option_present"
+target = "[ INNER ENGINE <engine> ]"
+note = ""
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "operand_type_class"
+target = "<engine> in [ INNER ENGINE <engine> ]"
+note = "a valid operand"
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "option_present"
+target = "[ ENGINE <engine> ]"
+note = ""
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 INNER ENGINE Memory ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "operand_type_class"
+target = "<engine> in [ ENGINE <engine> ]"
+note = "a valid operand"
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 INNER ENGINE Memory ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "option_present"
+target = "[ WATERMARK <strategy> ]"
+note = ""
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "operand_type_class"
+target = "<strategy> in [ WATERMARK <strategy> ]"
+note = "a valid operand"
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "option_present"
+target = "[ ALLOWED_LATENESS <interval_function> ]"
+note = ""
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "operand_type_class"
+target = "<interval_function> in [ ALLOWED_LATENESS <interval_function> ]"
+note = "a valid operand"
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "option_present"
+target = "[ POPULATE ]"
+note = ""
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "option_present"
+target = "[ COMMENT 'comment' ]"
+note = ""
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . t2 INNER ENGINE Memory WATERMARK STRICTLY_ASCENDING ALLOWED_LATENESS INTERVAL 1 SECOND POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 83 (ENGINE). A TO target permits INNER ENGINE but not a separate output ENGINE."
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "negative_neighbour"
+target = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . v3 INNER ENGINE Memory ENGINE Memory WATERMARK v1 ALLOWED_LATENESS v1 POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+note = "ClickHouse 26.1.12.23: Code 62 at position 83 (ENGINE). A TO target permits INNER ENGINE but not a separate output ENGINE."
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . v3 INNER ENGINE Memory ENGINE Memory WATERMARK v1 ALLOWED_LATENESS v1 POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "negative_neighbour"
+target = "CREATE WINDOW VIEW v3 TO t2 ENGINE Memory AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND )"
+note = "An output engine conflicts with a target even without an inner engine."
+anchor = "doc.statements.create.view / Window View"
+sql = "CREATE WINDOW VIEW v3 TO t2 ENGINE Memory AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND )"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.ddl.create.view.create-view-as-select.parameterized-view"
+kind = "identifier_class"
+target = "<column1>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+reason = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
+
+[[suppress]]
+form = "ch.ddl.create.view.create-view-as-select.parameterized-view"
+kind = "identifier_class"
+target = "<column2>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+reason = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
+
+[[suppress]]
+form = "ch.ddl.create.view.create-view-as-select.parameterized-view"
+kind = "identifier_class"
+target = "<column1>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+reason = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
+
+[[suppress]]
+form = "ch.ddl.create.view.create-view-as-select.parameterized-view"
+kind = "identifier_class"
+target = "<column2>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+reason = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select.parameterized-view"
+kind = "negative_neighbour"
+target = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { c1 :Int32 } AND Column2 = { \"c2 Q\" :Int32 }"
+note = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
+anchor = "doc.statements.create.view / Parameterized View"
+sql = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { c1 :Int32 } AND Column2 = { \"c2 Q\" :Int32 }"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select.parameterized-view"
+kind = "negative_neighbour"
+target = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { \"SELECT\" :Int32 } AND Column2 = { c2 :Int32 }"
+note = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
+anchor = "doc.statements.create.view / Parameterized View"
+sql = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { \"SELECT\" :Int32 } AND Column2 = { c2 :Int32 }"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select.parameterized-view"
+kind = "negative_neighbour"
+target = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { c1 :Int32 } AND Column2 = { \"SELECT\" :Int32 }"
+note = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
+anchor = "doc.statements.create.view / Parameterized View"
+sql = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { c1 :Int32 } AND Column2 = { \"SELECT\" :Int32 }"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select.parameterized-view"
+kind = "negative_neighbour"
+target = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { \"c1 Q\" :Int32 } AND Column2 = { c2 :Int32 }"
+note = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
+anchor = "doc.statements.create.view / Parameterized View"
+sql = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { \"c1 Q\" :Int32 } AND Column2 = { c2 :Int32 }"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select.parameterized-view"
+kind = "positive"
+target = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { c1 :Int32 } AND Column2 = { SELECT :Int32 }"
+note = "A bare keyword is a valid substitution name."
+anchor = "doc.statements.create.view / Parameterized View"
+sql = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { c1 :Int32 } AND Column2 = { SELECT :Int32 }"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select.parameterized-view"
+kind = "positive"
+target = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { SELECT :Int32 } AND Column2 = { c2 :Int32 }"
+note = "A bare keyword is a valid substitution name."
+anchor = "doc.statements.create.view / Parameterized View"
+sql = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { SELECT :Int32 } AND Column2 = { c2 :Int32 }"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "alternative"
+target = "[ AFTER <name_after> | FIRST ] → FIRST"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN c1 Int32 FIRST"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "positive"
+target = "ALTER TABLE t1 MODIFY COLUMN v1 FIRST"
+note = "ClickHouse 26.1.12.23 resolves FIRST as a type here (Code 50, UNKNOWN_TYPE). A position needs a preceding type or expression."
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN v1 FIRST"
+context = "raw"
+expect = "accept"

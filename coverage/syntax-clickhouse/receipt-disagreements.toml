@@ -11,46 +11,6 @@ other_receipts_contradicted = [
 ]
 
 [syntax_errors_accepted]
-"ch.ddl.create.view.create-view-as-select.parameterized-view" = [
-  "k2b74549c983e",
-  "k3cad3f7679b9",
-  "k409777aeecfd",
-  "kbe834dfe464a",
-  "kc4ac26677068",
-]
-"ch.ddl.create.view.create-window-view-as" = [
-  "k0352a9bf064f",
-  "k09e7ab782603",
-  "k162a2e6c854e",
-  "k27f3bb87de31",
-  "k380bd043d897",
-  "k41bf07ac2939",
-  "k457cfd41b07d",
-  "k4a60b74e2d29",
-  "k575c4efffd4f",
-  "k59e498dd2e7a",
-  "k60fe9bf88dcc",
-  "k71cba83defb2",
-  "k867a582837ee",
-  "ka1ec458a4a84",
-  "kc095a01a7d7d",
-  "kcf8c51282590",
-  "kd029a71481e4",
-  "kd7f13f186067",
-  "kd9bd703e4959",
-  "kda0387188206",
-  "kf1bf02e58817",
-  "kf5693f9c8521",
-]
-"ch.query.select.apply-modifier" = [
-  "kedb5ecb53084",
-]
-"ch.query.select.except-modifier" = [
-  "ka4f81f977aac",
-]
-"ch.query.select.replace-modifier" = [
-  "k01f61c25ca3c",
-]
 "ch.query.select.select-join-on-using" = [
   "k5aa4ca97cbe7",
 ]

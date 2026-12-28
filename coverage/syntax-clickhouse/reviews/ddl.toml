@@ -2243,3 +2243,156 @@ note = "ClickHouse 26.1.12.23 syntax only. String and UInt32 fields survive in o
 
 [review.definitions]
 "ch.ddl.dictionaries.create-dictionary-string-uint32" = "fed5dc1be0b3c9108634a710dbfe0fec48d0d0931e5c3d2ccef1e9de4edcee2f"
+
+[[review]]
+id = "ch-ddl-133"
+family = "ddl"
+parser_tree = "4420a3d8cac936791ed561b888d5e3391d434b37"
+reviewed_utc = "2026-12-28T10:20:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.projection.add-projection-select",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Projection grouping, ordering, cluster, flags and both settings survive."
+
+[review.fingerprints]
+"ch.ddl.alter.projection.add-projection-select" = "e6d34581b75ae2e56355ceac110c0a91d61c1a0e575b3ba405e222e124a57724"
+
+[review.definitions]
+"ch.ddl.alter.projection.add-projection-select" = "12575364946dcb00a9cb2f9764c6fddb8d1b58ad4767521399d8d9ad1d751060"
+
+[[review]]
+id = "ch-ddl-134"
+family = "ddl"
+parser_tree = "4420a3d8cac936791ed561b888d5e3391d434b37"
+reviewed_utc = "2026-12-28T10:20:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.table.create-table-constraint-check",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Typed and inferred columns, two named CHECK constraints and storage survive."
+
+[review.fingerprints]
+"ch.ddl.create.table.create-table-constraint-check" = "dd806c086f6fcb8f4799a76e711dc034cc052cee02742dc6feaab2b477676c10"
+
+[review.definitions]
+"ch.ddl.create.table.create-table-constraint-check" = "ea6ad61894e154fb6d3706880108c8872eb399229bd3a9b1783796a9c01fe0b6"
+
+[[review]]
+id = "ch-ddl-135"
+family = "ddl"
+parser_tree = "4420a3d8cac936791ed561b888d5e3391d434b37"
+reviewed_utc = "2026-12-28T10:20:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.table.create-temporary-table",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Conditional creation and replacement parse separately; the incompatible combination remains rejected."
+
+[review.fingerprints]
+"ch.ddl.create.table.create-temporary-table" = "8063c684c6e38968962027d92470c76c4f7759b7e69a10a735c96897ddeb9c3f"
+
+[review.definitions]
+"ch.ddl.create.table.create-temporary-table" = "c0e69a06fb3b414ec722ace38837f0ccf5d68917dcac91d110366496a21631dd"
+
+[[review]]
+id = "ch-ddl-136"
+family = "ddl"
+parser_tree = "4420a3d8cac936791ed561b888d5e3391d434b37"
+reviewed_utc = "2026-12-28T10:20:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.view.alter-table-modify-refresh",
+]
+note = "ClickHouse 26.1.12.23 syntax only. EVERY and AFTER are distinguished. The periodic schedule preserves randomization, dependency and settings."
+
+[review.fingerprints]
+"ch.ddl.create.view.alter-table-modify-refresh" = "f5b6ce721afadb28b23017d32c5d3426158e367e0e84ff5a91b66281d7263bd0"
+
+[review.definitions]
+"ch.ddl.create.view.alter-table-modify-refresh" = "1b513fa217135b226c5af37faefe71e1e01197fba7f69d80709bf0a73b815ef1"
+
+[[review]]
+id = "ch-ddl-137"
+family = "ddl"
+parser_tree = "4420a3d8cac936791ed561b888d5e3391d434b37"
+reviewed_utc = "2026-12-28T10:20:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.view.alter-table-modify-sql",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Each security mode and both definer choices retain the target. Negative controls isolate the missing security tokens."
+
+[review.fingerprints]
+"ch.ddl.create.view.alter-table-modify-sql" = "5bea545275ea66eff1f02f8ec80defc2ee8557397b9e28bd818bef57d1802da8"
+
+[review.definitions]
+"ch.ddl.create.view.alter-table-modify-sql" = "e05ef9e3801e5997ed6d81c4b9afe11deae2d01749e6bc9d6851ef720ecd24d3"
+
+[[review]]
+id = "ch-ddl-138"
+family = "ddl"
+parser_tree = "4420a3d8cac936791ed561b888d5e3391d434b37"
+reviewed_utc = "2026-12-28T10:20:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.view.create-materialized-view-as",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Target and storage forms parse separately. TO with ENGINE or POPULATE is rejected."
+
+[review.fingerprints]
+"ch.ddl.create.view.create-materialized-view-as" = "1a0a25fad189464aeac61af39755149c394e0cc3b4cf82f654fd9e0e1a1d6401"
+
+[review.definitions]
+"ch.ddl.create.view.create-materialized-view-as" = "01722cb709e26f2fe1d68bf54b3f5a5f51a020ec3d96c8bb24d1032db18ad5ae"
+
+[[review]]
+id = "ch-ddl-139"
+family = "ddl"
+parser_tree = "4420a3d8cac936791ed561b888d5e3391d434b37"
+reviewed_utc = "2026-12-28T10:20:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.view.create-materialized-view-refresh",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Compatible short offset, dependencies, settings, APPEND and EMPTY survive. Equal offset and TO with ENGINE are refused."
+
+[review.fingerprints]
+"ch.ddl.create.view.create-materialized-view-refresh" = "73230c53cd499560c2dfb5a1f98ed7abdbb8347dc6fe530d2e34b05a92350379"
+
+[review.definitions]
+"ch.ddl.create.view.create-materialized-view-refresh" = "be43017b9d65a9a17b92a089507f37ee9de32f46deee9493a1a3efc575312ca4"
+
+[[review]]
+id = "ch-ddl-140"
+family = "ddl"
+parser_tree = "4420a3d8cac936791ed561b888d5e3391d434b37"
+reviewed_utc = "2026-12-28T10:20:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.view.create-temporary-view-as",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Temporary flag, conditional creation, quoted name and nested query are preserved."
+
+[review.fingerprints]
+"ch.ddl.create.view.create-temporary-view-as" = "6b7dda5267b44e7fe3f32022151073a05d8755d1196ea2e21923f68009dbba92"
+
+[review.definitions]
+"ch.ddl.create.view.create-temporary-view-as" = "37e17b8fc57a6d5847c21b03c6995b298d9475634d859cf2f8c421f0feaec275"
+
+[[review]]
+id = "ch-ddl-141"
+family = "ddl"
+parser_tree = "4420a3d8cac936791ed561b888d5e3391d434b37"
+reviewed_utc = "2026-12-28T10:20:05Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.view.create-view-as-select",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Conditional creation and replacement parse separately with aliases, cluster, security and comment."
+
+[review.fingerprints]
+"ch.ddl.create.view.create-view-as-select" = "e085ad39e870004ccedf133263e84e3ba3e9c4b65ef652a381b523acbbde8ab7"
+
+[review.definitions]
+"ch.ddl.create.view.create-view-as-select" = "7fbfd9b5620f3089aa49c6ab1647283f1a42bda281e0f2673f3c2007829038e0"

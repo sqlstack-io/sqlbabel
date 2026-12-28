@@ -2969,3 +2969,13 @@ ids = ["ch.ddl.create.view.create-materialized-view-as.o059"]
 retired_in = "9e9a777f93553c8a416a7fa1d84f6ecbe3025146"
 reason = "ClickHouse 26.1.12.23: Code 36: OFFSET must be less than the period. With a shorter offset, Code 62 still forbids TO with ENGINE."
 ids = ["ch.ddl.create.view.create-materialized-view-refresh.o116"]
+
+[[retired]]
+retired_in = "c815dab4f88025b28813e2a026cee1ccf8751c60"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 83 (ENGINE). A TO target permits INNER ENGINE but not a separate output ENGINE."
+ids = ["ch.ddl.create.view.create-window-view-as.o053"]
+
+[[retired]]
+retired_in = "c815dab4f88025b28813e2a026cee1ccf8751c60"
+reason = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
+ids = ["ch.ddl.create.view.create-view-as-select.parameterized-view.o030", "ch.ddl.create.view.create-view-as-select.parameterized-view.o032", "ch.ddl.create.view.create-view-as-select.parameterized-view.o038", "ch.ddl.create.view.create-view-as-select.parameterized-view.o039"]
