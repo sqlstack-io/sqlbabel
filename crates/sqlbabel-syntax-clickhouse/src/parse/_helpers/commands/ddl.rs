@@ -3,7 +3,7 @@
 use sqlbabel_syntax::DataType;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::columns::models::{
-    AlterTableAction, ColumnDef, ColumnPosition, MergeTreeTTL,
+    AlterTableAction, ColumnDef, ColumnPosition, MergeTreeTTL, TableConstraint,
 };
 use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::expressions::operators::models::PrimaryKey;
@@ -30,6 +30,9 @@ impl Parser<'_> {
     /// `CREATE [OR REPLACE] ...`: a database, a table (temporary or not), a view or a function.
     pub(crate) fn create_statement(&mut self) -> Parsing<Expression> {
         let at: usize = self.at;
+        if self.eat_kw("REPLACE") {
+            return self.create_table(false, false, true);
+        }
         self.expect_kw("CREATE")?;
         let or_replace: bool = self.eat_kws(&["OR", "REPLACE"]);
         let temporary: bool = self.kws(&["TEMPORARY", "TABLE"]);
@@ -38,13 +41,18 @@ impl Parser<'_> {
         }
         match self.word_at(0).as_deref() {
             Some("DATABASE") => self.create_database(or_replace),
-            Some("TABLE") => self.create_table(or_replace, temporary),
+            Some("TABLE") => self.create_table(or_replace, temporary, false),
             Some("VIEW") => self.create_view(or_replace),
             Some("FUNCTION") => self.create_function(or_replace),
+            Some("DICTIONARY") => self.create_dictionary(if or_replace {
+                "CREATE OR REPLACE DICTIONARY"
+            } else {
+                "CREATE DICTIONARY"
+            }),
             Some(
-                "DICTIONARY" | "MATERIALIZED" | "LIVE" | "WINDOW" | "TEMPORARY" | "USER" | "ROLE"
-                | "ROW" | "MASKING" | "POLICY" | "QUOTA" | "SETTINGS" | "PROFILE" | "WORKLOAD"
-                | "RESOURCE" | "NAMED" | "INDEX" | "UNIQUE",
+                "MATERIALIZED" | "LIVE" | "WINDOW" | "TEMPORARY" | "USER" | "ROLE" | "ROW"
+                | "MASKING" | "POLICY" | "QUOTA" | "SETTINGS" | "PROFILE" | "WORKLOAD" | "RESOURCE"
+                | "NAMED" | "INDEX" | "UNIQUE",
             ) => {
                 self.at = at;
                 self.unsupported_statement()
@@ -101,9 +109,15 @@ impl Parser<'_> {
     }
 
     /// `TABLE name [UUID] [ON CLUSTER] [(columns)] [AS source] [storage] [COMMENT] [AS query]`.
-    fn create_table(&mut self, or_replace: bool, temporary: bool) -> Parsing<Expression> {
+    fn create_table(
+        &mut self,
+        or_replace: bool,
+        temporary: bool,
+        replace_only: bool,
+    ) -> Parsing<Expression> {
         self.expect_kw("TABLE")?;
         let mut node: CreateTable = CreateTable::new(String::new());
+        node.replace_only = replace_only;
         node.or_replace = or_replace;
         node.temporary = temporary;
         node.if_not_exists = self.if_not_exists();
@@ -112,22 +126,63 @@ impl Parser<'_> {
             node.uuid = Some(self.string_literal()?);
         }
         node.on_cluster = self.on_cluster()?;
-        if self.eat(TokenKind::OpeningRoundBracket) {
-            node.columns = self.comma_list(Self::table_column)?;
+        let declared = self.eat(TokenKind::OpeningRoundBracket);
+        if declared {
+            loop {
+                if self.eat_kw("CONSTRAINT") {
+                    let name = Some(self.ident()?);
+                    let kind = self.statement_words(&["CHECK", "ASSUME"])?;
+                    let expression = self.expression()?;
+                    node.constraints.push(if kind == "CHECK" {
+                        TableConstraint::Check {
+                            name,
+                            expression,
+                            modifiers: Default::default(),
+                        }
+                    } else {
+                        TableConstraint::Assume { name, expression }
+                    });
+                } else if self.eat_kws(&["PRIMARY", "KEY"]) {
+                    node.properties.push(self.storage_clause(1)?);
+                } else {
+                    node.columns.push(self.table_column()?);
+                }
+                if !self.eat(TokenKind::Comma) || self.is(TokenKind::ClosingRoundBracket) {
+                    break;
+                }
+            }
             self.expect_kind(TokenKind::ClosingRoundBracket)?;
         }
-        if node.columns.is_empty() && self.kw("AS") && !self.subquery_or_select_at(1) {
-            self.at += 1;
-            let start: usize = self.offset();
-            let source = self.compound_identifier()?;
-            if self.eat(TokenKind::OpeningRoundBracket) {
-                self.function_layer(source)?;
-                self.gap("create_table_as_function", start);
+        let before_storage = node.properties.len();
+        node.properties = self.storage(node.properties)?;
+        let storage = node.properties.len() != before_storage;
+        if self.kw_in(0, &["CLONE", "EMPTY"]) && self.kw_at(1, "AS") {
+            node.properties
+                .push(var(self.statement_words(&["CLONE", "EMPTY"])?));
+        }
+        if self.eat_kw("AS") {
+            if declared && (storage || temporary) {
+                node.as_select = Some(self.select_with_union()?);
             } else {
-                node.clone_source = Some(table(source));
+                // SELECT without a projection can still be a table named SELECT.
+                if !declared && (self.kw_in(0, &["SELECT", "WITH", "FROM"]) || self.subquery_at(0))
+                {
+                    node.as_select = self.optional(Self::select_with_union);
+                }
+                if node.as_select.is_none() {
+                    if !storage && self.kind_at(1, TokenKind::OpeningRoundBracket) {
+                        node.as_select = Some(self.engine()?);
+                    } else if !declared {
+                        node.clone_source = Some(self.table_name()?);
+                        if !storage {
+                            node.properties = self.storage(node.properties)?;
+                        }
+                    } else {
+                        return Err(self.error());
+                    }
+                }
             }
         }
-        node.properties = self.storage(node.properties)?;
         if self.eat_kw("COMMENT") {
             let comment: Expression = self.string_expression()?;
             node.properties
@@ -136,13 +191,6 @@ impl Parser<'_> {
                         this: boxed(comment),
                     },
                 )));
-        }
-        if self.eat_kw("AS") {
-            if self.kw("SELECT") || self.kw("WITH") || self.is(TokenKind::OpeningRoundBracket) {
-                node.as_select = Some(self.select_with_union()?);
-            } else {
-                return Err(self.error());
-            }
         }
         Ok(Expression::CreateTable(Box::new(node)))
     }
@@ -159,11 +207,6 @@ impl Parser<'_> {
             return Err(self.error());
         }
         Ok(predicate)
-    }
-
-    /// Whether a query starts at `offset`: `SELECT`, `WITH` or a bracketed query.
-    fn subquery_or_select_at(&self, offset: usize) -> bool {
-        self.kw_at(offset, "SELECT") || self.kw_at(offset, "WITH") || self.subquery_at(offset)
     }
 
     /// `ParserStorage`: `ENGINE`, then the key and `TTL` clauses in any order, then `SETTINGS`.

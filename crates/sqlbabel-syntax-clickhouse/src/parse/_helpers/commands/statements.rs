@@ -100,7 +100,29 @@ impl Parser<'_> {
             "EXECUTE" | "MOVE" => self.access_statement(&word),
             "DESCRIBE" | "DESC" | "CHECK" | "EXISTS" => self.table_utility(&word),
             "RENAME" | "EXCHANGE" => self.rename_objects(&word),
-            "CREATE" => self.create_statement(),
+            "CREATE" | "ALTER" if self.kw_at(1, "NAMED") => self.named_collection(&word),
+            "REPLACE" if self.kw_at(1, "DICTIONARY") => {
+                self.at += 1;
+                self.create_dictionary("REPLACE DICTIONARY")
+            }
+            "WATCH" => {
+                self.at += 1;
+                let table = Expression::Table(Box::new(self.table_name()?));
+                let mut options = Vec::new();
+                if self.eat_kw("EVENTS") {
+                    options.push(var("EVENTS"));
+                }
+                if self.eat_kw("LIMIT") {
+                    let signed = self.is(TokenKind::Minus) || self.is(TokenKind::Plus);
+                    if !self.kind_at(usize::from(signed), TokenKind::Number) {
+                        return Err(self.error());
+                    }
+                    options.push(call("LIMIT", vec![self.literal_value()?]));
+                }
+                self.utility_with_output("WATCH", vec![table], options)
+            }
+            "CREATE" | "REPLACE" => self.create_statement(),
+            "TABLE" => Err(self.error()),
             "DROP" | "DETACH" | "UNDROP" | "ATTACH" => self.object_statement(&word),
             "ALTER" if self.kw_in(1, &["TABLE", "TEMPORARY"]) => self.alter_statement(),
             "ALTER" if self.kw_at(1, "DATABASE") => {

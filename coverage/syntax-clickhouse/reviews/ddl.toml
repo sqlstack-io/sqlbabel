@@ -441,3 +441,989 @@ note = "Syntax only. Whole-text ClickHouse 26.1.12.23 formatQueryOrNull and stri
 
 [review.definitions]
 "ch.ddl.dictionaries.ip-trie" = "756f21799d2807e04c1cff604f5684904adff711b894cedcf0f19262a4055611"
+
+[[review]]
+id = "ch-ddl-027"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.column.add-column",
+]
+note = "Syntax only. All 34 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.column.add-column" = "c85ab0048527b473bc6174902ecf863d3a755451429c1168d090dc6f589a4d38"
+
+[review.definitions]
+"ch.ddl.alter.column.add-column" = "2587fc07531827b1d5c09145ccb8252b1a209e0a95ee1db4799ad2dc7a0f77d7"
+
+[[review]]
+id = "ch-ddl-028"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.column.alter-table-add-drop",
+]
+note = "Syntax only. All 36 declared obligations checked. Reconstructed 18 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.column.alter-table-add-drop" = "913182eef2f8466ccdac8ba47cdc3b0d68ba56a745e87cc920f62657d04b6e00"
+
+[review.definitions]
+"ch.ddl.alter.column.alter-table-add-drop" = "1d84eeae660f39095c3df73db2d9c0ba9d5cbfb2771759acd4edd05432996fb2"
+
+[[review]]
+id = "ch-ddl-029"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.column.alter-table-materialize-column",
+]
+note = "Syntax only. All 38 declared obligations checked. Reconstructed 16 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.column.alter-table-materialize-column" = "04f5c609fcc9c068dbd118d89b359c0f3dc94d63ea8f1c998a14a48eb54c0444"
+
+[review.definitions]
+"ch.ddl.alter.column.alter-table-materialize-column" = "0f9bc082e5ed3ed388f6a2033e23c7dd95b60120fa1bc44bc198fb1ed4f39796"
+
+[[review]]
+id = "ch-ddl-030"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.column.alter-table-modify-column",
+]
+note = "Syntax only. All 17 declared obligations checked. Reconstructed 7 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.column.alter-table-modify-column" = "80e4811f345200c6e641758106af0a52ee8c975f1eeb67f8244a561e4526ccab"
+
+[review.definitions]
+"ch.ddl.alter.column.alter-table-modify-column" = "c828cac5d911e649e74c865b2aed2273a43e9a0a116a3c979e0411b92f764c09"
+
+[[review]]
+id = "ch-ddl-031"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.column.alter-table-modify-column.modify-column-modify-setting",
+]
+note = "Syntax only. All 23 declared obligations checked. Reconstructed 10 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.column.alter-table-modify-column.modify-column-modify-setting" = "9a21b0359484529bb9dc1d7f35ad10f7754a3ba4f926d4ec6261df18bd6d6a8b"
+
+[review.definitions]
+"ch.ddl.alter.column.alter-table-modify-column.modify-column-modify-setting" = "55bbd40aad4ccdefe552980d099a22cd5dfc8dc0872c2ebe67f8efef8f85e0e1"
+
+[[review]]
+id = "ch-ddl-032"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.column.alter-table-modify-column.modify-column-reset-setting",
+]
+note = "Syntax only. All 21 declared obligations checked. Reconstructed 10 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.column.alter-table-modify-column.modify-column-reset-setting" = "58f7750885a398fa40f2ac8783fe80cf91ea1e1c1d5bba746ebeaa71edfc6320"
+
+[review.definitions]
+"ch.ddl.alter.column.alter-table-modify-column.modify-column-reset-setting" = "46c53a176fc3b684211d9cde19e002d5e52c77b036830a6929bf5911dddabe0c"
+
+[[review]]
+id = "ch-ddl-033"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.column.clear-column-in-partition",
+]
+note = "Syntax only. All 14 declared obligations checked. Reconstructed 5 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.column.clear-column-in-partition" = "d164d5c59f9810c0b0b1c2618a327e5b72dd33a18b6ec6750a0659f99d2d0881"
+
+[review.definitions]
+"ch.ddl.alter.column.clear-column-in-partition" = "3898c740cb12b1ce45e1113c0f341ba2fa11565032cc6efe5e7d267026d86d45"
+
+[[review]]
+id = "ch-ddl-034"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.column.comment-column",
+]
+note = "Syntax only. All 10 declared obligations checked. Reconstructed 5 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.column.comment-column" = "e05408dcae2f1f408907db57de01268fb1983c035952119351dcd5cee9366f6c"
+
+[review.definitions]
+"ch.ddl.alter.column.comment-column" = "5507668552ab6c6a4c991e723365f92f5904abff1aeb752d4d1c943d04ac8c50"
+
+[[review]]
+id = "ch-ddl-035"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.column.drop-column",
+]
+note = "Syntax only. All 10 declared obligations checked. Reconstructed 5 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.column.drop-column" = "0025359242cff01504199d78be96b42c9692562404df55f51af5b023fa5f40f8"
+
+[review.definitions]
+"ch.ddl.alter.column.drop-column" = "8bef8cdc02768be942fc3a50d0fd45194978fa774e5bde484c8da0a638e9c838"
+
+[[review]]
+id = "ch-ddl-036"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.column.rename-column-to",
+]
+note = "Syntax only. All 16 declared obligations checked. Reconstructed 8 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.column.rename-column-to" = "f550205554c99e33d0744b56fb2e86e7e3e463c559542412dd94aca32ec46bec"
+
+[review.definitions]
+"ch.ddl.alter.column.rename-column-to" = "5ff78c3fa8ef39eed0550b2e3e182df868b69b39913e2307e98fe9f5f9c37a12"
+
+[[review]]
+id = "ch-ddl-037"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.comment",
+]
+note = "Syntax only. All 25 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.comment" = "39813dc59e1ae559c1889658825fcbe7626d6a64b6432737bbad9053e424341f"
+
+[review.definitions]
+"ch.ddl.alter.comment" = "bc8c964fde3752ce2137ea32f4b444141278a0297fd61627519ebd9d14341c82"
+
+[[review]]
+id = "ch-ddl-038"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.constraint.add-constraint-check",
+]
+note = "Syntax only. All 37 declared obligations checked. Reconstructed 14 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.constraint.add-constraint-check" = "a45965ccaf4a5963f271ebdc4df85abdf20b99848a8ce91cb58acc65de2d0370"
+
+[review.definitions]
+"ch.ddl.alter.constraint.add-constraint-check" = "931986216547d6ef296e78af1a1b68ead856e34a886041737cdc71a731a2a2ed"
+
+[[review]]
+id = "ch-ddl-039"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.constraint.drop-constraint",
+]
+note = "Syntax only. All 33 declared obligations checked. Reconstructed 14 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.constraint.drop-constraint" = "40e398f0d2392d8fbbe24089db8cf3c20fdd1b1a8f23580aacc5728f47ec1a92"
+
+[review.definitions]
+"ch.ddl.alter.constraint.drop-constraint" = "dccb1486d78685a2435b814a031852e2e2e5be68af01e2fbd771cdef9181b91c"
+
+[[review]]
+id = "ch-ddl-040"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.order-by",
+]
+note = "Syntax only. All 28 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.order-by" = "b4771b8d91ba7cf09e24813780271979940c9fefb89de3057dd93933f308d42e"
+
+[review.definitions]
+"ch.ddl.alter.order-by" = "5d5456f9e1d066d1340d8cf1a8b09047897cba5d1f6eb671f44cc4f45846cca2"
+
+[[review]]
+id = "ch-ddl-041"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.attach-partition-from",
+]
+note = "Syntax only. All 25 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.attach-partition-from" = "a1c188c6219e01da91021b70415c5a689bd412b611787a86a0548d3993bee598"
+
+[review.definitions]
+"ch.ddl.alter.partition.attach-partition-from" = "4ff324826005a307957e362562df5fb7c20278ca5f4542854a23eb9b90c937d4"
+
+[[review]]
+id = "ch-ddl-042"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.attach-partition-part",
+]
+note = "Syntax only. All 18 declared obligations checked. Reconstructed 5 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.attach-partition-part" = "95b48dd514bbc99377b5665fddbee38a82196e073d45e8a0e38d133f582bda26"
+
+[review.definitions]
+"ch.ddl.alter.partition.attach-partition-part" = "3f30db81fb46a96b8a67055fc2cdda42f951ef42daedfe36d0e5dc21f7b53642"
+
+[[review]]
+id = "ch-ddl-043"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.clear-column-in-partition",
+]
+note = "Syntax only. All 26 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.clear-column-in-partition" = "56b9267407f0f15ce97df9a10ea25c30334c0605e7204f9cbc219e263ecb9eb3"
+
+[review.definitions]
+"ch.ddl.alter.partition.clear-column-in-partition" = "b14cccf9d7ddbdd00ce28c895d61868c7ecda58ea85f622a9ae41886a4bdb5a1"
+
+[[review]]
+id = "ch-ddl-044"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.clear-index-in-partition",
+]
+note = "Syntax only. All 26 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.clear-index-in-partition" = "8f5812fc406b1cbf6003a00d434ef1b898911e0e3eb73ec8ea6b4a23702938ee"
+
+[review.definitions]
+"ch.ddl.alter.partition.clear-index-in-partition" = "ef74e312e7709b4fcd43c5d4e218d4be36ed1812dc986685cbd053b5767ad6e8"
+
+[[review]]
+id = "ch-ddl-045"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.delete-where",
+]
+note = "Syntax only. All 32 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.delete-where" = "9120e93468a63a93843cbec5d4c2b5dd3c12a9a58339bd34fbe53d542dac60be"
+
+[review.definitions]
+"ch.ddl.alter.partition.delete-where" = "d862d1a96d7476750b13488303c523b6aa6c49835b8bd9f2d9479dd1824b0445"
+
+[[review]]
+id = "ch-ddl-046"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.detach-partition-part",
+]
+note = "Syntax only. All 26 declared obligations checked. Reconstructed 9 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.detach-partition-part" = "72505610d1ccf18b0544428e01fef65ac4469cfb5a29761120db6499939cae3d"
+
+[review.definitions]
+"ch.ddl.alter.partition.detach-partition-part" = "dbfb3bc4a53df891be02f7d2c5c4bdb09e15a4d61fa669fb204dfee0f3155a0a"
+
+[[review]]
+id = "ch-ddl-047"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.drop-detached-partition-part",
+]
+note = "Syntax only. All 28 declared obligations checked. Reconstructed 10 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.drop-detached-partition-part" = "ceebb555671ddda5b49ad2ea5ee5a16bb8948a51b264e0fcfa9deb5a8c6b3613"
+
+[review.definitions]
+"ch.ddl.alter.partition.drop-detached-partition-part" = "e5f6bb1d485c8a6342dbd5451264714a86f75650bcc17a6f43d3708fbe2fca46"
+
+[[review]]
+id = "ch-ddl-048"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.drop-partition-part",
+]
+note = "Syntax only. All 26 declared obligations checked. Reconstructed 9 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.drop-partition-part" = "ab1b059067e94d3d1cccf768edb339e6419faf752d22b2ca4be1d52fd69c97c7"
+
+[review.definitions]
+"ch.ddl.alter.partition.drop-partition-part" = "916eb6429d98c65f0f36a70ec94089588116bfe839ac57a35918cb2453546df3"
+
+[[review]]
+id = "ch-ddl-049"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.fetch-partition-part-from",
+]
+note = "Syntax only. All 27 declared obligations checked. Reconstructed 9 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.fetch-partition-part-from" = "c10742c87c4f649bafc5837fa85c8df47ff14167fd558f2f365532fb4cb9f258"
+
+[review.definitions]
+"ch.ddl.alter.partition.fetch-partition-part-from" = "044838114d70a02c34cd4f6daa48762b312d340bd58b5d710e526ad0433f84de"
+
+[[review]]
+id = "ch-ddl-050"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.forget-partition",
+]
+note = "Syntax only. All 11 declared obligations checked. Reconstructed 4 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.forget-partition" = "e73ebd16ccafa927c8d5467fc17a192faceaf441c6937085c34d8c18f81de350"
+
+[review.definitions]
+"ch.ddl.alter.partition.forget-partition" = "0cd8a0a3ba898fe6b9f969f6fc8dac7388928c509379ea772ce21dfa67d59975"
+
+[[review]]
+id = "ch-ddl-051"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.freeze",
+]
+note = "Syntax only. All 24 declared obligations checked. Reconstructed 8 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.freeze" = "7f952ca57340cb76e97d67e5e24fbc44047027702ad5c471958308e812fd669d"
+
+[review.definitions]
+"ch.ddl.alter.partition.freeze" = "0fde296b08ecea9e48f8be1ed069466b0083724144047157e1362f8eb0178cdb"
+
+[[review]]
+id = "ch-ddl-052"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.move-partition-part-to",
+]
+note = "Syntax only. All 30 declared obligations checked. Reconstructed 10 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.move-partition-part-to" = "26d4aba420f2f188cacccf255107928bc9ad348ff98f916e3181a00aa54c67c9"
+
+[review.definitions]
+"ch.ddl.alter.partition.move-partition-part-to" = "596cabc0ac006900262381798f08e64fd7634090b0548259501dcef980ce7382"
+
+[[review]]
+id = "ch-ddl-053"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.move-partition-to-table",
+]
+note = "Syntax only. All 20 declared obligations checked. Reconstructed 5 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.move-partition-to-table" = "e328d2dc393b82978cce0f8facca2f95c3f5ea1b5f0b946e31dcfb2145e51cbd"
+
+[review.definitions]
+"ch.ddl.alter.partition.move-partition-to-table" = "7b579a0fe74b5422faa0a361690f0a2cab5884db93e373ce6ce19e4401a1978a"
+
+[[review]]
+id = "ch-ddl-054"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.replace-partition-from",
+]
+note = "Syntax only. All 25 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.replace-partition-from" = "256286639dc525ce7fbb85804e55eb7f388ad898a5de096dbd7da5f8472c73ff"
+
+[review.definitions]
+"ch.ddl.alter.partition.replace-partition-from" = "5271b1f312a5ec1536ded1cfe2962600d774fd0b035ac1f233819c1449afb61f"
+
+[[review]]
+id = "ch-ddl-055"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.rewrite-parts",
+]
+note = "Syntax only. All 14 declared obligations checked. Reconstructed 5 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.rewrite-parts" = "fd63e75bbe166644539571efa79e7ba0958d46bf104f52bbf050450f66c26de5"
+
+[review.definitions]
+"ch.ddl.alter.partition.rewrite-parts" = "16e92eaa28bd306457ff82e81644115d3cddda2ad63043b5cd2b8387e7ad72aa"
+
+[[review]]
+id = "ch-ddl-056"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.unfreeze-with-name",
+]
+note = "Syntax only. All 21 declared obligations checked. Reconstructed 8 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.unfreeze-with-name" = "41a25ccd377bd0ba9a8ac2c3e755901cb2f81def941e8eaa837a3935a31a144a"
+
+[review.definitions]
+"ch.ddl.alter.partition.unfreeze-with-name" = "d15642d5fe4770bed5e1e1dc536fd40779a521a2ae0d9e82d859fb58163c9dbf"
+
+[[review]]
+id = "ch-ddl-057"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.partition.update-where",
+]
+note = "Syntax only. All 40 declared obligations checked. Reconstructed 14 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.partition.update-where" = "348bbbfce078ebdb7ba9fc7cd4decbe4ba08f12e317c7b9c71eff858ec2449bf"
+
+[review.definitions]
+"ch.ddl.alter.partition.update-where" = "44f4302b504494b7c6ca2767b3e3b7691baedc3f2098f366af36d49ac74adcab"
+
+[[review]]
+id = "ch-ddl-058"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.projection.clear-projection",
+]
+note = "Syntax only. All 38 declared obligations checked. Reconstructed 14 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.projection.clear-projection" = "2ccc97345dd298e49b183301f69b084cfa511caa82398aebbff0f2d0c2cf3e8e"
+
+[review.definitions]
+"ch.ddl.alter.projection.clear-projection" = "9292f76f5a26514c0adf9af4e1f5b3fba9c696b074fda34ebf6c72221dc7e7d5"
+
+[[review]]
+id = "ch-ddl-059"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.projection.drop-projection",
+]
+note = "Syntax only. All 31 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.projection.drop-projection" = "f2cc96e83cecd6317a19880d21e2cd368d4f256bcf6c0b81166558850f766951"
+
+[review.definitions]
+"ch.ddl.alter.projection.drop-projection" = "35f23cb96bbafaa5ac67ff9aa7f54c2aeae6c8bd5b0d3eb1587479a86edba25b"
+
+[[review]]
+id = "ch-ddl-060"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.projection.materialize-projection",
+]
+note = "Syntax only. All 38 declared obligations checked. Reconstructed 14 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.projection.materialize-projection" = "740785cf8b18e913ebd06717c2a05685bbf5aa4a34acef44179ee892544c1d78"
+
+[review.definitions]
+"ch.ddl.alter.projection.materialize-projection" = "1a580defe4d0fb01f639677bf0df8c1e74407a071577c6ea7e1e0f55ae390657"
+
+[[review]]
+id = "ch-ddl-061"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.sample-by.modify-sample-by",
+]
+note = "Syntax only. All 28 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.sample-by.modify-sample-by" = "847c199e951a3781a6eaf547bd985e7f6d08d34563630647a90abec03add9fca"
+
+[review.definitions]
+"ch.ddl.alter.sample-by.modify-sample-by" = "70e6562478f97bab66580864ee45089a6d177e1a7008775e954cd748c8ae17cc"
+
+[[review]]
+id = "ch-ddl-062"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.sample-by.remove-sample-by",
+]
+note = "Syntax only. All 26 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.sample-by.remove-sample-by" = "d9f71c1ebaa6c761ec87108a1b939f8ca497b8e0196282b85dad5e8c8b5de1c3"
+
+[review.definitions]
+"ch.ddl.alter.sample-by.remove-sample-by" = "698bf6e881933d0b6f4ad19890a603a40cb402ebb74da3cdd2960ba8a76f81cb"
+
+[[review]]
+id = "ch-ddl-063"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.setting.alter-table-modify-reset",
+]
+note = "Syntax only. All 27 declared obligations checked. Reconstructed 12 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.setting.alter-table-modify-reset" = "3f06da6f2718fd90d16d9bc3ff83c1279ab5763bbb4c71c7d90d375e54e8980d"
+
+[review.definitions]
+"ch.ddl.alter.setting.alter-table-modify-reset" = "70d60d094ed27c864e2e8ddc25f05015fd96ca3eb4282f363c0bfa0b48bc160b"
+
+[[review]]
+id = "ch-ddl-064"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.setting.modify-setting",
+]
+note = "Syntax only. All 11 declared obligations checked. Reconstructed 5 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.setting.modify-setting" = "4c35d43f8c8e6f009932c347945819b932328da83ef32c0c44c92563792ae737"
+
+[review.definitions]
+"ch.ddl.alter.setting.modify-setting" = "90d8cbdec60ae6859764cc226dd732bd80fa128fcbe0cba062e2337b71e4752b"
+
+[[review]]
+id = "ch-ddl-065"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.setting.reset-setting",
+]
+note = "Syntax only. All 9 declared obligations checked. Reconstructed 5 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.setting.reset-setting" = "899a3ad2421d3223b8cdb393862a51b4b71db6b468caab5010ac0e273427c7b2"
+
+[review.definitions]
+"ch.ddl.alter.setting.reset-setting" = "72ee7856e336a7f70d5606f289bb5870ea6855b67499b684bf0e8425a69d53de"
+
+[[review]]
+id = "ch-ddl-066"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.skipping-index.add-index-type",
+]
+note = "Syntax only. All 51 declared obligations checked. Reconstructed 17 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.skipping-index.add-index-type" = "90063ec0553646f0f7a12a9c4d99e2a534c53a2d937de17a68d050e9fa8092d2"
+
+[review.definitions]
+"ch.ddl.alter.skipping-index.add-index-type" = "fa871eeaf8f6e57f66c8c04b2afd4b6c189b3fab748db5d51a52a142758f126d"
+
+[[review]]
+id = "ch-ddl-067"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.skipping-index.clear-index",
+]
+note = "Syntax only. All 38 declared obligations checked. Reconstructed 14 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.skipping-index.clear-index" = "cea49bd5dc17b15c926edc41348a4523882a5d85d366f3b91f8803b5bab3460f"
+
+[review.definitions]
+"ch.ddl.alter.skipping-index.clear-index" = "8ed065485d3758a533014be2898e10a674292167eb0f16e2afc4a1e4110de970"
+
+[[review]]
+id = "ch-ddl-068"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.skipping-index.drop-index",
+]
+note = "Syntax only. All 33 declared obligations checked. Reconstructed 14 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.skipping-index.drop-index" = "f80cb3ca807d66fcc2dfd653bd40844bb0025ffc75c76efd364979f80a649845"
+
+[review.definitions]
+"ch.ddl.alter.skipping-index.drop-index" = "80f2b596dc9a0c1c6ce6e4e4c365369bb20ea59c827792861e3c1c7a29c22235"
+
+[[review]]
+id = "ch-ddl-069"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.skipping-index.materialize-index",
+]
+note = "Syntax only. All 38 declared obligations checked. Reconstructed 14 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.skipping-index.materialize-index" = "e6da60661591e8587f00e6a6a9a04ecc3ce09c066639fe80a5382b7a165cf036"
+
+[review.definitions]
+"ch.ddl.alter.skipping-index.materialize-index" = "37fc884f5d968aa8065a0953527525462b7abeee44594321f37988144dcc9005"
+
+[[review]]
+id = "ch-ddl-070"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.statistics.add-statistics-type",
+]
+note = "Syntax only. All 34 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.statistics.add-statistics-type" = "1fca19eaee722ab9469a806572dd964f8e51840fa6127267676a42a153248979"
+
+[review.definitions]
+"ch.ddl.alter.statistics.add-statistics-type" = "be089fbf66dcc063534381a8cff61a73e38e1e46762c911c4d7c4f60b3d9e77f"
+
+[[review]]
+id = "ch-ddl-071"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.statistics.clear-statistics",
+]
+note = "Syntax only. All 27 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.statistics.clear-statistics" = "25843f461d2ebdadb8ffe35bca0c81d00fa35a41e747065213cc9bbb7b5deb75"
+
+[review.definitions]
+"ch.ddl.alter.statistics.clear-statistics" = "203de4af7332363275e13464cb42b632b8add3eb8eb24945faeb5b41ee85a258"
+
+[[review]]
+id = "ch-ddl-072"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.statistics.drop-statistics",
+]
+note = "Syntax only. All 27 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.statistics.drop-statistics" = "248d5e586a677581dbb4a57c37097270166997b351b5c7d483757650fe14d7c4"
+
+[review.definitions]
+"ch.ddl.alter.statistics.drop-statistics" = "1c657fe2e98a3d879207f4dfef2413a441a116e5feb77b6c3f3ff44e516c7245"
+
+[[review]]
+id = "ch-ddl-073"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.statistics.materialize-statistics-all",
+]
+note = "Syntax only. All 30 declared obligations checked. Reconstructed 13 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.statistics.materialize-statistics-all" = "797c42243e581fea0f065ab21752ba7a80600fad91b8f9aa09837e94c3da51bc"
+
+[review.definitions]
+"ch.ddl.alter.statistics.materialize-statistics-all" = "2ef2720e62dfe807d68564c444e31090753bb91930a5d0de02dc12c335229018"
+
+[[review]]
+id = "ch-ddl-074"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.statistics.modify-statistics-type",
+]
+note = "Syntax only. All 30 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.statistics.modify-statistics-type" = "cf7eb7834135ed703ff3cc2aa046ecb85bfceedf1dbc7a78f6589521c151ba4b"
+
+[review.definitions]
+"ch.ddl.alter.statistics.modify-statistics-type" = "bdd90c6f5b3345945810d0ee52c783261040cb93f3554b434348a72208daf500"
+
+[[review]]
+id = "ch-ddl-075"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.ttl.modify-ttl",
+]
+note = "Syntax only. All 27 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.ttl.modify-ttl" = "155fc88fe9cd80db564d23338f675b97d21bec61efde6ce835c7189090eab80f"
+
+[review.definitions]
+"ch.ddl.alter.ttl.modify-ttl" = "97b74e357c494b3df1ceee04996fb98ebf59c608a76725a9fff8b13d8e363695"
+
+[[review]]
+id = "ch-ddl-076"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.ttl.remove-ttl",
+]
+note = "Syntax only. All 25 declared obligations checked. Reconstructed 11 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.ttl.remove-ttl" = "2a5d88419a4acf421f30ff499dd6b0489180cd6fd89da8c6e0e098db72927b33"
+
+[review.definitions]
+"ch.ddl.alter.ttl.remove-ttl" = "d8f28458a7414d22f69af3c91d51c8f157666b9cebe3b1bb0982933c98532fd8"
+
+[[review]]
+id = "ch-ddl-077"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.view",
+]
+note = "Syntax only. All 29 declared obligations checked. Reconstructed 13 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.alter.view" = "b82b8ec9f6fd3da8d58438b94ae797731fd8811f787b2ebb346f944b0154fd97"
+
+[review.definitions]
+"ch.ddl.alter.view" = "f9abcb31e2fe2031af1a2ffc813fbca85f57e98b559b703b3b5757e407d6c767"
+
+[[review]]
+id = "ch-ddl-078"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.database.database",
+]
+note = "Syntax only. All 28 declared obligations checked. Reconstructed 8 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.create.database.database" = "886b7414a7e84ce9b5ba713f7f4fa72e2e9c1a1371ef3d74f121f698ce5596d2"
+
+[review.definitions]
+"ch.ddl.create.database.database" = "40b4bb3b071effcebd8ba05e7c73b711d8cfad0870aa50e42f114499d24d2693"
+
+[[review]]
+id = "ch-ddl-079"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.database.database-engine-comment",
+]
+note = "Syntax only. All 13 declared obligations checked. Reconstructed 4 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.create.database.database-engine-comment" = "3b686390766428636c32efbe4f5dc20edc5261a577687bc7329372465106ebea"
+
+[review.definitions]
+"ch.ddl.create.database.database-engine-comment" = "06996795837ede93f874a8c7f9b115524d404a6fbe187c53dd371d8a7deb3108"
+
+[[review]]
+id = "ch-ddl-080"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.table.codec",
+]
+note = "Syntax only. All 30 declared obligations checked. Reconstructed 8 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.create.table.codec" = "5ce7732bc7f8fdfb1424b49d6a1e146470c5aa4d14a9118b22ac0a22e200c9d9"
+
+[review.definitions]
+"ch.ddl.create.table.codec" = "2bbc45bc1806fedcc35d114db218c080a1fce054b0c832262188db0edb77dc9c"
+
+[[review]]
+id = "ch-ddl-081"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.table.create-table-engine",
+]
+note = "Syntax only. All 118 declared obligations checked. Reconstructed 40 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.create.table.create-table-engine" = "63b98aec9c7b7a33506b0dfe6cbffdd0ed98c637e7d5180332cae036a5a00a4a"
+
+[review.definitions]
+"ch.ddl.create.table.create-table-engine" = "ccdacfd8663d3a4d1fb516699cbadda40c67e866bf456dd06b65d0a1879dfc6e"
+
+[[review]]
+id = "ch-ddl-082"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.table.create-table-engine-as",
+]
+note = "Syntax only. All 26 declared obligations checked. Reconstructed 8 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.create.table.create-table-engine-as" = "f5bf5064c0450dc8b935f8dc314de82d09a48027b98f8853089ca8f0f4be6ff5"
+
+[review.definitions]
+"ch.ddl.create.table.create-table-engine-as" = "b330e184fc341a74ebd893cdc33d4b7a3e9ec1b09d7bae938ce152e6b3f8025b"
+
+[[review]]
+id = "ch-ddl-083"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.table.create-table-engine-comment",
+]
+note = "Syntax only. All 34 declared obligations checked. Reconstructed 13 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.create.table.create-table-engine-comment" = "2b02b87469145a71a26898677af9ffe7943b372798684981a308b01c46ce8a3f"
+
+[review.definitions]
+"ch.ddl.create.table.create-table-engine-comment" = "113be609c70eda5751dbf8e850d52ece9db21e0438d964259ec10a6d2a31676a"
+
+[[review]]
+id = "ch-ddl-084"
+family = "ddl"
+parser_tree = "270d90065146c9fd9ff06f40b8642faf7a0ced03"
+reviewed_utc = "2026-12-28T09:01:46Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.table.create-table-engine-primary",
+]
+note = "Syntax only. All 40 declared obligations checked. Reconstructed 14 parsed statements from structured fields including quotation and options. Whole-text offline ClickHouse 26.1.12.23 agrees with the reader."
+
+[review.fingerprints]
+"ch.ddl.create.table.create-table-engine-primary" = "792ae1b5072b282f6e0f0713cb75ef932955ad30f79435bf5722867a2174e260"
+
+[review.definitions]
+"ch.ddl.create.table.create-table-engine-primary" = "a8a67934b84f5a41a47509946c1c50566f86316d0f296b2af7465be32fcea555"
