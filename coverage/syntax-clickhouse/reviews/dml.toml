@@ -105,16 +105,16 @@ note = "Syntax only. All 31 declared obligations checked; 11 structured statemen
 [[review]]
 id = "ch-dml-007"
 family = "dml"
-parser_tree = "e12caa5fa04265ce3a3ac1c0027c0b8dd812a82a"
-reviewed_utc = "2026-12-28T09:11:41Z"
+parser_tree = "75cbeddaf8b19a6c9802e89d59525aa798853fc1"
+reviewed_utc = "2026-12-28T10:58:57Z"
 verdict = "approved"
 forms = [
   "ch.dml.insert-into.format",
 ]
-note = "Syntax only. All 29 declared obligations checked; 11 structured statements reconstructed exactly. Offline ClickHouse 26.1.12.23 agrees. Post-parse errors do not establish execution success."
+note = "Syntax only. Table, optional columns, format name and exact payload retained. Whole-text parsing agrees; input error 27 occurs at execution. No successful load or translation claimed."
 
 [review.fingerprints]
-"ch.dml.insert-into.format" = "0c9767f1e99ced9bd8d5b5875583b19c605072f9ef94e446e72aa1ac86b96d47"
+"ch.dml.insert-into.format" = "2409db62d84899d2d0858c58b5c5993014f1027afee292da78d9b714d4ab1d77"
 
 [review.definitions]
 "ch.dml.insert-into.format" = "b927eb06faaf9f5e875b37a2f1f655cd7d9f460df0524d24a6408a61bec8932a"
@@ -139,16 +139,16 @@ note = "Syntax only. All 44 declared obligations checked; 11 structured statemen
 [[review]]
 id = "ch-dml-009"
 family = "dml"
-parser_tree = "e12caa5fa04265ce3a3ac1c0027c0b8dd812a82a"
-reviewed_utc = "2026-12-28T09:11:41Z"
+parser_tree = "75cbeddaf8b19a6c9802e89d59525aa798853fc1"
+reviewed_utc = "2026-12-28T10:58:57Z"
 verdict = "approved"
 forms = [
   "ch.dml.insert-into.settings-format",
 ]
-note = "Syntax only. All 13 declared obligations checked; 7 structured statements reconstructed exactly. Offline ClickHouse 26.1.12.23 agrees. Post-parse errors do not establish execution success."
+note = "Syntax only. Table, optional columns, format name and exact payload retained with preceding SETTINGS. Whole-text parsing agrees; input error 27 occurs at execution. No successful load or translation claimed."
 
 [review.fingerprints]
-"ch.dml.insert-into.settings-format" = "e4a2606fe3da1355ba752009c9d24fece255d08a4ba00ce13e778327899fa0cf"
+"ch.dml.insert-into.settings-format" = "580cdbc7f8adbecd1af7394f183a2d07f47c88d1732f699fff2498bc1dbf11c4"
 
 [review.definitions]
 "ch.dml.insert-into.settings-format" = "1377a9c8bb88fa08b905319d12197b641405e338c11720a27766a0099e80d47f"
