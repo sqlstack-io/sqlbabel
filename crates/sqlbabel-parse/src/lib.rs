@@ -5,7 +5,12 @@
 pub mod naming;
 pub mod parsing;
 
+pub use crate::naming::main::adapter_dialect::adapter_dialect;
+pub use crate::naming::main::dialect_name::dialect_name;
 pub use crate::naming::main::reserves_name::reserves_name;
+pub use crate::parsing::main::parse_native::parse_native;
+pub use sqlbabel_syntax::tokens::errors::ParseFailure;
+pub use sqlbabel_syntax::{Dialect, Gap, ParsedBatch as Parsed, StatementRange};
 
 #[cfg(feature = "bigquery")]
 pub use sqlbabel_syntax_bigquery as bigquery;

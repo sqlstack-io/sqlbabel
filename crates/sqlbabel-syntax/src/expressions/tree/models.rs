@@ -1819,3 +1819,33 @@ pub struct Parsed {
     pub statements: Vec<Expression>,
     pub gaps: Vec<Gap>,
 }
+
+/// A native parse with statement boundaries for grammars that support nested batches.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ParsedBatch {
+    pub statements: Vec<Expression>,
+    pub gaps: Vec<Gap>,
+    /// SQL Server batch ranges, including nested statements. Empty for parsers without batch ranges.
+    pub ranges: Vec<StatementRange>,
+}
+
+impl std::convert::From<Parsed> for ParsedBatch {
+    fn from(parsed: Parsed) -> Self {
+        Self {
+            statements: parsed.statements,
+            gaps: parsed.gaps,
+            ranges: Vec::new(),
+        }
+    }
+}
+
+/// Where one statement was written, nested statements included, such as those of a `BEGIN ... END`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StatementRange {
+    /// Byte offset of the statement's first token.
+    pub start: usize,
+    /// Byte offset just past its last token, or past the `;`s written right after it.
+    pub end: usize,
+    /// How many statements enclose it: 0 for a statement of the batch itself.
+    pub depth: usize,
+}

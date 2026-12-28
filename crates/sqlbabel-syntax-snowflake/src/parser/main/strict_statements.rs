@@ -2,6 +2,7 @@
 
 use sqlbabel_syntax::expressions::tree::models::Expression;
 use sqlbabel_syntax::guard::models::ParseOptions;
+use sqlbabel_syntax::tokens::models::Span;
 use sqlbabel_syntax::tokens::models::{CallMode, Dialect};
 use sqlbabel_tokenize::lossless::main::lossless_tokens::lossless_tokens;
 
@@ -14,10 +15,10 @@ pub(crate) fn strict_statements(
     sql: &str,
     dialect: Dialect,
     options: &ParseOptions,
-) -> Result<Vec<Expression>, StrictFailure> {
+    mode: CallMode,
+) -> Result<(Vec<Expression>, Vec<Span>), StrictFailure> {
     let parser = crate::parser::models::Dialect::get(dialect_type(dialect)?);
-    let (statements, significant) =
-        parser.parse_reading_tokens(sql, options, CallMode::Faithful)?;
-    lossless_tokens(sql, &significant, parser.tokenizer.nested_comments())?;
-    Ok(statements)
+    let (statements, read) = parser.parse_reading_tokens(sql, options, mode)?;
+    lossless_tokens(sql, &read.tokens, parser.tokenizer.nested_comments())?;
+    Ok((statements, read.opaque))
 }
