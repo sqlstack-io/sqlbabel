@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_syntax::expressions::tree::constants::SPELLING_ONLY_FIELDS;
 
 /// Fields that only record how the source was spelled or where it was.
 const COSMETIC_FIELDS: &[&str] = &[
@@ -76,6 +77,7 @@ pub(crate) fn understood<'a>(
         .filter(|(field, value)| {
             !understood.contains(&field.as_str())
                 && !COSMETIC_FIELDS.contains(&field.as_str())
+                && !SPELLING_ONLY_FIELDS.contains(&(kind, field.as_str()))
                 && !is_inert(value)
         })
         .map(|(field, _)| field.as_str())

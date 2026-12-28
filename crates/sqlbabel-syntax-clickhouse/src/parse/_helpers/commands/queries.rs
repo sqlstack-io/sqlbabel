@@ -195,6 +195,9 @@ impl Parser<'_> {
             let trailing_comments = parser.comments_before_next();
             if trailing_comments.is_empty() {
                 Ok(item)
+            } else if let Expression::Alias(mut alias) = item {
+                alias.trailing_comments = trailing_comments;
+                Ok(Expression::Alias(alias))
             } else {
                 Ok(Expression::Annotated(Box::new(Annotated {
                     this: item,

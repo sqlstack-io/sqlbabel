@@ -2,7 +2,9 @@
 
 use crate::clickhouse::analysis::main::analyze::analyze;
 use crate::clickhouse::conversion::models::ClickHouseType;
-use crate::clickhouse::conversion::tests::test_types::{ConstructTestCase, ConvertTestCase};
+use crate::clickhouse::conversion::tests::test_types::{
+    ConstructTestCase, ConvertTestCase, FieldTestCase,
+};
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM values('ordinal UInt32, x1 Int32, s String, d Float64, \
      n Nullable(Int8), m Decimal(9, 2), f FixedString(4)', (1, -7, 'a', 2.5, NULL, '1.25', '12'))) ";
@@ -27,6 +29,47 @@ const UINT64: ClickHouseType = ClickHouseType::Integer {
     signed: false,
     bits: 64,
 };
+
+#[test]
+fn given_extra_fields_when_checking_a_node_then_only_its_own_spellings_pass() {
+    use crate::clickhouse::conversion::_helpers::support::tree::understood;
+
+    let test_cases = [
+        FieldTestCase {
+            description: "offset precedes count",
+            kind: "select",
+            field: "limit_comma",
+            expected_accepted: true,
+        },
+        FieldTestCase {
+            description: "an invented field can change meaning",
+            kind: "select",
+            field: "future_clause",
+            expected_accepted: false,
+        },
+        FieldTestCase {
+            description: "the delimiter belongs only to identifiers",
+            kind: "select",
+            field: "quote_delimiter",
+            expected_accepted: false,
+        },
+        FieldTestCase {
+            description: "ties change the number of rows",
+            kind: "select",
+            field: "limit_with_ties",
+            expected_accepted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let payload = serde_json::json!({(test_case.field): true});
+        assert_eq!(
+            understood(&payload, test_case.kind, &[]).is_ok(),
+            test_case.expected_accepted,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_clickhouse_does() {
