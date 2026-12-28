@@ -24,6 +24,8 @@ pub(in crate::duckdb) mod _convert_snowflake;
 pub(in crate::duckdb) mod _convert_statement;
 #[cfg(feature = "databricks")]
 pub(in crate::duckdb) mod _convert_table_comments;
+#[cfg(any(feature = "databricks", feature = "clickhouse"))]
+pub(in crate::duckdb) mod _snapshot_input;
 pub(in crate::duckdb) mod _statement_calls;
 pub(in crate::duckdb) mod _step_lowering;
 pub(in crate::duckdb) mod _step_script;

@@ -1,15 +1,19 @@
 """Bind one writer invocation to an exact reader emission, independently per mode."""
 
 import json
+import re
 import subprocess
 from collections.abc import Iterator
 from itertools import product
 from pathlib import Path
 
 from scripts.compatibility._helpers.receipts import digest, direct_key, fingerprint
-from scripts.compatibility._helpers.route_rows import reader_control
+from scripts.compatibility._helpers.route_rows import closing, masked, reader_control
 from scripts.compatibility.constants import (
     ALLOWED,
+    BIGQUERY,
+    CLICKHOUSE,
+    CLOSED_SETUP,
     DATABRICKS,
     DIRECT_ONLY,
     OBSERVED,
@@ -101,7 +105,12 @@ def writer_link(
         "effect": bool(row["effect"]),
         "guards": sorted(source.get("raises", {})),
     }
-    if row["effect"] or source["setup"] or source.get("python"):
+    if (
+        row["effect"]
+        or source["setup"]
+        or source.get("python")
+        or (open_input and row.get("source_setup"))
+    ):
         return {**link, "state": "requires_script"}
     target: str = writer["target"]
     program: Row = writer_report(
@@ -149,9 +158,97 @@ def attach_supplements(*, link: Row, extra: dict[tuple[str, str, str], list[Row]
     return {**link, "state": state, "supplements": matches}
 
 
+def metric_probe(row: Row) -> Row | None:
+    """Add a row to the table consumed by the metric, including its reader CTE copy."""
+    source: Row = row["conversion"]
+    setup: list[str] = source.get("setup", [])
+    if len(setup) != 1:
+        return None
+    create: str = setup[0]
+    match: re.Match[str] | None = re.match(r'CREATE TEMPORARY TABLE ("[A-Za-z0-9_]+") AS ', create)
+    if not match or f"FROM {match[1]}" not in source["sql"]:
+        return None
+    body: str = create[match.end() :]
+    start: int = 0
+    if body.startswith("SELECT * REPLACE "):
+        before, separator, _ = body.partition(" FROM (SELECT ")
+        if not separator:
+            return None
+        start = len(before) + len(" FROM (")
+    end: int = closing(text=body, start=start - 1) if start else len(body)
+    rows: str = body[start:end]
+    if not rows.startswith("SELECT ") or end < 0 or body not in source["sql"]:
+        return None
+    last: int = masked(rows).rfind(" UNION ALL ")
+    extra: str = rows[last + len(" UNION ALL ") :] if last >= 0 else rows
+    changed: str = body[:end] + " UNION ALL " + extra + body[end:]
+    return {
+        **row,
+        "conversion": {
+            **source,
+            "setup": [create[: match.end()] + changed],
+            "sql": source["sql"].replace(body, changed),
+        },
+    }
+
+
+def metric_read(*, sql: str, target: str) -> str | None:
+    """Remove just the input rows; keep the runtime operation that must not change."""
+    read: str = ""
+    alias: re.Match[str] | None = re.match(r"WITH (`[A-Za-z0-9_]+`) AS \(", sql)
+    if target == DATABRICKS and alias:
+        end: int = closing(text=sql, start=alias.end() - 1)
+        if end > 0:
+            read = sql[end + 1 :]
+    if target in (BIGQUERY, CLICKHOUSE):
+        suffix: str = " AS metric_input" if target == BIGQUERY else " AS `src`"
+        for match in re.finditer(r"'(?:''|[^'])*'|( FROM \()", sql):
+            if not match[1]:
+                continue
+            end = closing(text=sql, start=match.end() - 1)
+            if end > 0 and sql.startswith(suffix, end + 1):
+                read = sql[: match.start()] + sql[end + 1 :]
+                break
+    operation: str = re.sub(r"'(?:''|[^'])*'", "", read)
+    if alias and f"FROM {alias[1]}" not in operation:
+        return None
+    aggregate: str = r"COUNT|MIN|MAX|SUM|AVG|MEDIAN|VAR_SAMP|STDDEV_SAMP"
+    if target == CLICKHOUSE:
+        aggregate = rf"(?:{aggregate})(?:OrNull)?|countIf|uniqExact"
+    if re.search(r";|--|/\*", operation) or not re.search(rf"\b(?:{aggregate})\(", operation, re.I):
+        return None
+    return read
+
+
+def require_metric_variation(
+    *,
+    cases: dict[tuple[str, str], Row],
+    programs: dict[tuple[str, str], Row],
+    values: dict[tuple[str, str], list[tuple]],
+    target: str,
+) -> dict[tuple[str, str], Row]:
+    """Identical operations must have matched different live results on different inputs."""
+    groups: dict[tuple[str, str], dict[str, object]] = {}
+    operations: dict[tuple[str, str], str] = {}
+    for key, rows in values.items():
+        if key not in programs or len(rows) != 1 or len(rows[0]) != 1:
+            continue
+        sql: str = programs[key]["sql"]
+        read: str | None = metric_read(sql=sql, target=target)
+        if read:
+            operations[key] = read
+            groups.setdefault((key[0], read), {})[sql] = rows[0][0]
+    for key in values:
+        operation: str | None = operations.get(key)
+        if not operation or len(set(groups[key[0], operation].values())) <= 1:
+            cases[key]["reason"] = UNPROVED
+    return cases
+
+
 def setup_programs(
     *, contracts: Path, target: str, open_input: bool = False
 ) -> dict[tuple[str, str], Row]:
+    """Require a fresh runtime read under a changed input before accepting a setup query."""
     binary: Path = Path("target/gate/examples/route_setup")
     arguments: list[str] = ([] if target == DATABRICKS else [target]) + (
         ["--open-input"] if open_input else []
@@ -159,10 +256,40 @@ def setup_programs(
     with contracts.open("rb") as stream:
         data: bytes = subprocess.check_output([binary, *arguments], stdin=stream)
     identity: str = digest(binary.read_bytes())
-    return {
+    programs: dict[tuple[str, str], Row] = {
         (r["mode"], r["ref"]): {**r, "binary_sha256": identity}
         for r in map(json.loads, data.splitlines())
     }
+    if not open_input:
+        return programs
+    probes: list[str] = []
+    pending: dict[tuple[str, str], tuple[Row, list[str]]] = {}
+    with contracts.open() as stream:
+        for row in map(json.loads, stream):
+            key: tuple[str, str] = row["mode"], row["ref"]
+            if key not in programs or row["effect"] or not row["source_setup"]:
+                continue
+            program: Row = programs.pop(key)
+            probe: Row | None = metric_probe(row)
+            if probe and program.get(CLOSED_SETUP) == row["conversion"]["setup"]:
+                pending[key] = program, probe["conversion"]["setup"]
+                probes.append(json.dumps(probe))
+    if probes:
+        changed: bytes = subprocess.check_output(
+            [binary, *arguments], input="\n".join(probes).encode()
+        )
+        for result in map(json.loads, changed.splitlines()):
+            key = result["mode"], result["ref"]
+            original, expected = pending[key]
+            read: str | None = metric_read(sql=original["sql"], target=target)
+            if (
+                read
+                and result.get(CLOSED_SETUP) == expected
+                and result["sql"].count(" UNION ALL ") == original["sql"].count(" UNION ALL ") + 1
+                and read == metric_read(sql=result["sql"], target=target)
+            ):
+                programs[key] = original
+    return programs
 
 
 def setup_link(*, link: Row, program: Row) -> Row:

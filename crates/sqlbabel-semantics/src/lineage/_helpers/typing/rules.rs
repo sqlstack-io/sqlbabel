@@ -324,9 +324,15 @@ fn common_type(
 }
 
 /// The columns a level's WHERE requires `IS NOT NULL`, unless it aggregates without grouping.
-pub(crate) fn filtered_non_null(select: &Select) -> Vec<&Column> {
-    let aggregates_all: bool =
-        select.group_by.is_none() && select.expressions.iter().any(holds_aggregate);
+pub(crate) fn filtered_non_null<'a>(
+    select: &'a Select,
+    context: LineageContext<'_>,
+) -> Vec<&'a Column> {
+    let aggregates_all: bool = select.group_by.is_none()
+        && select
+            .expressions
+            .iter()
+            .any(|item| holds_aggregate(item, context));
     match &select.where_clause {
         Some(filter) if !aggregates_all => non_null_conjuncts(&filter.this),
         _ => Vec::new(),
