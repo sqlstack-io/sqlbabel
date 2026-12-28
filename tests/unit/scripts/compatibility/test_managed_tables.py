@@ -30,7 +30,9 @@ from tests.unit.scripts.compatibility._test_types import (
 @pytest.mark.parametrize(
     "test_case",
     (
-        WriterTestCase("current dataset", "bigquery", "table_name", "INFORMATION_SCHEMA.TABLES"),
+        WriterTestCase(
+            "current dataset", "bigquery", "FROM `%s.%s.ORDERS`", "INFORMATION_SCHEMA.TABLES"
+        ),
         WriterTestCase(
             "current schema", "databricks", "current_schema()", "information_schema.tables"
         ),
@@ -51,7 +53,8 @@ def test_given_a_view_when_listing_objects_then_the_writer_keeps_setup_and_reads
         WHERE "name" IN ('ORDERS','ITEMS') ORDER BY "name";"""
     result: sqlbabel.Conversion = sqlbabel.convert(sql=source, options=options)
     assert result.converted and len(result.setup) == 3
-    assert test_case.expected_state in result.sql and test_case.other in result.sql
+    assert test_case.expected_state in result.sql
+    assert test_case.other in "\n".join((*result.setup, result.sql))
     assert "ITEMS" in result.sql and "ORDERS" in result.sql
     assert not sqlbabel.convert(sql=source.replace("'ITEMS'", "'OTHER'"), options=options).converted
 

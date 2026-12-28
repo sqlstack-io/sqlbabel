@@ -24,6 +24,17 @@ fn insert(step: &str, table: &str) -> Option<Rows> {
     Some(rows)
 }
 
+/// BigQuery needs the table's dataset in the stored view, even when creation uses a default dataset.
+fn create_view(target: Dialect, name: &str, columns: &str, table: &str) -> String {
+    let create = format!("CREATE VIEW `{name}` AS SELECT {columns} FROM");
+    if target == Dialect::BigQuery {
+        return format!(
+            "EXECUTE IMMEDIATE (SELECT FORMAT('{create} `%s.%s.{table}`', table_catalog, table_schema) FROM INFORMATION_SCHEMA.TABLES WHERE table_name = '{table}' AND table_type = 'BASE TABLE')"
+        );
+    }
+    format!("{create} `{table}`")
+}
+
 impl RelationRead {
     /// Bind the complete local relation program once, retaining its DDL and writes on the target.
     pub fn write(setup: &str, read: &str, target: Dialect) -> Option<Converted> {
@@ -177,7 +188,7 @@ impl RelationRead {
             setup: vec![
                 format!("CREATE TABLE `{table}` ({types}){engine}"),
                 format!("INSERT INTO `{table}` VALUES {values}"),
-                format!("CREATE VIEW `{name}` AS SELECT `{key}`, `{value}` FROM `{table}`"),
+                create_view(target, name, &format!("`{key}`, `{value}`"), table),
             ],
             sql,
             columns,
@@ -247,7 +258,7 @@ impl RelationRead {
         };
         let mut setup = vec![format!("CREATE TABLE `{table}` {definition}")];
         if view {
-            setup.push(format!("CREATE VIEW `{name}` AS SELECT ID FROM `{table}`"));
+            setup.push(create_view(target, name, "ID", table));
         }
         Some(Converted {
             setup,
