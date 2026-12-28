@@ -1217,7 +1217,24 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "name2": "t1",
         "db2": "default",
     },
+    "ch.ddl.dictionaries.ip-trie": {"dict_get_t": "dictGet", "ip": "toIPv4 ( '192.0.2.1' )"},
+    "ch.ddl.dictionaries.create-dictionary-string-string": {"regexp_tree": "regexp_tree"},
+    "ch.ddl.dictionaries.create-dictionary-array-array": {"key": "polygon", "value": "area"},
+    "ch.ddl.dictionaries.source-clickhouse*": {
+        "update_field": "update_field",
+        "update_lag": "update_lag",
+    },
+    "ch.ddl.dictionaries.source-file*": {
+        "path": "path",
+        "format": "format",
+        "format_csv_allow_single_quotes": "format_csv_allow_single_quotes",
+    },
+    "ch.ddl.dictionaries.source-odbc": {"invalidate_query": "invalidate_query"},
+    "ch.security_admin.grant.read-on-to": {"s3": "S3", "user": "example_reader"},
     "ch.utility.check-table": {"part_name": "'all_1_1_0'"},
+    "ch.utility.explain.explain": {"table_function": "numbers"},
+    "ch.utility.optimize.table": {"expression": "c1"},
+    "ch.utility.system.instrument-remove": {"id": "1"},
     "ch.utility.system.unfreeze": {"backup_name": "'b1'"},
     "ch.utility.show.settings-like-ilike": {"name": "'max%'"},
     "ch.functions.table.generate*": {"structure": "'c1 Int32'"},
@@ -1229,6 +1246,8 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "ch.functions.table.mysql": {"replace_query": "0"},
     "ch.query.select.sample": {"k": "0.1", "m": "0.5"},
     "ch.dml.insert-into.from-infile": {"type": "'gzip'"},
+    "ch.dml.insert-into.except-values": {"b": "c2", "insert_select_testtable": "t1"},
+    "ch.dml.insert-into.function": {"table_func": "null ( 'c1 Int32' )"},
     "ch.query.select.into-outfile": {"type": "'gzip'"},
     "ch.utility.kill.": {
         "where_expression_to_select_from_system.processes_query": "query_id = '1'",
@@ -1309,6 +1328,10 @@ TYPE_CONTEXT: tuple[str, str] = ("SELECT CAST ( NULL AS Nullable ( ", " ) )")
 COLUMN_TYPE_CONTEXT: tuple[str, str] = ("CREATE TABLE t3 ( ", " ) ENGINE = Memory")
 TABLE_FUNCTION_CONTEXT: tuple[str, str] = ("SELECT * FROM ", "")
 DICTIONARY_HEAD: str = "CREATE DICTIONARY d1 ( c1 UInt64 ) PRIMARY KEY c1 "
+FORM_QUALIFIERS: dict[str, dict[str, str]] = {
+    "ch.utility.system.start-merges": {"volume_name": "default."},
+    "ch.utility.system.stop-merges": {"volume_name": "default."},
+}
 FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     **{
         f"ch.functions.aggregate.{name}": ("SELECT ", " FROM numbers ( 8 )")
@@ -1357,6 +1380,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "ch.ddl.create.table.fpc": ("CREATE TABLE t3 ( c3 Float64 CODEC ( ", " ) ) ENGINE = Memory"),
     "ch.ddl.create.table.gcd": ("CREATE TABLE t3 ( c3 Int32 CODEC ( ", " ) ) ENGINE = Memory"),
     "ch.ddl.dictionaries.dictget": VALUE_CONTEXT,
+    "ch.dml.insert-into.function": ("", " SELECT 1"),
     "ch.ddl.dictionaries.ip-trie": VALUE_CONTEXT,
     "ch.ddl.dictionaries.layout*": (
         DICTIONARY_HEAD + "SOURCE ( NULL ( ) ) ",
@@ -1508,3 +1532,6 @@ FORM_CLASSES: dict[str, dict[str, str]] = {
     "ch.functions.type-conversion.cast-as": {"t": "data_type"},
     "ch.functions.type-conversion.double-colon": {"t": "data_type"},
 }
+
+LIST_SEPARATOR: str = " , "
+COLUMN_LIST: str = " COLUMNS ( "

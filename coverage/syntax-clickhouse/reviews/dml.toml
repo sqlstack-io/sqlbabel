@@ -1,0 +1,205 @@
+# Reviews of the pinned syntax cases and parser trees.
+
+[[review]]
+id = "ch-dml-001"
+family = "dml"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.dml.insert-into.select",
+]
+note = "Syntax only. TABLE flag and insert source preserved. Whole-text parse outcomes: 00020, 00060, 00081."
+
+[review.fingerprints]
+"ch.dml.insert-into.select" = "2ace67d640b29b5ce7e26c183e8be3b66fdda732b71044f2776039b5ed4007e8"
+
+[review.definitions]
+"ch.dml.insert-into.select" = "a848218f3e58c8fb0032eb79ae3fbf9bc995e518c5a348e2dba620d7e5de6328"
+
+[[review]]
+id = "ch-dml-002"
+family = "dml"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.dml.insert-into.values",
+]
+note = "Syntax only. TABLE flag and insert source preserved. Whole-text parse outcomes: 00047, 00060, 00081."
+
+[review.fingerprints]
+"ch.dml.insert-into.values" = "1ee86294fd4d46b343dacd718beb7de66274f07f321d387bd2adec79d0ff0d0c"
+
+[review.definitions]
+"ch.dml.insert-into.values" = "613acf6e56be9aa5b67956f680d1e2ef4794e009507d09fa332745c66ba61ea5"
+
+[[review]]
+id = "ch-dml-003"
+family = "dml"
+parser_tree = "e12caa5fa04265ce3a3ac1c0027c0b8dd812a82a"
+reviewed_utc = "2026-12-28T09:11:41Z"
+verdict = "approved"
+forms = [
+  "ch.dml.alter.apply-deleted-mask",
+]
+note = "Syntax only. All 31 declared obligations checked; 11 structured statements reconstructed exactly. Offline ClickHouse 26.1.12.23 agrees. Post-parse errors do not establish execution success."
+
+[review.fingerprints]
+"ch.dml.alter.apply-deleted-mask" = "f11280d08561f0193c5a5776e639bd1045069728e8ec9104e41225a549877cec"
+
+[review.definitions]
+"ch.dml.alter.apply-deleted-mask" = "e8bf8dc946c18b58440a30bed788a9ad0c05d9e7900adaa232615b3505497dc8"
+
+[[review]]
+id = "ch-dml-004"
+family = "dml"
+parser_tree = "e12caa5fa04265ce3a3ac1c0027c0b8dd812a82a"
+reviewed_utc = "2026-12-28T09:11:41Z"
+verdict = "approved"
+forms = [
+  "ch.dml.alter.delete",
+]
+note = "Syntax only. All 27 declared obligations checked; 11 structured statements reconstructed exactly. Offline ClickHouse 26.1.12.23 agrees. Post-parse errors do not establish execution success."
+
+[review.fingerprints]
+"ch.dml.alter.delete" = "d9f6c882b9164973ff4d0290470b0b34daa547afc8b29245112d199550f88fea"
+
+[review.definitions]
+"ch.dml.alter.delete" = "f78a90245a79afb1eda5761d50582dff9ba3958af5176a8a8cff316407f2ce5d"
+
+[[review]]
+id = "ch-dml-005"
+family = "dml"
+parser_tree = "e12caa5fa04265ce3a3ac1c0027c0b8dd812a82a"
+reviewed_utc = "2026-12-28T09:11:41Z"
+verdict = "approved"
+forms = [
+  "ch.dml.alter.update",
+]
+note = "Syntax only. All 40 declared obligations checked; 14 structured statements reconstructed exactly. Offline ClickHouse 26.1.12.23 agrees. Post-parse errors do not establish execution success."
+
+[review.fingerprints]
+"ch.dml.alter.update" = "939ac318a9012927161a16e5e2854781b5c4a23d101b4ca830d13f5ebb123b90"
+
+[review.definitions]
+"ch.dml.alter.update" = "2d90d8b5ab35eef6b429269301a826623a785a38495ae0c2732f42ae57340b99"
+
+[[review]]
+id = "ch-dml-006"
+family = "dml"
+parser_tree = "e12caa5fa04265ce3a3ac1c0027c0b8dd812a82a"
+reviewed_utc = "2026-12-28T09:11:41Z"
+verdict = "approved"
+forms = [
+  "ch.dml.delete",
+]
+note = "Syntax only. All 31 declared obligations checked; 11 structured statements reconstructed exactly. Offline ClickHouse 26.1.12.23 agrees. Post-parse errors do not establish execution success."
+
+[review.fingerprints]
+"ch.dml.delete" = "0c1ac0d7c428fc10e17986acb44b3bcac867594716f473a8c6152da322c4e4a7"
+
+[review.definitions]
+"ch.dml.delete" = "5c4d6ee143dc0da4181700529f3ccfff451db16e35f5a762e2eb6c63497200e6"
+
+[[review]]
+id = "ch-dml-007"
+family = "dml"
+parser_tree = "75cbeddaf8b19a6c9802e89d59525aa798853fc1"
+reviewed_utc = "2026-12-28T10:58:57Z"
+verdict = "approved"
+forms = [
+  "ch.dml.insert-into.format",
+]
+note = "Syntax only. Table, optional columns, format name and exact payload retained. Whole-text parsing agrees; input error 27 occurs at execution. No successful load or translation claimed."
+
+[review.fingerprints]
+"ch.dml.insert-into.format" = "2409db62d84899d2d0858c58b5c5993014f1027afee292da78d9b714d4ab1d77"
+
+[review.definitions]
+"ch.dml.insert-into.format" = "b927eb06faaf9f5e875b37a2f1f655cd7d9f460df0524d24a6408a61bec8932a"
+
+[[review]]
+id = "ch-dml-008"
+family = "dml"
+parser_tree = "e12caa5fa04265ce3a3ac1c0027c0b8dd812a82a"
+reviewed_utc = "2026-12-28T09:11:41Z"
+verdict = "approved"
+forms = [
+  "ch.dml.insert-into.from-infile",
+]
+note = "Syntax only. All 44 declared obligations checked; 11 structured statements reconstructed exactly. Offline ClickHouse 26.1.12.23 agrees. Post-parse errors do not establish execution success."
+
+[review.fingerprints]
+"ch.dml.insert-into.from-infile" = "6b3a51405624e406d961d1d5ab801a0b9cc52ef0c6cbd0b17fa8ede387718ff6"
+
+[review.definitions]
+"ch.dml.insert-into.from-infile" = "1cd1e7a485138f612774d064f5e85958896583ae5b684105033e2d408bccb575"
+
+[[review]]
+id = "ch-dml-009"
+family = "dml"
+parser_tree = "75cbeddaf8b19a6c9802e89d59525aa798853fc1"
+reviewed_utc = "2026-12-28T10:58:57Z"
+verdict = "approved"
+forms = [
+  "ch.dml.insert-into.settings-format",
+]
+note = "Syntax only. Table, optional columns, format name and exact payload retained with preceding SETTINGS. Whole-text parsing agrees; input error 27 occurs at execution. No successful load or translation claimed."
+
+[review.fingerprints]
+"ch.dml.insert-into.settings-format" = "580cdbc7f8adbecd1af7394f183a2d07f47c88d1732f699fff2498bc1dbf11c4"
+
+[review.definitions]
+"ch.dml.insert-into.settings-format" = "1377a9c8bb88fa08b905319d12197b641405e338c11720a27766a0099e80d47f"
+
+[[review]]
+id = "ch-dml-010"
+family = "dml"
+parser_tree = "e12caa5fa04265ce3a3ac1c0027c0b8dd812a82a"
+reviewed_utc = "2026-12-28T09:11:41Z"
+verdict = "approved"
+forms = [
+  "ch.dml.update",
+]
+note = "Syntax only. All 39 declared obligations checked; 14 structured statements reconstructed exactly. Offline ClickHouse 26.1.12.23 agrees. Post-parse errors do not establish execution success."
+
+[review.fingerprints]
+"ch.dml.update" = "194df8ba577ad523ea6989eb9317317b92fcfd533672b762e424d24ca088dfae"
+
+[review.definitions]
+"ch.dml.update" = "de2ee94f2154de2670f339102445727ab4ef3130cb09db741da8bc652677eb42"
+
+[[review]]
+id = "ch-dml-011"
+family = "dml"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.dml.insert-into.except-values",
+]
+note = "Syntax only. Checked 20 obligations; structured reader and offline ClickHouse 26.1.12.23 agree. The four VALUES data boundaries preserve the payload. All four invalid EXCEPT headers are rejected."
+
+[review.fingerprints]
+"ch.dml.insert-into.except-values" = "c8456a69f81d0a132db83f949f409741a7b47a70c814209d6033bff72628fa8a"
+
+[review.definitions]
+"ch.dml.insert-into.except-values" = "f7a3817deb59b4f137ba62da1665068623a5e18951f03ce0254c10577dbd1ffe"
+
+[[review]]
+id = "ch-dml-012"
+family = "dml"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.dml.insert-into.function",
+]
+note = "Syntax only. Checked 7 obligations; structured reader and offline ClickHouse 26.1.12.23 agree."
+
+[review.fingerprints]
+"ch.dml.insert-into.function" = "090fc270fa584e785c667da78ac85f5a3dca52033a5ef080c4709a8610f531bf"
+
+[review.definitions]
+"ch.dml.insert-into.function" = "ef8c916ddfaabb0eb1343af5f230e9d85dfd57b100247fd7728bbdd90e1c0a41"

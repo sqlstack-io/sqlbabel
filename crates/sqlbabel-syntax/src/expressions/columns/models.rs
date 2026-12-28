@@ -126,6 +126,9 @@ pub struct ColumnDef {
     /// ClickHouse: CODEC(LZ4HC(9), ZSTD, DELTA)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codec: Option<String>,
+    /// Ordered codec names and calls, including their arguments.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub codecs: Vec<Expression>,
     /// ClickHouse: EPHEMERAL [expr] modifier
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ephemeral: Option<Option<Box<Expression>>>,
@@ -186,6 +189,7 @@ impl ColumnDef {
             no_type: false,
             encoding: None,
             codec: None,
+            codecs: Vec::new(),
             ephemeral: None,
             materialized_expr: None,
             alias_expr: None,
@@ -955,7 +959,12 @@ pub enum AlterTableAction {
         #[serde(default)]
         executable_comment: bool,
     },
-    /// Raw SQL for dialect-specific ALTER TABLE actions (e.g., ClickHouse UPDATE/DELETE/DETACH/etc.)
+    /// A maintenance or mutation action with its parsed operands in source order.
+    Operation {
+        kind: String,
+        operands: Vec<Expression>,
+    },
+    /// Raw SQL for actions the parser does not model.
     Raw {
         sql: String,
     },
