@@ -689,33 +689,33 @@ def _policy_gap(
             return "changed_writer_notice"
         return None
     program = report
-    if previous is not None:
-        reviews: list[Row] | None = (
-            _notice_retirements().get(row.get("ref"), {}).get(row.get("mode"))
-            if program.get("profile") == ROUTE_PROFILES[BIGQUERY]
-            else None
-        )
-        if reviews is not None:
-            if (
-                second
-                or not previous["warnings"]
-                or previous["assumptions"]
-                or observed != ROWS
-                or POLICY_REPORT not in link
-                or not link.get("receipt", {}).get("rechecked")
-                or {
-                    "retired": previous["warnings"],
-                    "key": retirement_key(row=row, link=link, previous=previous, rules=rules),
-                }
-                not in reviews
-            ):
-                return "changed_writer_notice"
-        elif (
-            previous["warnings"] != second
-            or previous["notes"] != program.get("notes", [])
+    reviews: list[Row] | None = (
+        _notice_retirements().get(row.get("ref"), {}).get(row.get("mode"))
+        if program.get("profile") == ROUTE_PROFILES[BIGQUERY]
+        else None
+    )
+    if reviews is not None:
+        if (
+            second
+            or not previous
+            or not previous.get("warnings")
             or previous["assumptions"]
+            or observed != ROWS
+            or POLICY_REPORT not in link
+            or not link.get("receipt", {}).get("rechecked")
+            or {
+                "retired": previous["warnings"],
+                "key": retirement_key(row=row, link=link, previous=previous, rules=rules),
+            }
+            not in reviews
         ):
             return "changed_writer_notice"
+    elif previous is not None and (
+        previous["warnings"] != second
+        or previous["notes"] != program.get("notes", [])
+        or previous["assumptions"]
+    ):
+        return "changed_writer_notice"
     if not second:
         return (
             "combined_policy_unproved"
