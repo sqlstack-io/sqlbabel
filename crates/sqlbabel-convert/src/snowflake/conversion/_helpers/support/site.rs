@@ -8,6 +8,8 @@ pub(crate) struct Placement {
     pub(crate) aggregates: bool,
     pub(crate) windows: bool,
     pub(crate) filter: bool,
+    /// A WHERE predicate filtering the inputs of a covariance or regression step.
+    pub(crate) pair_filter: bool,
     /// ANY and ALL are allowed in WHERE but not beneath OR in that query block.
     pub(crate) quantified: bool,
     /// Whether an unordered array may pass up unchecked, as only order-free readers take it.
@@ -23,6 +25,7 @@ impl Placement {
         aggregates: false,
         windows: false,
         filter: false,
+        pair_filter: false,
         quantified: false,
         order_free: false,
         suffixed: false,

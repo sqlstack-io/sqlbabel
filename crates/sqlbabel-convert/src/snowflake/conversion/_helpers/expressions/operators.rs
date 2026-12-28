@@ -14,7 +14,7 @@ use sqlbabel_blocks::semi_structured::main::json_decimal::json_decimal;
 use sqlbabel_blocks::semi_structured::main::json_number_equal::json_number_equal;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
-use sqlbabel_blocks::steps::constants::CHECK_AMOUNT_ID;
+use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, INTEGER_CASTS};
 use sqlbabel_blocks::steps::main::marked::marked;
 use sqlbabel_blocks::steps::main::marked_as::marked_as;
 use sqlbabel_blocks::temporal::main::utc_wall_time::utc_wall_time;
@@ -651,8 +651,24 @@ pub(crate) fn comparison_predicate(
         true => key_comparable(left, right, &construct, site.context)?,
         false => comparable(left, right, &construct, site.context)?,
     };
+    let bound = if site.placement.pair_filter
+        && kind == "lt"
+        && matches!(left.data_type, SnowflakeType::Number { scale: 0, .. })
+        && let Some(Literal::Number(digits)) = &right.literal
+        && digits.len() == 1
+        && digits.as_bytes()[0].is_ascii_digit()
+    {
+        marked_as(
+            INTEGER_CASTS[0],
+            (&[digits], &[]),
+            &right.sql,
+            site.context.log,
+        )
+    } else {
+        None
+    };
     Ok(Emitted::new(
-        format!("({} {symbol} {})", left.sql, right.sql),
+        format!("({} {symbol} {})", left.sql, bound.unwrap_or(right.sql)),
         SnowflakeType::Boolean,
     ))
 }

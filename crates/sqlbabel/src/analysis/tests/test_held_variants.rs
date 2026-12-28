@@ -395,8 +395,30 @@ fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snow
 }
 
 #[test]
-fn given_a_variant_step_site_when_converting_then_only_text_a_reader_holds_is_placed() {
+fn given_typed_operands_when_converting_then_only_proved_step_sites_are_placed() {
     let test_cases = [
+        PlacedStepsTestCase {
+            description: "a comparison marks the single digit cast, not the predicate",
+            sql: "WITH t AS (SELECT 1 AS n) SELECT COVAR_POP(n,n) AS r FROM t WHERE n < 0",
+            holding: Holding::Json,
+            expected_steps: &[
+                "snowflake.number_to_float",
+                "snowflake.covar_pop",
+                "snowflake.one_digit",
+            ],
+        },
+        PlacedStepsTestCase {
+            description: "a scaled zero is outside the integer proof",
+            sql: "WITH t AS (SELECT 1 AS n) SELECT COVAR_POP(n,n) AS r FROM t WHERE n < 0.0",
+            holding: Holding::Json,
+            expected_steps: &["snowflake.number_to_float", "snowflake.covar_pop"],
+        },
+        PlacedStepsTestCase {
+            description: "the same predicate outside a pair aggregate stays unmarked",
+            sql: "WITH t AS (SELECT 1 AS n) SELECT n FROM t WHERE n < 0",
+            holding: Holding::Json,
+            expected_steps: &[],
+        },
         PlacedStepsTestCase {
             description: "a base-table VARIANT is JSON text as DuckDB writes it, so its output is a step site",
             sql: "SELECT payload FROM events",

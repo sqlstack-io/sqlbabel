@@ -6,6 +6,7 @@ use serde_json::{Map, Value, json};
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
 use sqlbabel_blocks::steps::constants::INTEGER_CASTS;
 use sqlbabel_blocks::steps::main::marked_as::marked_as;
+use sqlbabel_blocks::steps::main::sites::sites;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::diagnostics::constants::{
     REPEATED_RESULT_NAME, UNALIASED_OUTPUT_NAME_CONSTRUCT, UNALIASED_QUOTED_NAME,
@@ -978,9 +979,19 @@ fn select_tail(
     let mut sql = String::new();
     if let Some(condition) = clause_condition(select, "where_clause") {
         let _rule = context.log.rule(WHERE);
+        let pair_filter = condition.get("lt").is_some()
+            && matches!(outputs, [(_, value)] if sites(&value.sql, context.log).is_ok_and(|(_, placed)| {
+                placed.iter().any(|s| s.step.starts_with("snowflake.covar_") || s.step.starts_with("snowflake.regr_"))
+            }));
         sql.push_str(&format!(
             " WHERE {}",
-            condition_sql(condition, site.placed(Placement::FILTER))?
+            condition_sql(
+                condition,
+                site.placed(Placement {
+                    pair_filter,
+                    ..Placement::FILTER
+                })
+            )?
         ));
     }
     let mut grand_total = false;
