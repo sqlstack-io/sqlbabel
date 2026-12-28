@@ -14,9 +14,6 @@ other_receipts_contradicted = [
 "ch.query.select.select-join-on-using" = [
   "k5aa4ca97cbe7",
 ]
-"ch.query.select.union" = [
-  "k9abd207bdba4",
-]
 "ch.security_admin.alter.row-policy" = [
   "k065a0bbd7a99",
   "k0a4d3aff5364",
@@ -302,10 +299,6 @@ other_receipts_contradicted = [
 ]
 
 [parsed_cases_refused]
-"ch.query.select.offset.subscript" = [
-  "k772dddaca299",
-  "kc90ef26b07f1",
-]
 
 # Receipted syntax refusals whose case a fix replaced, with the reason.
 [removed_cases]
@@ -3643,3 +3636,32 @@ other_receipts_contradicted = [
 "ch.functions.table.executable.k2d39897e1154" = "Superseded by ch.functions.table.executable.kcf49e01de7a3, with the same obligations exercised using complete ClickHouse argument syntax."
 "ch.functions.table.file.k085fffc30c31" = "Superseded by ch.functions.table.file.kff3b2de314cc, with the same obligations exercised using complete ClickHouse argument syntax."
 "ch.functions.uuid.generatesnowflakeid.k45b2ed9216b6" = "Superseded by ch.functions.uuid.generatesnowflakeid.kba0b4cbc04b9, with the same obligations exercised using complete ClickHouse argument syntax."
+"ch.functions.aggregate.categoricalinformationvalue.k25682f926f61" = "Superseded by ch.functions.aggregate.categoricalinformationvalue.kbb5d2a40d4ef, the same obligation isolated from unrelated argument errors."
+"ch.functions.aggregate.categoricalinformationvalue.k46918ac414c7" = "Superseded by ch.functions.aggregate.categoricalinformationvalue.kb750618be979, the same obligation isolated from unrelated argument errors."
+"ch.functions.aggregate.grouparrayinsertat.k26409cbe3ae5" = "Superseded by ch.functions.aggregate.grouparrayinsertat.kf0e9cc756953, the same obligation isolated from unrelated argument errors."
+"ch.functions.aggregate.grouparrayinsertat.k365c1e2dd0c5" = "Superseded by ch.functions.aggregate.grouparrayinsertat.k1f439e0ae567, the same obligation isolated from unrelated argument errors."
+"ch.functions.aggregate.grouparrayinsertat.k3c67b36c1b41" = "Superseded by ch.functions.aggregate.grouparrayinsertat.k5372c4385498, the same obligation isolated from unrelated argument errors."
+"ch.functions.aggregate.grouparrayinsertat.k5b471e5e4cdf" = "Superseded by ch.functions.aggregate.grouparrayinsertat.ka6b43e730087, the same obligation isolated from unrelated argument errors."
+"ch.functions.aggregate.grouparrayinsertat.k78fe8f6a99ce" = "Superseded by ch.functions.aggregate.grouparrayinsertat.kf2b994616094, the same obligation isolated from unrelated argument errors."
+"ch.functions.aggregate.grouparrayinsertat.kb1d5d020afb4" = "Superseded by ch.functions.aggregate.grouparrayinsertat.k564a11499e13, the same obligation isolated from unrelated argument errors."
+"ch.functions.aggregate.parametric.windowfunnel.k3078e37ab871" = "Superseded by ch.functions.aggregate.parametric.windowfunnel.k7937c6ecfc68, the same obligation isolated from unrelated argument errors."
+"ch.functions.geo.coordinates.pointinellipses.k019fa0c493c1" = "Superseded by ch.functions.geo.coordinates.pointinellipses.kd4bec66d46d4, the same obligation isolated from unrelated argument errors."
+"ch.functions.geo.coordinates.pointinellipses.k233ccd96dadc" = "Superseded by ch.functions.geo.coordinates.pointinellipses.k4a7c11924959, the same obligation isolated from unrelated argument errors."
+"ch.functions.geo.coordinates.pointinellipses.k83b3010f011a" = "Superseded by ch.functions.geo.coordinates.pointinellipses.kf50e4079efd8, the same obligation isolated from unrelated argument errors."
+"ch.functions.geo.coordinates.pointinellipses.kde0532d75235" = "Superseded by ch.functions.geo.coordinates.pointinellipses.k3ff61cdf8339, the same obligation isolated from unrelated argument errors."
+"ch.functions.geo.coordinates.pointinpolygon.k4fbafa5a365d" = "Superseded by ch.functions.geo.coordinates.pointinpolygon.k0b0078c9a9cb and ch.functions.geo.coordinates.pointinpolygon.kca093e90cda2, a singleton tuple parses but an interior blank does not."
+"ch.functions.geo.coordinates.pointinpolygon.k67a33b74d5fd" = "Superseded by ch.functions.geo.coordinates.pointinpolygon.kd0ce0093bee9, the same obligation isolated from unrelated argument errors."
+"ch.functions.geo.coordinates.pointinpolygon.k9d39070ee7ad" = "Superseded by ch.functions.geo.coordinates.pointinpolygon.k7bd20d1ac48e, the same obligation isolated from unrelated argument errors."
+"ch.functions.geo.coordinates.pointinpolygon.kbdd347b9441d" = "Superseded by ch.functions.geo.coordinates.pointinpolygon.keb5ce482214b, the same obligation isolated from unrelated argument errors."
+"ch.functions.geo.coordinates.pointinpolygon.ke2aa6dfda1d6" = "Superseded by ch.functions.geo.coordinates.pointinpolygon.k36e41a6241a5, the same obligation isolated from unrelated argument errors."
+"ch.functions.table.executable.k1ef045e1ff9b" = "Superseded by ch.functions.table.executable.k0a5e4e8da43d and ch.functions.table.executable.k8f959b65774e, a bare equality parses but an incomplete setting does not."
+"ch.functions.table.mergetreeindex.keba01c219dac" = "Superseded by ch.functions.table.mergetreeindex.k5369a78952ab and ch.functions.table.mergetreeindex.k70b13c97ced1, the same obligation isolated from unrelated argument errors."
+"ch.functions.uuid.generatesnowflakeid.kd5d534751943" = "Superseded by ch.functions.uuid.generatesnowflakeid.kc1f63597df7f, the same obligation isolated from unrelated argument errors."
+"ch.query.select.limit.select-top-from-numbers.syntax.k79f16a6e4016" = "Superseded by ch.query.select.limit.select-top-from-numbers.syntax.k13e612436573, the same obligation isolated from unrelated argument errors."
+"ch.query.select.limit.select-top-from-numbers.syntax.k8d7b336889cb" = "Superseded by ch.query.select.limit.select-top-from-numbers.syntax.kcde7ecb9854a and ch.query.select.limit.select-top-from-numbers.syntax.kce84c4095f91, an empty argument list parses but a comma alone does not."
+"ch.query.select.limit.select-top-from-numbers.syntax.k909539eb0cb7" = "Superseded by ch.query.select.limit.select-top-from-numbers.syntax.k7b246ff2ab2f, the same obligation isolated from unrelated argument errors."
+"ch.query.select.limit.select-top-from-numbers.syntax.k9db193f95f76" = "Superseded by ch.query.select.limit.select-top-from-numbers.syntax.k43a924c774b7, the same obligation isolated from unrelated argument errors."
+"ch.query.select.limit.select-top-from-numbers.syntax.k9ff3a10cc2e4" = "Superseded by ch.query.select.limit.select-top-from-numbers.syntax.k40c0d283a4c7, the same obligation isolated from unrelated argument errors."
+"ch.query.select.limit.select-top-from-numbers.syntax.ka8fa99bac76b" = "Superseded by ch.query.select.limit.select-top-from-numbers.syntax.k0416869939fc, the same obligation isolated from unrelated argument errors."
+"ch.query.select.limit.select-top-from-numbers.syntax.kb8cc52329f40" = "Superseded by ch.query.select.limit.select-top-from-numbers.syntax.k482472a5ff0f, the same obligation isolated from unrelated argument errors."
+"ch.query.select.limit.select-top-from-numbers.syntax.kd3cfd90730d4" = "Superseded by ch.query.select.limit.select-top-from-numbers.syntax.k665b72712b70, the same obligation isolated from unrelated argument errors."
