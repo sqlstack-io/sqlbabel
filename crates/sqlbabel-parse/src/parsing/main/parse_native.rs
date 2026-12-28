@@ -1,7 +1,7 @@
 //! `parse_native`: strict parsing with the warehouse's own grammar.
 
 use sqlbabel_syntax::tokens::errors::ParseFailure;
-use sqlbabel_syntax::{Dialect, Parsed};
+use sqlbabel_syntax::{Dialect, ParsedBatch as Parsed};
 use sqlbabel_syntax_snowflake::modes::main::parse_located::parse_located;
 use sqlbabel_syntax_snowflake::{StrictFailure, TokenizeFailure};
 
@@ -19,16 +19,21 @@ pub fn parse_native(sql: &str, dialect: Dialect) -> Result<Parsed, ParseFailure>
     ))]
     macro_rules! read {
         ($parser:ident) => {
-            $parser::parse_strict(sql).map_err(|error| match error {
-                $parser::StrictFailure::Parse(error) => located(sql, error.message, error.position),
-                $parser::StrictFailure::Uncovered { position } => {
-                    located(sql, "Input contains an uncovered byte".to_owned(), position)
-                }
-            })
+            $parser::parse_strict(sql)
+                .map(Parsed::from)
+                .map_err(|error| match error {
+                    $parser::StrictFailure::Parse(error) => {
+                        located(sql, error.message, error.position)
+                    }
+                    $parser::StrictFailure::Uncovered { position } => {
+                        located(sql, "Input contains an uncovered byte".to_owned(), position)
+                    }
+                })
         };
     }
     match dialect {
         Dialect::Snowflake => parse_located(sql, &guarded_options(MAX_FUNCTION_CALL_DEPTH))
+            .map(Parsed::from)
             .map_err(|error| match error {
                 StrictFailure::Parse(error)
                 | StrictFailure::Tokens(TokenizeFailure::Tokenizer(error)) => failure(&error),
@@ -49,6 +54,7 @@ pub fn parse_native(sql: &str, dialect: Dialect) -> Result<Parsed, ParseFailure>
         Dialect::SQLite => read!(sqlbabel_syntax_sqlite),
         #[cfg(feature = "clickhouse")]
         Dialect::ClickHouse => sqlbabel_syntax_clickhouse::parse_strict(sql)
+            .map(Parsed::from)
             .map_err(|error| located(sql, error.message, error.position)),
         #[cfg(feature = "sqlserver")]
         Dialect::SqlServer => sqlbabel_syntax_sqlserver::parse_strict(sql).map_err(

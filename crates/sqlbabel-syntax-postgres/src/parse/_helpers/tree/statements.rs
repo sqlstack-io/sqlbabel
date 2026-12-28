@@ -19,7 +19,6 @@ pub(crate) fn parse_statements(sql: &str, written: bool) -> Result<Parsed, Parse
             return Ok(Parsed {
                 statements,
                 gaps: parser.gaps,
-                ranges: Vec::new(),
             });
         }
         let first: usize = parser.at;

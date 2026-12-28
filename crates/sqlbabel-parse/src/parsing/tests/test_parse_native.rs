@@ -18,7 +18,7 @@ fn given_an_adapter_when_reading_sql_then_only_its_native_grammar_is_used() {
         },
         NativeReaderTestCase {
             description: "DuckDB",
-            adapters: &["duckdb", "duckdb.sql"],
+            adapters: &["duckdb", "duckdb.sql", "motherduck"],
             expected_dialect: Dialect::DuckDB,
             expected_enabled: cfg!(feature = "duckdb"),
             sql: "FROM orders SELECT * EXCLUDE (id)",
@@ -161,6 +161,15 @@ fn given_native_syntax_when_reading_then_paths_gaps_and_nested_statements_surviv
             expected_gaps: &[],
             expected_nested: &[],
             expected_path: true,
+        },
+        NativeTreeTestCase {
+            description: "opaque statement after a block with internal separators",
+            sql: "BEGIN SELECT 'é'; RETURN 2; END; GET @stage file:///tmp/; SELECT 3",
+            dialect: Dialect::Snowflake,
+            expected_statements: 3,
+            expected_gaps: &[("opaque_statement", "GET @stage file:///tmp/")],
+            expected_nested: &[],
+            expected_path: false,
         },
         #[cfg(feature = "duckdb")]
         NativeTreeTestCase {

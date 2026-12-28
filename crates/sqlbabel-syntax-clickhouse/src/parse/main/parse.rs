@@ -23,7 +23,6 @@ pub fn parse(sql: &str) -> Result<Parsed, ParseError> {
         false => Ok(Parsed {
             statements,
             gaps: parser.gaps,
-            ranges: Vec::new(),
         }),
     }
 }

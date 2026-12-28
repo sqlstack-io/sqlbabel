@@ -35,7 +35,6 @@ pub(crate) fn parse_as(sql: &str, reading: Reading) -> Result<Parsed, ParseError
             return Ok(Parsed {
                 statements,
                 gaps: parser.gaps,
-                ranges: Vec::new(),
             });
         }
         let first: usize = parser.at;

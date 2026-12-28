@@ -6,7 +6,7 @@ use sqlbabel_syntax::Dialect;
 pub fn adapter_dialect(name: &str) -> Option<Dialect> {
     match name.trim().to_ascii_lowercase().as_str() {
         "snowflake" | "sf.sql" => Some(Dialect::Snowflake),
-        "duckdb" | "duckdb.sql" => Some(Dialect::DuckDB),
+        "duckdb" | "duckdb.sql" | "motherduck" => Some(Dialect::DuckDB),
         "postgres" | "pg.sql" | "postgresql" => Some(Dialect::PostgreSQL),
         "sqlite" => Some(Dialect::SQLite),
         "bigquery" | "bq.sql" => Some(Dialect::BigQuery),
