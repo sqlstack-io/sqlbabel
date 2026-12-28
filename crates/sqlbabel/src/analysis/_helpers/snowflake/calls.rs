@@ -276,7 +276,7 @@ pub(crate) fn routine_metadata(setup: &[&str], read: &[&str]) -> Option<String> 
                 return None;
             }
             format!(
-                "SELECT function_name AS \"name\", coalesce(comment, 'user-defined function') AS \"description\", '{language}' AS \"language\" FROM duckdb_functions() WHERE database_name = current_database() AND schema_name = current_schema() AND function_type = 'macro' AND function_name = {id}"
+                "SELECT function_name AS \"name\", coalesce(comment, 'user-defined function') AS \"description\", 'SQL' AS \"language\" FROM duckdb_functions() WHERE database_name = current_database() AND schema_name = current_schema() AND function_type = 'macro' AND function_name = {id}"
             )
         }
         _ => return None,

@@ -74,3 +74,67 @@ receipts = [
 statements = [
   "semi-structured/variant_typed_set_operations.toml#typed_group_by_timestamp_arrays",
 ]
+
+[[refused]]
+id = "show-catalogue-attributes"
+refusal = "SBL0008"
+construct = "node:show"
+reason = "DuckDB reports the SQL macro language and local database or schema attributes. The catalogue_attributes difference permits these values by default, but strict conversion and exact replay refuse them."
+receipts = [
+  "translation/ddl/alter-database.set.toml#read001",
+  "translation/ddl/alter-function.set.javascript-handler.toml#read001",
+  "translation/ddl/alter-schema.enable-disable-managed-access.toml#read001",
+  "translation/ddl/alter-schema.set.toml#read001",
+  "translation/ddl/create-database.create-or-alter-database.toml#read001",
+  "translation/ddl/create-schema.create-or-alter-schema.toml#read001",
+  "translation/ddl/show-databases.toml#read001",
+  "translation/ddl/show-schemas.toml#read001",
+  "translation/security_admin/show-user-functions.toml#read001",
+]
+statements = [
+  "translation/ddl/alter-database.set.toml#read001",
+  "translation/ddl/alter-function.set.javascript-handler.toml#read001",
+  "translation/ddl/alter-schema.enable-disable-managed-access.toml#read001",
+  "translation/ddl/alter-schema.set.toml#read001",
+  "translation/ddl/create-database.create-or-alter-database.toml#read001",
+  "translation/ddl/create-schema.create-or-alter-schema.toml#read001",
+  "translation/ddl/show-databases.toml#read001",
+  "translation/ddl/show-schemas.toml#read001",
+  "translation/security_admin/show-user-functions.toml#read001",
+]
+
+[[refused]]
+id = "show-unavailable-state"
+refusal = "SBL0002"
+construct = "node:show"
+reason = "DuckDB has no corresponding runtime state for the informational primary key, dynamic table scheduler, Java function settings, external stage metadata or session parameters. The script cannot answer the projected SHOW from its local objects."
+receipts = [
+  "translation/ddl/alter-dynamic-table.set.toml#read001",
+  "translation/ddl/alter-dynamic-table.suspend-resume.toml#read001",
+  "translation/ddl/alter-function.set-secure.toml#read001",
+  "translation/ddl/alter-function.unset-secure-log-level-trace-level.toml#read001",
+  "translation/ddl/alter-function.unset-secure-log-level-trace-level.toml#read002",
+  "translation/ddl/alter-function.unset-secure-log-level-trace-level.toml#read003",
+  "translation/ddl/create-stage.create-or-alter-stage.create-or-alter-stage.toml#read001",
+  "translation/ddl/create-stage.create-stage-clone.toml#read001",
+  "translation/ddl/create-stage.create-stage-externalstageparams-directorytableparams.toml#read001",
+  "translation/ddl/show-dynamic-tables.toml#read001",
+  "translation/ddl/show-primary-keys.toml#read001",
+  "translation/transaction_session/alter-session.set-sessionparams.toml#read001",
+  "translation/transaction_session/alter-session.unset.toml#read001",
+]
+statements = [
+  "translation/ddl/alter-dynamic-table.set.toml#read001",
+  "translation/ddl/alter-dynamic-table.suspend-resume.toml#read001",
+  "translation/ddl/alter-function.set-secure.toml#read001",
+  "translation/ddl/alter-function.unset-secure-log-level-trace-level.toml#read001",
+  "translation/ddl/alter-function.unset-secure-log-level-trace-level.toml#read002",
+  "translation/ddl/alter-function.unset-secure-log-level-trace-level.toml#read003",
+  "translation/ddl/create-stage.create-or-alter-stage.create-or-alter-stage.toml#read001",
+  "translation/ddl/create-stage.create-stage-clone.toml#read001",
+  "translation/ddl/create-stage.create-stage-externalstageparams-directorytableparams.toml#read001",
+  "translation/ddl/show-dynamic-tables.toml#read001",
+  "translation/ddl/show-primary-keys.toml#read001",
+  "translation/transaction_session/alter-session.set-sessionparams.toml#read001",
+  "translation/transaction_session/alter-session.unset.toml#read001",
+]

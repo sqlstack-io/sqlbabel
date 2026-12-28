@@ -6,6 +6,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::steps::types::CurrentClasses;
 
+/// The previous inputs and the reason a new proof supersedes them.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ProofRevision {
+    pub(crate) supersedes: String,
+    pub(crate) reason: String,
+}
+
 /// A mutation of the writer's lowering, which must give results other than DuckDB's.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mutation {

@@ -783,7 +783,7 @@ pub enum ResultState {
     MatchingWithDeclaredRefusals,
     /// None refused or differs, and none returns compared rows: only types or matching errors.
     SyntaxOnly,
-    /// A statement's refusal or guard raise names it, or a statement linked to it cannot be judged.
+    /// A refusal or guard raise names it, a linked statement cannot be judged, or every link is a signed conversion refusal.
     Refused,
     /// Its statements would match, but a required obligation is unmet or held.
     UnmetObligations,
@@ -791,7 +791,7 @@ pub enum ResultState {
     NoObligations,
     /// At least one linked statement's replay differs from Snowflake's result: a bug.
     Differs,
-    /// No recorded statement links to it.
+    /// No statement links to it, or only signed groups including a runtime divergence link to it.
     Unmeasured,
 }
 
