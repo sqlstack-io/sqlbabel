@@ -1057,6 +1057,7 @@ fn everyday_arguments(root: &std::path::Path, no_config: bool) -> ConvertArgumen
             no_config,
             strict: false,
             allow_differences: false,
+            defer_allowances: false,
             python_runtime: false,
             allow: std::collections::BTreeMap::new(),
             allow_location: None,

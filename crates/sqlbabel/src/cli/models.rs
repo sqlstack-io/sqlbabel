@@ -640,6 +640,9 @@ pub struct PolicyArguments {
     /// Allow all known differences for this run, overriding the project's `[allow]`.
     #[arg(long, conflicts_with = "strict")]
     pub allow_differences: bool,
+    /// First pass of a composed route: keep explicit vetoes but defer opt-ins.
+    #[arg(skip)]
+    pub defer_allowances: bool,
     /// Confirm a Python runtime registers the project's Python functions with SQLBabel's runtime.
     #[arg(long)]
     pub python_runtime: bool,

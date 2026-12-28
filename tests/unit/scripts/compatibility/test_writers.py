@@ -423,11 +423,14 @@ def test_given_two_inputs_when_an_aggregate_is_constant_then_deny_open_credit(
         }
         for n in (3, 7)
     }
-    cases: dict[tuple[str, str], Row] = {key: {"reason": "rows"} for key in programs}
+    cases: dict[tuple[str, str], Row] = {}
+    for selected, ref in programs:
+        for mode in ("default", "allowed"):
+            cases[mode, ref] = {"reason": "rows", "selected_mode": selected}
     with duckdb.connect() as db:
         values: dict[tuple[str, str], list[tuple]] = {
-            key: db.execute(program["sql"].replace("`", '"')).fetchall()
-            for key, program in programs.items()
+            key: db.execute(programs["default", key[1]]["sql"].replace("`", '"')).fetchall()
+            for key in cases
         }
     cases = require_metric_variation(
         cases=cases, programs=programs, values=values, target=test_case.target

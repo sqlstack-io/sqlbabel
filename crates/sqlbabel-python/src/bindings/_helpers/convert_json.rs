@@ -78,6 +78,7 @@ pub(crate) fn policy_arguments(request: &ConvertRequest) -> PyResult<PolicyArgum
         no_config: request.no_config,
         strict: request.strict,
         allow_differences: false,
+        defer_allowances: false,
         python_runtime: request.python_runtime,
         allow: request.allow.clone(),
         allow_location: request.allow_location.clone(),

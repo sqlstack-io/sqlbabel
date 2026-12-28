@@ -704,6 +704,29 @@ def test_given_the_same_options_when_converting_then_the_report_is_the_command_l
     "test_case",
     (
         BindCheckTestCase(
+            "validated local year",
+            "WITH t AS (SELECT '2024-01-01 00:30:00 +14:00'::TIMESTAMP_TZ AS ts) "
+            "SELECT YEAR(ts) FROM t",
+            True,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_validated_offset_when_strict_then_read_the_local_year(
+    test_case: BindCheckTestCase,
+) -> None:
+    conversion: Conversion = sqlbabel.convert(
+        sql=test_case.sql, options=ConvertOptions(no_config=True, strict=True)
+    )
+    assert conversion.converted is test_case.expected_converted
+    with duckdb.connect() as connection:
+        assert connection.execute(conversion.sql).fetchall() == [(2024,)]
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase(
             "ClickHouse character position", "SELECT positionUTF8('éABC', 'B') AS r", True
         ),
     ),
@@ -785,6 +808,34 @@ def test_given_a_reader_refusal_when_converting_then_the_writer_does_not_run(
     assert len(route.report["steps"]) == 1
     assert "snowflake -> duckdb" in route.rendered
     assert route.converted is test_case.expected_converted and not route.sql
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase(
+            "exact sample covariance",
+            "WITH input AS (SELECT 1 AS y, 2 AS x UNION ALL SELECT 3, 6) "
+            "SELECT COVAR_SAMP(y,x) AS r FROM input",
+            True,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_exact_covariance_when_allowing_differences_then_the_default_route_wins(
+    test_case: BindCheckTestCase,
+) -> None:
+    for target in ("databricks", "bigquery", "clickhouse"):
+        options: ConvertOptions = ConvertOptions(no_config=True, target=target)
+        default: Conversion = sqlbabel.convert(sql=test_case.sql, options=options)
+        assert default.converted is test_case.expected_converted
+        for difference in ("float_sum_any_order", "all"):
+            allowed: Conversion = sqlbabel.convert(
+                sql=test_case.sql, options=replace(options, allow={difference: True})
+            )
+            assert allowed.converted is test_case.expected_converted
+            assert allowed.sql == default.sql
+            assert allowed.divergences == default.divergences
 
 
 @pytest.mark.parametrize(

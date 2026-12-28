@@ -18,9 +18,3 @@
 # bytes = 3000
 # reason = "..."
 # ruling = "the review that accepted the growth"
-
-[[total]]
-from = 13525454
-bytes = 299
-reason = "Snowflake returns no grand total on empty input. Fourteen queries gain HAVING count(*) > 0 and one combines the guard with its existing HAVING predicate."
-ruling = "Allow only the measured growth for the empty-input correction: 14 queries at 20 bytes and one at 19 bytes."

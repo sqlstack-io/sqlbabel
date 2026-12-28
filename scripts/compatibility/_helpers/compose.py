@@ -573,6 +573,33 @@ def _pair_reviewed(*, row: Row, program: Row, receipt: Row, rules: tuple[Row, Ro
     return key in _pair_reviews().get(row["ref"], [])
 
 
+@cache
+def _notice_retirements() -> Row:
+    return json.loads(Path("coverage/translation-duckdb/notice-retirements.json").read_bytes())
+
+
+def retirement_key(*, row: Row, link: Row, previous: Row, rules: tuple[Row, Row]) -> str:
+    """Bind the old and new notices to the exact translation and its live observation."""
+    reader, writer = rules
+    first: Row = row["conversion"]["provenance"]["divergences"]
+    return fingerprint(
+        {
+            "case": row["ref"],
+            "mode": row["mode"],
+            "source": row["hash"],
+            "expected": row["expected"],
+            "engine": duckdb.__version__,
+            "reader": row["conversion"],
+            "writer": {k: v for k, v in link["program"].items() if k != WRITER_BINARY},
+            "previous": previous,
+            "report": link[POLICY_REPORT],
+            "reader_policy": {k: reader.get(k) for k in first},
+            "writer_policy": {k: writer.get(k) for k in previous["warnings"]},
+            "receipt": link["receipt"]["sha256"],
+        }
+    )
+
+
 def _policy_gap(
     *,
     row: Row,
@@ -662,7 +689,28 @@ def _policy_gap(
             return "changed_writer_notice"
         return None
     program = report
-    if previous is not None and (
+    reviews: list[Row] | None = (
+        _notice_retirements().get(row.get("ref"), {}).get(row.get("mode"))
+        if program.get("profile") == ROUTE_PROFILES[BIGQUERY]
+        else None
+    )
+    if reviews is not None:
+        if (
+            second
+            or not previous
+            or not previous.get("warnings")
+            or previous["assumptions"]
+            or observed != ROWS
+            or POLICY_REPORT not in link
+            or not link.get("receipt", {}).get("rechecked")
+            or {
+                "retired": previous["warnings"],
+                "key": retirement_key(row=row, link=link, previous=previous, rules=rules),
+            }
+            not in reviews
+        ):
+            return "changed_writer_notice"
+    elif previous is not None and (
         previous["warnings"] != second
         or previous["notes"] != program.get("notes", [])
         or previous["assumptions"]
@@ -810,6 +858,29 @@ def _previous_programs(*, root: Path, target: str) -> dict[tuple[str, str], Row]
     return programs
 
 
+def _select_routes(
+    *, rows: Iterator[tuple[Row, Row]], setups: dict[tuple[str, str], Row]
+) -> Iterator[tuple[str, Row, Row]]:
+    """Select before scoring: even an unproved default program wins if both stages converted."""
+    preferred: dict[str, tuple[Row, Row] | None] = {}
+    for row, link in rows:
+        requested: str = row["mode"]
+        ref: str = row["ref"]
+        if requested != ALLOWED:
+            converted: bool = (requested, ref) in setups or link.get("program", {}).get(
+                "converted", False
+            )
+            preferred[ref] = (row["conversion"], link) if converted else None
+        elif ref not in preferred:
+            raise InputMismatch(f"missing preceding default route: {ref}")
+        elif pair := preferred.pop(ref):
+            conversion, link = pair
+            row: Row = {**row, "mode": "default", "conversion": conversion}
+            if fingerprint(row) != link["reader_sha256"]:
+                raise InputMismatch(f"different inputs across route modes: {ref}")
+        yield requested, row, link
+
+
 def _checked_policies(
     *, directory: Path, root: Path, target: str, index: Row
 ) -> tuple[Row, tuple[Row, Row]]:
@@ -838,7 +909,6 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
     receipts: dict[str, Row] = {r["key"]: r for r in observations(root=root, target=target)}
     programs: dict[tuple[str, str], Row] = _previous_programs(root=root, target=target)
     extra: dict[tuple[str, str, str], list[Row]] = supplements(root=root, target=target)
-    hashes: dict[str, str] = {key: r["metadata_sha256"] for key, r in receipts.items()}
     cases: dict[tuple[str, str], Row] = {}
     proven: frozenset[str] = proven_steps(pins=pins, target=target)
     catalogue: dict[str, set[str]] = catalogue_proofs(pins=pins, target=target)
@@ -856,19 +926,27 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
     controls: dict[tuple[str, str, str], list[Row]] = route_controls(target)
     effects: dict[str, Row] = effect_receipts() if target == DATABRICKS else {}
     metrics: dict[tuple[str, str], list[tuple]] = {}
-    rows: Iterator[Row] = reader_rows(contracts=directory / "reader-contracts.jsonl", links=links)
-    with (
-        replay_connection() as connection,
-        (directory / f"writer-{target}.jsonl").open() as stream,
-    ):
-        for row, line in zip(rows, stream, strict=True):
-            link: Row = writer_link(row=row, writer=writer, receipts=hashes, open_input=open_input)
-            link = attach_supplements(link=link, extra=extra)
-            if row["pin"] != pins[SNOWFLAKE] or (not open_input and json.loads(line) != link):
-                raise InputMismatch(f"stale route: {row['ref']}")
+
+    def emissions() -> Iterator[tuple[Row, Row]]:
+        hashes: dict[str, str] = {key: r["metadata_sha256"] for key, r in receipts.items()}
+        rows: Iterator[Row] = reader_rows(
+            contracts=directory / "reader-contracts.jsonl", links=links
+        )
+        with (directory / f"writer-{target}.jsonl").open() as stream:
+            for row, line in zip(rows, stream, strict=True):
+                link: Row = writer_link(
+                    row=row, writer=writer, receipts=hashes, open_input=open_input
+                )
+                link = attach_supplements(link=link, extra=extra)
+                if row["pin"] != pins[SNOWFLAKE] or (not open_input and json.loads(line) != link):
+                    raise InputMismatch(f"stale route: {row['ref']}")
+                yield row, link
+
+    with replay_connection() as connection:
+        for requested, row, link in _select_routes(rows=emissions(), setups=setups):
             identity: tuple[str, str] = row["mode"], row["ref"]
             if identity in setups and not row["effect"]:
-                link = {
+                link: Row = {
                     **setup_link(link=link, program=setups[identity]),
                     STEPPED_GUARDS: _stepped_guards(
                         row=row, program=setups[identity], target=target, proven=proven
@@ -929,7 +1007,7 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
                 ):
                     reason = UNPROVED
                 if open_input and row["source_setup"] and not row["effect"] and reason == ROWS:
-                    metrics[identity] = observed_rows(
+                    metrics[requested, row["ref"]] = observed_rows(
                         receipt=receipt, target=json.loads(receipt["metadata"]), physical=False
                     )
             closed: str | None = (
@@ -946,7 +1024,8 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
             steps: set[str] = set(row["conversion"].get("steps", ())) | (
                 {closed} if closed else set()
             )
-            cases[row["mode"], row["ref"]] = {
+            cases[requested, row["ref"]] = {
+                "selected_mode": row["mode"],
                 "observation": observed,
                 "warning": warning,
                 "controls": link.get("controls", {}),
@@ -1006,7 +1085,9 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
     report["sample"] = (
         None
         if open_input
-        else route_sample(report=report, index=index, directory=directory, source_results=results)
+        else route_sample(
+            report=report, index=index, directory=directory, source_results=results, setups=setups
+        )
     )
     return report
 

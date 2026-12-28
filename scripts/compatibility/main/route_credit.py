@@ -11,7 +11,7 @@ from scripts.compatibility.types import Row
 
 
 def route_credit(argv: list[str] | None = None) -> int:
-    """Print a Markdown table of the route reports; exit 1 when any reports a mismatch."""
+    """Fail on mismatches or when allowing known differences loses a default form."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=route_credit.__doc__)
     parser.add_argument("reports", type=Path, nargs="+", help="route reports, one per writer")
     parser.add_argument("--base-cases", type=Path, help="route-credit-cases before the pin change")
@@ -34,6 +34,16 @@ def route_credit(argv: list[str] | None = None) -> int:
         ]
         lines.append("| " + " | ".join(cells) + " |")
         failed = failed or bool(report["failed"])
+        for scope, result in (("open_input", opened), ("fixture", report)):
+            lost: set[str] = set(result["default"]["candidates"]) - set(
+                result[ALLOWED]["candidates"]
+            )
+            for form in sorted(lost):
+                print(
+                    f"{report['writer']['target']} / {scope}: allowing differences lost {form}",
+                    file=sys.stderr,
+                )
+                failed = True
         if args.base_cases:
             name: str = f"route-cases-{report['writer']['target']}.jsonl"
             for loss in pin_losses(base=args.base_cases / name, head=path.parent / name):
