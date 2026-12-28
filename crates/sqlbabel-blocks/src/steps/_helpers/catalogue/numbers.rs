@@ -28,6 +28,40 @@ const NUMBERS: &[Operand] = &[
 
 const EXACT: &[Property] = &[Property::NullPropagating, Property::Deterministic];
 
+/// The closed integer domains that can be checked exhaustively on each writer.
+pub(crate) const ONE_DIGIT: Step = Step {
+    id: "snowflake.one_digit",
+    meaning: "Integer from -9 to 9 as NUMBER(1,0)",
+    operands: &[Operand {
+        name: "part",
+        ty: OperandType::Scalar("integer"),
+    }],
+    block: CAST,
+    types: StepTypes::Fixed,
+    lowering: integer_cast::<1>,
+    result: |_| {
+        Ok(SnowflakeType::Number {
+            precision: 1,
+            scale: 0,
+        })
+    },
+    guards: &[],
+    properties: EXACT,
+};
+pub(crate) const TWO_DIGITS: Step = Step {
+    id: "snowflake.two_digits",
+    meaning: "Integer from -99 to 99 as NUMBER(2,0)",
+    block: CAST,
+    lowering: integer_cast::<2>,
+    result: |_| {
+        Ok(SnowflakeType::Number {
+            precision: 2,
+            scale: 0,
+        })
+    },
+    ..ONE_DIGIT
+};
+
 /// `a + b` of two NUMBERs whose exact sum fits 38 digits.
 pub(crate) const ADD: Step = Step {
     id: "snowflake.add",
@@ -103,6 +137,24 @@ pub(crate) const NUMBER_TO_FLOAT: Step = Step {
     guards: &[],
     properties: EXACT,
 };
+
+fn integer_cast<const P: u8>(
+    args: &[String],
+    _: &[SnowflakeType],
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    let [value] = args else {
+        return Err("an integer cast takes one operand".to_owned());
+    };
+    cast(
+        value,
+        SnowflakeType::Number {
+            precision: P,
+            scale: 0,
+        },
+        log,
+    )
+}
 
 /// The cast of one NUMBER operand to FLOAT.
 fn to_float(
