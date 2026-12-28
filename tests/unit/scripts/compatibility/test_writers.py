@@ -62,6 +62,31 @@ def test_given_a_zoned_timestamp_when_only_the_input_changes_then_require_the_re
 @pytest.mark.parametrize(
     "test_case",
     (
+        ScriptedTestCase("copied equality", {"expression": "TRUE"}, False),
+        ScriptedTestCase("live comparison", {"expression": "MIN(t) = MAX(t)"}, True),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_equal_timestamps_when_one_changes_then_the_comparison_must_change(
+    test_case: ScriptedTestCase,
+) -> None:
+    cell: str = "'2024-01-15 10:00:00 +00:00'"
+    cast: str = f"CAST({cell} AS TIMESTAMP_TZ(9))"
+    inputs: str = f"WITH input AS (SELECT {cast} AS t UNION ALL SELECT {cast})"
+    reader: str = inputs.replace("TIMESTAMP_TZ(9)", "TIMESTAMPTZ")
+    row: Row = {
+        "inputs": [{"type": "TIMESTAMP_TZ(9)", "cells": [cell, cell]}],
+        "mode": "default",
+        "source_sql": f"{inputs} SELECT MIN(t) = MAX(t) FROM input",
+        "conversion": {"sql": f"{reader} SELECT {test_case.conversion['expression']} FROM input"},
+    }
+    with duckdb.connect() as db:
+        assert reader_follows_input(connection=db, row=row) == test_case.expected_scripted
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         WriterTestCase(
             "Databricks setup", "databricks", "bigquery", expected_error="context_review"
         ),
