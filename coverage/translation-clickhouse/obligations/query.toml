@@ -4,6 +4,182 @@
 # boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "ch.query.select.all.aggregate-all.t001"
+form = "ch.query.select.all.aggregate-all"
+kind = "type_combination"
+target = "Int32"
+note = "select.all.aggregate-all with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.all.aggregate-all.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.all.aggregate-all.t002"
+form = "ch.query.select.all.aggregate-all"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.all.aggregate-all with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.all.aggregate-all.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.all.select-all.t001"
+form = "ch.query.select.all.select-all"
+kind = "type_combination"
+target = "Int32"
+note = "select.all.select-all with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.all.select-all.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.all.select-all.t002"
+form = "ch.query.select.all.select-all"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.all.select-all with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.all.select-all.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.apply-modifier.t001"
+form = "ch.query.select.apply-modifier"
+kind = "type_combination"
+target = "Int32"
+note = "select.apply-modifier with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.apply-modifier.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.apply-modifier.t002"
+form = "ch.query.select.apply-modifier"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.apply-modifier with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.apply-modifier.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.array-join.t001"
+form = "ch.query.select.array-join"
+kind = "type_combination"
+target = "Int32"
+note = "select.array-join with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.array-join.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.array-join.t002"
+form = "ch.query.select.array-join"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.array-join with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.array-join.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.columns.t001"
+form = "ch.query.select.columns"
+kind = "type_combination"
+target = "Int32"
+note = "select.columns with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.columns.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.columns.t002"
+form = "ch.query.select.columns"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.columns with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.columns.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.except-modifier.t001"
+form = "ch.query.select.except-modifier"
+kind = "type_combination"
+target = "Int32"
+note = "select.except-modifier with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.except-modifier.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.except-modifier.t002"
+form = "ch.query.select.except-modifier"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.except-modifier with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.except-modifier.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.except.except-from.t001"
+form = "ch.query.select.except.except-from"
+kind = "type_combination"
+target = "Int32"
+note = "select.except.except-from with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.except.except-from.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.except.except-from.t002"
+form = "ch.query.select.except.except-from"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.except.except-from with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.except.except-from.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.except.from-except-select-from.t001"
+form = "ch.query.select.except.from-except-select-from"
+kind = "type_combination"
+target = "Int32"
+note = "select.except.from-except-select-from with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.except.from-except-select-from.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.except.from-except-select-from.t002"
+form = "ch.query.select.except.from-except-select-from"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.except.from-except-select-from with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.except.from-except-select-from.toml#v002_null"]
+required = true
+
+[[obligation]]
 id = "ch.query.select.from.from-comma.t001"
 form = "ch.query.select.from.from-comma"
 kind = "type_combination"
@@ -23,6 +199,391 @@ note = "select.from.from-comma with Nullable(Int32)."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/query/select.from.from-comma.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.from.from-first.t001"
+form = "ch.query.select.from.from-first"
+kind = "type_combination"
+target = "Int32"
+note = "select.from.from-first with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.from.from-first.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.from.from-first.t002"
+form = "ch.query.select.from.from-first"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.from.from-first with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.from.from-first.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.group-by.cube.t001"
+form = "ch.query.select.group-by.cube"
+kind = "type_combination"
+target = "Int32"
+note = "select.group-by.cube with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.group-by.cube.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.group-by.cube.t002"
+form = "ch.query.select.group-by.cube"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.group-by.cube with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.group-by.cube.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.group-by.group-by-all.t001"
+form = "ch.query.select.group-by.group-by-all"
+kind = "type_combination"
+target = "Int32"
+note = "select.group-by.group-by-all with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.group-by.group-by-all.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.group-by.group-by-all.t002"
+form = "ch.query.select.group-by.group-by-all"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.group-by.group-by-all with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.group-by.group-by-all.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.group-by.grouping-sets.t001"
+form = "ch.query.select.group-by.grouping-sets"
+kind = "type_combination"
+target = "Int32"
+note = "select.group-by.grouping-sets with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.group-by.grouping-sets.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.group-by.grouping-sets.t002"
+form = "ch.query.select.group-by.grouping-sets"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.group-by.grouping-sets with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.group-by.grouping-sets.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.group-by.rollup.t001"
+form = "ch.query.select.group-by.rollup"
+kind = "type_combination"
+target = "Int32"
+note = "select.group-by.rollup with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.group-by.rollup.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.group-by.rollup.t002"
+form = "ch.query.select.group-by.rollup"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.group-by.rollup with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.group-by.rollup.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.intersect.t001"
+form = "ch.query.select.intersect"
+kind = "type_combination"
+target = "Int32"
+note = "select.intersect with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.intersect.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.intersect.t002"
+form = "ch.query.select.intersect"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.intersect with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.intersect.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.join.t001"
+form = "ch.query.select.join"
+kind = "type_combination"
+target = "Int32"
+note = "select.join with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.join.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.join.t002"
+form = "ch.query.select.join"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.join with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.join.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.join.paste-join.t001"
+form = "ch.query.select.join.paste-join"
+kind = "type_combination"
+target = "no input"
+note = "select.join.paste-join with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.join.paste-join.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.limit-by.t001"
+form = "ch.query.select.limit-by"
+kind = "type_combination"
+target = "Int32"
+note = "select.limit-by with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.limit-by.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.limit-by.t002"
+form = "ch.query.select.limit-by"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.limit-by with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.limit-by.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.limit.limit.t001"
+form = "ch.query.select.limit.limit"
+kind = "type_combination"
+target = "Int32"
+note = "select.limit.limit with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.limit.limit.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.limit.limit.t002"
+form = "ch.query.select.limit.limit"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.limit.limit with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.limit.limit.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.limit.limit-offset.t001"
+form = "ch.query.select.limit.limit-offset"
+kind = "type_combination"
+target = "Int32"
+note = "select.limit.limit-offset with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.limit.limit-offset.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.limit.limit-offset.t002"
+form = "ch.query.select.limit.limit-offset"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.limit.limit-offset with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.limit.limit-offset.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.limit.limit.syntax.t001"
+form = "ch.query.select.limit.limit.syntax"
+kind = "type_combination"
+target = "Int32"
+note = "select.limit.limit.syntax with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.limit.limit.syntax.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.limit.limit.syntax.t002"
+form = "ch.query.select.limit.limit.syntax"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.limit.limit.syntax with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.limit.limit.syntax.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.t001"
+form = "ch.query.select.limit.select-top-from-numbers"
+kind = "type_combination"
+target = "no input"
+note = "select.limit.select-top-from-numbers with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.limit.select-top-from-numbers.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.t001"
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "type_combination"
+target = "no input"
+note = "select.limit.select-top-from-numbers.syntax with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.limit.select-top-from-numbers.syntax.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.t001"
+form = "ch.query.select.offset.subscript"
+kind = "type_combination"
+target = "Int32"
+note = "select.offset.subscript with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.offset.subscript.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.t002"
+form = "ch.query.select.offset.subscript"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.offset.subscript with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.offset.subscript.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.syntax.t001"
+form = "ch.query.select.offset.subscript.syntax"
+kind = "type_combination"
+target = "Int32"
+note = "select.offset.subscript.syntax with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.offset.subscript.syntax.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.syntax.t002"
+form = "ch.query.select.offset.subscript.syntax"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.offset.subscript.syntax with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.offset.subscript.syntax.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.order-by.order-by-modifiers.t001"
+form = "ch.query.select.order-by.order-by-modifiers"
+kind = "type_combination"
+target = "Int32"
+note = "select.order-by.order-by-modifiers with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.order-by.order-by-modifiers.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.order-by.order-by-modifiers.t002"
+form = "ch.query.select.order-by.order-by-modifiers"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.order-by.order-by-modifiers with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.order-by.order-by-modifiers.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.replace-modifier.t001"
+form = "ch.query.select.replace-modifier"
+kind = "type_combination"
+target = "Int32"
+note = "select.replace-modifier with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.replace-modifier.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.replace-modifier.t002"
+form = "ch.query.select.replace-modifier"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.replace-modifier with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.replace-modifier.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.union.t001"
+form = "ch.query.select.union"
+kind = "type_combination"
+target = "Int32"
+note = "select.union with Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.union.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.union.t002"
+form = "ch.query.select.union"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "select.union with Nullable(Int32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.union.toml#v002_null"]
 required = true
 
 [[obligation]]
@@ -67,4 +628,15 @@ note = "select.with.as.common-scalar-expressions with Nullable(Int32)."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/query/select.with.as.common-scalar-expressions.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.query.select.with.with-recursive.t001"
+form = "ch.query.select.with.with-recursive"
+kind = "type_combination"
+target = "no input"
+note = "select.with.with-recursive with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/query/select.with.with-recursive.toml#v001_types"]
 required = true

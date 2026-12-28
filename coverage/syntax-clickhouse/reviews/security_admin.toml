@@ -1,0 +1,358 @@
+# Reviews of the pinned syntax cases and parser trees.
+
+[[review]]
+id = "ch-security-admin-001"
+family = "security_admin"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.set-role.default-role-none-all",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00495, 00511."
+
+[review.fingerprints]
+"ch.security_admin.set-role.default-role-none-all" = "5cf6f976833d50bf151ed279bb9fb23b2e49d27c67cecc39ec27da44e791fd02"
+
+[review.definitions]
+"ch.security_admin.set-role.default-role-none-all" = "182ea7907b2c608366c252335e83a8b3ee38048d62f601affbffabdbc533bd0e"
+
+[[review]]
+id = "ch-security-admin-002"
+family = "security_admin"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.set-role.role-default-none-all",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00511, OK."
+
+[review.fingerprints]
+"ch.security_admin.set-role.role-default-none-all" = "ffeb27f471e33eb6185bd8391febd5a02c5a5c211f7f39e4a0e85de2fe1bc7ef"
+
+[review.definitions]
+"ch.security_admin.set-role.role-default-none-all" = "606b3e85dfdae4c68cc90ad6e0e5e989fef207984cdd4491902c4eeb473cdb66"
+
+[[review]]
+id = "ch-security-admin-003"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.execute-as.execute-as",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00344."
+
+[review.fingerprints]
+"ch.security_admin.execute-as.execute-as" = "c3674dea9e9eb48597901fa9be2f1332fbea8a4c7901ec774168517ffecfde07"
+
+[review.definitions]
+"ch.security_admin.execute-as.execute-as" = "ca7bf63fceeba436193fe2c1aa5abffe15f9e9746a5fc7d248d24f91bc4444b9"
+
+[[review]]
+id = "ch-security-admin-004"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.execute-as.execute-as.syntax",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00344."
+
+[review.fingerprints]
+"ch.security_admin.execute-as.execute-as.syntax" = "19e343b7acb9b5a724d7313b1af5ecd4910b243829159d3cdd769f2e7d8e5fff"
+
+[review.definitions]
+"ch.security_admin.execute-as.execute-as.syntax" = "c146b25212306b5a22db30517564bb4a19febc143041bc0c4ffe166793c06ab7"
+
+[[review]]
+id = "ch-security-admin-005"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.execute-as.grant-impersonate-on-to",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00511."
+
+[review.fingerprints]
+"ch.security_admin.execute-as.grant-impersonate-on-to" = "44a1d4debc9b4120ccafed64409829891c54e3c78aaf706bb05de5f9aa33ffab"
+
+[review.definitions]
+"ch.security_admin.execute-as.grant-impersonate-on-to" = "1416f3781446eeb8fd4ce36fd10f395d91946550c00cf41d85d1039c14c071eb"
+
+[[review]]
+id = "ch-security-admin-006"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.execute-as.grant-impersonate-on-to.syntax",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00511."
+
+[review.fingerprints]
+"ch.security_admin.execute-as.grant-impersonate-on-to.syntax" = "7975e0ed0fb11054dd6d28bbc58eb24f40452b7818496d05622d811099a6bea2"
+
+[review.definitions]
+"ch.security_admin.execute-as.grant-impersonate-on-to.syntax" = "59b91a0f1e7fc6e143c3b38c5f485a9cb77193e71512cf2a62355ae3bbc8a1e2"
+
+[[review]]
+id = "ch-security-admin-007"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.grant.cluster-on-to",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00511."
+
+[review.fingerprints]
+"ch.security_admin.grant.cluster-on-to" = "600391c458efe442efc008673ec11ecffb22f47af39522bac7340567e179aad8"
+
+[review.definitions]
+"ch.security_admin.grant.cluster-on-to" = "072dddbe908227680b71b12ce49b3d841e4d146e067a956730040dc84d96b978"
+
+[[review]]
+id = "ch-security-admin-008"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.grant.current-grants-on-on",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00495, 00511."
+
+[review.fingerprints]
+"ch.security_admin.grant.current-grants-on-on" = "7e6498554f3320c489bd0f354c645725ce1fa2b31d981e3bb7d2b6508f683377"
+
+[review.definitions]
+"ch.security_admin.grant.current-grants-on-on" = "9b842562ebb9c85018b464b9ce3ad6f9e3406784df6cf229c41537698bc9faf0"
+
+[[review]]
+id = "ch-security-admin-009"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.revoke.from-current-user-all-all",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00511."
+
+[review.fingerprints]
+"ch.security_admin.revoke.from-current-user-all-all" = "e4b326683b61705ef47fcb89ea59be67fd5a30458de2d1ad17556c1a03e0de21"
+
+[review.definitions]
+"ch.security_admin.revoke.from-current-user-all-all" = "0c3d6a619083455caa1f6d622d3adef8820d3085066da9792f68e4203fa0b2a9"
+
+[[review]]
+id = "ch-security-admin-010"
+family = "security_admin"
+parser_tree = "0e63af6ecd7ec5c0346dbe5c0a2726fdb1ef5090"
+reviewed_utc = "2026-12-28T08:52:22Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.grant.read-on-to",
+]
+note = "Syntax only. Whole-text ClickHouse 26.1.12.23 formatQueryOrNull and strict structured reader agree, including negative controls. No execution equivalence claimed."
+
+[review.fingerprints]
+"ch.security_admin.grant.read-on-to" = "485c3a17a39a344e3f409b22d14cc07250fe75bcfb97bcd9bbc63d01f340969b"
+
+[review.definitions]
+"ch.security_admin.grant.read-on-to" = "6d3a427e38d04498f9f11984bf3cecd058bae1596a3b4927658975048ccf4ed0"
+
+[[review]]
+id = "ch-security-admin-011"
+family = "security_admin"
+parser_tree = "ae43940ec816a50692d7d58d2f583895713cad5a"
+reviewed_utc = "2026-12-28T09:53:51Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.check-grant",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Column privileges bind exact tables. Prefix targets without columns parse; all three incompatible combinations remain refusals."
+
+[review.fingerprints]
+"ch.security_admin.check-grant" = "5bc762e0bd2cd8e16fc0405e6f22b0b532df478b5ab76c709581c3f7bbcd929c"
+
+[review.definitions]
+"ch.security_admin.check-grant" = "86f7da1ea9f0e651b44628164711fb37beb7d59261fe25f55a63c7f70aa0a295"
+
+[[review]]
+id = "ch-security-admin-012"
+family = "security_admin"
+parser_tree = "ae43940ec816a50692d7d58d2f583895713cad5a"
+reviewed_utc = "2026-12-28T09:53:51Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.grant.on-to-current-user",
+]
+note = "ClickHouse 26.1.12.23 syntax only. One cluster, distinct grantees and both options survive. Exact column grants and column-free prefix grants parse separately; the isolated column-plus-prefix case fails."
+
+[review.fingerprints]
+"ch.security_admin.grant.on-to-current-user" = "da487d0e93d3b6fc38060bb3680364c328b5f8effe7d6205159a5b326d133e37"
+
+[review.definitions]
+"ch.security_admin.grant.on-to-current-user" = "c2576bb454b6510547bf6c56d15a4ab3fb33265cd35e013137214681b936dbb5"
+
+[[review]]
+id = "ch-security-admin-013"
+family = "security_admin"
+parser_tree = "ae43940ec816a50692d7d58d2f583895713cad5a"
+reviewed_utc = "2026-12-28T09:53:51Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.grant.to-current-user",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Both role and recipient lists, cluster, ADMIN and REPLACE are preserved."
+
+[review.fingerprints]
+"ch.security_admin.grant.to-current-user" = "37e4d77946a05a0dd82effe2663ab6a2332b59db1520d1a9cc507878a8f09313"
+
+[review.definitions]
+"ch.security_admin.grant.to-current-user" = "bb34c39d5cd28f79ebd9ca559b21064596db46acbbadaf742b66549542ddbe2c"
+
+[[review]]
+id = "ch-security-admin-014"
+family = "security_admin"
+parser_tree = "ae43940ec816a50692d7d58d2f583895713cad5a"
+reviewed_utc = "2026-12-28T09:53:51Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.move",
+]
+note = "ClickHouse 26.1.12.23 syntax only. All five object classes are distinguished. The row policy includes its ON target and separate destination."
+
+[review.fingerprints]
+"ch.security_admin.move" = "f6ebf4fbdc4f030654ef6edf7a54c4b1c903d35091c7d682da789c480ffb4bd6"
+
+[review.definitions]
+"ch.security_admin.move" = "174dbf57e4ee78dafcdf8265e8283644e58111ba374691f9df7123ad0c9275bb"
+
+[[review]]
+id = "ch-security-admin-015"
+family = "security_admin"
+parser_tree = "ae43940ec816a50692d7d58d2f583895713cad5a"
+reviewed_utc = "2026-12-28T09:53:51Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.revoke.on-from-current-user-all",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Exact table and column lists, cluster and FROM recipients survive, including ALL EXCEPT and CURRENT_USER."
+
+[review.fingerprints]
+"ch.security_admin.revoke.on-from-current-user-all" = "6078839b589f4ad40ff571765f3734e991934559657f2e06db52b65a4355ced8"
+
+[review.definitions]
+"ch.security_admin.revoke.on-from-current-user-all" = "1d6b8f6b3d64c1e86ac49acde4a1398baf53261054e7fe41b1f1aa9ee4cc87e9"
+
+[[review]]
+id = "ch-security-admin-016"
+family = "security_admin"
+parser_tree = "ab4a4f2e808d865f74ffe87adbff05a7362739c9"
+reviewed_utc = "2026-12-28T10:14:03Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.alter.role",
+]
+note = "ClickHouse 26.1.12.23 syntax only. The rename, multiple roles, ordered drops, setting bounds, modes and profile lists survive as separate nodes."
+
+[review.fingerprints]
+"ch.security_admin.alter.role" = "0510854d1db2c047a35fac97c1cb7db992329235df2a596d1eaa7b2227251b6d"
+
+[review.definitions]
+"ch.security_admin.alter.role" = "5b7d755a38abe86f8e1c5d93e45d178340ae9f553930304f093e2f17b1e05665"
+
+[[review]]
+id = "ch-security-admin-017"
+family = "security_admin"
+parser_tree = "ab4a4f2e808d865f74ffe87adbff05a7362739c9"
+reviewed_utc = "2026-12-28T10:14:03Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.alter.settings-profile",
+]
+note = "ClickHouse 26.1.12.23 syntax only. The pinned grammar accepts ADD PROFILES before TO and rejects the reverse. The tree keeps recipients separate from the ordered changes."
+
+[review.fingerprints]
+"ch.security_admin.alter.settings-profile" = "42308b0acf6a6cf77cebe491ff77b7cad06b5621881265890bcfb09c9b14e06c"
+
+[review.definitions]
+"ch.security_admin.alter.settings-profile" = "e2560aa236fe906d533cbeeca5edb65907be5466b770272b108b11bdff94477f"
+
+[[review]]
+id = "ch-security-admin-018"
+family = "security_admin"
+parser_tree = "ab4a4f2e808d865f74ffe87adbff05a7362739c9"
+reviewed_utc = "2026-12-28T10:14:03Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.create.role",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Existence flags, storage, cluster, setting names, limits and modes survive, including quoted names."
+
+[review.fingerprints]
+"ch.security_admin.create.role" = "1412add7ef2d1a63beb2ff1289f92f9aa3db6f1b028cd0839166a4255d878250"
+
+[review.definitions]
+"ch.security_admin.create.role" = "a72442523c8d77520d60dbfdfe719b390f5c000f8ed06d0934f19597324e5750"
+
+[[review]]
+id = "ch-security-admin-019"
+family = "security_admin"
+parser_tree = "ab4a4f2e808d865f74ffe87adbff05a7362739c9"
+reviewed_utc = "2026-12-28T10:14:03Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.create.settings-profile",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Inheritance, limits, names, storage, cluster and recipient alternatives survive as structured clauses."
+
+[review.fingerprints]
+"ch.security_admin.create.settings-profile" = "a83f9aa4b6675924373707cb8c022be52d40b9d66cac816f7c471077d26f8d76"
+
+[review.definitions]
+"ch.security_admin.create.settings-profile" = "b1463dde918e417ebff09a9d3da7b1c9ccaa65ac0af7a1453ec94b7cccc6a2fa"
+
+[[review]]
+id = "ch-security-admin-020"
+family = "security_admin"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:33:05Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.alter.quota",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Key lists, intervals, limits and role targets retain their structure. Native parsing agrees on positive and negative cases. Post-parse errors count only for syntax."
+
+[review.fingerprints]
+"ch.security_admin.alter.quota" = "ef889a8882031e5be6d2bcfd0c3e78590810f904a1667f71f2209f127316572b"
+
+[review.definitions]
+"ch.security_admin.alter.quota" = "c1f234abe30b164de54deca22c99342d6ace9ff36e197613090ad322cfb683fc"
+
+[[review]]
+id = "ch-security-admin-021"
+family = "security_admin"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:33:05Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.create.quota",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Key lists, intervals, limits and role targets retain their structure. Native parsing agrees on positive and negative cases. Post-parse errors count only for syntax."
+
+[review.fingerprints]
+"ch.security_admin.create.quota" = "da8aec3f089fad0e50d0f4c26477b5451e04d54b1cf753d5837b7212d0229a39"
+
+[review.definitions]
+"ch.security_admin.create.quota" = "6d9f6f635a051bab8c20bdb704ef5da61f665abf873a9a992717318c674f501d"

@@ -40,7 +40,7 @@ forms = ["ch.expressions.syntax.alias"]
 shell = true
 
 [[link]]
-constructs = ["node:star"]
+constructs = ["node:star", "spelling:plain_star"]
 forms = ["ch.expressions.syntax.asterisk"]
 
 [[no_form]]
@@ -727,3 +727,492 @@ forms = ["ch.expressions.type.variant"]
 [[link]]
 constructs = ["cast:JSON"]
 forms = ["ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip"]
+
+# ClickHouse query clauses and table sources.
+
+# A refused subquery source stops at FROM, before any projection inside the subquery.
+[[link]]
+constructs = ["node:from", "spelling:from_subquery"]
+forms = ["ch.query.select.select-join-on-using"]
+
+[[link]]
+constructs = ["join:array"]
+forms = ["ch.query.select.array-join"]
+
+[[link]]
+constructs = ["fn:COLUMNS"]
+forms = ["ch.query.select.columns"]
+
+[[link]]
+constructs = ["node:except"]
+forms = ["ch.query.select.except.from-except-select-from"]
+
+[[link]]
+constructs = ["clause:group_by", "node:cube"]
+forms = ["ch.query.select.group-by.cube"]
+
+[[link]]
+constructs = ["clause:group_by", "clause:group_by_all"]
+forms = ["ch.query.select.group-by.group-by-all"]
+
+[[link]]
+constructs = ["clause:group_by", "node:grouping_sets"]
+forms = ["ch.query.select.group-by.grouping-sets"]
+
+[[link]]
+constructs = ["clause:group_by", "node:rollup"]
+forms = ["ch.query.select.group-by.rollup"]
+
+[[link]]
+constructs = ["node:intersect"]
+forms = ["ch.query.select.intersect"]
+
+[[link]]
+constructs = ["join:inner"]
+forms = ["ch.query.select.join"]
+
+[[link]]
+constructs = ["join:paste"]
+forms = ["ch.query.select.join.paste-join"]
+
+[[link]]
+constructs = ["clause:limit_by", "spelling:limit_by"]
+forms = ["ch.query.select.limit-by"]
+
+[[link]]
+constructs = ["clause:limit", "spelling:limit_count"]
+forms = ["ch.query.select.limit.limit"]
+
+[[link]]
+constructs = ["clause:limit", "clause:offset", "spelling:limit_offset"]
+forms = ["ch.query.select.limit.limit-offset"]
+
+[[link]]
+constructs = ["clause:limit", "clause:offset", "spelling:limit_comma"]
+forms = ["ch.query.select.limit.limit.syntax"]
+
+[[link]]
+constructs = ["node:union"]
+forms = ["ch.query.select.union"]
+
+[[link]]
+constructs = ["clause:with_recursive"]
+forms = ["ch.query.select.with.with-recursive"]
+
+[[link]]
+constructs = ["fn:GROUPCONCAT"]
+forms = ["ch.functions.aggregate.groupconcat"]
+
+[[link]]
+constructs = ["fn:MANNWHITNEYUTEST"]
+forms = ["ch.functions.aggregate.mannwhitneyutest"]
+
+[[link]]
+constructs = ["fn:LOOP", "spelling:loop_pair"]
+forms = ["ch.functions.table.loop.loop"]
+
+[[link]]
+constructs = ["fn:LOOP", "spelling:loop_call"]
+forms = ["ch.functions.table.loop.loop-other-table-function"]
+
+[[link]]
+constructs = ["fn:LOOP", "spelling:loop_qualified"]
+forms = ["ch.functions.table.loop.loop.syntax"]
+
+[[link]]
+constructs = ["spelling:json_array_path"]
+forms = ["ch.expressions.type.newjson.select-from"]
+
+[[link]]
+constructs = ["spelling:grouping_call"]
+forms = ["ch.functions.aggregate.grouping-function"]
+
+[[link]]
+constructs = ["spelling:view_query"]
+forms = ["ch.functions.table.view"]
+
+[[link]]
+constructs = ["spelling:aggregate_all"]
+forms = ["ch.query.select.all.aggregate-all"]
+
+[[link]]
+constructs = ["spelling:select_all"]
+forms = ["ch.query.select.all.select-all"]
+
+[[link]]
+constructs = ["spelling:star_apply"]
+forms = ["ch.query.select.apply-modifier"]
+
+[[link]]
+constructs = ["spelling:from_first"]
+forms = ["ch.query.select.from.from-first"]
+
+[[link]]
+constructs = ["spelling:top_count"]
+forms = ["ch.query.select.limit.select-top-from-numbers"]
+
+[[link]]
+constructs = ["spelling:top_fraction"]
+forms = ["ch.query.select.limit.select-top-from-numbers.syntax"]
+
+[[link]]
+constructs = ["spelling:offset_rows"]
+forms = ["ch.query.select.offset.subscript"]
+
+[[link]]
+constructs = ["spelling:collate"]
+forms = ["ch.query.select.order-by.order-by-modifiers"]
+
+[[link]]
+constructs = ["node:star", "spelling:star_replace"]
+forms = ["ch.query.select.replace-modifier"]
+
+[[link]]
+constructs = ["node:star", "spelling:star_except"]
+forms = ["ch.query.select.except-modifier", "ch.query.select.except.except-from"]
+
+[[link]]
+constructs = ["node:window_function"]
+forms = ["ch.functions.window"]
+
+[[link]]
+constructs = ["clause:limit", "clause:offset", "spelling:limit_offset"]
+forms = ["ch.query.select.offset.subscript.syntax"]
+
+[[no_form]]
+constructs = ["clause:union_all"]
+reason = "The ALL quantifier is part of the UNION production, linked by the set operation."
+
+[[no_form]]
+constructs = ["clause:settings"]
+reason = "Query settings enable individual features. A trailing SETTINGS clause is not a standalone SET statement."
+
+[[no_form]]
+constructs = ["node:command"]
+reason = "An opaque command does not establish which query form the parser recognised."
+
+[[no_form]]
+constructs = ["node:paren"]
+reason = "Parentheses group a subexpression, including the members of a grouping set."
+
+[[no_form]]
+constructs = ["fn:UNIQTHETASTATE"]
+reason = "The State combinator supplies a sketch argument. There is no separate uniqThetaState call in the catalogue."
+
+# Parameter lists distinguish these aggregates from ordinary calls.
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_aggthrow"]
+forms = ["ch.functions.aggregate.aggthrow"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_approx_top_count"]
+forms = ["ch.functions.aggregate.approx-top-k.approx-top-count"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_approx_top_k"]
+forms = ["ch.functions.aggregate.approx-top-k.approx-top-k"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_approx_top_sum"]
+forms = ["ch.functions.aggregate.approx-top-sum"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_estimatecompressionratio"]
+forms = ["ch.functions.aggregate.estimatecompressionratio"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_exponentialmovingaverage"]
+forms = ["ch.functions.aggregate.exponentialmovingaverage"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_exponentialtimedecayedavg"]
+forms = ["ch.functions.aggregate.exponentialtimedecayedavg"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_exponentialtimedecayedcount"]
+forms = ["ch.functions.aggregate.exponentialtimedecayedcount"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_exponentialtimedecayedmax"]
+forms = ["ch.functions.aggregate.exponentialtimedecayedmax"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_exponentialtimedecayedsum"]
+forms = ["ch.functions.aggregate.exponentialtimedecayedsum"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_grouparrayinsertat"]
+forms = ["ch.functions.aggregate.grouparrayinsertat"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_grouparraylast"]
+forms = ["ch.functions.aggregate.grouparraylast"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_grouparraysample"]
+forms = ["ch.functions.aggregate.grouparraysample"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_grouparraysorted"]
+forms = ["ch.functions.aggregate.grouparraysorted"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_kolmogorovsmirnovtest"]
+forms = ["ch.functions.aggregate.kolmogorovsmirnovtest"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_meanztest"]
+forms = ["ch.functions.aggregate.meanztest"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_histogram"]
+forms = ["ch.functions.aggregate.parametric.histogram"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_sequencecount"]
+forms = ["ch.functions.aggregate.parametric.sequencecount"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_sequencematch"]
+forms = ["ch.functions.aggregate.parametric.sequencematch"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_sequencematchevents"]
+forms = ["ch.functions.aggregate.parametric.sequencematchevents"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_sequencenextnode"]
+forms = ["ch.functions.aggregate.parametric.sequencenextnode"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_summapfiltered"]
+forms = ["ch.functions.aggregate.parametric.summapfiltered"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_summapfilteredwithoverflow"]
+forms = ["ch.functions.aggregate.parametric.summapfilteredwithoverflow"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_windowfunnel"]
+forms = ["ch.functions.aggregate.parametric.windowfunnel"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_median"]
+forms = ["ch.functions.aggregate.quantile.median"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantile"]
+forms = ["ch.functions.aggregate.quantile.quantile"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_mediandd"]
+forms = ["ch.functions.aggregate.quantiledd.mediandd"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantiledd"]
+forms = ["ch.functions.aggregate.quantiledd.quantiledd"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_mediandeterministic"]
+forms = ["ch.functions.aggregate.quantiledeterministic.mediandeterministic"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantiledeterministic"]
+forms = ["ch.functions.aggregate.quantiledeterministic.quantiledeterministic"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_medianexact"]
+forms = ["ch.functions.aggregate.quantileexact.medianexact"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantileexact"]
+forms = ["ch.functions.aggregate.quantileexact.quantileexact"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantileexactexclusive"]
+forms = ["ch.functions.aggregate.quantileexactexclusive"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_medianexacthigh"]
+forms = ["ch.functions.aggregate.quantileexacthigh.medianexacthigh"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantileexacthigh"]
+forms = ["ch.functions.aggregate.quantileexacthigh.quantileexacthigh"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantileexactinclusive"]
+forms = ["ch.functions.aggregate.quantileexactinclusive"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_medianexactlow"]
+forms = ["ch.functions.aggregate.quantileexactlow.medianexactlow"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantileexactlow"]
+forms = ["ch.functions.aggregate.quantileexactlow.quantileexactlow"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_medianexactweighted"]
+forms = ["ch.functions.aggregate.quantileexactweighted.medianexactweighted"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantileexactweighted"]
+forms = ["ch.functions.aggregate.quantileexactweighted.quantileexactweighted"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_medianexactweightedinterpolated"]
+forms = ["ch.functions.aggregate.quantileexactweightedinterpolated.medianexactweightedinterpolated"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantileexactweightedinterpolated"]
+forms = ["ch.functions.aggregate.quantileexactweightedinterpolated.quantileexactweightedinterpolated"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_mediangk"]
+forms = ["ch.functions.aggregate.quantilegk.mediangk"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantilegk"]
+forms = ["ch.functions.aggregate.quantilegk.quantilegk"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_medianinterpolatedweighted"]
+forms = ["ch.functions.aggregate.quantileinterpolatedweighted.medianinterpolatedweighted"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantileinterpolatedweighted"]
+forms = ["ch.functions.aggregate.quantileinterpolatedweighted.quantileinterpolatedweighted"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantileprometheushistogram"]
+forms = ["ch.functions.aggregate.quantileprometheushistogram"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantiles"]
+forms = ["ch.functions.aggregate.quantiles"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantilesexactexclusive"]
+forms = ["ch.functions.aggregate.quantilesexactexclusive"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantilesexactinclusive"]
+forms = ["ch.functions.aggregate.quantilesexactinclusive"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantilesgk"]
+forms = ["ch.functions.aggregate.quantilesgk"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantilestimingweighted"]
+forms = ["ch.functions.aggregate.quantilestimingweighted"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_mediantdigest"]
+forms = ["ch.functions.aggregate.quantiletdigest.mediantdigest"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantiletdigest"]
+forms = ["ch.functions.aggregate.quantiletdigest.quantiletdigest"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_mediantdigestweighted"]
+forms = ["ch.functions.aggregate.quantiletdigestweighted.mediantdigestweighted"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantiletdigestweighted"]
+forms = ["ch.functions.aggregate.quantiletdigestweighted.quantiletdigestweighted"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_mediantiming"]
+forms = ["ch.functions.aggregate.quantiletiming.mediantiming"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantiletiming"]
+forms = ["ch.functions.aggregate.quantiletiming.quantiletiming"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_mediantimingweighted"]
+forms = ["ch.functions.aggregate.quantiletimingweighted.mediantimingweighted"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_quantiletimingweighted"]
+forms = ["ch.functions.aggregate.quantiletimingweighted.quantiletimingweighted"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_sparkbar", "spelling:spark_bar_mixed"]
+forms = ["ch.functions.aggregate.sparkbar.sparkbar.sparkbar"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_sparkbar", "spelling:spark_bar_lower"]
+forms = ["ch.functions.aggregate.sparkbar.sparkbar"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_stochasticlinearregression"]
+forms = ["ch.functions.aggregate.stochasticlinearregression"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_stochasticlogisticregression"]
+forms = ["ch.functions.aggregate.stochasticlogisticregression"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_studentttest"]
+forms = ["ch.functions.aggregate.studentttest"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_studentttestonesample"]
+forms = ["ch.functions.aggregate.studentttestonesample"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_timeserieschangestogrid"]
+forms = ["ch.functions.aggregate.timeserieschangestogrid"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_timeseriesdeltatogrid"]
+forms = ["ch.functions.aggregate.timeseriesdeltatogrid"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_timeseriesderivtogrid"]
+forms = ["ch.functions.aggregate.timeseriesderivtogrid"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_timeseriesinstantdeltatogrid"]
+forms = ["ch.functions.aggregate.timeseriesinstantdeltatogrid"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_timeseriesinstantratetogrid"]
+forms = ["ch.functions.aggregate.timeseriesinstantratetogrid"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_timeseriespredictlineartogrid"]
+forms = ["ch.functions.aggregate.timeseriespredictlineartogrid"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_timeseriesratetogrid"]
+forms = ["ch.functions.aggregate.timeseriesratetogrid"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_timeserieslasttogrid"]
+forms = ["ch.functions.aggregate.timeseriesresampletogridwithstaleness.timeserieslasttogrid"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_timeseriesresampletogridwithstaleness"]
+forms = ["ch.functions.aggregate.timeseriesresampletogridwithstaleness.timeseriesresampletogridwithstaleness"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_timeseriesresetstogrid"]
+forms = ["ch.functions.aggregate.timeseriesresetstogrid"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_topk"]
+forms = ["ch.functions.aggregate.topk"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_topkweighted"]
+forms = ["ch.functions.aggregate.topkweighted"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_welchttest"]
+forms = ["ch.functions.aggregate.welchttest"]

@@ -1,14 +1,17 @@
 //! `ParserQuery`'s statements SQLBuild runs; every other statement is a named gap.
 
+use crate::parse::constants::{CHECK_KEYWORD, EXISTS_KEYWORD, MODIFY_COMMENT_KEYWORD};
 use sqlbabel_syntax::expressions::columns::models::{AlterTable, AlterTableAction};
 use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
 use sqlbabel_syntax::expressions::queries::models::{SelectInto, Where};
-use sqlbabel_syntax::expressions::statements::models::{Describe, Kill, Truncate};
+use sqlbabel_syntax::expressions::statements::models::{Truncate, UtilityStatement};
 use sqlbabel_syntax::expressions::tables::models::OnCluster;
 use sqlbabel_syntax::{Expression, Gap};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
-use crate::parse::_helpers::tree::nodes::{call, command, delete, insert, table, var};
+use crate::parse::_helpers::tree::nodes::{
+    call, command, delete, insert, star, string, table, update, var,
+};
 use crate::parse::errors::ParseError;
 use crate::scan::main::decoded_bytes::decoded_bytes;
 use crate::scan::models::TokenKind;
@@ -53,7 +56,7 @@ impl Parser<'_> {
         }
         self.opaque = false;
         let start = self.at;
-        let parsed: Parsing<Expression> = self.statement();
+        let parsed = self.parallel_statements();
         if let Some(error) = self.too_deep.take() {
             return Err(error);
         }
@@ -79,25 +82,177 @@ impl Parser<'_> {
         self.error_with("Empty query", true)
     }
 
+    /// Keep each statement as a separate operand. Whether they can run together is a semantic check made after ClickHouse has parsed the whole list.
+    fn parallel_statements(&mut self) -> Parsing<Expression> {
+        let first = self.statement()?;
+        if !self.kws(&["PARALLEL", "WITH"]) {
+            return Ok(first);
+        }
+        let mut operands = vec![first];
+        while self.eat_kws(&["PARALLEL", "WITH"]) {
+            operands.push(self.statement()?);
+        }
+        Ok(Expression::UtilityStatement(Box::new(UtilityStatement {
+            kind: "PARALLEL WITH".to_owned(),
+            operands,
+            options: Vec::new(),
+            into: None,
+        })))
+    }
+
     /// One statement, as `ParserQuery` tries its parsers.
     pub(crate) fn statement(&mut self) -> Parsing<Expression> {
         let word: String = self.word_at(0).unwrap_or_default();
         match word.as_str() {
             "SELECT" | "WITH" | "FROM" => self.query_with_output(),
             _ if self.is(TokenKind::OpeningRoundBracket) => self.query_with_output(),
+            "" | "PARALLEL" => Err(self.error()),
+            "EXPLAIN" => self.deeper(Self::explain_statement),
+            "BEGIN" | "START" | "COMMIT" | "ROLLBACK" | "USE" | "SET" => {
+                self.session_statement(&word)
+            }
+            "SYSTEM" => self.system_statement(),
+            "SHOW" => self.show_statement(),
             "INSERT" => self.insert_statement(),
+            "UPDATE" => self.update_statement(),
             "DELETE" => self.delete_statement(),
             "TRUNCATE" => self.truncate_statement(),
             "OPTIMIZE" => self.optimize_statement(),
-            "KILL" if self.kw_at(1, "QUERY") => self.kill_statement(),
-            "DESCRIBE" | "DESC" => self.describe_statement(),
-            "RENAME" if self.kw_at(1, "TABLE") => self.rename_statement(),
-            "EXCHANGE" if self.kw_at(1, "TABLES") => self.exchange_statement(),
-            "CREATE" => self.create_statement(),
-            "DROP" => self.drop_statement(),
-            "ALTER" if self.kw_at(1, "TABLE") => self.alter_statement(),
+            "KILL" => self.kill_statement(),
+            "CHECK" if self.kw_at(1, "GRANT") => self.check_grant(),
+            "GRANT" | "REVOKE" => self.grant_statement(&word),
+            "EXECUTE" | "MOVE" => self.access_statement(&word),
+            "DESCRIBE" | "DESC" | "CHECK" | "EXISTS" => self.table_utility(&word),
+            "RENAME" | "EXCHANGE" => self.rename_objects(&word),
+            "CREATE" | "ALTER" if self.kw_at(1, "NAMED") => self.named_collection(&word),
+            "CREATE" | "ALTER" if self.kw_in(1, &["ROLE", "PROFILE", "SETTINGS", "QUOTA"]) => {
+                self.access_definition(&word)
+            }
+            "REPLACE" if self.kw_at(1, "DICTIONARY") => {
+                self.at += 1;
+                self.create_dictionary("REPLACE DICTIONARY")
+            }
+            "WATCH" => {
+                self.at += 1;
+                let table = Expression::Table(Box::new(self.table_name()?));
+                let mut options: Vec<Expression> = Vec::new();
+                if self.eat_kw("EVENTS") {
+                    options.push(var("EVENTS"));
+                }
+                if self.eat_kw("LIMIT") {
+                    let signed = self.is(TokenKind::Minus) || self.is(TokenKind::Plus);
+                    if !self.kind_at(usize::from(signed), TokenKind::Number) {
+                        return Err(self.error());
+                    }
+                    options.push(call("LIMIT", vec![self.literal_value()?]));
+                }
+                self.utility_with_output("WATCH", vec![table], options)
+            }
+            "CREATE" | "REPLACE" => self.create_statement(),
+            "TABLE" => Err(self.error()),
+            "DROP" | "DETACH" | "UNDROP" | "ATTACH" => self.object_statement(&word),
+            "ALTER" if self.kw_in(1, &["TABLE", "TEMPORARY"]) => self.alter_statement(),
+            "ALTER" if self.kw_at(1, "DATABASE") => {
+                self.at += 2;
+                let name = Expression::Identifier(self.ident()?);
+                let mut options: Vec<Expression> = Vec::new();
+                if let Some(cluster) = self.on_cluster()? {
+                    options.push(Expression::OnCluster(Box::new(cluster)));
+                }
+                options.extend(self.comma_list(|p| {
+                    let kind = p.statement_words(&["MODIFY COMMENT", "MODIFY SETTING"])?;
+                    let args = if kind == MODIFY_COMMENT_KEYWORD {
+                        vec![p.string_expression()?]
+                    } else {
+                        p.settings_list()?
+                    };
+                    Ok(call(kind, args))
+                })?);
+                self.utility_with_output("ALTER DATABASE", vec![name], options)
+            }
+            "ALTER"
+                if !self.kw_in(
+                    1,
+                    &[
+                        "USER", "ROLE", "ROW", "MASKING", "POLICY", "QUOTA", "SETTINGS", "PROFILE",
+                        "NAMED",
+                    ],
+                ) =>
+            {
+                Err(self.error())
+            }
             _ => self.unsupported_statement(),
         }
+    }
+
+    fn explain_statement(&mut self) -> Parsing<Expression> {
+        self.expect_kw("EXPLAIN")?;
+        let mode = self.optional(|p| {
+            p.statement_words(&[
+                "AST",
+                "SYNTAX",
+                "QUERY TREE",
+                "PLAN",
+                "PIPELINE",
+                "ESTIMATE",
+                "TABLE OVERRIDE",
+                "CURRENT TRANSACTION",
+            ])
+        });
+        let mut options: Vec<Expression> = Vec::new();
+        if let Some(mode) = mode {
+            options.push(var(mode));
+        }
+        if self.kind_at(1, TokenKind::Equals) {
+            options.extend(self.settings_list()?);
+        }
+        if mode == Some("CURRENT TRANSACTION") {
+            return self.utility_with_output("EXPLAIN", Vec::new(), options);
+        }
+        let subject = if mode == Some("TABLE OVERRIDE") {
+            let function = self.ident()?;
+            self.expect_kind(TokenKind::OpeningRoundBracket)?;
+            let source = self.function_layer(vec![function])?;
+            if self.eat_kw("COLUMNS") {
+                self.expect_kind(TokenKind::OpeningRoundBracket)?;
+                let columns =
+                    self.comma_list(|p| Ok(Expression::ColumnDef(Box::new(p.table_column()?))))?;
+                self.expect_kind(TokenKind::ClosingRoundBracket)?;
+                options.push(call("COLUMNS", columns));
+            }
+            while self.kw_in(0, &["PARTITION", "PRIMARY", "ORDER", "SAMPLE", "TTL"]) {
+                let clause = self.statement_words(&[
+                    "PARTITION BY",
+                    "PRIMARY KEY",
+                    "ORDER BY",
+                    "SAMPLE BY",
+                    "TTL",
+                ])?;
+                options.push(call(clause, vec![self.expression()?]));
+            }
+            source
+        } else if self.kw_in(0, &["SELECT", "WITH", "FROM"])
+            || self.is(TokenKind::OpeningRoundBracket)
+        {
+            self.select_with_union()?
+        } else if (mode == Some("AST")
+            && self.kw_in(
+                0,
+                &[
+                    "EXPLAIN", "SHOW", "DROP", "ALTER", "UPDATE", "DELETE", "CREATE", "SET", "USE",
+                ],
+            ))
+            || (mode != Some("QUERY TREE")
+                && (self.kw_in(0, &["INSERT", "SYSTEM"])
+                    || self.kws(&["CREATE", "TABLE"])
+                    || self.kws(&["CREATE", "TEMPORARY", "TABLE"])
+                    || self.kws(&["CREATE", "OR", "REPLACE", "TABLE"])))
+        {
+            self.statement()?
+        } else {
+            return Err(self.error());
+        };
+        self.utility_with_output("EXPLAIN", vec![subject], options)
     }
 
     /// A statement this parser does not read: its tokens up to the `;`, as a gap.
@@ -112,7 +267,7 @@ impl Parser<'_> {
     }
 
     /// `ParserQueryWithOutput`: `INTO OUTFILE`, then `FORMAT` and `SETTINGS` in either order.
-    fn query_with_output(&mut self) -> Parsing<Expression> {
+    pub(crate) fn query_with_output(&mut self) -> Parsing<Expression> {
         let mut query: Expression = self.select_with_union()?;
         if self.kws(&["INTO", "OUTFILE"]) {
             let start: usize = self.offset();
@@ -151,7 +306,7 @@ impl Parser<'_> {
     }
 
     /// An `INTO OUTFILE` target: the file, its modifiers as words and its compression as a call.
-    fn outfile_target(&mut self) -> Parsing<SelectInto> {
+    pub(crate) fn outfile_target(&mut self) -> Parsing<SelectInto> {
         let this: Expression = self.string_expression()?;
         let mut expressions: Vec<Expression> = Vec::new();
         for words in [&["APPEND"][..], &["TRUNCATE"], &["AND", "STDOUT"]] {
@@ -193,15 +348,16 @@ impl Parser<'_> {
         ];
         if self.kw_in(0, other) {
             self.at = at;
-            return self.unsupported_statement();
+            return self.object_statement("TRUNCATE");
         }
-        self.eat_kw("TABLE");
+        let table_keyword = self.eat_kw("TABLE");
         let if_exists: bool = self.eat_kws(&["IF", "EXISTS"]);
         if self.kws(&["IF", "EMPTY"]) {
             self.at = at;
             return self.unsupported_statement();
         }
         let mut node: Truncate = Truncate::new(String::new());
+        node.table_keyword = table_keyword;
         node.table = self.table_name()?;
         node.if_exists = if_exists;
         if self.is(TokenKind::Comma) {
@@ -212,33 +368,71 @@ impl Parser<'_> {
         if self.eat_kws(&["NO", "DELAY"]) {
             self.gap("truncate_no_delay", start);
         } else {
-            self.eat_kw("SYNC");
+            node.sync = self.eat_kw("SYNC");
         }
         self.output_clauses()?;
         Ok(Expression::Truncate(Box::new(node)))
     }
 
-    /// `ParserOptimizeQuery`, read whole as a `Command`; `DEDUPLICATE BY` is a gap.
+    /// `ParserOptimizeQuery` permits EXCEPT but no other column transformations.
     fn optimize_statement(&mut self) -> Parsing<Expression> {
         self.expect_kws(&["OPTIMIZE", "TABLE"])?;
-        self.table_name()?;
-        self.on_cluster()?;
-        if self.eat_kw("PARTITION") {
-            self.partition()?;
+        let table = Expression::Table(Box::new(self.table_name()?));
+        let mut options: Vec<Expression> = Vec::new();
+        if let Some(cluster) = self.on_cluster()? {
+            options.push(Expression::OnCluster(Box::new(cluster)));
         }
-        if !self.eat_kw("FINAL") {
-            self.eat_kw("FORCE");
+        if self.eat_kw("PARTITION") {
+            options.push(call("PARTITION", vec![self.partition()?]));
+        }
+        if self.kw_in(0, &["FINAL", "FORCE"]) {
+            options.push(var(self.statement_words(&["FINAL", "FORCE"])?));
         }
         let deduplicate: bool = self.eat_kw("DEDUPLICATE");
-        self.eat_kw("CLEANUP");
-        let start: usize = self.offset();
-        if deduplicate && self.eat_kw("BY") {
-            self.skip_statement_rest()?;
-            self.gap("optimize_deduplicate_by", start);
+        if deduplicate {
+            options.push(var("DEDUPLICATE"));
         }
-        self.output_clauses()?;
-        self.opaque = true;
-        Ok(var(""))
+        if self.eat_kw("CLEANUP") {
+            options.push(var("CLEANUP"));
+        }
+        if deduplicate && self.eat_kw("BY") {
+            options.push(call("BY", self.comma_list(Self::deduplicate_column)?));
+        }
+        self.utility_with_output("OPTIMIZE TABLE", vec![table], options)
+    }
+
+    fn deduplicate_column(&mut self) -> Parsing<Expression> {
+        let mut column = if self.eat(TokenKind::Asterisk) {
+            Expression::Star(Box::new(star(None, None)))
+        } else if self.kw("COLUMNS") && self.kind_at(1, TokenKind::OpeningRoundBracket) {
+            self.at += 2;
+            let args = if self.string_next() {
+                vec![self.string_expression()?]
+            } else {
+                self.comma_list(|p| Ok(Expression::Identifier(p.ident()?)))?
+            };
+            self.expect_kind(TokenKind::ClosingRoundBracket)?;
+            call("COLUMNS", args)
+        } else {
+            return Ok(Expression::Identifier(self.ident()?));
+        };
+        while self.eat_kw("EXCEPT") {
+            let strict = self.eat_kw("STRICT");
+            let parens = self.eat(TokenKind::OpeningRoundBracket);
+            let mut args = vec![column];
+            if self.string_next() {
+                args.push(self.string_expression()?);
+            } else if parens {
+                args.extend(self.comma_list(|p| Ok(Expression::Identifier(p.ident()?)))?);
+            } else {
+                args.push(Expression::Identifier(self.ident()?));
+            }
+            if parens {
+                self.expect_kind(TokenKind::ClosingRoundBracket)?;
+            }
+            column = call(if strict { "EXCEPT STRICT" } else { "EXCEPT" }, args);
+        }
+        Ok(column)
     }
 
     /// `INTO OUTFILE`, `FORMAT` or `SETTINGS` after a statement that is not a query, as a gap.
@@ -277,40 +471,122 @@ impl Parser<'_> {
 
     /// `ParserInsertQuery`: a table, columns and settings, then `VALUES`, `FORMAT` or a query.
     fn insert_statement(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
         self.expect_kw("INSERT")?;
         let keyword_span = self.token_range(self.at - 1);
         self.expect_kw("INTO")?;
-        self.eat_kw("TABLE");
-        if self.kw("FUNCTION") {
-            self.skip_statement_rest()?;
-            self.gap("insert_into_function", start);
-            return Ok(var(""));
-        }
-        let mut node = insert(self.table_name()?);
+        let table_keyword = self.eat_kw("TABLE");
+        let mut node = if self.eat_kw("FUNCTION") {
+            let mut target = insert(TableRef::new(String::new()));
+            let name = self.ident()?;
+            self.expect_kind(TokenKind::OpeningRoundBracket)?;
+            target.function_target = Some(Box::new(self.function_layer(vec![name])?));
+            if self.eat_kws(&["PARTITION", "BY"]) {
+                target.partition_by = Some(Box::new(self.expression()?));
+            }
+            target
+        } else {
+            insert(self.table_name()?)
+        };
+        node.table_keyword = table_keyword;
         node.keyword_span = keyword_span;
-        if self.is(TokenKind::OpeningRoundBracket) {
-            self.at += 1;
-            node.columns = self.comma_list(|parser| parser.ident())?;
+        if self.eat(TokenKind::OpeningRoundBracket) {
+            let mut targets: Vec<Expression> = Vec::new();
+            loop {
+                targets.push(self.deduplicate_column()?);
+                if !self.eat(TokenKind::Comma) || self.is(TokenKind::ClosingRoundBracket) {
+                    break;
+                }
+            }
+            if targets
+                .iter()
+                .all(|t| matches!(t, Expression::Identifier(_)))
+            {
+                for target in targets {
+                    if let Expression::Identifier(id) = target {
+                        node.columns.push(id);
+                    }
+                }
+            } else {
+                node.column_targets = targets;
+            }
             self.expect_kind(TokenKind::ClosingRoundBracket)?;
+        }
+        if self.eat_kws(&["FROM", "INFILE"]) {
+            let mut args = vec![self.string_expression()?];
+            if self.eat_kw("COMPRESSION") {
+                args.push(call("COMPRESSION", vec![self.string_expression()?]));
+            }
+            node.source = Some(Box::new(call("FROM INFILE", args)));
         }
         if self.eat_kw("SETTINGS") {
             node.settings = self.settings_list()?;
         }
         if self.eat_kw("FORMAT") {
-            let format: String = self.advance()?.value;
-            self.at = self.tokens.len();
-            node.query = Some(command(&format!("FORMAT {format}")));
-        } else if self.eat_kw("VALUES") {
-            node.values = self.comma_list(|parser| {
-                parser.expect_kind(TokenKind::OpeningRoundBracket)?;
-                let row: Vec<Expression> = parser.layer_elements(TokenKind::ClosingRoundBracket)?;
-                Ok(row)
-            })?;
-        } else {
+            let mut args = vec![Expression::Identifier(self.ident()?)];
+            if node.source.is_none() {
+                let end = self.tokens[self.at - 1].end;
+                let tail = &self.sql[end..];
+                if tail.starts_with(';') {
+                    return Err(self.error());
+                }
+                let tail = tail.trim_start_matches([' ', '\t', '\x0c']);
+                let tail = tail.strip_prefix('\r').unwrap_or(tail);
+                let data = tail.strip_prefix('\n').unwrap_or(tail);
+                if !data.is_empty() {
+                    args.push(string(data));
+                }
+                self.tokens.truncate(self.at);
+                self.tokens[self.at - 1].end = self.sql.len();
+            }
+            node.query = Some(call("FORMAT", args));
+        } else if node.source.is_none() && self.eat_kw("VALUES") {
+            if let Some(rows) = self.optional(|p| {
+                let rows = p.comma_list(|parser| {
+                    parser.expect_kind(TokenKind::OpeningRoundBracket)?;
+                    parser.layer_elements(TokenKind::ClosingRoundBracket)
+                })?;
+                if !p.at_end() {
+                    return Err(p.error());
+                }
+                Ok(rows)
+            }) {
+                node.values = rows;
+            } else {
+                let start = self.tokens[self.at - 1].end;
+                while !self.at_end() {
+                    self.advance()?;
+                }
+                let end = self.peek().map_or(self.sql.len(), |token| token.start);
+                node.query = Some(call("VALUES", vec![string(&self.sql[start..end])]));
+            }
+        } else if node.source.is_none() || !self.at_end() {
             node.query = Some(self.query_with_output()?);
         }
         Ok(Expression::Insert(Box::new(node)))
+    }
+
+    fn update_statement(&mut self) -> Parsing<Expression> {
+        self.expect_kw("UPDATE")?;
+        let keyword_span = self.token_range(self.at - 1);
+        let mut node = update(self.table_name()?);
+        node.keyword_span = keyword_span;
+        node.on_cluster = self.on_cluster()?;
+        self.expect_kw("SET")?;
+        node.set = self.comma_list(|p| {
+            let name = p.ident()?;
+            p.expect_kind(TokenKind::Equals)?;
+            Ok((name, p.expression()?))
+        })?;
+        if self.eat_kws(&["IN", "PARTITION"]) {
+            node.in_partition = Some(Box::new(self.partition()?));
+        }
+        node.where_clause = Some(Where {
+            this: self.mutation_predicate()?,
+        });
+        if self.eat_kw("SETTINGS") {
+            node.settings = self.settings_list()?;
+        }
+        Ok(Expression::Update(Box::new(node)))
     }
 
     /// `ParserDeleteQuery`: `DELETE FROM name [ON CLUSTER c] [IN PARTITION p] WHERE e [SETTINGS ...]`.
@@ -320,11 +596,8 @@ impl Parser<'_> {
         let mut node = delete(self.table_name()?);
         node.keyword_span = keyword_span;
         node.on_cluster = self.on_cluster()?;
-        if self.kws(&["IN", "PARTITION"]) {
-            let start: usize = self.offset();
-            self.at += 2;
-            self.partition()?;
-            self.gap("delete_in_partition", start);
+        if self.eat_kws(&["IN", "PARTITION"]) {
+            node.in_partition = Some(Box::new(self.partition()?));
         }
         self.expect_kw("WHERE")?;
         node.where_clause = Some(Where {
@@ -336,86 +609,102 @@ impl Parser<'_> {
         Ok(Expression::Delete(Box::new(node)))
     }
 
-    /// `ParserKillQueryQuery`: `KILL QUERY [ON CLUSTER c] WHERE e [SYNC|ASYNC|TEST]`.
+    /// `ParserKillQueryQuery`: the target and execution mode are independent.
     fn kill_statement(&mut self) -> Parsing<Expression> {
-        self.expect_kws(&["KILL", "QUERY"])?;
-        let start: usize = self.offset();
-        if self.on_cluster()?.is_some() {
-            self.gap("kill_on_cluster", start);
+        self.expect_kw("KILL")?;
+        let kind =
+            self.statement_words(&["QUERY", "MUTATION", "PART_MOVE_TO_SHARD", "TRANSACTION"])?;
+        let mut options: Vec<Expression> = Vec::new();
+        if let Some(cluster) = self.on_cluster()? {
+            options.push(Expression::OnCluster(Box::new(cluster)));
         }
         self.expect_kw("WHERE")?;
-        let this: Expression = self.expression()?;
-        if !self.eat_kw("ASYNC") && !self.eat_kw("SYNC") {
-            self.eat_kw("TEST");
+        options.push(call("WHERE", vec![self.expression()?]));
+        if self.kw_in(0, &["ASYNC", "SYNC", "TEST"]) {
+            options.push(var(self.statement_words(&["ASYNC", "SYNC", "TEST"])?));
         }
-        Ok(Expression::Kill(Box::new(Kill {
-            this,
-            kind: Some("QUERY".to_owned()),
-        })))
+        self.utility_with_output(&format!("KILL {kind}"), Vec::new(), options)
     }
 
-    /// `ParserDescribeTableQuery`: `DESCRIBE|DESC [TABLE] name`.
-    fn describe_statement(&mut self) -> Parsing<Expression> {
+    fn table_utility(&mut self, word: &str) -> Parsing<Expression> {
         self.at += 1;
-        let kind: Option<String> = self.eat_kw("TABLE").then(|| "TABLE".to_owned());
-        let target: Expression = match self.subquery_at(0) {
-            true => self.table_expression(false)?,
-            false => Expression::Table(Box::new(self.table_name()?)),
-        };
-        let mut node: Describe = Describe::new(target);
-        node.kind = kind;
-        Ok(Expression::Describe(Box::new(node)))
-    }
-
-    /// `RENAME TABLE a TO b [, ...] [ON CLUSTER c]`, as `ALTER TABLE a RENAME TO b`.
-    fn rename_statement(&mut self) -> Parsing<Expression> {
-        self.expect_kws(&["RENAME", "TABLE"])?;
-        let start: usize = self.offset();
-        let pairs: Vec<(TableRef, TableRef)> = self.comma_list(|parser| {
-            let from: TableRef = parser.table_name()?;
-            parser.expect_kw("TO")?;
-            Ok((from, parser.table_name()?))
-        })?;
-        let on_cluster: Option<OnCluster> = self.on_cluster()?;
-        if pairs.len() > 1 {
-            self.gap("rename_many_tables", start);
+        let mut options: Vec<Expression> = Vec::new();
+        if word == CHECK_KEYWORD && self.eat_kws(&["ALL", "TABLES"]) {
+            return self.utility_with_output("CHECK ALL TABLES", Vec::new(), options);
         }
-        let mut pairs = pairs.into_iter();
-        let Some((from, to)) = pairs.next() else {
-            return Err(self.error());
+        let target = if word == EXISTS_KEYWORD && self.eat_kw("DATABASE") {
+            options.push(var("DATABASE"));
+            Expression::Identifier(self.ident()?)
+        } else {
+            if word == EXISTS_KEYWORD && self.eat_kw("TEMPORARY") {
+                options.push(var("TEMPORARY"));
+            }
+            if word == CHECK_KEYWORD || self.kw("TABLE") {
+                self.expect_kw("TABLE")?;
+                options.push(var("TABLE"));
+            } else if word == EXISTS_KEYWORD && self.kw_in(0, &["DICTIONARY", "VIEW"]) {
+                options.push(var(self.statement_words(&["DICTIONARY", "VIEW"])?));
+            }
+            if matches!(word, "DESC" | "DESCRIBE") && self.subquery_at(0) {
+                self.table_expression(false)?
+            } else {
+                Expression::Table(Box::new(self.table_name()?))
+            }
         };
-        Ok(alter(
-            from,
-            vec![AlterTableAction::RenameTable(to)],
-            on_cluster,
-        ))
+        if word == CHECK_KEYWORD {
+            if self.eat_kw("PARTITION") {
+                options.push(call("PARTITION", vec![self.partition()?]));
+            } else if self.eat_kw("PART") {
+                options.push(call("PART", vec![self.string_expression()?]));
+            }
+        }
+        self.utility_with_output(word, vec![target], options)
     }
 
-    /// `EXCHANGE TABLES a AND b [ON CLUSTER c]`, as `ALTER TABLE a SWAP WITH b`.
-    fn exchange_statement(&mut self) -> Parsing<Expression> {
-        self.expect_kws(&["EXCHANGE", "TABLES"])?;
-        let left: TableRef = self.table_name()?;
-        self.expect_kw("AND")?;
-        let right: TableRef = self.table_name()?;
-        let on_cluster: Option<OnCluster> = self.on_cluster()?;
-        Ok(alter(
-            left,
-            vec![AlterTableAction::SwapWith(right)],
-            on_cluster,
-        ))
-    }
-
-    /// `ParserPartition`: `ID 'id'`, `ALL`, or an expression.
+    /// `ParserPartition` permits a tuple expression, but no other function at the root.
     pub(crate) fn partition(&mut self) -> Parsing<Expression> {
-        if self.kw("ID") && self.kind_at(1, TokenKind::StringLiteral) {
-            self.at += 1;
-            let id: Expression = self.string_expression()?;
-            return Ok(crate::parse::_helpers::tree::nodes::call("ID", vec![id]));
+        fn literal(value: &Expression) -> bool {
+            match value {
+                Expression::Literal(_)
+                | Expression::Boolean(_)
+                | Expression::Null(_)
+                | Expression::Heredoc(_) => true,
+                Expression::Neg(n) => {
+                    matches!(&n.this, Expression::Literal(l) if matches!(**l, sqlbabel_syntax::expressions::names::models::Literal::Number(_)))
+                }
+                Expression::Array(a) => {
+                    !a.expressions.is_empty() && a.expressions.iter().all(literal)
+                }
+                Expression::Tuple(t) => {
+                    !t.expressions.is_empty() && t.expressions.iter().all(literal)
+                }
+                _ => false,
+            }
+        }
+        if self.eat_kw("ID") {
+            let id = if self.is(TokenKind::OpeningCurlyBrace) {
+                self.operand()?
+            } else {
+                self.string_expression()?
+            };
+            return Ok(call("ID", vec![id]));
         }
         if self.eat_kw("ALL") {
             return Ok(var("ALL"));
         }
-        self.expression()
+        if self.is(TokenKind::OpeningCurlyBrace) {
+            return self.operand();
+        }
+        let value = self.expression()?;
+        let mut root = &value;
+        while let Expression::Paren(p) = root {
+            root = &p.this;
+        }
+        if matches!(root, Expression::Tuple(_)) || literal(root) {
+            Ok(value)
+        } else {
+            Err(self.error())
+        }
     }
 
     /// The source text from byte `start` to the last token consumed.
@@ -434,8 +723,10 @@ pub(crate) fn alter(
     name: TableRef,
     actions: Vec<AlterTableAction>,
     on_cluster: Option<OnCluster>,
+    temporary: bool,
 ) -> Expression {
     let mut node: AlterTable = AlterTable::new(String::new());
+    node.table_modifier = temporary.then(|| "TEMPORARY".to_owned());
     node.name = name;
     node.actions = actions;
     node.on_cluster = on_cluster;

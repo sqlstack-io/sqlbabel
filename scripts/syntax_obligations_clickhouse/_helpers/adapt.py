@@ -36,6 +36,7 @@ from scripts.syntax_obligations_clickhouse.constants import (
     FORM_ELISIONS,
     FORM_FILLS,
     FORM_PREFIX,
+    FORM_QUALIFIERS,
     KEYWORD_NOTE,
     RETIRED_FILE,
     RETIRED_KIND,
@@ -63,6 +64,7 @@ def style(*, form: str, family: str) -> FormStyle:
         suffix=suffix,
         fills={**FILLS, **FORM_FILLS.get(fills_key, {})},
         elisions={**ELISIONS, **FORM_ELISIONS.get(form, {})},
+        qualify=FORM_QUALIFIERS.get(form, {}),
         terminate=False,
     )
 
@@ -137,7 +139,7 @@ def clickhouse_config() -> DialectConfig:
             f"{FORM_PREFIX}.{family}.": style(form="", family=family),
             **{
                 form: style(form=form.removesuffix(SIBLING_MARKER), family=family)
-                for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_ELISIONS}
+                for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_ELISIONS, *FORM_QUALIFIERS}
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
             },
         }

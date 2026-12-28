@@ -1,0 +1,171 @@
+# Reviews of the pinned syntax cases and parser trees.
+
+[[review]]
+id = "ch-transaction-session-001"
+family = "transaction_session"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.transaction_session.set.set",
+]
+note = "Syntax only. Structured setting name and value or no_equals; unknown setting 115 after parsing."
+
+[review.fingerprints]
+"ch.transaction_session.set.set" = "f0a41e9c672757481a795f05821b922986ee89e4100b5adea62c1a5892c638bd"
+
+[review.definitions]
+"ch.transaction_session.set.set" = "7551a44d49077a0900c3a25c87f1ed27ef17bc493f8c0fd8e4f44c9568e2e4c5"
+
+[[review]]
+id = "ch-transaction-session-002"
+family = "transaction_session"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.transaction_session.set.set-2",
+]
+note = "Syntax only. Structured setting name and value or no_equals; unknown setting 115 after parsing."
+
+[review.fingerprints]
+"ch.transaction_session.set.set-2" = "f0a41e9c672757481a795f05821b922986ee89e4100b5adea62c1a5892c638bd"
+
+[review.definitions]
+"ch.transaction_session.set.set-2" = "62d5ace66ef6729efbc5598b9972fa7d1c2a043ace4378cfb620c378ab59db0b"
+
+[[review]]
+id = "ch-transaction-session-003"
+family = "transaction_session"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.transaction_session.set.set-3",
+]
+note = "Syntax only. Structured setting name and value or no_equals; unknown setting 115 after parsing."
+
+[review.fingerprints]
+"ch.transaction_session.set.set-3" = "f0091ffee57fcae9ade2e4e96c91b3f691cb093fcedcb772193ed219d1f6a954"
+
+[review.definitions]
+"ch.transaction_session.set.set-3" = "4647014f538d81e198162365c9aaeb00f85544a95f509f8ecc92ef0714900eec"
+
+[[review]]
+id = "ch-transaction-session-004"
+family = "transaction_session"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.transaction_session.set.set.setting-query-parameters",
+]
+note = "Syntax only. Structured setting name and value or no_equals; unknown setting 115 after parsing."
+
+[review.fingerprints]
+"ch.transaction_session.set.set.setting-query-parameters" = "9a7654a0cf7c5da51add79ea4f5af338ea86f25311b2a02dd54b6c13556e192c"
+
+[review.definitions]
+"ch.transaction_session.set.set.setting-query-parameters" = "9fa3ef2c1f2d97b9e0364811afd161a6864e1728c87c34a3812ff2f2b44b0f50"
+
+[[review]]
+id = "ch-transaction-session-005"
+family = "transaction_session"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.transaction_session.set.set.syntax",
+]
+note = "Syntax only. Structured setting name and value or no_equals; unknown setting 115 after parsing."
+
+[review.fingerprints]
+"ch.transaction_session.set.set.syntax" = "c12a4879dda18e5c845d33e8493e268c88047543a9d4f3db669af0e370903ac9"
+
+[review.definitions]
+"ch.transaction_session.set.set.syntax" = "a34a1adc85733f5810084d5ffd908af5b8c7a38aa1e398ae10dfbd098de8d1f8"
+
+[[review]]
+id = "ch-transaction-session-006"
+family = "transaction_session"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.transaction_session.transactions.begin-transaction",
+]
+note = "Syntax only. Distinct structured transaction operations; code 48 for unsupported transactions or 649 for no current transaction."
+
+[review.fingerprints]
+"ch.transaction_session.transactions.begin-transaction" = "c07a09cf35e4d9d46b70abec4eef9def2738bbe18d4c9ec844fdb72a561f3442"
+
+[review.definitions]
+"ch.transaction_session.transactions.begin-transaction" = "cb7a9a7509a7338ab805190e8d7eacfa1d87190919a34fe827278e40e61d015a"
+
+[[review]]
+id = "ch-transaction-session-007"
+family = "transaction_session"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.transaction_session.transactions.commit",
+]
+note = "Syntax only. Distinct structured transaction operations; code 48 for unsupported transactions or 649 for no current transaction."
+
+[review.fingerprints]
+"ch.transaction_session.transactions.commit" = "a1de0ef27ee0531d0ccdf9f97ce9c062adf7744d3b93102fbbd12b8bd160c03b"
+
+[review.definitions]
+"ch.transaction_session.transactions.commit" = "b1a5a8b96de5057f36118c8902e3b6bbc73d77c0c2bfa1272b8fac2bee4b4892"
+
+[[review]]
+id = "ch-transaction-session-008"
+family = "transaction_session"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.transaction_session.transactions.rollback",
+]
+note = "Syntax only. Distinct structured transaction operations; code 48 for unsupported transactions or 649 for no current transaction."
+
+[review.fingerprints]
+"ch.transaction_session.transactions.rollback" = "11b975c737367d61164ae07a4b134ef657d85a196b469754249801866ebaf40b"
+
+[review.definitions]
+"ch.transaction_session.transactions.rollback" = "2022e7182a5bdb44a3d8f57678cd7eace99be667ee32f63519755fc2b00d97bb"
+
+[[review]]
+id = "ch-transaction-session-009"
+family = "transaction_session"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.transaction_session.transactions.start-transaction",
+]
+note = "Syntax only. Distinct structured transaction operations; code 48 for unsupported transactions or 649 for no current transaction."
+
+[review.fingerprints]
+"ch.transaction_session.transactions.start-transaction" = "bbdfbbdd2ec17d06ee2df5c4b94c1761b4f0948e12adf33c28ed4ec2daf98767"
+
+[review.definitions]
+"ch.transaction_session.transactions.start-transaction" = "23ac960df4736ebe57a6835577098a061b6ae1762beb6660083c4cf727dc9a93"
+
+[[review]]
+id = "ch-transaction-session-010"
+family = "transaction_session"
+parser_tree = "d7833e20167ed5bd54e9642d51eb822693a6f588"
+reviewed_utc = "2026-12-28T08:16:16Z"
+verdict = "approved"
+forms = [
+  "ch.transaction_session.use",
+]
+note = "USE default and USE DATABASE default executed; DATABASE flag and quoted names preserved."
+
+[review.fingerprints]
+"ch.transaction_session.use" = "3a3d14c09a0779ec403a384ce7f39e27df3a656a1b58c45436e2e955aa8e8ef2"
+
+[review.definitions]
+"ch.transaction_session.use" = "023a759fc89f66fb77c7f7eecf5011d93209c224adc5e0f5cb4d305bff801731"

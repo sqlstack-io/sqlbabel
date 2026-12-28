@@ -1374,36 +1374,11 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o002"
-kind = "option_present"
-required = true
-target = "[ IF EXISTS ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o003"
-kind = "option_absent"
-required = true
-target = "[ IF EXISTS ]"
-
-[[obligation]]
 id = "ch.ddl.alter.column.modify-column-alter-column.o004"
 kind = "required_operand_missing"
 required = true
 target = "<name>"
 note = "omit <name>"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o005"
-kind = "operand_type_class"
-required = true
-target = "<name>"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.alter.column.modify-column-alter-column.o067"
@@ -1413,25 +1388,6 @@ target = "<name>"
 note = "a numeric literal in place of <name>"
 
 [[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o007"
-kind = "option_present"
-required = true
-target = "[ <type> ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o008"
-kind = "option_absent"
-required = true
-target = "[ <type> ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o009"
-kind = "operand_type_class"
-required = true
-target = "<type> in [ <type> ]"
-note = "a valid data_type"
-
-[[obligation]]
 id = "ch.ddl.alter.column.modify-column-alter-column.o010"
 kind = "negative_neighbour"
 required = true
@@ -1439,124 +1395,11 @@ target = "<type> in [ <type> ]"
 note = "a string literal in place of <type>"
 
 [[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o011"
-kind = "option_present"
-required = true
-target = "[ <default_expr> ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o012"
-kind = "option_absent"
-required = true
-target = "[ <default_expr> ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o013"
-kind = "operand_type_class"
-required = true
-target = "<default_expr> in [ <default_expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o014"
-kind = "option_present"
-required = true
-target = "[ <codec> ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o015"
-kind = "option_absent"
-required = true
-target = "[ <codec> ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o016"
-kind = "operand_type_class"
-required = true
-target = "<codec> in [ <codec> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o068"
-kind = "option_present"
-required = true
-target = "[ TTL <ttl_expr> ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o069"
-kind = "option_absent"
-required = true
-target = "[ TTL <ttl_expr> ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o070"
-kind = "operand_type_class"
-required = true
-target = "<ttl_expr> in [ TTL <ttl_expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o019"
-kind = "option_present"
-required = true
-target = "[ <settings> ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o020"
-kind = "option_absent"
-required = true
-target = "[ <settings> ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o021"
-kind = "operand_type_class"
-required = true
-target = "<settings> in [ <settings> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o022"
-kind = "option_present"
-required = true
-target = "[ AFTER <name_after> | FIRST ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o023"
-kind = "option_absent"
-required = true
-target = "[ AFTER <name_after> | FIRST ]"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o024"
-kind = "alternative"
-required = true
-target = "[ AFTER <name_after> | FIRST ] → AFTER <name_after>"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o025"
-kind = "alternative"
-required = true
-target = "[ AFTER <name_after> | FIRST ] → FIRST"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o027"
-kind = "operand_type_class"
-required = true
-target = "<name_after> in [ AFTER <name_after> | FIRST ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.alter.column.modify-column-alter-column.o071"
 kind = "negative_neighbour"
 required = true
 target = "<name_after> in [ AFTER <name_after> | FIRST ]"
 note = "a numeric literal in place of <name_after>"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o029"
-kind = "option_present"
-required = true
-target = "[ IF EXISTS ] #2"
 
 [[obligation]]
 id = "ch.ddl.alter.column.modify-column-alter-column.o030"
@@ -1607,48 +1450,16 @@ target = "<type>"
 note = "a string literal in place of <type>"
 
 [[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o038"
-kind = "option_present"
-required = true
-target = "[ <default_expr> ] #2"
-
-[[obligation]]
 id = "ch.ddl.alter.column.modify-column-alter-column.o039"
 kind = "option_absent"
 required = true
 target = "[ <default_expr> ] #2"
 
 [[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o040"
-kind = "operand_type_class"
-required = true
-target = "<default_expr> in [ <default_expr> ] #2"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o041"
-kind = "option_present"
-required = true
-target = "[ <codec> ] #2"
-
-[[obligation]]
 id = "ch.ddl.alter.column.modify-column-alter-column.o042"
 kind = "option_absent"
 required = true
 target = "[ <codec> ] #2"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o043"
-kind = "operand_type_class"
-required = true
-target = "<codec> in [ <codec> ] #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o076"
-kind = "option_present"
-required = true
-target = "[ TTL <ttl_expr> ] #2"
 
 [[obligation]]
 id = "ch.ddl.alter.column.modify-column-alter-column.o077"
@@ -1664,36 +1475,10 @@ target = "<ttl_expr> in [ TTL <ttl_expr> ] #2"
 note = "omit <ttl_expr>"
 
 [[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o079"
-kind = "operand_type_class"
-required = true
-target = "<ttl_expr> in [ TTL <ttl_expr> ] #2"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o046"
-kind = "option_present"
-required = true
-target = "[ <settings> ] #2"
-
-[[obligation]]
 id = "ch.ddl.alter.column.modify-column-alter-column.o047"
 kind = "option_absent"
 required = true
 target = "[ <settings> ] #2"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o048"
-kind = "operand_type_class"
-required = true
-target = "<settings> in [ <settings> ] #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o049"
-kind = "option_present"
-required = true
-target = "[ AFTER <name_after> | FIRST ] #2"
 
 [[obligation]]
 id = "ch.ddl.alter.column.modify-column-alter-column.o050"
@@ -1719,13 +1504,6 @@ kind = "required_operand_missing"
 required = true
 target = "<name_after> in [ AFTER <name_after> | FIRST ] #2"
 note = "omit <name_after>"
-
-[[obligation]]
-id = "ch.ddl.alter.column.modify-column-alter-column.o054"
-kind = "operand_type_class"
-required = true
-target = "<name_after> in [ AFTER <name_after> | FIRST ] #2"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.alter.column.modify-column-alter-column.o080"
@@ -1759,9 +1537,260 @@ required = true
 note = "the form without its required TYPE"
 
 [[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o001"
+kind = "positive"
+required = true
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o002"
+kind = "option_present"
+required = true
+target = "[ IF EXISTS ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o003"
+kind = "option_absent"
+required = true
+target = "[ IF EXISTS ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o005"
+kind = "operand_type_class"
+required = true
+target = "<name>"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o007"
+kind = "option_present"
+required = true
+target = "[ <type> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o008"
+kind = "option_absent"
+required = true
+target = "[ <type> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o009"
+kind = "operand_type_class"
+required = true
+target = "<type> in [ <type> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "a valid data_type"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o011"
+kind = "option_present"
+required = true
+target = "[ <default_expr> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o012"
+kind = "option_absent"
+required = true
+target = "[ <default_expr> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o013"
+kind = "operand_type_class"
+required = true
+target = "<default_expr> in [ <default_expr> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o014"
+kind = "option_present"
+required = true
+target = "[ <codec> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o015"
+kind = "option_absent"
+required = true
+target = "[ <codec> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o016"
+kind = "operand_type_class"
+required = true
+target = "<codec> in [ <codec> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o068"
+kind = "option_present"
+required = true
+target = "[ TTL <ttl_expr> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o069"
+kind = "option_absent"
+required = true
+target = "[ TTL <ttl_expr> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o070"
+kind = "operand_type_class"
+required = true
+target = "<ttl_expr> in [ TTL <ttl_expr> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o019"
+kind = "option_present"
+required = true
+target = "[ <settings> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o020"
+kind = "option_absent"
+required = true
+target = "[ <settings> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o021"
+kind = "operand_type_class"
+required = true
+target = "<settings> in [ <settings> ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o022"
+kind = "option_present"
+required = true
+target = "[ AFTER <name_after> | FIRST ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o023"
+kind = "option_absent"
+required = true
+target = "[ AFTER <name_after> | FIRST ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o024"
+kind = "alternative"
+required = true
+target = "[ AFTER <name_after> | FIRST ] → AFTER <name_after>"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o027"
+kind = "operand_type_class"
+required = true
+target = "<name_after> in [ AFTER <name_after> | FIRST ]"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o029"
+kind = "option_present"
+required = true
+target = "[ IF EXISTS ] #2"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o038"
+kind = "option_present"
+required = true
+target = "[ <default_expr> ] #2"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o040"
+kind = "operand_type_class"
+required = true
+target = "<default_expr> in [ <default_expr> ] #2"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o041"
+kind = "option_present"
+required = true
+target = "[ <codec> ] #2"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o043"
+kind = "operand_type_class"
+required = true
+target = "<codec> in [ <codec> ] #2"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o076"
+kind = "option_present"
+required = true
+target = "[ TTL <ttl_expr> ] #2"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o079"
+kind = "operand_type_class"
+required = true
+target = "<ttl_expr> in [ TTL <ttl_expr> ] #2"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o046"
+kind = "option_present"
+required = true
+target = "[ <settings> ] #2"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o048"
+kind = "operand_type_class"
+required = true
+target = "<settings> in [ <settings> ] #2"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o049"
+kind = "option_present"
+required = true
+target = "[ AFTER <name_after> | FIRST ] #2"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o054"
+kind = "operand_type_class"
+required = true
+target = "<name_after> in [ AFTER <name_after> | FIRST ] #2"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "a valid identifier"
+
+[[obligation]]
 id = "ch.ddl.alter.column.modify-column-alter-column.o062"
 kind = "interaction_all_options"
 required = true
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
 note = "every independent option of one production together"
 
 [[obligation]]
@@ -1769,7 +1798,7 @@ id = "ch.ddl.alter.column.modify-column-alter-column.o063"
 kind = "identifier_class"
 required = true
 target = "<name>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -1777,7 +1806,7 @@ id = "ch.ddl.alter.column.modify-column-alter-column.o082"
 kind = "identifier_class"
 required = true
 target = "<name>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
@@ -1785,7 +1814,7 @@ id = "ch.ddl.alter.column.modify-column-alter-column.o065"
 kind = "identifier_class"
 required = true
 target = "<name_after>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -1793,8 +1822,23 @@ id = "ch.ddl.alter.column.modify-column-alter-column.o083"
 kind = "identifier_class"
 required = true
 target = "<name_after>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o025"
+kind = "alternative"
+required = true
+target = "[ AFTER <name_after> | FIRST ] → FIRST"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+
+[[obligation]]
+id = "ch.ddl.alter.column.modify-column-alter-column.o084"
+kind = "positive"
+required = true
+target = "ALTER TABLE t1 MODIFY COLUMN v1 FIRST"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+note = "ClickHouse 26.1.12.23 resolves FIRST as a type here (Code 50, UNKNOWN_TYPE). A position needs a preceding type or expression."
 
 [[obligation]]
 id = "ch.ddl.alter.column.rename-column-to.o001"
@@ -2562,12 +2606,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.ddl.alter.database-comment.o002"
-kind = "option_present"
-required = true
-target = "[ <db> . ]"
-
-[[obligation]]
 id = "ch.ddl.alter.database-comment.o003"
 kind = "option_absent"
 required = true
@@ -2579,13 +2617,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ]"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.ddl.alter.database-comment.o005"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.alter.database-comment.o026"
@@ -2616,12 +2647,6 @@ target = "<name>"
 note = "a numeric literal in place of <name>"
 
 [[obligation]]
-id = "ch.ddl.alter.database-comment.o010"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster> ]"
-
-[[obligation]]
 id = "ch.ddl.alter.database-comment.o011"
 kind = "option_absent"
 required = true
@@ -2633,13 +2658,6 @@ kind = "required_operand_missing"
 required = true
 target = "<cluster> in [ ON CLUSTER <cluster> ]"
 note = "omit <cluster>"
-
-[[obligation]]
-id = "ch.ddl.alter.database-comment.o013"
-kind = "operand_type_class"
-required = true
-target = "<cluster> in [ ON CLUSTER <cluster> ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.alter.database-comment.o028"
@@ -2673,28 +2691,6 @@ required = true
 note = "the form without its required COMMENT"
 
 [[obligation]]
-id = "ch.ddl.alter.database-comment.o019"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
-id = "ch.ddl.alter.database-comment.o020"
-kind = "identifier_class"
-required = true
-target = "<db>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.ddl.alter.database-comment.o029"
-kind = "identifier_class"
-required = true
-target = "<db>"
-anchor = "doc.identifiers-syntax"
-note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
-
-[[obligation]]
 id = "ch.ddl.alter.database-comment.o022"
 kind = "identifier_class"
 required = true
@@ -2725,6 +2721,61 @@ required = true
 target = "<cluster>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.ddl.alter.database-comment.o010"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.alter.database-comment / Syntax"
+
+[[obligation]]
+id = "ch.ddl.alter.database-comment.o013"
+kind = "operand_type_class"
+required = true
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.alter.database-comment / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.alter.database-comment.o032"
+kind = "positive"
+required = true
+target = "ALTER DATABASE \"sales.archive\" MODIFY COMMENT 'Comment'"
+anchor = "doc.statements.alter.database-comment / Syntax"
+note = "A dot inside one quoted name is not a qualification."
+
+[[obligation]]
+id = "ch.ddl.alter.database-comment.o033"
+kind = "negative_neighbour"
+required = true
+target = "ALTER DATABASE default . v1 ON CLUSTER default MODIFY COMMENT 'Comment'"
+anchor = "doc.statements.alter.database-comment / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 24 (.)."
+
+[[obligation]]
+id = "ch.ddl.alter.database-comment.o034"
+kind = "negative_neighbour"
+required = true
+target = "ALTER DATABASE \"SELECT\" . v1 MODIFY COMMENT 'Comment'"
+anchor = "doc.statements.alter.database-comment / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 25 (.)."
+
+[[obligation]]
+id = "ch.ddl.alter.database-comment.o035"
+kind = "negative_neighbour"
+required = true
+target = "ALTER DATABASE \"default Q\" . v1 MODIFY COMMENT 'Comment'"
+anchor = "doc.statements.alter.database-comment / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 28 (.)."
+
+[[obligation]]
+id = "ch.ddl.alter.database-comment.o036"
+kind = "negative_neighbour"
+required = true
+target = "ALTER DATABASE SELECT . v1 MODIFY COMMENT 'Comment'"
+anchor = "doc.statements.alter.database-comment / Syntax"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 23 (.)."
 
 [[obligation]]
 id = "ch.ddl.alter.named-collection.o001"
@@ -6039,12 +6090,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o002"
-kind = "option_present"
-required = true
-target = "[ <db> . ]"
-
-[[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o003"
 kind = "option_absent"
 required = true
@@ -6056,13 +6101,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ]"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o005"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o063"
@@ -6093,12 +6131,6 @@ target = "<name>"
 note = "a numeric literal in place of <name>"
 
 [[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o010"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster> ]"
-
-[[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o011"
 kind = "option_absent"
 required = true
@@ -6112,24 +6144,11 @@ target = "<cluster> in [ ON CLUSTER <cluster> ]"
 note = "omit <cluster>"
 
 [[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o013"
-kind = "operand_type_class"
-required = true
-target = "<cluster> in [ ON CLUSTER <cluster> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o065"
 kind = "negative_neighbour"
 required = true
 target = "<cluster> in [ ON CLUSTER <cluster> ]"
 note = "a numeric literal in place of <cluster>"
-
-[[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o015"
-kind = "option_present"
-required = true
-target = "[ IF NOT EXISTS ]"
 
 [[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o016"
@@ -6173,34 +6192,16 @@ target = "<column_list_expr>"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o022"
-kind = "option_present"
-required = true
-target = "[ GROUP BY ]"
-
-[[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o023"
 kind = "option_absent"
 required = true
 target = "[ GROUP BY ]"
 
 [[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o024"
-kind = "option_present"
-required = true
-target = "[ ORDER BY ]"
-
-[[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o025"
 kind = "option_absent"
 required = true
 target = "[ ORDER BY ]"
-
-[[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o026"
-kind = "option_present"
-required = true
-target = "[ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
 
 [[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o027"
@@ -6214,13 +6215,6 @@ kind = "required_operand_missing"
 required = true
 target = "<setting_name1> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
 note = "omit <setting_name1>"
-
-[[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o029"
-kind = "operand_type_class"
-required = true
-target = "<setting_name1> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o067"
@@ -6237,25 +6231,11 @@ target = "<setting_value1> in [ WITH SETTINGS ( <setting_name1> = <setting_value
 note = "omit <setting_value1>"
 
 [[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o032"
-kind = "operand_type_class"
-required = true
-target = "<setting_value1> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
-note = "a valid expression"
-
-[[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o033"
 kind = "required_operand_missing"
 required = true
 target = "<setting_name2> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
 note = "omit <setting_name2>"
-
-[[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o034"
-kind = "operand_type_class"
-required = true
-target = "<setting_name2> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o068"
@@ -6270,13 +6250,6 @@ kind = "required_operand_missing"
 required = true
 target = "<setting_value2> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
 note = "omit <setting_value2>"
-
-[[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o037"
-kind = "operand_type_class"
-required = true
-target = "<setting_value2> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
-note = "a valid expression"
 
 [[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o038"
@@ -6363,12 +6336,6 @@ required = true
 note = "the form without its required ) in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
 
 [[obligation]]
-id = "ch.ddl.alter.projection.add-projection-select.o052"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.ddl.alter.projection.add-projection-select.o053"
 kind = "identifier_class"
 required = true
@@ -6447,6 +6414,103 @@ required = true
 target = "<setting_name2>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o002"
+kind = "option_present"
+required = true
+target = "[ <db> . ]"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o005"
+kind = "operand_type_class"
+required = true
+target = "<db> in [ <db> . ]"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o010"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o013"
+kind = "operand_type_class"
+required = true
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o015"
+kind = "option_present"
+required = true
+target = "[ IF NOT EXISTS ]"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o022"
+kind = "option_present"
+required = true
+target = "[ GROUP BY ]"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o024"
+kind = "option_present"
+required = true
+target = "[ ORDER BY ]"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o026"
+kind = "option_present"
+required = true
+target = "[ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o029"
+kind = "operand_type_class"
+required = true
+target = "<setting_name1> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o032"
+kind = "operand_type_class"
+required = true
+target = "<setting_value1> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o034"
+kind = "operand_type_class"
+required = true
+target = "<setting_name2> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o037"
+kind = "operand_type_class"
+required = true
+target = "<setting_value2> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.ddl.alter.projection.add-projection-select.o052"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.ddl.alter.projection.clear-projection.o001"
@@ -14902,22 +14966,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o002"
-kind = "option_present"
-required = true
-target = "[ IF NOT EXISTS ]"
-
-[[obligation]]
 id = "ch.ddl.create.table.create-table-constraint-check.o003"
 kind = "option_absent"
 required = true
 target = "[ IF NOT EXISTS ]"
-
-[[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o004"
-kind = "option_present"
-required = true
-target = "[ <db> . ]"
 
 [[obligation]]
 id = "ch.ddl.create.table.create-table-constraint-check.o005"
@@ -14931,13 +14983,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ]"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o007"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.table.create-table-constraint-check.o065"
@@ -14968,12 +15013,6 @@ target = "<table_name>"
 note = "a numeric literal in place of <table_name>"
 
 [[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o012"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster> ]"
-
-[[obligation]]
 id = "ch.ddl.create.table.create-table-constraint-check.o013"
 kind = "option_absent"
 required = true
@@ -14985,13 +15024,6 @@ kind = "required_operand_missing"
 required = true
 target = "<cluster> in [ ON CLUSTER <cluster> ]"
 note = "omit <cluster>"
-
-[[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o015"
-kind = "operand_type_class"
-required = true
-target = "<cluster> in [ ON CLUSTER <cluster> ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.table.create-table-constraint-check.o067"
@@ -15055,12 +15087,6 @@ target = "<type1>"
 note = "a string literal in place of <type1>"
 
 [[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o074"
-kind = "option_present"
-required = true
-target = "[ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
-
-[[obligation]]
 id = "ch.ddl.create.table.create-table-constraint-check.o075"
 kind = "option_absent"
 required = true
@@ -15090,13 +15116,6 @@ kind = "required_operand_missing"
 required = true
 target = "<expr1> in [ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
 note = "omit <expr1>"
-
-[[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o080"
-kind = "operand_type_class"
-required = true
-target = "<expr1> in [ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
-note = "a valid expression"
 
 [[obligation]]
 id = "ch.ddl.create.table.create-table-constraint-check.o081"
@@ -15131,29 +15150,10 @@ target = "<expr1>"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o031"
-kind = "option_present"
-required = true
-target = "[ <compression_codec> ]"
-
-[[obligation]]
 id = "ch.ddl.create.table.create-table-constraint-check.o032"
 kind = "option_absent"
 required = true
 target = "[ <compression_codec> ]"
-
-[[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o033"
-kind = "operand_type_class"
-required = true
-target = "<compression_codec> in [ <compression_codec> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o034"
-kind = "option_present"
-required = true
-target = "[ TTL <expr1> ]"
 
 [[obligation]]
 id = "ch.ddl.create.table.create-table-constraint-check.o035"
@@ -15167,20 +15167,6 @@ kind = "required_operand_missing"
 required = true
 target = "<expr1> in [ TTL <expr1> ]"
 note = "omit <expr1>"
-
-[[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o037"
-kind = "operand_type_class"
-required = true
-target = "<expr1> in [ TTL <expr1> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o086"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.ddl.create.table.create-table-constraint-check.o087"
@@ -15298,12 +15284,6 @@ required = true
 note = "the form without its required ENGINE"
 
 [[obligation]]
-id = "ch.ddl.create.table.create-table-constraint-check.o054"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.ddl.create.table.create-table-constraint-check.o055"
 kind = "identifier_class"
 required = true
@@ -15382,6 +15362,103 @@ required = true
 target = "<constraint_name_1>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o002"
+kind = "option_present"
+required = true
+target = "[ IF NOT EXISTS ]"
+anchor = "doc.statements.create.table / CONSTRAINT"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o004"
+kind = "option_present"
+required = true
+target = "[ <db> . ]"
+anchor = "doc.statements.create.table / CONSTRAINT"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o007"
+kind = "operand_type_class"
+required = true
+target = "<db> in [ <db> . ]"
+anchor = "doc.statements.create.table / CONSTRAINT"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o012"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.create.table / CONSTRAINT"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o015"
+kind = "operand_type_class"
+required = true
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.create.table / CONSTRAINT"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o074"
+kind = "option_present"
+required = true
+target = "[ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
+anchor = "doc.statements.create.table / CONSTRAINT"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o080"
+kind = "operand_type_class"
+required = true
+target = "<expr1> in [ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
+anchor = "doc.statements.create.table / CONSTRAINT"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o031"
+kind = "option_present"
+required = true
+target = "[ <compression_codec> ]"
+anchor = "doc.statements.create.table / CONSTRAINT"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o033"
+kind = "operand_type_class"
+required = true
+target = "<compression_codec> in [ <compression_codec> ]"
+anchor = "doc.statements.create.table / CONSTRAINT"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o034"
+kind = "option_present"
+required = true
+target = "[ TTL <expr1> ]"
+anchor = "doc.statements.create.table / CONSTRAINT"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o037"
+kind = "operand_type_class"
+required = true
+target = "<expr1> in [ TTL <expr1> ]"
+anchor = "doc.statements.create.table / CONSTRAINT"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o086"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.create.table / CONSTRAINT"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-table-constraint-check.o054"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.statements.create.table / CONSTRAINT"
+note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.ddl.create.table.create-table-engine.o001"
@@ -17126,22 +17203,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.ddl.create.table.create-temporary-table.o002"
-kind = "option_present"
-required = true
-target = "[ OR REPLACE ]"
-
-[[obligation]]
 id = "ch.ddl.create.table.create-temporary-table.o003"
 kind = "option_absent"
 required = true
 target = "[ OR REPLACE ]"
-
-[[obligation]]
-id = "ch.ddl.create.table.create-temporary-table.o004"
-kind = "option_present"
-required = true
-target = "[ IF NOT EXISTS ]"
 
 [[obligation]]
 id = "ch.ddl.create.table.create-temporary-table.o005"
@@ -17225,12 +17290,6 @@ target = "<type1>"
 note = "a string literal in place of <type1>"
 
 [[obligation]]
-id = "ch.ddl.create.table.create-temporary-table.o062"
-kind = "option_present"
-required = true
-target = "[ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
-
-[[obligation]]
 id = "ch.ddl.create.table.create-temporary-table.o063"
 kind = "option_absent"
 required = true
@@ -17260,13 +17319,6 @@ kind = "required_operand_missing"
 required = true
 target = "<expr1> in [ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
 note = "omit <expr1>"
-
-[[obligation]]
-id = "ch.ddl.create.table.create-temporary-table.o068"
-kind = "operand_type_class"
-required = true
-target = "<expr1> in [ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
-note = "a valid expression"
 
 [[obligation]]
 id = "ch.ddl.create.table.create-temporary-table.o069"
@@ -17355,12 +17407,6 @@ target = "<type2>"
 note = "a string literal in place of <type2>"
 
 [[obligation]]
-id = "ch.ddl.create.table.create-temporary-table.o080"
-kind = "option_present"
-required = true
-target = "[ { DEFAULT | MATERIALIZED | ALIAS } <expr2> ]"
-
-[[obligation]]
 id = "ch.ddl.create.table.create-temporary-table.o081"
 kind = "option_absent"
 required = true
@@ -17390,13 +17436,6 @@ kind = "required_operand_missing"
 required = true
 target = "<expr2> in [ { DEFAULT | MATERIALIZED | ALIAS } <expr2> ]"
 note = "omit <expr2>"
-
-[[obligation]]
-id = "ch.ddl.create.table.create-temporary-table.o086"
-kind = "operand_type_class"
-required = true
-target = "<expr2> in [ { DEFAULT | MATERIALIZED | ALIAS } <expr2> ]"
-note = "a valid expression"
 
 [[obligation]]
 id = "ch.ddl.create.table.create-temporary-table.o087"
@@ -17431,12 +17470,6 @@ target = "<expr2>"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.ddl.create.table.create-temporary-table.o037"
-kind = "option_present"
-required = true
-target = "[ ENGINE = <engine> ]"
-
-[[obligation]]
 id = "ch.ddl.create.table.create-temporary-table.o038"
 kind = "option_absent"
 required = true
@@ -17448,13 +17481,6 @@ kind = "required_operand_missing"
 required = true
 target = "<engine> in [ ENGINE = <engine> ]"
 note = "omit <engine>"
-
-[[obligation]]
-id = "ch.ddl.create.table.create-temporary-table.o040"
-kind = "operand_type_class"
-required = true
-target = "<engine> in [ ENGINE = <engine> ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.ddl.create.table.create-temporary-table.o041"
@@ -17505,12 +17531,6 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.ddl.create.table.create-temporary-table.o048"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.ddl.create.table.create-temporary-table.o049"
 kind = "identifier_class"
 required = true
@@ -17557,6 +17577,73 @@ required = true
 target = "<name2>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-temporary-table.o002"
+kind = "option_present"
+required = true
+target = "[ OR REPLACE ]"
+anchor = "doc.statements.create.table / Temporary Tables"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-temporary-table.o004"
+kind = "option_present"
+required = true
+target = "[ IF NOT EXISTS ]"
+anchor = "doc.statements.create.table / Temporary Tables"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-temporary-table.o062"
+kind = "option_present"
+required = true
+target = "[ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
+anchor = "doc.statements.create.table / Temporary Tables"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-temporary-table.o068"
+kind = "operand_type_class"
+required = true
+target = "<expr1> in [ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
+anchor = "doc.statements.create.table / Temporary Tables"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-temporary-table.o080"
+kind = "option_present"
+required = true
+target = "[ { DEFAULT | MATERIALIZED | ALIAS } <expr2> ]"
+anchor = "doc.statements.create.table / Temporary Tables"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-temporary-table.o086"
+kind = "operand_type_class"
+required = true
+target = "<expr2> in [ { DEFAULT | MATERIALIZED | ALIAS } <expr2> ]"
+anchor = "doc.statements.create.table / Temporary Tables"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-temporary-table.o037"
+kind = "option_present"
+required = true
+target = "[ ENGINE = <engine> ]"
+anchor = "doc.statements.create.table / Temporary Tables"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-temporary-table.o040"
+kind = "operand_type_class"
+required = true
+target = "<engine> in [ ENGINE = <engine> ]"
+anchor = "doc.statements.create.table / Temporary Tables"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.table.create-temporary-table.o097"
+kind = "negative_neighbour"
+required = true
+target = "CREATE OR REPLACE TEMPORARY TABLE IF NOT EXISTS t3 ( c3 Int32 DEFAULT 1 , c4 INT DEFAULT 1 ) ENGINE = Memory"
+anchor = "doc.statements.create.table / Temporary Tables"
+note = "ClickHouse 26.1.12.23: Code 62 at position 38 (NOT). OR REPLACE and IF NOT EXISTS are alternatives."
 
 [[obligation]]
 id = "ch.ddl.create.table.ephemeral.o001"
@@ -17833,6 +17920,7 @@ note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keyw
 id = "ch.ddl.create.view.alter-table-modify-sql.o001"
 kind = "positive"
 required = true
+anchor = "doc.statements.create.view / SQL security"
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
@@ -17840,84 +17928,98 @@ id = "ch.ddl.create.view.alter-table-modify-sql.o002"
 kind = "alternative"
 required = true
 target = "{ DEFINER | INVOKER | NONE } → DEFINER"
+anchor = "doc.statements.create.view / SQL security"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o003"
 kind = "alternative"
 required = true
 target = "{ DEFINER | INVOKER | NONE } → INVOKER"
+anchor = "doc.statements.create.view / SQL security"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o004"
 kind = "alternative"
 required = true
 target = "{ DEFINER | INVOKER | NONE } → NONE"
+anchor = "doc.statements.create.view / SQL security"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o005"
 kind = "option_present"
 required = true
 target = "[ DEFINER = { <user> | CURRENT_USER } ]"
+anchor = "doc.statements.create.view / SQL security"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o006"
 kind = "option_absent"
 required = true
 target = "[ DEFINER = { <user> | CURRENT_USER } ]"
+anchor = "doc.statements.create.view / SQL security"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o007"
 kind = "alternative"
 required = true
 target = "{ <user> | CURRENT_USER } → <user>"
+anchor = "doc.statements.create.view / SQL security"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o008"
 kind = "alternative"
 required = true
 target = "{ <user> | CURRENT_USER } → CURRENT_USER"
+anchor = "doc.statements.create.view / SQL security"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o009"
 kind = "operand_type_class"
 required = true
 target = "<user> in [ DEFINER = { <user> | CURRENT_USER } ]"
+anchor = "doc.statements.create.view / SQL security"
 note = "a valid operand"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o010"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.create.view / SQL security"
 note = "the form without its required TABLE"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o011"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.create.view / SQL security"
 note = "the form without its required MODIFY"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o012"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.create.view / SQL security"
 note = "the form without its required SQL"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o013"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.create.view / SQL security"
 note = "the form without its required SECURITY"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o014"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.create.view / SQL security"
 note = "the form without its required { DEFINER | INVOKER | NONE }"
 
 [[obligation]]
 id = "ch.ddl.create.view.alter-table-modify-sql.o015"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.create.view / SQL security"
 note = "the form without its required { <user> | CURRENT_USER } in [ DEFINER = { <user> | CURRENT_USER } ]"
 
 [[obligation]]
@@ -17927,22 +18029,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o002"
-kind = "option_present"
-required = true
-target = "[ IF NOT EXISTS ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o003"
 kind = "option_absent"
 required = true
 target = "[ IF NOT EXISTS ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o004"
-kind = "option_present"
-required = true
-target = "[ <db> . ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o005"
@@ -17956,13 +18046,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ]"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o007"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o070"
@@ -17993,12 +18076,6 @@ target = "<table_name>"
 note = "a numeric literal in place of <table_name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o012"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name> ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o013"
 kind = "option_absent"
 required = true
@@ -18012,13 +18089,6 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "omit <cluster_name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o015"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o072"
 kind = "negative_neighbour"
 required = true
@@ -18026,22 +18096,10 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o017"
-kind = "option_present"
-required = true
-target = "[ TO [ <db> . ] <name> [ ( <columns> ) ] ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o018"
 kind = "option_absent"
 required = true
 target = "[ TO [ <db> . ] <name> [ ( <columns> ) ] ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o019"
-kind = "option_present"
-required = true
-target = "[ <db> . ] #2"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o020"
@@ -18055,13 +18113,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ] #2"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o022"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ] #2"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o073"
@@ -18078,24 +18129,11 @@ target = "<name> in [ TO [ <db> . ] <name> [ ( <columns> ) ] ]"
 note = "omit <name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o025"
-kind = "operand_type_class"
-required = true
-target = "<name> in [ TO [ <db> . ] <name> [ ( <columns> ) ] ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o074"
 kind = "negative_neighbour"
 required = true
 target = "<name> in [ TO [ <db> . ] <name> [ ( <columns> ) ] ]"
 note = "a numeric literal in place of <name>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o027"
-kind = "option_present"
-required = true
-target = "[ ( <columns> ) ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o028"
@@ -18111,24 +18149,11 @@ target = "<columns> in [ ( <columns> ) ]"
 note = "omit <columns>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o030"
-kind = "operand_type_class"
-required = true
-target = "<columns> in [ ( <columns> ) ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o075"
 kind = "negative_neighbour"
 required = true
 target = "<columns> in [ ( <columns> ) ]"
 note = "a numeric literal in place of <columns>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o032"
-kind = "option_present"
-required = true
-target = "[ ENGINE = <engine> ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o033"
@@ -18144,29 +18169,10 @@ target = "<engine> in [ ENGINE = <engine> ]"
 note = "omit <engine>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o035"
-kind = "operand_type_class"
-required = true
-target = "<engine> in [ ENGINE = <engine> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o036"
-kind = "option_present"
-required = true
-target = "[ POPULATE ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o037"
 kind = "option_absent"
 required = true
 target = "[ POPULATE ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o038"
-kind = "option_present"
-required = true
-target = "[ DEFINER = { <user> | CURRENT_USER } ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o039"
@@ -18187,19 +18193,6 @@ required = true
 target = "{ <user> | CURRENT_USER } → CURRENT_USER"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o042"
-kind = "operand_type_class"
-required = true
-target = "<user> in [ DEFINER = { <user> | CURRENT_USER } ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o043"
-kind = "option_present"
-required = true
-target = "[ SQL SECURITY { DEFINER | NONE } ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o044"
 kind = "option_absent"
 required = true
@@ -18216,12 +18209,6 @@ id = "ch.ddl.create.view.create-materialized-view-as.o046"
 kind = "alternative"
 required = true
 target = "{ DEFINER | NONE } → NONE"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o047"
-kind = "option_present"
-required = true
-target = "[ COMMENT 'comment' ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o048"
@@ -18288,12 +18275,6 @@ id = "ch.ddl.create.view.create-materialized-view-as.o058"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required SELECT"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-as.o059"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-as.o060"
@@ -18376,28 +18357,165 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o002"
+kind = "option_present"
+required = true
+target = "[ IF NOT EXISTS ]"
+anchor = "doc.statements.create.view / Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o004"
+kind = "option_present"
+required = true
+target = "[ <db> . ]"
+anchor = "doc.statements.create.view / Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o007"
+kind = "operand_type_class"
+required = true
+target = "<db> in [ <db> . ]"
+anchor = "doc.statements.create.view / Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o012"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.create.view / Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o015"
+kind = "operand_type_class"
+required = true
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.create.view / Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o017"
+kind = "option_present"
+required = true
+target = "[ TO [ <db> . ] <name> [ ( <columns> ) ] ]"
+anchor = "doc.statements.create.view / Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o019"
+kind = "option_present"
+required = true
+target = "[ <db> . ] #2"
+anchor = "doc.statements.create.view / Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o022"
+kind = "operand_type_class"
+required = true
+target = "<db> in [ <db> . ] #2"
+anchor = "doc.statements.create.view / Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o025"
+kind = "operand_type_class"
+required = true
+target = "<name> in [ TO [ <db> . ] <name> [ ( <columns> ) ] ]"
+anchor = "doc.statements.create.view / Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o027"
+kind = "option_present"
+required = true
+target = "[ ( <columns> ) ]"
+anchor = "doc.statements.create.view / Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o030"
+kind = "operand_type_class"
+required = true
+target = "<columns> in [ ( <columns> ) ]"
+anchor = "doc.statements.create.view / Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o032"
+kind = "option_present"
+required = true
+target = "[ ENGINE = <engine> ]"
+anchor = "doc.statements.create.view / Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o035"
+kind = "operand_type_class"
+required = true
+target = "<engine> in [ ENGINE = <engine> ]"
+anchor = "doc.statements.create.view / Materialized View"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o036"
+kind = "option_present"
+required = true
+target = "[ POPULATE ]"
+anchor = "doc.statements.create.view / Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o038"
+kind = "option_present"
+required = true
+target = "[ DEFINER = { <user> | CURRENT_USER } ]"
+anchor = "doc.statements.create.view / Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o042"
+kind = "operand_type_class"
+required = true
+target = "<user> in [ DEFINER = { <user> | CURRENT_USER } ]"
+anchor = "doc.statements.create.view / Materialized View"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o043"
+kind = "option_present"
+required = true
+target = "[ SQL SECURITY { DEFINER | NONE } ]"
+anchor = "doc.statements.create.view / Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o047"
+kind = "option_present"
+required = true
+target = "[ COMMENT 'comment' ]"
+anchor = "doc.statements.create.view / Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o081"
+kind = "negative_neighbour"
+required = true
+target = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . v3 ( v1 ) ENGINE = Memory POPULATE DEFINER = default SQL SECURITY DEFINER AS SELECT 1 COMMENT 'comment'"
+anchor = "doc.statements.create.view / Materialized View"
+note = "ClickHouse 26.1.12.23: Code 62: When creating a materialized view you can't declare both 'TO [db].[table]' and 'ENGINE'."
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-as.o082"
+kind = "negative_neighbour"
+required = true
+target = "CREATE MATERIALIZED VIEW v3 TO t1 POPULATE AS SELECT 1"
+anchor = "doc.statements.create.view / Materialized View"
+note = "POPULATE requires an inner table."
+
+[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o002"
-kind = "option_present"
-required = true
-target = "[ IF NOT EXISTS ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o003"
 kind = "option_absent"
 required = true
 target = "[ IF NOT EXISTS ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o004"
-kind = "option_present"
-required = true
-target = "[ <db> . ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o005"
@@ -18411,13 +18529,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ]"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o007"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o127"
@@ -18448,12 +18559,6 @@ target = "<table_name>"
 note = "a numeric literal in place of <table_name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o012"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster> ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o013"
 kind = "option_absent"
 required = true
@@ -18465,13 +18570,6 @@ kind = "required_operand_missing"
 required = true
 target = "<cluster> in [ ON CLUSTER <cluster> ]"
 note = "omit <cluster>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o015"
-kind = "operand_type_class"
-required = true
-target = "<cluster> in [ ON CLUSTER <cluster> ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o129"
@@ -18507,12 +18605,6 @@ target = "<interval>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o021"
-kind = "option_present"
-required = true
-target = "[ OFFSET <interval> ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o022"
 kind = "option_absent"
 required = true
@@ -18524,19 +18616,6 @@ kind = "required_operand_missing"
 required = true
 target = "<interval> in [ OFFSET <interval> ]"
 note = "omit <interval>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o024"
-kind = "operand_type_class"
-required = true
-target = "<interval> in [ OFFSET <interval> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o025"
-kind = "option_present"
-required = true
-target = "[ RANDOMIZE FOR <interval> ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o026"
@@ -18552,29 +18631,10 @@ target = "<interval> in [ RANDOMIZE FOR <interval> ]"
 note = "omit <interval>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o028"
-kind = "operand_type_class"
-required = true
-target = "<interval> in [ RANDOMIZE FOR <interval> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o029"
-kind = "option_present"
-required = true
-target = "[ DEPENDS ON [ <db> . ] <name> [ , [ <db> . ] <name> [ , ... ] ] ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o030"
 kind = "option_absent"
 required = true
 target = "[ DEPENDS ON [ <db> . ] <name> [ , [ <db> . ] <name> [ , ... ] ] ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o031"
-kind = "option_present"
-required = true
-target = "[ <db> . ] #2"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o032"
@@ -18588,13 +18648,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ] #2"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o034"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ] #2"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o130"
@@ -18611,13 +18664,6 @@ target = "<name> in [ DEPENDS ON [ <db> . ] <name> [ , [ <db> . ] <name> [ , ...
 note = "omit <name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o037"
-kind = "operand_type_class"
-required = true
-target = "<name> in [ DEPENDS ON [ <db> . ] <name> [ , [ <db> . ] <name> [ , ... ] ] ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o131"
 kind = "negative_neighbour"
 required = true
@@ -18625,22 +18671,10 @@ target = "<name> in [ DEPENDS ON [ <db> . ] <name> [ , [ <db> . ] <name> [ , ...
 note = "a numeric literal in place of <name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o039"
-kind = "option_present"
-required = true
-target = "[ , [ <db> . ] <name> [ , ... ] ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o040"
 kind = "option_absent"
 required = true
 target = "[ , [ <db> . ] <name> [ , ... ] ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o041"
-kind = "option_present"
-required = true
-target = "[ <db> . ] #3"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o042"
@@ -18654,13 +18688,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ] #3"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o044"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ] #3"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o132"
@@ -18677,13 +18704,6 @@ target = "<name> in [ , [ <db> . ] <name> [ , ... ] ]"
 note = "omit <name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o047"
-kind = "operand_type_class"
-required = true
-target = "<name> in [ , [ <db> . ] <name> [ , ... ] ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o133"
 kind = "negative_neighbour"
 required = true
@@ -18691,23 +18711,10 @@ target = "<name> in [ , [ <db> . ] <name> [ , ... ] ]"
 note = "a numeric literal in place of <name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o049"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o050"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o051"
-kind = "option_present"
-required = true
-target = "[ SETTINGS <name> = <value> [ , <name> = <value> [ , ... ] ] ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o052"
@@ -18721,13 +18728,6 @@ kind = "required_operand_missing"
 required = true
 target = "<name> in [ SETTINGS <name> = <value> [ , <name> = <value> [ , ... ] ] ]"
 note = "omit <name>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o054"
-kind = "operand_type_class"
-required = true
-target = "<name> in [ SETTINGS <name> = <value> [ , <name> = <value> [ , ... ] ] ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o134"
@@ -18744,19 +18744,6 @@ target = "<value> in [ SETTINGS <name> = <value> [ , <name> = <value> [ , ... ] 
 note = "omit <value>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o057"
-kind = "operand_type_class"
-required = true
-target = "<value> in [ SETTINGS <name> = <value> [ , <name> = <value> [ , ... ] ] ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o058"
-kind = "option_present"
-required = true
-target = "[ , <name> = <value> [ , ... ] ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o059"
 kind = "option_absent"
 required = true
@@ -18768,13 +18755,6 @@ kind = "required_operand_missing"
 required = true
 target = "<name> in [ , <name> = <value> [ , ... ] ]"
 note = "omit <name>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o061"
-kind = "operand_type_class"
-required = true
-target = "<name> in [ , <name> = <value> [ , ... ] ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o135"
@@ -18791,30 +18771,10 @@ target = "<value> in [ , <name> = <value> [ , ... ] ]"
 note = "omit <value>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o064"
-kind = "operand_type_class"
-required = true
-target = "<value> in [ , <name> = <value> [ , ... ] ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o065"
-kind = "option_present"
-required = true
-target = "[ , ... ] #2"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o066"
 kind = "option_absent"
 required = true
 target = "[ , ... ] #2"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o067"
-kind = "option_present"
-required = true
-target = "[ APPEND ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o068"
@@ -18823,22 +18783,10 @@ required = true
 target = "[ APPEND ]"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o069"
-kind = "option_present"
-required = true
-target = "[ TO [ <db> . ] <name> ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o070"
 kind = "option_absent"
 required = true
 target = "[ TO [ <db> . ] <name> ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o071"
-kind = "option_present"
-required = true
-target = "[ <db> . ] #4"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o072"
@@ -18852,13 +18800,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ] #4"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o074"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ] #4"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o136"
@@ -18875,24 +18816,11 @@ target = "<name> in [ TO [ <db> . ] <name> ]"
 note = "omit <name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o077"
-kind = "operand_type_class"
-required = true
-target = "<name> in [ TO [ <db> . ] <name> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o137"
 kind = "negative_neighbour"
 required = true
 target = "<name> in [ TO [ <db> . ] <name> ]"
 note = "a numeric literal in place of <name>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o079"
-kind = "option_present"
-required = true
-target = "[ ( <columns> ) ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o080"
@@ -18908,24 +18836,11 @@ target = "<columns> in [ ( <columns> ) ]"
 note = "omit <columns>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o082"
-kind = "operand_type_class"
-required = true
-target = "<columns> in [ ( <columns> ) ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o138"
 kind = "negative_neighbour"
 required = true
 target = "<columns> in [ ( <columns> ) ]"
 note = "a numeric literal in place of <columns>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o084"
-kind = "option_present"
-required = true
-target = "[ ENGINE = <engine> ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o085"
@@ -18941,29 +18856,10 @@ target = "<engine> in [ ENGINE = <engine> ]"
 note = "omit <engine>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o087"
-kind = "operand_type_class"
-required = true
-target = "<engine> in [ ENGINE = <engine> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o088"
-kind = "option_present"
-required = true
-target = "[ EMPTY ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o089"
 kind = "option_absent"
 required = true
 target = "[ EMPTY ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o090"
-kind = "option_present"
-required = true
-target = "[ DEFINER = { <user> | CURRENT_USER } ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o091"
@@ -18984,19 +18880,6 @@ required = true
 target = "{ <user> | CURRENT_USER } → CURRENT_USER"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o094"
-kind = "operand_type_class"
-required = true
-target = "<user> in [ DEFINER = { <user> | CURRENT_USER } ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o095"
-kind = "option_present"
-required = true
-target = "[ SQL SECURITY { DEFINER | NONE } ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o096"
 kind = "option_absent"
 required = true
@@ -19013,12 +18896,6 @@ id = "ch.ddl.create.view.create-materialized-view-refresh.o098"
 kind = "alternative"
 required = true
 target = "{ DEFINER | NONE } → NONE"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o099"
-kind = "option_present"
-required = true
-target = "[ COMMENT 'comment' ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o100"
@@ -19117,12 +18994,6 @@ required = true
 note = "the form without its required SELECT"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-materialized-view-refresh.o116"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-materialized-view-refresh.o117"
 kind = "identifier_class"
 required = true
@@ -19201,6 +19072,322 @@ required = true
 target = "<columns>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o002"
+kind = "option_present"
+required = true
+target = "[ IF NOT EXISTS ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o004"
+kind = "option_present"
+required = true
+target = "[ <db> . ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o007"
+kind = "operand_type_class"
+required = true
+target = "<db> in [ <db> . ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o012"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o015"
+kind = "operand_type_class"
+required = true
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o021"
+kind = "option_present"
+required = true
+target = "[ OFFSET <interval> ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o024"
+kind = "operand_type_class"
+required = true
+target = "<interval> in [ OFFSET <interval> ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o025"
+kind = "option_present"
+required = true
+target = "[ RANDOMIZE FOR <interval> ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o028"
+kind = "operand_type_class"
+required = true
+target = "<interval> in [ RANDOMIZE FOR <interval> ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o029"
+kind = "option_present"
+required = true
+target = "[ DEPENDS ON [ <db> . ] <name> [ , [ <db> . ] <name> [ , ... ] ] ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o031"
+kind = "option_present"
+required = true
+target = "[ <db> . ] #2"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o034"
+kind = "operand_type_class"
+required = true
+target = "<db> in [ <db> . ] #2"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o037"
+kind = "operand_type_class"
+required = true
+target = "<name> in [ DEPENDS ON [ <db> . ] <name> [ , [ <db> . ] <name> [ , ... ] ] ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o039"
+kind = "option_present"
+required = true
+target = "[ , [ <db> . ] <name> [ , ... ] ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o041"
+kind = "option_present"
+required = true
+target = "[ <db> . ] #3"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o044"
+kind = "operand_type_class"
+required = true
+target = "<db> in [ <db> . ] #3"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o047"
+kind = "operand_type_class"
+required = true
+target = "<name> in [ , [ <db> . ] <name> [ , ... ] ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o049"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o051"
+kind = "option_present"
+required = true
+target = "[ SETTINGS <name> = <value> [ , <name> = <value> [ , ... ] ] ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o054"
+kind = "operand_type_class"
+required = true
+target = "<name> in [ SETTINGS <name> = <value> [ , <name> = <value> [ , ... ] ] ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o057"
+kind = "operand_type_class"
+required = true
+target = "<value> in [ SETTINGS <name> = <value> [ , <name> = <value> [ , ... ] ] ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o058"
+kind = "option_present"
+required = true
+target = "[ , <name> = <value> [ , ... ] ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o061"
+kind = "operand_type_class"
+required = true
+target = "<name> in [ , <name> = <value> [ , ... ] ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o064"
+kind = "operand_type_class"
+required = true
+target = "<value> in [ , <name> = <value> [ , ... ] ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o065"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o067"
+kind = "option_present"
+required = true
+target = "[ APPEND ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o069"
+kind = "option_present"
+required = true
+target = "[ TO [ <db> . ] <name> ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o071"
+kind = "option_present"
+required = true
+target = "[ <db> . ] #4"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o074"
+kind = "operand_type_class"
+required = true
+target = "<db> in [ <db> . ] #4"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o077"
+kind = "operand_type_class"
+required = true
+target = "<name> in [ TO [ <db> . ] <name> ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o079"
+kind = "option_present"
+required = true
+target = "[ ( <columns> ) ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o082"
+kind = "operand_type_class"
+required = true
+target = "<columns> in [ ( <columns> ) ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o084"
+kind = "option_present"
+required = true
+target = "[ ENGINE = <engine> ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o087"
+kind = "operand_type_class"
+required = true
+target = "<engine> in [ ENGINE = <engine> ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o088"
+kind = "option_present"
+required = true
+target = "[ EMPTY ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o090"
+kind = "option_present"
+required = true
+target = "[ DEFINER = { <user> | CURRENT_USER } ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o094"
+kind = "operand_type_class"
+required = true
+target = "<user> in [ DEFINER = { <user> | CURRENT_USER } ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o095"
+kind = "option_present"
+required = true
+target = "[ SQL SECURITY { DEFINER | NONE } ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o099"
+kind = "option_present"
+required = true
+target = "[ COMMENT 'comment' ]"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o144"
+kind = "negative_neighbour"
+required = true
+target = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 HOUR RANDOMIZE FOR 1 HOUR DEPENDS ON default . v3 , default . v3 , default . v3 SETTINGS v3 = 1 , v3 = 1 , v3 = 1 APPEND TO default . v3 ( v1 ) ENGINE = Memory EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 COMMENT 'comment'"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "ClickHouse 26.1.12.23: Code 36: OFFSET must be less than the period. With a shorter offset, Code 62 still forbids TO with ENGINE."
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o145"
+kind = "negative_neighbour"
+required = true
+target = "CREATE MATERIALIZED VIEW v3 REFRESH EVERY 1 HOUR OFFSET 1 MINUTE TO t1 ENGINE = Memory AS SELECT 1"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "TO and ENGINE are alternatives even with a valid offset."
+
+[[obligation]]
+id = "ch.ddl.create.view.create-materialized-view-refresh.o146"
+kind = "negative_neighbour"
+required = true
+target = "CREATE MATERIALIZED VIEW v3 REFRESH EVERY 1 HOUR OFFSET 60 MINUTE AS SELECT 1"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+note = "The offset must be strictly smaller than the refresh period."
 
 [[obligation]]
 id = "ch.ddl.create.view.create-temporary-view-as.o001"
@@ -19319,34 +19506,16 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o002"
-kind = "option_present"
-required = true
-target = "[ OR REPLACE ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o003"
 kind = "option_absent"
 required = true
 target = "[ OR REPLACE ]"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o004"
-kind = "option_present"
-required = true
-target = "[ IF NOT EXISTS ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o005"
 kind = "option_absent"
 required = true
 target = "[ IF NOT EXISTS ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o006"
-kind = "option_present"
-required = true
-target = "[ <db> . ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o007"
@@ -19360,13 +19529,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ]"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o009"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o058"
@@ -19397,12 +19559,6 @@ target = "<table_name>"
 note = "a numeric literal in place of <table_name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o014"
-kind = "option_present"
-required = true
-target = "[ ( <alias1> [ , <alias2> ... ] ) ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o015"
 kind = "option_absent"
 required = true
@@ -19416,13 +19572,6 @@ target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
 note = "omit <alias1>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o017"
-kind = "operand_type_class"
-required = true
-target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o060"
 kind = "negative_neighbour"
 required = true
@@ -19430,23 +19579,10 @@ target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
 note = "a numeric literal in place of <alias1>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o019"
-kind = "option_present"
-required = true
-target = "[ , <alias2> ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o020"
 kind = "option_absent"
 required = true
 target = "[ , <alias2> ... ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o021"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name> ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o022"
@@ -19462,24 +19598,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "omit <cluster_name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o024"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o061"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a numeric literal in place of <cluster_name>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o026"
-kind = "option_present"
-required = true
-target = "[ DEFINER = { <user> | CURRENT_USER } ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o027"
@@ -19498,19 +19621,6 @@ id = "ch.ddl.create.view.create-view-as-select.o029"
 kind = "alternative"
 required = true
 target = "{ <user> | CURRENT_USER } → CURRENT_USER"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o030"
-kind = "operand_type_class"
-required = true
-target = "<user> in [ DEFINER = { <user> | CURRENT_USER } ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o031"
-kind = "option_present"
-required = true
-target = "[ SQL SECURITY { DEFINER | INVOKER | NONE } ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o032"
@@ -19535,12 +19645,6 @@ id = "ch.ddl.create.view.create-view-as-select.o035"
 kind = "alternative"
 required = true
 target = "{ DEFINER | INVOKER | NONE } → NONE"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o036"
-kind = "option_present"
-required = true
-target = "[ COMMENT 'comment' ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o037"
@@ -19615,12 +19719,6 @@ required = true
 note = "the form without its required SELECT"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.o049"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.o050"
 kind = "identifier_class"
 required = true
@@ -19683,6 +19781,118 @@ required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o002"
+kind = "option_present"
+required = true
+target = "[ OR REPLACE ]"
+anchor = "doc.statements.create.view / Normal View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o004"
+kind = "option_present"
+required = true
+target = "[ IF NOT EXISTS ]"
+anchor = "doc.statements.create.view / Normal View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o006"
+kind = "option_present"
+required = true
+target = "[ <db> . ]"
+anchor = "doc.statements.create.view / Normal View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o009"
+kind = "operand_type_class"
+required = true
+target = "<db> in [ <db> . ]"
+anchor = "doc.statements.create.view / Normal View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o014"
+kind = "option_present"
+required = true
+target = "[ ( <alias1> [ , <alias2> ... ] ) ]"
+anchor = "doc.statements.create.view / Normal View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o017"
+kind = "operand_type_class"
+required = true
+target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
+anchor = "doc.statements.create.view / Normal View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o019"
+kind = "option_present"
+required = true
+target = "[ , <alias2> ... ]"
+anchor = "doc.statements.create.view / Normal View"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o021"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.create.view / Normal View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o024"
+kind = "operand_type_class"
+required = true
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.create.view / Normal View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o026"
+kind = "option_present"
+required = true
+target = "[ DEFINER = { <user> | CURRENT_USER } ]"
+anchor = "doc.statements.create.view / Normal View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o030"
+kind = "operand_type_class"
+required = true
+target = "<user> in [ DEFINER = { <user> | CURRENT_USER } ]"
+anchor = "doc.statements.create.view / Normal View"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o031"
+kind = "option_present"
+required = true
+target = "[ SQL SECURITY { DEFINER | INVOKER | NONE } ]"
+anchor = "doc.statements.create.view / Normal View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o036"
+kind = "option_present"
+required = true
+target = "[ COMMENT 'comment' ]"
+anchor = "doc.statements.create.view / Normal View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o066"
+kind = "negative_neighbour"
+required = true
+target = "CREATE OR REPLACE VIEW IF NOT EXISTS default . v3 ( v1 , v1 ) ON CLUSTER default DEFINER = default SQL SECURITY DEFINER AS SELECT 1 COMMENT 'comment'"
+anchor = "doc.statements.create.view / Normal View"
+note = "ClickHouse 26.1.12.23: Code 62 at position 27 (NOT). OR REPLACE and IF NOT EXISTS are alternatives."
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.o067"
+kind = "negative_neighbour"
+required = true
+target = "CREATE VIEW v3 ( x ) ON CLUSTER default AS SELECT 1"
+anchor = "doc.statements.create.view / Normal View"
+note = "ON CLUSTER precedes the column list."
 
 [[obligation]]
 id = "ch.ddl.create.view.create-view-as-select.parameterized-view.o001"
@@ -19852,36 +20062,52 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.parameterized-view.o030"
-kind = "identifier_class"
+id = "ch.ddl.create.view.create-view-as-select.parameterized-view.o040"
+kind = "negative_neighbour"
 required = true
-target = "<column1>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
+target = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { c1 :Int32 } AND Column2 = { \"c2 Q\" :Int32 }"
+anchor = "doc.statements.create.view / Parameterized View"
+note = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
 
 [[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.parameterized-view.o038"
-kind = "identifier_class"
+id = "ch.ddl.create.view.create-view-as-select.parameterized-view.o041"
+kind = "negative_neighbour"
 required = true
-target = "<column1>"
-anchor = "doc.identifiers-syntax"
-note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+target = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { \"SELECT\" :Int32 } AND Column2 = { c2 :Int32 }"
+anchor = "doc.statements.create.view / Parameterized View"
+note = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
 
 [[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.parameterized-view.o032"
-kind = "identifier_class"
+id = "ch.ddl.create.view.create-view-as-select.parameterized-view.o042"
+kind = "negative_neighbour"
 required = true
-target = "<column2>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
+target = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { c1 :Int32 } AND Column2 = { \"SELECT\" :Int32 }"
+anchor = "doc.statements.create.view / Parameterized View"
+note = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
 
 [[obligation]]
-id = "ch.ddl.create.view.create-view-as-select.parameterized-view.o039"
-kind = "identifier_class"
+id = "ch.ddl.create.view.create-view-as-select.parameterized-view.o043"
+kind = "negative_neighbour"
 required = true
-target = "<column2>"
-anchor = "doc.identifiers-syntax"
-note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+target = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { \"c1 Q\" :Int32 } AND Column2 = { c2 :Int32 }"
+anchor = "doc.statements.create.view / Parameterized View"
+note = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.parameterized-view.o044"
+kind = "positive"
+required = true
+target = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { c1 :Int32 } AND Column2 = { SELECT :Int32 }"
+anchor = "doc.statements.create.view / Parameterized View"
+note = "A bare keyword is a valid substitution name."
+
+[[obligation]]
+id = "ch.ddl.create.view.create-view-as-select.parameterized-view.o045"
+kind = "positive"
+required = true
+target = "CREATE VIEW v3 AS SELECT * FROM TABLE WHERE Column1 = { SELECT :Int32 } AND Column2 = { c2 :Int32 }"
+anchor = "doc.statements.create.view / Parameterized View"
+note = "A bare keyword is a valid substitution name."
 
 [[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o001"
@@ -19890,22 +20116,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o002"
-kind = "option_present"
-required = true
-target = "[ IF NOT EXISTS ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o003"
 kind = "option_absent"
 required = true
 target = "[ IF NOT EXISTS ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o004"
-kind = "option_present"
-required = true
-target = "[ <db> . ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o005"
@@ -19919,13 +20133,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ]"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o007"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o058"
@@ -19956,22 +20163,10 @@ target = "<table_name>"
 note = "a numeric literal in place of <table_name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o012"
-kind = "option_present"
-required = true
-target = "[ TO [ <db> . ] <table_name> ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o013"
 kind = "option_absent"
 required = true
 target = "[ TO [ <db> . ] <table_name> ]"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o014"
-kind = "option_present"
-required = true
-target = "[ <db> . ] #2"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o015"
@@ -19985,13 +20180,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ] #2"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o017"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ] #2"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o060"
@@ -20008,24 +20196,11 @@ target = "<table_name> in [ TO [ <db> . ] <table_name> ]"
 note = "omit <table_name>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o020"
-kind = "operand_type_class"
-required = true
-target = "<table_name> in [ TO [ <db> . ] <table_name> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o061"
 kind = "negative_neighbour"
 required = true
 target = "<table_name> in [ TO [ <db> . ] <table_name> ]"
 note = "a numeric literal in place of <table_name>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o022"
-kind = "option_present"
-required = true
-target = "[ INNER ENGINE <engine> ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o023"
@@ -20041,19 +20216,6 @@ target = "<engine> in [ INNER ENGINE <engine> ]"
 note = "omit <engine>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o025"
-kind = "operand_type_class"
-required = true
-target = "<engine> in [ INNER ENGINE <engine> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o026"
-kind = "option_present"
-required = true
-target = "[ ENGINE <engine> ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o027"
 kind = "option_absent"
 required = true
@@ -20065,19 +20227,6 @@ kind = "required_operand_missing"
 required = true
 target = "<engine> in [ ENGINE <engine> ]"
 note = "omit <engine>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o029"
-kind = "operand_type_class"
-required = true
-target = "<engine> in [ ENGINE <engine> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o030"
-kind = "option_present"
-required = true
-target = "[ WATERMARK <strategy> ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o031"
@@ -20093,19 +20242,6 @@ target = "<strategy> in [ WATERMARK <strategy> ]"
 note = "omit <strategy>"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o033"
-kind = "operand_type_class"
-required = true
-target = "<strategy> in [ WATERMARK <strategy> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o034"
-kind = "option_present"
-required = true
-target = "[ ALLOWED_LATENESS <interval_function> ]"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o035"
 kind = "option_absent"
 required = true
@@ -20117,19 +20253,6 @@ kind = "required_operand_missing"
 required = true
 target = "<interval_function> in [ ALLOWED_LATENESS <interval_function> ]"
 note = "omit <interval_function>"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o037"
-kind = "operand_type_class"
-required = true
-target = "<interval_function> in [ ALLOWED_LATENESS <interval_function> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o038"
-kind = "option_present"
-required = true
-target = "[ POPULATE ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o039"
@@ -20150,12 +20273,6 @@ kind = "operand_type_class"
 required = true
 target = "<time_window_function>"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o042"
-kind = "option_present"
-required = true
-target = "[ COMMENT 'comment' ]"
 
 [[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o043"
@@ -20212,12 +20329,6 @@ required = true
 note = "the form without its required BY"
 
 [[obligation]]
-id = "ch.ddl.create.view.create-window-view-as.o053"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.ddl.create.view.create-window-view-as.o054"
 kind = "identifier_class"
 required = true
@@ -20248,6 +20359,148 @@ required = true
 target = "<table_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o002"
+kind = "option_present"
+required = true
+target = "[ IF NOT EXISTS ]"
+anchor = "doc.statements.create.view / Window View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o004"
+kind = "option_present"
+required = true
+target = "[ <db> . ]"
+anchor = "doc.statements.create.view / Window View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o007"
+kind = "operand_type_class"
+required = true
+target = "<db> in [ <db> . ]"
+anchor = "doc.statements.create.view / Window View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o012"
+kind = "option_present"
+required = true
+target = "[ TO [ <db> . ] <table_name> ]"
+anchor = "doc.statements.create.view / Window View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o014"
+kind = "option_present"
+required = true
+target = "[ <db> . ] #2"
+anchor = "doc.statements.create.view / Window View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o017"
+kind = "operand_type_class"
+required = true
+target = "<db> in [ <db> . ] #2"
+anchor = "doc.statements.create.view / Window View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o020"
+kind = "operand_type_class"
+required = true
+target = "<table_name> in [ TO [ <db> . ] <table_name> ]"
+anchor = "doc.statements.create.view / Window View"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o022"
+kind = "option_present"
+required = true
+target = "[ INNER ENGINE <engine> ]"
+anchor = "doc.statements.create.view / Window View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o025"
+kind = "operand_type_class"
+required = true
+target = "<engine> in [ INNER ENGINE <engine> ]"
+anchor = "doc.statements.create.view / Window View"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o026"
+kind = "option_present"
+required = true
+target = "[ ENGINE <engine> ]"
+anchor = "doc.statements.create.view / Window View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o029"
+kind = "operand_type_class"
+required = true
+target = "<engine> in [ ENGINE <engine> ]"
+anchor = "doc.statements.create.view / Window View"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o030"
+kind = "option_present"
+required = true
+target = "[ WATERMARK <strategy> ]"
+anchor = "doc.statements.create.view / Window View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o033"
+kind = "operand_type_class"
+required = true
+target = "<strategy> in [ WATERMARK <strategy> ]"
+anchor = "doc.statements.create.view / Window View"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o034"
+kind = "option_present"
+required = true
+target = "[ ALLOWED_LATENESS <interval_function> ]"
+anchor = "doc.statements.create.view / Window View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o037"
+kind = "operand_type_class"
+required = true
+target = "<interval_function> in [ ALLOWED_LATENESS <interval_function> ]"
+anchor = "doc.statements.create.view / Window View"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o038"
+kind = "option_present"
+required = true
+target = "[ POPULATE ]"
+anchor = "doc.statements.create.view / Window View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o042"
+kind = "option_present"
+required = true
+target = "[ COMMENT 'comment' ]"
+anchor = "doc.statements.create.view / Window View"
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o064"
+kind = "negative_neighbour"
+required = true
+target = "CREATE WINDOW VIEW IF NOT EXISTS default . v3 TO default . v3 INNER ENGINE Memory ENGINE Memory WATERMARK v1 ALLOWED_LATENESS v1 POPULATE AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND ) COMMENT 'comment'"
+anchor = "doc.statements.create.view / Window View"
+note = "ClickHouse 26.1.12.23: Code 62 at position 83 (ENGINE). A TO target permits INNER ENGINE but not a separate output ENGINE."
+
+[[obligation]]
+id = "ch.ddl.create.view.create-window-view-as.o065"
+kind = "negative_neighbour"
+required = true
+target = "CREATE WINDOW VIEW v3 TO t2 ENGINE Memory AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND )"
+anchor = "doc.statements.create.view / Window View"
+note = "An output engine conflicts with a target even without an inner engine."
 
 [[obligation]]
 id = "ch.ddl.create.view.select-from-view.o001"
@@ -20920,12 +21173,6 @@ required = true
 note = "the form without its required ( #5"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-array-array.o024"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required Float64"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-array-array.o025"
 kind = "negative_neighbour"
 required = true
@@ -21060,6 +21307,22 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-array-array.o050"
+kind = "positive"
+required = true
+target = "empty innermost Array arguments"
+anchor = "doc.dictionaries.index / Polygon dictionaries"
+note = "ClickHouse 26.1.12.23 accepts empty Array() arguments at parse time; type validation happens later."
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-array-array.o051"
+kind = "negative_neighbour"
+required = true
+target = "missing first Array argument"
+anchor = "doc.dictionaries.index / Polygon dictionaries"
+note = "Reject the statement with missing first Array argument."
+
+[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-id-uint64.o001"
 kind = "positive"
 required = true
@@ -21151,12 +21414,6 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-id-uint64.numeric-key.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-id-uint64.numeric-key.o002"
 kind = "negative_neighbour"
 required = true
@@ -21205,9 +21462,10 @@ required = true
 note = "the form without its required Id #2"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o001"
+id = "ch.ddl.dictionaries.create-dictionary-id-uint64.numeric-key.o001"
 kind = "positive"
 required = true
+anchor = "doc.dictionaries.index / Numeric Key"
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
@@ -21218,25 +21476,11 @@ target = "<param>"
 note = "omit <param>"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o003"
-kind = "operand_type_class"
-required = true
-target = "<param>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o004"
 kind = "required_operand_missing"
 required = true
 target = "<value>"
 note = "omit <value>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o005"
-kind = "operand_type_class"
-required = true
-target = "<value>"
-note = "a valid expression"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o006"
@@ -21293,10 +21537,27 @@ required = true
 note = "the form without its required ) #3"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-lifetime.o001"
+id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o001"
 kind = "positive"
 required = true
+anchor = "doc.dictionaries.index / Storing Dictionaries in Memory"
 note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o003"
+kind = "operand_type_class"
+required = true
+target = "<param>"
+anchor = "doc.dictionaries.index / Storing Dictionaries in Memory"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o005"
+kind = "operand_type_class"
+required = true
+target = "<value>"
+anchor = "doc.dictionaries.index / Storing Dictionaries in Memory"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-lifetime.o002"
@@ -21341,9 +21602,10 @@ required = true
 note = "the form without its required ) #2"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-primary-key.o001"
+id = "ch.ddl.dictionaries.create-dictionary-lifetime.o001"
 kind = "positive"
 required = true
+anchor = "doc.dictionaries.index / Refreshing dictionary data using LIFETIME"
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
@@ -21352,13 +21614,6 @@ kind = "required_operand_missing"
 required = true
 target = "<dict_name>"
 note = "omit <dict_name>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-primary-key.o003"
-kind = "operand_type_class"
-required = true
-target = "<dict_name>"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-primary-key.o021"
@@ -21452,11 +21707,26 @@ required = true
 note = "the form without its required ) #4"
 
 [[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-primary-key.o001"
+kind = "positive"
+required = true
+anchor = "doc.dictionaries.index / Configuring a Dictionary"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-primary-key.o003"
+kind = "operand_type_class"
+required = true
+target = "<dict_name>"
+anchor = "doc.dictionaries.index / Configuring a Dictionary"
+note = "a valid identifier"
+
+[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-primary-key.o019"
 kind = "identifier_class"
 required = true
 target = "<dict_name>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.dictionaries.index / Configuring a Dictionary"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -21464,14 +21734,8 @@ id = "ch.ddl.dictionaries.create-dictionary-primary-key.o022"
 kind = "identifier_class"
 required = true
 target = "<dict_name>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.dictionaries.index / Configuring a Dictionary"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o002"
@@ -21479,13 +21743,6 @@ kind = "required_operand_missing"
 required = true
 target = "<dict_name>"
 note = "omit <dict_name>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o003"
-kind = "operand_type_class"
-required = true
-target = "<dict_name>"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o024"
@@ -21502,25 +21759,11 @@ target = "<param1>"
 note = "omit <param1>"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o006"
-kind = "operand_type_class"
-required = true
-target = "<param1>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o007"
 kind = "required_operand_missing"
 required = true
 target = "<val1>"
 note = "omit <val1>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o008"
-kind = "operand_type_class"
-required = true
-target = "<val1>"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o009"
@@ -21530,25 +21773,11 @@ target = "<param_n>"
 note = "omit <param_n>"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o010"
-kind = "operand_type_class"
-required = true
-target = "<param_n>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o011"
 kind = "required_operand_missing"
 required = true
 target = "<val_n>"
 note = "omit <val_n>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o012"
-kind = "operand_type_class"
-required = true
-target = "<val_n>"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o013"
@@ -21605,11 +21834,58 @@ required = true
 note = "the form without its required ) #3"
 
 [[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o001"
+kind = "positive"
+required = true
+anchor = "doc.dictionaries.index / Dictionary Sources"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o003"
+kind = "operand_type_class"
+required = true
+target = "<dict_name>"
+anchor = "doc.dictionaries.index / Dictionary Sources"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o006"
+kind = "operand_type_class"
+required = true
+target = "<param1>"
+anchor = "doc.dictionaries.index / Dictionary Sources"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o008"
+kind = "operand_type_class"
+required = true
+target = "<val1>"
+anchor = "doc.dictionaries.index / Dictionary Sources"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o010"
+kind = "operand_type_class"
+required = true
+target = "<param_n>"
+anchor = "doc.dictionaries.index / Dictionary Sources"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o012"
+kind = "operand_type_class"
+required = true
+target = "<val_n>"
+anchor = "doc.dictionaries.index / Dictionary Sources"
+note = "a valid operand"
+
+[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o022"
 kind = "identifier_class"
 required = true
 target = "<dict_name>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.dictionaries.index / Dictionary Sources"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -21617,7 +21893,7 @@ id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o025"
 kind = "identifier_class"
 required = true
 target = "<dict_name>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.dictionaries.index / Dictionary Sources"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
@@ -21854,24 +22130,11 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o002"
 kind = "required_operand_missing"
 required = true
 target = "<field1>"
 note = "omit <field1>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o003"
-kind = "operand_type_class"
-required = true
-target = "<field1>"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o004"
@@ -21881,13 +22144,6 @@ target = "<field2>"
 note = "omit <field2>"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o005"
-kind = "operand_type_class"
-required = true
-target = "<field2>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o006"
 kind = "required_operand_missing"
 required = true
@@ -21895,25 +22151,11 @@ target = "<field1> #2"
 note = "omit <field1>"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o007"
-kind = "operand_type_class"
-required = true
-target = "<field1> #2"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o008"
 kind = "required_operand_missing"
 required = true
 target = "<field2> #2"
 note = "omit <field2>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o009"
-kind = "operand_type_class"
-required = true
-target = "<field2> #2"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o010"
@@ -21956,6 +22198,45 @@ id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o016"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required KEY"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o001"
+kind = "positive"
+required = true
+anchor = "doc.dictionaries.index / Composite Key"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o003"
+kind = "operand_type_class"
+required = true
+target = "<field1>"
+anchor = "doc.dictionaries.index / Composite Key"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o005"
+kind = "operand_type_class"
+required = true
+target = "<field2>"
+anchor = "doc.dictionaries.index / Composite Key"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o007"
+kind = "operand_type_class"
+required = true
+target = "<field1> #2"
+anchor = "doc.dictionaries.index / Composite Key"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o009"
+kind = "operand_type_class"
+required = true
+target = "<field2> #2"
+anchor = "doc.dictionaries.index / Composite Key"
+note = "a valid operand"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.dictget.o001"
@@ -23963,22 +24244,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.ddl.drop.policy-on.o002"
-kind = "option_present"
-required = true
-target = "[ ROW ]"
-
-[[obligation]]
 id = "ch.ddl.drop.policy-on.o003"
 kind = "option_absent"
 required = true
 target = "[ ROW ]"
-
-[[obligation]]
-id = "ch.ddl.drop.policy-on.o004"
-kind = "option_present"
-required = true
-target = "[ IF EXISTS ]"
 
 [[obligation]]
 id = "ch.ddl.drop.policy-on.o005"
@@ -24008,23 +24277,10 @@ target = "<name>"
 note = "a numeric literal in place of <name>"
 
 [[obligation]]
-id = "ch.ddl.drop.policy-on.o009"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.ddl.drop.policy-on.o010"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
-
-[[obligation]]
-id = "ch.ddl.drop.policy-on.o011"
-kind = "option_present"
-required = true
-target = "[ <database> . ]"
 
 [[obligation]]
 id = "ch.ddl.drop.policy-on.o012"
@@ -24038,13 +24294,6 @@ kind = "required_operand_missing"
 required = true
 target = "<database> in [ <database> . ]"
 note = "omit <database>"
-
-[[obligation]]
-id = "ch.ddl.drop.policy-on.o014"
-kind = "operand_type_class"
-required = true
-target = "<database> in [ <database> . ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.drop.policy-on.o045"
@@ -24075,23 +24324,10 @@ target = "<table>"
 note = "a numeric literal in place of <table>"
 
 [[obligation]]
-id = "ch.ddl.drop.policy-on.o019"
-kind = "option_present"
-required = true
-target = "[ , ... ] #2"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.ddl.drop.policy-on.o020"
 kind = "option_absent"
 required = true
 target = "[ , ... ] #2"
-
-[[obligation]]
-id = "ch.ddl.drop.policy-on.o021"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name> ]"
 
 [[obligation]]
 id = "ch.ddl.drop.policy-on.o022"
@@ -24107,13 +24343,6 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "omit <cluster_name>"
 
 [[obligation]]
-id = "ch.ddl.drop.policy-on.o024"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.ddl.drop.policy-on.o047"
 kind = "negative_neighbour"
 required = true
@@ -24121,23 +24350,10 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
-id = "ch.ddl.drop.policy-on.o026"
-kind = "option_present"
-required = true
-target = "[ FROM <access_storage_type> ]"
-
-[[obligation]]
 id = "ch.ddl.drop.policy-on.o027"
 kind = "option_absent"
 required = true
 target = "[ FROM <access_storage_type> ]"
-
-[[obligation]]
-id = "ch.ddl.drop.policy-on.o048"
-kind = "operand_type_class"
-required = true
-target = "<access_storage_type> in [ FROM <access_storage_type> ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.drop.policy-on.o049"
@@ -24169,12 +24385,6 @@ id = "ch.ddl.drop.policy-on.o034"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required CLUSTER in [ ON CLUSTER <cluster_name> ]"
-
-[[obligation]]
-id = "ch.ddl.drop.policy-on.o035"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.ddl.drop.policy-on.o036"
@@ -24255,6 +24465,105 @@ required = true
 target = "<access_storage_type>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o002"
+kind = "option_present"
+required = true
+target = "[ ROW ]"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o004"
+kind = "option_present"
+required = true
+target = "[ IF EXISTS ]"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o009"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o011"
+kind = "option_present"
+required = true
+target = "[ <database> . ]"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o014"
+kind = "operand_type_class"
+required = true
+target = "<database> in [ <database> . ]"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o021"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o024"
+kind = "operand_type_class"
+required = true
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o026"
+kind = "option_present"
+required = true
+target = "[ FROM <access_storage_type> ]"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o048"
+kind = "operand_type_class"
+required = true
+target = "<access_storage_type> in [ FROM <access_storage_type> ]"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o019"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o056"
+kind = "negative_neighbour"
+required = true
+target = "DROP ROW POLICY IF EXISTS p1 , p2 ON default . t1 , default . t2 FROM local_directory ON CLUSTER default"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+note = "Multiple names and multiple tables remain invalid with FROM before ON CLUSTER."
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o057"
+kind = "positive"
+required = true
+target = "DROP ROW POLICY IF EXISTS p1 ON default . t1 , p2 ON default . t2 FROM local_directory ON CLUSTER default"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+note = "Two distinct policy and table pairs use separate ON clauses."
+
+[[obligation]]
+id = "ch.ddl.drop.policy-on.o058"
+kind = "negative_neighbour"
+required = true
+target = "DROP ROW POLICY IF EXISTS t2 , t2 ON default . t2 , default . t2 ON CLUSTER default FROM local_directory"
+anchor = "doc.statements.drop / DROP ROW POLICY"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 53 (default)."
 
 [[obligation]]
 id = "ch.ddl.drop.profile.o001"
@@ -25968,23 +26277,10 @@ target = "<atomic_database2>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.ddl.rename.database-to.o006"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.ddl.rename.database-to.o007"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
-
-[[obligation]]
-id = "ch.ddl.rename.database-to.o008"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster> ]"
 
 [[obligation]]
 id = "ch.ddl.rename.database-to.o009"
@@ -25998,13 +26294,6 @@ kind = "required_operand_missing"
 required = true
 target = "<cluster> in [ ON CLUSTER <cluster> ]"
 note = "omit <cluster>"
-
-[[obligation]]
-id = "ch.ddl.rename.database-to.o011"
-kind = "operand_type_class"
-required = true
-target = "<cluster> in [ ON CLUSTER <cluster> ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.rename.database-to.o019"
@@ -26026,12 +26315,6 @@ required = true
 note = "the form without its required CLUSTER in [ ON CLUSTER <cluster> ]"
 
 [[obligation]]
-id = "ch.ddl.rename.database-to.o016"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.ddl.rename.database-to.o017"
 kind = "identifier_class"
 required = true
@@ -26046,6 +26329,45 @@ required = true
 target = "<cluster>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.ddl.rename.database-to.o008"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.rename / RENAME DATABASE"
+
+[[obligation]]
+id = "ch.ddl.rename.database-to.o011"
+kind = "operand_type_class"
+required = true
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.rename / RENAME DATABASE"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.rename.database-to.o021"
+kind = "negative_neighbour"
+required = true
+target = "RENAME DATABASE db_one TO db_two , db_three TO db_four ON CLUSTER default"
+anchor = "doc.statements.rename / RENAME DATABASE"
+note = "A complete second pair is refused at the comma too."
+
+[[obligation]]
+id = "ch.ddl.rename.database-to.o022"
+kind = "positive"
+required = true
+target = "RENAME DATABASE db_one TO db_two"
+anchor = "doc.statements.rename / RENAME DATABASE"
+note = "One database pair without a cluster."
+
+[[obligation]]
+id = "ch.ddl.rename.database-to.o023"
+kind = "negative_neighbour"
+required = true
+target = "RENAME DATABASE v1 TO v1 , v1 ON CLUSTER default"
+anchor = "doc.statements.rename / RENAME DATABASE"
+note = "ClickHouse 26.1.12.23 returned Code 62 at position 26 (,)."
 
 [[obligation]]
 id = "ch.ddl.rename.dictionary-to.o001"

@@ -12,6 +12,106 @@ use crate::parse::tests::test_types::{
 fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
     let test_cases = [
         VerdictTestCase {
+            description: "FORMAT requires data before a statement terminator",
+            sql: "INSERT INTO t FORMAT CSV;",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "utility output allows settings on either side of the format",
+            sql: "SHOW TABLES INTO OUTFILE 'out' SETTINGS max_threads=1 FORMAT JSON; CHECK TABLE t FORMAT JSON SETTINGS max_threads=1",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a transaction needs the second keyword",
+            sql: "BEGIN",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a transaction ends without a second keyword",
+            sql: "COMMIT TRANSACTION",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a numeric setting cannot use boolean shorthand",
+            sql: "SET max_threads",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a query parameter requires a value",
+            sql: "SET param_x",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "default roles separate excluded roles from recipients",
+            sql: "SET DEFAULT ROLE ALL EXCEPT editor, admin TO CURRENT_USER, analyst",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a default role requires a recipient",
+            sql: "SET DEFAULT ROLE NONE TO",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "CHECK GRANT takes a privilege list before the target",
+            sql: "CHECK GRANT SELECT(id), INSERT ON analytics.orders",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a source privilege names a supported source",
+            sql: "GRANT READ ON S3 TO example_reader",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a table name cannot stand in for a source",
+            sql: "GRANT READ ON v1 TO example_reader",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a role grant cannot use a privilege option",
+            sql: "GRANT editor TO analyst WITH GRANT OPTION",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a profile can combine constraints, inheritance and recipients",
+            sql: "CREATE SETTINGS PROFILE p SETTINGS max_threads = 2 MIN 1 MAX = 4 CONST INHERIT base TO ALL EXCEPT u1, u2",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a comma can continue a setting list or introduce a new action",
+            sql: "ALTER ROLE r DROP SETTINGS x, y, ADD PROFILES a, b, MODIFY SETTINGS max_threads MAX 3",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a role setting needs a value or constraint",
+            sql: "CREATE ROLE r SETTINGS max_threads",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a comma-separated DROP must precede additions",
+            sql: "ALTER ROLE r ADD SETTINGS max_threads = 1, DROP ALL SETTINGS",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a second argument list cannot be empty",
+            sql: "SELECT quantile(0.5)()",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "the first list may be empty with or without a second list",
+            sql: "SELECT count(), quantile()(1)",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a frame keyword needs a bound",
+            sql: "SELECT dense_rank() OVER (ROWS)",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a quoted frame keyword can name a parent window",
+            sql: r#"SELECT sum(x) OVER ("ROWS")"#,
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
             description: "a column name alone does not specify a type",
             sql: "CREATE TABLE t (Dynamic) ENGINE = Memory",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
@@ -126,6 +226,36 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
+            description: "attach a table from a directory with its schema and storage",
+            sql: "ATTACH TABLE test FROM '01188_attach/test' (s String, n UInt8) ENGINE = File(TSV)",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a partition id may be supplied as a parameter",
+            sql: "UPDATE t SET x=2 IN PARTITION ID {p:String} WHERE y=1",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "partition values may be tuples or literals",
+            sql: "ALTER TABLE t DROP PARTITION (1, 'a'), DROP PARTITION (-2)",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a partition value cannot be a bare column",
+            sql: "DELETE FROM t IN PARTITION p1 WHERE x=1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a partition value cannot be an arithmetic expression",
+            sql: "UPDATE t SET x=2 IN PARTITION 1+2 WHERE y=1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a partition value is not a partition key definition",
+            sql: "ALTER TABLE t DROP PARTITION toYYYYMM(d)",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "partition actions are a list",
             sql: "ALTER TABLE t DROP PARTITION ID '1', DROP PARTITION ID '2'",
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
@@ -134,6 +264,46 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             description: "EXCHANGE TABLES, KILL QUERY and DROP ... SYNC",
             sql: "EXCHANGE TABLES a AND b; KILL QUERY WHERE query_id IN ('x') ASYNC; DROP TABLE IF EXISTS a.b SYNC",
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "DROP POLICY allows several singleton pairs",
+            sql: "DROP POLICY p1 ON t1, p2 ON t2, p3 ON t3",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "CLUSTER as a policy target or cluster clause",
+            sql: "DROP POLICY p ON t, q ON cluster; DROP POLICY p ON t, q ON cluster.t2; DROP POLICY p ON t, t2 ON CLUSTER default",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "MOVE may target every table in a database",
+            sql: "MOVE ROW POLICY p ON db.* TO local_directory; MOVE ROW POLICY p ON * TO local_directory",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "MOVE cannot apply a policy across databases",
+            sql: "MOVE ROW POLICY p ON *.* TO local_directory",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a shared table ends the policy list",
+            sql: "DROP ROW POLICY p1, p2 ON t1, p3 ON t3",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a later policy cannot take several tables",
+            sql: "DROP POLICY p1 ON t1, p2 ON t2, t3",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a shared policy ends the table list",
+            sql: "DROP ROW POLICY p1 ON t1, db.t2, p3 ON t3",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a second ON group cannot share its table",
+            sql: "DROP ROW POLICY p1 ON t1, p2, p3 ON t3",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
             description: "INSERT may end at its FORMAT, the data following outside the query",
@@ -231,11 +401,29 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             },
         },
         VerdictTestCase {
-            description: "a statement SQLBuild never generates is a gap",
+            description: "the log list is optional",
             sql: "SYSTEM FLUSH LOGS",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("unsupported_statement"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "SHOW TABLE allows the CREATE keyword to be omitted",
+            sql: "SHOW TABLE analytics.orders",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "SHOW COLUMNS cannot qualify a table twice",
+            sql: "SHOW COLUMNS FROM analytics.orders IN reports",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a sync source list needs a replica after the comma",
+            sql: "SYSTEM SYNC REPLICA db.t LIGHTWEIGHT FROM 'r1',",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a singular view action needs a name",
+            sql: "SYSTEM START VIEW",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
             description: "a ternary may not be followed by another ternary or OR without brackets",
@@ -308,11 +496,9 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
-            description: "TRUNCATE DATABASE is a gap",
+            description: "TRUNCATE DATABASE has a database target",
             sql: "TRUNCATE DATABASE analytics",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("unsupported_statement"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
             description: "TRUNCATE ... NO DELAY is a gap",
@@ -349,11 +535,14 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
-            description: "OPTIMIZE ... DEDUPLICATE BY is a gap",
+            description: "DEDUPLICATE BY allows an exclusion",
             sql: "OPTIMIZE TABLE orders DEDUPLICATE BY * EXCEPT ts",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("optimize_deduplicate_by"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "DEDUPLICATE BY cannot transform the selected columns",
+            sql: "OPTIMIZE TABLE orders DEDUPLICATE BY * APPLY(sum)",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
             description: "a temporary table can be created from a query",
@@ -363,9 +552,62 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
         VerdictTestCase {
             description: "CREATE TEMPORARY needs TABLE or VIEW",
             sql: "CREATE TEMPORARY scratch AS SELECT 1",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("unsupported_statement"),
-            },
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "temporary views and temporary tables have different replacement rules",
+            sql: "CREATE TEMPORARY VIEW scratch AS SELECT 1",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a materialized view may name a UUID and typed destination columns",
+            sql: "CREATE MATERIALIZED VIEW v UUID '00000000-0000-0000-0000-000000000001' TO t (a UInt64) AS SELECT 1 AS a",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "window view event time clauses accept equals signs",
+            sql: "CREATE WINDOW VIEW test.wv TO test.dst WATERMARK=ASCENDING ALLOWED_LATENESS=INTERVAL '2' SECOND AS SELECT count(a) AS count, tumbleEnd(wid) AS w_end FROM test.mt GROUP BY tumble(timestamp, INTERVAL '5' SECOND) AS wid",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "window views admit typed columns and EMPTY",
+            sql: "CREATE WINDOW VIEW wv (c UInt8) EMPTY AS SELECT 1 AS c",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "window view column declarations require types",
+            sql: "CREATE WINDOW VIEW wv (c) AS SELECT 1 AS c",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "column settings require parentheses",
+            sql: "CREATE TABLE t (x UInt64 SETTINGS max_compress_block_size = 1024) ENGINE = Memory",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a substitution name cannot be quoted",
+            sql: r#"SELECT {"name":Int32}"#,
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a wildcard cannot take the table name as an alias",
+            sql: "SELECT * orders WHERE id = 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a refresh interval can have an offset and dependencies",
+            sql: "CREATE MATERIALIZED VIEW v REFRESH EVERY 1 HOUR OFFSET 1 MINUTE DEPENDS ON orders APPEND TO totals EMPTY AS SELECT 1",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a relative refresh cannot have an offset",
+            sql: "ALTER TABLE v MODIFY REFRESH AFTER 1 HOUR OFFSET 1 MINUTE",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "replacement and conditional creation conflict",
+            sql: "CREATE OR REPLACE VIEW IF NOT EXISTS v AS SELECT 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
             description: "ALTER ... DELETE takes a subquery in its predicate",
@@ -383,11 +625,14 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
-            description: "ALTER ... DELETE IN PARTITION is a gap",
+            description: "ALTER ... DELETE can restrict a partition",
             sql: "ALTER TABLE orders DELETE IN PARTITION 202401 WHERE id = 1",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("alter_in_partition"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "only a partition can move to a table",
+            sql: "ALTER TABLE orders MOVE PART 'all_1_1_0' TO TABLE archive",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
             description: "ALTER ... UPDATE assigns several columns, with subqueries",
@@ -496,8 +741,76 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
 }
 
 #[test]
+fn given_format_data_when_parsing_then_the_payload_stays_in_one_statement() {
+    let test_cases = [
+        ValueTestCase {
+            description: "FORMAT data preserves a line comment",
+            sql: "INSERT INTO t FORMAT CSV\r\n--hello",
+            pointer: "/0/insert/query/function/args/1/literal/value",
+            expected_json: "\"--hello\"",
+        },
+        ValueTestCase {
+            description: "FORMAT data preserves a block comment",
+            sql: "INSERT INTO t FORMAT CSV\r\n/*abc*/",
+            pointer: "/0/insert/query/function/args/1/literal/value",
+            expected_json: "\"/*abc*/\"",
+        },
+        ValueTestCase {
+            description: "FORMAT data preserves a statement separator",
+            sql: "INSERT INTO t FORMAT CSV\r\n;SELECT 42",
+            pointer: "/0/insert/query/function/args/1/literal/value",
+            expected_json: "\";SELECT 42\"",
+        },
+        ValueTestCase {
+            description: "FORMAT data preserves an escape sequence",
+            sql: "INSERT INTO t FORMAT CSV\r\n'\\x'",
+            pointer: "/0/insert/query/function/args/1/literal/value",
+            expected_json: "\"'\\\\x'\"",
+        },
+        ValueTestCase {
+            description: "FORMAT data preserves leading spaces",
+            sql: "INSERT INTO t FORMAT CSV\r\n  two spaces",
+            pointer: "/0/insert/query/function/args/1/literal/value",
+            expected_json: "\"  two spaces\"",
+        },
+        ValueTestCase {
+            description: "FORMAT data preserves a leading newline",
+            sql: "INSERT INTO t FORMAT CSV\r\n\nrow",
+            pointer: "/0/insert/query/function/args/1/literal/value",
+            expected_json: "\"\\nrow\"",
+        },
+    ];
+    for test_case in test_cases {
+        let parsed = parse_strict(test_case.sql).expect(test_case.description);
+        assert_eq!(parsed.statements.len(), 1, "{}", test_case.description);
+        assert!(parsed.gaps.is_empty(), "{}", test_case.description);
+        let tree: Value = serde_json::to_value(&parsed.statements).expect(test_case.description);
+        assert_eq!(
+            tree.pointer(test_case.pointer)
+                .map(Value::to_string)
+                .as_deref(),
+            Some(test_case.expected_json),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
     let test_cases = [
+        ValueTestCase {
+            description: "DATABASE alone is a database name",
+            sql: "USE DATABASE",
+            pointer: "/0/use/this/name",
+            expected_json: r#""DATABASE""#,
+        },
+        ValueTestCase {
+            description: "the second setting uses boolean shorthand",
+            sql: "SET max_threads = 2, force_index_by_date",
+            pointer: "/0/set_statement/items/1/no_equals",
+            expected_json: "true",
+        },
         ValueTestCase {
             description: "hex bytes form UTF-8 characters while escaped backslashes stay literal",
             sql: r"SELECT 'a/\xC3\xA9\xF0\x9F\x90\x8B\\x1'",
@@ -703,10 +1016,22 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"lightweight_deletes_sync\"",
         },
         ValueTestCase {
-            description: "INSERT ... FORMAT keeps the format as its query",
-            sql: "INSERT INTO t FORMAT CSV",
-            pointer: "/0/insert/query/command/this",
-            expected_json: "\"FORMAT CSV\"",
+            description: "INSERT ... FORMAT keeps the format name separate from the data",
+            sql: "INSERT INTO t FORMAT CSV\n1,2",
+            pointer: "/0/insert/query/function/args/0/identifier/name",
+            expected_json: "\"CSV\"",
+        },
+        ValueTestCase {
+            description: "VALUES data errors belong to the input format, up to the statement boundary",
+            sql: "INSERT INTO t (* EXCEPT (c2)) VALUES (, 2); SELECT 3",
+            pointer: "/0/insert/query/function/args/0/literal/value",
+            expected_json: "\" (, 2)\"",
+        },
+        ValueTestCase {
+            description: "VALUES keeps expression rows when available",
+            sql: "INSERT INTO t VALUES (1), (3)",
+            pointer: "/0/insert/values/1/0/literal/value",
+            expected_json: "\"3\"",
         },
         ValueTestCase {
             description: "a qualified USING column keeps its last part",
@@ -715,10 +1040,34 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"k\"",
         },
         ValueTestCase {
+            description: "CREATE FUNCTION preserves the cluster alongside the lambda",
+            sql: "CREATE FUNCTION add_one ON CLUSTER analytics AS (x) -> x + 1",
+            pointer: "/0/create_function/options/0/on_cluster/this/identifier/name",
+            expected_json: "\"analytics\"",
+        },
+        ValueTestCase {
             description: "TRUNCATE keeps its table",
             sql: "TRUNCATE TABLE analytics.orders",
             pointer: "/0/truncate/table/schema/name",
             expected_json: "\"analytics\"",
+        },
+        ValueTestCase {
+            description: "TRUNCATE without TABLE can still request SYNC",
+            sql: "TRUNCATE orders SYNC",
+            pointer: "/0/truncate/sync",
+            expected_json: "true",
+        },
+        ValueTestCase {
+            description: "INSERT retains an explicit TABLE",
+            sql: "INSERT INTO TABLE orders SELECT 1",
+            pointer: "/0/insert/table_keyword",
+            expected_json: "true",
+        },
+        ValueTestCase {
+            description: "a codec chain keeps the compression level of the second codec",
+            sql: "CREATE TABLE orders (id UInt64 CODEC(Delta, ZSTD(3))) ENGINE = Memory",
+            pointer: "/0/create_table/columns/0/codecs/1/function/args/0/literal/value",
+            expected_json: "\"3\"",
         },
         ValueTestCase {
             description: "a temporary table is marked temporary",
@@ -745,16 +1094,28 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"AND STDOUT\"",
         },
         ValueTestCase {
-            description: "OPTIMIZE reads whole as a command",
-            sql: "OPTIMIZE TABLE orders FINAL",
-            pointer: "/0/command/this",
-            expected_json: "\"OPTIMIZE TABLE orders FINAL\"",
+            description: "PARALLEL WITH keeps all statements in order",
+            sql: "SELECT 2 PARALLEL WITH SELECT 5 PARALLEL WITH SELECT 7",
+            pointer: "/0/utility_statement/operands/2/select/expressions/0/literal/value",
+            expected_json: "\"7\"",
         },
         ValueTestCase {
-            description: "an ALTER with an UPDATE reads whole as a command",
-            sql: "ALTER TABLE orders UPDATE a = 1 WHERE 1",
-            pointer: "/0/command/this",
-            expected_json: "\"ALTER TABLE orders UPDATE a = 1 WHERE 1\"",
+            description: "EXPLAIN keeps settings separate from the subject and output format",
+            sql: "EXPLAIN PLAN indexes = 1 SELECT 3 FORMAT TSV",
+            pointer: "/0/utility_statement/options/1/eq/left/column/name/name",
+            expected_json: "\"indexes\"",
+        },
+        ValueTestCase {
+            description: "OPTIMIZE preserves FINAL as an option",
+            sql: "OPTIMIZE TABLE orders FINAL",
+            pointer: "/0/utility_statement/options/0/var/this",
+            expected_json: "\"FINAL\"",
+        },
+        ValueTestCase {
+            description: "an ALTER keeps the column assigned by UPDATE",
+            sql: "ALTER TABLE orders UPDATE a = 1 IN PARTITION 42 WHERE b = 2",
+            pointer: "/0/alter_table/actions/0/Operation/operands/0/eq/left/identifier/name",
+            expected_json: "\"a\"",
         },
     ];
     for test_case in test_cases {
@@ -775,6 +1136,12 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
 #[test]
 fn given_two_spellings_when_parsing_then_only_the_same_spelling_gives_the_same_tree() {
     let test_cases = [
+        SpellingTestCase {
+            description: "unwrapped settings apply to ALTER, not the modified column",
+            sql: "ALTER TABLE t MODIFY COLUMN x UInt64 SETTINGS mutations_sync = 1",
+            other_sql: "ALTER TABLE t MODIFY COLUMN x UInt64 SETTINGS (mutations_sync = 1)",
+            expected_same_tree: false,
+        },
         SpellingTestCase {
             description: "spacing alone leaves the tree as it is",
             sql: "SELECT a = b",
