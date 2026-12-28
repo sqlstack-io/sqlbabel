@@ -1835,3 +1835,105 @@ note = "Syntax only. Whole-text ClickHouse 26.1.12.23 formatQueryOrNull and stri
 
 [review.definitions]
 "ch.utility.system.stop-merges" = "48c0b6596b1d51776ccc8ced37e0e68c043a81ab7143cdb2d0e4ae8afeee69e9"
+
+[[review]]
+id = "ch-utility-109"
+family = "utility"
+parser_tree = "f3675d0d1d4b4b7c0305dcf68e6432bbbc0dd136"
+reviewed_utc = "2026-12-28T09:42:17Z"
+verdict = "approved"
+forms = [
+  "ch.utility.explain.explain",
+]
+note = "Syntax only. Modes, settings, table-function arguments, override clauses and output format retained. Unsupported numbers() override and unknown settings are post-parse errors."
+
+[review.fingerprints]
+"ch.utility.explain.explain" = "21c3a513db7ef0ab6c8be3fee323afac1b74d0e8127a26a82e19dc1d97f74bcd"
+
+[review.definitions]
+"ch.utility.explain.explain" = "8f979c41e14e744d3a6f1023dd305fb5dcee025b9629e6fa28c5a46fe1f61615"
+
+[[review]]
+id = "ch-utility-110"
+family = "utility"
+parser_tree = "f3675d0d1d4b4b7c0305dcf68e6432bbbc0dd136"
+reviewed_utc = "2026-12-28T09:42:17Z"
+verdict = "approved"
+forms = [
+  "ch.utility.parallel-with",
+]
+note = "Syntax only. Separate, ordered statements at depths 2 and 8. Output-bearing SELECTs fail after parsing."
+
+[review.fingerprints]
+"ch.utility.parallel-with" = "c997a1b7f2ce613365625591edc108a1679db5ab3a8ec45054d4e9f3176c9067"
+
+[review.definitions]
+"ch.utility.parallel-with" = "a3a549881b36533b0a57c21b352765a11e63fc61f0a6504725c85ed93d4869dd"
+
+[[review]]
+id = "ch-utility-111"
+family = "utility"
+parser_tree = "f3675d0d1d4b4b7c0305dcf68e6432bbbc0dd136"
+reviewed_utc = "2026-12-28T09:42:17Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.clear-drop-format-schema",
+]
+note = "Syntax only. Both missing-target controls now end after FOR."
+
+[review.fingerprints]
+"ch.utility.system.clear-drop-format-schema" = "203ac15ee55fa96e878b81e3a7f6781d6202c7c90afb0d169dd9341660f8a629"
+
+[review.definitions]
+"ch.utility.system.clear-drop-format-schema" = "7b1a50e8683a0555e5d4ab8f00e1452451b6e3c9b8a2087266deee44b98ba98c"
+
+[[review]]
+id = "ch-utility-112"
+family = "utility"
+parser_tree = "f3675d0d1d4b4b7c0305dcf68e6432bbbc0dd136"
+reviewed_utc = "2026-12-28T09:42:17Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.flush-logs",
+]
+note = "Syntax only. o010 now binds the qualified pair without duplicating the cluster in the log list."
+
+[review.fingerprints]
+"ch.utility.system.flush-logs" = "513e52f1d525967eb874e3c52883583bbac5c1c86a10b352e4d298b988747726"
+
+[review.definitions]
+"ch.utility.system.flush-logs" = "cccc9867bf9a685b53163563e17a7760e4f1b932e327edce261b5bab3c387fd0"
+
+[[review]]
+id = "ch-utility-113"
+family = "utility"
+parser_tree = "f3675d0d1d4b4b7c0305dcf68e6432bbbc0dd136"
+reviewed_utc = "2026-12-28T09:42:17Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.instrument-add-function-handler",
+]
+note = "Syntax only. The missing function and missing handler now retain the other operand."
+
+[review.fingerprints]
+"ch.utility.system.instrument-add-function-handler" = "10249fd1494ccbbeb6521158349db31f2d5642ceeec63b8373b82d2bd2896dae"
+
+[review.definitions]
+"ch.utility.system.instrument-add-function-handler" = "e29d1727c8dbe6519e3ffc2f1de0b62c4ec87b4ea8644cb6f1969cd42725d404"
+
+[[review]]
+id = "ch-utility-114"
+family = "utility"
+parser_tree = "f3675d0d1d4b4b7c0305dcf68e6432bbbc0dd136"
+reviewed_utc = "2026-12-28T09:42:17Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.restore-database-replica",
+]
+note = "Syntax only. o006/o011/o014 now mutate the accepted cluster-first order."
+
+[review.fingerprints]
+"ch.utility.system.restore-database-replica" = "3c24e2b01a4c8a5e243c0b6f5a24f0a973ae1ce8d0688ac86968bff4b759e353"
+
+[review.definitions]
+"ch.utility.system.restore-database-replica" = "0ffd58d0af5aa3c5e50bed1f4fbd386805a25da948b36e266dea351f08822899"
