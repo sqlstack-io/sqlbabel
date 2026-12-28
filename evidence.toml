@@ -32,5 +32,5 @@ commit = "63517d41343ff2ab900ca92de5eead7314748022"
 content_sha256 = "eabc9e5ee7f767d9bc97b09aeb39f9093fcfbf21dac7276e44cb7501b1a92bfa"
 
 [pins.steps]
-commit = "b95019859fc1f0cb2c6680ba4b315faff3cb445c"
-content_sha256 = "cfde148abf21ab53cdcb584a9cb2dafecaf8cc2320420e5acab89f61188079b0"
+commit = "2b0b3331781922dd256803cbc6260bcb654ba7e3"
+content_sha256 = "b5cbdf99db78efd56312149e7d0b2b0697314e9b9417401beac05857103ba268"
