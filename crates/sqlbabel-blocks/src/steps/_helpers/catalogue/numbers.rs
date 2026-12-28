@@ -12,6 +12,7 @@ use crate::blocks::main::decimal_arithmetic::decimal_arithmetic;
 use crate::blocks::main::exact_decimal_divide::exact_decimal_divide;
 use crate::blocks::models::Divisor;
 use crate::steps::constants::NUMBER_DIGITS;
+use crate::steps::main::sites::sites;
 use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
 
 const NUMBERS: &[Operand] = &[
@@ -26,6 +27,40 @@ const NUMBERS: &[Operand] = &[
 ];
 
 const EXACT: &[Property] = &[Property::NullPropagating, Property::Deterministic];
+
+/// The closed integer domains that can be checked exhaustively on each writer.
+pub(crate) const ONE_DIGIT: Step = Step {
+    id: "snowflake.one_digit",
+    meaning: "Integer from -9 to 9 as NUMBER(1,0)",
+    operands: &[Operand {
+        name: "part",
+        ty: OperandType::Scalar("integer"),
+    }],
+    block: CAST,
+    types: StepTypes::Fixed,
+    lowering: integer_cast::<1>,
+    result: |_| {
+        Ok(SnowflakeType::Number {
+            precision: 1,
+            scale: 0,
+        })
+    },
+    guards: &[],
+    properties: EXACT,
+};
+pub(crate) const TWO_DIGITS: Step = Step {
+    id: "snowflake.two_digits",
+    meaning: "Integer from -99 to 99 as NUMBER(2,0)",
+    block: CAST,
+    lowering: integer_cast::<2>,
+    result: |_| {
+        Ok(SnowflakeType::Number {
+            precision: 2,
+            scale: 0,
+        })
+    },
+    ..ONE_DIGIT
+};
 
 /// `a + b` of two NUMBERs whose exact sum fits 38 digits.
 pub(crate) const ADD: Step = Step {
@@ -78,7 +113,11 @@ pub(crate) const DIVIDE: Step = Step {
     guards: &[Guard {
         name: "zero divisor",
         raises: "sqlbabel:100051#?: Division by zero",
-        discharge: Discharge::Never,
+        discharge: Discharge::Literal {
+            operand: 1,
+            rule: "positive integer divisor",
+            holds: positive_integer,
+        },
     }],
     properties: EXACT,
 };
@@ -98,6 +137,24 @@ pub(crate) const NUMBER_TO_FLOAT: Step = Step {
     guards: &[],
     properties: EXACT,
 };
+
+fn integer_cast<const P: u8>(
+    args: &[String],
+    _: &[SnowflakeType],
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    let [value] = args else {
+        return Err("an integer cast takes one operand".to_owned());
+    };
+    cast(
+        value,
+        SnowflakeType::Number {
+            precision: P,
+            scale: 0,
+        },
+        log,
+    )
+}
 
 /// The cast of one NUMBER operand to FLOAT.
 fn to_float(
@@ -206,7 +263,34 @@ fn multiply(
     decimal_arithmetic("*", [(&operands[0], s1), (&operands[1], s2)], result, log)
 }
 
-/// `/` through exact_decimal_divide by a divisor that may be NULL or zero, inside the step when the quotient needs no range guard.
+fn positive_integer(text: &str) -> bool {
+    folded_digits(text).is_some()
+}
+
+fn folded_digits(text: &str) -> Option<&str> {
+    let digits = text
+        .strip_prefix("CAST('")
+        .and_then(|s| s.strip_suffix("' AS HUGEINT)"))
+        .unwrap_or(text);
+    (digits.bytes().all(|b| b.is_ascii_digit()) && digits.parse::<u128>().is_ok_and(|n| n > 0))
+        .then_some(digits)
+}
+
+/// The reader divides by the unscaled integer. A step call takes the original decimal instead.
+pub(crate) fn restored_divisor(value: &str, ty: &str) -> Option<String> {
+    let digits = folded_digits(value)?;
+    let Ok(scale) = ty.strip_suffix(')')?.split_once(',')?.1.parse::<usize>() else {
+        return None;
+    };
+    if scale == 0 || scale > usize::from(NUMBER_DIGITS) {
+        return None;
+    }
+    let padded = format!("{digits:0>width$}", width = scale + 1);
+    let (whole, fraction) = padded.split_at(padded.len() - scale);
+    Some(format!("{whole}.{fraction}"))
+}
+
+/// Fold a positive literal divisor just as the reader does. Other operands keep the zero guard.
 fn divide(
     operands: &[String],
     types: &[SnowflakeType],
@@ -214,10 +298,15 @@ fn divide(
 ) -> Result<String, String> {
     let [(p1, s1), (p2, s2)] = parts(types)?;
     let result = quotient_type(types)?;
+    let (right, _) = sites(&operands[1], log)?;
+    let divisor = match right.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
+        true => Divisor::Literal(&right),
+        false => Divisor::Checked,
+    };
     let (sql, guarded) = exact_decimal_divide(
         (&operands[0], p1, s1),
         (&operands[1], p2, s2),
-        (result, false, Divisor::Checked),
+        (result, false, divisor),
         log,
     )?;
     if guarded {

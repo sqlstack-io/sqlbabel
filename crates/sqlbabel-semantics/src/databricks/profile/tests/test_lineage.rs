@@ -1,9 +1,14 @@
 use crate::databricks::profile::tests::helpers::databricks_findings;
 use crate::databricks::profile::tests::helpers::databricks_outputs;
+use crate::databricks::profile::tests::helpers::databricks_shop_schema;
+use crate::databricks::profile::tests::helpers::databricks_statement;
 use crate::databricks::profile::tests::helpers::reading;
 use crate::databricks::profile::tests::test_types::DatabricksOutputsTestCase;
+use crate::databricks::profile::tests::test_types::RowSourcesTestCase;
 use crate::databricks::profile::tests::test_types::SameReadingTestCase;
 use crate::dialects::constants::DATABRICKS;
+use crate::lineage::main::statement_lineage::statement_lineage;
+use crate::lineage::models::LineageContext;
 use crate::lineage::tests::helpers::output_ranges;
 use crate::lineage::tests::helpers::owned_findings;
 use crate::lineage::tests::helpers::{duckdb_shop_schema, shadowing_readings};
@@ -14,8 +19,99 @@ use crate::lineage::tests::test_types::{
 };
 
 #[test]
+fn given_order_by_all_when_tracing_then_a_named_key_precedes_all_outputs() {
+    let test_cases = [
+        RowSourcesTestCase {
+            description: "an input column matches without regard to case",
+            sql: "SELECT id, quantity FROM (SELECT id, quantity, status AS `all` FROM orders) t ORDER BY ALL LIMIT 1",
+            expected_sources: &["status"],
+        },
+        RowSourcesTestCase {
+            description: "a projected alias matches without regard to case",
+            sql: "SELECT id AS `all`, quantity FROM orders ORDER BY ALL LIMIT 1",
+            expected_sources: &["id"],
+        },
+        RowSourcesTestCase {
+            description: "limiting by every output reads the aggregate's inputs too",
+            sql: "SELECT id, collect_list(quantity) AS items FROM orders GROUP BY id ORDER BY ALL LIMIT 2",
+            expected_sources: &["id", "quantity"],
+        },
+        RowSourcesTestCase {
+            description: "without a limit only the group key decides rows",
+            sql: "SELECT id, collect_list(quantity) AS items FROM orders GROUP BY id ORDER BY ALL",
+            expected_sources: &["id"],
+        },
+    ];
+    let schema = databricks_shop_schema();
+    for test_case in test_cases {
+        let query = statement_lineage(
+            &databricks_statement(test_case.sql),
+            LineageContext {
+                profile: &DATABRICKS,
+                schema: &schema,
+                sql: Some(test_case.sql),
+            },
+        );
+        let sources: Vec<&str> = query
+            .row_sources
+            .iter()
+            .map(|source| source.column.as_str())
+            .collect();
+        assert!(query.rows_resolved, "{}", test_case.description);
+        assert_eq!(
+            sources, test_case.expected_sources,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_databricks_query_when_checking_it_then_only_rules_databricks_shares_are_found() {
     let test_cases = [
+        QueryFindingsTestCase {
+            description: "aggregate inside a scalar call and another aggregate in HAVING",
+            sql: "WITH t AS (SELECT id, size(collect_list(quantity)) AS n FROM orders GROUP BY id HAVING every(quantity > 0)) SELECT n FROM t",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a Databricks aggregate makes its ungrouped sibling invalid",
+            sql: "SELECT id, collect_set(quantity) FROM orders",
+            expected_findings: &[(
+                "E230",
+                "Column must be grouped or used in an aggregate function",
+                7,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "a window call does not aggregate its input rows",
+            sql: "SELECT id, collect_list(quantity) OVER () FROM orders",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "ALL orders every output",
+            sql: "SELECT id, quantity FROM orders ORDER BY ALL",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "ALL orders the limited subquery's outputs",
+            sql: "SELECT id FROM (SELECT id, quantity FROM orders ORDER BY ALL DESC LIMIT 2) t",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "quoted ALL still names a column",
+            sql: "SELECT id FROM orders ORDER BY `ALL`",
+            expected_findings: &[("E201", "Unknown column 'all' in table 'orders'", 31)],
+        },
+        QueryFindingsTestCase {
+            description: "an input named all remains subject to grouping regardless of case",
+            sql: "SELECT id, sum(quantity) FROM (SELECT id, quantity, status AS `all` FROM orders) t GROUP BY id ORDER BY ALL",
+            expected_findings: &[(
+                "E230",
+                "Column must be grouped or used in an aggregate function",
+                104,
+            )],
+        },
         QueryFindingsTestCase {
             description: "DATE_TRUNC over a STRING column, which Snowflake's rules refuse",
             sql: "SELECT DATE_TRUNC('day', status) AS d FROM orders",

@@ -87,6 +87,13 @@ fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome()
             expected_duckdb: vec![],
         },
         StepProofsTestCase {
+            description: "a matching literal projection cannot replace the source variable read",
+            arguments: &["--evidence", "unrelated"],
+            expected_exit: Some(1),
+            expected_mention: "clickhouse: snowflake.catalogue_variable: unbound source catalogue read",
+            expected_duckdb: vec![],
+        },
+        StepProofsTestCase {
             description: "checking without evidence",
             arguments: &[],
             expected_exit: Some(1),
@@ -150,6 +157,23 @@ fn given_step_proofs_arguments_when_running_then_each_mode_reports_its_outcome()
         let dir = tempfile::tempdir().expect("temporary directory");
         std::fs::write(dir.path().join("inputs.jsonl"), INPUTS).expect("inputs");
         std::fs::write(dir.path().join("mutations.toml"), MUTATIONS).expect("mutations");
+        let variable = dir
+            .path()
+            .join("unrelated/steps/clickhouse/snowflake.catalogue_variable");
+        std::fs::create_dir_all(&variable).expect("variable proof directory");
+        let binding = serde_json::json!({
+            "source_setup": ["SET local_query = 'SELECT 37'"],
+            "source_sql": "SELECT 37",
+            "setup": ["SET VARIABLE \"LOCAL_QUERY\" = 'SELECT 37'"],
+            "read": "SELECT CAST(37 AS DECIMAL(2,0)) AS \"37\"",
+            "writer": "SELECT CAST('37' AS Nullable(Decimal(2, 0))) AS `37`",
+            "profile": "clickhouse-utc-v1",
+        });
+        std::fs::write(
+            variable.join("inputs.jsonl"),
+            serde_json::json!([binding.to_string()]).to_string(),
+        )
+        .expect("unrelated read");
         std::fs::write(
             dir.path().join("respelled.jsonl"),
             "[\"[1]\"]\n[\"[1E5]\"]\n",
@@ -232,6 +256,20 @@ fn given_placed_steps_when_writing_then_the_writer_gets_the_helpers_it_needs() {
 #[test]
 fn given_a_step_site_when_converting_through_duckdb_then_only_the_writer_sees_the_step_call() {
     let test_cases = [
+        ThroughDuckdbTestCase {
+            description: "the sign stays outside the two-digit cast in a closed immediate read",
+            query: "EXECUTE IMMEDIATE 'SELECT -23'",
+            target: "bigquery",
+            expected_stdout: "SELECT -CAST((23) AS NUMERIC) AS `-23`",
+            expected_mention: "converted",
+        },
+        ThroughDuckdbTestCase {
+            description: "a wider integer leaves the whole projection outside the bounded cast proof",
+            query: "SELECT 9 AS a, -99 AS b, 100 AS c",
+            target: "bigquery",
+            expected_stdout: "SELECT NUMERIC '9' AS A, NUMERIC '-99' AS B, NUMERIC '100' AS C",
+            expected_mention: "converted",
+        },
         ThroughDuckdbTestCase {
             description: "the two t.x columns in separate scopes keep their own scales",
             query: "SELECT (SELECT t.x + 3 FROM (SELECT CAST(1 AS NUMBER(2,0)) AS x) t) AS a, (SELECT t.x + 3 FROM (SELECT CAST(1.5 AS NUMBER(3,1)) AS x) t) AS b",
