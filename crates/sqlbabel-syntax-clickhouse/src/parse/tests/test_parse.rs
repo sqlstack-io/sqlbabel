@@ -47,6 +47,16 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
+            description: "a source privilege names a supported source",
+            sql: "GRANT READ ON S3 TO example_reader",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a table name cannot stand in for a source",
+            sql: "GRANT READ ON v1 TO example_reader",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "a role grant cannot use a privilege option",
             sql: "GRANT editor TO analyst WITH GRANT OPTION",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },

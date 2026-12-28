@@ -15,8 +15,10 @@ impl Parser<'_> {
     }
 
     fn access_rights(&mut self) -> Parsing<Expression> {
+        let mut source = false;
         let mut rights = self.comma_list(|p| {
             let action = p.statement_words(ACCESS_TYPES)?;
+            source |= matches!(action, "READ" | "WRITE" | "SOURCE READ" | "SOURCE WRITE");
             if !p.eat(TokenKind::OpeningRoundBracket) {
                 return Ok(var(action));
             }
@@ -24,8 +26,54 @@ impl Parser<'_> {
             p.expect_kind(TokenKind::ClosingRoundBracket)?;
             Ok(call(action, columns))
         })?;
-        rights.push(self.access_target()?);
+        rights.push(if source {
+            self.source_target()?
+        } else {
+            self.access_target()?
+        });
         Ok(call("PRIVILEGES", rights))
+    }
+
+    fn source_target(&mut self) -> Parsing<Expression> {
+        self.expect_kw("ON")?;
+        if self.eat(TokenKind::Asterisk) {
+            return Ok(call(
+                "ON",
+                vec![Expression::Star(Box::new(star(None, None)))],
+            ));
+        }
+        let name = self.statement_words(&[
+            "FILE",
+            "URL",
+            "REMOTE",
+            "DISTRIBUTED",
+            "MONGO",
+            "MONGODB",
+            "REDIS",
+            "MYSQL",
+            "POSTGRES",
+            "POSTGRESQL",
+            "SQLITE",
+            "ODBC",
+            "JDBC",
+            "HDFS",
+            "S3",
+            "HIVE",
+            "AZURE",
+            "AZUREBLOBSTORAGE",
+            "KAFKA",
+            "NATS",
+            "RABBITMQ",
+            "YTSAURUS",
+            "ARROW_FLIGHT",
+            "ARROWFLIGHT",
+        ])?;
+        let mut target = vec![var(name)];
+        if self.eat(TokenKind::OpeningRoundBracket) {
+            target.push(self.string_expression()?);
+            self.expect_kind(TokenKind::ClosingRoundBracket)?;
+        }
+        Ok(call("ON", target))
     }
 
     fn access_target(&mut self) -> Parsing<Expression> {
@@ -45,9 +93,6 @@ impl Parser<'_> {
             } else {
                 target.push(Expression::Identifier(self.ident()?));
             }
-        } else if !global && self.eat(TokenKind::OpeningRoundBracket) {
-            target.push(self.string_expression()?);
-            self.expect_kind(TokenKind::ClosingRoundBracket)?;
         }
         Ok(call("ON", target))
     }

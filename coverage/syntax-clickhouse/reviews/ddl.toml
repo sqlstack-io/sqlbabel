@@ -101,3 +101,326 @@ note = "Syntax only. SYNC and TABLE flags preserved. Whole-text parse outcomes: 
 
 [review.definitions]
 "ch.ddl.truncate.table" = "7cd82c57464bd3471f09df05d95a5ca8091403e08d2b4b978c37b4e6a4b84688"
+
+[[review]]
+id = "ch-ddl-007"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.attach.dictionary",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00080, 00081, 00139, 00390, 00701."
+
+[review.fingerprints]
+"ch.ddl.attach.dictionary" = "86e48935c0ab42486fb3b54f8d7af0dc7e9f45ffeef6f6002df6683ceedc4d5b"
+
+[review.definitions]
+"ch.ddl.attach.dictionary" = "a841832c3e2284464becfc81e974437471e891b85bcf7afc0095ec22cffe9cf8"
+
+[[review]]
+id = "ch-ddl-008"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.attach.table",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00057, 00081, 00139, 00390, 00701."
+
+[review.fingerprints]
+"ch.ddl.attach.table" = "e00eac56a037320286aa0d6479b7ed7048470fd74b78017e7a10d3608f972624"
+
+[review.definitions]
+"ch.ddl.attach.table" = "8bc2146b98c144a665898c74d1e6f5e005cac0d6d1eae591e200f9860b4db681"
+
+[[review]]
+id = "ch-ddl-009"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.attach.table-as-replicated",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00057, 00081, 00390."
+
+[review.fingerprints]
+"ch.ddl.attach.table-as-replicated" = "21e4e73b8109c9c21339b3a2c310291b9b567956fa0cb5826756fc569a6a66b1"
+
+[review.definitions]
+"ch.ddl.attach.table-as-replicated" = "acf3138b3c1b40d9f0b317bc42e49f1e8900c42c63ef9b7d3b250b7c6ac532e9"
+
+[[review]]
+id = "ch-ddl-010"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.attach.table-dictionary-database",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00057, 00080, 00081, 00139, 00336, 00390, 00701."
+
+[review.fingerprints]
+"ch.ddl.attach.table-dictionary-database" = "808d78d077a6e1256f132aca36f07b43250683c589ddd58f56162f74cfe2c6e0"
+
+[review.definitions]
+"ch.ddl.attach.table-dictionary-database" = "4e7392e27ca76826c52ac7a10afa5dd2db56de7c625fe3751f14433baa650bc2"
+
+[[review]]
+id = "ch-ddl-011"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.attach.table-from-type1",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00050."
+
+[review.fingerprints]
+"ch.ddl.attach.table-from-type1" = "3d0f13faef0e1c866589ff91c3284dca118c46641061e5b04da99911a223ad33"
+
+[review.definitions]
+"ch.ddl.attach.table-from-type1" = "183f4501f1b97f129815944f4e9d6be14f0889499ba3142b58b091017a35519b"
+
+[[review]]
+id = "ch-ddl-012"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.attach.table-uuid-type1",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00050."
+
+[review.fingerprints]
+"ch.ddl.attach.table-uuid-type1" = "cf5a37b4dbc446197dc8a5efc227bb5522c011ef299cccfbc5ba8cffda6b942a"
+
+[review.definitions]
+"ch.ddl.attach.table-uuid-type1" = "7523bb887649cb697183425ffb93d51cb675dc9e3f13c9cf83de6530a9055e50"
+
+[[review]]
+id = "ch-ddl-013"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.detach",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00060, 00080, 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.ddl.detach" = "06c542134d5c5e5a723a0ff6ac5ee3ec9d17b69b7390db0aa44c6f975356de22"
+
+[review.definitions]
+"ch.ddl.detach" = "4a49de1f49c1b1a41f54f0fc80e787803e872c25f9082e8d3f07e42aee66c481"
+
+[[review]]
+id = "ch-ddl-014"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.drop.database",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.ddl.drop.database" = "29b501db536a4523582dedd2b300ff4cdfabecae959dd1908bcd1136753b7e7d"
+
+[review.definitions]
+"ch.ddl.drop.database" = "ee598490dc22a088207cfb6f3d0f5d5672500e30ed7f54d30ca6be2b5f3b4572"
+
+[[review]]
+id = "ch-ddl-015"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.drop.dictionary",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00060, 00080, 00081, OK."
+
+[review.fingerprints]
+"ch.ddl.drop.dictionary" = "87526f20dab0886b492f46ab481008401a8ed7965d29da59637612e268eb0c76"
+
+[review.definitions]
+"ch.ddl.drop.dictionary" = "b3788f5b311d75b0331041713e79a6032f60b63d98ac339979bdfbfcb6dd3468"
+
+[[review]]
+id = "ch-ddl-016"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.drop.function",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00046, 00139, 00701."
+
+[review.fingerprints]
+"ch.ddl.drop.function" = "0232a2ea942b780cfe1898fa6ed0e80bdfa32dabdc3ba2d5f3831c7bceda8ae0"
+
+[review.definitions]
+"ch.ddl.drop.function" = "af6416465082a62c08c8eb5e11d19dfe6ac2f156241cb5e689c69a7ecf184bd5"
+
+[[review]]
+id = "ch-ddl-017"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.drop.named-collection",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00139, 00669, 00701."
+
+[review.fingerprints]
+"ch.ddl.drop.named-collection" = "d03f262ae63e1a0a5626afe0817a5d441f414edcb3e5359e40b2647a97b79059"
+
+[review.definitions]
+"ch.ddl.drop.named-collection" = "343c4ac8a86c2d8532232fe025d91617394909811be87a957ab9e33739bf85a0"
+
+[[review]]
+id = "ch-ddl-018"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.drop.table",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00060, 00701, OK."
+
+[review.fingerprints]
+"ch.ddl.drop.table" = "ef138c094aa183ede82ccc5a382bc6697dde3f259c1dae96a68cd5a2ea72fbaf"
+
+[review.definitions]
+"ch.ddl.drop.table" = "f3e5bb34c9c973425a08f749eceb33998e85b0c8284dc93c986b09ae4d9967a8"
+
+[[review]]
+id = "ch-ddl-019"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.drop.view",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00060, 00080, 00081, 00139, 00701."
+
+[review.fingerprints]
+"ch.ddl.drop.view" = "1d59a5b4bcdb8ff6c1eb1586b83d60703e55b4cd6029002771246b882753dbee"
+
+[review.definitions]
+"ch.ddl.drop.view" = "3915cec146a0b68dbe06cdeb7f545a846fa5e5b7bc2b6b1fcff886eb4caa98d6"
+
+[[review]]
+id = "ch-ddl-020"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.exchange.dictionaries-and",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.ddl.exchange.dictionaries-and" = "e9f21d334f0e97d0c5dac3daa3038932d04f42f6c9497f1756dce6d0fc9fa56d"
+
+[review.definitions]
+"ch.ddl.exchange.dictionaries-and" = "15bcbf8c7f0371343fe33d45b91146772ce5700da598b7cadaa2ab7e76c52bb6"
+
+[[review]]
+id = "ch-ddl-021"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.exchange.tables-and",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.ddl.exchange.tables-and" = "15d76752bf2591c7829b0e5adef1e8dcfb61a6fc7f390591e0d8d7500800f731"
+
+[review.definitions]
+"ch.ddl.exchange.tables-and" = "fa489c537d45e10c9ecd64c52e4e8d854d9e96680dd0cc5ab9ef6592c3fa767a"
+
+[[review]]
+id = "ch-ddl-022"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.exchange.tables-dictionaries-and",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00060, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.ddl.exchange.tables-dictionaries-and" = "87f3839ecd66e17ac8adfd8aac5cff1d604daa45ce15cd9bb5dda282d14efffe"
+
+[review.definitions]
+"ch.ddl.exchange.tables-dictionaries-and" = "4f94701aecca4a2b40a18490d16789234e700c7c8cb9e9baaecba2cf51eeaf5f"
+
+[[review]]
+id = "ch-ddl-023"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.truncate.database",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.ddl.truncate.database" = "8631a585bc7164d90898c0c8fe66494649e8d345d2e01de186e22c4ab93a9e26"
+
+[review.definitions]
+"ch.ddl.truncate.database" = "095be1b6fa948ad6cddb851e6523ccf0e5f30e2d1375978fd952797234128657"
+
+[[review]]
+id = "ch-ddl-024"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.truncate.tables-from",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.ddl.truncate.tables-from" = "9d3b2ea50cc0a1f025c3303f04dc9ec5a6a6a63a01fb6ad43985a9f933bec88d"
+
+[review.definitions]
+"ch.ddl.truncate.tables-from" = "27baa2f45d4b4c68e64939cde1756e5cb72ed73cbb858ca0fe32baf9736b274f"
+
+[[review]]
+id = "ch-ddl-025"
+family = "ddl"
+parser_tree = "d3c617e459bc0f990d9df85fb1993b98c32b5a57"
+reviewed_utc = "2026-12-28T08:42:10Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.undrop",
+]
+note = "Syntax only. Structured object names, quoting and modifiers reproduce the parsed SQL. Whole-text parse outcomes: 00057, 00060, 00081, 00139, 00701."
+
+[review.fingerprints]
+"ch.ddl.undrop" = "01c8bf22bff7a1891cbcd3526e083c58e7ae8bb7e26677a7b2ea56a953e91a95"
+
+[review.definitions]
+"ch.ddl.undrop" = "95a5f2c128726d888962d7fbaec5b63ddfed6906e27229a6b8d39b9335722d3d"
