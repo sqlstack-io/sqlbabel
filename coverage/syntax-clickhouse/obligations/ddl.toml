@@ -21168,12 +21168,6 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-id-uint64.numeric-key.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-id-uint64.numeric-key.o002"
 kind = "negative_neighbour"
 required = true
@@ -21222,9 +21216,10 @@ required = true
 note = "the form without its required Id #2"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o001"
+id = "ch.ddl.dictionaries.create-dictionary-id-uint64.numeric-key.o001"
 kind = "positive"
 required = true
+anchor = "doc.dictionaries.index / Numeric Key"
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
@@ -21235,25 +21230,11 @@ target = "<param>"
 note = "omit <param>"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o003"
-kind = "operand_type_class"
-required = true
-target = "<param>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o004"
 kind = "required_operand_missing"
 required = true
 target = "<value>"
 note = "omit <value>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o005"
-kind = "operand_type_class"
-required = true
-target = "<value>"
-note = "a valid expression"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o006"
@@ -21310,10 +21291,27 @@ required = true
 note = "the form without its required ) #3"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-lifetime.o001"
+id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o001"
 kind = "positive"
 required = true
+anchor = "doc.dictionaries.index / Storing Dictionaries in Memory"
 note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o003"
+kind = "operand_type_class"
+required = true
+target = "<param>"
+anchor = "doc.dictionaries.index / Storing Dictionaries in Memory"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-layout-layout-type.o005"
+kind = "operand_type_class"
+required = true
+target = "<value>"
+anchor = "doc.dictionaries.index / Storing Dictionaries in Memory"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-lifetime.o002"
@@ -21358,9 +21356,10 @@ required = true
 note = "the form without its required ) #2"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-primary-key.o001"
+id = "ch.ddl.dictionaries.create-dictionary-lifetime.o001"
 kind = "positive"
 required = true
+anchor = "doc.dictionaries.index / Refreshing dictionary data using LIFETIME"
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
@@ -21369,13 +21368,6 @@ kind = "required_operand_missing"
 required = true
 target = "<dict_name>"
 note = "omit <dict_name>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-primary-key.o003"
-kind = "operand_type_class"
-required = true
-target = "<dict_name>"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-primary-key.o021"
@@ -21469,11 +21461,26 @@ required = true
 note = "the form without its required ) #4"
 
 [[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-primary-key.o001"
+kind = "positive"
+required = true
+anchor = "doc.dictionaries.index / Configuring a Dictionary"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-primary-key.o003"
+kind = "operand_type_class"
+required = true
+target = "<dict_name>"
+anchor = "doc.dictionaries.index / Configuring a Dictionary"
+note = "a valid identifier"
+
+[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-primary-key.o019"
 kind = "identifier_class"
 required = true
 target = "<dict_name>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.dictionaries.index / Configuring a Dictionary"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -21481,14 +21488,8 @@ id = "ch.ddl.dictionaries.create-dictionary-primary-key.o022"
 kind = "identifier_class"
 required = true
 target = "<dict_name>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.dictionaries.index / Configuring a Dictionary"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o002"
@@ -21496,13 +21497,6 @@ kind = "required_operand_missing"
 required = true
 target = "<dict_name>"
 note = "omit <dict_name>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o003"
-kind = "operand_type_class"
-required = true
-target = "<dict_name>"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o024"
@@ -21519,25 +21513,11 @@ target = "<param1>"
 note = "omit <param1>"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o006"
-kind = "operand_type_class"
-required = true
-target = "<param1>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o007"
 kind = "required_operand_missing"
 required = true
 target = "<val1>"
 note = "omit <val1>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o008"
-kind = "operand_type_class"
-required = true
-target = "<val1>"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o009"
@@ -21547,25 +21527,11 @@ target = "<param_n>"
 note = "omit <param_n>"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o010"
-kind = "operand_type_class"
-required = true
-target = "<param_n>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o011"
 kind = "required_operand_missing"
 required = true
 target = "<val_n>"
 note = "omit <val_n>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o012"
-kind = "operand_type_class"
-required = true
-target = "<val_n>"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o013"
@@ -21622,11 +21588,58 @@ required = true
 note = "the form without its required ) #3"
 
 [[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o001"
+kind = "positive"
+required = true
+anchor = "doc.dictionaries.index / Dictionary Sources"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o003"
+kind = "operand_type_class"
+required = true
+target = "<dict_name>"
+anchor = "doc.dictionaries.index / Dictionary Sources"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o006"
+kind = "operand_type_class"
+required = true
+target = "<param1>"
+anchor = "doc.dictionaries.index / Dictionary Sources"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o008"
+kind = "operand_type_class"
+required = true
+target = "<val1>"
+anchor = "doc.dictionaries.index / Dictionary Sources"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o010"
+kind = "operand_type_class"
+required = true
+target = "<param_n>"
+anchor = "doc.dictionaries.index / Dictionary Sources"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o012"
+kind = "operand_type_class"
+required = true
+target = "<val_n>"
+anchor = "doc.dictionaries.index / Dictionary Sources"
+note = "a valid operand"
+
+[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o022"
 kind = "identifier_class"
 required = true
 target = "<dict_name>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.dictionaries.index / Dictionary Sources"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -21634,7 +21647,7 @@ id = "ch.ddl.dictionaries.create-dictionary-source-source-type.o025"
 kind = "identifier_class"
 required = true
 target = "<dict_name>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.dictionaries.index / Dictionary Sources"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
@@ -21871,24 +21884,11 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o002"
 kind = "required_operand_missing"
 required = true
 target = "<field1>"
 note = "omit <field1>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o003"
-kind = "operand_type_class"
-required = true
-target = "<field1>"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o004"
@@ -21898,13 +21898,6 @@ target = "<field2>"
 note = "omit <field2>"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o005"
-kind = "operand_type_class"
-required = true
-target = "<field2>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o006"
 kind = "required_operand_missing"
 required = true
@@ -21912,25 +21905,11 @@ target = "<field1> #2"
 note = "omit <field1>"
 
 [[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o007"
-kind = "operand_type_class"
-required = true
-target = "<field1> #2"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o008"
 kind = "required_operand_missing"
 required = true
 target = "<field2> #2"
 note = "omit <field2>"
-
-[[obligation]]
-id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o009"
-kind = "operand_type_class"
-required = true
-target = "<field2> #2"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o010"
@@ -21973,6 +21952,45 @@ id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o016"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required KEY"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o001"
+kind = "positive"
+required = true
+anchor = "doc.dictionaries.index / Composite Key"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o003"
+kind = "operand_type_class"
+required = true
+target = "<field1>"
+anchor = "doc.dictionaries.index / Composite Key"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o005"
+kind = "operand_type_class"
+required = true
+target = "<field2>"
+anchor = "doc.dictionaries.index / Composite Key"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o007"
+kind = "operand_type_class"
+required = true
+target = "<field1> #2"
+anchor = "doc.dictionaries.index / Composite Key"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.ddl.dictionaries.create-dictionary-string-uint32.o009"
+kind = "operand_type_class"
+required = true
+target = "<field2> #2"
+anchor = "doc.dictionaries.index / Composite Key"
+note = "a valid operand"
 
 [[obligation]]
 id = "ch.ddl.dictionaries.dictget.o001"

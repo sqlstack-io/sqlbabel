@@ -29,12 +29,6 @@ target = "<table_name>"
 note = "a numeric literal in place of <table_name>"
 
 [[obligation]]
-id = "ch.utility.check-table.o005"
-kind = "option_present"
-required = true
-target = "[ PARTITION <partition_expression> | PART <part_name> ]"
-
-[[obligation]]
 id = "ch.utility.check-table.o006"
 kind = "option_absent"
 required = true
@@ -60,13 +54,6 @@ target = "<partition_expression> in [ PARTITION <partition_expression> | PART <p
 note = "omit <partition_expression>"
 
 [[obligation]]
-id = "ch.utility.check-table.o010"
-kind = "operand_type_class"
-required = true
-target = "<partition_expression> in [ PARTITION <partition_expression> | PART <part_name> ]"
-note = "a valid expression"
-
-[[obligation]]
 id = "ch.utility.check-table.o011"
 kind = "required_operand_missing"
 required = true
@@ -74,24 +61,11 @@ target = "<part_name> in [ PARTITION <partition_expression> | PART <part_name> ]
 note = "omit <part_name>"
 
 [[obligation]]
-id = "ch.utility.check-table.o038"
-kind = "operand_type_class"
-required = true
-target = "<part_name> in [ PARTITION <partition_expression> | PART <part_name> ]"
-note = "a valid string_literal"
-
-[[obligation]]
 id = "ch.utility.check-table.o039"
 kind = "negative_neighbour"
 required = true
 target = "<part_name> in [ PARTITION <partition_expression> | PART <part_name> ]"
 note = "an unquoted identifier in place of <part_name>"
-
-[[obligation]]
-id = "ch.utility.check-table.o014"
-kind = "option_present"
-required = true
-target = "[ FORMAT <format> ]"
 
 [[obligation]]
 id = "ch.utility.check-table.o015"
@@ -107,35 +81,10 @@ target = "<format> in [ FORMAT <format> ]"
 note = "omit <format>"
 
 [[obligation]]
-id = "ch.utility.check-table.o017"
-kind = "operand_type_class"
-required = true
-target = "<format> in [ FORMAT <format> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.utility.check-table.o018"
-kind = "option_present"
-required = true
-target = "[ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ]"
-
-[[obligation]]
 id = "ch.utility.check-table.o019"
 kind = "option_absent"
 required = true
 target = "[ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ]"
-
-[[obligation]]
-id = "ch.utility.check-table.o020"
-kind = "alternative"
-required = true
-target = "[ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ ,… → SETTINGS <check_query_single_value_result> = ( 0"
-
-[[obligation]]
-id = "ch.utility.check-table.o021"
-kind = "alternative"
-required = true
-target = "[ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ] → 1 ) [ , <other_settings> ]"
 
 [[obligation]]
 id = "ch.utility.check-table.o022"
@@ -145,37 +94,11 @@ target = "<check_query_single_value_result> in [ SETTINGS <check_query_single_va
 note = "omit <check_query_single_value_result>"
 
 [[obligation]]
-id = "ch.utility.check-table.o023"
-kind = "operand_type_class"
-required = true
-target = "<check_query_single_value_result> in [ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.utility.check-table.o024"
-kind = "option_present"
-required = true
-target = "[ , <other_settings> ]"
-
-[[obligation]]
-id = "ch.utility.check-table.o025"
-kind = "option_absent"
-required = true
-target = "[ , <other_settings> ]"
-
-[[obligation]]
 id = "ch.utility.check-table.o026"
 kind = "required_operand_missing"
 required = true
 target = "<other_settings> in [ , <other_settings> ]"
 note = "omit <other_settings>"
-
-[[obligation]]
-id = "ch.utility.check-table.o027"
-kind = "operand_type_class"
-required = true
-target = "<other_settings> in [ , <other_settings> ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.utility.check-table.o028"
@@ -202,12 +125,6 @@ required = true
 note = "the form without its required ) in [ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ]"
 
 [[obligation]]
-id = "ch.utility.check-table.o032"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.utility.check-table.o033"
 kind = "identifier_class"
 required = true
@@ -222,6 +139,102 @@ required = true
 target = "<table_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.utility.check-table.o005"
+kind = "option_present"
+required = true
+target = "[ PARTITION <partition_expression> | PART <part_name> ]"
+anchor = "doc.statements.check-table / Syntax"
+
+[[obligation]]
+id = "ch.utility.check-table.o010"
+kind = "operand_type_class"
+required = true
+target = "<partition_expression> in [ PARTITION <partition_expression> | PART <part_name> ]"
+anchor = "doc.statements.check-table / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.utility.check-table.o014"
+kind = "option_present"
+required = true
+target = "[ FORMAT <format> ]"
+anchor = "doc.statements.check-table / Syntax"
+
+[[obligation]]
+id = "ch.utility.check-table.o017"
+kind = "operand_type_class"
+required = true
+target = "<format> in [ FORMAT <format> ]"
+anchor = "doc.statements.check-table / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.check-table.o018"
+kind = "option_present"
+required = true
+target = "[ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ]"
+anchor = "doc.statements.check-table / Syntax"
+
+[[obligation]]
+id = "ch.utility.check-table.o020"
+kind = "alternative"
+required = true
+target = "[ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ ,… → SETTINGS <check_query_single_value_result> = ( 0"
+anchor = "doc.statements.check-table / Syntax"
+
+[[obligation]]
+id = "ch.utility.check-table.o023"
+kind = "operand_type_class"
+required = true
+target = "<check_query_single_value_result> in [ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ]"
+anchor = "doc.statements.check-table / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.utility.check-table.o025"
+kind = "option_absent"
+required = true
+target = "[ , <other_settings> ]"
+anchor = "doc.statements.check-table / Syntax"
+
+[[obligation]]
+id = "ch.utility.check-table.o038"
+kind = "operand_type_class"
+required = true
+target = "<part_name> in [ PARTITION <partition_expression> | PART <part_name> ]"
+anchor = "doc.statements.check-table / Syntax"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "ch.utility.check-table.o021"
+kind = "alternative"
+required = true
+target = "[ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ] → 1 ) [ , <other_settings> ]"
+anchor = "doc.statements.check-table / Syntax"
+
+[[obligation]]
+id = "ch.utility.check-table.o024"
+kind = "option_present"
+required = true
+target = "[ , <other_settings> ]"
+anchor = "doc.statements.check-table / Syntax"
+
+[[obligation]]
+id = "ch.utility.check-table.o027"
+kind = "operand_type_class"
+required = true
+target = "<other_settings> in [ , <other_settings> ]"
+anchor = "doc.statements.check-table / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.check-table.o032"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.statements.check-table / Syntax"
+note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.utility.check-table.check-all-tables.o001"
@@ -927,24 +940,11 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o002"
 kind = "required_operand_missing"
 required = true
 target = "<run_query_tree_passes>"
 note = "omit <run_query_tree_passes>"
-
-[[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o003"
-kind = "operand_type_class"
-required = true
-target = "<run_query_tree_passes>"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o004"
@@ -954,25 +954,11 @@ target = "<system>"
 note = "omit <system>"
 
 [[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o005"
-kind = "operand_type_class"
-required = true
-target = "<system>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o006"
 kind = "required_operand_missing"
 required = true
 target = "<numbers>"
 note = "omit <numbers>"
-
-[[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o007"
-kind = "operand_type_class"
-required = true
-target = "<numbers>"
-note = "a valid integer_literal"
 
 [[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o008"
@@ -989,13 +975,6 @@ target = "<a>"
 note = "omit <a>"
 
 [[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o010"
-kind = "operand_type_class"
-required = true
-target = "<a>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o011"
 kind = "required_operand_missing"
 required = true
@@ -1003,25 +982,11 @@ target = "<system> #2"
 note = "omit <system>"
 
 [[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o012"
-kind = "operand_type_class"
-required = true
-target = "<system> #2"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o013"
 kind = "required_operand_missing"
 required = true
 target = "<numbers> #2"
 note = "omit <numbers>"
-
-[[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o014"
-kind = "operand_type_class"
-required = true
-target = "<numbers> #2"
-note = "a valid integer_literal"
 
 [[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o015"
@@ -1038,13 +1003,6 @@ target = "<b>"
 note = "omit <b>"
 
 [[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o017"
-kind = "operand_type_class"
-required = true
-target = "<b>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o018"
 kind = "required_operand_missing"
 required = true
@@ -1052,25 +1010,11 @@ target = "<system> #3"
 note = "omit <system>"
 
 [[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o019"
-kind = "operand_type_class"
-required = true
-target = "<system> #3"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o020"
 kind = "required_operand_missing"
 required = true
 target = "<numbers> #3"
 note = "omit <numbers>"
-
-[[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o021"
-kind = "operand_type_class"
-required = true
-target = "<numbers> #3"
-note = "a valid integer_literal"
 
 [[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o022"
@@ -1087,13 +1031,6 @@ target = "<c>"
 note = "omit <c>"
 
 [[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o024"
-kind = "operand_type_class"
-required = true
-target = "<c>"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o025"
 kind = "required_operand_missing"
 required = true
@@ -1101,25 +1038,11 @@ target = "<a> #2"
 note = "omit <a>"
 
 [[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o026"
-kind = "operand_type_class"
-required = true
-target = "<a> #2"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o027"
 kind = "required_operand_missing"
 required = true
 target = "<number>"
 note = "omit <number>"
-
-[[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o028"
-kind = "operand_type_class"
-required = true
-target = "<number>"
-note = "a valid integer_literal"
 
 [[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o029"
@@ -1136,25 +1059,11 @@ target = "<b> #2"
 note = "omit <b>"
 
 [[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o031"
-kind = "operand_type_class"
-required = true
-target = "<b> #2"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o032"
 kind = "required_operand_missing"
 required = true
 target = "<number> #2"
 note = "omit <number>"
-
-[[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o033"
-kind = "operand_type_class"
-required = true
-target = "<number> #2"
-note = "a valid integer_literal"
 
 [[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o034"
@@ -1171,25 +1080,11 @@ target = "<b> #3"
 note = "omit <b>"
 
 [[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o036"
-kind = "operand_type_class"
-required = true
-target = "<b> #3"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o037"
 kind = "required_operand_missing"
 required = true
 target = "<number> #3"
 note = "omit <number>"
-
-[[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o038"
-kind = "operand_type_class"
-required = true
-target = "<number> #3"
-note = "a valid integer_literal"
 
 [[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o039"
@@ -1206,25 +1101,11 @@ target = "<c> #2"
 note = "omit <c>"
 
 [[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o041"
-kind = "operand_type_class"
-required = true
-target = "<c> #2"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o042"
 kind = "required_operand_missing"
 required = true
 target = "<number> #4"
 note = "omit <number>"
-
-[[obligation]]
-id = "ch.utility.explain.explain-syntax-select-from.o043"
-kind = "operand_type_class"
-required = true
-target = "<number> #4"
-note = "a valid integer_literal"
 
 [[obligation]]
 id = "ch.utility.explain.explain-syntax-select-from.o044"
@@ -1286,6 +1167,157 @@ id = "ch.utility.explain.explain-syntax-select-from.o053"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required AND"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o001"
+kind = "positive"
+required = true
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o003"
+kind = "operand_type_class"
+required = true
+target = "<run_query_tree_passes>"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o005"
+kind = "operand_type_class"
+required = true
+target = "<system>"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o007"
+kind = "operand_type_class"
+required = true
+target = "<numbers>"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o010"
+kind = "operand_type_class"
+required = true
+target = "<a>"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o012"
+kind = "operand_type_class"
+required = true
+target = "<system> #2"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o014"
+kind = "operand_type_class"
+required = true
+target = "<numbers> #2"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o017"
+kind = "operand_type_class"
+required = true
+target = "<b>"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o019"
+kind = "operand_type_class"
+required = true
+target = "<system> #3"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o021"
+kind = "operand_type_class"
+required = true
+target = "<numbers> #3"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o024"
+kind = "operand_type_class"
+required = true
+target = "<c>"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o026"
+kind = "operand_type_class"
+required = true
+target = "<a> #2"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o028"
+kind = "operand_type_class"
+required = true
+target = "<number>"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o031"
+kind = "operand_type_class"
+required = true
+target = "<b> #2"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o033"
+kind = "operand_type_class"
+required = true
+target = "<number> #2"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o036"
+kind = "operand_type_class"
+required = true
+target = "<b> #3"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o038"
+kind = "operand_type_class"
+required = true
+target = "<number> #3"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o041"
+kind = "operand_type_class"
+required = true
+target = "<c> #2"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.utility.explain.explain-syntax-select-from.o043"
+kind = "operand_type_class"
+required = true
+target = "<number> #4"
+anchor = "doc.statements.explain / EXPLAIN Types"
+note = "a valid integer_literal"
 
 [[obligation]]
 id = "ch.utility.kill.mutation-where.o001"
