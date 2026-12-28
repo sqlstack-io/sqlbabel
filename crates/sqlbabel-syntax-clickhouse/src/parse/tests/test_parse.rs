@@ -42,6 +42,16 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
+            description: "CHECK GRANT takes a privilege list before the target",
+            sql: "CHECK GRANT SELECT(id), INSERT ON analytics.orders",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a role grant cannot use a privilege option",
+            sql: "GRANT editor TO analyst WITH GRANT OPTION",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "a second argument list cannot be empty",
             sql: "SELECT quantile(0.5)()",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
@@ -417,11 +427,14 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
-            description: "OPTIMIZE ... DEDUPLICATE BY is a gap",
+            description: "DEDUPLICATE BY allows an exclusion",
             sql: "OPTIMIZE TABLE orders DEDUPLICATE BY * EXCEPT ts",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("optimize_deduplicate_by"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "DEDUPLICATE BY cannot transform the selected columns",
+            sql: "OPTIMIZE TABLE orders DEDUPLICATE BY * APPLY(sum)",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
             description: "a temporary table can be created from a query",
@@ -843,10 +856,10 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"AND STDOUT\"",
         },
         ValueTestCase {
-            description: "OPTIMIZE reads whole as a command",
+            description: "OPTIMIZE preserves FINAL as an option",
             sql: "OPTIMIZE TABLE orders FINAL",
-            pointer: "/0/command/this",
-            expected_json: "\"OPTIMIZE TABLE orders FINAL\"",
+            pointer: "/0/utility_statement/options/0/var/this",
+            expected_json: "\"FINAL\"",
         },
         ValueTestCase {
             description: "an ALTER with an UPDATE reads whole as a command",

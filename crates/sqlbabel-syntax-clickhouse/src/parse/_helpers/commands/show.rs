@@ -102,7 +102,7 @@ impl Parser<'_> {
             self.show_database(&mut operands)?;
         } else {
             match kind {
-                "CLUSTER" => operands.push(self.show_name()?),
+                "CLUSTER" => operands.push(self.access_name()?),
                 "SETTING" | "CREATE DATABASE" | "DATABASE" => {
                     operands.push(Expression::Identifier(self.ident()?))
                 }
@@ -136,7 +136,7 @@ impl Parser<'_> {
                 | "CREATE ROLE"
                 | "CREATE QUOTA"
                 | "CREATE PROFILE"
-                | "CREATE SETTINGS PROFILE" => operands = self.comma_list(Self::show_name)?,
+                | "CREATE SETTINGS PROFILE" => operands = self.comma_list(Self::access_name)?,
                 "CREATE ROW POLICY"
                 | "CREATE MASKING POLICY"
                 | "CREATE POLICY"
@@ -144,7 +144,7 @@ impl Parser<'_> {
                 | "MASKING POLICIES"
                 | "POLICIES" => {
                     if kind.starts_with("CREATE ") {
-                        operands.push(self.show_name()?);
+                        operands.push(self.access_name()?);
                     }
                     if self.eat_kw("ON") {
                         let targets =
@@ -172,6 +172,15 @@ impl Parser<'_> {
         } else if indexes && self.eat_kw("WHERE") {
             options.push(call("WHERE", vec![self.expression()?]));
         }
+        self.utility_with_output(&format!("SHOW {kind}"), operands, options)
+    }
+
+    pub(crate) fn utility_with_output(
+        &mut self,
+        kind: &str,
+        operands: Vec<Expression>,
+        mut options: Vec<Expression>,
+    ) -> Parsing<Expression> {
         if self.eat_kws(&["INTO", "OUTFILE"]) {
             let target = self.outfile_target()?;
             let mut args = vec![target.this];
@@ -185,14 +194,14 @@ impl Parser<'_> {
             options.push(call("SETTINGS", self.settings_list()?));
         }
         Ok(Expression::UtilityStatement(Box::new(UtilityStatement {
-            kind: format!("SHOW {kind}"),
+            kind: kind.to_owned(),
             options,
             operands,
             into: None,
         })))
     }
 
-    fn show_name(&mut self) -> Parsing<Expression> {
+    pub(crate) fn access_name(&mut self) -> Parsing<Expression> {
         if self.string_next() {
             self.string_expression()
         } else {

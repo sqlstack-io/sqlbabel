@@ -1070,3 +1070,479 @@ note = "Syntax only. Structured SYSTEM action, operands and options reproduce pa
 
 [review.definitions]
 "ch.utility.system.wait-view" = "5b5485e780981322f2dee6a7fdb5d135773971902cd1d8be7ed21fd67beb8601"
+
+[[review]]
+id = "ch-utility-064"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.access",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.access" = "3c1292ffc71fc85acf2db2830175d8e927ffafa2cfb779a76e4f4b5caa636a48"
+
+[review.definitions]
+"ch.utility.show.access" = "63fd4f8644e47bafb463a69349c7748beaa77a128cc7712f2995f8f08d6771f9"
+
+[[review]]
+id = "ch-utility-065"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.cluster",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.cluster" = "1ba77be3b44462cbde598c20ee2623fb4b9c0fa76c6e953acdd189c338642b04"
+
+[review.definitions]
+"ch.utility.show.cluster" = "18183257b1c0c019c6d60a014eca93b83e4fcce10a851f34920b742e5c2db432"
+
+[[review]]
+id = "ch-utility-066"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.clusters",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.clusters" = "fa6f8e72dfaf5447aba0ef18c80584018a397c9161f4c2232539393a06727017"
+
+[review.definitions]
+"ch.utility.show.clusters" = "3f7a959efa4340dd3b38eb744df3958020cb09506376d05b868940040ed1e493"
+
+[[review]]
+id = "ch-utility-067"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.columns-from-in",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00358, OK."
+
+[review.fingerprints]
+"ch.utility.show.columns-from-in" = "bb18acb727504a6a75bdb967eec59aa9b4ecd0407faaa496dc9b5c123ff4487a"
+
+[review.definitions]
+"ch.utility.show.columns-from-in" = "5261e8e7387706982b356844a2ab24bcf15c62bfdfdea2fe3e26b5c8b86ec731"
+
+[[review]]
+id = "ch-utility-068"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.create-policy-on",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00523."
+
+[review.fingerprints]
+"ch.utility.show.create-policy-on" = "66da7fc83f00f0dfa540382249b492aa7ac1640c02d3374c9353fd38b63054df"
+
+[review.definitions]
+"ch.utility.show.create-policy-on" = "3628b35a75d224b4c1f1ba9e3ea2535d619ae6931bbff5f3ae5aa3b118003e54"
+
+[[review]]
+id = "ch-utility-069"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.create-profile",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00180."
+
+[review.fingerprints]
+"ch.utility.show.create-profile" = "7695cacf0a3c294ef191ca880ae74a99db26f9c1ab0f182cb421967e344557e6"
+
+[review.definitions]
+"ch.utility.show.create-profile" = "8504f6d748e941c7b788f2c73fdcafd399b728025cfb759d1bb1f914a66f0c6b"
+
+[[review]]
+id = "ch-utility-070"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.create-quota",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00199, OK. kbca77ed9ed0f reports unknown quota CURRENT, matching identifier treatment."
+
+[review.fingerprints]
+"ch.utility.show.create-quota" = "2aa8b14638914a8dc90dbcf5286e59b070c76e170478d5d8fb1a1255df0ab785"
+
+[review.definitions]
+"ch.utility.show.create-quota" = "8357ce5585cbf6f6c316bbaf66ac8b8b4499ba2b3e49195c454eed38142f3260"
+
+[[review]]
+id = "ch-utility-071"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.create-role",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00511."
+
+[review.fingerprints]
+"ch.utility.show.create-role" = "7bed18d446ab0803cad2342cb5a083883eb0eb7e19f195cc00e29ed37ddecf16"
+
+[review.definitions]
+"ch.utility.show.create-role" = "d5d5c055115b0e615c3de2b79034bd88bbff8efffc82ca2221e38a981c3d3621"
+
+[[review]]
+id = "ch-utility-072"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.create-user",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00192, OK."
+
+[review.fingerprints]
+"ch.utility.show.create-user" = "df5c9a379f79cce7257be7b9c8c916dd223dee1325e948df6b5f97c8fdc4c195"
+
+[review.definitions]
+"ch.utility.show.create-user" = "2baf2aabebe4d28f9f87d7f04a82a09a2747bc5fc9dd017b2f6324fcba2505e8"
+
+[[review]]
+id = "ch-utility-073"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.databases",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00358, OK."
+
+[review.fingerprints]
+"ch.utility.show.databases" = "d8a74ffb85324134864a2be082b4bc8e2f760294eed941174839947eb0860320"
+
+[review.definitions]
+"ch.utility.show.databases" = "78ab7d83bc9f464666ea98b2407c10b395db361a87e8cd6d7f01428844649877"
+
+[[review]]
+id = "ch-utility-074"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.dictionaries",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00358, OK."
+
+[review.fingerprints]
+"ch.utility.show.dictionaries" = "919a087d8477274a9606c373c8a1416978e308a2910f36b094067357caf66771"
+
+[review.definitions]
+"ch.utility.show.dictionaries" = "c4d014db90feed4ce83f1edd1106a7f682dd663b2ec08a23d711a5c9e9a77337"
+
+[[review]]
+id = "ch-utility-075"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.engines",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00358, OK."
+
+[review.fingerprints]
+"ch.utility.show.engines" = "3a1cf5c8231c4ae396d1c535fb6b12b97c1430ed126f0061cbd7792f9e980848"
+
+[review.definitions]
+"ch.utility.show.engines" = "15b8b34a948ab3129219449dc052f0e8158381d2102daf0411e8f697926554f5"
+
+[[review]]
+id = "ch-utility-076"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.functions",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.functions" = "ee51e499fab49a6f68eab8c2f71b51577f3440e1d4375c2a281c89cf5111bd00"
+
+[review.definitions]
+"ch.utility.show.functions" = "5aaf061097219e145f02226fb1815c1bfb91f4320701690658e27afbad383d8e"
+
+[[review]]
+id = "ch-utility-077"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.grants",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00511, OK."
+
+[review.fingerprints]
+"ch.utility.show.grants" = "88f548b70540f6f2b758996398c07f24053f5263f63ed518140fd84416e57786"
+
+[review.definitions]
+"ch.utility.show.grants" = "b9de3a47e95e876d27335731e2fd99c3848d483a6a603ecaa88491e0ec95570a"
+
+[[review]]
+id = "ch-utility-078"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.index-indexes-indices-keys",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00358, OK."
+
+[review.fingerprints]
+"ch.utility.show.index-indexes-indices-keys" = "03f5687ae6a70e5f8cd8bf8182228429894d65326845c8c43c020ee7b3f81b5c"
+
+[review.definitions]
+"ch.utility.show.index-indexes-indices-keys" = "dafd55c8980357ee3d36eb6828a64af6ec23fb434cdebba07dbe97d651a17f74"
+
+[[review]]
+id = "ch-utility-079"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.merges",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.merges" = "18eeef2dad19c8622b4abe495895c64828849ab80d3c986a850222d11ea13b0f"
+
+[review.definitions]
+"ch.utility.show.merges" = "a6deff812630be15ff581fe93812e2ac10d7af66b4b20964f17a7dbc0048f39a"
+
+[[review]]
+id = "ch-utility-080"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.policies",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.policies" = "b750673f7a642b178f8a01f117c5cefa28249cfea3be5d29545a960f5b9c8d54"
+
+[review.definitions]
+"ch.utility.show.policies" = "552c54130661d51fd85e652eaaf98f911e69d36574051ba2d138dc77488cb00e"
+
+[[review]]
+id = "ch-utility-081"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.processlist",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00358, OK."
+
+[review.fingerprints]
+"ch.utility.show.processlist" = "4cfb0966cf49c92b2bc7049f76af7e15d2ae3703a5f339f98faefc75788835f1"
+
+[review.definitions]
+"ch.utility.show.processlist" = "c2f90771dc7d56f4d95b8638b3693a18bde3f42a07f712469398ba49ba842c0b"
+
+[[review]]
+id = "ch-utility-082"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.profiles",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.profiles" = "6c7959363c12d4a4c71b6f2ec3ffbe6ff3e56cdc16eab2c1fb5128c7a72e15e9"
+
+[review.definitions]
+"ch.utility.show.profiles" = "bab2976d889284b350ba9accb28456f3f0d1a22675e9843e0e438c9f30284ee3"
+
+[[review]]
+id = "ch-utility-083"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.quota",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.quota" = "7c71265695b8083fa555358e09bd8259799225f06b30328ef4b823fd2d9070e0"
+
+[review.definitions]
+"ch.utility.show.quota" = "d7ff7f66fe8ad2acac1e232f63a4760923499556c4f23ed50e40fb62ae02aa04"
+
+[[review]]
+id = "ch-utility-084"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.quotas",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.quotas" = "70431c64319bd530ead89e16cff8b66fd5b128d20200fa06e089588190a6b544"
+
+[review.definitions]
+"ch.utility.show.quotas" = "658690e6f50abe74162f42346216cf85e1cea75d8ba99e3fa68cb550eaee13b1"
+
+[[review]]
+id = "ch-utility-085"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.roles",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.roles" = "ab6664cce6e529b77d10642ce9a1f0e80e4bc7736a56e5a991743c3b92b30c32"
+
+[review.definitions]
+"ch.utility.show.roles" = "47414299e8cd8a3a7f15385ea289e8732329115afa524ddc99051c0b5c36d37f"
+
+[[review]]
+id = "ch-utility-086"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.setting",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.setting" = "48a7322520149ce5289a044210585d46ebee720492afa26b6b44bbd1400d7de4"
+
+[review.definitions]
+"ch.utility.show.setting" = "50a7487a39b1626b533a4afd0423a163fbc33bd1f5900bd7793ea070776466ab"
+
+[[review]]
+id = "ch-utility-087"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.settings-like-ilike",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.settings-like-ilike" = "eb0601e4c33e8e4d2e4a0a511d1404b49ce96d4fbc73a65b812a5a07c2a31b3d"
+
+[review.definitions]
+"ch.utility.show.settings-like-ilike" = "f0aba02e77f71971c79a034fe5f1842bfbcddd8abb15b840b05ef86cf97cb685"
+
+[[review]]
+id = "ch-utility-088"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.show-filesystem-caches",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.show-filesystem-caches" = "28804e4b73a1b386e762cf9c3583cc708baefb18a3692b39691061575212ed68"
+
+[review.definitions]
+"ch.utility.show.show-filesystem-caches" = "7ca458349c8802f9dda303061292a9f539a817fafb2e32777aa7db3080aea45d"
+
+[[review]]
+id = "ch-utility-089"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.table-temporary-table-dictionary",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00060, 00081, 00390, OK."
+
+[review.fingerprints]
+"ch.utility.show.table-temporary-table-dictionary" = "d8db9946e96707d58610c29b679abeb3ca80a5f302060be9d5589c92cbaa048a"
+
+[review.definitions]
+"ch.utility.show.table-temporary-table-dictionary" = "c736e93718be2ff59ba72f6baf6d90a5e6b486cb6c886616fe86b187d793162b"
+
+[[review]]
+id = "ch-utility-090"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.tables",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00062, 00081, OK. k98a49256dcb6 parses before code 62: TEMPORARY conflicts with database qualification. Both FROM and IN normalize to FROM and fail execution."
+
+[review.fingerprints]
+"ch.utility.show.tables" = "b387f2e618f5bcdfc0df82a63c56f486eab107fba5684740b62338b44b2fa6e3"
+
+[review.definitions]
+"ch.utility.show.tables" = "15a9b49b0928a9eacd3de3e633defc5a037478682a152a46b2a7a53d6acddc49"
+
+[[review]]
+id = "ch-utility-091"
+family = "utility"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.utility.show.users",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.show.users" = "61e1e51774aee55d2b672c325e700e463c9440e26b1b6483692e145861e1310f"
+
+[review.definitions]
+"ch.utility.show.users" = "a4daa88fcdba49d64f9412f00cb449567331cd3e1fac274d4426b7aa2c7b760b"

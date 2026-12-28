@@ -1,0 +1,35 @@
+# Reviews of the pinned syntax cases and parser trees.
+
+[[review]]
+id = "ch-security-admin-001"
+family = "security_admin"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.set-role.default-role-none-all",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00495, 00511."
+
+[review.fingerprints]
+"ch.security_admin.set-role.default-role-none-all" = "5cf6f976833d50bf151ed279bb9fb23b2e49d27c67cecc39ec27da44e791fd02"
+
+[review.definitions]
+"ch.security_admin.set-role.default-role-none-all" = "182ea7907b2c608366c252335e83a8b3ee38048d62f601affbffabdbc533bd0e"
+
+[[review]]
+id = "ch-security-admin-002"
+family = "security_admin"
+parser_tree = "8e4f7b01d7e6c9f3e3b270672b1265cf9b9096f8"
+reviewed_utc = "2026-12-28T08:34:19Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.set-role.role-default-none-all",
+]
+note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole-text parse outcomes: 00511, OK."
+
+[review.fingerprints]
+"ch.security_admin.set-role.role-default-none-all" = "ffeb27f471e33eb6185bd8391febd5a02c5a5c211f7f39e4a0e85de2fe1bc7ef"
+
+[review.definitions]
+"ch.security_admin.set-role.role-default-none-all" = "606b3e85dfdae4c68cc90ad6e0e5e989fef207984cdd4491902c4eeb473cdb66"
