@@ -50,3 +50,54 @@ note = "Syntax only. Four structured arguments including today(); code 47 after 
 
 [review.definitions]
 "ch.ddl.dictionaries.dictget" = "c495d216893566a7cee03e05fcf5016ad5a5f1d509e82758884b30814b6dae72"
+
+[[review]]
+id = "ch-ddl-004"
+family = "ddl"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.table.fpc",
+]
+note = "Syntax only. Structured codec and arguments. Whole-text parse outcomes: 00433."
+
+[review.fingerprints]
+"ch.ddl.create.table.fpc" = "aca6ee8b5595fb2288a77e2e7ecdf15251286309f0b9c7929e308a7c8324582a"
+
+[review.definitions]
+"ch.ddl.create.table.fpc" = "37d92e874a307708bc273f7a4a586d0e941ed8153dc23cfde79e985c4f3b3c94"
+
+[[review]]
+id = "ch-ddl-005"
+family = "ddl"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.create.table.gcd",
+]
+note = "Syntax only. Structured codec and arguments. Whole-text parse outcomes: 00036."
+
+[review.fingerprints]
+"ch.ddl.create.table.gcd" = "18c08b56ee952c07c923a1dcbab90b59469d4b68692a2d6f92a85fce8fdba274"
+
+[review.definitions]
+"ch.ddl.create.table.gcd" = "630c7be58df534bcf97d6449334cb052b3aa6d46ba79dcd25757477af07f6a6d"
+
+[[review]]
+id = "ch-ddl-006"
+family = "ddl"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.truncate.table",
+]
+note = "Syntax only. SYNC and TABLE flags preserved. Whole-text parse outcomes: 00048, 00060, 00081, 00139, 00701."
+
+[review.fingerprints]
+"ch.ddl.truncate.table" = "bdf779700f090a84c4207a5a15afb7ae2cc00ab9bcd4bd1d6d6054b27188e54c"
+
+[review.definitions]
+"ch.ddl.truncate.table" = "7cd82c57464bd3471f09df05d95a5ca8091403e08d2b4b978c37b4e6a4b84688"

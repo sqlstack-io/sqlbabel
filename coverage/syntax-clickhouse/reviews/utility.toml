@@ -1,0 +1,1072 @@
+# Reviews of the pinned syntax cases and parser trees.
+
+[[review]]
+id = "ch-utility-001"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.cancel-view",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00081."
+
+[review.fingerprints]
+"ch.utility.system.cancel-view" = "0a1419c0a75cc55ad643ab3e46af95038c849905e06be3203d0127e8b3349828"
+
+[review.definitions]
+"ch.utility.system.cancel-view" = "f003e16ea233016a32385c22d60d3bc959450fb0cc8f21c39c549e90ee8d95fd"
+
+[[review]]
+id = "ch-utility-002"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.clear-compiled-expression-cache",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.clear-compiled-expression-cache" = "6b385bfbc0ca8b5f42199c7f6600ca867aeb56a0b5346379eeb7f313ef1b4aa2"
+
+[review.definitions]
+"ch.utility.system.clear-compiled-expression-cache" = "b80532fcef581d70b8b3d29caf202c2ba28cece8613c7703bdc6d893314f5ab6"
+
+[[review]]
+id = "ch-utility-003"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.clear-dns-cache",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.clear-dns-cache" = "da983ba2cb08f1e9db482dbe7c21154a198e1c3d278a76676847ea62854c8e3e"
+
+[review.definitions]
+"ch.utility.system.clear-dns-cache" = "b9ecc9e08f34f030548a52ff2ecb91462dfa27bf77e45ba471b2c35cc595c032"
+
+[[review]]
+id = "ch-utility-004"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.clear-filesystem-cache",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.clear-filesystem-cache" = "5e5206f379619bde3c135ede2dac8bf605ce1e3df2fde7205dd54cda8f67ccb5"
+
+[review.definitions]
+"ch.utility.system.clear-filesystem-cache" = "3f1fdc738012b25b87087806ff093db0ca38bbee32ac4d6899d8a4070b2d4fae"
+
+[[review]]
+id = "ch-utility-005"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.clear-iceberg-metadata-cache",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.clear-iceberg-metadata-cache" = "21852e2db22d64ca74dc5f20eb2f91399e0db7be55ebf73d454673585bfb72aa"
+
+[review.definitions]
+"ch.utility.system.clear-iceberg-metadata-cache" = "f861fc1bdb25cbe1568b927aec05088f33d41a396b3d64eb54b945b90480df0f"
+
+[[review]]
+id = "ch-utility-006"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.clear-mark-cache",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.clear-mark-cache" = "e5a56fd8e03e3404f0a3373c5a7b51a11d21f6bf8ecd4f26d72185081c605f65"
+
+[review.definitions]
+"ch.utility.system.clear-mark-cache" = "1fd7584b6a4bb6155e149359b537cf9e53c5a9174a79aa645b9aaa7b79675365"
+
+[[review]]
+id = "ch-utility-007"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.clear-query-cache",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.clear-query-cache" = "d006c65b4dc43e31092334ad82f631634cce9c5b9037ecc208bd3d435dbf5d71"
+
+[review.definitions]
+"ch.utility.system.clear-query-cache" = "0b25ccd337b16448d38f68a18fae10c7356c3a967de59cb6a4446518832024ab"
+
+[[review]]
+id = "ch-utility-008"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.clear-query-condition-cache",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.clear-query-condition-cache" = "ff40aef5990a76709232aee9445f7730879acb2f840d218928c43586386d7b79"
+
+[review.definitions]
+"ch.utility.system.clear-query-condition-cache" = "f57b82c67fb501dee03c45fc651507f28b3ba0dcbdae12c69a60d9e12526804f"
+
+[[review]]
+id = "ch-utility-009"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.clear-text-index-caches",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.clear-text-index-caches" = "c33dbbe496fea97999c4267ef84ad6b9accad23ed3beefffcdfe935922a787e3"
+
+[review.definitions]
+"ch.utility.system.clear-text-index-caches" = "fbd610c75cff64d3ba72b429eacf234172978e0fe760140fdfb4a7d25051377f"
+
+[[review]]
+id = "ch-utility-010"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.clear-uncompressed-cache",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.clear-uncompressed-cache" = "fff60367ebf1fe806853c136a06362fb8663a0d18adf25ee654078bf1367ecee"
+
+[review.definitions]
+"ch.utility.system.clear-uncompressed-cache" = "7da7735ddc18182966553dc8ef47daf399518a62a5f0a0dd58d6566ac6244f36"
+
+[[review]]
+id = "ch-utility-011"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.drop-database-replica",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.drop-database-replica" = "540bbc389235b978cb55852be527675924471547720ce672fd15d3f7fdbc1754"
+
+[review.definitions]
+"ch.utility.system.drop-database-replica" = "4c9d6767a13ad81d05b827a93fe9507ffd8261c6fed036ea05e9c018487c8716"
+
+[[review]]
+id = "ch-utility-012"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.drop-database-replica-from",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00081."
+
+[review.fingerprints]
+"ch.utility.system.drop-database-replica-from" = "9d8144f345b1a4fae9706192f9704b0a11a50f3cb0542beac7157aa094a9dcfd"
+
+[review.definitions]
+"ch.utility.system.drop-database-replica-from" = "5f6b1eaa9e80ed7a9176289bd982f0ea1212870fff39b5708ab8c60cda728122"
+
+[[review]]
+id = "ch-utility-013"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.drop-database-replica-from.system-drop-database-replica",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00139."
+
+[review.fingerprints]
+"ch.utility.system.drop-database-replica-from.system-drop-database-replica" = "f670a247e633a2acf0716d9b20cf63c02e33745ac3e2548d043266889a57b4fa"
+
+[review.definitions]
+"ch.utility.system.drop-database-replica-from.system-drop-database-replica" = "5e038e0643f989595f2e674f6214edf50ff6805afc10220786f4699d47af8ada"
+
+[[review]]
+id = "ch-utility-014"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.drop-filesystem-cache",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.drop-filesystem-cache" = "fa17a3118c8ef01537f834d1085fd20271f28ce57fc380f5445ef78587fba70d"
+
+[review.definitions]
+"ch.utility.system.drop-filesystem-cache" = "122758871a9e5d4b3afbc50bba684264c8cf75c80bab9161f8aecb7c93275bba"
+
+[[review]]
+id = "ch-utility-015"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.drop-replica",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.drop-replica" = "5289cb8b0aea12ce4cd601b37973a7a33371f9fe56ef42faf655572a8fbb22ea"
+
+[review.definitions]
+"ch.utility.system.drop-replica" = "2061f033b964b629e7c79d7b9dbc7952eedbb2a302d5fd2312a7b67b61dfd9d3"
+
+[[review]]
+id = "ch-utility-016"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.drop-replica-from-database",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, OK."
+
+[review.fingerprints]
+"ch.utility.system.drop-replica-from-database" = "e94a7a18e7b479b37679ee58596f98212d24de938053ab9df6077ca425645bf0"
+
+[review.definitions]
+"ch.utility.system.drop-replica-from-database" = "0bb5f76aeeb2fc4f9f7c6a85a37c631fb46b2f6a4f06f1875c5cfe81f26a0fc8"
+
+[[review]]
+id = "ch-utility-017"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.drop-replica-from-table",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00060, 00081."
+
+[review.fingerprints]
+"ch.utility.system.drop-replica-from-table" = "731ea92e60ef89988a1dd4a43bd390ea8e859c3d88935a0da91e7ff122b7cbcf"
+
+[review.definitions]
+"ch.utility.system.drop-replica-from-table" = "b2657738e3c0016e28a4604e480aa5fbe2ca01194032f84cc3568b8795171ad9"
+
+[[review]]
+id = "ch-utility-018"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.drop-replica-from-zkpath",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00139."
+
+[review.fingerprints]
+"ch.utility.system.drop-replica-from-zkpath" = "c54514da452512bb1dbc8665aa1e075676906399d9df0d465124a5d3a66f76a5"
+
+[review.definitions]
+"ch.utility.system.drop-replica-from-zkpath" = "36867a0bb86f5999da5941f4a8682fcbbcc3922a15a3bb242e4d5bb5f6019bc3"
+
+[[review]]
+id = "ch-utility-019"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.flush-distributed",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00060, 00081, 00139, 00701."
+
+[review.fingerprints]
+"ch.utility.system.flush-distributed" = "fe4a1473ab4f1b6e33c937029c2d9007e527c881d0712963a6076d18c24b1b98"
+
+[review.definitions]
+"ch.utility.system.flush-distributed" = "b78966df71a40668c537f0830ba58701dfb90ff4046345e67df5c304792ea624"
+
+[[review]]
+id = "ch-utility-020"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.load-primary-key",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00060, 00081."
+
+[review.fingerprints]
+"ch.utility.system.load-primary-key" = "d589d1a7674deffaf08547fdba775e70b7a048a5e0e14af93d4176cb31bf24c7"
+
+[review.definitions]
+"ch.utility.system.load-primary-key" = "39f68294702f3dd34217c48dc8110611d449282171345ad0819ba2d759ccf598"
+
+[[review]]
+id = "ch-utility-021"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.load-primary-key-all",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.load-primary-key-all" = "da47c9b4c99bfff2e0d17dfb3139f6b72c2f82d6bc9fa037706f8bce5ba4b1a1"
+
+[review.definitions]
+"ch.utility.system.load-primary-key-all" = "3f8d74da5ec78a79795a207bf3603c584b3bd07358595b61c2781d72d78b9718"
+
+[[review]]
+id = "ch-utility-022"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.refresh-view",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00081."
+
+[review.fingerprints]
+"ch.utility.system.refresh-view" = "b0490c40962f407cfa714849b8122a50a5cbbc8a404b580f236e12f6e6d38cb8"
+
+[review.definitions]
+"ch.utility.system.refresh-view" = "3e46f09dcd4dca0691267c838222a3ab2b42961441c819e1b9ff348a47dab822"
+
+[[review]]
+id = "ch-utility-023"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.reload-asynchronous-metrics",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.reload-asynchronous-metrics" = "75a30b39cb07154a1c1963a9243433177b87d7552349481a68140a83f1ad4fdd"
+
+[review.definitions]
+"ch.utility.system.reload-asynchronous-metrics" = "b52925af5e0435a0fda239ed42ba57d3841303964118990c99d4e36c6a71319e"
+
+[[review]]
+id = "ch-utility-024"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.reload-config",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.reload-config" = "2bdce50d176edda0add3b9b016671974072f29d61ca91b8293dc4082680dae81"
+
+[review.definitions]
+"ch.utility.system.reload-config" = "973ffda7a5669b76048055d03c13bff556d15752542bb6ff1f558b8dc6cee211"
+
+[[review]]
+id = "ch-utility-025"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.reload-dictionaries",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.reload-dictionaries" = "2a16d2b636c7024212e8f7c12b9a5e395c7feb543a9d08f829f928a0172abf09"
+
+[review.definitions]
+"ch.utility.system.reload-dictionaries" = "1819fc4d394b3d38c006bd242e08fa0698aad006ced5e20c77d017d3186253c7"
+
+[[review]]
+id = "ch-utility-026"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.reload-dictionary",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00139, 00701."
+
+[review.fingerprints]
+"ch.utility.system.reload-dictionary" = "6e008140bafe936a6c49f017ef4b342e7d3a6459773ca37ff40dd283cd85dcba"
+
+[review.definitions]
+"ch.utility.system.reload-dictionary" = "af40ba78bd0adef52dec33a8c6cd2d4453e3dea3b03c034ca597eb6fbf88c3da"
+
+[[review]]
+id = "ch-utility-027"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.reload-embedded-dictionaries",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.reload-embedded-dictionaries" = "80ef27ad597ae4609675e16e922cae6d23eb0395310601e37cad1ec3d85f4f78"
+
+[review.definitions]
+"ch.utility.system.reload-embedded-dictionaries" = "408a97bed7548b72b8e89244ce838c2ee1574d43ee37635df2a5dd6b81b336a6"
+
+[[review]]
+id = "ch-utility-028"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.reload-function",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00139, 00701."
+
+[review.fingerprints]
+"ch.utility.system.reload-function" = "c56331ca80d4cdb1fba28dc2c2597d04ec8d5be67b486665452bf54c3af915e1"
+
+[review.definitions]
+"ch.utility.system.reload-function" = "87d6795bcf7adbe78e5d797b3ae9446a695802a0bd0dd6599e8f20eff780c429"
+
+[[review]]
+id = "ch-utility-029"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.reload-functions",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.reload-functions" = "4557094ca698a6f375c44ab24976208d217390808373886130ebc764c11840ae"
+
+[review.definitions]
+"ch.utility.system.reload-functions" = "c1aed5eb350ecc3b774f37cdac155cf95ee73c87360ac8902fc2778f62af5396"
+
+[[review]]
+id = "ch-utility-030"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.reload-model",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00139, 00302, 00701."
+
+[review.fingerprints]
+"ch.utility.system.reload-model" = "3bc669e4702bcb4b751ce4c4ec48929d3075e18bd2b5ff783dcf0cc9bfad5deb"
+
+[review.definitions]
+"ch.utility.system.reload-model" = "ada6354c24ea133e21fcc1472083c1a67c1203adba041eb48400dfbe67839c64"
+
+[[review]]
+id = "ch-utility-031"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.reload-models",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00139, 00302, 00701."
+
+[review.fingerprints]
+"ch.utility.system.reload-models" = "d72fb4d2b564d756bc241694e1cd8662185d31af69df9eb48f9b9a5f5bd52c3e"
+
+[review.definitions]
+"ch.utility.system.reload-models" = "87e6ce479d9e92dd953c5e0d679b85167541820b44e7519a1890f8bdd3e40038"
+
+[[review]]
+id = "ch-utility-032"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.reload-users",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.reload-users" = "9bbdd51b51e65ccebf2ccaab0dc833fb866620de5a31515f1f8fcffe63418e8f"
+
+[review.definitions]
+"ch.utility.system.reload-users" = "ae19ad18abb57fa1eab6f7e421fd7dd0fe53744a9c215a7e1bf138a3703687e1"
+
+[[review]]
+id = "ch-utility-033"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.restart-replica",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00060, 00081, 00139, 00701."
+
+[review.fingerprints]
+"ch.utility.system.restart-replica" = "492d81050ccefdc99146b9fdac493b859471af2f8b265ebfa3b0a3629f3c4e5f"
+
+[review.definitions]
+"ch.utility.system.restart-replica" = "ff33ce7ac76075a26a61997929b9d6f78d4dba7812d98486c6b17435e70ada53"
+
+[[review]]
+id = "ch-utility-034"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.restart-replicas",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.restart-replicas" = "e4fdb98b3651c0decef93ebb068d6e49c51c9df3be27747a9c29887817d224b0"
+
+[review.definitions]
+"ch.utility.system.restart-replicas" = "d3b3ed38f9534e86b1d896b541f4e95f944fec046ead5db8b26b0d0c5c88f5dd"
+
+[[review]]
+id = "ch-utility-035"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.restore-replica",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00060, 00081, 00139, 00701."
+
+[review.fingerprints]
+"ch.utility.system.restore-replica" = "76147099babf5f111bfafcc012ca6f7342f74982597da226fa3d88a6c4134a8e"
+
+[review.definitions]
+"ch.utility.system.restore-replica" = "a69d447abc9ea76873551d4145de03a8564f66806c37926ffa250c6469196385"
+
+[[review]]
+id = "ch-utility-036"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.restore-replica.system-restore-database-replica",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00060, 00081, 00139, 00701."
+
+[review.fingerprints]
+"ch.utility.system.restore-replica.system-restore-database-replica" = "350a568506d95a9d9f4beb8d4aaf1c114c0fb6f1757f6e59bf9ee0542b7cde78"
+
+[review.definitions]
+"ch.utility.system.restore-replica.system-restore-database-replica" = "9b12532ec674f7af9ce4b83f2896c9273f1f18b82471364a52dc3c47fc82d3ac"
+
+[[review]]
+id = "ch-utility-037"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.shutdown",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.shutdown" = "9a723be1e0c455e2cffc7cf217c9da2324cabdc2a28b91062ba9cb4d0b2ba22e"
+
+[review.definitions]
+"ch.utility.system.shutdown" = "917517677ce60cc3dbc7ddb8b31b73efb4d9227b3cdb84a6b42e9c5b83b165f4"
+
+[[review]]
+id = "ch-utility-038"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.start-distributed-sends",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.start-distributed-sends" = "4b323bf90c917d7aa1370f50368bf0f70dc15521e18fcfd40a76a54f3fe56683"
+
+[review.definitions]
+"ch.utility.system.start-distributed-sends" = "9ffe27bf4c51f5d0c699833af112f4d8cbad6839683307e51fdd3e82dda643e5"
+
+[[review]]
+id = "ch-utility-039"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.start-fetches",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.start-fetches" = "9cd953ff718f214d38251f8c38465e1e272e966c4cfef6587c7c18462045df76"
+
+[review.definitions]
+"ch.utility.system.start-fetches" = "789feb76ddee53cc935c8502580b158275d82228110a4b82492f62c44d5a9959"
+
+[[review]]
+id = "ch-utility-040"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.start-moves",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.start-moves" = "bbd0ee03bd62963680644d10e25d4b9917c20c53f83eaeef0fc56648231d80f7"
+
+[review.definitions]
+"ch.utility.system.start-moves" = "225d168e38e2f5b085767f462d9b7180f2b6f34b0d7f29633a094bb8d3f242ef"
+
+[[review]]
+id = "ch-utility-041"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.start-pulling-replication-log",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.start-pulling-replication-log" = "209e4898467aa2c7cf457ed400e0bf7fc01dc46dbce496a9b23033e2278de4bf"
+
+[review.definitions]
+"ch.utility.system.start-pulling-replication-log" = "2d516c32995b5b52a43a2b819c9f173d5de85be9b1d0be7ef5f2bfe1110532fc"
+
+[[review]]
+id = "ch-utility-042"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.start-replicated-sends",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.start-replicated-sends" = "4aa40785d79ef2dceb84782ba8b7cf1534d6dea3d576c2c028a3054c2230265c"
+
+[review.definitions]
+"ch.utility.system.start-replicated-sends" = "49967cb0b78eeaafbf6a7fb68eea1166bd3ad7fb519181a635351a391166311d"
+
+[[review]]
+id = "ch-utility-043"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.start-replication-queues",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.start-replication-queues" = "921cacbb536f80d8a75573aa7aec52fe3e22b06c0d0213fb00fb75e17f98b49e"
+
+[review.definitions]
+"ch.utility.system.start-replication-queues" = "906d3cc89b8931f8689baea3a2ae75c3eb149a4cfe0732df9979f6343e809fd8"
+
+[[review]]
+id = "ch-utility-044"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.start-ttl-merges",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.start-ttl-merges" = "d32947cb3dbe6025de708a330e536dca46fcddd40937924688355ce55a2754cd"
+
+[review.definitions]
+"ch.utility.system.start-ttl-merges" = "cace706400f7a1244d14867d471096913cea1c93cd963f008dedbf0e80f1aed9"
+
+[[review]]
+id = "ch-utility-045"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.start-view",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, OK."
+
+[review.fingerprints]
+"ch.utility.system.start-view" = "9a3d41b39b3acfaac4a0092ba52ae73e5497eae42efdbee4460c17c533e3e0d3"
+
+[review.definitions]
+"ch.utility.system.start-view" = "b9a7704fd400e69b01c950810fc17ff13641a44c5c76b2d781b3dabbeec02d0e"
+
+[[review]]
+id = "ch-utility-046"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.start-views",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00081, OK."
+
+[review.fingerprints]
+"ch.utility.system.start-views" = "948aae6daa21a0ee296ea598ad36184144e585cab382cfcad670860c9a637605"
+
+[review.definitions]
+"ch.utility.system.start-views" = "974cc51f9a3fd9397cb5200ee6ba77bcd48d0203d4ec8d4cc6a9f1d7caca11e6"
+
+[[review]]
+id = "ch-utility-047"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.stop-distributed-sends",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.stop-distributed-sends" = "b97866a4563f9e47c3e8bc637e298f8b1559430a06db7fb27b5f326102e6ff16"
+
+[review.definitions]
+"ch.utility.system.stop-distributed-sends" = "c5934d3202737ba0e0836f9c6d7ae4d105936964529601c0a4f287e749e540ec"
+
+[[review]]
+id = "ch-utility-048"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.stop-fetches",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.stop-fetches" = "8e983bde11d78cd2bcb04180dfdf68d895af39362371db6eb3f407da26d93427"
+
+[review.definitions]
+"ch.utility.system.stop-fetches" = "02deeff4645a8b8e1b05f11a7a2961376af30d11da58e11ed530446ebc9d7240"
+
+[[review]]
+id = "ch-utility-049"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.stop-moves",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.stop-moves" = "2f0b1f696389a24d5e260c999b0a73c7c766a20cb09c2ae6257707d37f4d9bf5"
+
+[review.definitions]
+"ch.utility.system.stop-moves" = "957edb24fc1ae7da02ee72c634bc71cc3ae121e1202bf8fa5684b155f7b2b45c"
+
+[[review]]
+id = "ch-utility-050"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.stop-pulling-replication-log",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.stop-pulling-replication-log" = "fd1cf356e966dcb4455e1e83de50c5932ea0ab82b4ebf48e1f4e280d68c08a72"
+
+[review.definitions]
+"ch.utility.system.stop-pulling-replication-log" = "ea41bafd96a457cd4017e16c03a342f9101c369d6ab4c0a1ba48232b5306678e"
+
+[[review]]
+id = "ch-utility-051"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.stop-replicated-sends",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.stop-replicated-sends" = "7eab7c5c11f61d2e1cec8d9d620dfc4d2a9c99e04bb63bb4e78c843254809428"
+
+[review.definitions]
+"ch.utility.system.stop-replicated-sends" = "e11eccb97cc00bfd3a34ca7a98f67c0fc3d13c198841a0b5db0c727b8969fd7f"
+
+[[review]]
+id = "ch-utility-052"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.stop-replication-queues",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.stop-replication-queues" = "394754cca5a70cd7ebc471f5691658908170f30d9013f886534e2f24912befbd"
+
+[review.definitions]
+"ch.utility.system.stop-replication-queues" = "37b8be4a9b0b28c88977f371074521410c3d62a9e5a52daf2968fa04f9038952"
+
+[[review]]
+id = "ch-utility-053"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.stop-ttl-merges",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.stop-ttl-merges" = "ef91148aabf06dda903398dd2037c8de7d45703f3ae7e1d0fabec56ed132f482"
+
+[review.definitions]
+"ch.utility.system.stop-ttl-merges" = "55f88f3c6bffc2eb03e87338e0297ea295fdf7c8f6a0481722c1894b940ce479"
+
+[[review]]
+id = "ch-utility-054"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.stop-view",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081, OK."
+
+[review.fingerprints]
+"ch.utility.system.stop-view" = "3f020c5a0365a83b860dd8761cd35928f872f5907120071f906d68c0c197cdf0"
+
+[review.definitions]
+"ch.utility.system.stop-view" = "2f6e96dbf330b1ccad1581d4989392c80dd16c59dbc1d158031a6f71b5e6fe40"
+
+[[review]]
+id = "ch-utility-055"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.stop-views",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00081, OK."
+
+[review.fingerprints]
+"ch.utility.system.stop-views" = "90d8f107c3664d1056452cbc7d3973b06159a6af127aeb1d4291a4398348c962"
+
+[review.definitions]
+"ch.utility.system.stop-views" = "a7e91f9b9cf411190b81dffe6f89b9adaad59aea18620791e66e5d84806f4759"
+
+[[review]]
+id = "ch-utility-056"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.sync-database-replica",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00081."
+
+[review.fingerprints]
+"ch.utility.system.sync-database-replica" = "42a3bcd0040cb10f5a52889d5e206a4191f382153f0e282c6e36058183e159f5"
+
+[review.definitions]
+"ch.utility.system.sync-database-replica" = "1321820ddbca39977f124879e7456109f7e1df5b456a9a23718637e233c95c24"
+
+[[review]]
+id = "ch-utility-057"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.sync-file-cache",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.system.sync-file-cache" = "17cd60b5047bdbc5ee86787e275aad1fa06cca9d9fc5883313fe0062d0e6e8a3"
+
+[review.definitions]
+"ch.utility.system.sync-file-cache" = "275dd2dc4d3ae78a8455ae6069b6bfe84dcd2d1e9fefd86267df44d69b71ff53"
+
+[[review]]
+id = "ch-utility-058"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.sync-replica",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00060, 00081, 00139, 00701."
+
+[review.fingerprints]
+"ch.utility.system.sync-replica" = "a14dc5aa1b2bdbecf4948b22894245ec23cdcaae8c2855d9c8cc8089def7b19b"
+
+[review.definitions]
+"ch.utility.system.sync-replica" = "f67ebdac8f8fdf0ccd0340b2acf64db703fa2e282e914bb79a628452ea582bc2"
+
+[[review]]
+id = "ch-utility-059"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.unfreeze",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00344."
+
+[review.fingerprints]
+"ch.utility.system.unfreeze" = "ef8c00b5b15324d8fa195ac74a17e991ab3109e10a1bbd3982c0f0ea1e770259"
+
+[review.definitions]
+"ch.utility.system.unfreeze" = "4bf11ac958335de59f12903d6d4154012fa489beefa586f236cf0135e15a386b"
+
+[[review]]
+id = "ch-utility-060"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.unload-primary-key",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00060, 00081."
+
+[review.fingerprints]
+"ch.utility.system.unload-primary-key" = "c01d779981285b1156f520f26eadb4eb12287168c4e0cbe48d29c554fd8bfbf3"
+
+[review.definitions]
+"ch.utility.system.unload-primary-key" = "f6f867c471d81cc982a69444c5af78769c8c560914af028add343221fc61856d"
+
+[[review]]
+id = "ch-utility-061"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.unload-primary-key-all",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.system.unload-primary-key-all" = "b7e479f79a4aac024cc858719fe81eb69e7664e0f83f3759e0ec0d94175b3917"
+
+[review.definitions]
+"ch.utility.system.unload-primary-key-all" = "eb6866968f9fe690aa1b1c947f0b870d949a4a12d59f86dea38da1e0404b2df2"
+
+[[review]]
+id = "ch-utility-062"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.wait-loading-parts",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00060, 00081, 00139, 00701."
+
+[review.fingerprints]
+"ch.utility.system.wait-loading-parts" = "ebe00819ddddf1d4ed53f8b492515d693cf2fbcc68f7927aa78720aed08049cb"
+
+[review.definitions]
+"ch.utility.system.wait-loading-parts" = "4d73b02f7899afa52a616c6eecaf1b99fa98bb6d54857dd7356ef142b8607eb3"
+
+[[review]]
+id = "ch-utility-063"
+family = "utility"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.wait-view",
+]
+note = "Syntax only. Structured SYSTEM action, operands and options reproduce parsed SQL. Whole-text parse outcomes: 00036, 00081."
+
+[review.fingerprints]
+"ch.utility.system.wait-view" = "34036af7352ade8e0bc3d251aef3c7e497d07733030d5e1c9dbbd6d1c1cd6c26"
+
+[review.definitions]
+"ch.utility.system.wait-view" = "5b5485e780981322f2dee6a7fdb5d135773971902cd1d8be7ed21fd67beb8601"

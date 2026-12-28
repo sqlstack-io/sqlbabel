@@ -1,0 +1,35 @@
+# Reviews of the pinned syntax cases and parser trees.
+
+[[review]]
+id = "ch-dml-001"
+family = "dml"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.dml.insert-into.select",
+]
+note = "Syntax only. TABLE flag and insert source preserved. Whole-text parse outcomes: 00020, 00060, 00081."
+
+[review.fingerprints]
+"ch.dml.insert-into.select" = "2ace67d640b29b5ce7e26c183e8be3b66fdda732b71044f2776039b5ed4007e8"
+
+[review.definitions]
+"ch.dml.insert-into.select" = "a848218f3e58c8fb0032eb79ae3fbf9bc995e518c5a348e2dba620d7e5de6328"
+
+[[review]]
+id = "ch-dml-002"
+family = "dml"
+parser_tree = "5fac200aa45038f1abd3964cd7163a0e5c08735d"
+reviewed_utc = "2026-12-28T08:27:43Z"
+verdict = "approved"
+forms = [
+  "ch.dml.insert-into.values",
+]
+note = "Syntax only. TABLE flag and insert source preserved. Whole-text parse outcomes: 00047, 00060, 00081."
+
+[review.fingerprints]
+"ch.dml.insert-into.values" = "1ee86294fd4d46b343dacd718beb7de66274f07f321d387bd2adec79d0ff0d0c"
+
+[review.definitions]
+"ch.dml.insert-into.values" = "613acf6e56be9aa5b67956f680d1e2ef4794e009507d09fa332745c66ba61ea5"
