@@ -2454,6 +2454,8 @@ def test_given_a_stepped_comparison_when_a_cast_is_unmarked_then_deny_step_credi
         )
         wrapped: str = f'SELECT * REPLACE (x AS x) FROM ({sql}) AS "_sqlbabel_output"'
         assert uncovered_cast(connection=db, sql=wrapped, steps={step}) == case["uncovered_cast"]
+        ordered: str = f'SELECT * FROM ({sql}) AS "_SET" ORDER BY 1'
+        assert uncovered_cast(connection=db, sql=ordered, steps={step}) == case["uncovered_cast"]
 
 
 @pytest.mark.parametrize(

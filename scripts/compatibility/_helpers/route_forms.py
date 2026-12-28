@@ -26,11 +26,12 @@ from scripts.compatibility.constants import (
     MATCHING_ERROR,
     MET,
     NATIVE,
-    OUTPUT_ALIAS,
+    OUTPUT_ALIASES,
     REJECTION,
     ROUTE_PROFILES,
     ROWS,
     SPELLING_BLOCKS,
+    STAR_NODE,
     STEP_CALL,
     STEPPED,
     SUPPLEMENT,
@@ -124,13 +125,14 @@ def uncovered_cast(*, connection: duckdb.DuckDBPyConnection, sql: str, steps: se
     root: Row = parsed["statements"][0]["node"]
     pending: list[object] = [root]
     source: Row = root.get("from_table") or {}
-    if (
+    while (
         not root.get(CTE_MAP, {}).get("map")
-        and source.get("alias") == OUTPUT_ALIAS
+        and source.get("alias") in OUTPUT_ALIASES
         and source.get("subquery")
-        and sql.startswith("SELECT * REPLACE (")
+        and [item.get("class") for item in root.get("select_list", ())] == [STAR_NODE]
     ):
         root = source["subquery"]["node"]
+        source = root.get("from_table") or {}
     while pending:
         node: object = pending.pop()
         if isinstance(node, list):
