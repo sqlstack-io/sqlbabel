@@ -472,11 +472,14 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
-            description: "ALTER ... DELETE IN PARTITION is a gap",
+            description: "ALTER ... DELETE can restrict a partition",
             sql: "ALTER TABLE orders DELETE IN PARTITION 202401 WHERE id = 1",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("alter_in_partition"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "only a partition can move to a table",
+            sql: "ALTER TABLE orders MOVE PART 'all_1_1_0' TO TABLE archive",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
             description: "ALTER ... UPDATE assigns several columns, with subqueries",
@@ -870,10 +873,10 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"FINAL\"",
         },
         ValueTestCase {
-            description: "an ALTER with an UPDATE reads whole as a command",
-            sql: "ALTER TABLE orders UPDATE a = 1 WHERE 1",
-            pointer: "/0/command/this",
-            expected_json: "\"ALTER TABLE orders UPDATE a = 1 WHERE 1\"",
+            description: "an ALTER keeps the column assigned by UPDATE",
+            sql: "ALTER TABLE orders UPDATE a = 1 IN PARTITION 42 WHERE b = 2",
+            pointer: "/0/alter_table/actions/0/Operation/operands/0/eq/left/identifier/name",
+            expected_json: "\"a\"",
         },
     ];
     for test_case in test_cases {

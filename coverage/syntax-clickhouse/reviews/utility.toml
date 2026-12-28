@@ -1767,3 +1767,71 @@ note = "Syntax only. Structured operands, targets and options reproduce parsed S
 
 [review.definitions]
 "ch.utility.optimize.table-deduplicate-by.by-expression" = "79ab9cb1b171d0af07feb4bf9c44de8d8042f1a19b9c4a19900099d9caaffbf0"
+
+[[review]]
+id = "ch-utility-105"
+family = "utility"
+parser_tree = "0e63af6ecd7ec5c0346dbe5c0a2726fdb1ef5090"
+reviewed_utc = "2026-12-28T08:52:22Z"
+verdict = "approved"
+forms = [
+  "ch.utility.optimize.table",
+]
+note = "Syntax only. Whole-text ClickHouse 26.1.12.23 formatQueryOrNull and strict structured reader agree, including negative controls. No execution equivalence claimed."
+
+[review.fingerprints]
+"ch.utility.optimize.table" = "606d62793a2b745e7a1f9fe174f0288f783335f5bf444457c84d578ba87ae744"
+
+[review.definitions]
+"ch.utility.optimize.table" = "3bf98347ea44558a2384cac6a1f8a569ccff9f59d5b118489b8163cb1ff9e993"
+
+[[review]]
+id = "ch-utility-106"
+family = "utility"
+parser_tree = "0e63af6ecd7ec5c0346dbe5c0a2726fdb1ef5090"
+reviewed_utc = "2026-12-28T08:52:22Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.instrument-remove",
+]
+note = "Syntax only. Whole-text ClickHouse 26.1.12.23 formatQueryOrNull and strict structured reader agree, including negative controls. No execution equivalence claimed."
+
+[review.fingerprints]
+"ch.utility.system.instrument-remove" = "3df06ac86122b4427d831cf7aca29a480bfa7fda34856f9c66e55af7efdf7d9a"
+
+[review.definitions]
+"ch.utility.system.instrument-remove" = "8aa87babccbe18bfd0e0704bd3eacf9e797c905bed30e02b444b05af406c2d05"
+
+[[review]]
+id = "ch-utility-107"
+family = "utility"
+parser_tree = "0e63af6ecd7ec5c0346dbe5c0a2726fdb1ef5090"
+reviewed_utc = "2026-12-28T08:52:22Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.start-merges",
+]
+note = "Syntax only. Whole-text ClickHouse 26.1.12.23 formatQueryOrNull and strict structured reader agree, including negative controls. Both quoted and bare volume names retain policy and quoting."
+
+[review.fingerprints]
+"ch.utility.system.start-merges" = "a80f3310f3b1ed55d6e9567f689769d0ec43cb3696a5efd9dfd04b975104d082"
+
+[review.definitions]
+"ch.utility.system.start-merges" = "548de5f820d03af87cbdbb6407af8bd5aaa4c3368fbc373a780ee0adc4b9a970"
+
+[[review]]
+id = "ch-utility-108"
+family = "utility"
+parser_tree = "0e63af6ecd7ec5c0346dbe5c0a2726fdb1ef5090"
+reviewed_utc = "2026-12-28T08:52:22Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.stop-merges",
+]
+note = "Syntax only. Whole-text ClickHouse 26.1.12.23 formatQueryOrNull and strict structured reader agree, including negative controls. Both quoted and bare volume names retain policy and quoting."
+
+[review.fingerprints]
+"ch.utility.system.stop-merges" = "68ac6eea14e46b97d1631a417ee9270995c33006bba66e92b44d6b461063feb2"
+
+[review.definitions]
+"ch.utility.system.stop-merges" = "48c0b6596b1d51776ccc8ced37e0e68c043a81ab7143cdb2d0e4ae8afeee69e9"

@@ -11,136 +11,9 @@ other_receipts_contradicted = [
 ]
 
 [syntax_errors_accepted]
-"ch.ddl.alter.column.add-column" = [
-  "k70b7bfb71c98",
-]
-"ch.ddl.alter.column.alter-table-add-drop" = [
-  "k0b4f1f47ddf8",
-  "k37cf078ef4de",
-  "k4cf988481ebc",
-  "k52482f9737f5",
-  "k5b87a689d970",
-  "k9b43d1215aae",
-]
-"ch.ddl.alter.column.alter-table-materialize-column" = [
-  "k138ede4bcfea",
-  "k27424f2e4e76",
-  "k6205cb6e549e",
-  "k65ffa3722f40",
-  "k67611e74cb63",
-  "k9e8f9f9576e9",
-  "kcd3dad6fcc24",
-  "kdaafe7620411",
-  "kdfe8513dc22d",
-  "kf873ac6cb6f9",
-  "kfe41e30c83a3",
-]
-"ch.ddl.alter.column.alter-table-modify-column" = [
-  "k0bf8887b9001",
-  "k2f890d16c6db",
-  "k3cf53e82cfb1",
-  "k9e3213ca1454",
-  "ka474336a7536",
-]
-"ch.ddl.alter.column.alter-table-modify-column.modify-column-modify-setting" = [
-  "k01c27fb819a2",
-  "k0293e5918dc2",
-  "k8f0faa1f00e3",
-  "kf8e7e172dd85",
-]
-"ch.ddl.alter.column.alter-table-modify-column.modify-column-reset-setting" = [
-  "k64a1142e26c8",
-  "k80c76814642c",
-  "k82caea4a3be1",
-  "ka473b47689ad",
-]
-"ch.ddl.alter.column.clear-column-in-partition" = [
-  "k27d06ac80a63",
-  "k50d7fd763559",
-  "k5199609e75d1",
-  "k7ab73abfda06",
-  "k7c3cc23aa076",
-  "k9688771690d4",
-  "kc458e4699f90",
-]
-"ch.ddl.alter.column.comment-column" = [
-  "k19e550007f08",
-  "k49487a55801b",
-  "k787a34550f6f",
-  "ka1fc8b195908",
-]
-"ch.ddl.alter.column.drop-column" = [
-  "k6f43ebabdfcf",
-]
-"ch.ddl.alter.column.modify-column-alter-column" = [
-  "k1fd3da00edb3",
-  "k3e432e18859d",
-  "k7b0f2b6e6f0c",
-  "k849f2be28c70",
-  "k89b5f2c6e311",
-  "k90f8dd1bf5b3",
-  "k94853b933602",
-  "kb1d2e484ff49",
-  "kb74129833355",
-  "kc096f7f23243",
-  "ke035eed02aad",
-  "kef1fd9a505a0",
-]
-"ch.ddl.alter.column.rename-column-to" = [
-  "k8091d5d435d4",
-]
-"ch.ddl.alter.comment" = [
-  "k006219bde737",
-  "k0f6703ce8e34",
-  "k517980f4130d",
-  "k76bac40ea6c7",
-  "kcd13afc3f1b3",
-  "ke444753a26ed",
-]
-"ch.ddl.alter.constraint.add-constraint-check" = [
-  "k08b3828ae40c",
-  "k0c06b3db1254",
-  "k1090c19fe207",
-  "k10a789760ddb",
-  "k1989b896ad8c",
-  "k2fd47969a864",
-  "k3d6376ec19e8",
-  "k3e65d3588d49",
-  "k485c8c86ab20",
-  "k4a467882a7d2",
-  "k6c20ffb52c1d",
-  "kba63828d9de7",
-]
-"ch.ddl.alter.constraint.drop-constraint" = [
-  "k111669a3340c",
-  "k132c64ab245f",
-  "k1684a322245c",
-  "k2d37a6999844",
-  "k8f34d72db302",
-  "kb90244d34ba3",
-  "ke067e9a1af21",
-  "ke65fb0ec0906",
-  "ke8db2723a3e4",
-]
-"ch.ddl.alter.database-comment" = [
-  "k1b6342380e4b",
-  "k2585c61b9b2a",
-  "k3265e7eddb25",
-  "k338ba16c6afe",
-  "k5e906785aefa",
-  "k8384dca0dd84",
-  "k96425882aac1",
-  "ka79ff0230734",
-  "kbd65b2bba540",
-  "kcf495d66e0a1",
-  "kd2a9dd0df185",
-  "ke0efd77f8942",
-  "kecdcd6dc40db",
-]
 "ch.ddl.alter.named-collection" = [
   "k11757a469b0a",
   "k192dc5b9c371",
-  "k2e0be25d2ab9",
   "k30b2235b35ed",
   "k4d50f2a1c5e9",
   "k5417469a5107",
@@ -152,390 +25,6 @@ other_receipts_contradicted = [
   "ke9802cd70dd6",
   "ked106237f41e",
   "kf10a65360d66",
-]
-"ch.ddl.alter.order-by" = [
-  "k294c1ab35e78",
-  "k3171eee3a7df",
-  "k667fb32c3812",
-  "k8180b45ad0ac",
-  "k998e7f5b3fb3",
-  "kd73b2cf71320",
-  "kd8d390f69bfe",
-  "kd9fd7b7e2901",
-]
-"ch.ddl.alter.partition.attach-partition-from" = [
-  "k008fa8d9baa6",
-  "k095d64c95a47",
-  "k5f62fc215b78",
-  "k95b9625d9392",
-  "kaa475dff7d19",
-  "kf648b72d3383",
-]
-"ch.ddl.alter.partition.attach-partition-part" = [
-  "k0f4f384b2dd3",
-  "k4c6d68674def",
-  "k55927d650a9f",
-  "k6b4d13e53c11",
-  "k7287dce1fc21",
-  "k8374bd03ecac",
-  "kcdd9ae11f4cb",
-  "ke7c2e3ce02fa",
-]
-"ch.ddl.alter.partition.clear-column-in-partition" = [
-  "k0818725f7975",
-  "k08aef5da82d4",
-  "k36a370793202",
-  "k65c452bb3103",
-  "k6fd79f138861",
-  "k87f05861deb3",
-  "k8cd84a398ee2",
-  "kcbaac24ce47d",
-  "kde6601bbc805",
-]
-"ch.ddl.alter.partition.clear-index-in-partition" = [
-  "k06a08f29241c",
-  "k13254280816c",
-  "k38c21f3a14b4",
-  "k3be681ac9cc9",
-  "k9623c71eee29",
-  "ka7189836ede3",
-  "kacaec82f0d1f",
-  "kae04904b0c7a",
-  "kc7569b29c836",
-  "kea0e8b551e17",
-]
-"ch.ddl.alter.partition.delete-where" = [
-  "k55e193a7d2d1",
-  "k9051f20da316",
-  "k90f25ca966e5",
-  "kaac561dec296",
-  "kccbbf9f642bb",
-]
-"ch.ddl.alter.partition.detach-partition-part" = [
-  "k24f000c52d82",
-  "k30f0d5975b6d",
-  "k348683a69537",
-  "k4311d2ceaec4",
-  "k5441bfd5379f",
-  "k7a005e4748e1",
-  "kad02ce3bef00",
-  "kbe7415fb10e1",
-  "kc7e37481bfc3",
-  "kfb3daf64e5d3",
-]
-"ch.ddl.alter.partition.drop-detached-partition-part" = [
-  "k079d9f16e2c5",
-  "k3de090ce12c2",
-  "k76078e665ea5",
-  "k7f8cc6b2635f",
-  "kba75b1ab39ab",
-  "kc1c927be5c72",
-  "kc65e00ebd678",
-  "kd36b16e95742",
-  "kde325b472dd4",
-  "kde3bef628a67",
-  "kee312b93a6a5",
-]
-"ch.ddl.alter.partition.drop-partition-part" = [
-  "k014cab77766a",
-  "k3e18b8935bac",
-  "k5420fb4ebdd4",
-  "k7d59bb8d92a8",
-  "k9ba4a0777784",
-  "k9e4b77b084f3",
-  "kd411840f7df0",
-  "kd69835f8fb46",
-  "ke4e7530e747b",
-]
-"ch.ddl.alter.partition.fetch-partition-part-from" = [
-  "k20206b2d26b9",
-  "k21d5a7b8542c",
-  "k396c7af9ec21",
-  "k41ac52a09a5a",
-  "k6f098acd6785",
-  "k9ed293512b7e",
-  "kb335984be25a",
-  "kc9ad20e2c763",
-  "ke100b7fc5a12",
-  "ke71fb59808e0",
-  "ke87c3f2b7ffc",
-  "kf1ded501a3e3",
-]
-"ch.ddl.alter.partition.forget-partition" = [
-  "k06950bc09f33",
-  "k271343cda9de",
-  "kefb159c36051",
-  "kf27966956a9e",
-]
-"ch.ddl.alter.partition.freeze" = [
-  "k525bc4ef9169",
-  "kcedf4665fc99",
-  "kf0e7002dc79c",
-  "kf78e0ebde1a0",
-]
-"ch.ddl.alter.partition.move-partition-part-to" = [
-  "k0d9442a43184",
-  "k2b742a666123",
-  "k5a3d8ef3c337",
-  "k5bd323206366",
-  "k6dc5b8a27c6e",
-  "k836bd4389b09",
-  "k8bb5254f7247",
-  "k8c81c2aaec60",
-  "ka097404eb603",
-  "kbb1b9ec180eb",
-  "kbfabd55e988e",
-  "ke0702046bb39",
-  "kf37779a1263e",
-]
-"ch.ddl.alter.partition.move-partition-to-table" = [
-  "k0f644fc56a69",
-  "k246421422eb7",
-  "k275563e8f289",
-  "k315b107c8ab8",
-  "k4393841f2940",
-  "k45da8153c113",
-  "k83f46405009e",
-  "k8a9cf31ecbf2",
-  "ka05764103b91",
-  "kd18cb293b8b8",
-]
-"ch.ddl.alter.partition.replace-partition-from" = [
-  "k3ee618344bf6",
-  "k5b1b9e8c6360",
-  "k7d503dfb2bf1",
-  "k8437a98d5719",
-  "kf4081eb77908",
-]
-"ch.ddl.alter.partition.rewrite-parts" = [
-  "k4f2d0dc2b293",
-  "k7420edb316f5",
-  "k838cf17b3554",
-  "ka909ef3cee0d",
-  "ka97fd8e4d797",
-  "kfaf46087c3ad",
-]
-"ch.ddl.alter.partition.unfreeze-with-name" = [
-  "k1e3a05ec1e01",
-  "k2444e474eb13",
-  "k3221e3b7514e",
-  "k4ab2263d56af",
-  "k6373d35c8ee4",
-  "ka52115486990",
-  "kf694c83871b8",
-]
-"ch.ddl.alter.partition.update-where" = [
-  "k5887bfecdbf4",
-  "k74ec53ab1328",
-  "kb163a9773374",
-  "kb9ff936f480b",
-  "kc6d06918d9e0",
-]
-"ch.ddl.alter.projection.add-projection-select" = [
-  "k5e0561b911d9",
-  "k87f02b68ca04",
-  "ke57a4a178ae6",
-]
-"ch.ddl.alter.projection.clear-projection" = [
-  "k12dbbf475449",
-  "k1a5d364f9543",
-  "k3e2d223674ee",
-  "k80dd72a8b798",
-  "k9a8e793dcb1c",
-  "kb42fc59cc1c5",
-  "kd988b2da05d2",
-  "kde3f2ffc636e",
-  "ke12577045fbb",
-  "ke467b60f8940",
-  "kf501fd656741",
-]
-"ch.ddl.alter.projection.drop-projection" = [
-  "k1b07c4274c82",
-  "k3621cdbf1ecd",
-  "k5040bcee1562",
-  "k7766ee2c9c39",
-  "k794f31ae99f4",
-  "ka0016b21e24d",
-  "kd8506be7ddaf",
-  "kf2e6fd2df37f",
-]
-"ch.ddl.alter.projection.materialize-projection" = [
-  "k0bf01834460a",
-  "k499c7fccd609",
-  "k69d718cfe380",
-  "k6d76ea950e9a",
-  "k6f3bd9cf1ed7",
-  "ka152eb6c289e",
-  "kaa27e4296ef0",
-  "kb574d39678a6",
-  "kda2dd4c8fde5",
-]
-"ch.ddl.alter.sample-by.modify-sample-by" = [
-  "k130db7cf30f0",
-  "k13f1c5c04b5d",
-  "k2010a5ff4a6b",
-  "k516b88366788",
-  "kab565a7af392",
-  "kfd02646406ba",
-  "kffaef9a72d7e",
-]
-"ch.ddl.alter.sample-by.remove-sample-by" = [
-  "k0b08a65ad26e",
-  "k1908be7ce361",
-  "k22d0c8e26b93",
-  "k57875e1ee50f",
-  "k6d3061e03d9b",
-  "k79b00b37f1cb",
-  "k8388a0696f57",
-]
-"ch.ddl.alter.setting.alter-table-modify-reset" = [
-  "k2fb2490b6187",
-  "k3ca0138d0537",
-  "k432a6637473d",
-  "k8b5ac4f7c0e9",
-  "k99c54f397386",
-  "kd91b2192e3c8",
-]
-"ch.ddl.alter.setting.modify-setting" = [
-  "k78172c327aee",
-  "k926647034f06",
-  "kcd1c3603394f",
-  "kf5792ffcf25b",
-]
-"ch.ddl.alter.setting.reset-setting" = [
-  "k145de3981a5c",
-  "k465e07c22f50",
-  "k67d28efc575e",
-]
-"ch.ddl.alter.skipping-index.add-index-type" = [
-  "k1f01d1a308a8",
-  "k3bc44b801861",
-  "k4622a8e0adcc",
-  "k58ee88bb4289",
-  "k58ee990860ed",
-  "k65c3cef3bd79",
-  "k795eb66eb5bd",
-  "k8e91987e7f4f",
-  "k962fcfee0497",
-  "kaae620631488",
-  "kc5bd7423820f",
-  "kdbfc12e469c2",
-  "kdc9c6ea5f25f",
-  "ke876fcf44f28",
-  "kf18a269e4118",
-  "kf78488d2d8f0",
-  "kff7dc6d090dd",
-]
-"ch.ddl.alter.skipping-index.clear-index" = [
-  "k0753157db8f2",
-  "k079fb84da802",
-  "k421c4fe41845",
-  "k838ef0c958e0",
-  "ka71cd2b03f28",
-  "kbc4d25d146bf",
-  "kfd562836bec0",
-  "kfe8a1f3ae321",
-]
-"ch.ddl.alter.skipping-index.drop-index" = [
-  "k08f746e922a0",
-  "k0b5b5fec094d",
-  "k0e102fe04895",
-  "k237cb16c7cde",
-  "k401bebac2e42",
-  "ke54b8199aa5c",
-  "ke56641762c4b",
-]
-"ch.ddl.alter.skipping-index.materialize-index" = [
-  "k03172ec4cde4",
-  "k054a3eeb6877",
-  "k26e5528d34c6",
-  "k7cbe5a76db61",
-  "kabf4cb083fee",
-  "kb2331dbafec7",
-  "kb4e5f552a31d",
-  "kedaf5919ab96",
-  "kf11da343ef0b",
-]
-"ch.ddl.alter.statistics.add-statistics-type" = [
-  "k0d1dfdd8960b",
-  "k0ef2a5fa8452",
-  "k1bb51c0dbb59",
-  "k312214acc4f0",
-  "k36b7c7721242",
-  "k4ec3a995e99d",
-  "k9a418f2e1b06",
-  "k9e7d2f79e934",
-  "ke417d61fbb8f",
-  "kf090eb8264a5",
-  "kfdf34aafb2cb",
-]
-"ch.ddl.alter.statistics.clear-statistics" = [
-  "ka06d1c8a1996",
-  "kc173cf0bde6d",
-  "kc7206f1c0904",
-  "kd0c2f0669253",
-  "kdd6a8dcc361e",
-  "kddc127df5129",
-  "kea8e7105d706",
-]
-"ch.ddl.alter.statistics.drop-statistics" = [
-  "k2412fd291f4f",
-  "k2cea289f0ed2",
-  "k6af9e6660a36",
-  "k836471a7cd17",
-  "k9a66332ef9d4",
-  "kcd994e0f2cdc",
-]
-"ch.ddl.alter.statistics.materialize-statistics-all" = [
-  "k3420fbc68bec",
-  "k390102b8d6ec",
-  "k651e57152c80",
-  "k8876eae33f85",
-  "k9b3e6a74be8e",
-  "kba69e75059ec",
-  "kd960d40a74c4",
-]
-"ch.ddl.alter.statistics.modify-statistics-type" = [
-  "k0c8533755e46",
-  "k312501fc2b1e",
-  "k5bf5d976ded5",
-  "k77fa5673e2df",
-  "k815c4fff54ef",
-  "k8391c495665c",
-  "k83e91fef042e",
-  "ka3247865a0c5",
-]
-"ch.ddl.alter.ttl.modify-ttl" = [
-  "k25538eeb7407",
-  "k58e95876b42a",
-  "k728be824243f",
-  "k9336506e2eed",
-  "ka9de88e5b9fb",
-  "ke2a48bed5335",
-]
-"ch.ddl.alter.ttl.remove-ttl" = [
-  "k321d55aa2062",
-  "k3d3fc3aa7f48",
-  "k5b92a1cf2f82",
-  "k736802463dfd",
-  "kba740ad7f1f6",
-  "kbcec0ccd1371",
-]
-"ch.ddl.alter.view" = [
-  "k1e6b0773c4ad",
-  "k57de7a6be617",
-  "k69706759c638",
-  "k77d523ea9e93",
-  "k91a758c9e7c9",
-  "kbf8d5023b0ca",
-  "ke9bbe37dbfa5",
-  "kf658b65add20",
-]
-"ch.ddl.create.database.database" = [
-  "k320635c6b939",
-]
-"ch.ddl.create.database.database-engine-comment" = [
-  "kb54aa11df515",
 ]
 "ch.ddl.create.dictionary" = [
   "k01da0eb44330",
@@ -551,7 +40,6 @@ other_receipts_contradicted = [
   "k1ab9b8211b8d",
   "k1f0e0f809deb",
   "k1fcb28580e58",
-  "k2d8115728fdb",
   "k344fa9c56b89",
   "k384dd5c01652",
   "k395318ddab53",
@@ -559,7 +47,6 @@ other_receipts_contradicted = [
   "k3cb354d7bdd1",
   "k3cebc3c43a8a",
   "k3eab138c5283",
-  "k3fbb9c336b1b",
   "k4282c21f9309",
   "k428b9c3fab89",
   "k44b658c12e42",
@@ -605,10 +92,6 @@ other_receipts_contradicted = [
   "kfb737fbcfd74",
   "kfc01b64c9edb",
 ]
-"ch.ddl.create.function" = [
-  "k8642a05d123c",
-  "k9c4ef7c18a91",
-]
 "ch.ddl.create.named-collection" = [
   "k13b33f975838",
   "k39c359f91003",
@@ -624,87 +107,30 @@ other_receipts_contradicted = [
   "kacc94d8d3e68",
   "kc361b356cf39",
   "kc5ece0431a0a",
-  "keb9b00169c1d",
   "kfd0eaf7b4dda",
 ]
 "ch.ddl.create.table.assume" = [
   "k06a8a275ca5e",
   "k07529eab7f4d",
   "k1f37407524b3",
-  "k58a4f3fc1694",
   "kda6a84eb9af9",
 ]
-"ch.ddl.create.table.codec" = [
-  "k05f2ddd3612a",
-]
 "ch.ddl.create.table.create-replace-table" = [
-  "k3477a9d28425",
   "k531bcfed2302",
-  "k92e7fe8e0b0a",
-]
-"ch.ddl.create.table.create-table-as" = [
-  "k5eafbe275225",
-]
-"ch.ddl.create.table.create-table-as-alter" = [
-  "k21937b842af4",
-  "k3e7b6291589c",
-  "k6ff69519cd27",
-  "kc147733e66f7",
-  "kf9e7eed06d65",
-]
-"ch.ddl.create.table.create-table-as.from-a-table-function" = [
-  "k9cb95ac47079",
-]
-"ch.ddl.create.table.create-table-clone-as" = [
-  "k601502139618",
 ]
 "ch.ddl.create.table.create-table-constraint-check" = [
-  "k23a4f29c6235",
   "k4ea523213f5f",
   "k56077b98ef27",
   "kd9ce7c8caa97",
 ]
-"ch.ddl.create.table.create-table-engine" = [
-  "kd11c62b515ca",
-]
-"ch.ddl.create.table.create-table-engine-as" = [
-  "k76e8730284b1",
-]
-"ch.ddl.create.table.create-table-engine-comment" = [
-  "k971f5998a5ee",
-]
-"ch.ddl.create.table.create-table-engine-primary" = [
-  "k6f8b8c84aea4",
-]
-"ch.ddl.create.table.create-table-primary-key" = [
-  "k76f0705f53b6",
-]
 "ch.ddl.create.table.create-temporary-table" = [
   "k2cb15b288b5a",
-  "k992c127048c8",
   "kd4b2e2d31048",
 ]
 "ch.ddl.create.view.alter-table-modify-refresh" = [
   "k45b83192cd8d",
   "k4b2a58a502d1",
-  "k59bf8be06206",
-  "k63f7f85bfd33",
   "k7a73859fc9f6",
-  "kbe73aba08a8f",
-  "kc26b4d2da257",
-]
-"ch.ddl.create.view.alter-table-modify-sql" = [
-  "k008e021052ad",
-  "k1df886251182",
-  "k2dc9f924d088",
-  "k802369344e11",
-  "k8b9cb124b7c2",
-  "k9bac7fcdaf79",
-  "k9dacdd3630f3",
-  "kb34ccb04a7f7",
-  "kb78b0de65a18",
-  "kd5bafe9d37d1",
-  "kf62c3d9d1da7",
 ]
 "ch.ddl.create.view.create-materialized-view-as" = [
   "k0503985c2354",
@@ -788,13 +214,8 @@ other_receipts_contradicted = [
   "kb64270cbe5ba",
   "kb949a865f31d",
 ]
-"ch.ddl.create.view.create-view-as-select" = [
-  "k84ed486dbed3",
-  "kb2463110b28d",
-]
 "ch.ddl.create.view.create-view-as-select.parameterized-view" = [
   "k2b74549c983e",
-  "k3ac539b35dd3",
   "k3cad3f7679b9",
   "k409777aeecfd",
   "kbe834dfe464a",
@@ -848,7 +269,6 @@ other_receipts_contradicted = [
   "k4a586827e214",
   "k5080f7322e2c",
   "k5211fb2cd2ce",
-  "k5e3fb631189a",
   "k5e90b4270a44",
   "k6cc0d8c58dc1",
   "k6fbbd2b92875",
@@ -882,12 +302,10 @@ other_receipts_contradicted = [
   "kc172a3d3735a",
   "kc5a272d748b8",
   "kf067194ccbf9",
-  "kf98b84bbdfde",
 ]
 "ch.ddl.dictionaries.create-dictionary-id-uint64.numeric-key" = [
   "k1f9e2b948c43",
   "k29edb049f15d",
-  "k3331d2d9eaae",
   "k504e2a500704",
   "k7ba8b70b38bc",
   "ke9484d8802c1",
@@ -903,7 +321,6 @@ other_receipts_contradicted = [
   "k4f496e2c2eae",
   "k6596b9f6d83e",
   "k7796842c1136",
-  "kbdfd349af41a",
   "kc1d71c16fbad",
   "kca423aec72bb",
   "keb89ace42017",
@@ -916,7 +333,6 @@ other_receipts_contradicted = [
   "kb90c652d8893",
   "kdb47186028aa",
   "kf7d22485f031",
-  "kf906b4e9c120",
 ]
 "ch.ddl.dictionaries.create-dictionary-primary-key" = [
   "k0a030bfbba93",
@@ -935,7 +351,6 @@ other_receipts_contradicted = [
   "ka353f2183dbf",
   "ka858bc703a32",
   "kb7670d5ac094",
-  "kcc304fde53a0",
   "kd2c65b455e09",
   "kf61da3b3af4e",
   "kfebc4e84bd71",
@@ -945,7 +360,6 @@ other_receipts_contradicted = [
   "k0e82df4310c4",
   "k32cf8e8fa3f2",
   "k3552087cc4be",
-  "k5033d9b6e2ec",
   "k5ae5a30c1da7",
   "k5b63567d1a1b",
   "k80ce39fdee6d",
@@ -967,7 +381,6 @@ other_receipts_contradicted = [
   "k55ce2a1acb8d",
   "k5977b8ca1417",
   "k6a24f6b0e1d3",
-  "k6b7dc3893a3a",
   "k6c3aed0eda0c",
   "k6f94b2f36167",
   "k7b0befc135de",
@@ -994,7 +407,6 @@ other_receipts_contradicted = [
   "k831c341027c6",
   "k978498d44200",
   "k989d99d96427",
-  "ka6b623a12044",
   "kcd93c9ebea6c",
   "kde1e9e1ddb29",
   "kf475d0cfa631",
@@ -1139,31 +551,6 @@ other_receipts_contradicted = [
   "kf0b4141d88fb",
   "kf59b2061304c",
 ]
-"ch.dml.alter.apply-deleted-mask" = [
-  "k5dac4b283844",
-  "k8084b0bbb6fe",
-  "k827503f851a3",
-  "k8eb772cd1d44",
-  "k960d3d1eb132",
-  "kcf397f988a0f",
-  "ke858b9e4808a",
-  "kefba99b62d05",
-  "kfb8226f671da",
-]
-"ch.dml.alter.delete" = [
-  "k55e193a7d2d1",
-  "k9051f20da316",
-  "k90f25ca966e5",
-  "kaac561dec296",
-  "kccbbf9f642bb",
-]
-"ch.dml.alter.update" = [
-  "k5887bfecdbf4",
-  "k74ec53ab1328",
-  "kb163a9773374",
-  "kb9ff936f480b",
-  "kc6d06918d9e0",
-]
 "ch.dml.insert-into.format" = [
   "k61b6548b055b",
 ]
@@ -1191,9 +578,6 @@ other_receipts_contradicted = [
   "ke4cf16cd8ba6",
   "ke5ae233ac3cf",
 ]
-"ch.functions.table" = [
-  "kdac83cca9fe7",
-]
 "ch.query.select.apply-modifier" = [
   "kedb5ecb53084",
 ]
@@ -1216,7 +600,6 @@ other_receipts_contradicted = [
   "k0817fcf0ccdb",
   "k24a413e66e44",
   "k25b798ede8e8",
-  "k26d944d34e3b",
   "k3b79d6cb16ef",
   "k4b7858f04e36",
   "k4fe61c6c7df1",
@@ -1304,7 +687,6 @@ other_receipts_contradicted = [
   "k8f326bcd374f",
   "k97404d621d41",
   "k9cfd0cfda005",
-  "ka48e05718879",
   "kacd2eec9140d",
   "kad6c617e346d",
   "kafd2a840441a",
@@ -1492,7 +874,6 @@ other_receipts_contradicted = [
   "k4dd75d724f82",
   "k4ebd03695095",
   "k5009099755fb",
-  "k5b7ceee0dc0a",
   "k65a16f1b0fb5",
   "k65b92038bc95",
   "k68823f4d1385",
@@ -1580,7 +961,6 @@ other_receipts_contradicted = [
   "keeb00a239be8",
   "kf147d5eb0de8",
   "kf3b4e78c9d92",
-  "kf57be49cded1",
   "kf715c7481e15",
   "kfe3a9c853cf4",
 ]
@@ -1769,61 +1149,6 @@ other_receipts_contradicted = [
 ]
 
 [parsed_cases_refused]
-"ch.ddl.alter.column.alter-table-modify-column" = [
-  "k11174c2432ef",
-  "k43abced47a6b",
-  "k631b42223630",
-  "k765569df776a",
-  "k844c0fe6e14b",
-  "kc5eab5862038",
-  "kdf83bcfb7078",
-]
-"ch.ddl.alter.column.alter-table-modify-column.modify-column-modify-setting" = [
-  "k00a43b705683",
-  "k20fd145e31e4",
-  "k333f220dc53a",
-  "k3a05ac284831",
-  "k3ae4305cf528",
-  "k4b84cd1c4ba4",
-  "k4ddb9ca57da5",
-  "k6ffe420d9486",
-  "k74e4f9e2a77a",
-  "kc201585be0bd",
-]
-"ch.ddl.alter.column.alter-table-modify-column.modify-column-reset-setting" = [
-  "k09ff4c0d24d3",
-  "k1e9b435bea9b",
-  "k30bff8371379",
-  "k5c7b5c67e52f",
-  "k678e8a2e6cf9",
-  "k67ea8b5c57ce",
-  "k8a3317c68ecf",
-  "k9b324fe55796",
-  "kd28bc89d3eaf",
-  "kfd4361385069",
-]
-"ch.ddl.alter.projection.add-projection-select" = [
-  "k113f99ec0a35",
-  "k1e09372f1500",
-  "k292e811b4ecc",
-  "k41390ba782d2",
-  "k41f6cd15399d",
-  "k4cab9e78faa9",
-  "k58262de599a5",
-  "k6c0ba6315c74",
-  "k6cffbc83e1b0",
-  "k88f2491946bf",
-  "k943e16c4e750",
-  "kc9ace283a0b5",
-  "kcb742f84b3b6",
-  "kd59eb5a6711b",
-  "ke608e369e158",
-  "kf48c8599ad2d",
-]
-"ch.ddl.alter.view" = [
-  "k10f530f2b6f2",
-  "k5b686f6143e6",
-]
 "ch.ddl.create.table.create-table-as" = [
   "kfb20d68d91dd",
 ]

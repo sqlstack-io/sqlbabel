@@ -102,7 +102,36 @@ impl Parser<'_> {
             "RENAME" | "EXCHANGE" => self.rename_objects(&word),
             "CREATE" => self.create_statement(),
             "DROP" | "DETACH" | "UNDROP" | "ATTACH" => self.object_statement(&word),
-            "ALTER" if self.kw_at(1, "TABLE") => self.alter_statement(),
+            "ALTER" if self.kw_in(1, &["TABLE", "TEMPORARY"]) => self.alter_statement(),
+            "ALTER" if self.kw_at(1, "DATABASE") => {
+                self.at += 2;
+                let name = Expression::Identifier(self.ident()?);
+                let mut options = Vec::new();
+                if let Some(cluster) = self.on_cluster()? {
+                    options.push(Expression::OnCluster(Box::new(cluster)));
+                }
+                options.extend(self.comma_list(|p| {
+                    let kind = p.statement_words(&["MODIFY COMMENT", "MODIFY SETTING"])?;
+                    let args = if kind == "MODIFY COMMENT" {
+                        vec![p.string_expression()?]
+                    } else {
+                        p.settings_list()?
+                    };
+                    Ok(call(kind, args))
+                })?);
+                self.utility_with_output("ALTER DATABASE", vec![name], options)
+            }
+            "ALTER"
+                if !self.kw_in(
+                    1,
+                    &[
+                        "USER", "ROLE", "ROW", "MASKING", "POLICY", "QUOTA", "SETTINGS", "PROFILE",
+                        "NAMED",
+                    ],
+                ) =>
+            {
+                Err(self.error())
+            }
             _ => self.unsupported_statement(),
         }
     }
@@ -464,8 +493,10 @@ pub(crate) fn alter(
     name: TableRef,
     actions: Vec<AlterTableAction>,
     on_cluster: Option<OnCluster>,
+    temporary: bool,
 ) -> Expression {
     let mut node: AlterTable = AlterTable::new(String::new());
+    node.table_modifier = temporary.then(|| "TEMPORARY".to_owned());
     node.name = name;
     node.actions = actions;
     node.on_cluster = on_cluster;

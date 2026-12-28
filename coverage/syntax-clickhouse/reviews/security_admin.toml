@@ -152,3 +152,20 @@ note = "Syntax only. Structured operands, targets and options reproduce parsed S
 
 [review.definitions]
 "ch.security_admin.revoke.from-current-user-all-all" = "0c3d6a619083455caa1f6d622d3adef8820d3085066da9792f68e4203fa0b2a9"
+
+[[review]]
+id = "ch-security-admin-010"
+family = "security_admin"
+parser_tree = "0e63af6ecd7ec5c0346dbe5c0a2726fdb1ef5090"
+reviewed_utc = "2026-12-28T08:52:22Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.grant.read-on-to",
+]
+note = "Syntax only. Whole-text ClickHouse 26.1.12.23 formatQueryOrNull and strict structured reader agree, including negative controls. No execution equivalence claimed."
+
+[review.fingerprints]
+"ch.security_admin.grant.read-on-to" = "485c3a17a39a344e3f409b22d14cc07250fe75bcfb97bcd9bbc63d01f340969b"
+
+[review.definitions]
+"ch.security_admin.grant.read-on-to" = "6d3a427e38d04498f9f11984bf3cecd058bae1596a3b4927658975048ccf4ed0"

@@ -19,7 +19,7 @@ use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::parse::_helpers::commands::statements::alter;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
-use crate::parse::_helpers::tree::nodes::{function, table};
+use crate::parse::_helpers::tree::nodes::{binary, call, function, table, var};
 use crate::scan::models::TokenKind;
 
 fn boxed(this: Expression) -> Box<Expression> {
@@ -41,10 +41,15 @@ impl Parser<'_> {
             Some("TABLE") => self.create_table(or_replace, temporary),
             Some("VIEW") => self.create_view(or_replace),
             Some("FUNCTION") => self.create_function(or_replace),
-            _ => {
+            Some(
+                "DICTIONARY" | "MATERIALIZED" | "LIVE" | "WINDOW" | "TEMPORARY" | "USER" | "ROLE"
+                | "ROW" | "MASKING" | "POLICY" | "QUOTA" | "SETTINGS" | "PROFILE" | "WORKLOAD"
+                | "RESOURCE" | "NAMED" | "INDEX" | "UNIQUE",
+            ) => {
                 self.at = at;
                 self.unsupported_statement()
             }
+            _ => Err(self.error()),
         }
     }
 
@@ -142,12 +147,8 @@ impl Parser<'_> {
         Ok(Expression::CreateTable(Box::new(node)))
     }
 
-    /// A mutation's `[IN PARTITION p] WHERE e`: the partition a gap, an aliased `e` refused.
-    fn mutation_predicate(&mut self, start: usize) -> Parsing<Expression> {
-        if self.eat_kws(&["IN", "PARTITION"]) {
-            self.partition()?;
-            self.gap("alter_in_partition", start);
-        }
+    /// A mutation's WHERE clause does not accept an aliased expression.
+    fn mutation_predicate(&mut self) -> Parsing<Expression> {
         self.expect_kw("WHERE")?;
         let predicate: Expression = self.expression()?;
         let mut inner: &Expression = &predicate;
@@ -287,7 +288,7 @@ impl Parser<'_> {
 
     /// CREATE and ATTACH need a type or an expression from which to infer it.
     pub(crate) fn table_column(&mut self) -> Parsing<ColumnDef> {
-        let column = self.column_declaration()?;
+        let column = self.column_declaration(false)?;
         if column.no_type
             && column.default.is_none()
             && column.materialized_expr.is_none()
@@ -300,7 +301,7 @@ impl Parser<'_> {
     }
 
     /// `ParserColumnDeclaration`; a table index, constraint or projection is a gap.
-    fn column_declaration(&mut self) -> Parsing<ColumnDef> {
+    fn column_declaration(&mut self, alter_type: bool) -> Parsing<ColumnDef> {
         if self.kw_in(0, &["INDEX", "CONSTRAINT", "PROJECTION"]) || self.kws(&["PRIMARY", "KEY"]) {
             let start: usize = self.offset();
             self.skip_element()?;
@@ -308,6 +309,9 @@ impl Parser<'_> {
             return Ok(ColumnDef::new(String::new(), DataType::Unknown));
         }
         let name: Identifier = self.ident()?;
+        if alter_type {
+            self.expect_kw("TYPE")?;
+        }
         let typed: bool = !self.kw_in(
             0,
             &[
@@ -456,20 +460,22 @@ impl Parser<'_> {
 
     /// `ParserAlterQuery` for a table: `ALTER TABLE name [ON CLUSTER c] action, ...`.
     pub(crate) fn alter_statement(&mut self) -> Parsing<Expression> {
-        self.expect_kws(&["ALTER", "TABLE"])?;
+        self.expect_kw("ALTER")?;
+        let temporary = self.eat_kw("TEMPORARY");
+        self.expect_kw("TABLE")?;
         let name = self.table_name()?;
         let on_cluster: Option<OnCluster> = self.on_cluster()?;
         let actions: Vec<AlterTableAction> = self.comma_list(|parser| parser.alter_action())?;
         self.output_clauses()?;
-        Ok(alter(name, actions, on_cluster))
+        Ok(alter(name, actions, on_cluster, temporary))
     }
 
-    /// One ALTER action of the forms SQLBuild emits; any other is a gap.
+    /// One action in a comma-separated ALTER TABLE statement.
     fn alter_action(&mut self) -> Parsing<AlterTableAction> {
         let start: usize = self.offset();
         if self.eat_kws(&["ADD", "COLUMN"]) {
             let if_not_exists: bool = self.if_not_exists();
-            let column: ColumnDef = self.column_declaration()?;
+            let column: ColumnDef = self.column_declaration(false)?;
             let position: Option<ColumnPosition> = self.column_position()?;
             return Ok(AlterTableAction::AddColumn {
                 column,
@@ -492,7 +498,34 @@ impl Parser<'_> {
         }
         if self.eat_kws(&["MODIFY", "COLUMN"]) {
             let if_exists: bool = self.eat_kws(&["IF", "EXISTS"]);
-            let column: ColumnDef = self.column_declaration()?;
+            if self.kw_in(1, &["REMOVE", "MODIFY", "RESET"]) {
+                let mut operands = Vec::new();
+                if if_exists {
+                    operands.push(var("IF EXISTS"));
+                }
+                operands.push(Expression::Identifier(self.ident()?));
+                let action =
+                    self.statement_words(&["REMOVE", "MODIFY SETTING", "RESET SETTING"])?;
+                let values = match action {
+                    "REMOVE" => vec![var(self.statement_words(&[
+                        "DEFAULT",
+                        "MATERIALIZED",
+                        "ALIAS",
+                        "COMMENT",
+                        "CODEC",
+                        "TTL",
+                        "SETTINGS",
+                    ])?)],
+                    "MODIFY SETTING" => self.settings_list()?,
+                    _ => self.comma_list(|p| Ok(Expression::Identifier(p.ident()?)))?,
+                };
+                operands.push(call(action, values));
+                return Ok(AlterTableAction::Operation {
+                    kind: "MODIFY COLUMN".to_owned(),
+                    operands,
+                });
+            }
+            let column: ColumnDef = self.column_declaration(false)?;
             let position: Option<ColumnPosition> = self.column_position()?;
             return Ok(AlterTableAction::ModifyColumn {
                 column,
@@ -511,21 +544,10 @@ impl Parser<'_> {
                 if_exists,
             });
         }
-        if self.eat_kw("DELETE") {
-            let where_clause: Expression = self.mutation_predicate(start)?;
+        if self.kw("DELETE") && !self.kw_at(1, "IN") {
+            self.at += 1;
+            let where_clause: Expression = self.mutation_predicate()?;
             return Ok(AlterTableAction::Delete { where_clause });
-        }
-        if self.eat_kw("UPDATE") {
-            self.comma_list(|parser| {
-                parser.ident()?;
-                parser.expect_kind(TokenKind::Equals)?;
-                parser.expression()
-            })?;
-            self.mutation_predicate(start)?;
-            self.opaque = true;
-            return Ok(AlterTableAction::Raw {
-                sql: self.text_from(start),
-            });
         }
         if self.eat_kws(&["REPLACE", "PARTITION"]) {
             let partition: Expression = self.partition()?;
@@ -536,38 +558,262 @@ impl Parser<'_> {
                 source: Some(boxed(source)),
             });
         }
-        if self.kws(&["DROP", "PARTITION"]) || self.kws(&["ATTACH", "PARTITION"]) {
-            self.at += 2;
-            self.partition()?;
-            if self.eat_kw("FROM") {
-                self.table_name()?;
+        let kind = self.statement_words(&[
+            "UPDATE",
+            "DELETE",
+            "MODIFY COMMENT",
+            "MODIFY TTL",
+            "REMOVE TTL",
+            "MODIFY ORDER BY",
+            "MODIFY SAMPLE BY",
+            "REMOVE SAMPLE BY",
+            "MODIFY SETTING",
+            "RESET SETTING",
+            "MODIFY QUERY",
+            "FREEZE",
+            "UNFREEZE",
+            "REWRITE PARTS",
+            "MATERIALIZE TTL",
+            "APPLY DELETED MASK",
+            "APPLY PATCHES",
+            "DROP PARTITION",
+            "DROP PART",
+            "DROP DETACHED PARTITION",
+            "DROP DETACHED PART",
+            "ATTACH PARTITION",
+            "ATTACH PART",
+            "DETACH PARTITION",
+            "DETACH PART",
+            "FORGET PARTITION",
+            "FETCH PARTITION",
+            "FETCH PART",
+            "MOVE PARTITION",
+            "MOVE PART",
+            "CLEAR COLUMN",
+            "CLEAR INDEX",
+            "CLEAR PROJECTION",
+            "MATERIALIZE COLUMN",
+            "MATERIALIZE INDEX",
+            "MATERIALIZE PROJECTION",
+            "DROP INDEX",
+            "DROP PROJECTION",
+            "DROP CONSTRAINT",
+            "COMMENT COLUMN",
+            "ADD CONSTRAINT",
+            "ADD PROJECTION",
+            "ADD INDEX",
+            "ADD STATISTICS",
+            "DROP STATISTICS",
+            "MODIFY STATISTICS",
+            "CLEAR STATISTICS",
+            "MATERIALIZE STATISTICS",
+            "ALTER COLUMN",
+            "MODIFY SQL SECURITY",
+            "MODIFY DEFINER",
+            "MODIFY REFRESH",
+            "UNLOCK SNAPSHOT",
+        ])?;
+        let mut operands = Vec::new();
+        match kind {
+            "UPDATE" | "DELETE" => {
+                if kind == "UPDATE" {
+                    operands = self.comma_list(|p| {
+                        let column = Expression::Identifier(p.ident()?);
+                        p.expect_kind(TokenKind::Equals)?;
+                        Ok(binary(Expression::Eq, column, p.expression()?))
+                    })?;
+                }
+                self.in_partition(&mut operands)?;
+                operands.push(call("WHERE", vec![self.mutation_predicate()?]));
             }
-            return Ok(AlterTableAction::Raw {
-                sql: self.text_from(start),
-            });
+            "MODIFY COMMENT" => operands.push(self.string_expression()?),
+            "MODIFY TTL" => operands = self.comma_list(Self::ttl_element)?,
+            "MODIFY SAMPLE BY" | "MODIFY ORDER BY" => operands.push(self.expression()?),
+            "MODIFY QUERY" => operands.push(self.select_with_union()?),
+            "MODIFY SETTING" => operands = self.settings_list()?,
+            "RESET SETTING" => {
+                operands = self.comma_list(|p| Ok(Expression::Identifier(p.ident()?)))?
+            }
+            "REMOVE TTL" | "REMOVE SAMPLE BY" => {}
+            "ADD STATISTICS"
+            | "MODIFY STATISTICS"
+            | "DROP STATISTICS"
+            | "CLEAR STATISTICS"
+            | "MATERIALIZE STATISTICS" => {
+                let scoped = matches!(kind, "CLEAR STATISTICS" | "MATERIALIZE STATISTICS");
+                let typed = matches!(kind, "ADD STATISTICS" | "MODIFY STATISTICS");
+                if scoped && self.eat_kw("ALL") {
+                    operands.push(var("ALL"));
+                } else {
+                    if kind == "ADD STATISTICS" && self.if_not_exists() {
+                        operands.push(var("IF NOT EXISTS"));
+                    } else if !typed && self.eat_kws(&["IF", "EXISTS"]) {
+                        operands.push(var("IF EXISTS"));
+                    }
+                    operands.extend(self.comma_list(|p| Ok(Expression::Identifier(p.ident()?)))?);
+                    if typed {
+                        self.expect_kw("TYPE")?;
+                        operands.push(call("TYPE", self.comma_list(Self::engine)?));
+                    } else if scoped {
+                        self.in_partition(&mut operands)?;
+                    }
+                }
+            }
+            "ALTER COLUMN" => {
+                if self.eat_kws(&["IF", "EXISTS"]) {
+                    operands.push(var("IF EXISTS"));
+                }
+                let column = self.column_declaration(true)?;
+                if column.no_type {
+                    return Err(self.error());
+                }
+                operands.push(Expression::ColumnDef(Box::new(column)));
+                self.alter_position(&mut operands)?;
+            }
+            "ADD CONSTRAINT" | "ADD INDEX" | "ADD PROJECTION" => {
+                if self.if_not_exists() {
+                    operands.push(var("IF NOT EXISTS"));
+                }
+                operands.push(Expression::Identifier(self.ident()?));
+                match kind {
+                    "ADD CONSTRAINT" => {
+                        let check = self.statement_words(&["CHECK", "ASSUME"])?;
+                        operands.push(call(check, vec![self.expression()?]));
+                    }
+                    "ADD INDEX" => {
+                        operands.push(self.expression()?);
+                        self.expect_kw("TYPE")?;
+                        operands.push(call("TYPE", vec![self.engine()?]));
+                        if self.eat_kw("GRANULARITY") {
+                            if !self.is(TokenKind::Number)
+                                || !self.peek().is_some_and(|t| t.value.parse::<u64>().is_ok())
+                            {
+                                return Err(self.error());
+                            }
+                            operands.push(call("GRANULARITY", vec![self.operand()?]));
+                        }
+                    }
+                    _ => {
+                        self.expect_kind(TokenKind::OpeningRoundBracket)?;
+                        if self.eat_kw("WITH") {
+                            operands.push(call("WITH", self.comma_list(Self::expression)?));
+                        }
+                        self.expect_kw("SELECT")?;
+                        operands.push(call("SELECT", self.comma_list(Self::aliased)?));
+                        if self.eat_kws(&["GROUP", "BY"]) {
+                            operands.push(call("GROUP BY", self.comma_list(Self::expression)?));
+                        }
+                        if self.eat_kws(&["ORDER", "BY"]) {
+                            operands.push(call("ORDER BY", self.comma_list(Self::expression)?));
+                        }
+                        self.expect_kind(TokenKind::ClosingRoundBracket)?;
+                        if self.eat_kws(&["WITH", "SETTINGS"]) {
+                            self.expect_kind(TokenKind::OpeningRoundBracket)?;
+                            operands.push(call("WITH SETTINGS", self.settings_list()?));
+                            self.expect_kind(TokenKind::ClosingRoundBracket)?;
+                        }
+                    }
+                }
+                if kind != "ADD CONSTRAINT" {
+                    self.alter_position(&mut operands)?;
+                }
+            }
+            "FREEZE" | "UNFREEZE" => {
+                if self.eat_kw("PARTITION") {
+                    operands.push(call("PARTITION", vec![self.partition()?]));
+                }
+                if kind == "UNFREEZE" || self.kw("WITH") {
+                    self.expect_kws(&["WITH", "NAME"])?;
+                    operands.push(call("WITH NAME", vec![self.string_expression()?]));
+                }
+            }
+            "REWRITE PARTS" | "MATERIALIZE TTL" | "APPLY DELETED MASK" | "APPLY PATCHES" => {
+                self.in_partition(&mut operands)?
+            }
+            "CLEAR COLUMN"
+            | "CLEAR INDEX"
+            | "CLEAR PROJECTION"
+            | "MATERIALIZE COLUMN"
+            | "MATERIALIZE INDEX"
+            | "MATERIALIZE PROJECTION"
+            | "DROP INDEX"
+            | "DROP PROJECTION"
+            | "DROP CONSTRAINT"
+            | "COMMENT COLUMN" => {
+                if kind != "MATERIALIZE COLUMN" && self.eat_kws(&["IF", "EXISTS"]) {
+                    operands.push(var("IF EXISTS"));
+                }
+                operands.push(Expression::Identifier(self.ident()?));
+                if kind == "COMMENT COLUMN" {
+                    operands.push(self.string_expression()?);
+                } else if !kind.starts_with("DROP ") {
+                    self.in_partition(&mut operands)?;
+                }
+            }
+            action if action.ends_with(" PARTITION") || action.ends_with(" PART") => {
+                let part = action.ends_with(" PART");
+                operands.push(if part {
+                    self.string_expression()?
+                } else {
+                    self.partition()?
+                });
+                match action {
+                    "ATTACH PARTITION" if self.eat_kw("FROM") => operands.push(call(
+                        "FROM",
+                        vec![Expression::Table(Box::new(self.table_name()?))],
+                    )),
+                    "FETCH PART" | "FETCH PARTITION" | "ATTACH PART"
+                        if action != "ATTACH PART" || self.kw("FROM") =>
+                    {
+                        self.expect_kw("FROM")?;
+                        operands.push(call("FROM", vec![self.string_expression()?]));
+                    }
+                    "MOVE PART" | "MOVE PARTITION" => {
+                        let dest = if part {
+                            self.statement_words(&["TO DISK", "TO VOLUME", "TO SHARD"])?
+                        } else {
+                            self.statement_words(&["TO DISK", "TO VOLUME", "TO TABLE"])?
+                        };
+                        let target = if dest == "TO TABLE" {
+                            Expression::Table(Box::new(self.table_name()?))
+                        } else {
+                            self.string_expression()?
+                        };
+                        operands.push(call(dest, vec![target]));
+                    }
+                    _ => {}
+                }
+            }
+            _ => {
+                self.skip_element()?;
+                self.gap("alter_action", start);
+                return Ok(AlterTableAction::Raw {
+                    sql: self.text_from(start),
+                });
+            }
         }
-        if self.kws(&["MODIFY", "COMMENT"]) {
-            self.at += 2;
-            self.string_literal()?;
-            return Ok(AlterTableAction::Raw {
-                sql: self.text_from(start),
-            });
-        }
-        if self.kws(&["MODIFY", "TTL"]) {
-            self.at += 2;
-            self.comma_list(|parser| parser.ttl_element())?;
-            return Ok(AlterTableAction::Raw {
-                sql: self.text_from(start),
-            });
-        }
-        if !self.is(TokenKind::BareWord) {
-            return Err(self.error());
-        }
-        self.skip_element()?;
-        self.gap("alter_action", start);
-        Ok(AlterTableAction::Raw {
-            sql: self.text_from(start),
+        Ok(AlterTableAction::Operation {
+            kind: kind.to_owned(),
+            operands,
         })
+    }
+
+    fn alter_position(&mut self, operands: &mut Vec<Expression>) -> Parsing<()> {
+        match self.column_position()? {
+            Some(ColumnPosition::First) => operands.push(var("FIRST")),
+            Some(ColumnPosition::After(name)) => {
+                operands.push(call("AFTER", vec![Expression::Identifier(name)]))
+            }
+            None => {}
+        }
+        Ok(())
+    }
+
+    fn in_partition(&mut self, operands: &mut Vec<Expression>) -> Parsing<()> {
+        if self.eat_kws(&["IN", "PARTITION"]) {
+            operands.push(call("IN PARTITION", vec![self.partition()?]));
+        }
+        Ok(())
     }
 
     /// `FIRST` or `AFTER name`, if next.

@@ -959,7 +959,12 @@ pub enum AlterTableAction {
         #[serde(default)]
         executable_comment: bool,
     },
-    /// Raw SQL for dialect-specific ALTER TABLE actions (e.g., ClickHouse UPDATE/DELETE/DETACH/etc.)
+    /// A maintenance or mutation action with its parsed operands in source order.
+    Operation {
+        kind: String,
+        operands: Vec<Expression>,
+    },
+    /// Raw SQL for actions the parser does not model.
     Raw {
         sql: String,
     },
