@@ -1709,9 +1709,6 @@ other_receipts_contradicted = [
   "kfb8c4ecadcbd",
   "kfe8e23fb10ca",
 ]
-"ch.security_admin.grant.read-on-to" = [
-  "k39c81481f276",
-]
 "ch.utility.explain.explain" = [
   "k0c2c728d3a81",
   "k1b25a9693418",
@@ -4935,3 +4932,32 @@ other_receipts_contradicted = [
 "ch.functions.window.row-number.k9e8a66d28731" = "Superseded by ch.functions.window.row-number.k438befc212ae for the same obligation with window sources and named windows."
 "ch.functions.window.row-number.kbd0c3e3d45f7" = "Superseded by ch.functions.window.row-number.k3202b848eff6 for the same obligation with window sources and named windows."
 "ch.functions.window.row-number.ke6dd97e3d5a8" = "Superseded by ch.functions.window.row-number.kdb660710c944 for the same obligation with window sources and named windows."
+"ch.ddl.dictionaries.ip-trie.k912a9a0125e0" = "Superseded by ch.ddl.dictionaries.ip-trie.k52017da82f1e for the same obligation with a dictionary lookup and IPv4 key."
+"ch.ddl.dictionaries.ip-trie.kb2b50074d839" = "Superseded by ch.ddl.dictionaries.ip-trie.k512af1239b63 for the same obligation with a dictionary lookup and IPv4 key."
+"ch.ddl.dictionaries.ip-trie.kb874811f2bbd" = "Superseded by ch.ddl.dictionaries.ip-trie.k6f121a9dcec6 for the same obligation with a dictionary lookup and IPv4 key."
+"ch.security_admin.grant.read-on-to.k0d101b37cdd7" = "Superseded by ch.security_admin.grant.read-on-to.k6e272953f2f1 for the same obligation with a recognized S3 source."
+"ch.security_admin.grant.read-on-to.k0f06cab41daf" = "Superseded by ch.security_admin.grant.read-on-to.k9042ad87add9 for the same obligation with a recognized S3 source."
+"ch.security_admin.grant.read-on-to.k10253a7007d7" = "Superseded by ch.security_admin.grant.read-on-to.ka9fa057f0d0f for the same obligation with a recognized S3 source."
+"ch.security_admin.grant.read-on-to.k14784e615440" = "Superseded by ch.security_admin.grant.read-on-to.k4159e28b423b for the same obligation with a recognized S3 source."
+"ch.security_admin.grant.read-on-to.k39c81481f276" = "Superseded by ch.security_admin.grant.read-on-to.k6e6f59a811c6 for the same obligation with a recognized S3 source."
+"ch.security_admin.grant.read-on-to.k5c72ae98fb20" = "Superseded by ch.security_admin.grant.read-on-to.k6221272192c5 for the same obligation with a recognized S3 source."
+"ch.security_admin.grant.read-on-to.kb7a117e3afdf" = "Superseded by ch.security_admin.grant.read-on-to.kcc087b649e2a for the same obligation with a recognized S3 source."
+"ch.security_admin.grant.read-on-to.kdca695ca4654" = "Superseded by ch.security_admin.grant.read-on-to.kadf67e3d09cd for the same obligation with a recognized S3 source."
+"ch.utility.optimize.table.k82b2c495b92d" = "Superseded by ch.utility.optimize.table.k931724bf207b for the same obligation with a column instead of a numeric constant."
+"ch.utility.system.instrument-remove.k465b04fe2fe1" = "Superseded by ch.utility.system.instrument-remove.k0e23d8356ebe for the same obligation with a numeric instrumentation id."
+"ch.utility.system.instrument-remove.k7a300b553cf8" = "Superseded by ch.utility.system.instrument-remove.kb7c0a2a60b6d for the same obligation with a numeric instrumentation id."
+"ch.utility.system.instrument-remove.k9a57496e78f0" = "Superseded by ch.utility.system.instrument-remove.k0f19d2579ca5 for the same obligation with a numeric instrumentation id."
+"ch.utility.system.start-merges.k1ac79d307972" = "Superseded by ch.utility.system.start-merges.k2885e887679d for the same obligation with a policy-qualified volume."
+"ch.utility.system.start-merges.k365e1ea48a3b" = "Superseded by ch.utility.system.start-merges.kd1a4a62ce6e0 for the same obligation with a policy-qualified volume."
+"ch.utility.system.start-merges.k5d029738a69a" = "Superseded by ch.utility.system.start-merges.k159cb0259c40 for the same obligation with a policy-qualified volume."
+"ch.utility.system.start-merges.ka2e6467b0ea2" = "Superseded by ch.utility.system.start-merges.kbee78d0f13f5 for the same obligation with a policy-qualified volume."
+"ch.utility.system.start-merges.kc0d240095222" = "Superseded by ch.utility.system.start-merges.k13fb64ba1602 for the same obligation with a policy-qualified volume."
+"ch.utility.system.start-merges.kc20d50a0cd34" = "Superseded by ch.utility.system.start-merges.ke54ebe1d6e0a for the same obligation with a policy-qualified volume."
+"ch.utility.system.start-merges.kccb6b996d064" = "Superseded by ch.utility.system.start-merges.k159cb0259c40 for the same obligation with a policy-qualified volume."
+"ch.utility.system.stop-merges.k01aae4815647" = "Superseded by ch.utility.system.stop-merges.k000adffcbbb8 for the same obligation with a policy-qualified volume."
+"ch.utility.system.stop-merges.k16427374bec4" = "Superseded by ch.utility.system.stop-merges.kc742f7d5550f for the same obligation with a policy-qualified volume."
+"ch.utility.system.stop-merges.k5b67f2ddb30b" = "Superseded by ch.utility.system.stop-merges.k12b2be611527 for the same obligation with a policy-qualified volume."
+"ch.utility.system.stop-merges.k6f23e3c172e9" = "Superseded by ch.utility.system.stop-merges.kabc7a03c1a4b for the same obligation with a policy-qualified volume."
+"ch.utility.system.stop-merges.k73612d3f8723" = "Superseded by ch.utility.system.stop-merges.k000adffcbbb8 for the same obligation with a policy-qualified volume."
+"ch.utility.system.stop-merges.kd1ad051ec44b" = "Superseded by ch.utility.system.stop-merges.kd88ebdd8b709 for the same obligation with a policy-qualified volume."
+"ch.utility.system.stop-merges.ke6336649fe94" = "Superseded by ch.utility.system.stop-merges.k0e52cc1c9b2a for the same obligation with a policy-qualified volume."

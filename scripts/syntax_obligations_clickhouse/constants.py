@@ -1217,7 +1217,11 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "name2": "t1",
         "db2": "default",
     },
+    "ch.ddl.dictionaries.ip-trie": {"dict_get_t": "dictGet", "ip": "toIPv4 ( '192.0.2.1' )"},
+    "ch.security_admin.grant.read-on-to": {"s3": "S3", "user": "example_reader"},
     "ch.utility.check-table": {"part_name": "'all_1_1_0'"},
+    "ch.utility.optimize.table": {"expression": "c1"},
+    "ch.utility.system.instrument-remove": {"id": "1"},
     "ch.utility.system.unfreeze": {"backup_name": "'b1'"},
     "ch.utility.show.settings-like-ilike": {"name": "'max%'"},
     "ch.functions.table.generate*": {"structure": "'c1 Int32'"},
@@ -1309,6 +1313,10 @@ TYPE_CONTEXT: tuple[str, str] = ("SELECT CAST ( NULL AS Nullable ( ", " ) )")
 COLUMN_TYPE_CONTEXT: tuple[str, str] = ("CREATE TABLE t3 ( ", " ) ENGINE = Memory")
 TABLE_FUNCTION_CONTEXT: tuple[str, str] = ("SELECT * FROM ", "")
 DICTIONARY_HEAD: str = "CREATE DICTIONARY d1 ( c1 UInt64 ) PRIMARY KEY c1 "
+FORM_QUALIFIERS: dict[str, dict[str, str]] = {
+    "ch.utility.system.start-merges": {"volume_name": "default."},
+    "ch.utility.system.stop-merges": {"volume_name": "default."},
+}
 FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     **{
         f"ch.functions.aggregate.{name}": ("SELECT ", " FROM numbers ( 8 )")
