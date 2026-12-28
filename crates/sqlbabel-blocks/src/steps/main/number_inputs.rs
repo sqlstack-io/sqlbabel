@@ -2,7 +2,7 @@
 
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::steps::_helpers::number_values::{double_ties, number_text, operand_values};
+use crate::steps::_helpers::proofs::number_values::{double_ties, number_text, operand_values};
 use crate::steps::main::number_ties::number_ties;
 use crate::steps::models::{NumberInputs, Step};
 

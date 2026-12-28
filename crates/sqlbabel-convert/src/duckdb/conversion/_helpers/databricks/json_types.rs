@@ -205,7 +205,7 @@ fn wrapped_query<'a>(
 }
 
 /// Whether every rewritten column already holds the text the wrapper would write.
-fn canonical_outputs(inner: &Value, keys: &[String]) -> Result<bool, Refusal> {
+fn canonical_outputs(inner: &Value, keys: &[String], placed: bool) -> Result<bool, Refusal> {
     let mut found = 0;
     let items = inner["select"]["expressions"].as_array().map(Vec::as_slice);
     for item in items.unwrap_or_default() {
@@ -213,7 +213,7 @@ fn canonical_outputs(inner: &Value, keys: &[String]) -> Result<bool, Refusal> {
             continue;
         };
         if keys.contains(&alias) {
-            if !canonical_json(&item["alias"]["this"])? {
+            if !canonical_json(&item["alias"]["this"], placed)? {
                 return Ok(false);
             }
             found += 1;
@@ -268,7 +268,7 @@ pub(crate) fn json_query(
     }
     if helper == VARIANT_JSON_TEXT_V2
         && let Ok((inner, keys)) = wrapped_query(node, log)
-        && canonical_outputs(inner, &keys)?
+        && canonical_outputs(inner, &keys, log.step_calls())?
     {
         return query(inner, log);
     }

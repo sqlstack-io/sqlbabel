@@ -1,15 +1,17 @@
 //! How converted SQL marks the steps it computes until the markers are stripped.
 
+use crate::steps::_helpers::catalogue::temporal;
 use crate::steps::models::FloatSpelling;
+use crate::times::models::TimeFormat;
 
 /// How a tuple holds a FLOAT result, which has no precision or scale.
 pub(crate) const FLOAT_RESULT: (u8, u8) = (0, 0);
 /// Strict AUTO date parsing.
-pub const AUTO_DATE_ID: &str = crate::steps::_helpers::auto_dates::AUTO_DATE.id;
+pub const AUTO_DATE_ID: &str = crate::steps::_helpers::catalogue::auto_dates::AUTO_DATE.id;
 /// Nullable AUTO date parsing.
-pub const TRY_AUTO_DATE_ID: &str = crate::steps::_helpers::auto_dates::TRY_AUTO_DATE.id;
+pub const TRY_AUTO_DATE_ID: &str = crate::steps::_helpers::catalogue::auto_dates::TRY_AUTO_DATE.id;
 /// The aggregate step summing FLOAT values.
-pub const FLOAT_SUM_ID: &str = crate::steps::_helpers::moments::FLOAT_SUM.id;
+pub const FLOAT_SUM_ID: &str = crate::steps::_helpers::catalogue::moments::FLOAT_SUM.id;
 
 /// What opens a step marker; a private-use character no converted SQL holds once markers are stripped.
 pub const MARKER_OPEN: char = '\u{E000}';
@@ -104,6 +106,8 @@ pub const CLASS_DIR_DIGITS: usize = 16;
 
 /// The family of an aggregate step's window operand, the ` OVER (...)` text after each of its aggregates.
 pub const WINDOW_FAMILY: &str = "window";
+/// One fixed DECIMAL(38,0), distinct from a polymorphic NUMBER site.
+pub const DECIMAL38_FAMILY: &str = "decimal38";
 
 /// How DuckDB spells a step proof's exact FLOAT text.
 pub const DUCKDB_FLOAT: FloatSpelling = FloatSpelling {
@@ -112,3 +116,182 @@ pub const DUCKDB_FLOAT: FloatSpelling = FloatSpelling {
     integer: "BIGINT",
     text: "VARCHAR",
 };
+/// ISO parts use the same integer extraction for dates and local timestamps, then a typed cast.
+pub const ISO_PARTS: &[(&str, (&str, &str, &str), &str)] = &[
+    (
+        "week",
+        (
+            temporal::DATE_WEEK.id,
+            temporal::TIMESTAMP_WEEK.id,
+            temporal::NANOS_WEEK.id,
+        ),
+        temporal::WEEK_NUMBER.id,
+    ),
+    (
+        "isoyear",
+        (
+            temporal::DATE_YEAROFWEEK.id,
+            temporal::TIMESTAMP_YEAROFWEEK.id,
+            temporal::NANOS_YEAROFWEEK.id,
+        ),
+        temporal::WEEK_YEAR_NUMBER.id,
+    ),
+];
+/// Calendar parts of a DATE, including the aliases that share an ISO calculation.
+pub const CALENDAR_STEPS: &[(&str, &str)] = &[
+    ("YEAR", temporal::DATE_YEAR.id),
+    ("QUARTER", temporal::DATE_QUARTER.id),
+    ("MONTH", temporal::DATE_MONTH.id),
+    ("DAY", temporal::DATE_DAY.id),
+    ("WEEK", temporal::DATE_WEEK.id),
+    ("WEEKISO", temporal::DATE_WEEK.id),
+    ("YEAROFWEEK", temporal::DATE_YEAROFWEEK.id),
+    ("YEAROFWEEKISO", temporal::DATE_YEAROFWEEK.id),
+    ("DAYOFWEEK", temporal::DATE_DAYOFWEEK.id),
+    ("DAYOFWEEKISO", temporal::DATE_DAYOFWEEKISO.id),
+    ("DAYOFYEAR", temporal::DATE_DAYOFYEAR.id),
+];
+
+/// Calendar units with their DATE truncation and difference steps.
+pub const DATE_BOUNDARIES: &[(&str, &str, &str)] = &[
+    ("YEAR", temporal::TRUNC_YEAR.id, temporal::DIFF_YEAR.id),
+    (
+        "QUARTER",
+        temporal::TRUNC_QUARTER.id,
+        temporal::DIFF_QUARTER.id,
+    ),
+    ("MONTH", temporal::TRUNC_MONTH.id, temporal::DIFF_MONTH.id),
+    ("WEEK", temporal::TRUNC_WEEK.id, temporal::DIFF_WEEK.id),
+    ("DAY", temporal::TRUNC_DAY.id, temporal::DIFF_DAY.id),
+];
+
+/// Registered weekday shifts and their arithmetic directions.
+pub(crate) const WEEKDAY_SHIFTS: [(&str, &str); 2] = [
+    (temporal::NEXT_DAY.id, "+"),
+    (temporal::PREVIOUS_DAY.id, "-"),
+];
+/// A validated wall clock with a written offset.
+pub const OFFSET_TEXT_ID: &str = temporal::OFFSET_TEXT.id;
+/// Exact time zone name guard.
+pub const RECORDED_ZONE_ID: &str = temporal::RECORDED_ZONE.id;
+/// A calendar date built from three whole parts.
+pub const DATE_FROM_PARTS_ID: &str = temporal::FROM_PARTS.id;
+/// The strict and nullable steps for each explicit TIME format.
+pub const CLOCK_MASKS: &[(TimeFormat, &str, &str)] = &[
+    (
+        TimeFormat::HourMinute,
+        temporal::TIME_HM.id,
+        temporal::TRY_TIME_HM.id,
+    ),
+    (
+        TimeFormat::CompactHourMinute,
+        temporal::TIME_COMPACT.id,
+        temporal::TRY_TIME_COMPACT.id,
+    ),
+    (
+        TimeFormat::HourMinutePeriod,
+        temporal::TIME_PERIOD.id,
+        temporal::TRY_TIME_PERIOD.id,
+    ),
+];
+/// Strict YYYY-MM-DD date parsing.
+pub const DATE_YMD_ID: &str = temporal::DATE_YMD.id;
+/// YYYY-MM-DD date parsing with TRY_ rejections.
+pub const TRY_DATE_YMD_ID: &str = temporal::TRY_DATE_YMD.id;
+/// The amount check before a DATEADD interval is built.
+pub const CHECK_AMOUNT_ID: &str = temporal::CHECK_AMOUNT.id;
+/// Calendar unit, step and months or days per unit.
+pub const DATE_SHIFTS: &[(&str, &str, i64)] = &[
+    ("YEAR", temporal::ADD_YEAR.id, 12),
+    ("QUARTER", temporal::ADD_QUARTER.id, 3),
+    ("MONTH", temporal::ADD_MONTH.id, 1),
+    ("WEEK", temporal::ADD_WEEK.id, 7),
+    ("DAY", temporal::ADD_DAY.id, 1),
+];
+
+/// Clock boundary units and their shared TIME difference steps.
+pub const CLOCK_DIFFERENCES: &[(&str, &str)] = &[
+    ("HOUR", temporal::TIME_DIFF_HOUR.id),
+    ("MINUTE", temporal::TIME_DIFF_MINUTE.id),
+    ("SECOND", temporal::TIME_DIFF_SECOND.id),
+    ("MILLISECOND", temporal::TIME_DIFF_MILLISECOND.id),
+    ("MICROSECOND", temporal::TIME_DIFF_MICROSECOND.id),
+];
+
+/// Operand names a writer substitutes into a reader block to match that block's formula.
+pub const STEP_HOLES: [&str; 4] = [
+    "sqlbabel_step_0",
+    "sqlbabel_step_1",
+    "sqlbabel_step_2",
+    "sqlbabel_step_3",
+];
+
+/// Integral epoch count scales and their timestamp steps.
+pub const EPOCH_STEPS: &[(u8, &str)] = &[
+    (0, temporal::EPOCH_SECONDS.id),
+    (3, temporal::EPOCH_MILLISECONDS.id),
+    (6, temporal::EPOCH_MICROSECONDS.id),
+];
+
+/// H3 disks with integer cells.
+pub const DISK_ID: &str = crate::steps::_helpers::catalogue::spatial::DISK.id;
+/// H3 disks with hexadecimal cells.
+pub const DISK_STRINGS_ID: &str = crate::steps::_helpers::catalogue::spatial::DISK_STRINGS.id;
+
+/// Compact, order-checked compact and uncompact, for integer and hexadecimal cells.
+pub const CELL_STEPS: [[&str; 3]; 2] = [
+    [
+        crate::steps::_helpers::catalogue::spatial::COMPACT.id,
+        crate::steps::_helpers::catalogue::spatial::COMPACT_ORDERED.id,
+        crate::steps::_helpers::catalogue::spatial::UNCOMPACT.id,
+    ],
+    [
+        crate::steps::_helpers::catalogue::spatial::COMPACT_STRINGS.id,
+        crate::steps::_helpers::catalogue::spatial::COMPACT_ORDERED_STRINGS.id,
+        crate::steps::_helpers::catalogue::spatial::UNCOMPACT_STRINGS.id,
+    ],
+];
+
+/// Cell representation, overlap instead of center, and TRY semantics by polygon step.
+pub const POLYGONS: &[(&str, (bool, bool, bool))] = &[
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_POLYGON_TO_CELLS.id,
+        (false, false, false),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_TRY_POLYGON_TO_CELLS.id,
+        (false, false, true),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_COVERAGE.id,
+        (false, true, false),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_TRY_COVERAGE.id,
+        (false, true, true),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_POLYGON_TO_CELLS_STRINGS.id,
+        (true, false, false),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_TRY_POLYGON_TO_CELLS_STRINGS.id,
+        (true, false, true),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_COVERAGE_STRINGS.id,
+        (true, true, false),
+    ),
+    (
+        crate::steps::_helpers::catalogue::spatial::H3_TRY_COVERAGE_STRINGS.id,
+        (true, true, true),
+    ),
+];
+
+/// The order guard around a visible H3 set.
+pub const ORDERED_ID: &str = crate::steps::_helpers::catalogue::spatial::ORDERED.id;
+
+/// Count the cells at a bounded descendant resolution.
+pub const CHILD_COUNT_ID: &str = crate::steps::_helpers::catalogue::spatial::CHILD_COUNT.id;
+/// Membership in a bounded descendant list.
+pub const CHILD_CONTAINS_ID: &str = crate::steps::_helpers::catalogue::spatial::CHILD_CONTAINS.id;

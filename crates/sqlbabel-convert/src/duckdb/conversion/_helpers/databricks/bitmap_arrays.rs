@@ -10,7 +10,6 @@ use crate::duckdb::conversion::_helpers::databricks::bitmap_positions::{
 };
 use crate::duckdb::conversion::_helpers::databricks::expressions::{name, string_literal};
 use crate::duckdb::conversion::_helpers::databricks::fixtures::positional_rows;
-use crate::duckdb::conversion::_helpers::databricks::moments::same;
 use crate::duckdb::conversion::_helpers::databricks::query::fixture_rows;
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
@@ -18,6 +17,7 @@ use crate::duckdb::conversion::_helpers::databricks::variant_documents::invalid;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{list, understood};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+use sqlbabel_blocks::steps::main::same::same;
 
 const RELATIVE: &str = "to_json(list_transform(list_sort(coalesce(bits,[])), lambda p: p + 1))";
 const COUNT: &str = "CAST(coalesce(len(bits),0) AS DECIMAL(9,0))";

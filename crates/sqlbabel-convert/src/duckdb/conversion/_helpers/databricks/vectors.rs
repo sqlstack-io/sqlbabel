@@ -12,12 +12,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{expression, name};
 use crate::duckdb::conversion::_helpers::databricks::json_containers::checked;
 use crate::duckdb::conversion::_helpers::databricks::json_types::site;
-use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, same};
+use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
 use crate::duckdb::conversion::_helpers::databricks::query::order_and_limit;
 use crate::duckdb::conversion::_helpers::databricks::variant_documents::invalid;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{Payload, field, list, understood};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType, Element};
+use sqlbabel_blocks::steps::main::same::same;
 
 const MAX_COMPONENTS: usize = 32;
 

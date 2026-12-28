@@ -91,6 +91,20 @@ fn given_a_route_when_verbose_then_each_step_keeps_its_difference_summary() {
     ];
     let test_cases = [
         ConvertTestCase {
+            description: "a placed ISO week retains BigQuery's timestamp precision limit",
+            sql: "SELECT WEEK('2024-01-02 10:00:00'::TIMESTAMP_NTZ) AS w",
+            flags: &["--target", "bigquery", "--strict", "--no-config"],
+            mention: "temporal_range_raise",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a placed date constructor retains BigQuery's year bounds",
+            sql: "SELECT DATE_FROM_PARTS(9999, 13, 1) AS d",
+            flags: &["--target", "bigquery", "--strict", "--no-config"],
+            mention: "temporal_range_raise",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
             description: "the reader warning retains its source label",
             sql: "SELECT CBRT(8.0) AS v",
             flags: verbose_route,

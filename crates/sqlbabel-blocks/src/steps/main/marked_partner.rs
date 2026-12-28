@@ -1,7 +1,7 @@
 //! The coordinate a regression mean tests only for NULL.
 
-use crate::steps::_helpers::marking::{closed, opened};
-use crate::steps::_helpers::numbers::NUMBER_TO_FLOAT;
+use crate::steps::_helpers::catalogue::numbers::NUMBER_TO_FLOAT;
+use crate::steps::_helpers::sites::marking::{closed, opened};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 

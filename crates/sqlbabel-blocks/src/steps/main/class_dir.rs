@@ -3,7 +3,7 @@
 use sha2::{Digest, Sha256};
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::steps::_helpers::classes::class_key;
+use crate::steps::_helpers::proofs::classes::class_key;
 use crate::steps::constants::CLASS_DIR_DIGITS;
 use crate::steps::models::{Step, WidthThresholds};
 
