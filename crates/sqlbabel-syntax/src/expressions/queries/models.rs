@@ -39,6 +39,21 @@ pub struct Select {
     pub sort_by: Option<SortBy>,
     pub limit: Option<Limit>,
     pub offset: Option<Offset>,
+    /// LIMIT offset, count rather than LIMIT count OFFSET offset.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub limit_comma: bool,
+    /// Singular ROW spelling of the OFFSET and FETCH clauses.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub offset_row: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub fetch_row: bool,
+    /// Per-group bounds are independent of the final query limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit_by_count: Option<Expression>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit_by_offset: Option<Expression>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub limit_by_comma: bool,
     /// ClickHouse LIMIT BY clause expressions
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit_by: Option<Vec<Expression>>,
@@ -170,6 +185,12 @@ impl Select {
             sort_by: None,
             limit: None,
             offset: None,
+            limit_comma: false,
+            offset_row: false,
+            fetch_row: false,
+            limit_by_count: None,
+            limit_by_offset: None,
+            limit_by_comma: false,
             limit_by: None,
             fetch: None,
             distinct: false,

@@ -445,3 +445,20 @@ note = "Syntax only. Native whole-text parsing and the strict tree agree. The de
 
 [review.definitions]
 "ch.query.select.sample" = "7684324371bd7f53724432d0a17ee4b87efeaa58b4f645d911c2a0e35822240e"
+
+[[review]]
+id = "ch-query-027"
+family = "query"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.all.aggregate-all",
+]
+note = "Syntax only. The aggregate retains explicit ALL, distinct from sum(1), sum(ALL) and sum(DISTINCT 1)."
+
+[review.fingerprints]
+"ch.query.select.all.aggregate-all" = "6be7d4184a7f4d65a7b03f1cd0a1f1a7dca8afdad1e0448f32b20e7b85ca8d82"
+
+[review.definitions]
+"ch.query.select.all.aggregate-all" = "99c04d8eab71890afeedd64a19378142edf4d87d9f2697e70d02e88b4445f053"

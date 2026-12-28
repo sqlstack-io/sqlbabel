@@ -32002,3 +32002,241 @@ note = "Syntax only. Native whole-text parsing and the strict tree agree. Argume
 
 [review.definitions]
 "ch.functions.url.cuttofirstsignificantsubdomaincustomwithwwwrfc" = "d5a9fd8173dffa7ff0ee3b4c2f3acda1af13eae8b3dedc31b40d7725feb7292e"
+
+[[review]]
+id = "ch-functions-1883"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.azureblobstorage",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.azureblobstorage" = "d251abf2e8ec6a8595b297316e97de7f82af6c98e200890560f6a211acfbb42c"
+
+[review.definitions]
+"ch.functions.table.azureblobstorage" = "e30c6ed7134ac3d4fa49646e479e110b0444842c9c767c53b8d3a470e798b63e"
+
+[[review]]
+id = "ch-functions-1884"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.azureblobstoragecluster",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.azureblobstoragecluster" = "ab88177e4942041302172e07acf625fb9ef832ea498a78050607858d0e7d4c7a"
+
+[review.definitions]
+"ch.functions.table.azureblobstoragecluster" = "a3e2c9582fc972fe65032f3ff413a00f2ebb5398ef98b6a309796348d6ebb6b8"
+
+[[review]]
+id = "ch-functions-1885"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.deltalake.deltalakeazure",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.deltalake.deltalakeazure" = "97c7bee28028fcd99b9844c8b9c746e4edaf1910f61a878bd0191ec9909f2eb7"
+
+[review.definitions]
+"ch.functions.table.deltalake.deltalakeazure" = "c2a82acb90a3eee223467f9c3887768a5607429397fa7981a2d5a56ba1c4d47c"
+
+[[review]]
+id = "ch-functions-1886"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.deltalakecluster.deltalakeazurecluster",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.deltalakecluster.deltalakeazurecluster" = "1245f5e1a4f0ac0b3aa4d8b561a1b4a2b17bf76656a81499939dc176687f4f71"
+
+[review.definitions]
+"ch.functions.table.deltalakecluster.deltalakeazurecluster" = "35a00bf75cc2833bccc21db24431faf7fbaf2f124ba12262affaa0eb02260ff3"
+
+[[review]]
+id = "ch-functions-1887"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.file",
+]
+note = "Syntax only. Strict trees and native whole-text parsing agree. Argument positions and quoting survive. No execution, service or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.file" = "d08e8fb078a376201522f03eae700447f5b5c5bf2a481cb90447e303cd6eefd1"
+
+[review.definitions]
+"ch.functions.table.file" = "a0955fbcd75c4a147aa9268fca09760d5254bb6d1beaff2371c94d71c6d0fba6"
+
+[[review]]
+id = "ch-functions-1888"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.fuzzquery",
+]
+note = "Syntax only. Strict trees and native whole-text parsing agree. Argument positions and quoting survive. No execution, service or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.fuzzquery" = "3c410ac98c6b5ae6b752e605315622e8b458fc8337044c4df0483bff29816e9a"
+
+[review.definitions]
+"ch.functions.table.fuzzquery" = "4e3d0f013f677e75cdb5dc62bfde2c493d644eddfe4e86967b7e12064a1d7f2f"
+
+[[review]]
+id = "ch-functions-1889"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.iceberg.icebergazure",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.iceberg.icebergazure" = "81cd70e6b7d2695df0fb34ea6d80a3422b45255338904127331d5c0864f5354b"
+
+[review.definitions]
+"ch.functions.table.iceberg.icebergazure" = "53397744686cac9c4d26e392d4596f87d66f18a55b3a005c23ca871592c589cf"
+
+[[review]]
+id = "ch-functions-1890"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.icebergcluster.icebergazurecluster",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.icebergcluster.icebergazurecluster" = "099a176d4fd2f066af41acdd82639ee1a636d90490cc935fb7503151bae5955b"
+
+[review.definitions]
+"ch.functions.table.icebergcluster.icebergazurecluster" = "b2338dc0fdb891696df6159eb69e0f16a948bf90ec0f8344e6860f4b21ae6b40"
+
+[[review]]
+id = "ch-functions-1891"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.paimon.paimonazure",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.paimon.paimonazure" = "aa27fc1d6ed721f98706c6b0317ccfb1ca2fd603c268882be5defa647a4b47f3"
+
+[review.definitions]
+"ch.functions.table.paimon.paimonazure" = "4406a11780336a33921772eecef4750787f105d84d06973580c8c864ad8fc74b"
+
+[[review]]
+id = "ch-functions-1892"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.paimoncluster.paimonazurecluster",
+]
+note = "Syntax only. The container operand is a quoted identifier in its declared position. Strict trees and whole-text parsing agree. No service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.paimoncluster.paimonazurecluster" = "4214326fcf8a143def43e8e3363e42fa29cde2524e55f374bc9ba71ea83a9a66"
+
+[review.definitions]
+"ch.functions.table.paimoncluster.paimonazurecluster" = "b010af2ef4722f063c834bd1eac17fc09e245ff784b301c5b3ebb4242fd0baa0"
+
+[[review]]
+id = "ch-functions-1893"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.s3.s3",
+]
+note = "Syntax only. The full call contains a structured headers assignment. No external service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.s3.s3" = "31598ef127108af924c17872479dd9d94640fa348d17f35786342e701bba0a17"
+
+[review.definitions]
+"ch.functions.table.s3.s3" = "72a4f6a056333c73af0b538ed891a21fa577e8a93f3390884ba1a923862eb0cb"
+
+[[review]]
+id = "ch-functions-1894"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.s3cluster",
+]
+note = "Syntax only. The full call contains a structured headers assignment and extra_credentials assignment. No external service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.s3cluster" = "91a5656dbc1677a598445f99a467431413f810f9aa470459d62dbfe02101a0d4"
+
+[review.definitions]
+"ch.functions.table.s3cluster" = "590d4990c12bd9a6413c8a42dfba2fab68c027a46d4cc4ffbc57bc58e1744777"
+
+[[review]]
+id = "ch-functions-1895"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.url",
+]
+note = "Syntax only. The full call contains a structured headers assignment. No external service or execution credit."
+
+[review.fingerprints]
+"ch.functions.table.url" = "b3f6d74f927a3ec1b090197c5576c72077df4e8579885e1bac6bc0049f507e46"
+
+[review.definitions]
+"ch.functions.table.url" = "00ee607544ee507f268e916f7853450a4381ebb349b30b4f1100a3bfc64ad2c0"
+
+[[review]]
+id = "ch-functions-1896"
+family = "functions"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.view",
+]
+note = "Syntax only. Strict trees and native whole-text parsing agree. Argument positions and quoting survive. No execution, service or translation credit."
+
+[review.fingerprints]
+"ch.functions.table.view" = "1b3cfbb1e5365ec7eb309b2243893f526d583b7bf31c54bd797b416fa4ada2f1"
+
+[review.definitions]
+"ch.functions.table.view" = "b5f473bf0ada9db541db456514a896e13ec465e637f2fb1e5d55fb8fd630b169"

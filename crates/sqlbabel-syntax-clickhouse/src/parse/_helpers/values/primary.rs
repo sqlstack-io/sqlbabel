@@ -372,6 +372,9 @@ impl Parser<'_> {
         let mut is_tuple: bool = false;
         while self.eat(TokenKind::Comma) {
             is_tuple = true;
+            if self.is(TokenKind::ClosingRoundBracket) {
+                break;
+            }
             items.push(self.element()?);
         }
         self.expect_kind(TokenKind::ClosingRoundBracket)?;

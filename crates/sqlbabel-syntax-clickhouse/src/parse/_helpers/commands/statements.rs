@@ -149,7 +149,7 @@ impl Parser<'_> {
                 self.utility_with_output("WATCH", vec![table], options)
             }
             "CREATE" | "REPLACE" => self.create_statement(),
-            "TABLE" => Err(self.error()),
+            "TABLE" | "UNION" | "EXCEPT" | "INTERSECT" => Err(self.error()),
             "DROP" | "DETACH" | "UNDROP" | "ATTACH" => self.object_statement(&word),
             "ALTER" if self.kw_in(1, &["TABLE", "TEMPORARY"]) => self.alter_statement(),
             "ALTER" if self.kw_at(1, "DATABASE") => {

@@ -347,11 +347,9 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             },
         },
         VerdictTestCase {
-            description: "a LIMIT after LIMIT BY is accepted, but the shared tree has one limit",
+            description: "a LIMIT after LIMIT BY has independent bounds",
             sql: "SELECT a FROM t ORDER BY a LIMIT 1 BY a LIMIT 5",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("limit_after_limit_by"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
             description: "a query parameter is kept with its type",
@@ -967,6 +965,24 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"Int8\"",
         },
         ValueTestCase {
+            description: "a trailing comma makes a single item a tuple",
+            sql: "SELECT (7,)",
+            pointer: "/0/select/expressions/0/tuple/expressions/0/literal/value",
+            expected_json: "\"7\"",
+        },
+        ValueTestCase {
+            description: "the per-group count follows the comma",
+            sql: "SELECT a FROM t LIMIT 2, 3 BY a LIMIT 5 OFFSET 4",
+            pointer: "/0/select/limit_by_count/literal/value",
+            expected_json: "\"3\"",
+        },
+        ValueTestCase {
+            description: "the query offset belongs to the final limit",
+            sql: "SELECT a FROM t LIMIT 2, 3 BY a LIMIT 5 OFFSET 4",
+            pointer: "/0/select/offset/this/literal/value",
+            expected_json: "\"4\"",
+        },
+        ValueTestCase {
             description: "LIMIT n BY keeps its columns",
             sql: "SELECT a FROM t ORDER BY a LIMIT 1 BY a",
             pointer: "/0/select/limit_by/0/column/name/name",
@@ -1099,6 +1115,12 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
 #[test]
 fn given_two_spellings_when_parsing_then_only_the_same_spelling_gives_the_same_tree() {
     let test_cases = [
+        SpellingTestCase {
+            description: "LIMIT retains comma and OFFSET spellings",
+            sql: "SELECT 1 LIMIT 1, 2",
+            other_sql: "SELECT 1 LIMIT 2 OFFSET 1",
+            expected_same_tree: false,
+        },
         SpellingTestCase {
             description: "explicit ALL survives aggregate parsing",
             sql: "SELECT sum(ALL 1)",

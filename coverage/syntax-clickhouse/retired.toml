@@ -2984,3 +2984,23 @@ ids = ["ch.ddl.create.view.create-view-as-select.parameterized-view.o030", "ch.d
 retired_in = "b1117ea4465856ef8707d0e2368dbd44b6ff4120"
 reason = "ClickHouse 26.1.12.23 rejects an empty second argument list (Code 62). Omit the entire parameter list for the unparameterized call instead."
 ids = ["ch.functions.aggregate.grouparrayinsertat.o007"]
+
+[[retired]]
+retired_in = "0ce1a796eb52b1092ae2ffaad4884f6f3cb763eb"
+reason = "ClickHouse 26.1.12.23 parses a trailing decimal point and an empty numbers argument list. Splitting the decimal into three tokens masks both results."
+ids = ["ch.query.select.limit.select-top-from-numbers.syntax.o004", "ch.query.select.limit.select-top-from-numbers.syntax.o008"]
+
+[[retired]]
+retired_in = "0ce1a796eb52b1092ae2ffaad4884f6f3cb763eb"
+reason = "ClickHouse 26.1.12.23 rejects a second offset after a comma limit (Code 62). The comma and keyword supply the same operand."
+ids = ["ch.query.select.offset.subscript.syntax.o016"]
+
+[[retired]]
+retired_in = "0ce1a796eb52b1092ae2ffaad4884f6f3cb763eb"
+reason = "ClickHouse 26.1.12.23 reads (1,) as a one-element tuple; a missing second coordinate is not a syntax error."
+ids = ["ch.functions.geo.coordinates.pointinpolygon.o004"]
+
+[[retired]]
+retired_in = "0ce1a796eb52b1092ae2ffaad4884f6f3cb763eb"
+reason = "ClickHouse 26.1.12.23 parses an equality without SETTINGS as an ordinary argument."
+ids = ["ch.functions.table.executable.o013"]

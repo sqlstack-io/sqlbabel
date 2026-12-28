@@ -11189,3 +11189,488 @@ anchor = "doc.table-functions.merge-tree-index / Syntax"
 sql = "SELECT * FROM mergeTreeIndex ( default , t1 , with_marks = true , with_minmax = true )"
 context = "raw"
 expect = "accept"
+
+[[limit]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "positive"
+target = ""
+note = "the documented form with every required part and no optional part"
+anchor = "doc.statements.select.limit / Syntax"
+sql = "SELECT TOP 0.1 * FROM numbers ( 100 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required TOP"
+anchor = "doc.statements.select.limit / Syntax"
+sql = "SELECT 0.1 * FROM numbers ( 100 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required 0"
+anchor = "doc.statements.select.limit / Syntax"
+sql = "SELECT TOP .1 * FROM numbers ( 100 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FROM"
+anchor = "doc.statements.select.limit / Syntax"
+sql = "SELECT TOP 0.1 * numbers ( 100 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required numbers"
+anchor = "doc.statements.select.limit / Syntax"
+sql = "SELECT TOP 0.1 * FROM ( 100 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ("
+anchor = "doc.statements.select.limit / Syntax"
+sql = "SELECT TOP 0.1 * FROM numbers 100 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required )"
+anchor = "doc.statements.select.limit / Syntax"
+sql = "SELECT TOP 0.1 * FROM numbers ( 100"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required 1"
+reason = "ClickHouse 26.1.12.23 parses a trailing decimal point and an empty numbers argument list. Splitting the decimal into three tokens masks both results."
+
+[[suppress]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required 100"
+reason = "ClickHouse 26.1.12.23 parses a trailing decimal point and an empty numbers argument list. Splitting the decimal into three tokens masks both results."
+
+[[limit]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "positive"
+target = "SELECT TOP 0. * FROM numbers ( 100 )"
+note = "A trailing point is part of one numeric token."
+anchor = "doc.statements.select.limit / Syntax"
+sql = "SELECT TOP 0. * FROM numbers ( 100 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "positive"
+target = "EXPLAIN AST SELECT TOP 0.1 * FROM numbers ( )"
+note = "Function arity is checked after parsing."
+anchor = "doc.statements.select.limit / Syntax"
+sql = "EXPLAIN AST SELECT TOP 0.1 * FROM numbers ( )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "negative_neighbour"
+target = "SELECT TOP 0 . * FROM numbers ( 100 )"
+note = "A separated point is not part of the count."
+anchor = "doc.statements.select.limit / Syntax"
+sql = "SELECT TOP 0 . * FROM numbers ( 100 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "negative_neighbour"
+target = "SELECT TOP 0.1 * FROM numbers ( , )"
+note = "A comma needs an argument on either side."
+anchor = "doc.statements.select.limit / Syntax"
+sql = "SELECT TOP 0.1 * FROM numbers ( , )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.offset.subscript.syntax"
+kind = "option_present"
+target = "[ LIMIT [ <n> , ] <m> ]"
+note = ""
+anchor = "doc.statements.select.offset / Syntax"
+sql = "SELECT c1 FROM t1 ORDER BY c1 LIMIT 1 , 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.offset.subscript.syntax"
+kind = "option_present"
+target = "[ <n> , ]"
+note = ""
+anchor = "doc.statements.select.offset / Syntax"
+sql = "SELECT c1 FROM t1 ORDER BY c1 LIMIT 1 , 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.offset.subscript.syntax"
+kind = "operand_type_class"
+target = "<n> in [ <n> , ]"
+note = "a valid integer_literal"
+anchor = "doc.statements.select.offset / Syntax"
+sql = "SELECT c1 FROM t1 ORDER BY c1 LIMIT 1 , 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.offset.subscript.syntax"
+kind = "operand_type_class"
+target = "<m> in [ LIMIT [ <n> , ] <m> ]"
+note = "a valid operand"
+anchor = "doc.statements.select.offset / Syntax"
+sql = "SELECT c1 FROM t1 ORDER BY c1 LIMIT 1 , 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.offset.subscript.syntax"
+kind = "option_present"
+target = "[ OFFSET <offset_row_count> ]"
+note = ""
+anchor = "doc.statements.select.offset / Syntax"
+sql = "SELECT c1 FROM t1 ORDER BY c1 LIMIT 2 OFFSET 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.offset.subscript.syntax"
+kind = "operand_type_class"
+target = "<offset_row_count> in [ OFFSET <offset_row_count> ]"
+note = "a valid integer_literal"
+anchor = "doc.statements.select.offset / Syntax"
+sql = "SELECT c1 FROM t1 ORDER BY c1 LIMIT 2 OFFSET 1"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "ch.query.select.offset.subscript.syntax"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23 rejects a second offset after a comma limit (Code 62). The comma and keyword supply the same operand."
+
+[[limit]]
+form = "ch.query.select.offset.subscript.syntax"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 ORDER BY c1 LIMIT 1 , 2 OFFSET 1"
+note = "A comma offset cannot be repeated as a keyword."
+anchor = "doc.statements.select.offset / Syntax"
+sql = "SELECT c1 FROM t1 ORDER BY c1 LIMIT 1 , 2 OFFSET 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.offset.subscript.syntax"
+kind = "positive"
+target = "SELECT c1 FROM t1 ORDER BY c1 LIMIT 3 OFFSET 2"
+note = "Supply the count then one offset."
+anchor = "doc.statements.select.offset / Syntax"
+sql = "SELECT c1 FROM t1 ORDER BY c1 LIMIT 3 OFFSET 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.aggregate.categoricalinformationvalue"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ("
+anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
+sql = "SELECT categoricalInformationValue 1 , 0 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.aggregate.categoricalinformationvalue"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required )"
+anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
+sql = "SELECT categoricalInformationValue ( 1 , 0"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.aggregate.grouparrayinsertat"
+kind = "required_operand_missing"
+target = "<default_x>"
+note = "omit <default_x>"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+sql = "SELECT groupArrayInsertAt ( , 2 ) ( 7 , 0 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.aggregate.grouparrayinsertat"
+kind = "required_operand_missing"
+target = "<size>"
+note = "omit <size>"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+sql = "SELECT groupArrayInsertAt ( 1 , ) ( 7 , 0 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.aggregate.grouparrayinsertat"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ("
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+sql = "SELECT groupArrayInsertAt 1 , 2 ) ( 7 , 0 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.aggregate.grouparrayinsertat"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required )"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+sql = "SELECT groupArrayInsertAt ( 1 , 2 ( 7 , 0 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.aggregate.grouparrayinsertat"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ( #2"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+sql = "SELECT groupArrayInsertAt ( 1 , 2 ) 7 , 0 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.aggregate.grouparrayinsertat"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ) #2"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+sql = "SELECT groupArrayInsertAt ( 1 , 2 ) ( 7 , 0"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.aggregate.parametric.windowfunnel"
+kind = "required_operand_missing"
+target = "<mode> in [ <mode> , [ <mode> , ... ] ]"
+note = "omit <mode>"
+anchor = "doc.aggregate-functions.parametric-functions / windowFunnel"
+sql = "SELECT windowFunnel ( 60 , , 'strict_order' ) ( now ( ) , 1 , 0 , 1 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "required_operand_missing"
+target = "<x>"
+note = "omit <x>"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "required_operand_missing"
+target = "<y>"
+note = "omit <y>"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ("
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required )"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses ( 1 , 2 , 2 , 3 , 1 , 2 , 4 , 5 , 3 , 2"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "required_operand_missing"
+target = "<x>"
+note = "omit <x>"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon((,2),[(0,0),(4,0),(0,5)])"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "option_present"
+target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
+note = "the list continued at least once"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon((1, 2), [(0, 0), (4, 0), (0, 5)])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ("
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon(1,2),[(0,0),(4,0),(0,5)])"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ( #2"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon(1,2),[(0,0),(4,0),(0,5)])"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required )"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon((1,2,[(0,0),(4,0),(0,5)])"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ) #2"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon((1,2),[(0,0),(4,0),(0,5)]"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.table.mergetreeindex"
+kind = "required_operand_missing"
+target = "<true> in [ , <with_marks> = <true> ]"
+note = "omit <true>"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+sql = "SELECT * FROM mergeTreeIndex ( default , t1 , with_marks = )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.table.mergetreeindex"
+kind = "required_operand_missing"
+target = "<true> in [ , <with_minmax> = <true> ]"
+note = "omit <true>"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+sql = "SELECT * FROM mergeTreeIndex ( default , t1 , with_minmax = )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.functions.uuid.generatesnowflakeid"
+kind = "required_operand_missing"
+target = "<expr> in [ <expr> , [ <machine_id> ] ]"
+note = "omit <expr>"
+anchor = "doc.functions.uuid-functions / generateSnowflakeID"
+sql = "SELECT generateSnowflakeID ( , 1 )"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "required_operand_missing"
+target = "<y>"
+note = "omit <y>"
+reason = "ClickHouse 26.1.12.23 reads (1,) as a one-element tuple; a missing second coordinate is not a syntax error."
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "positive"
+target = "SELECT pointInPolygon((1,),[(0,0),(4,0),(0,5)])"
+note = "A trailing comma denotes a tuple."
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon((1,),[(0,0),(4,0),(0,5)])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "negative_neighbour"
+target = "SELECT pointInPolygon((1,,),[(0,0),(4,0),(0,5)])"
+note = "An empty interior element is invalid."
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon((1,,),[(0,0),(4,0),(0,5)])"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.functions.table.executable"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required SETTINGS in [ , SETTINGS ... ]"
+reason = "ClickHouse 26.1.12.23 parses an equality without SETTINGS as an ordinary argument."
+
+[[limit]]
+form = "ch.functions.table.executable"
+kind = "positive"
+target = "SELECT * FROM executable ( 'missing_script' , TSV , 'c1 Int32' , max_threads = 1 )"
+note = "The equality is an argument without SETTINGS."
+anchor = "doc.table-functions.executable / Syntax"
+sql = "SELECT * FROM executable ( 'missing_script' , TSV , 'c1 Int32' , max_threads = 1 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.executable"
+kind = "negative_neighbour"
+target = "SELECT * FROM executable ( 'missing_script' , TSV , 'c1 Int32' , SETTINGS max_threads = )"
+note = "A setting requires a value."
+anchor = "doc.table-functions.executable / Syntax"
+sql = "SELECT * FROM executable ( 'missing_script' , TSV , 'c1 Int32' , SETTINGS max_threads = )"
+context = "raw"
+expect = "reject"

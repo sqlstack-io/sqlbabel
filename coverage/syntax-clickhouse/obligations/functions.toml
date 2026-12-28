@@ -890,18 +890,6 @@ target = "[ , <category2> , ... , ]"
 note = "the list continued at least once"
 
 [[obligation]]
-id = "ch.functions.aggregate.categoricalinformationvalue.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ("
-
-[[obligation]]
-id = "ch.functions.aggregate.categoricalinformationvalue.o008"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required )"
-
-[[obligation]]
 id = "ch.functions.aggregate.categoricalinformationvalue.o001"
 kind = "positive"
 required = true
@@ -930,6 +918,20 @@ required = true
 target = "<tag>"
 anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
 note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.aggregate.categoricalinformationvalue.o007"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
+note = "the form without its required ("
+
+[[obligation]]
+id = "ch.functions.aggregate.categoricalinformationvalue.o008"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.aggregate-functions.reference.categorical-information-value / categoricalInformationValue"
+note = "the form without its required )"
 
 [[obligation]]
 id = "ch.functions.aggregate.combinators.ordefault.o001"
@@ -2613,20 +2615,6 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.functions.aggregate.grouparrayinsertat.o002"
-kind = "required_operand_missing"
-required = true
-target = "<default_x>"
-note = "omit <default_x>"
-
-[[obligation]]
-id = "ch.functions.aggregate.grouparrayinsertat.o004"
-kind = "required_operand_missing"
-required = true
-target = "<size>"
-note = "omit <size>"
-
-[[obligation]]
 id = "ch.functions.aggregate.grouparrayinsertat.o006"
 kind = "option_present"
 required = true
@@ -2659,30 +2647,6 @@ kind = "operand_type_class"
 required = true
 target = "<pos> in [ <x> , <pos> ]"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.aggregate.grouparrayinsertat.o012"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ("
-
-[[obligation]]
-id = "ch.functions.aggregate.grouparrayinsertat.o013"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required )"
-
-[[obligation]]
-id = "ch.functions.aggregate.grouparrayinsertat.o014"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( #2"
-
-[[obligation]]
-id = "ch.functions.aggregate.grouparrayinsertat.o015"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) #2"
 
 [[obligation]]
 id = "ch.functions.aggregate.grouparrayinsertat.o016"
@@ -2722,6 +2686,50 @@ required = true
 target = "<size>"
 anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
 note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.aggregate.grouparrayinsertat.o002"
+kind = "required_operand_missing"
+required = true
+target = "<default_x>"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+note = "omit <default_x>"
+
+[[obligation]]
+id = "ch.functions.aggregate.grouparrayinsertat.o004"
+kind = "required_operand_missing"
+required = true
+target = "<size>"
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+note = "omit <size>"
+
+[[obligation]]
+id = "ch.functions.aggregate.grouparrayinsertat.o012"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+note = "the form without its required ("
+
+[[obligation]]
+id = "ch.functions.aggregate.grouparrayinsertat.o013"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.aggregate.grouparrayinsertat.o014"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+note = "the form without its required ( #2"
+
+[[obligation]]
+id = "ch.functions.aggregate.grouparrayinsertat.o015"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.aggregate-functions.reference.group-array-insert-at / groupArrayInsertAt"
+note = "the form without its required ) #2"
 
 [[obligation]]
 id = "ch.functions.aggregate.grouparrayintersect.o001"
@@ -5183,13 +5191,6 @@ required = true
 target = "[ <mode> , [ <mode> , ... ] ]"
 
 [[obligation]]
-id = "ch.functions.aggregate.parametric.windowfunnel.o005"
-kind = "required_operand_missing"
-required = true
-target = "<mode> in [ <mode> , [ <mode> , ... ] ]"
-note = "omit <mode>"
-
-[[obligation]]
 id = "ch.functions.aggregate.parametric.windowfunnel.o006"
 kind = "operand_type_class"
 required = true
@@ -5289,6 +5290,14 @@ kind = "option_absent"
 required = true
 target = "[ <mode> , ... ]"
 anchor = "doc.aggregate-functions.parametric-functions / windowFunnel"
+
+[[obligation]]
+id = "ch.functions.aggregate.parametric.windowfunnel.o005"
+kind = "required_operand_missing"
+required = true
+target = "<mode> in [ <mode> , [ <mode> , ... ] ]"
+anchor = "doc.aggregate-functions.parametric-functions / windowFunnel"
+note = "omit <mode>"
 
 [[obligation]]
 id = "ch.functions.aggregate.quantile.median.o001"
@@ -35508,32 +35517,6 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o002"
-kind = "required_operand_missing"
-required = true
-target = "<x>"
-note = "omit <x>"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o004"
-kind = "required_operand_missing"
-required = true
-target = "<y>"
-note = "omit <y>"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o014"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ("
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinellipses.o015"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required )"
-
-[[obligation]]
 id = "ch.functions.geo.coordinates.pointinellipses.o016"
 kind = "positive"
 required = true
@@ -35629,49 +35612,34 @@ anchor = "doc.functions.geo.coordinates / pointInEllipses"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o002"
+id = "ch.functions.geo.coordinates.pointinellipses.o002"
 kind = "required_operand_missing"
 required = true
 target = "<x>"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
 note = "omit <x>"
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o004"
+id = "ch.functions.geo.coordinates.pointinellipses.o004"
 kind = "required_operand_missing"
 required = true
 target = "<y>"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
 note = "omit <y>"
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o006"
-kind = "option_present"
-required = true
-target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o008"
+id = "ch.functions.geo.coordinates.pointinellipses.o014"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
 note = "the form without its required ("
 
 [[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o009"
+id = "ch.functions.geo.coordinates.pointinellipses.o015"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ( #2"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o010"
-kind = "negative_neighbour"
-required = true
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
 note = "the form without its required )"
-
-[[obligation]]
-id = "ch.functions.geo.coordinates.pointinpolygon.o011"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) #2"
 
 [[obligation]]
 id = "ch.functions.geo.coordinates.pointinpolygon.o012"
@@ -35710,6 +35678,66 @@ kind = "option_absent"
 required = true
 target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
 anchor = "doc.functions.geo.coordinates / pointInPolygon"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o002"
+kind = "required_operand_missing"
+required = true
+target = "<x>"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "omit <x>"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o006"
+kind = "option_present"
+required = true
+target = "[ ( <a> , <b> ) , ( <c> , <d> ) ... ]"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o008"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "the form without its required ("
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o009"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "the form without its required ( #2"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o010"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o011"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "the form without its required ) #2"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o013"
+kind = "positive"
+required = true
+target = "SELECT pointInPolygon((1,),[(0,0),(4,0),(0,5)])"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "A trailing comma denotes a tuple."
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o014"
+kind = "negative_neighbour"
+required = true
+target = "SELECT pointInPolygon((1,,),[(0,0),(4,0),(0,5)])"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "An empty interior element is invalid."
 
 [[obligation]]
 id = "ch.functions.geo.flipcoordinates.o001"
@@ -65777,12 +65805,6 @@ required = true
 note = "the form without its required ("
 
 [[obligation]]
-id = "ch.functions.table.executable.o013"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required SETTINGS in [ , SETTINGS ... ]"
-
-[[obligation]]
 id = "ch.functions.table.executable.o014"
 kind = "negative_neighbour"
 required = true
@@ -65825,6 +65847,22 @@ kind = "interaction_all_options"
 required = true
 anchor = "doc.table-functions.executable / Syntax"
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.table.executable.o019"
+kind = "positive"
+required = true
+target = "SELECT * FROM executable ( 'missing_script' , TSV , 'c1 Int32' , max_threads = 1 )"
+anchor = "doc.table-functions.executable / Syntax"
+note = "The equality is an argument without SETTINGS."
+
+[[obligation]]
+id = "ch.functions.table.executable.o020"
+kind = "negative_neighbour"
+required = true
+target = "SELECT * FROM executable ( 'missing_script' , TSV , 'c1 Int32' , SETTINGS max_threads = )"
+anchor = "doc.table-functions.executable / Syntax"
+note = "A setting requires a value."
 
 [[obligation]]
 id = "ch.functions.table.file.o001"
@@ -69214,24 +69252,10 @@ required = true
 target = "[ , <with_marks> = <true> ]"
 
 [[obligation]]
-id = "ch.functions.table.mergetreeindex.o008"
-kind = "required_operand_missing"
-required = true
-target = "<true> in [ , <with_marks> = <true> ]"
-note = "omit <true>"
-
-[[obligation]]
 id = "ch.functions.table.mergetreeindex.o011"
 kind = "option_absent"
 required = true
 target = "[ , <with_minmax> = <true> ]"
-
-[[obligation]]
-id = "ch.functions.table.mergetreeindex.o013"
-kind = "required_operand_missing"
-required = true
-target = "<true> in [ , <with_minmax> = <true> ]"
-note = "omit <true>"
 
 [[obligation]]
 id = "ch.functions.table.mergetreeindex.o015"
@@ -69329,6 +69353,22 @@ kind = "interaction_all_options"
 required = true
 anchor = "doc.table-functions.merge-tree-index / Syntax"
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.functions.table.mergetreeindex.o008"
+kind = "required_operand_missing"
+required = true
+target = "<true> in [ , <with_marks> = <true> ]"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+note = "omit <true>"
+
+[[obligation]]
+id = "ch.functions.table.mergetreeindex.o013"
+kind = "required_operand_missing"
+required = true
+target = "<true> in [ , <with_minmax> = <true> ]"
+anchor = "doc.table-functions.merge-tree-index / Syntax"
+note = "omit <true>"
 
 [[obligation]]
 id = "ch.functions.table.mergetreeprojection.o001"
@@ -86544,13 +86584,6 @@ required = true
 target = "[ <expr> , [ <machine_id> ] ]"
 
 [[obligation]]
-id = "ch.functions.uuid.generatesnowflakeid.o004"
-kind = "required_operand_missing"
-required = true
-target = "<expr> in [ <expr> , [ <machine_id> ] ]"
-note = "omit <expr>"
-
-[[obligation]]
 id = "ch.functions.uuid.generatesnowflakeid.o005"
 kind = "operand_type_class"
 required = true
@@ -86588,6 +86621,14 @@ kind = "option_absent"
 required = true
 target = "[ <machine_id> ]"
 anchor = "doc.functions.uuid-functions / generateSnowflakeID"
+
+[[obligation]]
+id = "ch.functions.uuid.generatesnowflakeid.o004"
+kind = "required_operand_missing"
+required = true
+target = "<expr> in [ <expr> , [ <machine_id> ] ]"
+anchor = "doc.functions.uuid-functions / generateSnowflakeID"
+note = "omit <expr>"
 
 [[obligation]]
 id = "ch.functions.uuid.generateuuidv4.o001"

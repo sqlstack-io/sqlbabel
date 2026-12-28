@@ -2633,66 +2633,93 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.query.select.limit.select-top-from-numbers.syntax.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.query.select.limit.select-top-from-numbers.syntax.o002"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TOP"
-
-[[obligation]]
-id = "ch.query.select.limit.select-top-from-numbers.syntax.o003"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required 0"
-
-[[obligation]]
-id = "ch.query.select.limit.select-top-from-numbers.syntax.o004"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required 1"
-
-[[obligation]]
-id = "ch.query.select.limit.select-top-from-numbers.syntax.o005"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FROM"
-
-[[obligation]]
-id = "ch.query.select.limit.select-top-from-numbers.syntax.o006"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required numbers"
-
-[[obligation]]
-id = "ch.query.select.limit.select-top-from-numbers.syntax.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ("
-
-[[obligation]]
-id = "ch.query.select.limit.select-top-from-numbers.syntax.o008"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required 100"
-
-[[obligation]]
-id = "ch.query.select.limit.select-top-from-numbers.syntax.o009"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required )"
-
-[[obligation]]
 id = "ch.query.select.limit.select-top-from-numbers.syntax.o010"
 kind = "positive"
 required = true
 target = "concrete inputs"
 anchor = "doc.statements.select.limit / Syntax"
 note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.o001"
+kind = "positive"
+required = true
+anchor = "doc.statements.select.limit / Syntax"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.o002"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.select.limit / Syntax"
+note = "the form without its required TOP"
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.o003"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.select.limit / Syntax"
+note = "the form without its required 0"
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.o005"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.select.limit / Syntax"
+note = "the form without its required FROM"
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.o006"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.select.limit / Syntax"
+note = "the form without its required numbers"
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.o007"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.select.limit / Syntax"
+note = "the form without its required ("
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.o009"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.select.limit / Syntax"
+note = "the form without its required )"
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.o011"
+kind = "positive"
+required = true
+target = "SELECT TOP 0. * FROM numbers ( 100 )"
+anchor = "doc.statements.select.limit / Syntax"
+note = "A trailing point is part of one numeric token."
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.o012"
+kind = "positive"
+required = true
+target = "EXPLAIN AST SELECT TOP 0.1 * FROM numbers ( )"
+anchor = "doc.statements.select.limit / Syntax"
+note = "Function arity is checked after parsing."
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.o013"
+kind = "negative_neighbour"
+required = true
+target = "SELECT TOP 0 . * FROM numbers ( 100 )"
+anchor = "doc.statements.select.limit / Syntax"
+note = "A separated point is not part of the count."
+
+[[obligation]]
+id = "ch.query.select.limit.select-top-from-numbers.syntax.o014"
+kind = "negative_neighbour"
+required = true
+target = "SELECT TOP 0.1 * FROM numbers ( , )"
+anchor = "doc.statements.select.limit / Syntax"
+note = "A comma needs an argument on either side."
 
 [[obligation]]
 id = "ch.query.select.offset.subscript.o001"
@@ -2836,22 +2863,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.query.select.offset.subscript.syntax.o002"
-kind = "option_present"
-required = true
-target = "[ LIMIT [ <n> , ] <m> ]"
-
-[[obligation]]
 id = "ch.query.select.offset.subscript.syntax.o003"
 kind = "option_absent"
 required = true
 target = "[ LIMIT [ <n> , ] <m> ]"
-
-[[obligation]]
-id = "ch.query.select.offset.subscript.syntax.o004"
-kind = "option_present"
-required = true
-target = "[ <n> , ]"
 
 [[obligation]]
 id = "ch.query.select.offset.subscript.syntax.o005"
@@ -2867,31 +2882,11 @@ target = "<n> in [ <n> , ]"
 note = "omit <n>"
 
 [[obligation]]
-id = "ch.query.select.offset.subscript.syntax.o007"
-kind = "operand_type_class"
-required = true
-target = "<n> in [ <n> , ]"
-note = "a valid integer_literal"
-
-[[obligation]]
 id = "ch.query.select.offset.subscript.syntax.o009"
 kind = "required_operand_missing"
 required = true
 target = "<m> in [ LIMIT [ <n> , ] <m> ]"
 note = "omit <m>"
-
-[[obligation]]
-id = "ch.query.select.offset.subscript.syntax.o010"
-kind = "operand_type_class"
-required = true
-target = "<m> in [ LIMIT [ <n> , ] <m> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.query.select.offset.subscript.syntax.o011"
-kind = "option_present"
-required = true
-target = "[ OFFSET <offset_row_count> ]"
 
 [[obligation]]
 id = "ch.query.select.offset.subscript.syntax.o012"
@@ -2907,25 +2902,73 @@ target = "<offset_row_count> in [ OFFSET <offset_row_count> ]"
 note = "omit <offset_row_count>"
 
 [[obligation]]
-id = "ch.query.select.offset.subscript.syntax.o014"
-kind = "operand_type_class"
-required = true
-target = "<offset_row_count> in [ OFFSET <offset_row_count> ]"
-note = "a valid integer_literal"
-
-[[obligation]]
-id = "ch.query.select.offset.subscript.syntax.o016"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.query.select.offset.subscript.syntax.o017"
 kind = "positive"
 required = true
 target = "concrete inputs"
 anchor = "doc.statements.select.offset / Syntax"
 note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.syntax.o002"
+kind = "option_present"
+required = true
+target = "[ LIMIT [ <n> , ] <m> ]"
+anchor = "doc.statements.select.offset / Syntax"
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.syntax.o004"
+kind = "option_present"
+required = true
+target = "[ <n> , ]"
+anchor = "doc.statements.select.offset / Syntax"
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.syntax.o007"
+kind = "operand_type_class"
+required = true
+target = "<n> in [ <n> , ]"
+anchor = "doc.statements.select.offset / Syntax"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.syntax.o010"
+kind = "operand_type_class"
+required = true
+target = "<m> in [ LIMIT [ <n> , ] <m> ]"
+anchor = "doc.statements.select.offset / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.syntax.o011"
+kind = "option_present"
+required = true
+target = "[ OFFSET <offset_row_count> ]"
+anchor = "doc.statements.select.offset / Syntax"
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.syntax.o014"
+kind = "operand_type_class"
+required = true
+target = "<offset_row_count> in [ OFFSET <offset_row_count> ]"
+anchor = "doc.statements.select.offset / Syntax"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.syntax.o018"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY c1 LIMIT 1 , 2 OFFSET 1"
+anchor = "doc.statements.select.offset / Syntax"
+note = "A comma offset cannot be repeated as a keyword."
+
+[[obligation]]
+id = "ch.query.select.offset.subscript.syntax.o019"
+kind = "positive"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY c1 LIMIT 3 OFFSET 2"
+anchor = "doc.statements.select.offset / Syntax"
+note = "Supply the count then one offset."
 
 [[obligation]]
 id = "ch.query.select.order-by.o001"

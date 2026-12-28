@@ -4,8 +4,8 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::expressions::operators::models::{Cube, GroupingSets, Rollup};
 use sqlbabel_syntax::expressions::queries::models::{
-    Cte, GroupBy, Having, Limit, NamedWindow, Offset, OrderBy, Ordered, Qualify, Select, Where,
-    With,
+    Cte, Fetch, GroupBy, Having, Limit, NamedWindow, Offset, OrderBy, Ordered, Qualify, Select,
+    Top, Where, With,
 };
 use sqlbabel_syntax::tokens::models::SourceSpan;
 
@@ -166,15 +166,22 @@ impl Parser<'_> {
         }
         select.all = all;
         if self.kw("TOP") {
-            let start: usize = self.offset();
+            select.row_limit_span = self.token_range(self.at);
             self.at += 1;
             let bracketed: bool = self.eat(TokenKind::OpeningRoundBracket);
-            self.expect_kind(TokenKind::Number)?;
+            if !self.is(TokenKind::Number) {
+                return Err(self.error());
+            }
+            let this = self.operand()?;
             if bracketed {
                 self.expect_kind(TokenKind::ClosingRoundBracket)?;
             }
-            self.eat_kws(&["WITH", "TIES"]);
-            self.gap("select_top", start);
+            select.top = Some(Top {
+                this,
+                percent: false,
+                parenthesized: bracketed,
+                with_ties: self.eat_kws(&["WITH", "TIES"]),
+            });
         }
         let mut item_head: usize = self.at;
         let mut item_spans = sqlbabel_syntax::tokens::models::ItemSpans::default();
@@ -329,26 +336,33 @@ impl Parser<'_> {
 
     /// `LIMIT [o,] n [OFFSET o] [WITH TIES] [BY ...]`, `OFFSET ... [FETCH ...]`, then a LIMIT.
     fn select_limits(&mut self, mut select: Select) -> Parsing<Select> {
-        let mut limited: bool = false;
-        if self.kw("LIMIT") || self.kw("OFFSET") {
+        if self.kw_in(0, &["LIMIT", "OFFSET", "FETCH"]) {
             select.row_limit_span = self.token_range(self.at);
         }
         if self.eat_kw("LIMIT") {
-            limited = true;
-            let (count, offset) = self.limit_values()?;
-            if self.kws(&["WITH", "TIES"]) {
-                let ties: usize = self.offset();
-                self.at += 2;
-                self.gap("with_ties", ties);
-            }
+            let (mut count, mut offset, mut comma) = self.limit_values()?;
             if self.eat_kw("BY") {
+                if select.distinct_on.is_some() {
+                    return Err(self.error());
+                }
+                select.limit_by_count = Some(count);
+                select.limit_by_offset = offset;
+                select.limit_by_comma = comma;
                 select.limit_by = Some(match self.eat_kw("ALL") {
                     true => Vec::new(),
                     false => self.comma_list(|parser| parser.element())?,
                 });
+                if !self.eat_kw("LIMIT") {
+                    return Ok(select);
+                }
+                (count, offset, comma) = self.limit_values()?;
+            }
+            if select.top.is_some() {
+                return Err(self.error_with("Can not use TOP and LIMIT together", false));
             }
             select.limit = Some(limit(count));
             select.offset = offset.map(|this| Offset { this, rows: None });
+            select.limit_comma = comma;
         } else if self.eat_kw("OFFSET") {
             let this: Expression = self.element()?;
             let row: bool = self.eat_kw("ROW");
@@ -360,50 +374,58 @@ impl Parser<'_> {
                 this,
                 rows: (row || rows).then_some(true),
             });
-            if self.kw("FETCH") {
-                let fetch: usize = self.offset();
-                self.skip_fetch()?;
-                self.gap("offset_fetch", fetch);
+            select.offset_row = row;
+            if !row && !rows {
+                return Ok(select);
             }
         }
-        if limited && select.limit_by.is_some() && self.kw("LIMIT") {
-            let second: usize = self.offset();
-            self.at += 1;
-            self.limit_values()?;
-            self.eat_kws(&["WITH", "TIES"]);
-            self.gap("limit_after_limit_by", second);
+        if select.limit.is_none() && self.eat_kw("FETCH") {
+            if select.order_by.is_none() {
+                return Err(
+                    self.error_with("Can not use OFFSET FETCH clause without ORDER BY", false)
+                );
+            }
+            let direction = if self.eat_kw("FIRST") {
+                "FIRST"
+            } else {
+                self.expect_kw("NEXT")?;
+                "NEXT"
+            };
+            let count = self.element()?;
+            select.fetch_row = self.eat_kw("ROW");
+            if !select.fetch_row {
+                self.expect_kw("ROWS")?;
+            }
+            let with_ties = self.eat_kws(&["WITH", "TIES"]);
+            if !with_ties {
+                self.expect_kw("ONLY")?;
+            }
+            select.fetch = Some(Fetch {
+                direction: Some(direction.to_owned()),
+                count: Some(count),
+                percent: false,
+                rows: true,
+                with_ties,
+            });
         }
         Ok(select)
     }
 
-    /// `n`, `o, n` or `n OFFSET o`: the count and the offset.
-    fn limit_values(&mut self) -> Parsing<(Expression, Option<Expression>)> {
+    /// `n`, `o, n` or `n OFFSET o`: count, offset and comma spelling.
+    fn limit_values(&mut self) -> Parsing<(Expression, Option<Expression>, bool)> {
         let first: Expression = self.element()?;
-        if self.eat(TokenKind::Comma) {
-            let count: Expression = self.element()?;
-            return Ok((count, Some(first)));
+        let values = if self.eat(TokenKind::Comma) {
+            (self.element()?, Some(first), true)
+        } else if self.eat_kw("OFFSET") {
+            (first, Some(self.element()?), false)
+        } else {
+            (first, None, false)
+        };
+        let ties = self.offset();
+        if self.eat_kws(&["WITH", "TIES"]) {
+            self.gap("with_ties", ties);
         }
-        if self.eat_kw("OFFSET") {
-            let offset: Expression = self.element()?;
-            return Ok((first, Some(offset)));
-        }
-        Ok((first, None))
-    }
-
-    /// `FETCH FIRST|NEXT n ROW|ROWS ONLY|WITH TIES`, parsed and not kept.
-    fn skip_fetch(&mut self) -> Parsing<()> {
-        self.expect_kw("FETCH")?;
-        if !self.eat_kw("FIRST") {
-            self.expect_kw("NEXT")?;
-        }
-        self.element()?;
-        if !self.eat_kw("ROW") {
-            self.expect_kw("ROWS")?;
-        }
-        if !self.eat_kws(&["WITH", "TIES"]) {
-            self.expect_kw("ONLY")?;
-        }
-        Ok(())
+        Ok(values)
     }
 
     /// The error at the token `offset` ahead.
