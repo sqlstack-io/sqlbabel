@@ -46,8 +46,14 @@ pub const EMPTY_ARRAYS: &[(&str, &str, &str)] = &[
 pub const INTEGER_AGGREGATE_ID: &str = "clickhouse.integer_aggregate";
 /// Pointwise operations on positional integer fields.
 pub const TUPLE_OPERATION_ID: &str = "clickhouse.tuple_operation";
+/// Two-coordinate array metrics and positional tuple normalization.
+pub const VECTOR_METRIC_ID: &str = "clickhouse.vector_metric";
+/// Real-valued functions of integer inputs converted to double precision.
+pub const INTEGER_MATH_ID: &str = "clickhouse.integer_math";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    INTEGER_MATH_ID,
+    VECTOR_METRIC_ID,
     TUPLE_OPERATION_ID,
     INTEGER_AGGREGATE_ID,
     ARRAY_PROJECT_ID,

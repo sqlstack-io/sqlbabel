@@ -34,6 +34,28 @@ const UINT64: ClickHouseType = ClickHouseType::Integer {
 fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
     let test_cases = [
         ConstructorTestCase {
+            description: "binary math keeps the ordered integer domains and nullable result",
+            query: "SELECT atan2(n, x1) AS r FROM input",
+            expected_signature: Ok(
+                "clickhouse.integer_math(atan2(Nullable(Int8))->Nullable(Float64),Int32)",
+            ),
+        },
+        ConstructorTestCase {
+            description: "a tuple distance has a different result type from an array distance",
+            query: "SELECT L2SquaredDistance((255,0),(0,255)) AS r",
+            expected_signature: Err("L2SquaredDistance"),
+        },
+        ConstructorTestCase {
+            description: "a third coordinate cannot be ignored",
+            query: "SELECT L1Distance([1,2],[2,3,4]) AS r",
+            expected_signature: Err("L1Distance"),
+        },
+        ConstructorTestCase {
+            description: "integer powers of two do not prove arbitrary powers",
+            query: "SELECT pow(x1,6) AS r FROM input",
+            expected_signature: Err("pow"),
+        },
+        ConstructorTestCase {
             description: "a zero in just one denominator prevents row division",
             query: "SELECT tupleIntDiv((4, 5), (2, 0)) AS r",
             expected_signature: Err("tupleIntDiv"),
@@ -581,6 +603,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
 #[test]
 fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_construct() {
     let test_cases = [
+        ConstructTestCase {
+            description: "a NULL dividend can still raise on its underlying logarithm",
+            query: "SELECT intDiv(log10(n), 1) AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:intDiv",
+        },
         ConstructTestCase {
             description: "math stays refused: ClickHouse's exp is not correctly rounded",
             query: "SELECT exp(d) AS r FROM input ORDER BY ordinal",

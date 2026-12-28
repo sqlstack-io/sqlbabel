@@ -10,6 +10,8 @@ pub const LIST_TRANSFORM: &str = "duckdb.list_transform";
 pub const QUANTILE_DISC: &str = "duckdb.quantile_disc";
 /// Whole-group integer reductions with explicit empty-group defaults.
 pub const INTEGER_REDUCTION: &str = "duckdb.integer_reduction";
+/// Real-valued functions with integer inputs and explicit domain guards.
+pub const INTEGER_MATH: &str = "duckdb.integer_math";
 /// A positional row without field coercion.
 pub const POSITIONAL_ROW: &str = "duckdb.positional_row";
 /// An ordered map with distinct keys and separately typed values.

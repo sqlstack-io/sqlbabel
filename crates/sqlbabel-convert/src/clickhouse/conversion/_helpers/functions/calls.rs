@@ -17,7 +17,7 @@ use crate::clickhouse::conversion::_helpers::expressions::operators::{
 };
 use crate::clickhouse::conversion::_helpers::expressions::strings::{concat_call, cut_to_zero};
 use crate::clickhouse::conversion::_helpers::functions::collections::{
-    bitmap, element_type, list_operation, tuple_operation,
+    bitmap, element_type, list_operation, tuple_operation, vector_metric,
 };
 use crate::clickhouse::conversion::_helpers::functions::lambdas::array_map;
 use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
@@ -87,6 +87,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         .map(|argument| expression(argument, site))
         .collect::<Result<Vec<_>, _>>()?;
     if let Some(value) = list_operation(&name, &arguments, site) {
+        return Ok(value);
+    }
+    if let Some(value) = vector_metric(&name, args, &arguments, site) {
         return Ok(value);
     }
     if let Some(value) = tuple_operation(&name, args, &arguments, site) {

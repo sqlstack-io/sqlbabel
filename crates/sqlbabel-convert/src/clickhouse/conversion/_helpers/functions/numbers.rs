@@ -1,5 +1,6 @@
 //! Number functions DuckDB computes exactly as ClickHouse: `abs`, `sign`, `sqrt`, `avg2`, `midpoint`, `min2`, `max2`, `greatest`, `least`, `clamp`, `positiveModulo`, `factorial`, `intExp2`, `intExp10`, the float tests and the constants.
 
+use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::literals::{
@@ -130,6 +131,26 @@ pub(crate) fn number_call(
         "assumeNotNull" => assume_not_null(name, arguments, site),
         "divideOrNull" => divide_or_null(name, arguments, site),
         _ => {
+            if matches!(arguments, [_] | [_, _]) && arguments.iter().all(integral) {
+                let mut operands: Vec<(&str, ScalarOperand)> = Vec::with_capacity(arguments.len());
+                for value in arguments {
+                    let ClickHouseType::Integer { signed, bits } = value.data_type else {
+                        return None;
+                    };
+                    operands.push((
+                        &value.sql,
+                        ScalarOperand {
+                            kind: ElementKind::Integer { signed, bits },
+                            nullable: value.nullable,
+                        },
+                    ));
+                }
+                if let Some((sql, nullable)) =
+                    ScalarOperand::integer_math(name, &operands, site.log)
+                {
+                    return Some(Ok(Emitted::typed(sql, ClickHouseType::Float64, nullable)));
+                }
+            }
             return rounding_call(name, arguments, site)
                 .or_else(|| bit_call(name, arguments, site))
                 .or_else(|| encoding_call(name, arguments, site))

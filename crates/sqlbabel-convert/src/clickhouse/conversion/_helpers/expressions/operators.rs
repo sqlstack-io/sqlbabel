@@ -381,6 +381,12 @@ pub(crate) fn integer_division(
         && left_type == ClickHouseType::Float64
         && right_type.is_number()
     {
+        if nullable && (left.bounds.is_none() || right.bounds.is_none()) {
+            return Err(outside(
+                kind,
+                "unbounded nullable floating quotient".to_owned(),
+            ));
+        }
         return Ok(float_quotient(&left, &right, nullable));
     }
     let result = arithmetic_type(operator, &left_type, &right_type)
@@ -515,6 +521,11 @@ pub(crate) fn comparison(
                 }
             ),
         };
+        if left.nullable || right.nullable {
+            test = format!(
+                "CASE WHEN {left_sql} IS NULL OR {right_sql} IS NULL THEN NULL ELSE {test} END"
+            );
+        }
     }
     Ok(predicate(
         format!("({test})"),

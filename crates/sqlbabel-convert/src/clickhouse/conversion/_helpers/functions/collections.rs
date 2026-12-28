@@ -49,6 +49,31 @@ pub(crate) fn list_operation(name: &str, values: &[Emitted], site: Site<'_>) -> 
     ))
 }
 
+/// A list type alone cannot prove that a vector has two coordinates.
+pub(crate) fn vector_metric(
+    name: &str,
+    args: &[Value],
+    values: &[Emitted],
+    site: Site<'_>,
+) -> Option<Emitted> {
+    for node in args {
+        let ("array", payload) = node_kind(node)? else {
+            return None;
+        };
+        let [_, _] = list(payload.as_object()?, "expressions") else {
+            return None;
+        };
+    }
+    let left = values.first()?;
+    let right = match values {
+        [_] => None,
+        [_, value] => Some((value.sql.as_str(), element_type(value)?)),
+        _ => return None,
+    };
+    let sql = element_type(left)?.vector_metric(name, &left.sql, right, site.log)?;
+    Some(Emitted::typed(sql, ClickHouseType::Float64, false))
+}
+
 /// Keep the syntactic distinction between a scalar and a singleton row.
 pub(crate) fn tuple_operation(
     name: &str,
@@ -103,7 +128,14 @@ pub(crate) fn tuple_operation(
         }
         _ => return None,
     };
-    let (sql, output) = step.arithmetic(name, &left.sql, right, site.log)?;
+    let (sql, output) = step
+        .arithmetic(name, &left.sql, right, site.log)
+        .or_else(|| {
+            if right.is_some() {
+                return None;
+            }
+            step.normalize(name, &left.sql, site.log)
+        })?;
     let mut fields: Vec<(ClickHouseType, bool)> = Vec::new();
     for field in output {
         let ty = match field.kind {
