@@ -22,7 +22,13 @@ from scripts.compatibility._helpers.compose import (
     reviewed_warning,
 )
 from scripts.compatibility._helpers.receipts import control_receipt, digest, fingerprint
-from scripts.compatibility._helpers.route_forms import catalogue_step, credit, route_forms, scripted
+from scripts.compatibility._helpers.route_forms import (
+    catalogue_step,
+    credit,
+    route_forms,
+    scripted,
+    uncovered_cast,
+)
 from scripts.compatibility._helpers.route_rows import (
     _cell,
     _same_engine_or_replayed,
@@ -44,6 +50,7 @@ from scripts.compatibility.constants import (
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
+    CastSiteTestCase,
     CatalogueStepTestCase,
     ClickhouseNanTestCase,
     PrecisionWarningTestCase,
@@ -2408,6 +2415,38 @@ def test_given_empty_precision_warning_when_allowed_then_it_is_not_a_row_witness
 
 SPELLING: tuple[str, ...] = ("duckdb.quoted_identifier", "duckdb.type")
 DIVIDE: tuple[str, ...] = ("s.divide(number(10,2),number(5,0))",)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        CastSiteTestCase("only muted input", "x", "stepped"),
+        CastSiteTestCase("unmarked sibling", "x = CAST(100 AS DECIMAL(3,0))", "emulated"),
+        CastSiteTestCase("postfix", "x::VARCHAR", "emulated"),
+        CastSiteTestCase("text", "'CAST(x AS INTEGER)'", "stepped"),
+        CastSiteTestCase(
+            "operand", "sqlbabel_step('snowflake.one_digit', TRY_CAST(x AS INTEGER))", "emulated"
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_stepped_comparison_when_a_cast_is_unmarked_then_deny_step_credit(
+    test_case: CastSiteTestCase,
+) -> None:
+    step: str = "snowflake.one_digit"
+    comparison: str = f"x = sqlbabel_step('{step}', 1)"
+    fixture: str = "WITH input AS (SELECT CAST(7 AS INTEGER) AS x)"
+    with duckdb.connect() as db:
+        sql: str = f"{fixture} SELECT {comparison}, {test_case.expression} FROM input"
+        case: Row = {
+            "steps": [step],
+            "blocks": ["duckdb.cast"],
+            "uncovered_cast": uncovered_cast(connection=db, sql=sql, steps={step}),
+        }
+        assert (
+            credit(linked={"a"}, cases={"a": case}, blocks={step: "duckdb.cast"})
+            == test_case.expected_credit
+        )
 
 
 @pytest.mark.parametrize(

@@ -30,7 +30,12 @@ from scripts.compatibility._helpers.receipts import (
     source_context,
     supplements,
 )
-from scripts.compatibility._helpers.route_forms import catalogue_step, route_forms, scripted
+from scripts.compatibility._helpers.route_forms import (
+    catalogue_step,
+    route_forms,
+    scripted,
+    uncovered_cast,
+)
 from scripts.compatibility._helpers.route_history import form_diff, history_diff, obligation_diff
 from scripts.compatibility._helpers.route_rows import (
     branches,
@@ -934,6 +939,9 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
             steps: set[str] = set(row["conversion"].get("steps", ())) | (
                 {closed} if closed else set()
             )
+            placed: str = (
+                row["conversion"].get("step_sql", {}).get(target, row["conversion"].get("sql", ""))
+            )
             cases[row["mode"], row["ref"]] = {
                 "observation": observed,
                 "warning": warning,
@@ -967,6 +975,9 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
                 "refusals": link.get("program", {}).get("refusals", []),
                 **({"steps": sorted(steps)} if steps else {}),
                 **({"catalogue_step": closed} if closed else {}),
+                "uncovered_cast": bool(steps)
+                and not closed
+                and uncovered_cast(connection=connection, sql=placed, steps=steps),
                 "blocks": row["conversion"].get("provenance", {}).get("building_blocks", []),
                 "scripted": scripted(row["conversion"]),
             }
