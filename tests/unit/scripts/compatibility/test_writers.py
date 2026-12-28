@@ -20,6 +20,7 @@ from scripts.compatibility._helpers.writers import (
     contract_key,
     metric_probe,
     metric_read,
+    reader_follows_input,
     require_metric_variation,
     writer_link,
 )
@@ -30,6 +31,32 @@ from tests.unit.scripts.compatibility._test_types import (
     ScriptedTestCase,
     WriterTestCase,
 )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ScriptedTestCase("copied day", {"expression": "31"}, False),
+        ScriptedTestCase("dummy read", {"expression": "31 + length(t) * 0"}, False),
+        ScriptedTestCase("local day", {"expression": "day(CAST(left(t, 19) AS TIMESTAMP))"}, True),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_zoned_timestamp_when_only_the_input_changes_then_require_the_read_to_follow(
+    test_case: ScriptedTestCase,
+) -> None:
+    cell: str = "'2024-12-31 23:30:00.250 -0800'"
+    expression: object = test_case.conversion["expression"]
+    row: Row = {
+        "inputs": [{"type": "TIMESTAMP_TZ", "cells": [cell]}],
+        "mode": "default",
+        "source_sql": f"WITH input AS (SELECT CAST({cell} AS TIMESTAMP_TZ) AS t) SELECT DAYOFMONTH(t) AS r FROM input",
+        "conversion": {
+            "sql": f"WITH input AS (SELECT {cell} AS t) SELECT {expression} AS r FROM input"
+        },
+    }
+    with duckdb.connect() as db:
+        assert reader_follows_input(connection=db, row=row) == test_case.expected_scripted
 
 
 @pytest.mark.parametrize(

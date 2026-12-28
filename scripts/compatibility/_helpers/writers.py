@@ -7,6 +7,8 @@ from collections.abc import Iterator
 from itertools import product
 from pathlib import Path
 
+import duckdb
+
 from scripts.compatibility._helpers.receipts import digest, direct_key, fingerprint
 from scripts.compatibility._helpers.route_rows import closing, masked, reader_control
 from scripts.compatibility.constants import (
@@ -17,12 +19,14 @@ from scripts.compatibility.constants import (
     DATABRICKS,
     DIRECT_ONLY,
     OBSERVED,
+    OFFSET_TIMESTAMP,
     POLICY_REPORT,
     REFERENCE,
     REFUSAL,
     ROUTE_SAMPLE,
     ROWS,
     SNOWFLAKE,
+    TIMESTAMP_PROBES,
     UNPROVED,
 )
 from scripts.compatibility.exceptions import InputMismatch
@@ -142,6 +146,50 @@ def writer_report(*, sql: str, target: str, mode: str, open_input: bool) -> Row:
         dialect="duckdb", target=target, no_config=True, allow=allow
     )
     return dict(convert(sql=sql, options=options).report)
+
+
+def reader_follows_input(*, connection: duckdb.DuckDBPyConnection, row: Row) -> bool:
+    """Compare the unchanged read on changed fixture rows to a fresh source conversion."""
+    columns: list[Row] = row["inputs"]
+    if not any(column["type"].startswith(OFFSET_TIMESTAMP) for column in columns):
+        return True
+    source: str = row["source_sql"]
+    sql: str = row["conversion"]["sql"]
+    source_cte: re.Match[str] | None = re.match(r'WITH\s+"?input"?\s+AS\s*\(', source, re.I)
+    reader_cte: re.Match[str] | None = re.match(r'WITH\s+"?input"?\s+AS\s*\(', sql, re.I)
+    if not source_cte or not reader_cte:
+        return False
+    start: int = closing(text=source, start=source_cte.end() - 1)
+    end: int = closing(text=sql, start=reader_cte.end() - 1)
+    if min(start, end) < 0:
+        return False
+    options: ConvertOptions = ConvertOptions(
+        dialect="snowflake",
+        target="duckdb",
+        no_config=True,
+        allow={"all": True} if row["mode"] == ALLOWED else {},
+    )
+    for column in columns:
+        if not column["type"].startswith(OFFSET_TIMESTAMP):
+            continue
+        if not column["cells"]:
+            return False
+        for cell in set(column["cells"]):
+            if not cell or source[:start].count(cell) != 1 or sql[:end].count(cell) != 1:
+                return False
+            for value in TIMESTAMP_PROBES:
+                changed: str = source[:start].replace(cell, value) + source[start:]
+                reader: str = sql[:end].replace(cell, value) + sql[end:]
+                fresh: Conversion = convert(sql=changed, options=options)
+                if not fresh.report["converted"] or fresh.report["setup"]:
+                    return False
+                try:
+                    expected: list[tuple] = connection.execute(fresh.report["sql"]).fetchall()
+                    if connection.execute(reader).fetchall() != expected:
+                        return False
+                except duckdb.Error:
+                    return False
+    return True
 
 
 def attach_supplements(*, link: Row, extra: dict[tuple[str, str, str], list[Row]]) -> Row:
