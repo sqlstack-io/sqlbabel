@@ -169,3 +169,37 @@ note = "Syntax only. All 39 declared obligations checked; 14 structured statemen
 
 [review.definitions]
 "ch.dml.update" = "de2ee94f2154de2670f339102445727ab4ef3130cb09db741da8bc652677eb42"
+
+[[review]]
+id = "ch-dml-011"
+family = "dml"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.dml.insert-into.except-values",
+]
+note = "Syntax only. Checked 20 obligations; structured reader and offline ClickHouse 26.1.12.23 agree. The four VALUES data boundaries preserve the payload. All four invalid EXCEPT headers are rejected."
+
+[review.fingerprints]
+"ch.dml.insert-into.except-values" = "c8456a69f81d0a132db83f949f409741a7b47a70c814209d6033bff72628fa8a"
+
+[review.definitions]
+"ch.dml.insert-into.except-values" = "f7a3817deb59b4f137ba62da1665068623a5e18951f03ce0254c10577dbd1ffe"
+
+[[review]]
+id = "ch-dml-012"
+family = "dml"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.dml.insert-into.function",
+]
+note = "Syntax only. Checked 7 obligations; structured reader and offline ClickHouse 26.1.12.23 agree."
+
+[review.fingerprints]
+"ch.dml.insert-into.function" = "090fc270fa584e785c667da78ac85f5a3dca52033a5ef080c4709a8610f531bf"
+
+[review.definitions]
+"ch.dml.insert-into.function" = "ef8c916ddfaabb0eb1343af5f230e9d85dfd57b100247fd7728bbdd90e1c0a41"

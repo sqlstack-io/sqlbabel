@@ -1750,3 +1750,156 @@ note = "Syntax only. Checked 7 declared obligations and reconstructed the parsed
 
 [review.definitions]
 "ch.ddl.dictionaries.lifetime-min-max" = "6bcc53ff32628767dfa6e47477aea362e876f10222f78c604d52ad7776c37189"
+
+[[review]]
+id = "ch-ddl-104"
+family = "ddl"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.dictionaries.create-dictionary-array-array",
+]
+note = "Syntax only. Checked 46 obligations; structured reader and offline ClickHouse 26.1.12.23 agree. Empty Array() arguments are represented explicitly. A leading comma is rejected."
+
+[review.fingerprints]
+"ch.ddl.dictionaries.create-dictionary-array-array" = "6280213fb465062be411251f7a6ba40a5bfffd53b533e96532d872b0890ed8c4"
+
+[review.definitions]
+"ch.ddl.dictionaries.create-dictionary-array-array" = "003a3221d61ec3143488b6fa724aefacd426a6b4785ee61a811dd49d259cc76e"
+
+[[review]]
+id = "ch-ddl-105"
+family = "ddl"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.dictionaries.create-dictionary-string-string",
+]
+note = "Syntax only. Checked 36 obligations; structured reader and offline ClickHouse 26.1.12.23 agree."
+
+[review.fingerprints]
+"ch.ddl.dictionaries.create-dictionary-string-string" = "526ffcedd1412b223826d9f810dd583471e85476bced21042fa13cebce309c72"
+
+[review.definitions]
+"ch.ddl.dictionaries.create-dictionary-string-string" = "d1c21951f241529ed5cda04e6bfb5a6d1a0315b9ba7493ac0ed16b621faf4925"
+
+[[review]]
+id = "ch-ddl-106"
+family = "ddl"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.dictionaries.layout-complex-key-hashed",
+]
+note = "Syntax only. Checked 17 obligations; structured reader and offline ClickHouse 26.1.12.23 agree."
+
+[review.fingerprints]
+"ch.ddl.dictionaries.layout-complex-key-hashed" = "189a87bd2ddb791b3a2e29eeec94f583ad799f71f0ef934b33dfa9ee25be07e0"
+
+[review.definitions]
+"ch.ddl.dictionaries.layout-complex-key-hashed" = "8f3ceeac8203afda299868082cd87313530f64d02184ffbdcb3fe2283443a697"
+
+[[review]]
+id = "ch-ddl-107"
+family = "ddl"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.dictionaries.layout-complex-key-sparse-hashed",
+]
+note = "Syntax only. Checked 17 obligations; structured reader and offline ClickHouse 26.1.12.23 agree."
+
+[review.fingerprints]
+"ch.ddl.dictionaries.layout-complex-key-sparse-hashed" = "6405bd08dd4dee16683a284bbdeeec10c053dcc73a078d4474bfa4acf7c69943"
+
+[review.definitions]
+"ch.ddl.dictionaries.layout-complex-key-sparse-hashed" = "87850949cc81b5a5aa20f5ba0f1c809e4ddb44b9b6c4d82b01e4fbac407ab6a2"
+
+[[review]]
+id = "ch-ddl-108"
+family = "ddl"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.dictionaries.layout-hashed.hashed",
+]
+note = "Syntax only. Checked 17 obligations; structured reader and offline ClickHouse 26.1.12.23 agree."
+
+[review.fingerprints]
+"ch.ddl.dictionaries.layout-hashed.hashed" = "7d0d3787ca0b04fcd3d5fd724b4082553fda75afeffe3571fb151a07d1b97524"
+
+[review.definitions]
+"ch.ddl.dictionaries.layout-hashed.hashed" = "774160a902f9ca47a6a63937a5325fc13bfaf607bd196233d9ef1e9599a869a8"
+
+[[review]]
+id = "ch-ddl-109"
+family = "ddl"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.dictionaries.layout-sparse-hashed",
+]
+note = "Syntax only. Checked 17 obligations; structured reader and offline ClickHouse 26.1.12.23 agree."
+
+[review.fingerprints]
+"ch.ddl.dictionaries.layout-sparse-hashed" = "51f694f16944c5b3691d1fabcad852e7ebe68a8630b2d1640391922b1f798da1"
+
+[review.definitions]
+"ch.ddl.dictionaries.layout-sparse-hashed" = "39d7601e2aa7471ce4653a80f9eef135c9cbc743a73818cde06356ad47e60c5a"
+
+[[review]]
+id = "ch-ddl-110"
+family = "ddl"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.dictionaries.source-clickhouse",
+]
+note = "Syntax only. Checked 12 obligations; structured reader and offline ClickHouse 26.1.12.23 agree."
+
+[review.fingerprints]
+"ch.ddl.dictionaries.source-clickhouse" = "ea2a3ed70e884792c63f8326760d55dcfe020fceb56f6aad3fc09deb0045db3c"
+
+[review.definitions]
+"ch.ddl.dictionaries.source-clickhouse" = "49f031f168c496703c996e79ebde281098cc6b5be59cf50b7df0314fc642d9e3"
+
+[[review]]
+id = "ch-ddl-111"
+family = "ddl"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.dictionaries.source-clickhouse-query",
+]
+note = "Syntax only. Checked 10 obligations; structured reader and offline ClickHouse 26.1.12.23 agree."
+
+[review.fingerprints]
+"ch.ddl.dictionaries.source-clickhouse-query" = "d83bc09df1eb390de9784becbacebd93311d4fb34f5a0fb75f6af9e99327485e"
+
+[review.definitions]
+"ch.ddl.dictionaries.source-clickhouse-query" = "dd1fe7742dce3cac29de9368ed4e138c2bc92fe43a9e40b271602efeefe43c23"
+
+[[review]]
+id = "ch-ddl-112"
+family = "ddl"
+parser_tree = "c7e35e114f191d06711902b3c43079f4856930c4"
+reviewed_utc = "2026-12-28T09:28:04Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.dictionaries.source-odbc",
+]
+note = "Syntax only. Checked 11 obligations; structured reader and offline ClickHouse 26.1.12.23 agree. The option key and quoted query remain separate. Depth 2 and 8 refer to the embedded SQL text, not recursive parsing by the outer reader."
+
+[review.fingerprints]
+"ch.ddl.dictionaries.source-odbc" = "14c33694c42fb189b03f4c3289142f7e714f8eb26f1f40e54300a44caad8014e"
+
+[review.definitions]
+"ch.ddl.dictionaries.source-odbc" = "7b5f2a30f0e8d1cfb08fb9e436312e35c4cb66c89b2f92824562bc4e476a4b0f"
