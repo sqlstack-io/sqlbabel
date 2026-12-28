@@ -12,6 +12,7 @@ from pathlib import Path
 from scripts.compatibility.constants import (
     BLOCK_ID,
     BLOCK_SOURCES,
+    CATALOGUE_STEPS,
     DRIVER_DIGEST,
     DRIVER_RECEIPT,
     EXCLUDED,
@@ -440,7 +441,35 @@ def step_blocks() -> dict[str, str]:
     return steps
 
 
-def proven_steps(*, pins: Row, target: str) -> frozenset[str]:
+def catalogue_proofs(*, pins: Row, target: str) -> dict[str, set[str]]:
+    """Index registered proofs whose single text operand binds the whole catalogue program."""
+    if STEPS not in pins:
+        return {}
+    writer: Path = pinned_snapshot(dialect=STEPS, pin=pins[STEPS]) / STEPS / target
+    proofs: dict[str, set[str]] = {}
+    for step in CATALOGUE_STEPS.intersection(step_blocks()):
+        path: Path = writer / step / STEP_PROOF_RECEIPT
+        if not path.is_file():
+            continue
+        receipt: Row = json.loads(path.read_bytes())
+        inputs: Path = path.parent / "inputs.jsonl"
+        if (
+            receipt["writer"] != target
+            or receipt["step"] != step
+            or receipt["inputs_sha256"] != digest(inputs)
+        ):
+            raise InputMismatch(f"stale catalogue proof: {target}/{step}")
+        proofs[step] = set()
+        for line in filter(bytes.strip, inputs.read_bytes().splitlines()):
+            match json.loads(line):
+                case [str(binding)]:
+                    proofs[step].add(hashlib.sha256(binding.encode()).hexdigest())
+                case _:
+                    raise InputMismatch(f"invalid catalogue proof: {target}/{step}")
+    return proofs
+
+
+def proven_steps(*, pins: Row, target: str, include_refusals: bool = True) -> frozenset[str]:
     """Return each pinned step `target` proves or refuses by name, typed sites as `step(types)`."""
     if STEPS not in pins:
         return frozenset()
@@ -457,7 +486,7 @@ def proven_steps(*, pins: Row, target: str) -> frozenset[str]:
                 if line.strip() and (site := json.loads(line)) and (proof / site["class"]).is_dir():
                     proven.add(f"{proof.name}({site['types']})")
     refusals: Path = writer / STEP_REFUSALS
-    if refusals.is_file():
+    if include_refusals and refusals.is_file():
         proven.update(
             item["step"] for item in tomllib.loads(refusals.read_text()).get("refusal", [])
         )

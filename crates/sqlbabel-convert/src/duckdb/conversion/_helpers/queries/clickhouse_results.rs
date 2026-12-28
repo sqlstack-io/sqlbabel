@@ -5,11 +5,12 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
-    Input, column_of, quoted, scalar, unsupported,
+    Input, column_of, literal, predicate, quoted, scalar, unsupported,
 };
 use crate::duckdb::conversion::_helpers::queries::clickhouse_aggregates::{
     aggregate, is_aggregate, window,
 };
+use crate::duckdb::conversion::_helpers::queries::clickhouse_grouping::Grouping;
 use crate::duckdb::conversion::_helpers::support::open_input::input_open;
 use crate::duckdb::conversion::_helpers::support::scope::Scope;
 use crate::duckdb::conversion::_helpers::support::tree::{field, list, node_kind};
@@ -32,22 +33,21 @@ struct Operand {
     values: Option<Vec<Constant>>,
 }
 
-/// A projected item other than a bare aggregate or window call, as `scalar` converts it, or else, ungrouped and holding aggregates or window calls but not both, with each result read alone; with how many aggregate items it is.
+/// A projected item other than a bare aggregate or window call, as `scalar` converts it, or else, holding aggregates or, ungrouped, window calls but not both, with each result read alone; with how many aggregate items it is. A grouped item reads no column but its keys outside aggregates.
 pub(crate) fn projected(
     value: &Value,
-    key: Option<&String>,
+    group: Option<&Grouping>,
     input: &Input,
     log: &ProvenanceLog,
 ) -> Result<(String, DuckdbType, usize), Refusal> {
-    if let Some(key) = key
-        && &column_of(value, &input.scope, unsupported)?.0 != key
-    {
+    if group.is_some_and(|group| !group.reads_keys(value, &input.scope)) {
         return Err(unsupported("group_by"));
     }
     let aggregates = holds_aggregate(value);
+    let windows = holds_window(value);
     match scalar(value, input, log) {
         Ok((sql, ty)) => Ok((sql, ty, 0)),
-        Err(_) if key.is_none() && aggregates != holds_window(value) => {
+        Err(_) if aggregates != windows && (group.is_none() || !windows) => {
             let (sql, ty) = result_expression(value, input, log)?;
             Ok((sql, ty, usize::from(aggregates)))
         }
@@ -55,8 +55,65 @@ pub(crate) fn projected(
     }
 }
 
+/// A QUALIFY condition holding no aggregate: a filter as WHERE takes it without window calls, else each window result converted alone, then the condition over them, which must be BOOLEAN as DuckDB reads it.
+pub(crate) fn qualified(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    if holds_aggregate(node) {
+        return Err(unsupported("qualify"));
+    }
+    if !holds_window(node) {
+        return predicate(node, input, log);
+    }
+    match result_expression(node, input, log)? {
+        (sql, DuckdbType::Boolean) => Ok(sql),
+        _ => Err(unsupported("qualify")),
+    }
+}
+
+/// The column a QUALIFY of `row_number() OVER (PARTITION BY column ...) = 1` leaves one row for each value of, NULL included, so ordering by it alone is unique.
+pub(crate) fn first_per_partition(
+    node: &Value,
+    input: &Input,
+    log: &ProvenanceLog,
+) -> Result<Option<String>, Refusal> {
+    let Some(pair) = unwrapped(node).get("eq") else {
+        return Ok(None);
+    };
+    let right = unwrapped(&pair["right"]);
+    if !matches!(node_kind(right), Some(("literal", _))) {
+        return Ok(None);
+    }
+    let one = literal(right, log)?.constant;
+    let Some(call) = unwrapped(&pair["left"]).get("window_function") else {
+        return Ok(None);
+    };
+    let numbered = call["this"]["function"]["name"]
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case("row_number"));
+    let Some([column]) = call["over"]["partition_by"].as_array().map(Vec::as_slice) else {
+        return Ok(None);
+    };
+    if !numbered || !matches!(one, Some(Constant::Int(1) | Constant::Decimal(1))) {
+        return Ok(None);
+    }
+    Ok(Some(
+        column_of(column, &input.scope, unsupported)?.0.clone(),
+    ))
+}
+
+/// `node` without the casts and parentheses around it.
+fn unwrapped(mut node: &Value) -> &Value {
+    while let Some(("cast" | "paren", payload)) = node_kind(node) {
+        node = &payload["this"];
+    }
+    node
+}
+
 /// Whether `node` holds a window call outside any subquery.
-fn holds_window(node: &Value) -> bool {
+pub(super) fn holds_window(node: &Value) -> bool {
     match node {
         Value::Object(fields) => fields.iter().any(|(kind, value)| {
             matches!(kind.as_str(), "window_function")
@@ -68,7 +125,7 @@ fn holds_window(node: &Value) -> bool {
 }
 
 /// Whether `node` holds an aggregate of the input outside any window call or subquery.
-fn holds_aggregate(node: &Value) -> bool {
+pub(crate) fn holds_aggregate(node: &Value) -> bool {
     if is_aggregate(node) {
         return true;
     }
@@ -148,6 +205,19 @@ fn unknown(operand: &Operand) -> Emitted {
     }
 }
 
+/// Every value a ranking window call can take, from 1 to the rows it could number, so a check on its result holds on every row; `None` for other window calls.
+fn rank_values(payload: &Value, input: &Input) -> Option<Vec<Constant>> {
+    if input_open() {
+        return None;
+    }
+    let call = payload["this"].get("function")?;
+    let name = call["name"].as_str()?.to_ascii_lowercase();
+    let ranked = matches!(name.as_str(), "row_number" | "rank" | "dense_rank")
+        && call["args"].as_array().is_none_or(Vec::is_empty);
+    let rows = input.rows.len().max(1);
+    ranked.then(|| (1..=rows).map(|n| Constant::Int(n as i128)).collect())
+}
+
 /// The values a count can take: any number up to the rows it could count, since a FILTER or WHERE may drop any of them.
 fn count_values(
     node: &Value,
@@ -191,7 +261,10 @@ fn operands(
     let window_call = node.get("window_function");
     if window_call.is_some() || is_aggregate(&node) {
         let ((sql, ty), values) = match window_call {
-            Some(payload) => (window(payload, input, log)?, None),
+            Some(payload) => (
+                window(payload, input, log)?,
+                rank_values(payload, input).or(count_values(&payload["this"], input, log)?),
+            ),
             None => (
                 aggregate(&node, input, log, "")?,
                 count_values(&node, input, log)?,

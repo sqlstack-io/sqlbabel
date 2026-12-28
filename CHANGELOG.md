@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.167.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.166.0...v0.167.0) (2026-12-28)
+
+
+### Features
+
+* **steps:** share calendar operations, formatted clocks and bounded H3 reads ([#1082](https://github.com/sqlstack-io/sqlbabel/issues/1082)) ([363128e](https://github.com/sqlstack-io/sqlbabel/commit/363128eaa62bd3b96810cee683d5188dfabbe423))
+
+## [0.166.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.165.0...v0.166.0) (2026-12-27)
+
+
+### Features
+
+* **clickhouse:** write grouped queries, positional ordering and QUALIFY with checked casts ([#1068](https://github.com/sqlstack-io/sqlbabel/issues/1068)) ([456f814](https://github.com/sqlstack-io/sqlbabel/commit/456f81421c0ccce8fd68313d05a66fd3ecd870f7))
+
+## [0.165.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.164.0...v0.165.0) (2026-12-27)
+
+
+### Features
+
+* **clickhouse:** preserve decimal precision and wide bits on open columns ([#1078](https://github.com/sqlstack-io/sqlbabel/issues/1078)) ([07e231d](https://github.com/sqlstack-io/sqlbabel/commit/07e231d246693ce0794459cc89b92b115a48d82c))
+* **steps:** share explicit query NULL ordering across three writers ([#1083](https://github.com/sqlstack-io/sqlbabel/issues/1083)) ([b29d2aa](https://github.com/sqlstack-io/sqlbabel/commit/b29d2aad61c23fa8b312981572c44c3c5458b33b))
+
+
+### Bug Fixes
+
+* **routes:** apply the writer policy to reader-placed steps ([#1085](https://github.com/sqlstack-io/sqlbabel/issues/1085)) ([bccd82d](https://github.com/sqlstack-io/sqlbabel/commit/bccd82df7e8f3586c6853087e29b5dcc214668de))
+* **steps:** keep decimal precision and scale separate across query scopes ([#1088](https://github.com/sqlstack-io/sqlbabel/issues/1088)) ([7c5a45d](https://github.com/sqlstack-io/sqlbabel/commit/7c5a45de8ad45b985f4e9a20bda80821329842d8))
+
 ## [0.164.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.163.0...v0.164.0) (2026-12-27)
 
 

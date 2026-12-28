@@ -89,6 +89,31 @@ fn given_plain_weekday_shifts_when_converting_then_clickhouse_and_bigquery_keep_
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {
     let test_cases = [
         ConvertTestCase {
+            description: "QUALIFY keeping the first row of each partition filters on the window result, a row number lying between 1 and the rows, and ordering by the partition column alone is unique after it",
+            query: "WITH t(i,g,x) AS (VALUES (1,'a',10),(2,'a',20),(3,'b',5)) SELECT g, x FROM t QUALIFY (CAST(row_number() OVER (PARTITION BY g ORDER BY x DESC) AS DECIMAL(18,0)) = CAST(1 AS DECIMAL(1,0))) ORDER BY g",
+            expected_sql: " QUALIFY toBool((CAST((toInt64(row_number() OVER (PARTITION BY `src`.`g` ORDER BY `src`.`x` DESC NULLS LAST))) AS Nullable(Decimal(18, 0))) = CAST('1' AS Nullable(Decimal(1, 0))))) ORDER BY `src`.`g` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "a ROLLUP is written out as grouping sets, the grand total kept by a HAVING no group fails, and the grouping bit orders subtotals apart from detail rows",
+            query: "WITH t(i,g) AS (VALUES (1,'a'),(2,'b'),(3,'a')) SELECT g, grouping_id(g) AS m, count(*) AS n FROM t GROUP BY ROLLUP(g) ORDER BY grouping_id(g), g",
+            expected_sql: " GROUP BY GROUPING SETS ((`src`.`g`), ()) HAVING count() >= 0 ORDER BY `m` ASC NULLS LAST, `src`.`g` ASC NULLS LAST SETTINGS group_by_use_nulls = 1, force_grouping_standard_compatibility = 1",
+        },
+        ConvertTestCase {
+            description: "ORDER BY positions read the input columns their items name, and keys that each tie order the rows together",
+            query: "WITH t(i,g,x) AS (VALUES (1,'p',2),(2,'p',1),(3,'a',2)) SELECT g, x FROM t ORDER BY 1, 2",
+            expected_sql: " ORDER BY `src`.`g` ASC NULLS LAST, `src`.`x` ASC NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "a computed DECIMAL widened at its scale keeps every value",
+            query: "WITH t(i,x) AS (VALUES (1,1.25::DECIMAL(10,2)),(2,-3.5::DECIMAL(10,2))) SELECT CAST(ceil(x) AS DECIMAL(11,0)) AS r FROM t ORDER BY i",
+            expected_sql: "CAST(CAST(ceil(`src`.`x`) AS Nullable(Decimal(10, 0))) AS Nullable(Decimal(11, 0))) AS `r`",
+        },
+        ConvertTestCase {
+            description: "a rounded DOUBLE holds whole values, so ClickHouse's truncating cast agrees with DuckDB's rounding one and both raise past the range",
+            query: "WITH t(i,x) AS (VALUES (1,1.5::DOUBLE),(2,-2.5::DOUBLE)) SELECT CAST(floor(x * 2) AS BIGINT) AS r FROM t ORDER BY i",
+            expected_sql: "'Nullable(Int64)') AS Nullable(Int64)) AS `r`",
+        },
+        ConvertTestCase {
             description: "an expression over a count reads the count alone, then the expression over its result",
             query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT count(*) * 100 AS r FROM t",
             expected_sql: "SELECT CAST(multiply((toInt64(count(*))), CAST(100 AS Nullable(Int32))) AS Nullable(Int64)) AS `r`",
@@ -446,6 +471,21 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             description: "a cast that can fail on a sum's value refuses, since the writer knows no aggregate's value",
             query: "WITH t(i,x) AS (VALUES (1,10),(2,20)) SELECT CAST(sum(x) AS DECIMAL(2,0)) AS r FROM t",
             expected_reason: "column",
+        },
+        RefuseTestCase {
+            description: "a computed DOUBLE that can hold fractions refuses a cast to an integer, which DuckDB rounds and ClickHouse truncates",
+            query: "WITH t(i,x) AS (VALUES (1,1.5::DOUBLE),(2,-2.5::DOUBLE)) SELECT CAST(x * 2 AS BIGINT) AS r FROM t",
+            expected_reason: "cast",
+        },
+        RefuseTestCase {
+            description: "a computed DECIMAL with a scale refuses a cast to an integer, which DuckDB rounds and ClickHouse truncates",
+            query: "WITH t(i,x) AS (VALUES (1,1.25::DECIMAL(10,2)),(2,-3.5::DECIMAL(10,2))) SELECT CAST(abs(x) AS BIGINT) AS r FROM t",
+            expected_reason: "cast",
+        },
+        RefuseTestCase {
+            description: "after QUALIFY only the partition column is unique, so ordering by another column refuses",
+            query: "WITH t(i,g,x) AS (VALUES (1,'a',10),(2,'b',10),(3,'b',5)) SELECT g, x FROM t QUALIFY row_number() OVER (PARTITION BY g ORDER BY i) = 1 ORDER BY x",
+            expected_reason: "order_by",
         },
         RefuseTestCase {
             description: "the max of a computed DOUBLE refuses, since it may meet zeros of both signs, of which DuckDB returns either",
@@ -853,8 +893,23 @@ fn given_unproven_inputs_when_converting_then_refuse() {
             expected_reason: "regular expression",
         },
         RefuseTestCase {
-            description: "a sum of DECIMAL(38, 2), which can overflow Decimal128 where DuckDB's sum raises",
-            query: "WITH t(x) AS (VALUES (CAST(1 AS DECIMAL(38,2)))) SELECT sum(x) AS r FROM t",
+            description: "a grand total a WHERE may leave without rows, where DuckDB still returns a row and ClickHouse may not",
+            query: "WITH t(i,g) AS (VALUES (1,'a'),(2,'b')) SELECT g, count(*) AS n FROM t WHERE i > 2 GROUP BY ROLLUP(g) ORDER BY grouping_id(g), g",
+            expected_reason: "grand total over no rows",
+        },
+        RefuseTestCase {
+            description: "a ROLLUP ordered by its key alone, whose grand total ties a detail row with a NULL key",
+            query: "WITH t(i,g) AS (VALUES (1,'a'),(2,NULL)) SELECT g, count(*) AS n FROM t GROUP BY ROLLUP(g) ORDER BY g",
+            expected_reason: "order_by",
+        },
+        RefuseTestCase {
+            description: "an ORDER BY position naming a computed item, which no input column orders",
+            query: "WITH t(i,s) AS (VALUES (1,'a'),(2,'b')) SELECT upper(s) AS u FROM t ORDER BY 1",
+            expected_reason: "position",
+        },
+        RefuseTestCase {
+            description: "a sum of DECIMAL(38, 2) values whose magnitudes reach 38 digits, which can overflow Decimal128 where DuckDB's sum raises",
+            query: "WITH t(x) AS (VALUES (CAST(999999999999999999999999999999999999.99 AS DECIMAL(38,2))), (CAST(0.01 AS DECIMAL(38,2)))) SELECT sum(x) AS r FROM t",
             expected_reason: "sum",
         },
         RefuseTestCase {
@@ -1113,6 +1168,27 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
     let test_cases = [
         StepCallTestCase {
             writer: Dialect::ClickHouse,
+            description: "a partitioned correlation reads both converted numbers inside the window",
+            query: "WITH t(i,x,y) AS (VALUES (1,1::DECIMAL(9,0),2::DECIMAL(9,0)),(1,2::DECIMAL(9,0),5::DECIMAL(9,0))) SELECT sqlbabel_step('snowflake.corr', sqlbabel_step('snowflake.number_to_float', x), sqlbabel_step('snowflake.number_to_float', y), 'g#?: a') OVER (PARTITION BY i) AS r FROM t",
+            placed: true,
+            expected_mention: "END) OVER (PARTITION BY `src`.`i`)",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
+            description: "a grouped sum of complete pairs divided by their count keeps the NULL arm",
+            query: "WITH t(i,x) AS (VALUES (1,2::DOUBLE),(1,NULL)) SELECT i, CASE WHEN count(x) < 1 THEN NULL ELSE sqlbabel_step('snowflake.float_sum', CASE WHEN i IS NOT NULL THEN x END, 'g#?: a') / count(x) END AS r FROM t GROUP BY i ORDER BY i",
+            placed: true,
+            expected_mention: "divide(",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
+            description: "a windowed step keeps its partition inside arithmetic",
+            query: "WITH t(i,x) AS (VALUES (1,2::DOUBLE),(2,NULL)) SELECT i, sqlbabel_step('snowflake.float_sum', x, 'g#?: a') OVER (PARTITION BY i) / count(x) OVER (PARTITION BY i) AS r FROM t ORDER BY i",
+            placed: true,
+            expected_mention: "sum((`src`.`x`)) OVER (PARTITION BY `src`.`i`)",
+        },
+        StepCallTestCase {
+            writer: Dialect::ClickHouse,
             description: "a placed ARRAY_SIZE call lowers over its VARIANT operand under the setting its proof ran with",
             query: "WITH t(i,j) AS (VALUES (1,'[1,2]'::JSON),(2,NULL)) SELECT sqlbabel_step('snowflake.array_size', j) AS r FROM t ORDER BY i",
             placed: true,
@@ -1187,6 +1263,60 @@ fn given_step_calls_when_converting_then_only_those_a_site_table_placed_are_lowe
 fn given_open_clickhouse_input_when_rows_change_then_order_and_count_proofs_stay_fixed() {
     let test_cases = [
         InputFactsTestCase {
+            description: "NaN precedes finite values in DuckDB's descending order even with NULLs last",
+            query: "WITH t(x,i) AS (VALUES ('NaN'::DOUBLE,1),(2.0::DOUBLE,2)) SELECT x,count(*) AS n FROM t GROUP BY 1 ORDER BY 1 DESC NULLS LAST LIMIT 1".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "NaN follows finite values in DuckDB's ascending order even with NULLs first",
+            query: "WITH t(x,i) AS (VALUES ('NaN'::DOUBLE,1),(2.0::DOUBLE,2)) SELECT x FROM t ORDER BY 1 ASC NULLS FIRST LIMIT 1".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "a partition bit aggregate preserves bits above 64 and checks result precision",
+            query: "WITH t(k,x) AS (VALUES (1,18446744073709551617::DECIMAL(38,0)),(1,2::DECIMAL(38,0))) SELECT CAST(bit_or(x::HUGEINT) OVER (PARTITION BY k) AS DECIMAL(38,0)) AS r FROM t".into(),
+            expected_fixture: false,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "the final bit of a signed wide column is its sign",
+            query: "WITH t(x) AS (VALUES ((-1)::DECIMAL(38,0))) SELECT ((x::HUGEINT >> 127) & 1)::DECIMAL(38,0) AS b FROM t".into(),
+            expected_fixture: false,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "the full range of a scale-zero decimal fits HUGEINT",
+            query: "WITH t(x) AS (VALUES (1::DECIMAL(38,0))) SELECT x::HUGEINT AS h FROM t".into(),
+            expected_fixture: false,
+            expected_open: true,
+        },
+        InputFactsTestCase {
+            description: "an integral sample cannot justify truncating a scaled decimal",
+            query: "WITH t(x) AS (VALUES (1::DECIMAL(38,2))) SELECT x::HUGEINT AS h FROM t".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "case-insensitive ordering is not binary string ordering",
+            query: "WITH t(k,x) AS (VALUES ('A',1),('a',2)) SELECT x FROM t ORDER BY k COLLATE nocase".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "signed zeros cannot establish a floating presentation order",
+            query: "WITH t(k,x) AS (VALUES ('-0'::DOUBLE,1),(0::DOUBLE,2)) SELECT x FROM t ORDER BY k".into(),
+            expected_fixture: false,
+            expected_open: false,
+        },
+        InputFactsTestCase {
+            description: "a window result still requires a total outer order",
+            query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT count(*) OVER (PARTITION BY x) AS r FROM t ORDER BY k".into(),
+            expected_fixture: true,
+            expected_open: false,
+        },
+        InputFactsTestCase {
             description: "only the fixture has a unique limit key",
             query: "WITH t(k,x) AS (VALUES (1,10),(2,20)) SELECT x FROM t ORDER BY k LIMIT 1".into(),
             expected_fixture: true,
@@ -1254,9 +1384,45 @@ fn given_open_input_when_converting_then_no_writer_reads_the_fixture_rows() {
             expected_ending: None,
         },
         OpenInputTestCase {
+            description: "ClickHouse parses the decimal digits precisely even when the sample fits a DOUBLE exactly",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(x) AS (VALUES (1.25::DECIMAL(38,2))) SELECT x::DOUBLE AS f FROM t",
+            expected_ending: Some("SETTINGS precise_float_parsing = 1"),
+        },
+        OpenInputTestCase {
             description: "ClickHouse cannot assume an ordered list has any input rows",
             convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
             query: "WITH t(x) AS (VALUES (1),(2)) SELECT list(x ORDER BY x) AS r FROM t",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "plain presentation leaves tied values in either order and spells out NULL placement",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(k,x) AS (VALUES (1,'a'),(1,'b'),(NULL,'c')) SELECT x FROM t ORDER BY k DESC NULLS FIRST",
+            expected_ending: Some("ORDER BY `src`.`k` DESC NULLS FIRST"),
+        },
+        OpenInputTestCase {
+            description: "tied rows agree on every projected key, even without a unique input key",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(g,x) AS (VALUES ('a',2),('a',2),(NULL,1)) SELECT g,x FROM t ORDER BY 1 DESC NULLS FIRST, 2 ASC NULLS LAST",
+            expected_ending: Some("ORDER BY `src`.`g` DESC NULLS FIRST, `src`.`x` ASC NULLS LAST"),
+        },
+        OpenInputTestCase {
+            description: "ClickHouse cannot assume the pair of order keys is unique",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(i,g,x) AS (VALUES (1,'p',2),(2,'p',1),(3,'a',2)) SELECT i FROM t ORDER BY g, x LIMIT 1",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "ClickHouse cannot bound a sum of a wide literal without a row count",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(i) AS (VALUES (1)) SELECT sum(CAST(99999999999999999999999999999999999999 AS DECIMAL(38,0))) AS r FROM t",
+            expected_ending: None,
+        },
+        OpenInputTestCase {
+            description: "ClickHouse cannot assume a grand total has input rows",
+            convert: |sql| analyze_clickhouse(sql).map(|c| c.sql),
+            query: "WITH t(g) AS (VALUES ('a'),('b')) SELECT g, count(*) AS n FROM t GROUP BY ROLLUP(g)",
             expected_ending: None,
         },
         OpenInputTestCase {

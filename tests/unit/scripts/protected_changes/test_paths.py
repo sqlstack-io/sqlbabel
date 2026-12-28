@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import pytest
 
 from scripts.protected_changes._helpers.paths import protected
 from scripts.protected_changes.constants import PATHS_KEY, PROTECTED_PATHS_FILE
-from tests.unit.scripts.protected_changes._test_types import ProtectedTestCase
+from tests.unit.scripts.protected_changes._test_types import PatternTestCase, ProtectedTestCase
 
 REPOSITORY: Path = Path(__file__).resolve().parents[4]
 PATTERNS: tuple[str, ...] = tuple(
@@ -20,6 +21,36 @@ PATTERNS: tuple[str, ...] = tuple(
 @pytest.mark.parametrize(
     "test_case",
     (
+        PatternTestCase("current list", PATTERNS, True),
+        PatternTestCase("unmatched wildcard", ("scripts/missing/*",), False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_protected_patterns_when_checked_then_each_matches_a_tracked_file(
+    test_case: PatternTestCase,
+) -> None:
+    tracked: tuple[str, ...] = tuple(
+        subprocess.check_output(["git", "ls-files"], cwd=REPOSITORY, text=True).splitlines()
+    )
+    for pattern in test_case.patterns:
+        matches: tuple[str, ...] = protected(changed=tracked, patterns=(pattern,))
+        assert any((REPOSITORY / path).is_file() for path in matches) is test_case.expected_match, (
+            pattern
+        )
+
+
+SCORING: tuple[str, ...] = (
+    "scripts/compatibility/_helpers/compose.py",
+    "scripts/compatibility/_helpers/inputs.py",
+    "scripts/compatibility/_helpers/route_forms.py",
+    "scripts/compatibility/constants.py",
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ProtectedTestCase("route scoring", SCORING, SCORING),
         ProtectedTestCase(
             "declared refusals at any depth and policy pairs",
             (
@@ -62,12 +93,14 @@ PATTERNS: tuple[str, ...] = tuple(
             (
                 "crates/sqlbabel-evidence/src/steps/main/sealed.rs",
                 "scripts/step_proofs/main/run.py",
-                "crates/sqlbabel/src/cli/_helpers/step_command.rs",
+                "crates/sqlbabel/src/cli/_helpers/verify_command.rs",
+                "crates/sqlbabel/examples/route_setup.rs",
                 "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/queries/clickhouse_steps.rs",
             ),
             (
                 "crates/sqlbabel-evidence/src/steps/main/sealed.rs",
-                "crates/sqlbabel/src/cli/_helpers/step_command.rs",
+                "crates/sqlbabel/examples/route_setup.rs",
+                "crates/sqlbabel/src/cli/_helpers/verify_command.rs",
                 "scripts/step_proofs/main/run.py",
             ),
         ),

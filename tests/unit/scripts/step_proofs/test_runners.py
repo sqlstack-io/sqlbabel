@@ -235,7 +235,7 @@ def test_given_proof_queries_when_running_then_each_result_is_written_beside_its
     test_case: RunStepProofTestCase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     for name in QUERIES:
-        (tmp_path / name).write_text(name, encoding="utf-8")
+        (tmp_path / name).write_bytes(f"SELECT 'QQ==\r', 'é\r\n' -- {name}".encode())
     seen: list[str] = []
 
     def results(*, writer: str, queries: list[str]) -> tuple[str, list[Ran]]:
@@ -256,12 +256,12 @@ def test_given_proof_queries_when_running_then_each_result_is_written_beside_its
     }
     assert (seen, written, stopped) == (
         [
-            "writer.run.sql",
-            "writer.guard-0.run.sql",
-            "mutation-0.run.sql",
-            "mutation-0.guard-0.run.sql",
-            "mutation-1.run.sql",
-            "mutation-10.run.sql",
+            "SELECT 'QQ==\r', 'é\r\n' -- writer.run.sql",
+            "SELECT 'QQ==\r', 'é\r\n' -- writer.guard-0.run.sql",
+            "SELECT 'QQ==\r', 'é\r\n' -- mutation-0.run.sql",
+            "SELECT 'QQ==\r', 'é\r\n' -- mutation-0.guard-0.run.sql",
+            "SELECT 'QQ==\r', 'é\r\n' -- mutation-1.run.sql",
+            "SELECT 'QQ==\r', 'é\r\n' -- mutation-10.run.sql",
         ],
         test_case.expected_files,
         test_case.expected_exit,
