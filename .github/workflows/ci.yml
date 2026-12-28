@@ -217,13 +217,15 @@ jobs:
       actions: read
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       RECORDER: "0"
       UV_NO_SYNC: "1"
       PYTHON_MODULE_BUILD: reader-build
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ needs.changes.outputs.route_base != '' && '0' || '1' }}
       - uses: astral-sh/setup-uv@v5
         with:
           version: "0.12.3"
@@ -257,15 +259,50 @@ jobs:
       # Open-input credit is the headline: it holds for any input rows. Any mismatch fails the job.
       - name: Report each writer's route credit
         run: make route-credit
-      - name: Reject pin changes that lose credit on unchanged source cases
+      - name: Get the route baseline for the exact base commit
         if: needs.changes.outputs.route_base != ''
         env:
           BASE_SHA: ${{ needs.changes.outputs.route_base }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${BASE_SHA}&event=merge_group&status=success" --jq '.workflow_runs[0].id // empty')
-          test -n "${run}" || { echo "No successful route baseline for ${BASE_SHA}"; exit 1; }
-          gh run download "${run}" -n route-credit-cases -D target/base-cases
+          # A preceding merge group can still be testing when our report finishes.
+          url="repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${BASE_SHA}&event=merge_group"
+          for attempt in {0..25}; do
+            runs=$(gh api "$url" --jq '.workflow_runs[] | [.id, (.conclusion // .status)] | @tsv') || break
+            run=$(awk '$2 == "success" {print $1; exit}' <<< "$runs")
+            if [[ -n "$run" ]]; then
+              if gh run download "$run" -n route-credit-cases -D target/downloaded-cases; then
+                mv target/downloaded-cases target/base-cases
+                exit 0
+              fi
+              break
+            fi
+            grep -Eq 'in_progress|queued|waiting|pending|requested' <<< "$runs" || break
+            if (( attempt == 25 )); then
+              echo "Timed out after 25 minutes waiting for the route baseline for $BASE_SHA."
+              break
+            fi
+            echo "Waiting for merge-group CI on $BASE_SHA ($attempt of 25 minutes elapsed)."
+            sleep 60
+          done
+          echo "No usable route artifact for $BASE_SHA. Rebuilding with its pinned evidence."
+          base="$RUNNER_TEMP/route-base"
+          git worktree add --detach "$base" "$BASE_SHA"
+          unset GH_TOKEN
+          # Share verified snapshots by commit, but keep builds and reports separate.
+          ln -s "$PWD/.evidence" "$base/.evidence"
+          (
+            cd "$base"
+            uv sync --locked --no-group recorder
+            uv run python -c "import duckdb; duckdb.sql('SET autoinstall_known_extensions=false; INSTALL h3 FROM community; LOAD h3')"
+            for dialect in $(scripts/evidence.sh dialects); do scripts/evidence.sh path "$dialect"; done
+            make route-credit
+          )
+          mkdir target/base-cases
+          cp "$base"/target/route-cases-*.jsonl target/base-cases/
+      - name: Reject pin changes that lose credit on unchanged source cases
+        if: needs.changes.outputs.route_base != ''
+        run: |
           uv run python -m scripts.report_route_credit --base-cases target/base-cases target/route-{databricks,bigquery,clickhouse}.json
       - name: Archive per-case route credit
         if: always()
