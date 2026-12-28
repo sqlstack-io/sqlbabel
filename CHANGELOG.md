@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.170.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.169.0...v0.170.0) (2026-12-28)
+
+
+### Features
+
+* **clickhouse:** parse 305 more statement forms ([#1104](https://github.com/sqlstack-io/sqlbabel/issues/1104)) ([133b619](https://github.com/sqlstack-io/sqlbabel/commit/133b6198913467a225c5a5f0e6f3450963c880e0))
+* **parse:** read warehouse SQL through one native parser entry ([#1102](https://github.com/sqlstack-io/sqlbabel/issues/1102)) ([600af68](https://github.com/sqlstack-io/sqlbabel/commit/600af68aad87b6635d1d2b80fc0285f1bd774eee))
+* **steps:** prove closed catalogue reads and bounded integer casts ([#1101](https://github.com/sqlstack-io/sqlbabel/issues/1101)) ([9137020](https://github.com/sqlstack-io/sqlbabel/commit/91370205443a4f4bb9f8a8a94d1340be4fb8db4c))
+
+
+### Bug Fixes
+
+* **checks:** accept DuckDB date arithmetic and distinguish BigQuery timestamps ([#1106](https://github.com/sqlstack-io/sqlbabel/issues/1106)) ([ae0b0fa](https://github.com/sqlstack-io/sqlbabel/commit/ae0b0fab1999f4bb67be820e7cd34b6795855069))
+* **coverage:** require proof for each cast and vary timestamp inputs ([#1103](https://github.com/sqlstack-io/sqlbabel/issues/1103)) ([78df322](https://github.com/sqlstack-io/sqlbabel/commit/78df3222cf83e121390bee511ce38be305035ecb))
+
 ## [0.169.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.168.0...v0.169.0) (2026-12-28)
 
 
