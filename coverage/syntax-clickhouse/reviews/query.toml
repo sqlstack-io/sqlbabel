@@ -462,3 +462,140 @@ note = "Syntax only. The aggregate retains explicit ALL, distinct from sum(1), s
 
 [review.definitions]
 "ch.query.select.all.aggregate-all" = "99c04d8eab71890afeedd64a19378142edf4d87d9f2697e70d02e88b4445f053"
+
+[[review]]
+id = "ch-query-028"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.limit-by",
+]
+note = "Syntax only. Per-group count and offset remain separate from final LIMIT, including when both clauses are present."
+
+[review.fingerprints]
+"ch.query.select.limit-by" = "b61f9d6bdc99cf511af143bd4eca585252b5fbf4239c3b2288219c0edc151fc2"
+
+[review.definitions]
+"ch.query.select.limit-by" = "5875a3ff43c749b58cd54dfe92c41f2815438da5fb4442e1d3b77a099c0f1e53"
+
+[[review]]
+id = "ch-query-029"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.limit.limit-offset",
+]
+resolves = ["ch-query-006"]
+note = "Syntax only. Comma and keyword spellings retain their distinct flags, count and offset. A second offset after a comma limit is rejected."
+
+[review.fingerprints]
+"ch.query.select.limit.limit-offset" = "ac0ed9bfdb06da38ad1de28934b4b4d6ec3c45779f61d6ca1311d4450a30930f"
+
+[review.definitions]
+"ch.query.select.limit.limit-offset" = "c1c5e99853382d932b4679edf987abd00d20d326c5437ec109e587dd458462ac"
+
+[[review]]
+id = "ch-query-030"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.limit.limit.syntax",
+]
+note = "Syntax only. Comma and keyword spellings retain their distinct flags, count and offset. A second offset after a comma limit is rejected."
+
+[review.fingerprints]
+"ch.query.select.limit.limit.syntax" = "13ab67be994c4503f3d7510ae4aaad667801ee1019d62fa8fe2f3324d753e723"
+
+[review.definitions]
+"ch.query.select.limit.limit.syntax" = "10166d84fae03c58a501d1f484ae1f79e4a656a80dbed6a902aeda35c22460cb"
+
+[[review]]
+id = "ch-query-031"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.limit.select-top-from-numbers",
+]
+note = "Syntax only. TOP retains the numeric spelling and the numbers call."
+
+[review.fingerprints]
+"ch.query.select.limit.select-top-from-numbers" = "b6afc2a413bf84e996a8b672d68c04a9db16875521de257342b9ab0a4153e3fe"
+
+[review.definitions]
+"ch.query.select.limit.select-top-from-numbers" = "8c8520b2881ccf63118cc4c140f3774cba7c40fe3e82c08593f66df1dfc9fa3b"
+
+[[review]]
+id = "ch-query-032"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.limit.select-top-from-numbers.syntax",
+]
+note = "Syntax only. TOP retains the numeric spelling and the numbers call. EXPLAIN AST checks the empty argument list without running the source. The trailing decimal point is accepted, but a separated dot is rejected."
+
+[review.fingerprints]
+"ch.query.select.limit.select-top-from-numbers.syntax" = "6907ea0a143ce921fd1a50efc757c2733582c4a838afccb0d503a0f7efbead83"
+
+[review.definitions]
+"ch.query.select.limit.select-top-from-numbers.syntax" = "35a420f568f40bbe557edc8f6d7f8b55fe82ad7b55d24da70b5af97eede2e77c"
+
+[[review]]
+id = "ch-query-033"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.offset.subscript",
+]
+note = "Syntax only. ROW and ROWS, FETCH FIRST and NEXT, and ONLY versus WITH TIES are distinct. Count and offset remain independent."
+
+[review.fingerprints]
+"ch.query.select.offset.subscript" = "3cc3a87fe55e7e986d335a2adb16d5c3bab9b237bb0691d4580755b4112dfadf"
+
+[review.definitions]
+"ch.query.select.offset.subscript" = "237d07fbf1a8e0448d74eac91da07388265fdfbafefbea87ebb061ae609f8d77"
+
+[[review]]
+id = "ch-query-034"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.offset.subscript.syntax",
+]
+note = "Syntax only. Comma and keyword spellings retain their distinct flags, count and offset. A second offset after a comma limit is rejected."
+
+[review.fingerprints]
+"ch.query.select.offset.subscript.syntax" = "733248fc769d62e3005dfeef63844507ca38f86618c0c25e988c5ea9ff0a82a3"
+
+[review.definitions]
+"ch.query.select.offset.subscript.syntax" = "00a558bfa5ee5ddc6a2c956677ff4fa344c6124edbc1acf9ee86e4b7d27b9c61"
+
+[[review]]
+id = "ch-query-035"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.union",
+]
+note = "Syntax only. Bare UNION, UNION ALL and UNION DISTINCT retain separate modifiers and both branches. Code 558 is after parsing."
+
+[review.fingerprints]
+"ch.query.select.union" = "7e3d7cf58c240f8fc3c83afc4405a8d47a7d6615045fdeff9fc323a63762f71c"
+
+[review.definitions]
+"ch.query.select.union" = "129ab86ca161eaf950a53fb32c9d344022f5ab753b755afdb1adc5bc58f0e51b"

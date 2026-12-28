@@ -32240,3 +32240,139 @@ note = "Syntax only. Strict trees and native whole-text parsing agree. Argument 
 
 [review.definitions]
 "ch.functions.table.view" = "b5f473bf0ada9db541db456514a896e13ec465e637f2fb1e5d55fb8fd630b169"
+
+[[review]]
+id = "ch-functions-1897"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.categoricalinformationvalue",
+]
+note = "Syntax only. The corrected negative controls isolate the named missing operands or delimiters. The complete call retains its arguments."
+
+[review.fingerprints]
+"ch.functions.aggregate.categoricalinformationvalue" = "cb0fd6e013a9a307d1cbc7e885b7600af96217f24a0235d03a219c043b59f940"
+
+[review.definitions]
+"ch.functions.aggregate.categoricalinformationvalue" = "0012b01470282c304df1cbea8b33035a375b4f4434de2200713c1a688b39b639"
+
+[[review]]
+id = "ch-functions-1898"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.grouparrayinsertat",
+]
+note = "Syntax only. The corrected negative controls isolate the named missing operands or delimiters. The complete call retains its arguments."
+
+[review.fingerprints]
+"ch.functions.aggregate.grouparrayinsertat" = "608e3a3e2b22f52ad7b72d7b2181ad7a1e2fdd8cb6cca5affa759d8930fa7bf1"
+
+[review.definitions]
+"ch.functions.aggregate.grouparrayinsertat" = "e5287f252bd7555348a682a8e29c9dd4066eca859d329cf196b8c4a085c18805"
+
+[[review]]
+id = "ch-functions-1899"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.parametric.windowfunnel",
+]
+note = "Syntax only. The corrected negative controls isolate the named missing operands or delimiters. The complete call retains its arguments."
+
+[review.fingerprints]
+"ch.functions.aggregate.parametric.windowfunnel" = "2903dbcf26f32be0b4bc8a5da98c3cfbc7e4d8938f0ef6455065dc4ea6db60b5"
+
+[review.definitions]
+"ch.functions.aggregate.parametric.windowfunnel" = "c2eca085f5f207a9d7313b2d93f3798693228d2781a36d7be8207feb5ddb9732"
+
+[[review]]
+id = "ch-functions-1900"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.coordinates.pointinellipses",
+]
+note = "Syntax only. The corrected negative controls isolate the named missing operands or delimiters. The complete call retains its arguments."
+
+[review.fingerprints]
+"ch.functions.geo.coordinates.pointinellipses" = "4f00f748828763938cbe812e7504c8e5b038ca809a05519917b47948de1c7af6"
+
+[review.definitions]
+"ch.functions.geo.coordinates.pointinellipses" = "852fa2155d772a3b0d4d11786cf93e6466c0b42a09c2dbacd282f99d9a9ae97e"
+
+[[review]]
+id = "ch-functions-1901"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.geo.coordinates.pointinpolygon",
+]
+note = "Syntax only. The vertex array survives, including its tuples. A single coordinate is a one-element tuple; a second comma without a value is rejected."
+
+[review.fingerprints]
+"ch.functions.geo.coordinates.pointinpolygon" = "a3af8432ec3f711f72c75bf05207d315eb216a65d4f9b60dd9ff394ad401def4"
+
+[review.definitions]
+"ch.functions.geo.coordinates.pointinpolygon" = "6f94f1cdac5ffea80127a5ea33a55b7cf73a99112a5adf936eda7085c571a92e"
+
+[[review]]
+id = "ch-functions-1902"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.executable",
+]
+note = "Syntax only. A bare equality is an ordinary argument. The SETTINGS clause retains its own assignments and rejects a missing value."
+
+[review.fingerprints]
+"ch.functions.table.executable" = "7745d657b84347047cdc46d6426eaeaecfb542f57f6f5f4756fe3bb059206c77"
+
+[review.definitions]
+"ch.functions.table.executable" = "7abecf0129a827a5e1606150be18e4eeecdc7c87e779fc3825e29f6b88100f9b"
+
+[[review]]
+id = "ch-functions-1903"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.mergetreeindex",
+]
+note = "Syntax only. Both named flags survive with their values. Missing values are tested separately for with_marks and with_minmax."
+
+[review.fingerprints]
+"ch.functions.table.mergetreeindex" = "28a43f941aa64502476f542e3d39356c5eee2dfdfd98579817738401ae89db9b"
+
+[review.definitions]
+"ch.functions.table.mergetreeindex" = "a85da0c825e8b2e38322f7a1193b94eec7e5750e2d957a96923a1ab0a6a4724d"
+
+[[review]]
+id = "ch-functions-1904"
+family = "functions"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.functions.uuid.generatesnowflakeid",
+]
+note = "Syntax only. The corrected negative controls isolate the named missing operands or delimiters. The complete call retains its arguments."
+
+[review.fingerprints]
+"ch.functions.uuid.generatesnowflakeid" = "28efac0cc0a24ad46f31f0471348f7c3b3cf91ec503089d3618b933685102ae0"
+
+[review.definitions]
+"ch.functions.uuid.generatesnowflakeid" = "ff67e084c2f91cd49690ce4eba3cea98912df446868ae788c1fcb85efe5eff05"
