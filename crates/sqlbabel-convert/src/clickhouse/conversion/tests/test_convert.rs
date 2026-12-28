@@ -36,6 +36,18 @@ fn given_extra_fields_when_checking_a_node_then_only_its_own_spellings_pass() {
 
     let test_cases = [
         FieldTestCase {
+            description: "an asserted type is not a comment",
+            kind: "annotated",
+            field: "type_assertion",
+            expected_accepted: false,
+        },
+        FieldTestCase {
+            description: "an inferred type from another expression is not a comment",
+            kind: "annotated",
+            field: "type_like",
+            expected_accepted: false,
+        },
+        FieldTestCase {
             description: "offset precedes count",
             kind: "select",
             field: "limit_comma",
@@ -74,6 +86,12 @@ fn given_extra_fields_when_checking_a_node_then_only_its_own_spellings_pass() {
 #[test]
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_clickhouse_does() {
     let test_cases = [
+        ConvertTestCase {
+            description: "comments preserve column names, literals and aliases",
+            query: "SELECT x1 /* note */, 1 -- literal\n, x1 AS r /* alias */ FROM input",
+            expected_sql: &[r#""x1" AS "x1", CAST(1 AS UTINYINT) AS "1""#, r#"AS "r""#],
+            expected_types: &[INT32, UINT8, INT32],
+        },
         ConvertTestCase {
             description: "unrecognised escapes preserve the path separator, while a null escape contributes no text",
             query: r"SELECT 'a/b\c\N\X41\x41\/\=' AS r FROM input ORDER BY ordinal",
