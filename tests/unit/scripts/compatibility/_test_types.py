@@ -148,6 +148,20 @@ class RoutePolicyTestCase:
 
 
 @dataclass(frozen=True)
+class RouteRetirementTestCase:
+    description: str
+    expected_gap: str | None = "changed_writer_notice"
+    ref: str = "example"
+    receipt: str = "live"
+    failure: str = "loud"
+    previous: str = "old"
+    recorded: str = "default"
+    retired: tuple[str, ...] = ("range", "text")
+    emitted: tuple[str, ...] = ()
+    suffix: str = ""
+
+
+@dataclass(frozen=True)
 class RouteGuardTestCase:
     description: str
     second_message: str

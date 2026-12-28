@@ -231,11 +231,22 @@ pub(crate) const OFFSET_DATE: Step = Step {
         let [text] = args else {
             return Err("expected one offset timestamp".to_owned());
         };
-        Ok(format!("CAST(left({text}, 10) AS DATE)"))
+        let failure = raised(OFFSET_DATE_RANGE);
+        Ok(format!(
+            "IF(left({text}, 4) = '0000', {failure}, CAST(left({text}, 10) AS DATE))"
+        ))
     },
     result: |_| Ok(SnowflakeType::Date),
+    guards: &[Guard {
+        name: "offset date range",
+        raises: OFFSET_DATE_RANGE,
+        discharge: Discharge::Never,
+    }],
     ..OFFSET_TEXT
 };
+
+const OFFSET_DATE_RANGE: &str =
+    "timestamp_range#?: offset timestamp outside the supported date range";
 
 /// The requested weekday strictly after the input date.
 pub(crate) const NEXT_DAY: Step = Step {

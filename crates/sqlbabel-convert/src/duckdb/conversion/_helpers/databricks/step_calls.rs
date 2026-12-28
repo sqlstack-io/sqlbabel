@@ -144,7 +144,7 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
             let check = checked_zone("CAST(RAISE_ERROR({guard.0}) AS STRING)");
             return Some(format!("TRANSFORM(ARRAY({{zone}}), z -> {check})[0]"));
         }
-        OFFSET_DATE_ID => return Some("CAST(LEFT({stamp}, 10) AS DATE)".to_owned()),
+        OFFSET_DATE_ID => return Some("IF(LEFT({stamp}, 4) = '0000', RAISE_ERROR({guard.0}), CAST(LEFT({stamp}, 10) AS DATE))".to_owned()),
         OFFSET_TEXT_ID => return Some(offset_format()),
         _ => {}
     }

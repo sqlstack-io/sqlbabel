@@ -238,7 +238,7 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
         return Some(format!("arrayMap(z -> {check}, [{{zone}}])[1]"));
     }
     if id == OFFSET_DATE_ID {
-        return Some("toDate32(if(throwIf(ifNull(left({stamp},4) < '1900', false), 'Date32 out of range'), NULL, left({stamp},10)))".to_owned());
+        return Some("toDate32(if(throwIf(ifNull(toString(toDate32OrNull(left({stamp},10))) != left({stamp},10), isNotNull({stamp})), {guard.0}), NULL, left({stamp},10)))".to_owned());
     }
     if id == OFFSET_TEXT_ID {
         return Some(offset_format());
