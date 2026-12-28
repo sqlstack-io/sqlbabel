@@ -18,6 +18,7 @@ use sqlbabel_convert::duckdb::analysis::main::step_lowering::step_lowering;
 use sqlbabel_convert::duckdb::analysis::main::step_mutations::step_mutations;
 use sqlbabel_convert::duckdb::analysis::main::step_script::step_script;
 use sqlbabel_convert::duckdb::analysis::models::ClosedQuery;
+use sqlbabel_convert::duckdb::conversion::main::open_input::open_input;
 use sqlbabel_convert::duckdb::conversion::models::StepInputs;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_evidence::steps::constants::{
@@ -955,6 +956,13 @@ fn catalogue_lowering(evidence: &Path, writer: &str, step: &Step) -> Result<Step
         if !program.setup.is_empty() || program.warning.is_some() || input["writer"] != program.sql
         {
             return Err("catalogue writer program changed".into());
+        }
+        if let Some(Ok(open)) =
+            open_input(|| closed_query(&setup, read, (target, Default::default())))
+            && open.setup.is_empty()
+            && open.sql == program.sql
+        {
+            return Err("open catalogue read reused the closed program".into());
         }
         readers.push((step.lowering)(
             std::slice::from_ref(binding),
