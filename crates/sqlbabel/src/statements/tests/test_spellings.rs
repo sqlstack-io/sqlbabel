@@ -1827,6 +1827,16 @@ fn clickhouse_query_shapes_distinguish_the_forms_they_measure() {
         ("WITH 3 AS x SELECT x", "with_scalar", "with_table"),
         ("SELECT x FROM a, b", "from_comma", "with_table"),
         (
+            "SELECT format('{}', number) FROM numbers(2)",
+            "format_scalar",
+            "format_table",
+        ),
+        (
+            "SELECT * FROM format(CSV, 'x UInt8', '1') AS t",
+            "format_table",
+            "format_scalar",
+        ),
+        (
             "SELECT count() OVER (ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM a JOIN b ON a.x = b.x",
             "window_frame",
             "from_comma",

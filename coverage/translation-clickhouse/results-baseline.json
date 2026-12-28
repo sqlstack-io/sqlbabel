@@ -5927,7 +5927,7 @@
     "ch.functions.table.executable": "unmeasured",
     "ch.functions.table.file": "unmeasured",
     "ch.functions.table.filecluster": "unmeasured",
-    "ch.functions.table.format": "refused",
+    "ch.functions.table.format": "unmeasured",
     "ch.functions.table.fuzzjson": "unmeasured",
     "ch.functions.table.fuzzquery": "unmeasured",
     "ch.functions.table.gcs": "unmeasured",

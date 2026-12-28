@@ -8,6 +8,18 @@
 # comparison, how a tuple is written, and each kind of literal. A reviewer reads this file in full
 # before a figure is published.
 
+[[within]]
+constructs = ["spelling:format_scalar"]
+forms = ["ch.functions.string-replace.format"]
+
+[[within]]
+constructs = ["spelling:format_table"]
+forms = ["ch.functions.table.format"]
+
+[[no_form]]
+constructs = ["spelling:format_scalar", "spelling:format_table"]
+reason = "The call's position distinguishes string formatting from reading rows in a format."
+
 # The query shell every case runs in: one SELECT from the input fixture, its result columns
 # aliased, ordered by the fixture's ordinal. The alias form is a shell, as the literals below are.
 [[link]]
