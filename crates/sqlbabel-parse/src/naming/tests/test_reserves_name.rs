@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_syntax::Dialect;
 
+use crate::naming::main::plain_relation_name::plain_relation_name;
 use crate::naming::main::reserves_name::reserves_name;
 use crate::naming::tests::helpers::{sqlbabel_reads, words};
 use crate::naming::tests::test_types::EngineFixtureTestCase;
@@ -68,6 +69,14 @@ fn given_every_keyword_an_engine_was_asked_about_when_judging_it_as_a_name_then_
     for test_case in test_cases {
         let fixture: Value = serde_json::from_str(test_case.fixture).expect("fixture JSON");
         let refused: Vec<&str> = words(&fixture, "refused");
+        for word in &refused {
+            assert_eq!(
+                plain_relation_name(word, test_case.dialect),
+                Some(false),
+                "{}: {word} must stay quoted",
+                test_case.description
+            );
+        }
         let mut probed: Vec<&str> = refused
             .iter()
             .copied()

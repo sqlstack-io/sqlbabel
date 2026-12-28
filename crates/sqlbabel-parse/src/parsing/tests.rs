@@ -12,5 +12,7 @@ mod test_parse_type;
 mod test_positions;
 #[path = "tests/test_query_facts.rs"]
 mod test_query_facts;
+#[path = "tests/test_warehouse_facts.rs"]
+mod test_warehouse_facts;
 #[path = "tests/test_types.rs"]
 mod test_types;
