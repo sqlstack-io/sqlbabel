@@ -103,9 +103,28 @@ impl Parser<'_> {
             || matches!(object, "FUNCTION" | "NAMED COLLECTION")
         {
             vec![self.object_name(true)?]
+        } else if matches!(object, "ROW POLICY" | "POLICY") {
+            self.comma_list(|p| {
+                let names = p.comma_list(Self::access_name)?;
+                p.expect_kw("ON")?;
+                let mut tables = vec![p.object_name(false)?];
+                // Several names share one table. A single name can cover a
+                // list of tables, stopping before the next `policy ON ...`.
+                while names.len() == 1 && p.is(TokenKind::Comma) {
+                    if p.kw_at(2, "ON") && !p.kw_at(3, "CLUSTER") {
+                        break;
+                    }
+                    p.at += 1;
+                    tables.push(p.object_name(false)?);
+                }
+                Ok(call(
+                    "ON",
+                    vec![call("POLICIES", names), call("TABLES", tables)],
+                ))
+            })?
         } else if !data {
             let names = self.comma_list(Self::access_name)?;
-            if object.ends_with("POLICY") {
+            if object == "MASKING POLICY" {
                 self.expect_kw("ON")?;
                 options.push(call("ON", self.comma_list(|p| p.object_name(false))?));
             }
