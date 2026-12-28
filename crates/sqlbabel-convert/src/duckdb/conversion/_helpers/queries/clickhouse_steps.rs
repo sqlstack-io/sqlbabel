@@ -28,9 +28,9 @@ use crate::duckdb::conversion::_helpers::queries::clickhouse_step_moments::float
 use crate::duckdb::conversion::_helpers::queries::clickhouse_step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::recognition::nanosecond_date;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    clock_difference, clock_format, clock_mask, date_boundary, date_part_step, date_shift,
-    epoch_bounds, iso_part, number_family, number_result, offset_format, operand_column, pair_step,
-    proven_class, step_operand, summed_pair, week_precision,
+    calendar_integer, clock_difference, clock_format, clock_mask, date_boundary, date_part_step,
+    date_shift, epoch_bounds, number_family, number_result, offset_format, operand_column,
+    pair_step, part_precision, proven_class, step_operand, summed_pair,
 };
 use sqlbabel_blocks::steps::main::exact_float_text::exact_float_text;
 use sqlbabel_blocks::steps::main::proof_grouping::proof_grouping;
@@ -148,13 +148,13 @@ fn text_date(id: &str) -> Option<String> {
 }
 
 fn calendar_part_step(id: &str) -> Option<String> {
-    if let Some((unit, ty)) = iso_part(id) {
+    if let Some((unit, ty)) = calendar_integer(id) {
         let Ok((sql, _)) = super::clickhouse_dates::extract(unit, "{date}", ty) else {
             return None;
         };
         return Some(sql);
     }
-    if let Some(p) = week_precision(id) {
+    if let Some(p) = part_precision(id) {
         return Some(format!("CAST({{part}} AS Nullable(Decimal({p}, 0)))"));
     }
     if let Some((unit, precision)) = date_part_step(id) {

@@ -1289,6 +1289,12 @@ fn plain(
             site.log.divergence(INT64_RAISE_DIVERGENCE, name);
             ("SUM", DuckdbType::Hugeint)
         }
+        ("sum", ty) if ty.needs_bignumeric() => {
+            return Err(outside_function(
+                name,
+                "BIGNUMERIC SUM can exceed DuckDB's decimal accumulator range".to_owned(),
+            ));
+        }
         ("sum", DuckdbType::Decimal { scale, .. }) => {
             site.log.divergence(NUMERIC_RANGE_DIVERGENCE, name);
             (

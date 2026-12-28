@@ -50,17 +50,27 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
         ConvertTestCase {
             description: "a known whole value and a typed NULL fit even when the declared decimal is wider",
             query: "SELECT CAST(-2 AS DECIMAL(38,0)) < i AS r, CAST(NULL AS DECIMAL(38,0)) IS NULL AS s FROM input",
-            expected_sql: "SELECT NUMERIC '-2' < i AS r, TRUE AS s FROM input",
+            expected_sql: "SELECT BIGNUMERIC '-2' < i AS r, TRUE AS s FROM input",
         },
         ConvertTestCase {
             description: "the largest whole NUMERIC remains exact in a wider decimal",
             query: "SELECT CAST('99999999999999999999999999999' AS DECIMAL(38,0)) > i AS r FROM input",
-            expected_sql: "SELECT NUMERIC '99999999999999999999999999999' > i AS r FROM input",
+            expected_sql: "SELECT BIGNUMERIC '99999999999999999999999999999' > i AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "rounding can carry past NUMERIC before the wider result is cast",
+            query: "SELECT CAST(x AS DECIMAL(38,0)) > 0 AS r FROM (SELECT CAST('99999999999999999999999999999.999999999' AS DECIMAL(38,9)) AS x FROM input) AS t",
+            expected_sql: "SELECT ROUND(CAST(t.x AS BIGNUMERIC), 0) > 0 AS r FROM (SELECT NUMERIC '99999999999999999999999999999.999999999' AS x FROM input) AS t",
+        },
+        ConvertTestCase {
+            description: "a wide whole value and a tenth fractional digit both require BIGNUMERIC",
+            query: "SELECT TRY_CAST('-99999999999999999999999999999999999999' AS DECIMAL(38,0)) < i AS r, CAST('0.0000000001' AS DECIMAL(12,10)) > b AS s FROM input",
+            expected_sql: "SELECT BIGNUMERIC '-99999999999999999999999999999999999999' < i AS r, BIGNUMERIC '0.0000000001' > b AS s FROM input",
         },
         ConvertTestCase {
             description: "a wide predicate preserves the full NUMERIC range and a typed NULL",
             query: "SELECT CAST('99999999999999999999999999999.999999999' AS DECIMAL(38,9)) AS r, CAST(NULL AS DECIMAL(38,9)) AS s FROM input WHERE i > CAST(1 AS DECIMAL(38,0))",
-            expected_sql: "SELECT NUMERIC '99999999999999999999999999999.999999999' AS r, CAST(NULL AS NUMERIC) AS s FROM input WHERE i > NUMERIC '1'",
+            expected_sql: "SELECT NUMERIC '99999999999999999999999999999.999999999' AS r, CAST(NULL AS NUMERIC) AS s FROM input WHERE i > BIGNUMERIC '1'",
         },
         ConvertTestCase {
             description: "a filter without an input starts with one row in DuckDB",
@@ -681,6 +691,16 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "member whose name is not all digits",
         },
         RefuseTestCase {
+            description: "a bare fractional literal has inferred decimal parameters",
+            query: "SELECT 0.0000000001 AS r FROM input",
+            expected_reason: "allow numeric_result_precision",
+        },
+        RefuseTestCase {
+            description: "the common decimal comparison type cannot hold one whole digit",
+            query: "SELECT CAST(0 AS DECIMAL(38,38)) < 1 AS r FROM input",
+            expected_reason: "common decimal type",
+        },
+        RefuseTestCase {
             description: "the value fits but the result scale would change",
             query: "SELECT CAST(1 AS DECIMAL(38,0)) AS r FROM input",
             expected_reason: "NUMERIC results",
@@ -736,14 +756,14 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "repeated WITH expression",
         },
         RefuseTestCase {
-            description: "the first negative integer beyond NUMERIC cannot be folded, even by TRY_CAST",
+            description: "the first negative integer beyond NUMERIC retains strict metadata checks",
             query: "SELECT TRY_CAST('-100000000000000000000000000000' AS DECIMAL(38,0)) AS r FROM input",
-            expected_reason: "holds values BigQuery's NUMERIC",
+            expected_reason: "allow numeric_result_precision",
         },
         RefuseTestCase {
-            description: "a computed cast still requires the target domain to fit",
+            description: "a computed cast still requires permission for result metadata",
             query: "SELECT CAST(i AS DECIMAL(38,0)) AS r FROM input",
-            expected_reason: "holds values BigQuery's NUMERIC",
+            expected_reason: "allow numeric_result_precision",
         },
         RefuseTestCase {
             description: "a folded whole value retains its width for arithmetic",

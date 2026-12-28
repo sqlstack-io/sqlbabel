@@ -470,7 +470,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [Cube roots and base-two logarithms can round differently](#math_last_digits) | `math_last_digits` | allowed | a different value |
 | [Some exact decimal arithmetic is not yet verified](#unproven_step_class) | `unproven_step_class` | allowed | a different value |
 | [BigQuery samples different rows](#sample_different_rows) | `sample_different_rows` | refused | a different value |
-| [Decimal results use BigQuery's precision and scale](#numeric_result_precision) | `numeric_result_precision` | refused | a different value |
+| [Decimal results use BigQuery's precision and scale](#numeric_result_precision) | `numeric_result_precision` | allowed | a different value |
 | [Time results have microsecond precision](#microsecond_result) | `microsecond_result` | refused | a different value |
 | [Oversized integers come back as text](#wide_integer_as_text) | `wide_integer_as_text` | refused | a different value |
 | [Bit strings come back as text](#bit_as_text) | `bit_as_text` | refused | a different value |
@@ -547,7 +547,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 ### `numeric_result_precision`
 
-**Decimal results use BigQuery's precision and scale.** Refused by default.
+**Decimal results use BigQuery's precision and scale.** Allowed by default.
 
 - **What differs:** BigQuery drops decimal parameters. A DECIMAL(18,0) count comes back as NUMERIC with precision 38 and scale 9.
 - **Fine when:** You read the numeric value without using its declared precision or scale.

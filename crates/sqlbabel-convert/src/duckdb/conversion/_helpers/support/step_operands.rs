@@ -305,9 +305,9 @@ pub(crate) fn date_boundary(id: &str) -> Option<(&'static str, bool)> {
         .find_map(|&(unit, trunc, diff)| (id == trunc || id == diff).then_some((unit, id == trunc)))
 }
 
-/// ISO extraction returns the integer that the enclosing NUMBER step casts.
-pub(crate) fn iso_part(id: &str) -> Option<(&'static str, DuckdbType)> {
-    sqlbabel_blocks::steps::constants::ISO_PARTS
+/// Calendar extraction returns the integer that the enclosing NUMBER step casts.
+pub(crate) fn calendar_integer(id: &str) -> Option<(&'static str, DuckdbType)> {
+    sqlbabel_blocks::steps::constants::SPLIT_CALENDAR_PARTS
         .iter()
         .find_map(|&(name, (date, timestamp, nanos), _)| {
             if id == date {
@@ -320,9 +320,9 @@ pub(crate) fn iso_part(id: &str) -> Option<(&'static str, DuckdbType)> {
         })
 }
 
-/// Width of the decimal result of a week or week-year cast.
-pub(crate) fn week_precision(id: &str) -> Option<u8> {
-    if !sqlbabel_blocks::steps::constants::ISO_PARTS
+/// Width of the decimal result of a calendar part cast.
+pub(crate) fn part_precision(id: &str) -> Option<u8> {
+    if !sqlbabel_blocks::steps::constants::SPLIT_CALENDAR_PARTS
         .iter()
         .any(|t| t.2 == id)
     {
@@ -356,11 +356,11 @@ pub(crate) fn date_part_step(id: &str) -> Option<(&str, u8)> {
 /// The DuckDB type of every writer's result for NUMBER step `id` over operands of `types`, the step's own result type; `None` for a step of fixed types or types it does not take.
 pub(crate) fn number_result(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
     let step = all_steps().iter().find(|step| step.id == id)?;
-    if iso_part(id).is_some() {
+    if calendar_integer(id).is_some() {
         return Some(DuckdbType::BIGINT);
     }
     if step.types != StepTypes::Numbers
-        && !sqlbabel_blocks::steps::constants::ISO_PARTS
+        && !sqlbabel_blocks::steps::constants::SPLIT_CALENDAR_PARTS
             .iter()
             .any(|t| t.2 == id)
         && !matches!(

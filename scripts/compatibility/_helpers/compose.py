@@ -1056,14 +1056,12 @@ def _mode_reports(
 
 def precision_warning(*, row: Row, link: Row, middle: str | None, observed: str) -> str | None:
     """BigQuery's dropped decimal parameters, allowed by policy for equal, replayed values."""
-    if (
-        middle is None
-        or observed != PRECISION_ONLY
-        or row["mode"] != ALLOWED
-        or link["writer"]["target"] != BIGQUERY
-    ):
+    if middle is None or observed != PRECISION_ONLY or link["writer"]["target"] != BIGQUERY:
         return None
-    return _rules("policy-duckdb.toml")[NUMERIC_RESULT_PRECISION]["reason"]
+    rule: Row = _rules("policy-duckdb.toml")[NUMERIC_RESULT_PRECISION]
+    if row["mode"] != ALLOWED and rule["default"] != ALLOW:
+        return None
+    return rule["reason"]
 
 
 def disclosed(
