@@ -9,6 +9,7 @@ use crate::clickhouse::conversion::_helpers::expressions::literals::{
     condition, quoted_text, rendered,
 };
 use crate::clickhouse::conversion::_helpers::functions::calls::type_property;
+use crate::clickhouse::conversion::_helpers::functions::rounding::round_down;
 use crate::clickhouse::conversion::_helpers::queries::fixture::fixture;
 use crate::clickhouse::conversion::_helpers::support::scope::{Column, Scope, Site};
 use crate::clickhouse::conversion::_helpers::support::tree::{
@@ -256,6 +257,9 @@ fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refus
         return Ok(None);
     }
     let name = field(call, "name").as_str().unwrap_or_default();
+    if matches!(name, "roundDown") {
+        return round_down(inputs, site).map(Some);
+    }
     if matches!(
         name,
         "toTypeName" | "toColumnTypeName" | DECIMAL_OVERFLOW | TYPE_DEFAULT

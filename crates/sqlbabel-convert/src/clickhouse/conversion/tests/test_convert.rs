@@ -287,6 +287,26 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
 fn given_unproven_input_bounds_when_converting_then_the_query_is_refused() {
     let test_cases = [
         ConstructTestCase {
+            description: "a negative boundary below Int64 promotes differently",
+            query: "WITH input AS (SELECT * FROM values('x UInt8',0,1)) SELECT roundDown(x,[-9223372036854775809]) AS r FROM input",
+            expected_construct: "fn:ROUNDDOWN",
+        },
+        ConstructTestCase {
+            description: "negating a typed expression does not infer a literal width",
+            query: "WITH input AS (SELECT * FROM values('x UInt8',0,1)) SELECT roundDown(x,[-toUInt32(1),0.5]) AS r FROM input",
+            expected_construct: "fn:ROUNDDOWN",
+        },
+        ConstructTestCase {
+            description: "a per-row boundary array is not constant",
+            query: "WITH input AS (SELECT * FROM values('x UInt8',1,2)) SELECT roundDown(x,[x,2]) AS r FROM input",
+            expected_construct: "fn:ROUNDDOWN",
+        },
+        ConstructTestCase {
+            description: "a zero output limit is not a positive rank",
+            query: "WITH input AS (SELECT * FROM values('x UInt8',1,2)) SELECT groupArraySorted(0)(x) AS r FROM input",
+            expected_construct: "node:parameterized_agg",
+        },
+        ConstructTestCase {
             description: "a later alias replaces the byte with a value that overflows Decimal32",
             query: "WITH input AS (SELECT * FROM values('x UInt8',1)) SELECT isDecimalOverflow(toDecimal32(x,2)) AS r, toUInt32(100000000) AS x FROM input",
             expected_construct: "fn:ISDECIMALOVERFLOW",

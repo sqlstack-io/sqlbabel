@@ -1,17 +1,102 @@
 //! Rounding: `floor`, `ceil`, `round`, `roundBankers` and `trunc` to a scale, and `roundToExp2`, `roundDuration` and `roundAge`.
 
+use serde_json::Value;
+use sqlbabel_blocks::steps::models::{ArrayStep, ElementKind, ScalarOperand};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::conversions::same_value;
+use crate::clickhouse::conversion::_helpers::expressions::dispatch::{constructor, expression};
 use crate::clickhouse::conversion::_helpers::expressions::operators::nothing;
 use crate::clickhouse::conversion::_helpers::functions::numbers::{exactly, integral, may_be_nan};
 use crate::clickhouse::conversion::_helpers::support::integers::{integer_literal, range_of};
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
-use crate::clickhouse::conversion::_helpers::support::tree::outside_function;
+use crate::clickhouse::conversion::_helpers::support::tree::{
+    field, list, node_kind, outside_function, understood,
+};
+use crate::clickhouse::conversion::_helpers::support::typing::parsed_type;
 use crate::clickhouse::conversion::constants::{
     AGE_BUCKETS, DURATION_BUCKETS, MAX_SCALE_DIGITS, ROUNDING_RULE, SATURATED_SCALE,
 };
-use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
+use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
+
+/// A physical integer column with a nonempty constant numeric array.
+pub(crate) fn round_down(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let wrong = || {
+        outside_function(
+            "roundDown",
+            "expected an integer column and finite literal boundaries".to_owned(),
+        )
+    };
+    let [input, array] = args else {
+        return Err(wrong());
+    };
+    let (Some(("column", _)), Some(("array", payload))) = (node_kind(input), node_kind(array))
+    else {
+        return Err(wrong());
+    };
+    let x = expression(input, site)?;
+    let ClickHouseType::Integer { signed, bits } = x.data_type else {
+        return Err(wrong());
+    };
+    let input = ScalarOperand {
+        kind: ElementKind::Integer { signed, bits },
+        nullable: x.nullable,
+    };
+    let mut items: Vec<Emitted> = Vec::new();
+    for item in list(
+        understood(payload, "array", &["expressions"])?,
+        "expressions",
+    ) {
+        let literal = match node_kind(item) {
+            Some(("neg", neg)) => field(understood(neg, "neg", &["this"])?, "this"),
+            _ => item,
+        };
+        if !matches!(node_kind(literal), Some(("literal", _))) {
+            return Err(wrong());
+        }
+        let value = expression(item, site)?;
+        let finite = match value.literal {
+            Some(Literal::Integer(n)) => (i128::from(i64::MIN)..=i128::from(u64::MAX)).contains(&n),
+            Some(Literal::Float(bits)) => {
+                f64::from_bits(bits).is_finite() && bits != (-0.0f64).to_bits()
+            }
+            _ => false,
+        };
+        if !finite {
+            return Err(wrong());
+        }
+        items.push(value);
+    }
+    if items.is_empty() {
+        return Err(wrong());
+    }
+    let bounds = constructor("array", &items, site)
+        .map_err(|reason| outside_function("roundDown", reason))?;
+    let ClickHouseType::Array {
+        element, nullable, ..
+    } = bounds.data_type
+    else {
+        return Err(wrong());
+    };
+    let kind = match parsed_type(element) {
+        Some((ClickHouseType::Integer { signed, bits }, false)) => {
+            ElementKind::Integer { signed, bits }
+        }
+        Some((ClickHouseType::Float64, false)) => ElementKind::Float64,
+        _ => return Err(wrong()),
+    };
+    let (sql, output) = ArrayStep::round_down(
+        (&x.sql, input),
+        (&bounds.sql, ScalarOperand { kind, nullable }),
+        site.log,
+    )
+    .ok_or_else(wrong)?;
+    Ok(Emitted::typed(
+        sql,
+        parsed_type(output).ok_or_else(wrong)?.0,
+        x.nullable,
+    ))
+}
 
 /// Which way a value rounds to its scale.
 #[derive(Clone, Copy, PartialEq, Eq)]

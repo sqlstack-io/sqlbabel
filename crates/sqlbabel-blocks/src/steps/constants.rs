@@ -68,8 +68,11 @@ pub const INTEGER_MOMENTS_ID: &str = "clickhouse.integer_moments";
 pub const WIDE_INTEGER_CAST_ID: &str = "clickhouse.wide_integer_cast";
 /// Type-dependent constants and overflow checks on physical inputs.
 pub const TYPE_PROPERTY_ID: &str = "clickhouse.type_property";
+/// Clamp integer inputs to a nonempty list of finite boundaries.
+pub const ROUND_DOWN_ID: &str = "clickhouse.round_down";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    ROUND_DOWN_ID,
     TYPE_PROPERTY_ID,
     WEIGHTED_REDUCTION_ID,
     WIDE_INTEGER_CAST_ID,

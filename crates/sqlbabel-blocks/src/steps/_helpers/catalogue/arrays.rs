@@ -4,10 +4,58 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::blocks::constants::TYPED_ARRAY;
 use crate::steps::_helpers::sites::marking::closed;
-use crate::steps::constants::{CLICKHOUSE_ARRAY_ID, EMPTY_ARRAYS};
+use crate::steps::constants::{CLICKHOUSE_ARRAY_ID, EMPTY_ARRAYS, ROUND_DOWN_ID};
 use crate::steps::models::{ArrayStep, ElementKind, ScalarOperand, Signature, TypedStep};
 
 impl ArrayStep {
+    /// Promote the resolved boundaries together with the column, then clamp below the minimum.
+    pub fn round_down(
+        (x, input): (&str, ScalarOperand),
+        (array, element): (&str, ScalarOperand),
+        log: &ProvenanceLog,
+    ) -> Option<(String, &'static str)> {
+        if !matches!(
+            input.kind,
+            ElementKind::Integer {
+                signed: false,
+                bits: 8
+            } | ElementKind::Integer {
+                signed: true,
+                bits: 32
+            }
+        ) || element.nullable
+            || !matches!(
+                element.kind,
+                ElementKind::Integer { .. } | ElementKind::Float64
+            )
+        {
+            return None;
+        }
+        let Ok(promoted) = Self::resolve(&[input, element]) else {
+            return None;
+        };
+        let target = promoted.target;
+        let output = if input.nullable {
+            format!("Nullable({})", promoted.element)
+        } else {
+            promoted.element.to_owned()
+        };
+        let families = vec![
+            format!("roundDown({})->{output}", input.family()),
+            format!("finite_nonempty_literal:Array({})", element.family()),
+        ];
+        let step = TypedStep {
+            id: ROUND_DOWN_ID,
+            block: crate::blocks::constants::LIST_TRANSFORM,
+        };
+        let (site, args) = step.open(families, &[x, array], log);
+        let sql = format!(
+            "list_transform([row({}::{target},{}::{target}[])],lambda p: CASE WHEN p[1] IS NOT NULL THEN coalesce(list_max(list_filter(p[2],lambda b: b<=p[1])),list_min(p[2])) END)[1]",
+            args[0], args[1]
+        );
+        Some((closed(site, &sql, log), promoted.element))
+    }
+
     /// A named empty constructor carries its element domain in the name alone.
     pub fn empty(name: &str, log: &ProvenanceLog) -> Option<(String, &'static str, &'static str)> {
         let suffix = name.strip_prefix("emptyArray")?;

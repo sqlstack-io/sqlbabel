@@ -38,6 +38,15 @@ impl ScalarOperand {
             return None;
         }
         let (kind, array, empty) = match (name, levels) {
+            ("groupArraySorted", [limit]) => {
+                let Ok(n) = limit.parse::<usize>() else {
+                    return None;
+                };
+                if !(1..=EXACT_RANK_CAPACITY).contains(&n) || n.to_string() != *limit {
+                    return None;
+                }
+                (BYTE, true, "[]::UTINYINT[]")
+            }
             ("quantileGK" | "medianGK", ["100", "0.5"]) => (BYTE, false, "0::UTINYINT"),
             ("quantilesGK", ["100", "0.25", "0.75"]) => (BYTE, true, "[0,0]::UTINYINT[]"),
             ("quantileTDigest" | "medianTDigest", ["0.5"]) => {
@@ -65,7 +74,9 @@ impl ScalarOperand {
         };
         let (site, marked) = step.open(vec![signature], &[x], log);
         let x = &marked[0];
-        let rank = if array {
+        let rank = if let ("groupArraySorted", [limit]) = (name, levels) {
+            format!("(list({x} ORDER BY {x}) FILTER (WHERE {x} IS NOT NULL))[:{limit}]")
+        } else if array {
             format!("quantile_disc({x},[0.25,0.75])")
         } else if kind == BYTE {
             format!("quantile_disc({x},0.5)")
