@@ -4,6 +4,7 @@ pub(crate) mod _helpers;
 pub(crate) mod constants;
 pub mod errors;
 pub mod main;
+#[path = "types.rs"]
 pub mod models;
 
 #[cfg(test)]

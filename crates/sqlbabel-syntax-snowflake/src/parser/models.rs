@@ -37,6 +37,13 @@ use sqlbabel_syntax::tokens::types::Result;
 use sqlbabel_tokenize::tokens::models::Tokenizer;
 use sqlbabel_tokenize::tokens::models::TokenizerConfig;
 
+/// Tokens for strict coverage and opaque top-level statements for located reads.
+#[derive(Debug, Default)]
+pub(crate) struct StrictRead {
+    pub(crate) tokens: SignificantTokens,
+    pub(crate) opaque: Vec<Span>,
+}
+
 /// Tokenizer and generator settings precomputed per dialect and cached in a `LazyLock`.
 #[derive(Debug)]
 pub(crate) struct CachedDialectConfig {
@@ -107,11 +114,11 @@ impl Dialect {
         sql: &str,
         options: &ParseOptions,
         mode: CallMode,
-    ) -> Result<(Vec<Expression>, SignificantTokens)> {
+    ) -> Result<(Vec<Expression>, StrictRead)> {
         let complexity_guard = options
             .complexity_guard
             .unwrap_or_else(|| self.default_complexity_guard());
-        let mut significant: SignificantTokens = Vec::new();
+        let mut significant = StrictRead::default();
         let statements =
             self.parse_with_config(sql, complexity_guard, mode, Some(&mut significant))?;
         Ok((statements, significant))
@@ -131,15 +138,19 @@ impl Dialect {
         sql: &str,
         complexity_guard: ComplexityGuardOptions,
         mode: CallMode,
-        significant: Option<&mut Vec<(Span, TokenType)>>,
+        significant: Option<&mut StrictRead>,
     ) -> Result<Vec<Expression>> {
         enforce_input(sql, &complexity_guard)?;
         let source: Arc<str> = Arc::from(sql);
         let (tokens, token_guard_stats) = self.tokenizer.tokenize_for_parser(&source)?;
         let strict: bool = significant.is_some();
-        if let Some(significant) = significant {
-            significant.extend(tokens.iter().map(|token| (token.span, token.token_type)));
-        }
+        let opaque = if let Some(read) = significant {
+            read.tokens
+                .extend(tokens.iter().map(|token| (token.span, token.token_type)));
+            Some(&mut read.opaque)
+        } else {
+            None
+        };
         let config = crate::parser::models::ParserConfig {
             dialect: Some(self.dialect_type),
             complexity_guard,
@@ -153,7 +164,7 @@ impl Dialect {
             ..Default::default()
         };
         let mut parser = Parser::with_parser_tokens(tokens, token_guard_stats, config, source);
-        parser.parse()
+        parser.parse_recording(opaque.filter(|_| mode == CallMode::AsWrittenLocated))
     }
 
     pub(crate) fn default_complexity_guard(&self) -> ComplexityGuardOptions {

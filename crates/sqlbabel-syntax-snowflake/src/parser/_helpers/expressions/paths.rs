@@ -54,7 +54,8 @@ impl Parser {
                 | Expression::ParseJson(_)
                 | Expression::Parameter(_)
                 | Expression::Paren(_)
-        );
+        ) || (self.is_snowflake()
+            && matches!(&this, Expression::MapFunc(map) if map.curly_brace_syntax && !map.with_map_keyword));
 
         if !is_valid_json_path_base {
             return Ok(this);
