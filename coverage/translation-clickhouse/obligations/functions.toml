@@ -5548,6 +5548,94 @@ cases = ["cases/translation/functions/array-join.toml#v002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.array.array.t001"
+form = "ch.functions.array.array"
+kind = "type_combination"
+target = "Float32, Int32"
+note = "Keep the low integer bits beside a Float32 in argument order."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.array.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.array.t002"
+form = "ch.functions.array.array"
+kind = "type_combination"
+target = "Float32, Int32"
+note = "Keep the low integer bits beside a Float32 in argument order."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.array.toml#v002_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.array.t003"
+form = "ch.functions.array.array"
+kind = "type_combination"
+target = "Int32, UInt32"
+note = "Widen the signed and unsigned limits before building a list."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.array.toml#v003_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.array.t004"
+form = "ch.functions.array.array"
+kind = "type_combination"
+target = "Int32, UInt32, Float32"
+note = "Resolve all three types together without an intermediate Int64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.array.toml#v004_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.array.t005"
+form = "ch.functions.array.array"
+kind = "null_argument"
+target = "Nullable(UInt8)"
+note = "Keep NULL elements, including a nullable column, in their original positions."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.array.toml#v005_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.array.t006"
+form = "ch.functions.array.array"
+kind = "type_combination"
+target = "String"
+note = "Keep an empty string distinct from a comma and a quote."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.array.toml#v006_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.array.t007"
+form = "ch.functions.array.array"
+kind = "type_combination"
+target = "UInt64"
+note = "Keep the widest unsigned integer in a singleton array."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.array.toml#v007_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.array.t008"
+form = "ch.functions.array.array"
+kind = "type_combination"
+target = "Bool"
+note = "Preserve boolean values with duplicates."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/array.array.toml#v008_types"]
+required = true
+
+[[obligation]]
 id = "ch.functions.array.array-remove.t001"
 form = "ch.functions.array.array-remove"
 kind = "type_combination"

@@ -4,6 +4,9 @@ use crate::steps::_helpers::catalogue::temporal;
 use crate::steps::models::FloatSpelling;
 use crate::times::models::TimeFormat;
 
+/// The variadic constructor with ClickHouse element promotion.
+pub const CLICKHOUSE_ARRAY_ID: &str = "clickhouse.array";
+
 /// How a tuple holds a FLOAT result, which has no precision or scale.
 pub(crate) const FLOAT_RESULT: (u8, u8) = (0, 0);
 /// Strict AUTO date parsing.

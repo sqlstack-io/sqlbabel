@@ -1,10 +1,70 @@
 use crate::steps::_helpers::sites::marking::opened;
 use crate::steps::constants::{MARKER_CLOSE, MARKER_OPEN};
 use crate::steps::main::sites::sites;
+use crate::steps::models::{ArrayOperand, ArrayStep, ElementKind};
 use crate::steps::tests::helpers::{PAIR, forged, lowered, marked_pair, spanned};
 use crate::steps::tests::test_types::{
-    MarkedOperandTestCase, RefusalTestCase, SitesTestCase, SpannedSite,
+    ArraySignatureTestCase, MarkedOperandTestCase, RefusalTestCase, SitesTestCase, SpannedSite,
 };
+
+#[test]
+fn given_an_array_signature_when_marking_or_lowering_then_every_operand_must_match() {
+    let left = ArrayOperand {
+        kind: ElementKind::Float32,
+        nullable: false,
+    };
+    let right = ArrayOperand {
+        kind: ElementKind::Integer {
+            signed: true,
+            bits: 32,
+        },
+        nullable: true,
+    };
+    let step = ArrayStep::resolve(&[left, right]).expect("Float32 and nullable Int32");
+    let test_cases = [
+        ArraySignatureTestCase {
+            description: "the resolved signature",
+            operands: vec![("a", left), ("b", right)],
+            expected_accepted: true,
+        },
+        ArraySignatureTestCase {
+            description: "missing operand",
+            operands: vec![("a", left)],
+            expected_accepted: false,
+        },
+        ArraySignatureTestCase {
+            description: "reordered operands",
+            operands: vec![("a", right), ("b", left)],
+            expected_accepted: false,
+        },
+        ArraySignatureTestCase {
+            description: "different nullability",
+            operands: vec![
+                ("a", left),
+                (
+                    "b",
+                    ArrayOperand {
+                        nullable: false,
+                        ..right
+                    },
+                ),
+            ],
+            expected_accepted: false,
+        },
+    ];
+    for test_case in test_cases {
+        let log = sqlbabel_diagnostics::provenance::models::ProvenanceLog::default();
+        assert_eq!(
+            (
+                step.lower(&test_case.operands).is_ok(),
+                step.marked(&test_case.operands, &log).is_ok()
+            ),
+            (test_case.expected_accepted, test_case.expected_accepted),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_marked_step_sites_when_stripping_then_the_sql_is_unmarked_and_spans_hold_each_lowering_and_operand()

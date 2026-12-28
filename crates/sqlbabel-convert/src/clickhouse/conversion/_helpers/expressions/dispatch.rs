@@ -17,7 +17,7 @@ use crate::clickhouse::conversion::_helpers::functions::dates::extract;
 use crate::clickhouse::conversion::_helpers::functions::numbers::may_be_nan;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
-    field, flag, identifier, node_kind, outside, quoted, refused, understood,
+    field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::clickhouse::conversion::constants::{COLUMN_RULE, COMPARISON_RULE};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
@@ -31,6 +31,14 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         ));
     };
     match kind {
+        "array" => {
+            let array = understood(payload, kind, &["expressions"])?;
+            let items = list(array, "expressions")
+                .iter()
+                .map(|item| expression(item, site))
+                .collect::<Result<Vec<_>, _>>()?;
+            constructor(&items, site).map_err(|reason| outside(kind, reason))
+        }
         "column" => column(payload, site),
         "literal" => literal(payload, site),
         "heredoc" => {
@@ -176,4 +184,47 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             format!("`{name}` names no column or earlier alias the query reads"),
         )),
     }
+}
+
+/// Bind each expression to its original type before the shared step chooses an element type.
+pub(crate) fn constructor(items: &[Emitted], site: Site<'_>) -> Result<Emitted, String> {
+    use sqlbabel_blocks::steps::models::{ArrayOperand, ArrayStep, ElementKind};
+    let mut types = Vec::with_capacity(items.len());
+    for item in items {
+        let kind = match item.data_type {
+            ClickHouseType::Integer { signed, bits } => ElementKind::Integer { signed, bits },
+            ClickHouseType::Float32 => ElementKind::Float32,
+            ClickHouseType::Float64 => ElementKind::Float64,
+            ClickHouseType::String => ElementKind::String,
+            ClickHouseType::Bool => ElementKind::Bool,
+            ClickHouseType::Nothing => ElementKind::Nothing,
+            other => {
+                return Err(format!(
+                    "clickhouse.array: unproved operand type {}",
+                    other.written()
+                ));
+            }
+        };
+        types.push(ArrayOperand {
+            kind,
+            nullable: item.nullable,
+        });
+    }
+    let step = ArrayStep::resolve(&types)?;
+    let operands: Vec<_> = items
+        .iter()
+        .map(|item| item.sql.as_str())
+        .zip(types)
+        .collect();
+    let (element, nullable, target) = step.result();
+    let result = ClickHouseType::Array {
+        element,
+        nullable,
+        target,
+    };
+    Ok(Emitted::typed(
+        step.marked(&operands, site.log)?,
+        result,
+        false,
+    ))
 }

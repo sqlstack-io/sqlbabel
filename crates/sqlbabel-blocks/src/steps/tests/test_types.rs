@@ -1,5 +1,13 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
+use crate::steps::models::ArrayOperand;
+
+pub(crate) struct ArraySignatureTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) operands: Vec<(&'static str, ArrayOperand)>,
+    pub(crate) expected_accepted: bool,
+}
+
 /// A site's step id, the text of each lowering and of each operand's occurrences.
 pub(crate) type SpannedSite = (String, Vec<String>, Vec<Vec<String>>);
 
