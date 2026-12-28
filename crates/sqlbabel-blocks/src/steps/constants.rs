@@ -52,8 +52,11 @@ pub const VECTOR_METRIC_ID: &str = "clickhouse.vector_metric";
 pub const INTEGER_MATH_ID: &str = "clickhouse.integer_math";
 /// Half-rank interpolation where the source difference does not overflow.
 pub const INTERPOLATED_MEDIAN_ID: &str = "clickhouse.interpolated_median";
+/// Whole-group statistics with exact integer accumulation.
+pub const INTEGER_MOMENTS_ID: &str = "clickhouse.integer_moments";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    INTEGER_MOMENTS_ID,
     INTERPOLATED_MEDIAN_ID,
     INTEGER_MATH_ID,
     VECTOR_METRIC_ID,

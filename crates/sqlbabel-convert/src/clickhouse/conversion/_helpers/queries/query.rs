@@ -20,6 +20,8 @@ use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 pub(crate) struct Table {
     /// The name.
     pub(crate) name: String,
+    /// Number of rows in the VALUES list.
+    pub(crate) rows: usize,
     /// `name AS (...)` in DuckDB.
     pub(crate) sql: String,
     /// Its columns.
@@ -190,6 +192,7 @@ fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
     match tables.iter().find(|table| table.name == name) {
         Some(found) => Ok(Scope {
             relation: Some(name),
+            rows: found.rows,
             columns: found.columns.clone(),
             ..Scope::default()
         }),
@@ -256,22 +259,39 @@ fn reduction(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal
     use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand};
 
     let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
-    let [input] = list(call, "args") else {
-        return Ok(None);
-    };
-    if !matches!(node_kind(input), Some(("column", _)))
+    let inputs = list(call, "args");
+    if !matches!(inputs.len(), 1 | 2)
+        || !inputs
+            .iter()
+            .all(|input| matches!(node_kind(input), Some(("column", _))))
         || !matches!(field(call, "set_quantifier").as_str(), None | Some("none"))
     {
         return Ok(None);
     }
     let name = field(call, "name").as_str().unwrap_or_default();
-    let value = expression(input, site)?;
-    let ClickHouseType::Integer { signed, bits } = value.data_type else {
+    let mut values: Vec<(Emitted, ScalarOperand)> = Vec::new();
+    for input in inputs {
+        let value = expression(input, site)?;
+        let ClickHouseType::Integer { signed, bits } = value.data_type else {
+            return Ok(None);
+        };
+        let ty = ScalarOperand {
+            kind: ElementKind::Integer { signed, bits },
+            nullable: value.nullable,
+        };
+        values.push((value, ty));
+    }
+    let operands: Vec<_> = values
+        .iter()
+        .map(|(v, t)| (v.sql.as_str(), *t, v.bounds))
+        .collect();
+    if let Some((sql, nullable)) =
+        ScalarOperand::integer_moments(name, &operands, site.scope.rows, site.log)
+    {
+        return Ok(Some(Emitted::typed(sql, ClickHouseType::Float64, nullable)));
+    }
+    let [(value, ty)] = values.as_slice() else {
         return Ok(None);
-    };
-    let ty = ScalarOperand {
-        kind: ElementKind::Integer { signed, bits },
-        nullable: value.nullable,
     };
     if let Some((sql, signed)) = ty.sum_count(name, &value.sql, site.log) {
         let fields = Box::new([

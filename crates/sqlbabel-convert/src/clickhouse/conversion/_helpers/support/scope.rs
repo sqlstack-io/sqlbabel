@@ -24,6 +24,8 @@ pub(crate) struct Column {
 pub(crate) struct Scope {
     /// The name the block calls the relation by.
     pub(crate) relation: Option<String>,
+    /// Upper bound on contributing rows before filtering.
+    pub(crate) rows: usize,
     /// Its columns, in order.
     pub(crate) columns: Vec<Column>,
     /// The aliases the select list defines, each with what it stands for; ClickHouse reads them anywhere in the block.

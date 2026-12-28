@@ -4,6 +4,7 @@ pub(crate) mod auto_dates;
 pub(crate) mod closed;
 pub(crate) mod collections;
 pub(crate) mod integer_math;
+pub(crate) mod integer_moments;
 pub(crate) mod lambdas;
 pub(crate) mod list_operations;
 pub(crate) mod maps;

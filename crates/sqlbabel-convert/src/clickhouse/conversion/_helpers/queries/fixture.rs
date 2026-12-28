@@ -153,6 +153,7 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
     let names: Vec<String> = columns.iter().map(|column| quoted(&column.name)).collect();
     Ok(Table {
         name: name.to_owned(),
+        rows: rows.len(),
         sql: format!(
             "{} AS (SELECT * FROM (VALUES {}) AS {}({}))",
             quoted(name),
