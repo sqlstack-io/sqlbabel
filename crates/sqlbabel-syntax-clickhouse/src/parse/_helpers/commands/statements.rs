@@ -437,11 +437,27 @@ impl Parser<'_> {
             }
             node.query = Some(call("FORMAT", args));
         } else if node.source.is_none() && self.eat_kw("VALUES") {
-            node.values = self.comma_list(|parser| {
-                parser.expect_kind(TokenKind::OpeningRoundBracket)?;
-                let row: Vec<Expression> = parser.layer_elements(TokenKind::ClosingRoundBracket)?;
-                Ok(row)
-            })?;
+            if let Some(rows) = self.optional(|p| {
+                let rows = p.comma_list(|parser| {
+                    parser.expect_kind(TokenKind::OpeningRoundBracket)?;
+                    parser.layer_elements(TokenKind::ClosingRoundBracket)
+                })?;
+                if !p.at_end() {
+                    return Err(p.error());
+                }
+                Ok(rows)
+            }) {
+                node.values = rows;
+            } else {
+                // ValuesBlockInputFormat, not ParserInsertQuery, validates the data.
+                // Keep unparsed data separate from rows and from the next statement.
+                let start = self.tokens[self.at - 1].end;
+                while !self.at_end() {
+                    self.advance()?;
+                }
+                let end = self.peek().map_or(self.sql.len(), |token| token.start);
+                node.query = Some(call("VALUES", vec![string(&self.sql[start..end])]));
+            }
         } else if node.source.is_none() || !self.at_end() {
             node.query = Some(self.query_with_output()?);
         }

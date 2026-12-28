@@ -813,6 +813,18 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"CSV\"",
         },
         ValueTestCase {
+            description: "VALUES data errors belong to the input format, up to the statement boundary",
+            sql: "INSERT INTO t (* EXCEPT (c2)) VALUES (, 2); SELECT 3",
+            pointer: "/0/insert/query/function/args/0/literal/value",
+            expected_json: "\" (, 2)\"",
+        },
+        ValueTestCase {
+            description: "VALUES keeps expression rows when available",
+            sql: "INSERT INTO t VALUES (1), (3)",
+            pointer: "/0/insert/values/1/0/literal/value",
+            expected_json: "\"3\"",
+        },
+        ValueTestCase {
             description: "a qualified USING column keeps its last part",
             sql: "SELECT * FROM a JOIN b USING (a.k)",
             pointer: "/0/select/joins/0/using/0/name",
