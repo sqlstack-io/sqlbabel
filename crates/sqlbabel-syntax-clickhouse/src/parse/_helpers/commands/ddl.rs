@@ -216,7 +216,7 @@ impl Parser<'_> {
     }
 
     /// `ParserStorage`: `ENGINE`, then the key and `TTL` clauses in any order, then `SETTINGS`.
-    fn storage(&mut self, mut properties: Vec<Expression>) -> Parsing<Vec<Expression>> {
+    pub(crate) fn storage(&mut self, mut properties: Vec<Expression>) -> Parsing<Vec<Expression>> {
         if self.eat_kw("ENGINE") {
             self.eat(TokenKind::Equals);
             let engine: Expression = self.engine()?;

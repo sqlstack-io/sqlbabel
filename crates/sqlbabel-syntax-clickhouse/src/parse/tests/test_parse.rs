@@ -9,8 +9,37 @@ use crate::parse::tests::test_types::{
 };
 
 #[test]
+fn insert_format_reads_the_rest_of_the_input_as_data() {
+    for data in [
+        "--hello",
+        "/*abc*/",
+        ";SELECT 42",
+        "'\\x'",
+        "  two spaces",
+        "\nrow",
+    ] {
+        let sql = format!("INSERT INTO t FORMAT CSV\r\n{data}");
+        let parsed = parse_strict(&sql).unwrap();
+        assert_eq!(parsed.statements.len(), 1);
+        assert!(parsed.gaps.is_empty());
+        let tree = serde_json::to_value(&parsed.statements).unwrap();
+        assert_eq!(
+            tree.pointer("/0/insert/query/function/args/1/literal/value")
+                .and_then(Value::as_str),
+            Some(data)
+        );
+    }
+    assert!(parse_strict("INSERT INTO t FORMAT CSV;").is_err());
+}
+
+#[test]
 fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
     let test_cases = [
+        VerdictTestCase {
+            description: "utility output allows settings on either side of the format",
+            sql: "SHOW TABLES INTO OUTFILE 'out' SETTINGS max_threads=1 FORMAT JSON; CHECK TABLE t FORMAT JSON SETTINGS max_threads=1",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
         VerdictTestCase {
             description: "a transaction needs the second keyword",
             sql: "BEGIN",
@@ -214,6 +243,36 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             description: "a lambda function definition with a nullable cast",
             sql: "CREATE OR REPLACE FUNCTION f AS (x) -> CAST((x) AS Nullable(Float64))",
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "attach a table from a directory with its schema and storage",
+            sql: "ATTACH TABLE test FROM '01188_attach/test' (s String, n UInt8) ENGINE = File(TSV)",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a partition id may be supplied as a parameter",
+            sql: "UPDATE t SET x=2 IN PARTITION ID {p:String} WHERE y=1",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "partition values may be tuples or literals",
+            sql: "ALTER TABLE t DROP PARTITION (1, 'a'), DROP PARTITION (-2)",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a partition value cannot be a bare column",
+            sql: "DELETE FROM t IN PARTITION p1 WHERE x=1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a partition value cannot be an arithmetic expression",
+            sql: "UPDATE t SET x=2 IN PARTITION 1+2 WHERE y=1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a partition value is not a partition key definition",
+            sql: "ALTER TABLE t DROP PARTITION toYYYYMM(d)",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
             description: "partition actions are a list",

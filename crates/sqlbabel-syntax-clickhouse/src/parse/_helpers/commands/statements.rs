@@ -523,11 +523,22 @@ impl Parser<'_> {
         }
         if self.eat_kw("FORMAT") {
             let mut args = vec![Expression::Identifier(self.ident()?)];
-            if node.source.is_none() && !self.at_end() {
-                // The remainder is data in the named format, not another SQL expression.
+            if node.source.is_none() {
+                // ParserInsertQuery switches to bytes immediately after the format name.
+                // Even comments, escapes and semicolons after the separator are data.
                 let end = self.tokens[self.at - 1].end;
-                args.push(string(&self.sql[end..]));
-                self.at = self.tokens.len();
+                let tail = &self.sql[end..];
+                if tail.starts_with(';') {
+                    return Err(self.error());
+                }
+                let tail = tail.trim_start_matches([' ', '\t', '\x0c']);
+                let tail = tail.strip_prefix('\r').unwrap_or(tail);
+                let data = tail.strip_prefix('\n').unwrap_or(tail);
+                if !data.is_empty() {
+                    args.push(string(data));
+                }
+                self.tokens.truncate(self.at);
+                self.tokens[self.at - 1].end = self.sql.len();
             }
             node.query = Some(call("FORMAT", args));
         } else if node.source.is_none() && self.eat_kw("VALUES") {
@@ -654,17 +665,50 @@ impl Parser<'_> {
         self.utility_with_output(word, vec![target], options)
     }
 
-    /// `ParserPartition`: `ID 'id'`, `ALL`, or an expression.
+    /// `ParserPartition` permits a tuple expression, but no other function at the root.
     pub(crate) fn partition(&mut self) -> Parsing<Expression> {
-        if self.kw("ID") && self.kind_at(1, TokenKind::StringLiteral) {
-            self.at += 1;
-            let id: Expression = self.string_expression()?;
-            return Ok(crate::parse::_helpers::tree::nodes::call("ID", vec![id]));
+        fn literal(value: &Expression) -> bool {
+            match value {
+                Expression::Literal(_)
+                | Expression::Boolean(_)
+                | Expression::Null(_)
+                | Expression::Heredoc(_) => true,
+                Expression::Neg(n) => {
+                    matches!(&n.this, Expression::Literal(l) if matches!(**l, sqlbabel_syntax::expressions::names::models::Literal::Number(_)))
+                }
+                Expression::Array(a) => {
+                    !a.expressions.is_empty() && a.expressions.iter().all(literal)
+                }
+                Expression::Tuple(t) => {
+                    !t.expressions.is_empty() && t.expressions.iter().all(literal)
+                }
+                _ => false,
+            }
+        }
+        if self.eat_kw("ID") {
+            let id = if self.is(TokenKind::OpeningCurlyBrace) {
+                self.operand()?
+            } else {
+                self.string_expression()?
+            };
+            return Ok(call("ID", vec![id]));
         }
         if self.eat_kw("ALL") {
             return Ok(var("ALL"));
         }
-        self.expression()
+        if self.is(TokenKind::OpeningCurlyBrace) {
+            return self.operand();
+        }
+        let value = self.expression()?;
+        let mut root = &value;
+        while let Expression::Paren(p) = root {
+            root = &p.this;
+        }
+        if matches!(root, Expression::Tuple(_)) || literal(root) {
+            Ok(value)
+        } else {
+            Err(self.error())
+        }
     }
 
     /// The source text from byte `start` to the last token consumed.

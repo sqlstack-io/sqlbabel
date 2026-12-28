@@ -184,6 +184,7 @@ impl Parser<'_> {
                         .comma_list(|p| Ok(Expression::ColumnDef(Box::new(p.table_column()?))))?;
                     self.expect_kind(TokenKind::ClosingRoundBracket)?;
                     options.push(call("COLUMNS", columns));
+                    options = self.storage(options)?;
                 }
                 if self.eat_kw("AS") {
                     options.push(var(self.statement_words(&["NOT REPLICATED", "REPLICATED"])?));

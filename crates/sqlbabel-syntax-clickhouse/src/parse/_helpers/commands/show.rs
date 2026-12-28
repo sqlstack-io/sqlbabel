@@ -187,10 +187,14 @@ impl Parser<'_> {
             args.extend(target.expressions);
             options.push(call("INTO OUTFILE", args));
         }
+        let settings_first = self.eat_kw("SETTINGS");
+        if settings_first {
+            options.push(call("SETTINGS", self.settings_list()?));
+        }
         if self.eat_kw("FORMAT") {
             options.push(call("FORMAT", vec![self.format_name()?]));
         }
-        if self.eat_kw("SETTINGS") {
+        if !settings_first && self.eat_kw("SETTINGS") {
             options.push(call("SETTINGS", self.settings_list()?));
         }
         Ok(Expression::UtilityStatement(Box::new(UtilityStatement {
