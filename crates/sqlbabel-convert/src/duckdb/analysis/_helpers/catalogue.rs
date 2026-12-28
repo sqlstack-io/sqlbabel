@@ -10,7 +10,7 @@ use sqlbabel_blocks::steps::constants::{
 
 use crate::duckdb::analysis::_helpers::relations::relation_query;
 
-pub(super) const LOCAL: &str =
+pub(in crate::duckdb::analysis) const LOCAL: &str =
     "database_name = current_database() AND schema_name = current_schema()";
 pub(super) const STAGE_GUARD: &str = "SELECT error('Stage scripts require a fresh database') WHERE EXISTS (SELECT 1 FROM duckdb_databases() WHERE lower(database_name) = '_sqlbabel')";
 const TAG_COLUMNS: &str = "(object_name VARCHAR PRIMARY KEY, tag_value VARCHAR)";
@@ -195,17 +195,15 @@ fn function(create: &str, steps: &[&str], sql: &str) -> Option<String> {
         return None;
     }
     let note = comment(steps, &format!("MACRO \"{name}\""))?.unwrap_or("'user-defined function'");
-    for language in ["SQL", "JAVASCRIPT"] {
-        let suffix = format!("'{language}' AS \"language\"");
-        if sql
-            == format!(
-                "SELECT function_name AS \"name\", coalesce(comment, 'user-defined function') AS \"description\", {suffix} FROM duckdb_functions() WHERE {LOCAL} AND function_type = 'macro' AND function_name = '{name}'"
-            )
-        {
-            return Some(format!(
-                "SELECT '{name}' AS \"name\", {note} AS \"description\", {suffix}"
-            ));
-        }
+    let suffix = "'SQL' AS \"language\"";
+    if sql
+        == format!(
+            "SELECT function_name AS \"name\", coalesce(comment, 'user-defined function') AS \"description\", {suffix} FROM duckdb_functions() WHERE {LOCAL} AND function_type = 'macro' AND function_name = '{name}'"
+        )
+    {
+        return Some(format!(
+            "SELECT '{name}' AS \"name\", {note} AS \"description\", {suffix}"
+        ));
     }
     constant(sql)
 }
@@ -348,7 +346,7 @@ pub(crate) fn catalogue_query(setup: &str, sql: &str) -> Option<(&'static str, S
         )?;
         if sql
             == format!(
-                "SELECT sequence_name AS \"name\", start_value::DECIMAL(38,0) AS \"next_value\", increment_by::DECIMAL(38,0) AS \"interval\", 'Y' AS \"ordered\" FROM duckdb_sequences() WHERE {LOCAL} AND sequence_name = '{name}'"
+                "SELECT sequence_name AS \"name\", coalesce(last_value + increment_by, start_value)::DECIMAL(38,0) AS \"next_value\", increment_by::DECIMAL(38,0) AS \"interval\", 'Y' AS \"ordered\" FROM duckdb_sequences() WHERE {LOCAL} AND sequence_name = '{name}'"
             )
         {
             return Some((

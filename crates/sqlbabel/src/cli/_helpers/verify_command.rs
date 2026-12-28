@@ -27,6 +27,7 @@ use sqlbabel_evidence::steps::constants::{
 };
 use sqlbabel_evidence::steps::main::class_layout::class_layout;
 use sqlbabel_evidence::steps::main::guard_outcome::guard_outcome;
+use sqlbabel_evidence::steps::main::proof_directory::proof_directory;
 use sqlbabel_evidence::steps::main::sealed::sealed;
 use sqlbabel_evidence::steps::main::step_problems::step_problems;
 use sqlbabel_evidence::steps::models::{
@@ -930,11 +931,8 @@ fn catalogue_lowering(evidence: &Path, writer: &str, step: &Step) -> Result<Step
         "databricks" => (Dialect::Databricks, "dbx-default-v1"),
         _ => return Err(format!("unsupported catalogue writer {writer}")),
     };
-    let file = evidence
-        .join("steps")
-        .join(writer)
-        .join(step.id)
-        .join(INPUTS_FILE);
+    let root = evidence.join("steps").join(writer).join(step.id);
+    let file = proof_directory(&root, step.id, writer)?.join(INPUTS_FILE);
     let rows = input_rows(&read_text(&file)?, 1)?;
     let mut readers: Vec<String> = Vec::new();
     let mut writers: Vec<String> = Vec::new();

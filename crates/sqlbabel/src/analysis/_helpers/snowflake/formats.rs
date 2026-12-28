@@ -208,11 +208,103 @@ pub(crate) fn format_script(source: &str, words: &[&str], count: usize) -> Optio
 }
 
 pub(crate) fn object_read(sql: &str, count: usize) -> Option<(Vec<String>, Vec<String>)> {
+    if let Some(read) = live_metadata(sql, count) {
+        return Some((read, vec!["Run in a fresh database. DuckDB reports its own catalogue. It does not enforce informational keys or install clustering, scheduling, retention or access policies.".to_owned()]));
+    }
     if let Some(read) = declaration_read(sql, count) {
         return Some((vec![read], vec!["Only the final query result is returned. DuckDB creates no objects, changes no session settings, accesses no files and enforces no security policy.".to_owned()]));
     }
     let statements = local_object_read(sql)?;
     (statements.len() == count).then(|| (statements, vec!["Use a fresh database. The metadata describes only the object created by this script.".to_owned()]))
+}
+
+fn live_metadata(sql: &str, count: usize) -> Option<Vec<String>> {
+    let mut steps = sql
+        .trim()
+        .trim_end_matches(';')
+        .split(';')
+        .map(str::trim)
+        .collect::<Vec<_>>();
+    if steps.len() != count {
+        return None;
+    }
+    let query = steps.pop()?;
+    query.strip_prefix("SHOW ")?;
+    let first = *steps.first()?;
+    let mut statements: Vec<String> = Vec::new();
+    if let Some(namespace) = namespace_read(&steps, query) {
+        let db = first.split_ascii_whitespace().nth(3)?;
+        let db = if matches!(db, "{{run_database}}") {
+            "RUN_DATABASE"
+        } else {
+            script_identifier(db)?
+        };
+        statements.push(format!("ATTACH ':memory:' AS \"{db}\""));
+        let schema = steps
+            .get(1)
+            .and_then(|step| step.strip_prefix("CREATE TRANSIENT SCHEMA "));
+        let source = if let Some(schema) = schema {
+            let name =
+                script_identifier(schema.split_ascii_whitespace().next()?.split_once('.')?.1)?;
+            statements.push(format!("CREATE SCHEMA \"{db}\".\"{name}\""));
+            format!("duckdb_schemas() WHERE database_name = '{db}' AND schema_name = '{name}'")
+        } else {
+            format!("duckdb_databases() WHERE database_name = '{db}'")
+        };
+        let read = match namespace {
+            NamespaceRead::Database(_) => format!(
+                r#"SELECT '' AS "options", NULL::VARCHAR AS "retention_time", coalesce(comment, '') AS "comment" FROM {source}"#
+            ),
+            NamespaceRead::Schema { .. } => {
+                format!(
+                    r#"SELECT schema_name AS "name", '' AS "options", coalesce(comment, '') AS "comment" FROM {source}"#
+                )
+            }
+            NamespaceRead::Extension(_) => {
+                format!(
+                    r#"SELECT 'MAX_DATA_EXTENSION_TIME_IN_DAYS' AS "key", NULL::VARCHAR AS "override" FROM {source}"#
+                )
+            }
+            _ => return None,
+        };
+        statements.push(read);
+        return Some(statements);
+    }
+    let base = first
+        .strip_prefix("CREATE TRANSIENT TABLE ")?
+        .split_ascii_whitespace()
+        .next()?;
+    let base = script_identifier(base)?;
+    statements.push(format!("CREATE TABLE \"{base}\" (ID DECIMAL(38,0))"));
+    let local = "database_name = current_database() AND schema_name = current_schema()";
+    let read = if SnowflakeEvidence::index_probe(&steps, query) {
+        format!(
+            "SELECT count(*)::DECIMAL(18,0) AS N FROM duckdb_indexes() WHERE {local} AND table_name = '{base}'"
+        )
+    } else if SnowflakeEvidence::schedule_probe(&steps, query) {
+        let source = if let Some(view) = steps.get(1)?.strip_prefix("CREATE VIEW ") {
+            let name = view.split_ascii_whitespace().next()?;
+            statements.push(format!(
+                "CREATE VIEW \"{name}\" AS SELECT ID FROM \"{base}\""
+            ));
+            format!("duckdb_views() WHERE {local} AND view_name = '{name}'")
+        } else {
+            format!("duckdb_tables() WHERE {local} AND table_name = '{base}'")
+        };
+        format!(r#"SELECT 'DATA_METRIC_SCHEDULE' AS "key", FALSE AS HAS_OVERRIDE FROM {source}"#)
+    } else {
+        let (name, _) = SnowflakeEvidence::cluster_read(&steps, query)?;
+        if name != base {
+            statements.push(format!(
+                "CREATE TABLE \"{name}\" AS SELECT ID FROM \"{base}\""
+            ));
+        }
+        format!(
+            "SELECT table_name AS TABLE_NAME, '' AS KEY_COLUMNS FROM duckdb_tables() WHERE {local} AND table_name = '{name}'"
+        )
+    };
+    statements.push(read);
+    Some(statements)
 }
 
 fn local_object_read(sql: &str) -> Option<Vec<String>> {
@@ -230,7 +322,7 @@ fn local_object_read(sql: &str) -> Option<Vec<String>> {
         "SEQUENCE" => {
             let (_, setup) = sequence_statement(Default::default(), create, &words)?;
             let read = format!(
-                r#"SELECT sequence_name AS "name", start_value::DECIMAL(38,0) AS "next_value", increment_by::DECIMAL(38,0) AS "interval", 'Y' AS "ordered" FROM duckdb_sequences() WHERE database_name = current_database() AND schema_name = current_schema() AND sequence_name = '{name}'"#
+                r#"SELECT sequence_name AS "name", coalesce(last_value + increment_by, start_value)::DECIMAL(38,0) AS "next_value", increment_by::DECIMAL(38,0) AS "interval", 'Y' AS "ordered" FROM duckdb_sequences() WHERE database_name = current_database() AND schema_name = current_schema() AND sequence_name = '{name}'"#
             );
             (setup, read)
         }
@@ -303,86 +395,25 @@ fn declaration_read(sql: &str, count: usize) -> Option<String> {
             "SELECT * FROM (VALUES ('c1', 'NUMBER({left}, 0)', TRUE, 0::DECIMAL(4,0)), ('c2', 'NUMBER({right}, 0)', TRUE, 1::DECIMAL(4,0))) AS inferred(COLUMN_NAME, TYPE, NULLABLE, ORDER_ID) ORDER BY ORDER_ID"
         ));
     }
-    if SnowflakeEvidence::index_probe(&steps, query) {
-        return Some("SELECT 0::DECIMAL(18,0) AS N".to_owned());
-    }
-    if SnowflakeEvidence::schedule_probe(&steps, query) {
-        return Some(r#"SELECT 'DATA_METRIC_SCHEDULE' AS "key", FALSE AS HAS_OVERRIDE"#.to_owned());
-    }
     if let Some((name, policy, bound)) = SnowflakeEvidence::lifecycle_read(&steps, query) {
         let rows = usize::from(bound);
         return Some(format!(
             "SELECT COUNT(*)::DECIMAL(18,0) AS N, MAX('{name}') AS OBJECT_NAME, MAX('{policy}') AS RULE_NAME FROM range({rows})"
         ));
     }
-    if let Some((name, key)) = SnowflakeEvidence::cluster_read(&steps, query) {
-        return Some(format!(
-            "SELECT '{name}' AS TABLE_NAME, '{key}' AS KEY_COLUMNS"
-        ));
-    }
-    let read = if let Some((name, comment)) = SnowflakeEvidence::external_stage_read(&steps, query)
-    {
-        format!(r#"SELECT '{name}' AS "name", 'EXTERNAL' AS "type", '{comment}' AS "comment""#)
-    } else if let Some(settings) = SnowflakeEvidence::session_settings(&steps, query) {
-        parameter_rows(&settings)
-    } else if let Some(namespace) = namespace_read(&steps, query) {
-        namespace_rows(namespace)
-    } else {
-        let (name, settings) = SnowflakeEvidence::java_function_read(&steps, query)?;
-        if let Some(flag) = settings.get("SECURE") {
-            format!(r#"SELECT '{name}' AS "name", '{flag}' AS "is_secure", 'JAVA' AS "language""#)
-        } else {
-            parameter_rows(&settings)
-        }
-    };
-    Some(read)
-}
-
-fn namespace_rows(read: NamespaceRead<'_>) -> String {
-    match read {
+    Some(match namespace_read(&steps, query)? {
         NamespaceRead::FeaturePolicy(Some(name)) => {
             format!("SELECT 1::DECIMAL(18,0) AS N, '{name}' AS RULE_NAME")
         }
         NamespaceRead::FeaturePolicy(None) => {
             "SELECT 0::DECIMAL(18,0) AS N, NULL::VARCHAR AS RULE_NAME".to_owned()
         }
-        NamespaceRead::Database(comment) => format!(
-            r#"SELECT 'TRANSIENT' AS "options", '0' AS "retention_time", '{comment}' AS "comment""#
-        ),
-        NamespaceRead::Schema {
-            name,
-            comment,
-            managed,
-        } => {
-            let options = if managed {
-                "TRANSIENT, MANAGED ACCESS"
-            } else {
-                "TRANSIENT"
-            };
-            format!(
-                r#"SELECT '{name}' AS "name", '{options}' AS "options", '{comment}' AS "comment""#
-            )
-        }
         NamespaceRead::Schemas(name) => format!(
             r#"SELECT * FROM (VALUES ('{name}', 'SCHEMA'), ('PUBLIC', 'SCHEMA')) AS schemas("name", "kind") ORDER BY 1"#
         ),
         NamespaceRead::Table(name) => format!(r#"SELECT '{name}' AS "name", 'TABLE' AS "kind""#),
-        NamespaceRead::Extension(days) => {
-            let value = days.map_or_else(|| "NULL::VARCHAR".to_owned(), |n| format!("'{n}'"));
-            format!(r#"SELECT 'MAX_DATA_EXTENSION_TIME_IN_DAYS' AS "key", {value} AS "override""#)
+        NamespaceRead::Extension(_) | NamespaceRead::Schema { .. } | NamespaceRead::Database(_) => {
+            return None;
         }
-    }
-}
-
-fn parameter_rows(settings: &BTreeMap<&str, &str>) -> String {
-    if settings.is_empty() {
-        r#"SELECT NULL::VARCHAR AS "key", NULL::VARCHAR AS "value" WHERE false"#.to_owned()
-    } else {
-        let rows = settings
-            .iter()
-            .map(|(key, value)| format!("('{key}', '{value}')"))
-            .collect::<Vec<_>>()
-            .join(", ");
-        format!(r#"SELECT * FROM (VALUES {rows}) AS settings("key", "value") ORDER BY 1"#)
-    }
+    })
 }
