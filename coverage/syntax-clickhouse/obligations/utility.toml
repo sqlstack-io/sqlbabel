@@ -6016,12 +6016,14 @@ note = "the form without its required CACHE"
 id = "ch.utility.system.clear-drop-format-schema.o010"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.system / SYSTEM CLEAR|DROP FORMAT SCHEMA CACHE"
 note = "the form without its required Protobuf in [ FOR Protobuf / Files ]"
 
 [[obligation]]
 id = "ch.utility.system.clear-drop-format-schema.o011"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.system / SYSTEM CLEAR|DROP FORMAT SCHEMA CACHE"
 note = "the form without its required Files in [ FOR Protobuf / Files ]"
 
 [[obligation]]
@@ -7106,12 +7108,6 @@ required = true
 target = "[ <log_name> | [ <database> . <table> ] ] → <log_name>"
 
 [[obligation]]
-id = "ch.utility.system.flush-logs.o010"
-kind = "alternative"
-required = true
-target = "[ <log_name> | [ <database> . <table> ] ] → [ <database> . <table> ]"
-
-[[obligation]]
 id = "ch.utility.system.flush-logs.o011"
 kind = "operand_type_class"
 required = true
@@ -7281,6 +7277,13 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.utility.system.flush-logs.o010"
+kind = "alternative"
+required = true
+target = "[ <log_name> | [ <database> . <table> ] ] → [ <database> . <table> ]"
+anchor = "doc.statements.system / SYSTEM FLUSH LOGS"
+
+[[obligation]]
 id = "ch.utility.system.instrument-add-function-handler.o001"
 kind = "positive"
 required = true
@@ -7314,12 +7317,14 @@ note = "the form without its required ADD"
 id = "ch.utility.system.instrument-add-function-handler.o006"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.system / SYSTEM INSTRUMENT ADD"
 note = "the form without its required FUNCTION"
 
 [[obligation]]
 id = "ch.utility.system.instrument-add-function-handler.o007"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.system / SYSTEM INSTRUMENT ADD"
 note = "the form without its required HANDLER"
 
 [[obligation]]
@@ -8657,25 +8662,11 @@ required = true
 target = "[ ON CLUSTER <cluster> ]"
 
 [[obligation]]
-id = "ch.utility.system.restore-database-replica.o006"
-kind = "required_operand_missing"
-required = true
-target = "<cluster> in [ ON CLUSTER <cluster> ]"
-note = "omit <cluster>"
-
-[[obligation]]
 id = "ch.utility.system.restore-database-replica.o007"
 kind = "operand_type_class"
 required = true
 target = "<cluster> in [ ON CLUSTER <cluster> ]"
 note = "a valid identifier"
-
-[[obligation]]
-id = "ch.utility.system.restore-database-replica.o014"
-kind = "negative_neighbour"
-required = true
-target = "<cluster> in [ ON CLUSTER <cluster> ]"
-note = "a numeric literal in place of <cluster>"
 
 [[obligation]]
 id = "ch.utility.system.restore-database-replica.o009"
@@ -8688,12 +8679,6 @@ id = "ch.utility.system.restore-database-replica.o010"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required REPLICA"
-
-[[obligation]]
-id = "ch.utility.system.restore-database-replica.o011"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required CLUSTER in [ ON CLUSTER <cluster> ]"
 
 [[obligation]]
 id = "ch.utility.system.restore-database-replica.o012"
@@ -8710,6 +8695,29 @@ required = true
 target = "<cluster>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.utility.system.restore-database-replica.o006"
+kind = "required_operand_missing"
+required = true
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.system / SYSTEM RESTORE DATABASE REPLICA"
+note = "omit <cluster>"
+
+[[obligation]]
+id = "ch.utility.system.restore-database-replica.o011"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.system / SYSTEM RESTORE DATABASE REPLICA"
+note = "the form without its required CLUSTER in [ ON CLUSTER <cluster> ]"
+
+[[obligation]]
+id = "ch.utility.system.restore-database-replica.o014"
+kind = "negative_neighbour"
+required = true
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.system / SYSTEM RESTORE DATABASE REPLICA"
+note = "a numeric literal in place of <cluster>"
 
 [[obligation]]
 id = "ch.utility.system.restore-replica.o001"

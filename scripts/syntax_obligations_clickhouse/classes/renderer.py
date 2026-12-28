@@ -6,7 +6,7 @@ import dataclasses
 import re
 
 from scripts.grammar_obligations.classes.renderer import Renderer
-from scripts.grammar_obligations.constants import ACTION_RESERVED_WORD, EXPECT_ACCEPT
+from scripts.grammar_obligations.constants import ACTION_HAND, ACTION_RESERVED_WORD, EXPECT_ACCEPT
 from scripts.grammar_obligations.models import Rendered, Spec
 
 
@@ -45,6 +45,21 @@ class ClickHouseRenderer(Renderer):
 
     def wrap(self, text: str) -> str:
         """Render layout decimals and the ODBC query string as single tokens."""
+        # TABLE OVERRIDE takes a table function, not a SELECT. Its optional
+        # clauses and their negative controls need the same valid prefix.
+        if text.startswith("EXPLAIN TABLE OVERRIDE SELECT "):
+            text = "EXPLAIN TABLE OVERRIDE numbers ( 1 )"
+        elif text.startswith("EXPLAIN TABLE SELECT "):
+            text = "EXPLAIN TABLE numbers ( 1 )"
+        elif text.startswith(("EXPLAIN numbers ", "EXPLAIN ( ")):
+            text = text.replace("EXPLAIN ", "EXPLAIN TABLE OVERRIDE ", 1)
+            if text.endswith((" ORDER", " PRIMARY", " PARTITION", " SAMPLE")):
+                text += " c1"
+        elif text.startswith("EXPLAIN AST ") and " COLUMNS ( " in text:
+            text = (
+                "EXPLAIN TABLE OVERRIDE numbers ( ) COLUMNS ( " + text.partition(" COLUMNS ( ")[2]
+            )
+            text = text.replace("PRIMARY KEY SAMPLE", "PRIMARY KEY c1 SAMPLE")
         if text.startswith("LAYOUT ("):
             text = re.sub(r"(?<=\d) \. (?=\d)", ".", text)
         # The placeholder precedes a sample string. Exercise a missing or
@@ -65,6 +80,8 @@ class ClickHouseRenderer(Renderer):
     def submissions(self, *, spec: Spec, depths: tuple[int, ...] = ()) -> list[Rendered]:
         """The shared submissions; a keyword in place of a name is accepted unquoted and quoted."""
         found: list[Rendered] = super().submissions(spec=spec, depths=depths)
+        if spec.action == ACTION_HAND:
+            return found
         if spec.action == ACTION_RESERVED_WORD:
             found = [dataclasses.replace(item, expect=EXPECT_ACCEPT) for item in found]
         tree = self.trees[spec.production] if self.trees else ()

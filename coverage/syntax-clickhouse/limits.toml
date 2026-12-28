@@ -5263,3 +5263,83 @@ anchor = "doc.dictionaries.index / Polygon dictionaries"
 sql = "CREATE DICTIONARY v1 ( polygon Array ( Array ( Array ( Array ( , Float64 ) ) ) ) , v1 String , area UInt64 ) PRIMARY KEY polygon LAYOUT ( POLYGON ( STORE_POLYGON_KEY_COLUMN 1 ) )"
 context = "raw"
 expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.flush-logs"
+kind = "alternative"
+target = "[ <log_name> | [ <database> . <table> ] ] → [ <database> . <table> ]"
+note = ""
+anchor = "doc.statements.system / SYSTEM FLUSH LOGS"
+sql = "SYSTEM FLUSH LOGS ON CLUSTER default default . t1 , default . t2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.utility.system.instrument-add-function-handler"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FUNCTION"
+anchor = "doc.statements.system / SYSTEM INSTRUMENT ADD"
+sql = "SYSTEM INSTRUMENT ADD profile"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.instrument-add-function-handler"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required HANDLER"
+anchor = "doc.statements.system / SYSTEM INSTRUMENT ADD"
+sql = "SYSTEM INSTRUMENT ADD 'example'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.clear-drop-format-schema"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required Protobuf in [ FOR Protobuf / Files ]"
+anchor = "doc.statements.system / SYSTEM CLEAR|DROP FORMAT SCHEMA CACHE"
+sql = "SYSTEM CLEAR FORMAT SCHEMA CACHE FOR"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.clear-drop-format-schema"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required Files in [ FOR Protobuf / Files ]"
+anchor = "doc.statements.system / SYSTEM CLEAR|DROP FORMAT SCHEMA CACHE"
+sql = "SYSTEM DROP FORMAT SCHEMA CACHE FOR"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.restore-database-replica"
+kind = "required_operand_missing"
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+note = "omit <cluster>"
+anchor = "doc.statements.system / SYSTEM RESTORE DATABASE REPLICA"
+sql = "SYSTEM RESTORE DATABASE REPLICA ON CLUSTER v1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.restore-database-replica"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required CLUSTER in [ ON CLUSTER <cluster> ]"
+anchor = "doc.statements.system / SYSTEM RESTORE DATABASE REPLICA"
+sql = "SYSTEM RESTORE DATABASE REPLICA ON default v1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.utility.system.restore-database-replica"
+kind = "negative_neighbour"
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+note = "a numeric literal in place of <cluster>"
+anchor = "doc.statements.system / SYSTEM RESTORE DATABASE REPLICA"
+sql = "SYSTEM RESTORE DATABASE REPLICA ON CLUSTER 1 v1"
+context = "raw"
+expect = "reject"

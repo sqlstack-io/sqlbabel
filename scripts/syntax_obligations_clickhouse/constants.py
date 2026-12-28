@@ -1232,6 +1232,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "ch.ddl.dictionaries.source-odbc": {"invalidate_query": "invalidate_query"},
     "ch.security_admin.grant.read-on-to": {"s3": "S3", "user": "example_reader"},
     "ch.utility.check-table": {"part_name": "'all_1_1_0'"},
+    "ch.utility.explain.explain": {"table_function": "numbers"},
     "ch.utility.optimize.table": {"expression": "c1"},
     "ch.utility.system.instrument-remove": {"id": "1"},
     "ch.utility.system.unfreeze": {"backup_name": "'b1'"},

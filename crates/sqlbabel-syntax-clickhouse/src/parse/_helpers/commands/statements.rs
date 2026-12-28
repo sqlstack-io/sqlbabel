@@ -193,6 +193,7 @@ impl Parser<'_> {
                 "PIPELINE",
                 "ESTIMATE",
                 "TABLE OVERRIDE",
+                "CURRENT TRANSACTION",
             ])
         });
         let mut options = Vec::new();
@@ -201,6 +202,9 @@ impl Parser<'_> {
         }
         if self.kind_at(1, TokenKind::Equals) {
             options.extend(self.settings_list()?);
+        }
+        if mode == Some("CURRENT TRANSACTION") {
+            return self.utility_with_output("EXPLAIN", Vec::new(), options);
         }
         let subject = if mode == Some("TABLE OVERRIDE") {
             let function = self.ident()?;
@@ -228,12 +232,19 @@ impl Parser<'_> {
             || self.is(TokenKind::OpeningRoundBracket)
         {
             self.select_with_union()?
-        } else if self.kw_in(
-            0,
-            &[
-                "INSERT", "CREATE", "ALTER", "DELETE", "UPDATE", "EXPLAIN", "SHOW",
-            ],
-        ) {
+        } else if (mode == Some("AST")
+            && self.kw_in(
+                0,
+                &[
+                    "EXPLAIN", "SHOW", "DROP", "ALTER", "UPDATE", "DELETE", "CREATE", "SET", "USE",
+                ],
+            ))
+            || (mode != Some("QUERY TREE")
+                && (self.kw_in(0, &["INSERT", "SYSTEM"])
+                    || self.kws(&["CREATE", "TABLE"])
+                    || self.kws(&["CREATE", "TEMPORARY", "TABLE"])
+                    || self.kws(&["CREATE", "OR", "REPLACE", "TABLE"])))
+        {
             self.statement()?
         } else {
             return Err(self.error());
