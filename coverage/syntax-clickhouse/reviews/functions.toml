@@ -29892,3 +29892,88 @@ note = "Checked the pinned syntax and parser trees against 9 obligations. ClickH
 
 [review.definitions]
 "ch.functions.uuid.snowflaketodatetime64" = "6af36d681f0db12372fd7b3b037eed2e80108f8d108980f7abcef9b78ce6be11"
+
+[[review]]
+id = "ch-functions-1759"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:45:03Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.fuzzjson",
+]
+note = "Checked the pinned syntax and parser trees against 21 obligations. ClickHouse accepted ka2da351560a4. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.fuzzjson" = "2f6d09fad49816e4e4d77531fa1409a8c157df76b31d35d58e1cbc71be22f123"
+
+[review.definitions]
+"ch.functions.table.fuzzjson" = "4c8f217db325d0a3c6767c34353324d9309ed67754495c4ec96e1ea0fff991ee"
+
+[[review]]
+id = "ch-functions-1760"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:45:03Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesidtogroup",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted kc2e118639322. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesidtogroup" = "1a42442017f7c2b22f4f80383a83a86b4b2ee8f7933e622dd85008ce709ddc73"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesidtogroup" = "29abd09b0c6dbb6e398948dd41e5b37e6f81eb25d0b6fda1219cb8124a0bb11a"
+
+[[review]]
+id = "ch-functions-1761"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:45:03Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesidtotags",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k1ce46a680031. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesidtotags" = "f6ad41d1ef388a9d2e419eb5b894c257f1a4ddd63f5a75338ca5c6c881d3b857"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesidtotags" = "fcf8028be66489151907a07f53b45047ba4bb8446bedb1e282b0645555236cf5"
+
+[[review]]
+id = "ch-functions-1762"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:45:03Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesidtotagsgroup",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k663c8325cadb. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesidtotagsgroup" = "ce478adcfd5d8f5e08ac4ce6bc7c7ae47ee823ffae07f1e62ea03ce847a38086"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesidtotagsgroup" = "096ab6126a2b0d87bc8fde3b32feacdbfddc84fedd17eb8b547e04ed2ea76dce"
+
+[[review]]
+id = "ch-functions-1763"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:45:03Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window",
+]
+note = "kfa148e525d31 covers the full window combination with c2 partition, c1 ordering, and ROWS BETWEEN 1 PRECEDING AND CURRENT ROW."
+
+[review.fingerprints]
+"ch.functions.window" = "b3e03adf4a139d564dcfb5434234a87b8ad3501e0bab268df12bd200f413e6b0"
+
+[review.definitions]
+"ch.functions.window" = "d06ee221d29b51c045b6217ca11d852e8f62dcd505d3dbff29cc6b2313771487"
