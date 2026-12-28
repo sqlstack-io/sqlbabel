@@ -247,7 +247,15 @@ fn written_key(tokens: &[&Token], position: usize) -> Option<&'static str> {
         TokenKind::OpeningSquareBracket
             if next.is_some_and(|next| next.kind == TokenKind::ClosingSquareBracket) =>
         {
-            Some("empty_array")
+            if after_operand
+                && tokens
+                    .get(position + 2)
+                    .is_some_and(|t| t.kind == TokenKind::Dot)
+            {
+                Some("json_array_path")
+            } else {
+                Some("empty_array")
+            }
         }
         _ => None,
     }
@@ -298,12 +306,6 @@ fn query_key(tokens: &[&Token]) -> Option<&'static str> {
         TokenKind::Asterisk if word(1, "REPLACE") && kind(2) == open => Some("star_replace"),
         TokenKind::OpeningRoundBracket if word(1, "FROM") => Some("from_first"),
         TokenKind::OpeningRoundBracket if word(1, "ALL") => Some("aggregate_all"),
-        TokenKind::OpeningSquareBracket
-            if kind(1) == Some(TokenKind::ClosingSquareBracket)
-                && kind(2) == Some(TokenKind::Dot) =>
-        {
-            Some("json_array_path")
-        }
         _ if word(0, "SELECT") && word(1, "ALL") => Some("select_all"),
         _ if word(0, "VIEW") && kind(1) == open && word(2, "SELECT") => Some("view_query"),
         _ if word(0, "GROUPING") && kind(1) == open => Some("grouping_call"),

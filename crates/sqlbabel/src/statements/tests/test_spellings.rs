@@ -1948,7 +1948,13 @@ fn given_clickhouse_spellings_the_tree_reads_as_one_when_reading_spellings_then_
             description: "an empty array keys its own spelling, a filled one does not",
             sql: "SELECT [], [1] FROM t",
             expected_keys: &["spelling:empty_array"],
-            expected_absent_keys: &[],
+            expected_absent_keys: &["spelling:json_array_path"],
+        },
+        SqliteSpellingsTestCase {
+            description: "JSON path brackets do not construct an empty array",
+            sql: "SELECT c1.a.b [ ] . c FROM t",
+            expected_keys: &["spelling:json_array_path"],
+            expected_absent_keys: &["spelling:empty_array"],
         },
         SqliteSpellingsTestCase {
             description: "a filled array keys no empty array",
