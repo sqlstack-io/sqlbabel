@@ -169,3 +169,88 @@ note = "Syntax only. Whole-text ClickHouse 26.1.12.23 formatQueryOrNull and stri
 
 [review.definitions]
 "ch.security_admin.grant.read-on-to" = "6d3a427e38d04498f9f11984bf3cecd058bae1596a3b4927658975048ccf4ed0"
+
+[[review]]
+id = "ch-security-admin-011"
+family = "security_admin"
+parser_tree = "ae43940ec816a50692d7d58d2f583895713cad5a"
+reviewed_utc = "2026-12-28T09:53:51Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.check-grant",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Column privileges bind exact tables. Prefix targets without columns parse; all three incompatible combinations remain refusals."
+
+[review.fingerprints]
+"ch.security_admin.check-grant" = "5bc762e0bd2cd8e16fc0405e6f22b0b532df478b5ab76c709581c3f7bbcd929c"
+
+[review.definitions]
+"ch.security_admin.check-grant" = "86f7da1ea9f0e651b44628164711fb37beb7d59261fe25f55a63c7f70aa0a295"
+
+[[review]]
+id = "ch-security-admin-012"
+family = "security_admin"
+parser_tree = "ae43940ec816a50692d7d58d2f583895713cad5a"
+reviewed_utc = "2026-12-28T09:53:51Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.grant.on-to-current-user",
+]
+note = "ClickHouse 26.1.12.23 syntax only. One cluster, distinct grantees and both options survive. Exact column grants and column-free prefix grants parse separately; the isolated column-plus-prefix case fails."
+
+[review.fingerprints]
+"ch.security_admin.grant.on-to-current-user" = "da487d0e93d3b6fc38060bb3680364c328b5f8effe7d6205159a5b326d133e37"
+
+[review.definitions]
+"ch.security_admin.grant.on-to-current-user" = "c2576bb454b6510547bf6c56d15a4ab3fb33265cd35e013137214681b936dbb5"
+
+[[review]]
+id = "ch-security-admin-013"
+family = "security_admin"
+parser_tree = "ae43940ec816a50692d7d58d2f583895713cad5a"
+reviewed_utc = "2026-12-28T09:53:51Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.grant.to-current-user",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Both role and recipient lists, cluster, ADMIN and REPLACE are preserved."
+
+[review.fingerprints]
+"ch.security_admin.grant.to-current-user" = "37e4d77946a05a0dd82effe2663ab6a2332b59db1520d1a9cc507878a8f09313"
+
+[review.definitions]
+"ch.security_admin.grant.to-current-user" = "bb34c39d5cd28f79ebd9ca559b21064596db46acbbadaf742b66549542ddbe2c"
+
+[[review]]
+id = "ch-security-admin-014"
+family = "security_admin"
+parser_tree = "ae43940ec816a50692d7d58d2f583895713cad5a"
+reviewed_utc = "2026-12-28T09:53:51Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.move",
+]
+note = "ClickHouse 26.1.12.23 syntax only. All five object classes are distinguished. The row policy includes its ON target and separate destination."
+
+[review.fingerprints]
+"ch.security_admin.move" = "f6ebf4fbdc4f030654ef6edf7a54c4b1c903d35091c7d682da789c480ffb4bd6"
+
+[review.definitions]
+"ch.security_admin.move" = "174dbf57e4ee78dafcdf8265e8283644e58111ba374691f9df7123ad0c9275bb"
+
+[[review]]
+id = "ch-security-admin-015"
+family = "security_admin"
+parser_tree = "ae43940ec816a50692d7d58d2f583895713cad5a"
+reviewed_utc = "2026-12-28T09:53:51Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.revoke.on-from-current-user-all",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Exact table and column lists, cluster and FROM recipients survive, including ALL EXCEPT and CURRENT_USER."
+
+[review.fingerprints]
+"ch.security_admin.revoke.on-from-current-user-all" = "6078839b589f4ad40ff571765f3734e991934559657f2e06db52b65a4355ced8"
+
+[review.definitions]
+"ch.security_admin.revoke.on-from-current-user-all" = "1d6b8f6b3d64c1e86ac49acde4a1398baf53261054e7fe41b1f1aa9ee4cc87e9"
