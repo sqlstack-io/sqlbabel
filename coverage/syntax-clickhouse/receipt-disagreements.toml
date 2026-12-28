@@ -133,33 +133,6 @@ other_receipts_contradicted = [
   "kf1bf02e58817",
   "kf5693f9c8521",
 ]
-"ch.dml.insert-into.format" = [
-  "k61b6548b055b",
-]
-"ch.dml.insert-into.function" = [
-  "k31bbf0d9b3dc",
-  "k57c18751f9b0",
-  "k689ce7b1c0a0",
-]
-"ch.dml.insert-into.settings-format" = [
-  "k3b376cf5e3d3",
-]
-"ch.dml.update" = [
-  "k1097f1b3371e",
-  "k2865cdce65c4",
-  "k38022e0cc14a",
-  "k38ba9f353a93",
-  "k3d5f93147632",
-  "k49ddc37f2d1c",
-  "k61d632e532c4",
-  "k62a84a697477",
-  "kb05d670e905f",
-  "kbd30ba722253",
-  "kcfc05519fdca",
-  "kde4fe38f750e",
-  "ke4cf16cd8ba6",
-  "ke5ae233ac3cf",
-]
 "ch.query.select.apply-modifier" = [
   "kedb5ecb53084",
 ]
@@ -741,19 +714,6 @@ other_receipts_contradicted = [
   "k806bbc0a0173",
   "k9f81423ceb8a",
   "kfe920e40b97a",
-]
-"ch.dml.insert-into.from-infile" = [
-  "k1d0d9d77ee6b",
-  "k201f820526e5",
-  "k2ac681624f49",
-  "k48b1cd8319da",
-  "k56347dd97724",
-  "k97cd60ad77a1",
-  "ka2c5844aa660",
-  "ka9c3f36f7331",
-  "kcfdfa5750c40",
-  "keb8af7d83197",
-  "kf0c2448f2f01",
 ]
 "ch.functions.table.view" = [
   "k2f6ce5aab43c",

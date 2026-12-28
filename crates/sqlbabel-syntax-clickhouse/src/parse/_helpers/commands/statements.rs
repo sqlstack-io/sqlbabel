@@ -8,7 +8,9 @@ use sqlbabel_syntax::expressions::tables::models::OnCluster;
 use sqlbabel_syntax::{Expression, Gap};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
-use crate::parse::_helpers::tree::nodes::{call, command, delete, insert, star, table, var};
+use crate::parse::_helpers::tree::nodes::{
+    call, command, delete, insert, star, string, table, update, var,
+};
 use crate::parse::errors::ParseError;
 use crate::scan::main::decoded_bytes::decoded_bytes;
 use crate::scan::models::TokenKind;
@@ -91,6 +93,7 @@ impl Parser<'_> {
             "SYSTEM" => self.system_statement(),
             "SHOW" => self.show_statement(),
             "INSERT" => self.insert_statement(),
+            "UPDATE" => self.update_statement(),
             "DELETE" => self.delete_statement(),
             "TRUNCATE" => self.truncate_statement(),
             "OPTIMIZE" => self.optimize_statement(),
@@ -374,41 +377,99 @@ impl Parser<'_> {
 
     /// `ParserInsertQuery`: a table, columns and settings, then `VALUES`, `FORMAT` or a query.
     fn insert_statement(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
         self.expect_kw("INSERT")?;
         let keyword_span = self.token_range(self.at - 1);
         self.expect_kw("INTO")?;
         let table_keyword = self.eat_kw("TABLE");
-        if self.kw("FUNCTION") {
-            self.skip_statement_rest()?;
-            self.gap("insert_into_function", start);
-            return Ok(var(""));
-        }
-        let mut node = insert(self.table_name()?);
+        let mut node = if self.eat_kw("FUNCTION") {
+            let mut target = insert(TableRef::new(String::new()));
+            let name = self.ident()?;
+            self.expect_kind(TokenKind::OpeningRoundBracket)?;
+            target.function_target = Some(Box::new(self.function_layer(vec![name])?));
+            if self.eat_kws(&["PARTITION", "BY"]) {
+                target.partition_by = Some(Box::new(self.expression()?));
+            }
+            target
+        } else {
+            insert(self.table_name()?)
+        };
         node.table_keyword = table_keyword;
         node.keyword_span = keyword_span;
-        if self.is(TokenKind::OpeningRoundBracket) {
-            self.at += 1;
-            node.columns = self.comma_list(|parser| parser.ident())?;
+        if self.eat(TokenKind::OpeningRoundBracket) {
+            let mut targets = Vec::new();
+            loop {
+                targets.push(self.deduplicate_column()?);
+                if !self.eat(TokenKind::Comma) || self.is(TokenKind::ClosingRoundBracket) {
+                    break;
+                }
+            }
+            if targets
+                .iter()
+                .all(|t| matches!(t, Expression::Identifier(_)))
+            {
+                for target in targets {
+                    if let Expression::Identifier(id) = target {
+                        node.columns.push(id);
+                    }
+                }
+            } else {
+                node.column_targets = targets;
+            }
             self.expect_kind(TokenKind::ClosingRoundBracket)?;
+        }
+        if self.eat_kws(&["FROM", "INFILE"]) {
+            let mut args = vec![self.string_expression()?];
+            if self.eat_kw("COMPRESSION") {
+                args.push(call("COMPRESSION", vec![self.string_expression()?]));
+            }
+            node.source = Some(Box::new(call("FROM INFILE", args)));
         }
         if self.eat_kw("SETTINGS") {
             node.settings = self.settings_list()?;
         }
         if self.eat_kw("FORMAT") {
-            let format: String = self.advance()?.value;
-            self.at = self.tokens.len();
-            node.query = Some(command(&format!("FORMAT {format}")));
-        } else if self.eat_kw("VALUES") {
+            let mut args = vec![Expression::Identifier(self.ident()?)];
+            if node.source.is_none() && !self.at_end() {
+                // The remainder is data in the named format, not another SQL expression.
+                let end = self.tokens[self.at - 1].end;
+                args.push(string(&self.sql[end..]));
+                self.at = self.tokens.len();
+            }
+            node.query = Some(call("FORMAT", args));
+        } else if node.source.is_none() && self.eat_kw("VALUES") {
             node.values = self.comma_list(|parser| {
                 parser.expect_kind(TokenKind::OpeningRoundBracket)?;
                 let row: Vec<Expression> = parser.layer_elements(TokenKind::ClosingRoundBracket)?;
                 Ok(row)
             })?;
-        } else {
+        } else if node.source.is_none() || !self.at_end() {
             node.query = Some(self.query_with_output()?);
         }
         Ok(Expression::Insert(Box::new(node)))
+    }
+
+    fn update_statement(&mut self) -> Parsing<Expression> {
+        self.expect_kw("UPDATE")?;
+        let keyword_span = self.token_range(self.at - 1);
+        let mut node = update(self.table_name()?);
+        node.keyword_span = keyword_span;
+        node.on_cluster = self.on_cluster()?;
+        self.expect_kw("SET")?;
+        node.set = self.comma_list(|p| {
+            let name = p.ident()?;
+            p.expect_kind(TokenKind::Equals)?;
+            Ok((name, p.expression()?))
+        })?;
+        if self.eat_kws(&["IN", "PARTITION"]) {
+            node.in_partition = Some(Box::new(self.partition()?));
+        }
+        node.where_clause = Some(Where {
+            this: self.mutation_predicate()?,
+        });
+        if self.eat_kw("SETTINGS") {
+            node.settings = self.settings_list()?;
+        }
+        Ok(Expression::Update(Box::new(node)))
     }
 
     /// `ParserDeleteQuery`: `DELETE FROM name [ON CLUSTER c] [IN PARTITION p] WHERE e [SETTINGS ...]`.
@@ -418,11 +479,8 @@ impl Parser<'_> {
         let mut node = delete(self.table_name()?);
         node.keyword_span = keyword_span;
         node.on_cluster = self.on_cluster()?;
-        if self.kws(&["IN", "PARTITION"]) {
-            let start: usize = self.offset();
-            self.at += 2;
-            self.partition()?;
-            self.gap("delete_in_partition", start);
+        if self.eat_kws(&["IN", "PARTITION"]) {
+            node.in_partition = Some(Box::new(self.partition()?));
         }
         self.expect_kw("WHERE")?;
         node.where_clause = Some(Where {

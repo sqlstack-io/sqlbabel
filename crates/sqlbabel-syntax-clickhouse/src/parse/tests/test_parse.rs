@@ -807,10 +807,10 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"lightweight_deletes_sync\"",
         },
         ValueTestCase {
-            description: "INSERT ... FORMAT keeps the format as its query",
-            sql: "INSERT INTO t FORMAT CSV",
-            pointer: "/0/insert/query/command/this",
-            expected_json: "\"FORMAT CSV\"",
+            description: "INSERT ... FORMAT keeps the format name separate from the data",
+            sql: "INSERT INTO t FORMAT CSV\n1,2",
+            pointer: "/0/insert/query/function/args/0/identifier/name",
+            expected_json: "\"CSV\"",
         },
         ValueTestCase {
             description: "a qualified USING column keeps its last part",

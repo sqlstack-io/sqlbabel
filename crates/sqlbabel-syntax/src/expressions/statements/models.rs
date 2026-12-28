@@ -199,6 +199,14 @@ pub struct OutputClause {
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Update {
     pub table: TableRef,
+    /// ClickHouse distributed mutation target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on_cluster: Option<OnCluster>,
+    /// ClickHouse IN PARTITION restriction, independent of WHERE.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_partition: Option<Box<Expression>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub settings: Vec<Expression>,
     #[serde(default)]
     pub hint: Option<Hint>,
     /// Additional tables for multi-table UPDATE (MySQL syntax)
@@ -256,6 +264,9 @@ pub struct Update {
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Delete {
     pub table: TableRef,
+    /// ClickHouse IN PARTITION restriction, independent of WHERE.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_partition: Option<Box<Expression>>,
     #[serde(default)]
     pub hint: Option<Hint>,
     /// ClickHouse: ON CLUSTER clause for distributed DDL

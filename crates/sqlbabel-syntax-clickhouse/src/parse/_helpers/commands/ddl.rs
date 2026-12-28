@@ -196,7 +196,7 @@ impl Parser<'_> {
     }
 
     /// A mutation's WHERE clause does not accept an aliased expression.
-    fn mutation_predicate(&mut self) -> Parsing<Expression> {
+    pub(crate) fn mutation_predicate(&mut self) -> Parsing<Expression> {
         self.expect_kw("WHERE")?;
         let predicate: Expression = self.expression()?;
         let mut inner: &Expression = &predicate;
