@@ -2198,6 +2198,9 @@ def test_given_a_stepped_program_when_replayed_then_require_the_same_writer_poli
         RouteRetirementTestCase("unrecorded", recorded="allowed"),
         RouteRetirementTestCase("other case", ref="other"),
         RouteRetirementTestCase("other receipt", receipt="other"),
+        RouteRetirementTestCase("missing previous program", bound=False),
+        RouteRetirementTestCase("unbound observation", bound=False, rechecked=False),
+        RouteRetirementTestCase("receipt not rechecked", rechecked=False),
         RouteRetirementTestCase("changed policy", failure="value"),
         RouteRetirementTestCase("changed original", previous="altered"),
         RouteRetirementTestCase("partial", retired=("range",)),
@@ -2236,12 +2239,17 @@ def test_given_reviewed_retirement_when_replayed_then_require_exact_binding(
     monkeypatch.setitem(_notice_retirements(), test_case.ref, {test_case.recorded: [review]})
     row["ref"] = test_case.ref
     link["receipt"]["sha256"] = test_case.receipt
+    link["receipt"]["rechecked"] = test_case.rechecked
     rules[1]["text"]["failure"] = test_case.failure
     previous["sql"] = test_case.previous
     report["divergences"] = {k: notices[k] for k in test_case.emitted}
     link["program"]["provenance"]["divergences"] = report["divergences"]
     gap: str | None = _policy_gap(
-        row=row, link=link, previous=previous, observed="rows", rules=rules
+        row=row,
+        link=link,
+        previous={True: previous}.get(test_case.bound),
+        observed="rows",
+        rules=rules,
     )
     assert gap == test_case.expected_gap
 

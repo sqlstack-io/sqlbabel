@@ -153,6 +153,8 @@ class RouteRetirementTestCase:
     expected_gap: str | None = "changed_writer_notice"
     ref: str = "example"
     receipt: str = "live"
+    rechecked: bool = True
+    bound: bool = True
     failure: str = "loud"
     previous: str = "old"
     recorded: str = "default"
