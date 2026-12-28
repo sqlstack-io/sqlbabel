@@ -168,10 +168,22 @@ def test_given_isolated_scripts_when_reading_then_the_scoped_results_match(
         (35,),
         (43, 46, 47),
     )
+    full: str = "; ".join(step["sql"] for step in packet["scripts"][0]["steps"])
+    unsupported: sqlbabel.Conversion = sqlbabel.convert(
+        sql=full.replace(" IN SCHEMA PRODUCTS.INVENTORY", "").replace("PRODUCTS.INVENTORY.", ""),
+        options=options,
+    )
+    assert not unsupported.converted and not unsupported.sql
+    assert "SHOW VIEWS" in str(unsupported.report["refusals"])
     for script, positions in zip(packet["scripts"], read_steps, strict=True):
         steps: list[Row] = script["steps"]
         sql: str = "; ".join(step["sql"] for step in steps)
         sql = sql.replace(" IN SCHEMA PRODUCTS.INVENTORY", "").replace("PRODUCTS.INVENTORY.", "")
+        sql = sql.replace(
+            'SHOW TABLES ->> SELECT "name", "kind", "rows"',
+            'SHOW TABLES IN SCHEMA ->> SELECT "name", "rows"',
+        )
+        sql = sql.replace('"name", "is_secure", "is_materialized"', '"name"')
         result: sqlbabel.Conversion = sqlbabel.convert(
             sql=sql.replace('"fixture_compute"', "ANALYTICS"), options=options
         )
@@ -188,9 +200,12 @@ def test_given_isolated_scripts_when_reading_then_the_scoped_results_match(
             observed[duckdb.StatementType.SELECT], expected, strict=True
         ):
             reads += 1
-            assert names == step["columns"]
+            fields: tuple[int, ...] = {9: (0, 2), 10: (0,)}.get(
+                step["step"], tuple(range(len(step["columns"])))
+            )
+            assert names == [step["columns"][i] for i in fields]
             for row, recorded in zip(rows, step["rows"], strict=True):
-                for value, cell in zip(row, recorded, strict=True):
+                for value, cell in zip(row, (recorded[i] for i in fields), strict=True):
                     assert (value is None) == (cell is None) and str(value) == str(cell)
     assert reads == test_case.expected_rows
 
@@ -213,8 +228,8 @@ def test_given_new_relations_when_projecting_metadata_then_only_bound_objects_ar
         'SHOW COLUMNS IN TABLE ORDERS ->> SELECT "table_name", "column_name", "comment" FROM $1 ORDER BY "column_name"',
         'SHOW PRIMARY KEYS IN TABLE ORDERS ->> SELECT "table_name", "column_name" FROM $1',
         'SHOW OBJECTS ->> SELECT "name", "kind" FROM $1 WHERE "name" IN (\'ORDERS\', \'ITEMS\') ORDER BY "name"',
-        'SHOW TABLES ->> SELECT "name", "kind", "rows" FROM $1 WHERE "name" = \'ORDERS\'',
-        'SHOW VIEWS ->> SELECT "name", "is_secure", "is_materialized" FROM $1 WHERE "name" = \'ITEMS\'',
+        'SHOW TABLES IN SCHEMA ->> SELECT "name", "rows" FROM $1 WHERE "name" = \'ORDERS\'',
+        'SHOW VIEWS ->> SELECT "name" FROM $1 WHERE "name" = \'ITEMS\'',
     )
     source: str = "; ".join((setup, *reads))
     options: sqlbabel.ConvertOptions = sqlbabel.ConvertOptions(
@@ -224,15 +239,15 @@ def test_given_new_relations_when_projecting_metadata_then_only_bound_objects_ar
     assert result.converted and "informational primary key" in result.notes[0]
     with duckdb.connect() as db:
         statements: list[duckdb.Statement] = duckdb.extract_statements(result.sql)
-        assert len(statements) == 4 + test_case.expected_rows
-        for statement in statements[:4]:
+        assert len(statements) == 7 + test_case.expected_rows
+        for statement in statements[:7]:
             db.execute(statement)
         table_row: list[object] = steps[9]["observation"]["rows"][0]
         table_row[2] = int(str(table_row[2]))
         for statement, step, fields in zip(
-            statements[4:],
+            statements[7:],
             steps[4:11],
-            ((0, 1, 4), (0, 1, 4), (0, 1, 4), (0, 1), (0, 1), (0, 1, 2), (0, 1, 2)),
+            ((0, 1, 4), (0, 1, 4), (0, 1, 4), (0, 1), (0, 1), (0, 2), (0,)),
             strict=True,
         ):
             observation: Row = step["observation"]
@@ -242,6 +257,24 @@ def test_given_new_relations_when_projecting_metadata_then_only_bound_objects_ar
             ]
             for actual, row in zip(db.fetchall(), observation["rows"], strict=True):
                 assert list(actual) == [row[i] for i in fields]
+        db.execute("CREATE SCHEMA other; CREATE VIEW other.items AS SELECT 1")
+        db.execute("DROP VIEW items; INSERT INTO orders VALUES (1, 8)")
+        db.execute("COMMENT ON COLUMN orders.units IS 'changed'")
+        db.execute("DELETE FROM _sqlbabel.declared_keys")
+        assert db.execute(statements[-5]).fetchall()[-1] == ("ORDERS", "UNITS", "changed")
+        assert db.execute(statements[-4]).fetchall() == []
+        assert db.execute(statements[-3]).fetchall() == [("ORDERS", "TABLE")]
+        assert db.execute(statements[-2]).fetchall() == [("ORDERS", 3)]
+        assert db.execute(statements[-1]).fetchall() == []
+    for unsupported in (
+        'SHOW TABLES ->> SELECT "name", "kind", "rows" FROM $1 WHERE "name" = \'ORDERS\'',
+        'SHOW VIEWS ->> SELECT "name", "is_secure", "is_materialized" FROM $1 WHERE "name" = \'ITEMS\'',
+    ):
+        refused: sqlbabel.Conversion = sqlbabel.convert(
+            sql=f"{setup}; {unsupported}", options=options
+        )
+        assert not refused.converted and not refused.sql
+        assert unsupported.split(" ->>")[0] in str(refused.report["refusals"])
     for changed in (
         source.replace("DESC VIEW ITEMS", "DESC VIEW ORDERS"),
         source.replace("KEYS IN TABLE ORDERS", "KEYS IN TABLE ITEMS"),

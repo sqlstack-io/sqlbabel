@@ -10,6 +10,12 @@ fn integer(text: &str) -> Option<&str> {
         .then_some(text)
 }
 
+pub(crate) fn declared_keys_setup() -> String {
+    format!(
+        "CREATE SCHEMA {STAGE_SCHEMA}; CREATE TABLE {STAGE_SCHEMA}.declared_keys (table_name VARCHAR, constraint_name VARCHAR, column_name VARCHAR, constraint_type VARCHAR, enforced VARCHAR)"
+    )
+}
+
 pub(crate) fn constraint_probe(table: &str, names: &[String]) -> String {
     let table = table.replace('\'', "''").to_ascii_uppercase();
     let mut selected: Vec<String> = Vec::new();
@@ -157,8 +163,6 @@ pub(crate) fn constraint_script(words: &[&str], count: usize) -> Option<Vec<Stri
         statements.push(sql);
     }
     let first = statements.first_mut()?;
-    *first = format!(
-        "CREATE SCHEMA {STAGE_SCHEMA}; CREATE TABLE {catalog} (table_name VARCHAR, constraint_name VARCHAR, column_name VARCHAR, constraint_type VARCHAR, enforced VARCHAR); {first}"
-    );
+    *first = format!("{}; {first}", declared_keys_setup());
     (statements.len() == count).then_some(statements)
 }

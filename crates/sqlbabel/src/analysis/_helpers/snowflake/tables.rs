@@ -1,10 +1,12 @@
 //! Local table state, metadata and downstream snapshots in closed scripts.
+use crate::analysis::_helpers::snowflake::constraints::declared_keys_setup;
 use crate::analysis::_helpers::snowflake::conversion::{
     literal_rows, script_comment, script_identifier, script_integer,
 };
 use crate::analysis::_helpers::snowflake::objects::tag_alias;
-use crate::analysis::constants::{NUMBER_SIGNATURE, TERMINATOR};
+use crate::analysis::constants::{NUMBER_SIGNATURE, STAGE_SCHEMA, TERMINATOR};
 use crate::analysis::models::TemplateColumn;
+use sqlbabel_convert::duckdb::analysis::models::RelationRead;
 
 /// A supplied template defines columns, never initial rows or a file binding.
 pub(crate) fn template_script(words: &[&str]) -> Option<Vec<String>> {
@@ -448,7 +450,7 @@ fn describe_numbers(id: &str, pipe: &[&str]) -> Option<String> {
     ))
 }
 
-fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Option<String> {
+fn relation_metadata(step: &[&str], table: &str, view: &str) -> Option<String> {
     Some(match step {
         [
             "SHOW",
@@ -466,11 +468,7 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "\"name\"",
             "=",
             id,
-        ] if *id == format!("'{table}'") => {
-            format!(
-                "SELECT '{table}' AS \"name\", count(*)::DECIMAL(38,0) AS \"rows\" FROM \"{table}\""
-            )
-        }
+        ] if *id == format!("'{table}'") => RelationRead::Tables.duckdb(table, view),
         ["DESC", "TABLE", id, pipe @ ..] if *id == table => describe_numbers(table, pipe)?,
         ["DESC", "VIEW", id, pipe @ ..] if *id == view => describe_numbers(view, pipe)?,
         [
@@ -491,11 +489,7 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "ORDER",
             "BY",
             "\"column_name\"",
-        ] if *id == table => {
-            format!(
-                "SELECT table_name, column_name, coalesce(comment, '') AS \"comment\" FROM duckdb_columns() WHERE database_name = current_database() AND schema_name = current_schema() AND table_name = '{table}' ORDER BY column_name"
-            )
-        }
+        ] if *id == table => RelationRead::Columns.duckdb(table, view),
         [
             "SHOW",
             "PRIMARY",
@@ -510,9 +504,7 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "\"column_name\"",
             "FROM",
             "$1",
-        ] if *id == table => {
-            format!("SELECT '{table}' AS table_name, '{key}' AS column_name")
-        }
+        ] if *id == table => RelationRead::PrimaryKeys.duckdb(table, view),
         [
             "SHOW",
             kind @ ("OBJECTS" | "VIEWS"),
@@ -520,7 +512,7 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "SCHEMA",
             rest @ ..,
         ] if rest.starts_with(&["->>"]) => {
-            relation_metadata(&[&["SHOW", *kind][..], rest].concat(), table, view, key)?
+            relation_metadata(&[&["SHOW", *kind][..], rest].concat(), table, view)?
         }
         [
             "SHOW",
@@ -544,30 +536,7 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "BY",
             "\"name\"",
         ] if *a == format!("'{table}'") && *b == format!("'{view}'") => {
-            format!(
-                "SELECT * FROM (VALUES ('{table}', 'TABLE'), ('{view}', 'VIEW')) AS objects(\"name\", \"kind\") ORDER BY \"name\""
-            )
-        }
-        [
-            "SHOW",
-            "TABLES",
-            "->>",
-            "SELECT",
-            "\"name\"",
-            ",",
-            "\"kind\"",
-            ",",
-            "\"rows\"",
-            "FROM",
-            "$1",
-            "WHERE",
-            "\"name\"",
-            "=",
-            id,
-        ] if *id == format!("'{table}'") => {
-            format!(
-                "SELECT '{table}' AS \"name\", 'TRANSIENT' AS \"kind\", count(*) AS \"rows\" FROM \"{table}\""
-            )
+            RelationRead::Objects.duckdb(table, view)
         }
         [
             "SHOW",
@@ -575,21 +544,13 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "->>",
             "SELECT",
             "\"name\"",
-            ",",
-            "\"is_secure\"",
-            ",",
-            "\"is_materialized\"",
             "FROM",
             "$1",
             "WHERE",
             "\"name\"",
             "=",
             id,
-        ] if *id == format!("'{view}'") => {
-            format!(
-                "SELECT '{view}' AS \"name\", 'false' AS \"is_secure\", 'false' AS \"is_materialized\""
-            )
-        }
+        ] if *id == format!("'{view}'") => RelationRead::Views.duckdb(table, view),
         _ => return None,
     })
 }
@@ -719,10 +680,17 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
                     "SELECT {columns} FROM \"{view}\" ORDER BY \"{key}\""
                 ));
             } else {
-                output.push(relation_metadata(read, table, view, key)?);
+                output.push(relation_metadata(read, table, view)?);
             }
         }
-        let notice = "Use one fresh database. Metadata describes only this script's source definitions. The informational primary key is omitted; NOT NULL is enforced.";
+        let notice = if words.windows(3).any(|w| w == ["SHOW", "PRIMARY", "KEYS"]) {
+            output[0].push_str(&format!(
+                "; {}; INSERT INTO {STAGE_SCHEMA}.declared_keys VALUES ('{table}', NULL, '{key}', 'PRIMARY KEY', 'NO')", declared_keys_setup()
+            ));
+            "Use one fresh database. The informational primary key is recorded in _sqlbabel.declared_keys. DuckDB enforces NOT NULL only."
+        } else {
+            "Use one fresh database. The informational primary key is omitted; NOT NULL is enforced."
+        };
         return (output.len() == count).then_some((output, vec![notice.to_owned()]));
     }
     let ["CREATE", "TAG", tag] = step else {

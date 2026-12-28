@@ -168,6 +168,32 @@ impl From<CasePreparationError> for Conversion {
 }
 
 impl PipelineConverter {
+    pub(crate) fn unsupported_show(sql: &str) -> Option<String> {
+        let tokens = crate::analysis::_helpers::snowflake::conversion::projection_words(sql)?;
+        let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+        let mut names: Vec<String> = Vec::new();
+        for step in words.split(|word| *word == crate::analysis::constants::TERMINATOR) {
+            let name = match step {
+                ["SHOW", "PRIMARY", "KEYS", ..] => "SHOW PRIMARY KEYS".to_owned(),
+                ["SHOW", "DYNAMIC", "TABLES", ..] => "SHOW DYNAMIC TABLES".to_owned(),
+                ["SHOW", "FILE", "FORMATS", ..] => "SHOW FILE FORMATS".to_owned(),
+                ["SHOW", "USER", "FUNCTIONS", ..] => "SHOW USER FUNCTIONS".to_owned(),
+                ["SHOW", kind, ..] if kind.bytes().all(|c| c.is_ascii_uppercase()) => {
+                    format!("SHOW {kind}")
+                }
+                _ => continue,
+            };
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        (!names.is_empty()).then(|| {
+            format!(
+                "No runtime catalogue translation for this script: {}",
+                names.join(", ")
+            )
+        })
+    }
     /// Convert a catalogue read with the same local objects as the recorded source.
     pub(crate) fn catalogue_script(
         setup: &[String],
@@ -386,6 +412,14 @@ impl CaseConverter for PipelineConverter {
                     raises: Default::default(),
                     python: None,
                     provenance: Box::default(),
+                };
+            }
+            if case.source_sql.starts_with("SHOW ")
+                && let Some(reason) = Self::unsupported_show(&case.source_sql)
+            {
+                return Conversion::Refused {
+                    reasons: vec![reason],
+                    constructs: vec![STATEMENT_REFUSAL.to_owned()],
                 };
             }
         }

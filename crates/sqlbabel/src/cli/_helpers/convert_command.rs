@@ -57,7 +57,7 @@ use crate::analysis::main::routine_script::routine_script;
 use crate::analysis::main::stage_script::stage_script;
 use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
-use crate::analysis::models::{ExternalView, RuleDialect};
+use crate::analysis::models::{ExternalView, PipelineConverter, RuleDialect};
 use crate::cli::_helpers::project::{
     dialect_choices, duckdb_sources, every_policy, project_choices, refused_uses,
     unconfirmed_assumptions,
@@ -914,6 +914,22 @@ pub(crate) fn analysis_report(
             sql: statements.join(";\n"),
             session_notes: notes.clone(),
             notes,
+            ..empty_report()
+        });
+    }
+    if analysis.statements > 1
+        && let Some(reason) = PipelineConverter::unsupported_show(sql)
+    {
+        return Ok(ConvertReport {
+            profile,
+            refusals: vec![ConvertRefusal {
+                category: "missing rule".to_owned(),
+                construct: "statement".to_owned(),
+                line: None,
+                column: None,
+                diagnostic: unplaced_diagnostic(MISSING_RULE, reason.clone()),
+                reason,
+            }],
             ..empty_report()
         });
     }
