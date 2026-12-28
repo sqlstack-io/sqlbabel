@@ -264,6 +264,7 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
     {
         keys.insert(format!("{SPELLING}select_without_from"));
     }
+    let mut table_formats: Vec<&Expression> = Vec::new();
     let mut pending: Vec<(&Expression, bool)> = vec![(statement, false)];
     while let Some((node, windowed)) = pending.pop() {
         let window_call = match node {
@@ -312,6 +313,65 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
         }
         if let Some(key) = clause_call_key(node, windowed) {
             keys.insert(key);
+        }
+        if dialect == EvidenceDialect::ClickHouse {
+            match node {
+                Expression::Select(select) => {
+                    table_formats.extend(table_functions(select).filter(|source| {
+                        matches!(source, Expression::Function(f) if f.name.eq_ignore_ascii_case("format"))
+                    }));
+                    if select
+                        .from
+                        .as_ref()
+                        .is_some_and(|from| from.expressions.len() > 1)
+                    {
+                        keys.insert("node:from".to_owned());
+                        keys.insert(format!("{SPELLING}from_comma"));
+                    }
+                    for cte in select.with.iter().flat_map(|with| &with.ctes) {
+                        keys.insert("node:cte".to_owned());
+                        let kind = if cte.alias_first {
+                            "with_table"
+                        } else {
+                            "with_scalar"
+                        };
+                        keys.insert(format!("{SPELLING}{kind}"));
+                    }
+                }
+                Expression::Function(f) if f.name.eq_ignore_ascii_case("format") => {
+                    let kind = if table_formats
+                        .iter()
+                        .any(|source| std::ptr::eq(*source, node))
+                    {
+                        "format_table"
+                    } else {
+                        "format_scalar"
+                    };
+                    keys.insert(format!("{SPELLING}{kind}"));
+                }
+                Expression::Cast(cast) => {
+                    if let DataType::Nullable { inner } = &cast.to
+                        && let DataType::ClickHouse { clickhouse_type } = inner.as_ref()
+                    {
+                        keys.insert(format!(
+                            "{CAST_PREFIX}{}",
+                            clickhouse_type.name.to_ascii_uppercase()
+                        ));
+                    }
+                }
+                Expression::ParameterizedAgg(aggregate) => {
+                    if let Expression::Identifier(name) = aggregate.this.as_ref() {
+                        keys.insert(format!(
+                            "{SPELLING}parameterized_{}",
+                            name.name.to_ascii_lowercase()
+                        ));
+                    }
+                }
+                Expression::WindowFunction(window) if window.over.frame.is_some() => {
+                    keys.insert(format!("{SPELLING}window_frame"));
+                }
+                _ => {}
+            }
         }
         if let (EvidenceDialect::Databricks, Some(clause)) = (dialect, clause_spelling(node)) {
             keys.insert(format!("{SPELLING}{clause}"));
@@ -383,7 +443,9 @@ fn keyword_spelling(node: &Expression) -> Option<String> {
             Literal::JoinedString(..) => "joined_string".to_owned(),
             _ => return None,
         },
-        Expression::Select(select) if reads_table_function(select) => "table_function".to_owned(),
+        Expression::Select(select) if table_functions(select).next().is_some() => {
+            "table_function".to_owned()
+        }
         _ => return None,
     };
     Some(format!("{SPELLING}{spelling}"))
@@ -546,15 +608,17 @@ fn starts_pipeline(select: &Select) -> bool {
     }
 }
 
-/// Whether a block reads a function's rows as a relation in `FROM` or a join.
-fn reads_table_function(select: &Select) -> bool {
+/// Calls a block reads as relations in `FROM` or a join, without their aliases.
+fn table_functions(select: &Select) -> impl Iterator<Item = &Expression> {
     let sources = select.from.iter().flat_map(|from| &from.expressions);
     sources
         .chain(select.joins.iter().map(|join| &join.this))
-        .any(|source| match source {
-            Expression::Function(_) => true,
-            Expression::Alias(alias) => matches!(alias.this, Expression::Function(_)),
-            _ => false,
+        .filter_map(|source| match source {
+            Expression::Function(_) => Some(source),
+            Expression::Alias(alias) if matches!(alias.this, Expression::Function(_)) => {
+                Some(&alias.this)
+            }
+            _ => None,
         })
 }
 
