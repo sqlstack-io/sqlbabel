@@ -15,6 +15,7 @@ pub(crate) mod ordering;
 pub(crate) mod shifts;
 pub(crate) mod spatial;
 pub(crate) mod temporal;
+pub(crate) mod text_split;
 pub(crate) mod tuple_math;
 pub(crate) mod tuples;
 pub(crate) mod type_properties;

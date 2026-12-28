@@ -56,6 +56,16 @@ pub enum ShiftClock {
     DateTime,
 }
 
+/// Literal options that participate in the proof of a text split.
+pub enum SplitOption<'a> {
+    /// No mode or separator supplied.
+    Omitted,
+    /// A literal delimiter or tokenizer name.
+    Text(&'a str),
+    /// A literal n-gram size.
+    Size(i128),
+}
+
 /// Source domain proved for a direct column before widening to 128 bits.
 pub enum WideIntegerInput {
     /// Signedness and width of the source integer.

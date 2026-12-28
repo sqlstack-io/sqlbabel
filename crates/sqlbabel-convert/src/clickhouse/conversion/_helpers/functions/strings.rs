@@ -1,5 +1,8 @@
 //! String functions over UTF-8, counting bytes or code points rather than grapheme clusters.
 
+use serde_json::Value;
+use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand, SplitOption};
+
 use crate::clickhouse::conversion::_helpers::expressions::literals::predicate;
 use crate::clickhouse::conversion::_helpers::functions::json::json_call;
 use crate::clickhouse::conversion::_helpers::functions::search::{
@@ -8,8 +11,59 @@ use crate::clickhouse::conversion::_helpers::functions::search::{
 use crate::clickhouse::conversion::_helpers::functions::urls::url_call;
 use crate::clickhouse::conversion::_helpers::support::integers::integer_literal;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
+use crate::clickhouse::conversion::_helpers::support::tree::node_kind;
 use crate::clickhouse::conversion::constants::{MAX_REPEAT, STRING_RULE};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
+
+/// Bind literal options without accepting a folded expression or a cast in their place.
+pub(crate) fn text_split(
+    name: &str,
+    args: &[Value],
+    values: &[Emitted],
+    site: Site<'_>,
+) -> Option<Emitted> {
+    let (input, option) = match (name, values) {
+        ("splitByChar" | "splitByString", [delimiter, input]) => (input, Some((0, delimiter))),
+        ("ngrams" | "tokens", [input, mode]) => (input, Some((1, mode))),
+        (
+            "alphaTokens" | "splitByAlpha" | "splitByNonAlpha" | "splitByWhitespace"
+            | "reverseBySeparator",
+            [input],
+        ) => (input, None),
+        _ => return None,
+    };
+    if input.data_type != ClickHouseType::String {
+        return None;
+    }
+    let option = match option {
+        None => SplitOption::Omitted,
+        Some((index, value))
+            if !value.nullable && matches!(node_kind(&args[index]), Some(("literal", _))) =>
+        {
+            match &value.literal {
+                Some(Literal::Text(text)) => SplitOption::Text(text),
+                Some(Literal::Integer(n)) => SplitOption::Size(*n),
+                _ => return None,
+            }
+        }
+        _ => return None,
+    };
+    let ty = ScalarOperand {
+        kind: ElementKind::String,
+        nullable: input.nullable,
+    };
+    let (sql, scalar) = ty.text_split(name, &input.sql, option, site.log)?;
+    let result = if scalar {
+        ClickHouseType::String
+    } else {
+        ClickHouseType::Array {
+            element: "String",
+            nullable: false,
+            target: "VARCHAR",
+        }
+    };
+    Some(Emitted::typed(sql, result, input.nullable))
+}
 
 /// A constant count whose value and nullability survive insertion into the target SQL.
 fn size_literal(value: &Emitted) -> Option<i128> {

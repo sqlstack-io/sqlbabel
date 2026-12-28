@@ -34,6 +34,28 @@ const UINT64: ClickHouseType = ClickHouseType::Integer {
 fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
     let test_cases = [
         ConstructorTestCase {
+            description: "a supplied separator contributes its exact bytes to the proof",
+            query: "SELECT splitByString('::',s) AS r FROM input",
+            expected_signature: Ok(
+                "clickhouse.text_split(splitByString(String,bytes=[3a, 3a])->Array(String))",
+            ),
+        },
+        ConstructorTestCase {
+            description: "one Unicode character may be more than one byte",
+            query: "SELECT splitByChar('é',s) AS r FROM input",
+            expected_signature: Err("splitByChar"),
+        },
+        ConstructorTestCase {
+            description: "a token limit changes the last field",
+            query: "SELECT splitByString('::',s,2) AS r FROM input",
+            expected_signature: Err("splitByString"),
+        },
+        ConstructorTestCase {
+            description: "a nested split cannot create a nullable array through nullIf",
+            query: "SELECT isNullable(nullIf(splitByChar(',',s),NULL)) AS r FROM input",
+            expected_signature: Err("Nullable(Array"),
+        },
+        ConstructorTestCase {
             description: "binary math keeps the ordered integer domains and nullable result",
             query: "SELECT atan2(n, x1) AS r FROM input",
             expected_signature: Ok(

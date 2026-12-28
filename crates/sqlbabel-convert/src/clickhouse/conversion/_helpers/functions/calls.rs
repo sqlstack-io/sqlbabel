@@ -21,7 +21,9 @@ use crate::clickhouse::conversion::_helpers::functions::collections::{
 };
 use crate::clickhouse::conversion::_helpers::functions::lambdas::array_map;
 use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
-use crate::clickhouse::conversion::_helpers::functions::strings::{multi_search, string_call};
+use crate::clickhouse::conversion::_helpers::functions::strings::{
+    multi_search, string_call, text_split,
+};
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused_function, understood,
@@ -163,7 +165,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         .iter()
         .map(|argument| expression(argument, site))
         .collect::<Result<Vec<_>, _>>()?;
-    if let Some(value) = list_operation(&name, &arguments, site) {
+    if let Some(value) = text_split(&name, args, &arguments, site)
+        .or_else(|| list_operation(&name, &arguments, site))
+    {
         return Ok(value);
     }
     if let Some(value) = vector_metric(&name, args, &arguments, site) {

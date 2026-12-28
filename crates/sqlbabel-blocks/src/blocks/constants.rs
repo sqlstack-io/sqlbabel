@@ -4,6 +4,8 @@
 pub const TYPE_NAME: &str = "duckdb.type";
 /// Constant type properties with explicit NULL propagation.
 pub const TYPE_PROPERTY: &str = "duckdb.type_property";
+/// Extract ordered fields from UTF-8 text.
+pub const TEXT_SPLIT: &str = "duckdb.text_split";
 /// An array with each element cast to the resolved type.
 pub const TYPED_ARRAY: &str = "duckdb.typed_array";
 /// A unary list transformation retaining order and NULL elements.

@@ -70,8 +70,15 @@ pub const WIDE_INTEGER_CAST_ID: &str = "clickhouse.wide_integer_cast";
 pub const TYPE_PROPERTY_ID: &str = "clickhouse.type_property";
 /// Clamp integer inputs to a nonempty list of finite boundaries.
 pub const ROUND_DOWN_ID: &str = "clickhouse.round_down";
+/// Ordered UTF-8 fields with an operation-specific delimiter policy.
+pub const TEXT_SPLIT_ID: &str = "clickhouse.text_split";
+/// Splits at exactly one byte, even in multibyte input.
+pub(crate) const SPLIT_BY_CHAR: &str = "splitByChar";
+/// Returns the reversed fields joined with the original separator.
+pub(crate) const REVERSE_BY_SEPARATOR: &str = "reverseBySeparator";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    TEXT_SPLIT_ID,
     ROUND_DOWN_ID,
     TYPE_PROPERTY_ID,
     WEIGHTED_REDUCTION_ID,
