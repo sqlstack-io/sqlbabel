@@ -139,15 +139,14 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
             "TRANSFORM(ARRAY(NAMED_STRUCT('c', CAST({{cell}} AS BIGINT), 'k', {{radius}})), p -> CASE WHEN p.c IS NULL OR p.k IS NULL THEN NULL WHEN p.k < 0 THEN CAST(RAISE_ERROR({{guard.0}}) AS STRING) WHEN p.k > 2 THEN CAST(RAISE_ERROR({{guard.1}}) AS STRING) ELSE TO_JSON({ring}) END)[0]"
         ));
     }
-    if id == RECORDED_ZONE_ID {
-        let check = checked_zone("CAST(RAISE_ERROR({guard.0}) AS STRING)");
-        return Some(format!("TRANSFORM(ARRAY({{zone}}), z -> {check})[0]"));
-    }
-    if id == OFFSET_DATE_ID {
-        return Some("CAST(LEFT({stamp}, 10) AS DATE)".to_owned());
-    }
-    if id == OFFSET_TEXT_ID {
-        return Some(offset_format());
+    match id {
+        RECORDED_ZONE_ID => {
+            let check = checked_zone("CAST(RAISE_ERROR({guard.0}) AS STRING)");
+            return Some(format!("TRANSFORM(ARRAY({{zone}}), z -> {check})[0]"));
+        }
+        OFFSET_DATE_ID => return Some("CAST(LEFT({stamp}, 10) AS DATE)".to_owned()),
+        OFFSET_TEXT_ID => return Some(offset_format()),
+        _ => {}
     }
     if let Some(sql) = clock_mask(
         id,
