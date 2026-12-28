@@ -2,6 +2,9 @@
 
 use sqlbabel_syntax::expressions::queries::models::JoinKind;
 
+/// DuckDB's two-argument macro for addition, distinct from DATEADD.
+pub(crate) const DUCKDB_DATE_ADD: &str = "date_add";
+
 /// Built-in table functions and their columns, each derived from the function's arguments.
 pub(crate) const TABLE_FUNCTION_COLUMNS: [(&str, &[&str]); 3] = [
     ("FLATTEN", &["SEQ", "KEY", "PATH", "INDEX", "VALUE", "THIS"]),

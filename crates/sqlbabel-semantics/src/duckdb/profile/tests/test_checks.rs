@@ -1,12 +1,105 @@
+use crate::duckdb::profile::tests::test_types::DateCheckTestCase;
 use sqlbabel_syntax::Dialect;
 
 use crate::dialects::constants::DUCKDB;
 use crate::lineage::tests::helpers::{
-    found_findings, owned_findings, shadowing_readings, typed_duckdb_shop_schema,
+    found_findings, owned_findings, shadowing_readings, typed_column, typed_duckdb_shop_schema,
 };
 use crate::lineage::tests::test_types::{
     QueryFindingsTestCase, ShadowingReadings, ShadowingTestCase,
 };
+
+#[test]
+fn given_duckdb_dates_when_checking_interval_arithmetic_then_only_unsafe_pairs_are_flagged() {
+    let test_cases = [
+        DateCheckTestCase {
+            description: "date literal",
+            sql: "SELECT DATE '2024-01-02' AS event_date, 10 AS amount",
+            expected_codes: &[],
+        },
+        DateCheckTestCase {
+            description: "date joined to date minus interval",
+            sql: "SELECT today.event_date, yesterday.amount AS previous_amount FROM days AS today \
+          LEFT JOIN days AS yesterday ON yesterday.event_date = today.event_date - INTERVAL 1 DAY",
+            expected_codes: &[],
+        },
+        DateCheckTestCase {
+            description: "date plus year",
+            sql: "SELECT date_add(event_date, INTERVAL 1 YEAR) AS next_year FROM days",
+            expected_codes: &[],
+        },
+        DateCheckTestCase {
+            description: "timestamp plus day",
+            sql: "SELECT date_add(ordered_at, INTERVAL 1 DAY) FROM orders",
+            expected_codes: &[],
+        },
+        DateCheckTestCase {
+            description: "integer day count",
+            sql: "SELECT date_add(event_date, 1) FROM days",
+            expected_codes: &[],
+        },
+        DateCheckTestCase {
+            description: "boolean is not an interval",
+            sql: "SELECT date_add(event_date, TRUE) FROM days",
+            expected_codes: &["E213"],
+        },
+        DateCheckTestCase {
+            description: "timestamp on the left",
+            sql: "SELECT ordered_at <> DATE '2024-01-01' FROM orders",
+            expected_codes: &[],
+        },
+        DateCheckTestCase {
+            description: "session-dependent comparison",
+            sql: "SELECT event_date = TIMESTAMPTZ '2024-01-02 00:00:00+00' FROM days",
+            expected_codes: &["W210"],
+        },
+        DateCheckTestCase {
+            description: "unrelated time of day",
+            sql: "SELECT event_date = TIME '00:00:00' FROM days",
+            expected_codes: &["W210"],
+        },
+        DateCheckTestCase {
+            description: "text column needs runtime conversion",
+            sql: "SELECT status = DATE '2024-01-02' FROM orders",
+            expected_codes: &["W210"],
+        },
+        DateCheckTestCase {
+            description: "missing interval",
+            sql: "SELECT date_add(event_date) FROM days",
+            expected_codes: &["E203"],
+        },
+    ];
+    let mut schema = typed_duckdb_shop_schema();
+    schema.closed.insert(
+        "days".to_owned(),
+        vec![
+            typed_column("event_date", "DATE"),
+            typed_column("amount", "INTEGER"),
+        ],
+    );
+    for test_case in test_cases {
+        let sql = test_case.sql;
+        let parsed = sqlbabel_syntax_duckdb::parse_strict(sql)
+            .unwrap_or_else(|failure| panic!("{}: {failure:?}", test_case.description));
+        let findings = crate::statement_name_findings(
+            &parsed.statements[0],
+            crate::lineage::models::LineageContext {
+                profile: &DUCKDB,
+                schema: &schema,
+                sql: Some(sql),
+            },
+        );
+        assert_eq!(
+            findings
+                .iter()
+                .map(|finding| finding.code)
+                .collect::<Vec<_>>(),
+            test_case.expected_codes,
+            "{}: {findings:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_duckdb_select_when_checking_its_scope_rules_then_broken_rules_are_found() {

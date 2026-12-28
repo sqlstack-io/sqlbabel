@@ -4,7 +4,7 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
 
 use crate::dialects::main::dialect_rules::dialect_rules;
-use crate::lineage::constants::{DECIMAL_BASE, LAST_HOUR, LAST_MINUTE_OR_SECOND};
+use crate::lineage::constants::{DECIMAL_BASE, DUCKDB_DATE_ADD, LAST_HOUR, LAST_MINUTE_OR_SECOND};
 use crate::lineage::main::string_literal::string_literal;
 use crate::lineage::models::LineageContext;
 use crate::lineage::models::{Engine, Family};
@@ -313,7 +313,8 @@ pub(crate) fn arithmetic(
     {
         return true;
     }
-    let add: bool = matches!(node, Expression::Add(_));
+    let add: bool = matches!(node, Expression::Add(_))
+        || matches!(node, Expression::Function(call) if engine == Engine::DuckDB && call.name.eq_ignore_ascii_case(DUCKDB_DATE_ADD));
     let sub: bool = matches!(node, Expression::Sub(_));
     if matches!(engine, Engine::DuckDB | Engine::Postgres | Engine::BigQuery)
         && ((matches!(node, Expression::Mul(_))

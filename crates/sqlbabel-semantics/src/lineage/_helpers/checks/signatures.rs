@@ -4,11 +4,14 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::ExpressionWalk;
 
 use crate::lineage::_helpers::checks::coercion::{
-    comparable, invalid_literal_for, literal_coerces, predicate, temporal_function_argument,
+    arithmetic, comparable, invalid_literal_for, literal_coerces, predicate,
+    temporal_function_argument,
 };
 use crate::lineage::_helpers::checks::families::bit_string;
 use crate::lineage::_helpers::checks::issues::{issue, type_location};
-use crate::lineage::constants::{BINARY_TRIM_ARGUMENTS, BIT_SUBSTRING, TYPE_PHASE};
+use crate::lineage::constants::{
+    BINARY_TRIM_ARGUMENTS, BIT_SUBSTRING, DUCKDB_DATE_ADD, TYPE_PHASE,
+};
 use crate::lineage::main::call::call;
 use crate::lineage::main::string_literal::string_literal;
 use crate::lineage::models::Engine;
@@ -61,8 +64,11 @@ impl Accepts {
     }
 }
 
-/// A Snowflake built-in's argument count: at least, and at most when bounded.
+/// A built-in's argument count: at least, and at most when bounded.
 fn builtin_arity(engine: Engine, name: &str) -> Option<(usize, Option<usize>)> {
+    if engine == Engine::DuckDB && name == DUCKDB_DATE_ADD {
+        return Some((2, Some(2)));
+    }
     if engine != Engine::Snowflake {
         return None;
     }
@@ -245,6 +251,29 @@ pub(crate) fn check_call(
             None,
             node,
         ));
+    }
+    if engine == Engine::DuckDB && arity_name == DUCKDB_DATE_ADD {
+        if let [left, right] = arguments.as_slice() {
+            let pair = (family(left), family(right));
+            if !(arithmetic(engine, node, pair)
+                || pair == (Family::Timestamp, Family::String) && string_literal(right))
+            {
+                findings.push(issue(
+                    ("E213", TYPE_PHASE),
+                    format!(
+                        "Function 'date_add' cannot add {} and {}",
+                        pair.0.name(),
+                        pair.1.name()
+                    ),
+                    None,
+                    node,
+                ));
+            }
+        }
+        return Some(Checked {
+            findings,
+            signed: true,
+        });
     }
     let postgres: Option<&'static [Accepts]> = match engine {
         Engine::Postgres => postgres_argument_types((&name, &arity_name), &arguments, family),
