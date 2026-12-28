@@ -88,7 +88,11 @@ pub(super) fn result_alias(payload: &Value, standalone: bool) -> Result<(String,
                     .bytes()
                     .all(|b| b.is_ascii_alphabetic() || b == b'_')
         });
-        if standalone && (negative || call) {
+        let digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+        let quotient = text
+            .split_once('/')
+            .is_some_and(|(left, right)| digits(left) && digits(right));
+        if standalone && (negative || call || quotient) {
             Ok(text)
         } else {
             Err(error)

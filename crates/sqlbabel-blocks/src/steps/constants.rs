@@ -32,8 +32,10 @@ pub const DATABRICKS_WRITER: &str = "databricks";
 /// The type classes of each typed step with a recorded proof, by writer, step id and proof directory; a writer marks a site of any other class unverified, and `step-proofs` checks the list against the pinned evidence.
 pub const PROVEN_CLASSES: &[(&str, &str, &str)] = &[
     ("bigquery", "snowflake.add", "540212d5219a9250"),
+    ("bigquery", "snowflake.divide", "053786986f752c61"),
     ("bigquery", "snowflake.divide", "19d9fce37648ba11"),
     ("bigquery", "snowflake.divide", "2ad15c4d7d2c64fa"),
+    ("bigquery", "snowflake.divide", "5d375881b9195912"),
     ("bigquery", "snowflake.divide", "a414c94f20aea9d5"),
     ("bigquery", "snowflake.divide", "d5a4c49192f9ccc3"),
     ("bigquery", "snowflake.divide", "ed6853ad0d405a08"),

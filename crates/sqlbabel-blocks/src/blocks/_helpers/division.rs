@@ -48,7 +48,7 @@ pub(crate) fn scaled(
 pub(crate) fn short_quotient(
     (left, right): (Operand<'_>, Operand<'_>),
     (result_scale, truncated): (u8, bool),
-    constant: Option<u128>,
+    constant: Option<&str>,
 ) -> Option<(String, u8)> {
     let (_, left_precision, left_scale) = left;
     let (_, right_precision, right_scale) = right;
@@ -82,7 +82,7 @@ pub(crate) fn short_quotient(
 pub(crate) fn long_quotient(
     (left, right): (Operand<'_>, Operand<'_>),
     (result_scale, truncated): (u8, bool),
-    constant: Option<u128>,
+    constant: Option<&str>,
 ) -> Result<(String, bool), String> {
     let (left_sql, _, left_scale) = left;
     let (right_sql, right_precision, right_scale) = right;
@@ -93,7 +93,7 @@ pub(crate) fn long_quotient(
         ));
     }
     let divisor = match constant {
-        Some(divisor) => integer(divisor),
+        Some(divisor) => divisor.to_owned(),
         None => wide_unscaled(right_sql, right_scale),
     };
     let guarded = u32::from(right_precision) + u32::from(shift) > u32::from(MAX_DECIMAL_PRECISION);
@@ -148,10 +148,10 @@ pub(crate) fn unscaled_literal(text: &str, scale: u8) -> Option<u128> {
 }
 
 /// The scaled dividend `n` over a known non-zero divisor, truncated or with one place spare.
-fn constant_quotient(n: &str, divisor: u128, truncated: bool) -> String {
+fn constant_quotient(n: &str, divisor: &str, truncated: bool) -> String {
     match truncated {
-        true => format!("({n} // {})", integer(divisor)),
-        false => format!("(({n} * 10) // {})", integer(divisor)),
+        true => format!("({n} // {divisor})"),
+        false => format!("(({n} * 10) // {divisor})"),
     }
 }
 
@@ -220,7 +220,7 @@ fn power(places: u8) -> String {
 }
 
 /// An integer as SQL: a literal while DuckDB reads it as one, else a HUGEINT cast of its text.
-fn integer(value: u128) -> String {
+pub(crate) fn integer(value: u128) -> String {
     match value <= u128::from(i64::MAX.unsigned_abs()) {
         true => value.to_string(),
         false => format!("CAST('{value}' AS HUGEINT)"),

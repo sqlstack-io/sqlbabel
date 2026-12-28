@@ -10,6 +10,20 @@ use crate::lineage::tests::test_types::{
 fn given_a_bigquery_query_when_checking_it_then_findings_follow_googlesql() {
     let test_cases = [
         QueryFindingsTestCase {
+            description: "a dotted aggregate and a predicate aggregate in HAVING",
+            sql: "SELECT id, HLL_COUNT.INIT(quantity) AS sketch FROM orders GROUP BY id HAVING COUNTIF(rush) > 0",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a Databricks-only aggregate cannot hide an ungrouped column",
+            sql: "SELECT collect_list(quantity) FROM orders GROUP BY id",
+            expected_findings: &[(
+                "E230",
+                "Column must be grouped or used in an aggregate function",
+                20,
+            )],
+        },
+        QueryFindingsTestCase {
             description: "an inline window ordered by another output's alias",
             sql: "SELECT quantity AS q, sum(quantity) OVER (ORDER BY q) AS x FROM orders",
             expected_findings: &[("E201", "Unknown column 'q' in table 'orders'", 51)],

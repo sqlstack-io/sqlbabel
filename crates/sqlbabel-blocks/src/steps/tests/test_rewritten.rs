@@ -52,6 +52,29 @@ fn given_step_sites_when_rewriting_for_a_writer_then_each_site_it_lowers_becomes
             expected_sql: "SELECT sqlbabel_step('snowflake.add', CAST(x.a AS DECIMAL(10,2)), CAST(x.b AS DECIMAL(12,0))) AS r".to_owned(),
         },
         RewrittenTestCase {
+            description: "the same column spelling in separate scopes keeps each dividend's scale",
+            marked: |log| {
+                let whole = SnowflakeType::Number { precision: 2, scale: 0 };
+                let fraction = SnowflakeType::Number { precision: 3, scale: 1 };
+                let divisor = SnowflakeType::Number { precision: 1, scale: 0 };
+                let first = marked("snowflake.divide", &["t.x", "3"], &[whole, divisor], log).expect("integer quotient");
+                let second = marked("snowflake.divide", &["t.x", "3"], &[fraction, divisor], log).expect("fractional quotient");
+                format!("SELECT (SELECT {first} FROM a t), (SELECT {second} FROM b t)")
+            },
+            lowers: true,
+            expected_sql: "SELECT (SELECT sqlbabel_step('snowflake.divide', CAST(t.x AS DECIMAL(2,0)), CAST(3 AS DECIMAL(1,0)), 'sqlbabel:100051#?: Division by zero') FROM a t), (SELECT sqlbabel_step('snowflake.divide', CAST(t.x AS DECIMAL(3,1)), CAST(3 AS DECIMAL(1,0)), 'sqlbabel:100051#?: Division by zero') FROM b t)".to_owned(),
+        },
+        RewrittenTestCase {
+            description: "a folded divisor keeps its scale and discharges only the impossible zero guard",
+            marked: |log| {
+                let left = SnowflakeType::Number { precision: 8, scale: 2 };
+                let right = SnowflakeType::Number { precision: 3, scale: 3 };
+                marked("snowflake.divide", &["n", "0.025"], &[left, right], log).expect("quotient")
+            },
+            lowers: true,
+            expected_sql: "sqlbabel_step('snowflake.divide', CAST(n AS DECIMAL(8,2)), CAST(0.025 AS DECIMAL(3,3)), 'sqlbabel:100051#?: Division by zero')".to_owned(),
+        },
+        RewrittenTestCase {
             description: "a regression partner keeps the typed FLOAT conversion around its own step",
             marked: |log| {
                 let input = SnowflakeType::Number { precision: 8, scale: 2 };

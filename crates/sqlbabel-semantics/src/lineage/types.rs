@@ -60,6 +60,11 @@ pub(crate) type SharedColumns = Rc<BTreeSet<SourceColumn>>;
 
 /// How one dialect types values, names outputs and knows its functions, beyond the shared rules.
 pub(crate) trait DialectRules: Sync {
+    /// Plain aggregate calls this dialect recognises beyond the shared names.
+    fn additional_aggregates(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// The engine whose binder the coercion checks follow for this dialect.
     fn coercion_engine(&self) -> Engine;
 
