@@ -485,16 +485,21 @@ impl Parser<'_> {
 
     /// `ParserSetQuery(true)`: `name = value, ...` as equalities.
     pub(crate) fn settings_list(&mut self) -> Parsing<Vec<Expression>> {
-        self.comma_list(|parser| {
-            let name: Vec<Identifier> = parser.compound_identifier()?;
-            parser.expect_kind(TokenKind::Equals)?;
-            let value: Expression = parser.setting_value()?;
-            Ok(binary(Expression::Eq, column_from(name), value))
-        })
+        self.comma_list(Self::setting_pair)
+    }
+
+    pub(crate) fn setting_pair(&mut self) -> Parsing<Expression> {
+        let name = self.compound_identifier()?;
+        self.expect_kind(TokenKind::Equals)?;
+        Ok(binary(
+            Expression::Eq,
+            column_from(name),
+            self.setting_value()?,
+        ))
     }
 
     /// `DEFAULT`, `disk(...)`, `ParserLiteral` or a `{'k': v}` map.
-    fn setting_value(&mut self) -> Parsing<Expression> {
+    pub(crate) fn setting_value(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         if self.kw("DEFAULT") {
             self.at += 1;

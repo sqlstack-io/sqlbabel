@@ -316,10 +316,20 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
         }
         if dialect == EvidenceDialect::ClickHouse {
             match node {
+                Expression::Star(star) if star.except.is_none() && star.replace.is_none() => {
+                    keys.insert(format!("{SPELLING}plain_star"));
+                }
                 Expression::Select(select) => {
                     table_formats.extend(table_functions(select).filter(|source| {
                         matches!(source, Expression::Function(f) if f.name.eq_ignore_ascii_case("format"))
                     }));
+                    if select.from.iter().flat_map(|from| &from.expressions).any(|source| {
+                        matches!(source, Expression::Subquery(_))
+                            || matches!(source, Expression::Alias(alias) if matches!(alias.this, Expression::Subquery(_)))
+                    }) {
+                        keys.insert("node:from".to_owned());
+                        keys.insert(format!("{SPELLING}from_subquery"));
+                    }
                     if select
                         .from
                         .as_ref()

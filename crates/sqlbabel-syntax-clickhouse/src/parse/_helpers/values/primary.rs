@@ -323,6 +323,9 @@ impl Parser<'_> {
     fn substitution(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.expect_kind(TokenKind::OpeningCurlyBrace)?;
+        if !self.is(TokenKind::BareWord) {
+            return Err(self.error());
+        }
         let name: Identifier = self.ident()?;
         self.expect_kind(TokenKind::Colon)?;
         let data_type = self.data_type()?;

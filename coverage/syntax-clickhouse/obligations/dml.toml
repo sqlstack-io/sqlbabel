@@ -958,28 +958,68 @@ required = true
 note = "the form without its required Values"
 
 [[obligation]]
-id = "ch.dml.insert-into.except-values.o013"
-kind = "negative_neighbour"
+id = "ch.dml.insert-into.except-values.o017"
+kind = "positive"
 required = true
-note = "the form without its required ( #3"
+target = "missing opening row delimiter"
+anchor = "doc.statements.insert-into / Syntax"
+note = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
 
 [[obligation]]
-id = "ch.dml.insert-into.except-values.o014"
+id = "ch.dml.insert-into.except-values.o018"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required 2"
+target = "missing EXCEPT separator"
+anchor = "doc.statements.insert-into / Syntax"
+note = "Reject the statement with missing EXCEPT separator."
 
 [[obligation]]
-id = "ch.dml.insert-into.except-values.o015"
-kind = "negative_neighbour"
+id = "ch.dml.insert-into.except-values.o019"
+kind = "positive"
 required = true
-note = "the form without its required 2 #2"
+target = "missing first field"
+anchor = "doc.statements.insert-into / Syntax"
+note = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
 
 [[obligation]]
-id = "ch.dml.insert-into.except-values.o016"
+id = "ch.dml.insert-into.except-values.o020"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ) #3"
+target = "missing first EXCEPT column"
+anchor = "doc.statements.insert-into / Syntax"
+note = "Reject the statement with missing first EXCEPT column."
+
+[[obligation]]
+id = "ch.dml.insert-into.except-values.o021"
+kind = "positive"
+required = true
+target = "missing second field"
+anchor = "doc.statements.insert-into / Syntax"
+note = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
+
+[[obligation]]
+id = "ch.dml.insert-into.except-values.o022"
+kind = "negative_neighbour"
+required = true
+target = "numeric EXCEPT column"
+anchor = "doc.statements.insert-into / Syntax"
+note = "Reject the statement with numeric EXCEPT column."
+
+[[obligation]]
+id = "ch.dml.insert-into.except-values.o023"
+kind = "positive"
+required = true
+target = "missing closing row delimiter"
+anchor = "doc.statements.insert-into / Syntax"
+note = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
+
+[[obligation]]
+id = "ch.dml.insert-into.except-values.o024"
+kind = "negative_neighbour"
+required = true
+target = "unclosed EXCEPT list"
+anchor = "doc.statements.insert-into / Syntax"
+note = "Reject the statement with unclosed EXCEPT list."
 
 [[obligation]]
 id = "ch.dml.insert-into.format.o001"

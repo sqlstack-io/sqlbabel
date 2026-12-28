@@ -560,8 +560,110 @@ GEO_FILLS: dict[str, dict[str, str]] = {
     },
     "ch.functions.geo.svg": {"geometry": GEO_POLYGON, "style": "'fill:blue'"},
 }
+AGGREGATE_FILLS: dict[str, str] = {
+    "throw_prob": "0",
+    "val": "2",
+    "column": "1",
+    "column1": "1",
+    "column2": "2",
+    "reserved": "3",
+    "arg": "1",
+    "weight": "2",
+    "x1": "1",
+    "x2": "2",
+    "category1": "1",
+    "category2": "0",
+    "tag": "1",
+    "dynamic": "CAST ( 1 AS Dynamic )",
+    "json": "CAST ( '{\"a\":1}' AS JSON )",
+    "codec": "'LZ4'",
+    "block_size_bytes": "65536",
+    "timeunit": "1",
+    "v": "2",
+    "t": "1",
+    "traces": "[ toUInt64 ( 1 ) ]",
+    "size": "2",
+    "ptr": "toUInt64 ( 1 )",
+    "max_size": "3",
+    "pos": "0",
+    "numbers_for_summing": "2",
+    "window_size": "2",
+    "seed": "42",
+    "delimiter": "','",
+    "limit": "2",
+    "alternative": "'two-sided'",
+    "computation_method": "'auto'",
+    "sample_data": "number",
+    "sample_index": "number % 2",
+    "continuity_correction": "1",
+    "population_variance_x": "1.0",
+    "population_variance_y": "2.0",
+    "population_mean": "1",
+    "confidence_level": "0.95",
+    "number_of_bins": "3",
+    "cond1": "1",
+    "cond2": "0",
+    "cond32": "1",
+    "cond_n": "1",
+    "pattern": "'(?1).*(?2)'",
+    "direction": "'forward'",
+    "base": "'head'",
+    "event_column": "'a'",
+    "event1": "1",
+    "event2": "0",
+    "event3": "1",
+    "window": "60",
+    "mode": "'strict_order'",
+    "relative_accuracy": "0.01",
+    "determinator": "2",
+    "accuracy": "100",
+    "bucket_upper_bound": "1.0",
+    "level1": "0.25",
+    "level2": "0.75",
+    "buckets": "4",
+    "min_x": "0",
+    "max_x": "3",
+    "learning_rate": "0.1",
+    "l2_regularization_coef": "0.01",
+    "mini_batch_size": "2",
+    "method": "'SGD'",
+    "target": "1",
+    "grid_step": "1",
+    "staleness": "2",
+    "staleness_window": "2",
+    "predict_offset": "1",
+    "end_timestamp": "3",
+    "load_factor": "2",
+}
 FUNCTION_FILLS: dict[str, dict[str, str]] = {
     **GEO_FILLS,
+    "ch.functions.aggregate.": AGGREGATE_FILLS,
+    "ch.functions.aggregate.analysisofvariance": {"val": "number", "group_no": "number % 2"},
+    "ch.functions.aggregate.grouping-function": {"expr": "c1"},
+    "ch.functions.aggregate.timeseries*": {
+        **AGGREGATE_FILLS,
+        "timestamp": "toDateTime ( 1 )",
+        "value": "1.0",
+    },
+    "ch.functions.aggregate.grouparrayarray": {"x": "[ 1 , 2 ]"},
+    "ch.functions.aggregate.grouparrayintersect": {"x": "[ 1 , 2 ]"},
+    "ch.functions.aggregate.groupbitmapand": {"expr": "bitmapBuild ( [ 1 , 2 ] )"},
+    "ch.functions.aggregate.groupbitmapor": {"expr": "bitmapBuild ( [ 1 , 2 ] )"},
+    "ch.functions.aggregate.groupbitmapxor": {"expr": "bitmapBuild ( [ 1 , 2 ] )"},
+    "ch.functions.aggregate.parametric.summapfiltered*": {
+        "keys_to_keep": "[ 1 ]",
+        "keys": "[ 1 ]",
+        "values": "[ 2 ]",
+    },
+    **{
+        f"ch.functions.aggregate.{name}": {
+            "key": "[ 1 ]",
+            "value": "[ 2 ]",
+            "value1": "[ 2 ]",
+            "value2": "[ 3 ]",
+        }
+        for name in ("maxmappedarrays", "minmappedarrays", "summappedarrays", "summapwithoverflow")
+    },
     **{f"ch.functions.date-time.{name}": fills for name, fills in DATE_TIME_FILLS.items()},
     "ch.functions.time-window.": {
         "time_attr": "now ( )",
@@ -1115,7 +1217,24 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "name2": "t1",
         "db2": "default",
     },
+    "ch.ddl.dictionaries.ip-trie": {"dict_get_t": "dictGet", "ip": "toIPv4 ( '192.0.2.1' )"},
+    "ch.ddl.dictionaries.create-dictionary-string-string": {"regexp_tree": "regexp_tree"},
+    "ch.ddl.dictionaries.create-dictionary-array-array": {"key": "polygon", "value": "area"},
+    "ch.ddl.dictionaries.source-clickhouse*": {
+        "update_field": "update_field",
+        "update_lag": "update_lag",
+    },
+    "ch.ddl.dictionaries.source-file*": {
+        "path": "path",
+        "format": "format",
+        "format_csv_allow_single_quotes": "format_csv_allow_single_quotes",
+    },
+    "ch.ddl.dictionaries.source-odbc": {"invalidate_query": "invalidate_query"},
+    "ch.security_admin.grant.read-on-to": {"s3": "S3", "user": "example_reader"},
     "ch.utility.check-table": {"part_name": "'all_1_1_0'"},
+    "ch.utility.explain.explain": {"table_function": "numbers"},
+    "ch.utility.optimize.table": {"expression": "c1"},
+    "ch.utility.system.instrument-remove": {"id": "1"},
     "ch.utility.system.unfreeze": {"backup_name": "'b1'"},
     "ch.utility.show.settings-like-ilike": {"name": "'max%'"},
     "ch.functions.table.generate*": {"structure": "'c1 Int32'"},
@@ -1127,6 +1246,8 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "ch.functions.table.mysql": {"replace_query": "0"},
     "ch.query.select.sample": {"k": "0.1", "m": "0.5"},
     "ch.dml.insert-into.from-infile": {"type": "'gzip'"},
+    "ch.dml.insert-into.except-values": {"b": "c2", "insert_select_testtable": "t1"},
+    "ch.dml.insert-into.function": {"table_func": "null ( 'c1 Int32' )"},
     "ch.query.select.into-outfile": {"type": "'gzip'"},
     "ch.utility.kill.": {
         "where_expression_to_select_from_system.processes_query": "query_id = '1'",
@@ -1207,7 +1328,43 @@ TYPE_CONTEXT: tuple[str, str] = ("SELECT CAST ( NULL AS Nullable ( ", " ) )")
 COLUMN_TYPE_CONTEXT: tuple[str, str] = ("CREATE TABLE t3 ( ", " ) ENGINE = Memory")
 TABLE_FUNCTION_CONTEXT: tuple[str, str] = ("SELECT * FROM ", "")
 DICTIONARY_HEAD: str = "CREATE DICTIONARY d1 ( c1 UInt64 ) PRIMARY KEY c1 "
+FORM_QUALIFIERS: dict[str, dict[str, str]] = {
+    "ch.utility.system.start-merges": {"volume_name": "default."},
+    "ch.utility.system.stop-merges": {"volume_name": "default."},
+}
 FORM_CONTEXTS: dict[str, tuple[str, str]] = {
+    **{
+        f"ch.functions.aggregate.{name}": ("SELECT ", " FROM numbers ( 8 )")
+        for name in (
+            "analysisofvariance",
+            "kolmogorovsmirnovtest",
+            "mannwhitneyutest",
+            "meanztest",
+            "studentttest",
+            "studentttestonesample",
+            "welchttest",
+        )
+    },
+    "ch.functions.aggregate.exponentialtimedecayed*": (
+        "SELECT ",
+        " OVER ( ORDER BY number ) FROM numbers ( 3 )",
+    ),
+    "ch.functions.aggregate.grouping-function": ("SELECT ", " FROM t1 GROUP BY c1"),
+    "ch.functions.aggregate.timeseries*": (
+        "SELECT ",
+        " SETTINGS allow_experimental_time_series_aggregate_functions = 1",
+    ),
+    "ch.functions.aggregate.parametric.sequencenextnode": (
+        "SELECT ",
+        " SETTINGS allow_experimental_funnel_functions = 1",
+    ),
+    "ch.functions.aggregate.flamegraph": ("SELECT ", " SETTINGS allow_introspection_functions = 1"),
+    "ch.functions.window": (
+        "SELECT ",
+        ' FROM ( SELECT 1 AS c1 , 2 AS "c1 Q" , 3 AS "SELECT" )'
+        ' WINDOW w1 AS ( ) , "w1 Q" AS ( ) , "SELECT" AS ( )',
+    ),
+    "ch.functions.window.frame": VALUE_CONTEXT,
     "ch.query.select.limit*": CLAUSE_CONTEXT,
     "ch.query.select.offset": CLAUSE_CONTEXT,
     "ch.query.select.order-by": CLAUSE_CONTEXT,
@@ -1223,6 +1380,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "ch.ddl.create.table.fpc": ("CREATE TABLE t3 ( c3 Float64 CODEC ( ", " ) ) ENGINE = Memory"),
     "ch.ddl.create.table.gcd": ("CREATE TABLE t3 ( c3 Int32 CODEC ( ", " ) ) ENGINE = Memory"),
     "ch.ddl.dictionaries.dictget": VALUE_CONTEXT,
+    "ch.dml.insert-into.function": ("", " SELECT 1"),
     "ch.ddl.dictionaries.ip-trie": VALUE_CONTEXT,
     "ch.ddl.dictionaries.layout*": (
         DICTIONARY_HEAD + "SOURCE ( NULL ( ) ) ",
@@ -1374,3 +1532,6 @@ FORM_CLASSES: dict[str, dict[str, str]] = {
     "ch.functions.type-conversion.cast-as": {"t": "data_type"},
     "ch.functions.type-conversion.double-colon": {"t": "data_type"},
 }
+
+LIST_SEPARATOR: str = " , "
+COLUMN_LIST: str = " COLUMNS ( "

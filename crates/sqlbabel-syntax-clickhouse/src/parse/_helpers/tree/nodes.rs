@@ -16,7 +16,9 @@ use sqlbabel_syntax::expressions::operators::models::{
 use sqlbabel_syntax::expressions::queries::models::{
     Cte, Except, Intersect, Join, JoinKind, Ordered, Over, Subquery, Union, WindowFrame,
 };
-use sqlbabel_syntax::expressions::statements::models::{Command, Delete, Insert, Paren, Var};
+use sqlbabel_syntax::expressions::statements::models::{
+    Command, Delete, Insert, Paren, Update, Var,
+};
 use sqlbabel_syntax::expressions::types::models::Tuple;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::SourceSpan;
@@ -554,8 +556,37 @@ pub(crate) fn insert(table: TableRef) -> Insert {
     }
 }
 
+pub(crate) fn update(table: TableRef) -> Update {
+    Update {
+        on_cluster: None,
+        in_partition: None,
+        settings: Vec::new(),
+        keyword_span: Default::default(),
+        table,
+        hint: None,
+        extra_tables: Vec::new(),
+        table_joins: Vec::new(),
+        set: Vec::new(),
+        from_clause: None,
+        from_joins: Vec::new(),
+        where_clause: None,
+        returning: Vec::new(),
+        output: None,
+        with: None,
+        leading_comments: Vec::new(),
+        limit: None,
+        order_by: None,
+        from_before_set: false,
+        assignments: Vec::new(),
+        current_of: None,
+        returning_aliases: Vec::new(),
+        conflict_action: None,
+    }
+}
+
 pub(crate) fn delete(table: TableRef) -> Delete {
     Delete {
+        in_partition: None,
         keyword_span: Default::default(),
         table,
         hint: None,

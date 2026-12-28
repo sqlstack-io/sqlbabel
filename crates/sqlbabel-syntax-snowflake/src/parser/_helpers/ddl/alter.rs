@@ -1518,6 +1518,8 @@ impl Parser {
             restrict,
             partition: partition.map(Box::new),
             error_table,
+            table_keyword: false,
+            sync: false,
         })))
     }
 

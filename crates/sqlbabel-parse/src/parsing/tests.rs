@@ -2,6 +2,8 @@
 mod helpers;
 #[path = "tests/test_located.rs"]
 mod test_located;
+#[path = "tests/test_parse_native.rs"]
+mod test_parse_native;
 #[path = "tests/test_parse_source.rs"]
 mod test_parse_source;
 #[path = "tests/test_parse_type.rs"]
