@@ -67,7 +67,11 @@ pub(crate) fn constant_sql(constant: &Constant, data_type: DuckdbType) -> String
         (Constant::Bool(false), _) => "FALSE".to_owned(),
         (Constant::Int(value), _) => value.to_string(),
         (Constant::Decimal(unscaled), DuckdbType::Decimal { scale, .. }) => {
-            format!("NUMERIC '{}'", decimal_text(*unscaled, scale))
+            format!(
+                "{} '{}'",
+                data_type.bigquery_name(),
+                decimal_text(*unscaled, scale)
+            )
         }
         (Constant::Decimal(unscaled), _) => format!("NUMERIC '{unscaled}'"),
         (Constant::Double(value), _) => double_sql(*value),

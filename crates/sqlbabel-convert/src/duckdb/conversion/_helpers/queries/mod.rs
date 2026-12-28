@@ -51,6 +51,7 @@ pub(crate) mod columns;
 pub(crate) mod declared;
 pub(crate) mod direct;
 pub(crate) mod distinct_count;
+pub(crate) mod metric_input;
 pub(crate) mod nested_lists;
 pub(crate) mod ordered_mode;
 pub(crate) mod pivots;

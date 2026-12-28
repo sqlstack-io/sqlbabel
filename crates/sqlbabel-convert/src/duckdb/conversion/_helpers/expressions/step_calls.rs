@@ -8,9 +8,9 @@ use crate::duckdb::conversion::_helpers::support::step_operands::checked_zone;
 use crate::duckdb::conversion::_helpers::support::step_operands::ymd;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::constants::DATE_ADD_AMOUNT_LIMIT;
-use sqlbabel_blocks::steps::constants::ISO_PARTS;
 use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
+use sqlbabel_blocks::steps::constants::SPLIT_CALENDAR_PARTS;
 use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
 use sqlbabel_blocks::steps::constants::{CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, OFFSET_TEXT_ID};
 use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
@@ -29,9 +29,9 @@ use crate::duckdb::conversion::_helpers::expressions::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::expressions::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    clock_difference, clock_format, clock_mask, date_boundary, date_part_step, date_shift,
-    epoch_bounds, iso_part, number_family, number_result, offset_format, operand_column, pair_step,
-    proven_class, step_operand, summed_pair, week_precision,
+    calendar_integer, clock_difference, clock_format, clock_mask, date_boundary, date_part_step,
+    date_shift, epoch_bounds, number_family, number_result, offset_format, operand_column,
+    pair_step, part_precision, proven_class, step_operand, summed_pair,
 };
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
@@ -91,11 +91,11 @@ pub(crate) fn bigquery_step(id: &str, types: &[SnowflakeType]) -> Option<String>
                 .replace("{y}", "LEAST(16777217e0, GREATEST(-16777217e0, {y}))"),
         );
     }
-    if let Some((unit, ty)) = iso_part(id) {
+    if let Some((unit, ty)) = calendar_integer(id) {
         return super::datetimes::calendar_part(unit, &computed("{date}".to_owned(), ty, true))
             .map(|(sql, _)| sql);
     }
-    if week_precision(id).is_some() {
+    if part_precision(id).is_some() {
         return Some("CAST({part} AS NUMERIC)".to_owned());
     }
     if let Some((unit, _)) = date_part_step(id) {
@@ -311,9 +311,13 @@ pub(super) fn step_call(
         }
         "snowflake.next_day" => site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "add"),
         "snowflake.previous_day" => site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "sub"),
-        _ if ISO_PARTS.iter().any(|&(_, (_, _, nanos), _)| id == nanos) => site
-            .log
-            .divergence(TEMPORAL_RANGE_DIVERGENCE, "make_timestamp"),
+        _ if SPLIT_CALENDAR_PARTS
+            .iter()
+            .any(|&(_, (_, _, nanos), _)| id == nanos) =>
+        {
+            site.log
+                .divergence(TEMPORAL_RANGE_DIVERGENCE, "make_timestamp")
+        }
         _ if date_shift(&id).is_some() => {
             site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "date_add")
         }

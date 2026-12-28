@@ -29,9 +29,9 @@ use crate::duckdb::conversion::_helpers::databricks::json_containers::checked_in
 use crate::duckdb::conversion::_helpers::databricks::step_moments::float_sum;
 use crate::duckdb::conversion::_helpers::databricks::step_numbers::number_step;
 use crate::duckdb::conversion::_helpers::support::step_operands::{
-    clock_difference, clock_format, clock_mask, date_boundary, date_part_step, date_shift,
-    epoch_bounds, iso_part, number_family, number_result, offset_format, operand_column, pair_step,
-    proven_class, step_operand, summed_pair, week_precision,
+    calendar_integer, clock_difference, clock_format, clock_mask, date_boundary, date_part_step,
+    date_shift, epoch_bounds, number_family, number_result, offset_format, operand_column,
+    pair_step, part_precision, proven_class, step_operand, summed_pair,
 };
 use crate::duckdb::conversion::_helpers::support::tree::refused_function;
 use crate::duckdb::conversion::models::DatabricksInput as Input;
@@ -82,13 +82,13 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
     ) {
         return Some(sql);
     }
-    if let Some((unit, ty)) = iso_part(id) {
+    if let Some((unit, ty)) = calendar_integer(id) {
         let Ok((sql, _)) = super::temporal::part(unit, ("{date}".to_owned(), ty)) else {
             return None;
         };
         return Some(sql);
     }
-    if let Some(p) = week_precision(id) {
+    if let Some(p) = part_precision(id) {
         return Some(format!("CAST({{part}} AS DECIMAL({p},0))"));
     }
     if let Some((unit, precision)) = date_part_step(id) {

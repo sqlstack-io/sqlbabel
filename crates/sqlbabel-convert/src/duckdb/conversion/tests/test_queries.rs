@@ -1,6 +1,10 @@
 use crate::duckdb::analysis::main::analyze::analyze;
+use crate::duckdb::analysis::main::closed_query::closed_query;
 use crate::duckdb::conversion::models::DuckdbOptions;
-use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::duckdb::conversion::tests::test_types::{
+    ConvertTestCase, MetricTestCase, RefuseTestCase,
+};
+use sqlbabel_syntax::tokens::models::Dialect;
 
 /// A VARCHAR, a BIGINT and a DOUBLE column, as recorded cases write their input.
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST('a' AS VARCHAR) AS g, CAST(3 AS BIGINT) AS x, CAST(1.5 AS DOUBLE) AS d) ";
@@ -1201,6 +1205,56 @@ fn given_duckdb_pivot_unpivot_or_partition_paths_when_converted_to_bigquery_then
             converted.sql,
             format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_unused_metric_column_when_inlining_then_setup_errors_are_not_erased() {
+    let sql = "SELECT (SELECT COUNT(*) FROM (SELECT t.x AS x FROM t) AS p) AS r";
+    let setup = "CREATE TEMP TABLE t AS SELECT 1 AS x, CAST('2020-01-01' AS DATE) AS y UNION ALL SELECT 2, ";
+    let test_cases = [
+        MetricTestCase {
+            description: "the discarded date column has compatible types",
+            setup: Some(format!("{setup}CAST(NULL AS DATE)")),
+            query: sql.to_owned(),
+            expected_sql: Some("SELECT COUNT(*) AS r FROM (SELECT 1 AS x UNION ALL SELECT 2 AS x) AS p"),
+        },
+        MetricTestCase {
+            description: "the discarded column cannot coerce an integer to a date",
+            setup: Some(format!("{setup}5")),
+            query: sql.to_owned(),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "duplicate CTE names fail before unused copies can be dropped",
+            setup: Some("CREATE TEMP TABLE t AS SELECT 1 AS x".to_owned()),
+            query: format!("WITH c AS (SELECT 1 AS x), c AS (SELECT 1 AS x) {sql}"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "UNION overflows before the replacement cast",
+            setup: Some("CREATE TEMP TABLE t AS SELECT * REPLACE (CAST(y AS DECIMAL(20,0)) AS y) FROM (SELECT 1 AS x, 0.49999999999999999999 AS y UNION ALL SELECT 2, 1000000000000000000)".to_owned()),
+            query: sql.to_owned(),
+            expected_sql: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = closed_query(
+            test_case.setup.as_deref().expect("each metric has a setup"),
+            &test_case.query,
+            (Dialect::BigQuery, Default::default()),
+        )
+        .transpose();
+        assert_eq!(
+            result
+                .as_ref()
+                .ok()
+                .and_then(Option::as_ref)
+                .map(|program| program.sql.as_str()),
+            test_case.expected_sql,
+            "{}: {result:?}",
             test_case.description
         );
     }

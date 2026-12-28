@@ -1,4 +1,4 @@
-//! Emit stepped programs for Databricks, ClickHouse and BigQuery, and closed setups for Databricks and ClickHouse. With `--open-input`, writers read nothing of those closed inputs.
+//! Emit stepped programs and closed setups for Databricks, ClickHouse and BigQuery. With `--open-input`, writers read nothing of those closed inputs.
 
 use std::error::Error;
 use std::io::{self, BufRead, Write};
@@ -11,12 +11,12 @@ use sqlbabel_blocks::checking::constants::LOAD_H3;
 use sqlbabel_blocks::macros::constants::CREATE_HELPER_SCHEMA;
 use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_convert::duckdb::analysis::main::analyze_catalogue_effect::analyze_catalogue_effect;
-use sqlbabel_convert::duckdb::analysis::main::analyze_clickhouse::analyze_clickhouse;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
 use sqlbabel_convert::duckdb::analysis::main::closed_query::closed_query;
 use sqlbabel_convert::duckdb::conversion::main::open_input::open_input;
+use sqlbabel_syntax::tokens::models::Dialect;
 
 fn effect_link(row: &Value) -> Option<Value> {
     let source = &row["conversion"];
@@ -81,12 +81,14 @@ fn effect_link(row: &Value) -> Option<Value> {
     }))
 }
 
-/// The ClickHouse program of a case whose setup only builds a closed input its query reads: a snapshot or a catalogue.
-fn clickhouse_closed(row: &Value) -> Option<Value> {
+/// Bind a temporary input to a read, retaining the setup for isolated replay.
+fn closed_link(row: &Value, writer: &str) -> Option<Value> {
     let source = &row["conversion"];
-    if !row["effect"].is_null() || !source["python"].is_null() || row["overrides"] != json!([]) {
-        return None;
-    }
+    let (target, profile) = match writer {
+        "clickhouse" => (Dialect::ClickHouse, "clickhouse-utc-v1"),
+        "bigquery" => (Dialect::BigQuery, "bigquery-default-v1"),
+        _ => return None,
+    };
     let setup: Vec<&str> = source["setup"]
         .as_array()?
         .iter()
@@ -96,15 +98,14 @@ fn clickhouse_closed(row: &Value) -> Option<Value> {
         return None;
     }
     let sql = source["sql"].as_str()?;
-    let query = closed_query(&setup.join(";\n"), sql)?;
-    let program = analyze_clickhouse(&query).ok()?;
+    let program = closed_query(&setup.join(";\n"), sql, (target, Default::default()))?.ok()?;
     if !program.setup.is_empty() || program.warning.is_some() {
         return None;
     }
     Some(json!({
         "mode": row["mode"], "ref": row["ref"], "sql": program.sql,
         "setup": program.setup, "provenance": program.provenance,
-        "profile": "clickhouse-utc-v1", "closed_setup": source["setup"],
+        "profile": profile, "closed_setup": source["setup"],
     }))
 }
 
@@ -219,9 +220,7 @@ fn programs(target: Option<&str>) -> Result<(), Box<dyn Error>> {
             continue;
         }
         if target.is_some() {
-            if writer == "clickhouse"
-                && let Some(link) = clickhouse_closed(&row)
-            {
+            if let Some(link) = closed_link(&row, writer) {
                 writeln!(out, "{link}")?;
             }
             continue;

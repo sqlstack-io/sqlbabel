@@ -311,7 +311,7 @@ pub(crate) const DATE_MONTH: Step = Step {
 pub(crate) const DATE_DAY: Step = Step {
     id: "snowflake.date_day",
     meaning: "DATE_PART(DAY, date): the day of the month",
-    lowering: |args, _, log| calendar(args, "DAY", 2, log),
+    lowering: |args, _, log| calendar_integer(args, ("DAY", SnowflakeType::Date), log),
     result: |_| {
         Ok(SnowflakeType::Number {
             precision: 2,
@@ -326,7 +326,7 @@ pub(crate) const DATE_DAY: Step = Step {
 pub(crate) const DATE_WEEK: Step = Step {
     id: "snowflake.date_week",
     meaning: "DATE_PART(WEEK, date): the ISO week",
-    lowering: |args, _, log| iso_part(args, ("WEEK", SnowflakeType::Date), log),
+    lowering: |args, _, log| calendar_integer(args, ("WEEK", SnowflakeType::Date), log),
     result: |_| {
         Ok(SnowflakeType::Number {
             precision: 2,
@@ -341,7 +341,7 @@ pub(crate) const DATE_WEEK: Step = Step {
 pub(crate) const DATE_YEAROFWEEK: Step = Step {
     id: "snowflake.date_isoyear",
     meaning: "DATE_PART(YEAROFWEEK, date): the ISO week year",
-    lowering: |args, _, log| iso_part(args, ("YEAROFWEEK", SnowflakeType::Date), log),
+    lowering: |args, _, log| calendar_integer(args, ("YEAROFWEEK", SnowflakeType::Date), log),
     result: |_| {
         Ok(SnowflakeType::Number {
             precision: 4,
@@ -380,7 +380,7 @@ pub(crate) const NANOS_WEEK: Step = Step {
         ty: OperandType::Scalar("timestamp_ns"),
     }],
     lowering: |args, _, log| {
-        iso_part(
+        calendar_integer(
             args,
             ("WEEK", SnowflakeType::TimestampNtz { precision: 9 }),
             log,
@@ -395,7 +395,7 @@ pub(crate) const NANOS_YEAROFWEEK: Step = Step {
     meaning: "ISO week year of a local nanosecond timestamp",
     operands: NANOS_WEEK.operands,
     lowering: |args, _, log| {
-        iso_part(
+        calendar_integer(
             args,
             ("YEAROFWEEK", SnowflakeType::TimestampNtz { precision: 9 }),
             log,
@@ -430,7 +430,7 @@ pub(crate) const WEEK_YEAR_NUMBER: Step = Step {
 pub(crate) const DATE_DAYOFWEEK: Step = Step {
     id: "snowflake.date_dow",
     meaning: "DATE_PART(DAYOFWEEK, date): the weekday from Sunday 0 to Saturday 6",
-    lowering: |args, _, log| calendar(args, "DAYOFWEEK", 2, log),
+    lowering: |args, _, log| calendar_integer(args, ("DAYOFWEEK", SnowflakeType::Date), log),
     result: |_| {
         Ok(SnowflakeType::Number {
             precision: 2,
@@ -460,7 +460,7 @@ pub(crate) const DATE_DAYOFWEEKISO: Step = Step {
 pub(crate) const DATE_DAYOFYEAR: Step = Step {
     id: "snowflake.date_doy",
     meaning: "DATE_PART(DAYOFYEAR, date): the day of the year starting at 1",
-    lowering: |args, _, log| calendar(args, "DAYOFYEAR", 4, log),
+    lowering: |args, _, log| calendar_integer(args, ("DAYOFYEAR", SnowflakeType::Date), log),
     result: |_| {
         Ok(SnowflakeType::Number {
             precision: 4,
@@ -469,6 +469,111 @@ pub(crate) const DATE_DAYOFYEAR: Step = Step {
     },
     block: DATE_PART,
     ..DATE_YEAR
+};
+
+/// The day of month of a local timestamp at precision 6.
+pub(crate) const TIMESTAMP_DAY: Step = Step {
+    id: "snowflake.timestamp_day",
+    meaning: "The day of month of a local timestamp at precision 6",
+    operands: TIMESTAMP_WEEK.operands,
+    lowering: |args, _, log| {
+        calendar_integer(
+            args,
+            ("DAY", SnowflakeType::TimestampNtz { precision: 6 }),
+            log,
+        )
+    },
+    block: DATE_PART,
+    ..DATE_DAY
+};
+/// The day of month of a local timestamp at precision 9.
+pub(crate) const NANOS_DAY: Step = Step {
+    id: "snowflake.nanos_day",
+    meaning: "The day of month of a local timestamp at precision 9",
+    operands: NANOS_WEEK.operands,
+    lowering: |args, _, log| {
+        calendar_integer(
+            args,
+            ("DAY", SnowflakeType::TimestampNtz { precision: 9 }),
+            log,
+        )
+    },
+    block: DATE_PART,
+    ..DATE_DAY
+};
+/// The weekday from Sunday zero of a local timestamp at precision 6.
+pub(crate) const TIMESTAMP_DAYOFWEEK: Step = Step {
+    id: "snowflake.timestamp_dow",
+    meaning: "The weekday from Sunday zero of a local timestamp at precision 6",
+    operands: TIMESTAMP_WEEK.operands,
+    lowering: |args, _, log| {
+        calendar_integer(
+            args,
+            ("DAYOFWEEK", SnowflakeType::TimestampNtz { precision: 6 }),
+            log,
+        )
+    },
+    block: DATE_PART,
+    ..DATE_DAYOFWEEK
+};
+/// The weekday from Sunday zero of a local timestamp at precision 9.
+pub(crate) const NANOS_DAYOFWEEK: Step = Step {
+    id: "snowflake.nanos_dow",
+    meaning: "The weekday from Sunday zero of a local timestamp at precision 9",
+    operands: NANOS_WEEK.operands,
+    lowering: |args, _, log| {
+        calendar_integer(
+            args,
+            ("DAYOFWEEK", SnowflakeType::TimestampNtz { precision: 9 }),
+            log,
+        )
+    },
+    block: DATE_PART,
+    ..DATE_DAYOFWEEK
+};
+/// The day of year of a local timestamp at precision 6.
+pub(crate) const TIMESTAMP_DAYOFYEAR: Step = Step {
+    id: "snowflake.timestamp_doy",
+    meaning: "The day of year of a local timestamp at precision 6",
+    operands: TIMESTAMP_WEEK.operands,
+    lowering: |args, _, log| {
+        calendar_integer(
+            args,
+            ("DAYOFYEAR", SnowflakeType::TimestampNtz { precision: 6 }),
+            log,
+        )
+    },
+    block: DATE_PART,
+    ..DATE_DAYOFYEAR
+};
+/// The day of year of a local timestamp at precision 9.
+pub(crate) const NANOS_DAYOFYEAR: Step = Step {
+    id: "snowflake.nanos_doy",
+    meaning: "The day of year of a local timestamp at precision 9",
+    operands: NANOS_WEEK.operands,
+    lowering: |args, _, log| {
+        calendar_integer(
+            args,
+            ("DAYOFYEAR", SnowflakeType::TimestampNtz { precision: 9 }),
+            log,
+        )
+    },
+    block: DATE_PART,
+    ..DATE_DAYOFYEAR
+};
+/// A day of month or Sunday-based weekday as NUMBER(2,0).
+pub(crate) const DAY_NUMBER: Step = Step {
+    id: "snowflake.day_number",
+    meaning: "Cast a day of month or weekday in 0..31 to NUMBER(2,0)",
+    block: CAST,
+    ..WEEK_NUMBER
+};
+/// A day of year as NUMBER(4,0).
+pub(crate) const YEAR_DAY_NUMBER: Step = Step {
+    id: "snowflake.year_day_number",
+    meaning: "Cast a day of year in 1..366 to NUMBER(4,0)",
+    block: CAST,
+    ..WEEK_YEAR_NUMBER
 };
 
 const DIFFERENCE_TYPE: SnowflakeType = SnowflakeType::Number {
@@ -808,13 +913,13 @@ fn shift(args: &[String], log: &ProvenanceLog, direction: &str) -> Result<String
     Ok(weekday_shift(date, day, direction, &raised(INVALID_DAY)))
 }
 
-fn iso_part(
+fn calendar_integer(
     args: &[String],
     (unit, ty): (&str, SnowflakeType),
     log: &ProvenanceLog,
 ) -> Result<String, String> {
     let [value] = args else {
-        return Err("an ISO part takes one date or local timestamp".to_owned());
+        return Err("a calendar part takes one date or local timestamp".to_owned());
     };
     date_part_value(value, unit, ty, log)
 }

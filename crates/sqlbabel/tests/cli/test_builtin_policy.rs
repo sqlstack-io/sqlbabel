@@ -160,6 +160,111 @@ fn given_a_snowflake_sketch_when_allowing_differences_then_only_counts_convert_w
 }
 
 #[test]
+fn given_bigquery_decimal_results_when_converting_then_warn_by_default_and_refuse_under_strict() {
+    let sql = "SELECT CAST(1 AS DECIMAL(38,0)) AS n";
+    let metric = r#"CREATE TEMPORARY TABLE "SAMPLE_7CAAEC158FE8BCA3" AS SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", 'BBG00000001' AS "X";
+WITH "INPUT" AS (SELECT CAST(1 AS DECIMAL(1,0)) AS "ORDINAL", 'BBG00000001' AS "X") SELECT (SELECT CAST(COUNT(CASE WHEN NOT regexp_full_match(v, 'BBG[A-Z0-9]{8}[0-9]') THEN 1 END) AS DECIMAL(18,0)) FROM (SELECT "SAMPLE_7CAAEC158FE8BCA3"."X" AS "X" FROM "SAMPLE_7CAAEC158FE8BCA3") AS metric_input(v)) AS "R""#;
+    let test_cases = [
+        ConvertTestCase {
+            description: "a wide sum can overflow DuckDB's decimal result",
+            sql: "SELECT SUM(x) AS r FROM (SELECT CAST(8 AS DECIMAL(38,37)) AS x UNION ALL SELECT CAST(8 AS DECIMAL(38,37))) AS q",
+            flags: &["--no-config", "--dialect=duckdb", "--target=bigquery"],
+            mention: "BIGNUMERIC SUM",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a closed metric cannot silently widen DuckDB's sum accumulator",
+            sql: "CREATE TEMP TABLE t AS SELECT CAST(9 AS DECIMAL(38,37)) AS x UNION ALL SELECT CAST(9 AS DECIMAL(38,37)); SELECT (SELECT SUM(v) FROM (SELECT x AS x FROM t) AS q(v)) AS r",
+            flags: &[
+                "--no-config",
+                "--dialect=duckdb",
+                "--target=bigquery",
+                "--allow-differences",
+            ],
+            mention: "BIGNUMERIC SUM",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a closed metric cannot call temporary functions in a view",
+            sql: "CREATE TEMP TABLE t AS SELECT 1 AS x; SELECT (SELECT max(gcd(v,2)) FROM (SELECT x AS x FROM t) AS q(v)) AS r",
+            flags: &[
+                "--no-config",
+                "--dialect=duckdb",
+                "--target=bigquery",
+                "--view",
+            ],
+            mention: "BigQuery views cannot call temporary functions",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "wide metrics use the same precision policy as scalar casts",
+            sql: "CREATE TEMP TABLE t AS SELECT 1 AS x; SELECT (SELECT CAST(COUNT(v) AS DECIMAL(38,0)) FROM (SELECT x AS x FROM t) AS q(v)) AS r",
+            flags: &["--no-config", "--dialect=duckdb", "--target=bigquery"],
+            mention: "1 known difference allowed: numeric_result_precision",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "the closed invalid FIGI count reports the route's decimal precision notice",
+            sql: metric,
+            flags: &["--no-config", "--dialect=duckdb", "--target=bigquery"],
+            mention: "1 known difference allowed: numeric_result_precision",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "strict mode refuses the same metric without printing a partial script",
+            sql: metric,
+            flags: &[
+                "--no-config",
+                "--dialect=duckdb",
+                "--target=bigquery",
+                "--strict",
+            ],
+            mention: "needs known divergence `numeric_result_precision`",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a narrow scalar cast is still exact under strict mode",
+            sql: "SELECT CAST(1 AS DECIMAL(18,0)) AS n",
+            flags: &[
+                "--no-config",
+                "--dialect=duckdb",
+                "--target=bigquery",
+                "--strict",
+            ],
+            mention: "done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "BigQuery drops the declared scale",
+            sql,
+            flags: &["--no-config", "--dialect=duckdb", "--target=bigquery"],
+            mention: "1 known difference allowed: numeric_result_precision",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "strict mode still requires the declared precision and scale",
+            sql,
+            flags: &[
+                "--no-config",
+                "--dialect=duckdb",
+                "--target=bigquery",
+                "--strict",
+            ],
+            mention: "allow numeric_result_precision",
+            expected_outcome: convert_outcome(1, false),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_nanosecond_constructor_when_converting_then_precision_loss_requires_permission() {
     let sql = "WITH t AS (SELECT CAST(-1000000001 AS BIGINT) AS n) SELECT make_timestamp_ns(n) AS r FROM t";
     let test_cases = [

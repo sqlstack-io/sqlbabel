@@ -13,10 +13,11 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{
     aggregate_calls, holds_aggregate,
 };
-use crate::duckdb::conversion::_helpers::expressions::casts::{converted, target_type, wide_whole};
+use crate::duckdb::conversion::_helpers::expressions::casts::{converted, target_type};
 use crate::duckdb::conversion::_helpers::expressions::datetimes::clock_sql;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
+use crate::duckdb::conversion::_helpers::expressions::literals::number;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::queries::columns::{expanded, holds_columns};
 use crate::duckdb::conversion::_helpers::queries::direct::direct_result;
@@ -84,7 +85,7 @@ pub(crate) fn statement(
                 DuckdbType::Decimal { .. } => (
                     NUMERIC_RESULT_PRECISION,
                     options.numeric_result_precision,
-                    "NUMERIC results have precision 38 and scale 9",
+                    "NUMERIC and BIGNUMERIC results drop declared decimal parameters",
                 ),
                 DuckdbType::Time | DuckdbType::Timestamp | DuckdbType::TimestampTz => (
                     MICROSECOND_RESULT,
@@ -139,13 +140,18 @@ fn precision_notice(log: &ProvenanceLog, difference: &str, column: usize) -> Res
     Ok(())
 }
 
-/// A folded wide decimal or a synthetic one-row input preserves values but cannot establish the original result precision.
+/// A wide decimal or a synthetic one-row input preserves values but cannot establish the original result precision.
 fn needs_precision_check(node: &Value) -> bool {
     match node {
         Value::Object(fields) => {
             (node["from"].is_null() && !node["where_clause"].is_null())
                 || (matches!(node["data_type"].as_str(), Some("decimal"))
-                    && target_type(node).is_ok_and(wide_whole))
+                    && target_type(node).is_ok_and(DuckdbType::needs_bignumeric))
+                || (matches!(node["literal_type"].as_str(), Some("number"))
+                    && node["value"].as_str().is_some_and(|text| {
+                        number(text, false, Limits::BigQuery)
+                            .is_ok_and(|value| value.data_type.needs_bignumeric())
+                    }))
                 || fields.values().any(needs_precision_check)
         }
         Value::Array(items) => items.iter().any(needs_precision_check),
