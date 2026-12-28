@@ -27,6 +27,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.aggregate.aggthrow.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.aggregate-functions.reference.agg-throw / aggThrow"
+note = "Probability zero as a parameter, in addition to the documented throwing argument form."
+
+[[obligation]]
 id = "ch.functions.aggregate.analysisofvariance.analysisofvariance.o001"
 kind = "positive"
 required = true
@@ -30411,6 +30419,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.encryption.aes-decrypt-mysql.o013"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.encryption-functions / aes_decrypt_mysql"
+note = "Exercise aes_decrypt_mysql with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.encryption.aes-encrypt-mysql.o001"
 kind = "positive"
 required = true
@@ -30488,6 +30504,14 @@ id = "ch.functions.encryption.aes-encrypt-mysql.o012"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.encryption.aes-encrypt-mysql.o013"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.encryption-functions / aes_encrypt_mysql"
+note = "Exercise aes_encrypt_mysql with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.encryption.decrypt.o001"
@@ -30583,6 +30607,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.encryption.decrypt.o015"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.encryption-functions / decrypt"
+note = "Exercise decrypt with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.encryption.encrypt.o001"
 kind = "positive"
 required = true
@@ -30676,6 +30708,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.encryption.encrypt.o015"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.encryption-functions / encrypt"
+note = "Exercise encrypt with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.encryption.hmac.o001"
 kind = "positive"
 required = true
@@ -30734,6 +30774,14 @@ id = "ch.functions.encryption.hmac.o009"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.encryption.hmac.o010"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.encryption-functions / HMAC"
+note = "Exercise HMAC with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.encryption.trydecrypt.o001"
@@ -30827,6 +30875,14 @@ id = "ch.functions.encryption.trydecrypt.o014"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.encryption.trydecrypt.o015"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.encryption-functions / tryDecrypt"
+note = "Exercise tryDecrypt with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.ext-dict.dictget.o001"
@@ -34650,6 +34706,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.files.o009"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.files / file"
+note = "Exercise file with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.financial.financialinternalrateofreturn.o001"
 kind = "positive"
 required = true
@@ -35528,6 +35592,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.geo.coordinates.pointinellipses.o016"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+note = "Exercise pointInEllipses with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.geo.coordinates.pointinpolygon.o001"
 kind = "positive"
 required = true
@@ -35597,6 +35669,14 @@ id = "ch.functions.geo.coordinates.pointinpolygon.o011"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ) #2"
+
+[[obligation]]
+id = "ch.functions.geo.coordinates.pointinpolygon.o012"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+note = "Exercise pointInPolygon with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.geo.flipcoordinates.o001"
@@ -41251,6 +41331,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.in.o020"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.in-functions / in, notIn, globalIn, globalNotIn"
+note = "Exercise in, notIn, globalIn, globalNotIn with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.introspection.addresstoline.o001"
 kind = "positive"
 required = true
@@ -41274,6 +41362,14 @@ id = "ch.functions.introspection.addresstoline.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.introspection.addresstoline.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.introspection / addressToLine"
+note = "Exercise addressToLine with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.introspection.addresstolinewithinlines.o001"
@@ -41301,6 +41397,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.introspection.addresstolinewithinlines.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.introspection / addressToLineWithInlines"
+note = "Exercise addressToLineWithInlines with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.introspection.addresstosymbol.o001"
 kind = "positive"
 required = true
@@ -41326,6 +41430,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.introspection.addresstosymbol.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.introspection / addressToSymbol"
+note = "Exercise addressToSymbol with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.introspection.demangle.o001"
 kind = "positive"
 required = true
@@ -41349,6 +41461,14 @@ id = "ch.functions.introspection.demangle.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.introspection.demangle.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.introspection / demangle"
+note = "Exercise demangle with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.introspection.ismergetreepartcoveredby.o001"
@@ -41395,6 +41515,14 @@ id = "ch.functions.introspection.ismergetreepartcoveredby.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.introspection.ismergetreepartcoveredby.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.introspection / isMergeTreePartCoveredBy"
+note = "Exercise isMergeTreePartCoveredBy with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.introspection.logtrace.o001"
@@ -46361,6 +46489,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.nlp.detectcharset.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.nlp-functions / detectCharset"
+note = "Exercise detectCharset with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.nlp.detectlanguage.o001"
 kind = "positive"
 required = true
@@ -46384,6 +46520,14 @@ id = "ch.functions.nlp.detectlanguage.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.nlp.detectlanguage.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.nlp-functions / detectLanguage"
+note = "Exercise detectLanguage with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.nlp.detectlanguagemixed.o001"
@@ -46411,6 +46555,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.nlp.detectlanguagemixed.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.nlp-functions / detectLanguageMixed"
+note = "Exercise detectLanguageMixed with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.nlp.detectlanguageunknown.o001"
 kind = "positive"
 required = true
@@ -46429,6 +46581,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.nlp.detectlanguageunknown.o004"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.nlp-functions / detectLanguageUnknown"
+note = "Exercise detectLanguageUnknown with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.nlp.detectprogramminglanguage.o001"
 kind = "positive"
 required = true
@@ -46445,6 +46605,14 @@ id = "ch.functions.nlp.detectprogramminglanguage.o003"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.nlp.detectprogramminglanguage.o004"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.nlp-functions / detectProgrammingLanguage"
+note = "Exercise detectProgrammingLanguage with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.nlp.detecttonality.o001"
@@ -46470,6 +46638,14 @@ id = "ch.functions.nlp.detecttonality.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.nlp.detecttonality.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.nlp-functions / detectTonality"
+note = "Exercise detectTonality with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.nlp.lemmatize.o001"
@@ -46562,6 +46738,14 @@ id = "ch.functions.nlp.stem.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.nlp.stem.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.nlp-functions / stem"
+note = "Exercise stem with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.nlp.synonyms.o001"
@@ -46752,6 +46936,14 @@ id = "ch.functions.numeric-indexed-vector.groupnumericindexedvectorstate.o021"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ) #2"
+
+[[obligation]]
+id = "ch.functions.numeric-indexed-vector.groupnumericindexedvectorstate.o030"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.numeric-indexed-vector-functions / groupNumericIndexedVector"
+note = "Exercise groupNumericIndexedVector with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.numeric-indexed-vector.numericindexedvectorallvaluesum.o001"
@@ -47976,6 +48168,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.other.current-schemas.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / currentSchemas"
+note = "Exercise currentSchemas with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.other.current-user.o001"
 kind = "positive"
 required = true
@@ -48089,6 +48289,14 @@ id = "ch.functions.other.currentschemas.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.other.currentschemas.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / currentSchemas"
+note = "Exercise currentSchemas with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.other.currentuser.o001"
@@ -48366,6 +48574,14 @@ id = "ch.functions.other.file.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.other.file.o009"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / file"
+note = "Exercise file with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.other.filesystemavailable.o001"
@@ -49050,6 +49266,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.other.getclienthttpheader.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / getClientHTTPHeader"
+note = "Exercise getClientHTTPHeader with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.other.getmacro.o001"
 kind = "positive"
 required = true
@@ -49130,6 +49354,14 @@ required = true
 target = "<database_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.getmaxtablenamelengthfordatabase.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / getMaxTableNameLengthForDatabase"
+note = "Exercise getMaxTableNameLengthForDatabase with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.other.getmergetreesetting.o001"
@@ -49238,6 +49470,14 @@ required = true
 target = "<port_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.getserverport.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / getServerPort"
+note = "Exercise getServerPort with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.other.getserversetting.o001"
@@ -49458,6 +49698,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.other.gettypeserializationstreams.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / getTypeSerializationStreams"
+note = "Exercise getTypeSerializationStreams with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.other.globalvariable.o001"
 kind = "positive"
 required = true
@@ -49497,6 +49745,14 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.globalvariable.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / globalVariable"
+note = "Exercise globalVariable with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.other.hascolumnintable.o001"
@@ -49708,6 +49964,14 @@ required = true
 target = "<column>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.other.hascolumnintable.o036"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / hasColumnInTable"
+note = "Exercise hasColumnInTable with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.other.hasthreadfuzzer.o001"
@@ -50852,6 +51116,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.other.neighbor.o014"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / neighbor"
+note = "Exercise neighbor with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.other.normalizedqueryhash.o001"
 kind = "positive"
 required = true
@@ -51317,6 +51589,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.other.runningaccumulate.o009"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / runningAccumulate"
+note = "Exercise runningAccumulate with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.other.runningconcurrency.o001"
 kind = "positive"
 required = true
@@ -51388,6 +51668,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.other.runningdifference.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / runningDifference"
+note = "Exercise runningDifference with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.other.runningdifferencestartingwithfirstvalue.o001"
 kind = "positive"
 required = true
@@ -51411,6 +51699,14 @@ id = "ch.functions.other.runningdifferencestartingwithfirstvalue.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.other.runningdifferencestartingwithfirstvalue.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / runningDifferenceStartingWithFirstValue"
+note = "Exercise runningDifferenceStartingWithFirstValue with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.other.schema.o001"
@@ -51528,6 +51824,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.other.sleep.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / sleep"
+note = "Exercise sleep with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.other.sleepeachrow.o001"
 kind = "positive"
 required = true
@@ -51551,6 +51855,14 @@ id = "ch.functions.other.sleepeachrow.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.other.sleepeachrow.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / sleepEachRow"
+note = "Exercise sleepEachRow with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.other.structuretoprotobufschema.o001"
@@ -51692,6 +52004,14 @@ id = "ch.functions.other.throwif.o012"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.other.throwif.o013"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / throwIf"
+note = "Exercise throwIf with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.other.tocolumntypename.o001"
@@ -51923,6 +52243,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.other.uniqthetaintersect.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / uniqThetaIntersect"
+note = "Exercise uniqThetaIntersect with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.other.uniqthetanot.o001"
 kind = "positive"
 required = true
@@ -51969,6 +52297,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.other.uniqthetanot.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / uniqThetaNot"
+note = "Exercise uniqThetaNot with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.other.uniqthetaunion.o001"
 kind = "positive"
 required = true
@@ -52013,6 +52349,14 @@ id = "ch.functions.other.uniqthetaunion.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.other.uniqthetaunion.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.other-functions / uniqThetaUnion"
+note = "Exercise uniqThetaUnion with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.other.uptime.o001"
@@ -52272,6 +52616,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.random.fuzzbits.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.random-functions / fuzzBits"
+note = "Exercise fuzzBits with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.random.rand.o001"
 kind = "positive"
 required = true
@@ -52434,6 +52786,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.random.randbernoulli.o009"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.random-functions / randBernoulli"
+note = "Exercise randBernoulli with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.random.randbinomial.o001"
 kind = "positive"
 required = true
@@ -52497,6 +52857,14 @@ id = "ch.functions.random.randbinomial.o010"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.random.randbinomial.o011"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.random-functions / randBinomial"
+note = "Exercise randBinomial with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.random.randcanonical.o001"
@@ -52587,6 +52955,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.random.randchisquared.o009"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.random-functions / randChiSquared"
+note = "Exercise randChiSquared with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.random.randconstant.o001"
 kind = "positive"
 required = true
@@ -52675,6 +53051,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.random.randexponential.o009"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.random-functions / randExponential"
+note = "Exercise randExponential with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.random.randfisherf.o001"
 kind = "positive"
 required = true
@@ -52738,6 +53122,14 @@ id = "ch.functions.random.randfisherf.o010"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.random.randfisherf.o011"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.random-functions / randFisherF"
+note = "Exercise randFisherF with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.random.randlognormal.o001"
@@ -52805,6 +53197,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.random.randlognormal.o011"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.random-functions / randLogNormal"
+note = "Exercise randLogNormal with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.random.randnegativebinomial.o001"
 kind = "positive"
 required = true
@@ -52870,6 +53270,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.random.randnegativebinomial.o011"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.random-functions / randNegativeBinomial"
+note = "Exercise randNegativeBinomial with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.random.randnormal.o001"
 kind = "positive"
 required = true
@@ -52933,6 +53341,14 @@ id = "ch.functions.random.randnormal.o010"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.random.randnormal.o011"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.random-functions / randNormal"
+note = "Exercise randNormal with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.random.randomfixedstring.o001"
@@ -53189,6 +53605,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.random.randstudentt.o009"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.random-functions / randStudentT"
+note = "Exercise randStudentT with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.random.randuniform.o001"
 kind = "positive"
 required = true
@@ -53252,6 +53676,14 @@ id = "ch.functions.random.randuniform.o010"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.random.randuniform.o011"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.random-functions / randUniform"
+note = "Exercise randUniform with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.rounding.ceiling.o001"
@@ -55768,6 +56200,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.hasalltoken.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.string-search-functions / hasAllTokens"
+note = "Exercise hasAllTokens with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.string-search.hasalltokens.o001"
 kind = "positive"
 required = true
@@ -55812,6 +56252,14 @@ id = "ch.functions.string-search.hasalltokens.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.hasalltokens.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.string-search-functions / hasAllTokens"
+note = "Exercise hasAllTokens with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.string-search.hasanytoken.o001"
@@ -55860,6 +56308,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.string-search.hasanytoken.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.string-search-functions / hasAnyTokens"
+note = "Exercise hasAnyTokens with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.string-search.hasanytokens.o001"
 kind = "positive"
 required = true
@@ -55904,6 +56360,14 @@ id = "ch.functions.string-search.hasanytokens.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.string-search.hasanytokens.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.string-search-functions / hasAnyTokens"
+note = "Exercise hasAnyTokens with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.string-search.hassubsequence.o001"
@@ -66160,6 +66624,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.table.generate.o027"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.table-functions.generate / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.table.generate-series.o001"
 kind = "positive"
 required = true
@@ -66213,6 +66685,14 @@ id = "ch.functions.table.generate-series.o009"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required STEP"
+
+[[obligation]]
+id = "ch.functions.table.generate-series.o010"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.table-functions.generate-series / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.table.hdfs.o001"
@@ -68368,6 +68848,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.table.loop.loop.o016"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.table-functions.loop / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.table.loop.loop-2.o001"
 kind = "positive"
 required = true
@@ -68421,6 +68909,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.table.loop.loop-2.o010"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.table-functions.loop / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.table.loop.loop-other-table-function.o001"
 kind = "positive"
 required = true
@@ -68461,6 +68957,14 @@ id = "ch.functions.table.loop.loop-other-table-function.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ) #2"
+
+[[obligation]]
+id = "ch.functions.table.loop.loop-other-table-function.o009"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.table-functions.loop / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.table.loop.loop.syntax.o001"
@@ -68553,6 +69057,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.table.loop.loop.syntax.o017"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.table-functions.loop / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.table.merge.o001"
 kind = "positive"
 required = true
@@ -68581,6 +69093,14 @@ id = "ch.functions.table.merge.o005"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.table.merge.o006"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.table-functions.merge / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.table.mergetreeindex.o001"
@@ -69331,6 +69851,14 @@ id = "ch.functions.table.null.o003"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.table.null.o004"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.table-functions.null / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.table.numbers.o001"
@@ -73586,6 +74114,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.time-series.timeseriescopytag.o010"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesCopyTag"
+note = "Exercise timeSeriesCopyTag with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.time-series.timeseriescopytags.o001"
 kind = "positive"
 required = true
@@ -73646,6 +74182,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.time-series.timeseriescopytags.o010"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesCopyTags"
+note = "Exercise timeSeriesCopyTags with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.time-series.timeseriesextracttag.o001"
 kind = "positive"
 required = true
@@ -73669,6 +74213,14 @@ id = "ch.functions.time-series.timeseriesextracttag.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.time-series.timeseriesextracttag.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesExtractTag"
+note = "Exercise timeSeriesExtractTag with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.time-series.timeseriesfromgrid.o001"
@@ -73768,6 +74320,14 @@ id = "ch.functions.time-series.timeseriesgrouptotags.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.time-series.timeseriesgrouptotags.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesGroupToTags"
+note = "Exercise timeSeriesGroupToTags with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.time-series.timeseriesidtogroup.o001"
@@ -73919,6 +74479,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.time-series.timeseriesjointags.o012"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesJoinTags"
+note = "Exercise timeSeriesJoinTags with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.time-series.timeseriesrange.o001"
 kind = "positive"
 required = true
@@ -74025,6 +74593,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.time-series.timeseriesremovealltagsexcept.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesRemoveAllTagsExcept"
+note = "Exercise timeSeriesRemoveAllTagsExcept with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.time-series.timeseriesremovetag.o001"
 kind = "positive"
 required = true
@@ -74071,6 +74647,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.time-series.timeseriesremovetag.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesRemoveTag"
+note = "Exercise timeSeriesRemoveTag with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.time-series.timeseriesremovetags.o001"
 kind = "positive"
 required = true
@@ -74115,6 +74699,14 @@ id = "ch.functions.time-series.timeseriesremovetags.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.time-series.timeseriesremovetags.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesRemoveTags"
+note = "Exercise timeSeriesRemoveTags with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.time-series.timeseriesreplacetag.o001"
@@ -74203,6 +74795,14 @@ id = "ch.functions.time-series.timeseriesreplacetag.o013"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.time-series.timeseriesreplacetag.o014"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesReplaceTag"
+note = "Exercise timeSeriesReplaceTag with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.time-series.timeseriesstoretags.o001"
@@ -74295,6 +74895,14 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.functions.time-series.timeseriesstoretags.o015"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesStoreTags"
+note = "Exercise timeSeriesStoreTags with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.time-series.timeseriestagsgrouptotags.o001"
 kind = "positive"
 required = true
@@ -74318,6 +74926,14 @@ id = "ch.functions.time-series.timeseriestagsgrouptotags.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.time-series.timeseriestagsgrouptotags.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesGroupToTags"
+note = "Exercise timeSeriesGroupToTags with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.time-series.timeseriestagstogroup.o001"
@@ -74438,6 +75054,14 @@ required = true
 target = "<tag_name2>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.time-series.timeseriestagstogroup.o020"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.time-series-functions / timeSeriesTagsToGroup"
+note = "Exercise timeSeriesTagsToGroup with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.time-window.hop.o001"
@@ -83136,6 +83760,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.type-conversion.totime64.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.type-conversion-functions / toTime64"
+note = "ClickHouse 26.1 requires a scale in addition to the documented argument."
+
+[[obligation]]
 id = "ch.functions.type-conversion.totime64ornull.o001"
 kind = "positive"
 required = true
@@ -84276,6 +84908,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.uniqtheta.uniqthetaintersect.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.uniqtheta-functions / uniqThetaIntersect"
+note = "Exercise uniqThetaIntersect with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.uniqtheta.uniqthetanot.o001"
 kind = "positive"
 required = true
@@ -84322,6 +84962,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.uniqtheta.uniqthetanot.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.uniqtheta-functions / uniqThetaNot"
+note = "Exercise uniqThetaNot with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.uniqtheta.uniqthetaunion.o001"
 kind = "positive"
 required = true
@@ -84366,6 +85014,14 @@ id = "ch.functions.uniqtheta.uniqthetaunion.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.uniqtheta.uniqthetaunion.o008"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.uniqtheta-functions / uniqThetaUnion"
+note = "Exercise uniqThetaUnion with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.url.cutfragment.o001"
@@ -85558,6 +86214,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.uuid.datetime64tosnowflake.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.uuid-functions / dateTime64ToSnowflake"
+note = "Exercise dateTime64ToSnowflake with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.uuid.datetime64tosnowflakeid.o001"
 kind = "positive"
 required = true
@@ -85632,6 +86296,14 @@ id = "ch.functions.uuid.datetimetosnowflake.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.uuid.datetimetosnowflake.o005"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.uuid-functions / dateTimeToSnowflake"
+note = "Exercise dateTimeToSnowflake with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.uuid.datetimetosnowflakeid.o001"
@@ -86052,6 +86724,14 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.uuid.snowflaketodatetime.o009"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.uuid-functions / snowflakeToDateTime"
+note = "Exercise snowflakeToDateTime with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
 id = "ch.functions.uuid.snowflaketodatetime64.o001"
 kind = "positive"
 required = true
@@ -86101,6 +86781,14 @@ id = "ch.functions.uuid.snowflaketodatetime64.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.uuid.snowflaketodatetime64.o009"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.functions.uuid-functions / snowflakeToDateTime64"
+note = "Exercise snowflakeToDateTime64 with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.uuid.touuidordefault.o001"
@@ -86624,6 +87312,14 @@ required = true
 target = "<window_name>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.functions.window.o040"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.window-functions.index / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
 
 [[obligation]]
 id = "ch.functions.window.cume-dist.o001"

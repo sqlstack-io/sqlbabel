@@ -4098,3 +4098,963 @@ form = "ch.functions.geo.svg"
 grammar_sha256 = "44795d02f47cdf962265bf524023ee05702a9d4ad3285a1747e74278a9019c59"
 grammar = ["svg ( <geometry> , [ <style> ] )", "SVG ( <geometry> , [ <style> ] )"]
 reason = "ClickHouse 26.1 registers svg and SVG in system.functions. The spelling Svg in the syntax block returns UNKNOWN_FUNCTION (46)."
+
+[[limit]]
+form = "ch.functions.aggregate.aggthrow"
+kind = "positive"
+target = "concrete inputs"
+note = "Probability zero as a parameter, in addition to the documented throwing argument form."
+anchor = "doc.aggregate-functions.reference.agg-throw / aggThrow"
+sql = "SELECT aggThrow(0.0)(1)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.encryption.aes-decrypt-mysql"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise aes_decrypt_mysql with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.encryption-functions / aes_decrypt_mysql"
+sql = "SELECT hex(aes_decrypt_mysql('aes-128-ecb', aes_encrypt_mysql('aes-128-ecb', 'abc', '0123456789abcdef'), '0123456789abcdef'))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.encryption.aes-encrypt-mysql"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise aes_encrypt_mysql with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.encryption-functions / aes_encrypt_mysql"
+sql = "SELECT hex(aes_encrypt_mysql('aes-128-ecb', 'abc', '0123456789abcdef'))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.encryption.decrypt"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise decrypt with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.encryption-functions / decrypt"
+sql = "SELECT hex(decrypt('aes-128-ecb', encrypt('aes-128-ecb', 'abc', '0123456789abcdef'), '0123456789abcdef'))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.encryption.encrypt"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise encrypt with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.encryption-functions / encrypt"
+sql = "SELECT hex(encrypt('aes-128-ecb', 'abc', '0123456789abcdef'))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.encryption.hmac"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise HMAC with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.encryption-functions / HMAC"
+sql = "SELECT hex(HMAC('SHA256', 'abc', 'key'))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.encryption.trydecrypt"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise tryDecrypt with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.encryption-functions / tryDecrypt"
+sql = "SELECT hex(tryDecrypt('aes-128-ecb', encrypt('aes-128-ecb', 'abc', '0123456789abcdef'), '0123456789abcdef'))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.files"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise file with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.files / file"
+sql = "SELECT file('absent.csv', 'empty')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinellipses"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise pointInEllipses with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.geo.coordinates / pointInEllipses"
+sql = "SELECT pointInEllipses(1.0, 2.0, 2.0, 2.0, 3.0, 4.0, 5.0, 6.0, 1.0, 2.0)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.geo.coordinates.pointinpolygon"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise pointInPolygon with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.geo.coordinates / pointInPolygon"
+sql = "SELECT pointInPolygon((1, 2), [(0, 0), (4, 0), (0, 5)])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.in"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise in, notIn, globalIn, globalNotIn with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.in-functions / in, notIn, globalIn, globalNotIn"
+sql = "SELECT in(1, (1, 3))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.introspection.addresstoline"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise addressToLine with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.introspection / addressToLine"
+sql = "SELECT length(addressToLine(toUInt64(0))) SETTINGS allow_introspection_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.introspection.addresstolinewithinlines"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise addressToLineWithInlines with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.introspection / addressToLineWithInlines"
+sql = "SELECT length(addressToLineWithInlines(toUInt64(0))) SETTINGS allow_introspection_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.introspection.addresstosymbol"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise addressToSymbol with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.introspection / addressToSymbol"
+sql = "SELECT length(addressToSymbol(toUInt64(0))) SETTINGS allow_introspection_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.introspection.demangle"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise demangle with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.introspection / demangle"
+sql = "SELECT demangle('_Z3foov') SETTINGS allow_introspection_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.introspection.ismergetreepartcoveredby"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise isMergeTreePartCoveredBy with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.introspection / isMergeTreePartCoveredBy"
+sql = "SELECT isMergeTreePartCoveredBy('all_1_1_0', 'all_1_2_1')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.nlp.detectcharset"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise detectCharset with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.nlp-functions / detectCharset"
+sql = "SELECT detectCharset('A green tree grows by the river.') SETTINGS allow_experimental_nlp_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.nlp.detectlanguage"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise detectLanguage with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.nlp-functions / detectLanguage"
+sql = "SELECT detectLanguage('A green tree grows by the river.') SETTINGS allow_experimental_nlp_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.nlp.detectlanguagemixed"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise detectLanguageMixed with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.nlp-functions / detectLanguageMixed"
+sql = "SELECT detectLanguageMixed('A green tree grows by the river.') SETTINGS allow_experimental_nlp_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.nlp.detectlanguageunknown"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise detectLanguageUnknown with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.nlp-functions / detectLanguageUnknown"
+sql = "SELECT detectLanguageUnknown('A green tree grows by the river.') SETTINGS allow_experimental_nlp_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.nlp.detectprogramminglanguage"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise detectProgrammingLanguage with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.nlp-functions / detectProgrammingLanguage"
+sql = "SELECT detectProgrammingLanguage('print(3)') SETTINGS allow_experimental_nlp_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.nlp.detecttonality"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise detectTonality with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.nlp-functions / detectTonality"
+sql = "SELECT detectTonality('A green tree grows by the river.') SETTINGS allow_experimental_nlp_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.nlp.stem"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise stem with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.nlp-functions / stem"
+sql = "SELECT stem('en', 'trees') SETTINGS allow_experimental_nlp_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.numeric-indexed-vector.groupnumericindexedvectorstate"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise groupNumericIndexedVector with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.numeric-indexed-vector-functions / groupNumericIndexedVector"
+sql = "SELECT numericIndexedVectorToMap(groupNumericIndexedVectorState(1, 2))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.current-schemas"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise currentSchemas with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / currentSchemas"
+sql = "SELECT current_schemas(true)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.currentschemas"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise currentSchemas with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / currentSchemas"
+sql = "SELECT currentSchemas(true)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.file"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise file with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / file"
+sql = "SELECT file('absent.csv', 'empty')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.getclienthttpheader"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise getClientHTTPHeader with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / getClientHTTPHeader"
+sql = "SELECT getClientHTTPHeader('X-Example') SETTINGS allow_get_client_http_header = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.getmaxtablenamelengthfordatabase"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise getMaxTableNameLengthForDatabase with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / getMaxTableNameLengthForDatabase"
+sql = "SELECT getMaxTableNameLengthForDatabase('default') > 0"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.getserverport"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise getServerPort with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / getServerPort"
+sql = "SELECT getServerPort('http_port') > 0"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.gettypeserializationstreams"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise getTypeSerializationStreams with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / getTypeSerializationStreams"
+sql = "SELECT getTypeSerializationStreams(1)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.globalvariable"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise globalVariable with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / globalVariable"
+sql = "SELECT globalVariable('version')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.hascolumnintable"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise hasColumnInTable with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / hasColumnInTable"
+sql = "SELECT hasColumnInTable('system', 'one', 'dummy')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.neighbor"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise neighbor with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / neighbor"
+sql = "SELECT neighbor(3, 1) SETTINGS allow_deprecated_error_prone_window_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.runningaccumulate"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise runningAccumulate with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / runningAccumulate"
+sql = "SELECT runningAccumulate(sumState(2)) SETTINGS allow_deprecated_error_prone_window_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.runningdifference"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise runningDifference with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / runningDifference"
+sql = "SELECT runningDifference(3) SETTINGS allow_deprecated_error_prone_window_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.runningdifferencestartingwithfirstvalue"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise runningDifferenceStartingWithFirstValue with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / runningDifferenceStartingWithFirstValue"
+sql = "SELECT runningDifferenceStartingWithFirstValue(3) SETTINGS allow_deprecated_error_prone_window_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.sleep"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise sleep with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / sleep"
+sql = "SELECT sleep(0)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.sleepeachrow"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise sleepEachRow with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / sleepEachRow"
+sql = "SELECT sleepEachRow(0)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.throwif"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise throwIf with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / throwIf"
+sql = "SELECT throwIf(0)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.uniqthetaintersect"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise uniqThetaIntersect with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / uniqThetaIntersect"
+sql = "SELECT finalizeAggregation(uniqThetaIntersect(uniqThetaState(1), uniqThetaState(2)))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.uniqthetanot"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise uniqThetaNot with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / uniqThetaNot"
+sql = "SELECT finalizeAggregation(uniqThetaNot(uniqThetaState(1), uniqThetaState(2)))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.other.uniqthetaunion"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise uniqThetaUnion with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.other-functions / uniqThetaUnion"
+sql = "SELECT finalizeAggregation(uniqThetaUnion(uniqThetaState(1), uniqThetaState(2)))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.random.fuzzbits"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise fuzzBits with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.random-functions / fuzzBits"
+sql = "SELECT length(fuzzBits('abc', 0.1))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.random.randbernoulli"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise randBernoulli with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.random-functions / randBernoulli"
+sql = "SELECT randBernoulli(0.5) BETWEEN 0 AND 4"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.random.randbinomial"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise randBinomial with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.random-functions / randBinomial"
+sql = "SELECT randBinomial(4, 0.5) BETWEEN 0 AND 4"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.random.randchisquared"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise randChiSquared with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.random-functions / randChiSquared"
+sql = "SELECT randChiSquared(3) >= 0"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.random.randexponential"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise randExponential with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.random-functions / randExponential"
+sql = "SELECT randExponential(2) >= 0"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.random.randfisherf"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise randFisherF with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.random-functions / randFisherF"
+sql = "SELECT randFisherF(4, 5) >= 0"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.random.randlognormal"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise randLogNormal with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.random-functions / randLogNormal"
+sql = "SELECT randLogNormal(1, 2) >= 0"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.random.randnegativebinomial"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise randNegativeBinomial with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.random-functions / randNegativeBinomial"
+sql = "SELECT randNegativeBinomial(4, 0.5) >= 0"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.random.randnormal"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise randNormal with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.random-functions / randNormal"
+sql = "SELECT randNormal(1, 2) IS NOT NULL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.random.randstudentt"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise randStudentT with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.random-functions / randStudentT"
+sql = "SELECT randStudentT(3) IS NOT NULL"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.random.randuniform"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise randUniform with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.random-functions / randUniform"
+sql = "SELECT randUniform(1, 4) BETWEEN 1 AND 4"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.hasalltoken"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise hasAllTokens with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.string-search-functions / hasAllTokens"
+sql = "SELECT hasAllToken('a blue boat', ['blue', 'boat']) SETTINGS enable_full_text_index = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.hasalltokens"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise hasAllTokens with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.string-search-functions / hasAllTokens"
+sql = "SELECT hasAllTokens('a blue boat', ['blue', 'boat']) SETTINGS enable_full_text_index = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.hasanytoken"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise hasAnyTokens with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.string-search-functions / hasAnyTokens"
+sql = "SELECT hasAnyToken('a blue boat', ['blue', 'boat']) SETTINGS enable_full_text_index = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.string-search.hasanytokens"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise hasAnyTokens with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.string-search-functions / hasAnyTokens"
+sql = "SELECT hasAnyTokens('a blue boat', ['blue', 'boat']) SETTINGS enable_full_text_index = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.generate"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.table-functions.generate / Syntax"
+sql = "SELECT count() FROM (SELECT * FROM generateRandom('x UInt8', 42) LIMIT 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.generate-series"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.table-functions.generate-series / Syntax"
+sql = "SELECT count() FROM (SELECT * FROM generate_series(1, 3) LIMIT 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.loop.loop"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.table-functions.loop / Syntax"
+sql = "SELECT count() FROM (SELECT * FROM loop('system', 'one') LIMIT 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.loop.loop-2"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.table-functions.loop / Syntax"
+sql = "SELECT count() FROM (SELECT * FROM loop(t1) LIMIT 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.loop.loop-other-table-function"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.table-functions.loop / Syntax"
+sql = "SELECT count() FROM (SELECT * FROM loop(numbers(2)) LIMIT 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.loop.loop.syntax"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.table-functions.loop / Syntax"
+sql = "SELECT count() FROM (SELECT * FROM loop(system.one) LIMIT 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.merge"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.table-functions.merge / Syntax"
+sql = "SELECT count() FROM (SELECT * FROM merge('system', '^one$') LIMIT 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.table.null"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.table-functions.null / Syntax"
+sql = "SELECT count() FROM (SELECT * FROM null('x UInt8') LIMIT 2)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.time-series.timeseriescopytag"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise timeSeriesCopyTag with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.time-series-functions / timeSeriesCopyTag"
+sql = "SELECT timeSeriesCopyTag(toUInt64(0), toUInt64(0), 'a')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.time-series.timeseriescopytags"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise timeSeriesCopyTags with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.time-series-functions / timeSeriesCopyTags"
+sql = "SELECT timeSeriesCopyTags(toUInt64(0), toUInt64(0), ['a'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.time-series.timeseriesextracttag"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise timeSeriesExtractTag with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.time-series-functions / timeSeriesExtractTag"
+sql = "SELECT timeSeriesExtractTag(toUInt64(0), 'a')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.time-series.timeseriesgrouptotags"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise timeSeriesGroupToTags with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.time-series-functions / timeSeriesGroupToTags"
+sql = "SELECT timeSeriesGroupToTags(toUInt64(0))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.time-series.timeseriesjointags"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise timeSeriesJoinTags with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.time-series-functions / timeSeriesJoinTags"
+sql = "SELECT timeSeriesJoinTags(toUInt64(0), 'c', '-', ['a', 'b'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.time-series.timeseriesremovealltagsexcept"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise timeSeriesRemoveAllTagsExcept with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.time-series-functions / timeSeriesRemoveAllTagsExcept"
+sql = "SELECT timeSeriesRemoveAllTagsExcept(toUInt64(0), ['a'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.time-series.timeseriesremovetag"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise timeSeriesRemoveTag with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.time-series-functions / timeSeriesRemoveTag"
+sql = "SELECT timeSeriesRemoveTag(toUInt64(0), 'a')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.time-series.timeseriesremovetags"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise timeSeriesRemoveTags with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.time-series-functions / timeSeriesRemoveTags"
+sql = "SELECT timeSeriesRemoveTags(toUInt64(0), ['a'])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.time-series.timeseriesreplacetag"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise timeSeriesReplaceTag with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.time-series-functions / timeSeriesReplaceTag"
+sql = "SELECT timeSeriesReplaceTag(toUInt64(0), 'c', 'z', 'a', 'x')"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.time-series.timeseriesstoretags"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise timeSeriesStoreTags with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.time-series-functions / timeSeriesStoreTags"
+sql = "SELECT timeSeriesStoreTags(toUInt64(1), [('a', 'x')])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.time-series.timeseriestagsgrouptotags"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise timeSeriesGroupToTags with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.time-series-functions / timeSeriesGroupToTags"
+sql = "SELECT timeSeriesTagsGroupToTags(toUInt64(0))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.time-series.timeseriestagstogroup"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise timeSeriesTagsToGroup with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.time-series-functions / timeSeriesTagsToGroup"
+sql = "SELECT timeSeriesTagsToGroup([('a', 'x')])"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.type-conversion.totime64"
+kind = "positive"
+target = "concrete inputs"
+note = "ClickHouse 26.1 requires a scale in addition to the documented argument."
+anchor = "doc.functions.type-conversion-functions / toTime64"
+sql = "SELECT toTime64(1, 3) SETTINGS enable_time_time64_type = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.uniqtheta.uniqthetaintersect"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise uniqThetaIntersect with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.uniqtheta-functions / uniqThetaIntersect"
+sql = "SELECT finalizeAggregation(uniqThetaIntersect(uniqThetaState(1), uniqThetaState(2)))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.uniqtheta.uniqthetanot"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise uniqThetaNot with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.uniqtheta-functions / uniqThetaNot"
+sql = "SELECT finalizeAggregation(uniqThetaNot(uniqThetaState(1), uniqThetaState(2)))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.uniqtheta.uniqthetaunion"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise uniqThetaUnion with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.uniqtheta-functions / uniqThetaUnion"
+sql = "SELECT finalizeAggregation(uniqThetaUnion(uniqThetaState(1), uniqThetaState(2)))"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.uuid.datetime64tosnowflake"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise dateTime64ToSnowflake with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.uuid-functions / dateTime64ToSnowflake"
+sql = "SELECT dateTime64ToSnowflake(toDateTime64(1700000000, 3)) SETTINGS allow_deprecated_snowflake_conversion_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.uuid.datetimetosnowflake"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise dateTimeToSnowflake with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.uuid-functions / dateTimeToSnowflake"
+sql = "SELECT dateTimeToSnowflake(toDateTime(1700000000)) SETTINGS allow_deprecated_snowflake_conversion_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.uuid.snowflaketodatetime"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise snowflakeToDateTime with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.uuid-functions / snowflakeToDateTime"
+sql = "SELECT snowflakeToDateTime(toInt64(4194304)) SETTINGS allow_deprecated_snowflake_conversion_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.uuid.snowflaketodatetime64"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise snowflakeToDateTime64 with concrete inputs on ClickHouse 26.1."
+anchor = "doc.functions.uuid-functions / snowflakeToDateTime64"
+sql = "SELECT snowflakeToDateTime64(toInt64(4194304)) SETTINGS allow_deprecated_snowflake_conversion_functions = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.functions.window"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.window-functions.index / Syntax"
+sql = "SELECT sum(1) OVER (ORDER BY 1)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.columns"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Dynamic column selection with concrete inputs on ClickHouse 26.1."
+anchor = "doc.statements.select.index / Dynamic column selection"
+sql = "SELECT COLUMNS('^x') FROM (SELECT 2 AS x1, 1 AS ordinal)"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except-modifier"
+kind = "positive"
+target = "concrete inputs"
+note = "Exclude three columns of a qualified source that has other columns to return."
+anchor = "doc.statements.select.except-modifier / Syntax"
+sql = "SELECT * EXCEPT (database, table, name) FROM system.columns LIMIT 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT * EXCEPT (ordinal) FROM (SELECT 2 AS x1, 1 AS ordinal) ORDER BY ordinal"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.join"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.statements.select.join / Syntax"
+sql = "SELECT l.x1 FROM (SELECT 2 AS x1, 1 AS ordinal) AS l INNER JOIN (SELECT 2 AS x1, 1 AS ordinal) AS b ON l.ordinal = b.ordinal ORDER BY l.ordinal"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.join.paste-join"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise PASTE JOIN usage with concrete inputs on ClickHouse 26.1."
+anchor = "doc.statements.select.join / PASTE JOIN usage"
+sql = "SELECT a.x, b.y FROM (SELECT 3 AS x) AS a PASTE JOIN (SELECT 5 AS y) AS b"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.limit.select-top-from-numbers.syntax"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.statements.select.limit / Syntax"
+sql = "SELECT TOP 0.5 * FROM numbers(4) ORDER BY number"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.offset.subscript.syntax"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+anchor = "doc.statements.select.offset / Syntax"
+sql = "SELECT x1 FROM (SELECT 2 AS x1, 1 AS ordinal) ORDER BY ordinal OFFSET 0 ROW"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by.order-by-modifiers"
+kind = "positive"
+target = "concrete inputs"
+note = "Combine direction, null position, collation and a second sort key on a string source."
+anchor = "doc.statements.select.order-by / ORDER BY Clause"
+sql = "SELECT name FROM system.columns ORDER BY name ASC NULLS FIRST COLLATE 'en', position LIMIT 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.sample"
+kind = "positive"
+target = "concrete inputs"
+note = "Exercise SAMPLE Clause with concrete inputs on ClickHouse 26.1."
+anchor = "doc.statements.select.sample / SAMPLE Clause"
+sql = "SELECT c1 FROM t1 SAMPLE 1"
+context = "raw"
+expect = "accept"
