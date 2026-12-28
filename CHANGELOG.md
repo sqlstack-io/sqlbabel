@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.168.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.167.0...v0.168.0) (2026-12-28)
+
+
+### Features
+
+* **bigquery:** convert closed metrics and warn on decimal result precision ([#1087](https://github.com/sqlstack-io/sqlbabel/issues/1087)) ([0cfbceb](https://github.com/sqlstack-io/sqlbabel/commit/0cfbceb85dbfc9f843f06da3a7b2ceae58019b36))
+* **clickhouse:** preserve partial ordering on plain final projections ([#1070](https://github.com/sqlstack-io/sqlbabel/issues/1070)) ([df697fc](https://github.com/sqlstack-io/sqlbabel/commit/df697fcbb0f0d45cacb7aece08ece515c8fc992b))
+
 ## [0.167.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.166.0...v0.167.0) (2026-12-28)
 
 
