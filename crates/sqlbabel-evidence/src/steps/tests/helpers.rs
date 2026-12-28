@@ -87,6 +87,32 @@ pub(crate) fn wrote_valid_proof(dir: &Path) {
     write_receipt(dir, &hashed(valid_proof(dir)));
 }
 
+/// Supersede a valid division proof with one that guards the divisor.
+pub(crate) fn revised_division(dir: &Path) {
+    wrote_valid_proof(dir);
+    let next = dir.join("receipts/1");
+    std::fs::create_dir_all(&next).expect("revision directory");
+    let mut receipt = valid_proof(&next);
+    let metadata =
+        serde_json::json!({"supersedes": receipt.inputs_sha256, "reason": "Guard zero divisors"});
+    wrote(&next, "revision.json", &metadata.to_string());
+    wrote(&next, "run.json", "{}");
+    wrote(
+        &next,
+        "writer.run.sql",
+        "SELECT a / nullIf(b, 0) FROM inputs",
+    );
+    for k in 0..receipt.mutations.len() {
+        wrote(
+            &next,
+            &format!("mutation-{k}.run.sql"),
+            &format!("SELECT a / b + {k} FROM inputs"),
+        );
+    }
+    receipt.lowering_sha256 = wrote(&next, "lowering.sql", "a / nullIf(b, 0)");
+    write_receipt(&next, &hashed(receipt));
+}
+
 /// Why checking a valid proof fails once `edited` changes its hashed receipt and `overwritten` files are rewritten; `None` when it proves the step.
 pub(crate) fn checked_reason(
     edited: fn(StepReceipt) -> StepReceipt,

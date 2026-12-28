@@ -1,6 +1,11 @@
 """The native module the ``sqlbabel`` package wraps; use the package's functions instead."""
 
+from pathlib import Path
+
 __version__: str
+
+def _proof_directory(root: Path, step: str, writer: str) -> str:
+    """Return the newest sealed proof's directory or reject the revision chain."""
 
 def check_json(sql: str, path: str, max_call_depth: int | None = None) -> str:
     """``{"report": <check --json report>, "rendered": <text>}``; ``ValueError`` without SQL."""

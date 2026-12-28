@@ -1624,6 +1624,7 @@ dependencies = [
  "sqlbabel",
  "sqlbabel-convert",
  "sqlbabel-diagnostics",
+ "sqlbabel-evidence",
  "sqlbabel-parse",
  "sqlbabel-policy",
  "sqlbabel-semantics",
