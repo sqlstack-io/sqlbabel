@@ -247,8 +247,70 @@ fn written_key(tokens: &[&Token], position: usize) -> Option<&'static str> {
         TokenKind::OpeningSquareBracket
             if next.is_some_and(|next| next.kind == TokenKind::ClosingSquareBracket) =>
         {
-            Some("empty_array")
+            if after_operand
+                && tokens
+                    .get(position + 2)
+                    .is_some_and(|t| t.kind == TokenKind::Dot)
+            {
+                Some("json_array_path")
+            } else {
+                Some("empty_array")
+            }
         }
+        _ => None,
+    }
+}
+
+/// Source spellings that share a tree or currently parse as opaque commands.
+fn query_key(tokens: &[&Token]) -> Option<&'static str> {
+    let word = |index: usize, text: &str| is_word(tokens.get(index).copied(), text);
+    let kind = |index: usize| tokens.get(index).map(|token| token.kind);
+    let open = Some(TokenKind::OpeningRoundBracket);
+    if word(0, "LIMIT") && kind(1) == Some(TokenKind::Number) {
+        return match kind(2) {
+            Some(TokenKind::Comma) if word(4, "BY") => Some("limit_by"),
+            Some(TokenKind::Comma) => Some("limit_comma"),
+            _ if word(2, "OFFSET") && word(4, "BY") => Some("limit_by"),
+            _ if word(2, "OFFSET") => Some("limit_offset"),
+            _ if word(2, "BY") => Some("limit_by"),
+            None | Some(TokenKind::ClosingRoundBracket) => Some("limit_count"),
+            _ => None,
+        };
+    }
+    if word(0, "LOOP") && kind(1) == open {
+        return match kind(3) {
+            Some(TokenKind::Comma) => Some("loop_pair"),
+            Some(TokenKind::Dot) => Some("loop_qualified"),
+            Some(TokenKind::OpeningRoundBracket) => Some("loop_call"),
+            Some(TokenKind::ClosingRoundBracket) => Some("loop_table"),
+            _ => None,
+        };
+    }
+    if word(0, "SELECT") && word(1, "TOP") && kind(2) == Some(TokenKind::Number) {
+        return Some(if tokens[2].value.contains('.') {
+            "top_fraction"
+        } else {
+            "top_count"
+        });
+    }
+    if word(0, "SPARKBAR") && kind(1) == open {
+        return match tokens[0].value.as_str() {
+            "sparkBar" => Some("spark_bar_mixed"),
+            "sparkbar" => Some("spark_bar_lower"),
+            _ => None,
+        };
+    }
+    match kind(0)? {
+        TokenKind::Asterisk if word(1, "EXCEPT") && kind(2) == open => Some("star_except"),
+        TokenKind::Asterisk if word(1, "APPLY") && kind(2) == open => Some("star_apply"),
+        TokenKind::Asterisk if word(1, "REPLACE") && kind(2) == open => Some("star_replace"),
+        TokenKind::OpeningRoundBracket if word(1, "FROM") => Some("from_first"),
+        TokenKind::OpeningRoundBracket if word(1, "ALL") => Some("aggregate_all"),
+        _ if word(0, "SELECT") && word(1, "ALL") => Some("select_all"),
+        _ if word(0, "VIEW") && kind(1) == open && word(2, "SELECT") => Some("view_query"),
+        _ if word(0, "GROUPING") && kind(1) == open => Some("grouping_call"),
+        _ if word(0, "OFFSET") && (word(2, "ROW") || word(2, "ROWS")) => Some("offset_rows"),
+        _ if word(0, "COLLATE") && kind(1) == Some(TokenKind::StringLiteral) => Some("collate"),
         _ => None,
     }
 }
@@ -271,6 +333,7 @@ pub(crate) fn clickhouse_token_spellings(sql: &str) -> BTreeSet<String> {
         keys.extend(tuple_key(&tokens, position).map(str::to_owned));
         keys.extend(cast_key(&tokens, position).map(str::to_owned));
         keys.extend(written_key(&tokens, position).map(str::to_owned));
+        keys.extend(query_key(&tokens[position..]).map(str::to_owned));
         let follows =
             |offset: usize, word: &str| is_word(tokens.get(position + offset).copied(), word);
         if follows(0, "IS") && follows(1, "NOT") && follows(2, "DISTINCT") && follows(3, "FROM") {

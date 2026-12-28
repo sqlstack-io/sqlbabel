@@ -50,6 +50,14 @@ impl NodeLevel<'_, '_> {
         expression_family(expression, self.scope, self.context)
     }
 
+    fn type_name(&self, expression: &Expression) -> Option<String> {
+        expression_lineage(expression, self.scope, self.context)
+            .data_type
+            .as_deref()
+            .and_then(|spelling| spelling.split(['(', '<']).next())
+            .map(|base| base.trim().to_ascii_uppercase())
+    }
+
     fn engine(&self) -> Engine {
         Engine::of(self.context)
     }
@@ -101,7 +109,7 @@ pub(crate) fn node_findings(node: &Expression, level: NodeLevel<'_, '_>) -> Vec<
         findings.append(&mut located(own, node));
         return findings;
     }
-    let checked = check_call(node, level.engine(), &family);
+    let checked = check_call(node, level.engine(), &family, &|arg| level.type_name(arg));
     let signed: bool = checked.as_ref().is_some_and(|checked| checked.signed);
     let mut call: Vec<NameFinding> = checked.map(|checked| checked.findings).unwrap_or_default();
     if let Expression::Function(function) = node
@@ -611,14 +619,7 @@ fn bigquery_arithmetic_refusal(
     (left, right): (&Expression, &Expression),
     level: NodeLevel<'_, '_>,
 ) -> Option<NameFinding> {
-    let spelt = |expression: &Expression| {
-        expression_lineage(expression, level.scope, level.context)
-            .data_type
-            .as_deref()
-            .and_then(|spelling| spelling.split(['(', '<']).next())
-            .map(|base| base.trim().to_ascii_uppercase())
-    };
-    let (left_spelt, right_spelt) = (spelt(left)?, spelt(right)?);
+    let (left_spelt, right_spelt) = (level.type_name(left)?, level.type_name(right)?);
     let (left_type, right_type) = (left_spelt.as_str(), right_spelt.as_str());
     let refused: bool = match node {
         Expression::Sub(_) => matches!(
@@ -865,14 +866,28 @@ fn operator_checks(node: &Expression, level: NodeLevel<'_, '_>, signed: bool) ->
         | Expression::Gt(comparison)
         | Expression::Gte(comparison) => {
             let (left, right) = (family(&comparison.left), family(&comparison.right));
+            let timestamp = match (engine, left, right) {
+                (Engine::DuckDB | Engine::BigQuery, Family::Date, Family::Timestamp) => {
+                    level.type_name(&comparison.right)
+                }
+                (Engine::DuckDB | Engine::BigQuery, Family::Timestamp, Family::Date) => {
+                    level.type_name(&comparison.left)
+                }
+                _ => None,
+            };
             let runtime: bool = (engine == Engine::Snowflake && runtime_comparison(left, right))
                 || (matches!(node, Expression::Eq(_) | Expression::Neq(_))
-                    && runtime_equality(engine, left, right));
-            let mismatch: bool =
-                !comparable(engine, (&comparison.left, &comparison.right), (left, right))
-                    || (runtime
-                        && !string_literal(&comparison.left)
-                        && !string_literal(&comparison.right));
+                    && runtime_equality(engine, left, right)
+                    && !matches!(
+                        timestamp.as_deref(),
+                        Some("TIMESTAMP" | "TIMESTAMP WITHOUT TIME ZONE" | "DATETIME")
+                    ));
+            let mismatch: bool = (engine == Engine::BigQuery
+                && timestamp.as_deref() == Some("TIMESTAMP"))
+                || !comparable(engine, (&comparison.left, &comparison.right), (left, right))
+                || (runtime
+                    && !string_literal(&comparison.left)
+                    && !string_literal(&comparison.right));
             mismatch
                 .then(|| {
                     finding(

@@ -2904,3 +2904,78 @@ ids = [
   "ch.expressions.type.string.string.o031",
   "ch.expressions.type.string.string-aliases.o009",
 ]
+
+[[retired]]
+retired_in = "7d890bfb6ab3d5302954887569c4d3d9b878a8f6"
+reason = "ClickHouse 26.1.12.23 parses the VALUES header before ValuesBlockInputFormat reads the row; malformed row data cannot test rejection of the statement grammar."
+ids = ["ch.dml.insert-into.except-values.o013", "ch.dml.insert-into.except-values.o014", "ch.dml.insert-into.except-values.o015", "ch.dml.insert-into.except-values.o016"]
+
+[[retired]]
+retired_in = "7d890bfb6ab3d5302954887569c4d3d9b878a8f6"
+reason = "ClickHouse 26.1.12.23 accepts empty Array() arguments at parse time; type validation happens later."
+ids = ["ch.ddl.dictionaries.create-dictionary-array-array.o024"]
+
+[[retired]]
+retired_in = "11c90df1d10b5f160db38d207d6df480454f3bbf"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 24 (.); ALTER DATABASE takes one database identifier, not a qualified pair."
+ids = ["ch.ddl.alter.database-comment.o002", "ch.ddl.alter.database-comment.o005", "ch.ddl.alter.database-comment.o019", "ch.ddl.alter.database-comment.o020", "ch.ddl.alter.database-comment.o029"]
+
+[[retired]]
+retired_in = "11c90df1d10b5f160db38d207d6df480454f3bbf"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 26 (,); only a single database pair may precede ON CLUSTER."
+ids = ["ch.ddl.rename.database-to.o006", "ch.ddl.rename.database-to.o016"]
+
+[[retired]]
+retired_in = "11c90df1d10b5f160db38d207d6df480454f3bbf"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 53 (default); multiple policy names take one table, not an independent list of tables."
+ids = ["ch.ddl.drop.policy-on.o035"]
+
+[[retired]]
+retired_in = "11c90df1d10b5f160db38d207d6df480454f3bbf"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 20 (end of query); LISTEN requires a protocol or a query group."
+ids = ["ch.utility.system.start-listen.o008"]
+
+[[retired]]
+retired_in = "11c90df1d10b5f160db38d207d6df480454f3bbf"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 19 (end of query); LISTEN requires a protocol or a query group."
+ids = ["ch.utility.system.stop-listen.o008"]
+
+[[retired]]
+retired_in = "7effd70b6682bc3f090ad3e9b8abe4aabf4ef843"
+reason = "ClickHouse 26.1.12.23: Code 62 at end of query; column privileges require an exact table, not a wildcard."
+ids = ["ch.security_admin.check-grant.o040"]
+
+[[retired]]
+retired_in = "7effd70b6682bc3f090ad3e9b8abe4aabf4ef843"
+reason = "ClickHouse 26.1.12.23: Code 62 at TO for a table prefix with a column list. A cluster applies to the whole privilege list."
+ids = ["ch.security_admin.grant.on-to-current-user.o062"]
+
+[[retired]]
+retired_in = "9e9a777f93553c8a416a7fa1d84f6ecbe3025146"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 38 (NOT). OR REPLACE and IF NOT EXISTS are alternatives."
+ids = ["ch.ddl.create.table.create-temporary-table.o048"]
+
+[[retired]]
+retired_in = "9e9a777f93553c8a416a7fa1d84f6ecbe3025146"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 27 (NOT). OR REPLACE and IF NOT EXISTS are alternatives."
+ids = ["ch.ddl.create.view.create-view-as-select.o049"]
+
+[[retired]]
+retired_in = "9e9a777f93553c8a416a7fa1d84f6ecbe3025146"
+reason = "ClickHouse 26.1.12.23: Code 62: When creating a materialized view you can't declare both 'TO [db].[table]' and 'ENGINE'."
+ids = ["ch.ddl.create.view.create-materialized-view-as.o059"]
+
+[[retired]]
+retired_in = "9e9a777f93553c8a416a7fa1d84f6ecbe3025146"
+reason = "ClickHouse 26.1.12.23: Code 36: OFFSET must be less than the period. With a shorter offset, Code 62 still forbids TO with ENGINE."
+ids = ["ch.ddl.create.view.create-materialized-view-refresh.o116"]
+
+[[retired]]
+retired_in = "c815dab4f88025b28813e2a026cee1ccf8751c60"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 83 (ENGINE). A TO target permits INNER ENGINE but not a separate output ENGINE."
+ids = ["ch.ddl.create.view.create-window-view-as.o053"]
+
+[[retired]]
+retired_in = "c815dab4f88025b28813e2a026cee1ccf8751c60"
+reason = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
+ids = ["ch.ddl.create.view.create-view-as-select.parameterized-view.o030", "ch.ddl.create.view.create-view-as-select.parameterized-view.o032", "ch.ddl.create.view.create-view-as-select.parameterized-view.o038", "ch.ddl.create.view.create-view-as-select.parameterized-view.o039"]

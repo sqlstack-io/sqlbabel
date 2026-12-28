@@ -1,3 +1,9 @@
+pub(crate) struct DateCheckTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_codes: &'static [&'static str],
+}
+
 pub(crate) struct DuckdbTypeTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,

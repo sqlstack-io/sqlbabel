@@ -155,6 +155,7 @@ impl Parser {
         };
 
         Ok(Expression::Delete(Box::new(Delete {
+            in_partition: None,
             keyword_span,
             using_items,
             using_joins: Vec::new(),

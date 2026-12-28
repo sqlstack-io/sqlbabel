@@ -143,6 +143,9 @@ impl Parser<'_> {
     pub(crate) fn aliased(&mut self) -> Parsing<Expression> {
         let first: usize = self.at;
         let this: Expression = self.expression()?;
+        if matches!(this, Expression::Star(_)) {
+            return Ok(self.spanned(first, this));
+        }
         let bare: bool = !matches!(&this, Expression::Column(column)
             if column.table.is_none() && !column.name.quoted && column.name.name.eq_ignore_ascii_case("FROM"));
         let node: Expression = self.optional_alias(this, bare)?;
