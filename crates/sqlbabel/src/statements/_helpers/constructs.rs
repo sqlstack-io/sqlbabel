@@ -22,7 +22,9 @@ use sqlbabel_syntax::{DataType, Expression, ExpressionWalk};
 
 use crate::analysis::constants::INSERT_CTE;
 use crate::analysis::main::insert_cte::insert_cte;
-use crate::statements::_helpers::clickhouse_spellings::clickhouse_token_spellings;
+use crate::statements::_helpers::clickhouse_spellings::{
+    clickhouse_effect_spellings, clickhouse_token_spellings, remove_action_calls,
+};
 use crate::statements::_helpers::databricks_effect_spellings::databricks_effect_spellings;
 use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
 use crate::statements::_helpers::postgres_spellings::{
@@ -65,6 +67,63 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
     sql_constructs(case, &case.query_sql, own)
 }
 
+/// Narrow an outer query refusal only when both the diagnostic and the parsed clause identify it.
+pub(crate) fn clickhouse_query_refusal(
+    parsed: &sqlbabel_syntax::Parsed,
+    refusal: (&str, &str),
+) -> Option<String> {
+    use sqlbabel_syntax::expressions::queries::models::JoinKind;
+    let [Expression::Select(select)] = parsed.statements.as_slice() else {
+        return None;
+    };
+    if !parsed.gaps.is_empty() || select.with.is_some() {
+        return None;
+    }
+    match refusal {
+        ("node:select", "missing rule: no rule handles `all` set on select") if select.all => {
+            return Some("spelling:select_all".to_owned());
+        }
+        ("node:select", "missing rule: no rule handles `group_by` set on select")
+            if select.group_by.is_some() =>
+        {
+            return Some("clause:group_by".to_owned());
+        }
+        (
+            "node:select",
+            "missing rule: no rule handles `limit_by`, `limit_by_count` set on select",
+        ) if select.limit_by.is_some() => return Some("clause:limit_by".to_owned()),
+        ("node:select", "missing rule: no rule handles `joins` set on select") => {
+            let [join] = select.joins.as_slice() else {
+                return None;
+            };
+            return Some(
+                match join.kind {
+                    JoinKind::Inner => "join:inner",
+                    JoinKind::Array => "join:array",
+                    JoinKind::Paste => "join:paste",
+                    _ => return None,
+                }
+                .to_owned(),
+            );
+        }
+        (
+            "node:from",
+            "missing rule: no rule converts a FROM source other than a named relation",
+        ) if select.joins.is_empty() => {}
+        _ => return None,
+    }
+    let [source] = select.from.as_ref()?.expressions.as_slice() else {
+        return None;
+    };
+    let Expression::Function(call) = (match source {
+        Expression::Alias(alias) => &alias.this,
+        other => other,
+    }) else {
+        return None;
+    };
+    Some(Construct::new(ConstructFamily::Function, call.name.to_ascii_uppercase()).key())
+}
+
 /// The keys the input fixture adds to the case's statement, when one of `refused` is among them and not among the statement's own `constructs`; empty otherwise.
 pub(crate) fn fixture_constructs(
     case: &LoadedCase,
@@ -102,6 +161,7 @@ pub(crate) fn setup_constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Vec
 pub(crate) fn own_keys(case: &LoadedCase, sql: &str) -> Vec<String> {
     let sql: String = named(sql);
     let mut keys: BTreeSet<String> = match case.source_dialect {
+        EvidenceDialect::ClickHouse => clickhouse_effect_spellings(&sql),
         EvidenceDialect::Postgres => postgres_effect_spellings(&sql),
         EvidenceDialect::Sqlite => sqlite_effect_spellings(&sql),
         _ => BTreeSet::new(),
@@ -242,6 +302,11 @@ fn sql_constructs(
             keys
         }
         EvidenceDialect::Sqlite => sqlite_token_spellings(sql),
+        EvidenceDialect::ClickHouse if case.effect.is_some() => {
+            let mut keys = clickhouse_token_spellings(sql);
+            keys.extend(clickhouse_effect_spellings(sql));
+            keys
+        }
         EvidenceDialect::ClickHouse => clickhouse_token_spellings(sql),
         EvidenceDialect::Databricks => {
             let mut keys = token_spellings(sql, case.source_dialect);
@@ -349,6 +414,9 @@ fn sql_constructs(
             });
             keys.extend(written);
         }
+    }
+    if case.source_dialect == EvidenceDialect::ClickHouse && case.effect.is_some() {
+        keys = remove_action_calls(keys);
     }
     if case.source_dialect == EvidenceDialect::Postgres {
         for name in word_joined_calls(sql) {

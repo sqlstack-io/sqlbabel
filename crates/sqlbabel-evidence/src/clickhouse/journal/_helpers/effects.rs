@@ -1,5 +1,6 @@
 //! One journal line of a ClickHouse effect case as its metadata, receipt and probe Arrow files.
 
+use sqlbabel_syntax_clickhouse::scan::main::scan::scan;
 use std::path::Path;
 
 use crate::clickhouse::journal::_helpers::outcomes::{
@@ -148,22 +149,61 @@ fn counts_problem(effect: &PendingEffect, journal: &JournalEffect) -> Option<Str
 
 /// The statement type of converted statement `sql`, which ClickHouse's HTTP answer does not name.
 fn command(sql: &str) -> Option<&'static str> {
-    let words: Vec<&str> = sql.split_whitespace().take(4).collect();
-    let ctas = sql.contains(" AS SELECT ");
+    let tokens = scan(sql);
+    let upper: Vec<String> = tokens
+        .iter()
+        .map(|t| t.value.to_ascii_uppercase())
+        .collect();
+    let words: Vec<&str> = upper.iter().map(String::as_str).collect();
+    let ctas = words.windows(2).any(|pair| pair == ["AS", "SELECT"]);
     match words.as_slice() {
         ["INSERT", "INTO", ..] => Some("INSERT"),
-        ["CREATE", "TABLE", ..] | ["CREATE", "OR", "REPLACE", "TABLE"] if ctas => {
+        ["UPDATE", ..] => Some("UPDATE"),
+        ["DELETE", "FROM", ..] => Some("DELETE"),
+        ["ATTACH", "TABLE", ..] => Some("ATTACH TABLE"),
+        ["DETACH", "TABLE", ..] => Some("DETACH TABLE"),
+        ["EXCHANGE", "TABLES", ..] => Some("EXCHANGE TABLES"),
+        ["CREATE", "TABLE", ..] | ["CREATE", "OR", "REPLACE", "TABLE", ..] if ctas => {
             Some("CREATE TABLE AS")
         }
         ["CREATE", "TABLE", ..] => Some("CREATE TABLE"),
-        ["ALTER", "TABLE", _, "UPDATE"] => Some("ALTER TABLE UPDATE"),
-        ["ALTER", "TABLE", _, "DELETE"] => Some("ALTER TABLE DELETE"),
-        ["ALTER", "TABLE", _, "ADD"] => Some("ALTER TABLE ADD COLUMN"),
-        ["ALTER", "TABLE", _, "DROP"] => Some("ALTER TABLE DROP COLUMN"),
-        ["ALTER", "TABLE", _, "RENAME"] => Some("ALTER TABLE RENAME COLUMN"),
-        ["ALTER", "TABLE", _, "MODIFY"] => Some("ALTER TABLE MODIFY COLUMN"),
+        ["CREATE", "OR", "REPLACE", "TABLE", ..] => Some("CREATE OR REPLACE TABLE"),
+        ["ALTER", "TABLE", _, "UPDATE", ..] => Some("ALTER TABLE UPDATE"),
+        ["ALTER", "TABLE", _, "DELETE", ..] => Some("ALTER TABLE DELETE"),
+        ["ALTER", "TABLE", _, "ATTACH", "PARTITION", ..] => Some("ALTER TABLE ATTACH PARTITION"),
+        ["ALTER", "TABLE", _, "DETACH", "PARTITION", ..] => Some("ALTER TABLE DETACH PARTITION"),
+        ["ALTER", "TABLE", _, "DROP", "PARTITION", ..] => Some("ALTER TABLE DROP PARTITION"),
+        ["ALTER", "TABLE", _, "MOVE", "PARTITION", ..] => Some("ALTER TABLE MOVE PARTITION"),
+        ["ALTER", "TABLE", _, "REPLACE", "PARTITION", ..] => Some("ALTER TABLE REPLACE PARTITION"),
+        ["ALTER", "TABLE", _, "CLEAR", "COLUMN", ..] => Some("ALTER TABLE CLEAR COLUMN"),
+        ["ALTER", "TABLE", _, "MATERIALIZE", "COLUMN", ..] => {
+            Some("ALTER TABLE MATERIALIZE COLUMN")
+        }
+        ["ALTER", "TABLE", _, "MODIFY", "COMMENT", ..] => Some("ALTER TABLE MODIFY COMMENT"),
+        ["ALTER", "TABLE", _, "MODIFY", "SAMPLE", "BY", ..] => Some("ALTER TABLE MODIFY SAMPLE BY"),
+        ["ALTER", "TABLE", _, "REMOVE", "SAMPLE", "BY", ..] => Some("ALTER TABLE REMOVE SAMPLE BY"),
+        ["ALTER", "TABLE", _, "MODIFY", "TTL", ..] => Some("ALTER TABLE MODIFY TTL"),
+        ["ALTER", "TABLE", _, "REMOVE", "TTL", ..] => Some("ALTER TABLE REMOVE TTL"),
+        ["ALTER", "TABLE", _, "MODIFY", "QUERY", ..] => Some("ALTER TABLE MODIFY QUERY"),
+        ["ALTER", "TABLE", _, "MODIFY", "SETTING", ..] => Some("ALTER TABLE MODIFY SETTING"),
+        ["ALTER", "TABLE", _, "RESET", "SETTING", ..] => Some("ALTER TABLE RESET SETTING"),
+        ["ALTER", "TABLE", _, "ADD", "CONSTRAINT", ..] => Some("ALTER TABLE ADD CONSTRAINT"),
+        ["ALTER", "TABLE", _, "DROP", "CONSTRAINT", ..] => Some("ALTER TABLE DROP CONSTRAINT"),
+        ["ALTER", "TABLE", _, "ADD", "INDEX", ..] => Some("ALTER TABLE ADD INDEX"),
+        ["ALTER", "TABLE", _, "DROP", "INDEX", ..] => Some("ALTER TABLE DROP INDEX"),
+        ["ALTER", "TABLE", _, "ADD", "PROJECTION", ..] => Some("ALTER TABLE ADD PROJECTION"),
+        ["ALTER", "TABLE", _, "DROP", "PROJECTION", ..] => Some("ALTER TABLE DROP PROJECTION"),
+        ["ALTER", "TABLE", _, "COMMENT", "COLUMN", ..] => Some("ALTER TABLE COMMENT COLUMN"),
+        ["ALTER", "TABLE", _, "ADD", "COLUMN", tail @ ..] if tail.contains(&",") => {
+            Some("ALTER TABLE")
+        }
+        ["ALTER", "TABLE", _, "ADD", "COLUMN", ..] => Some("ALTER TABLE ADD COLUMN"),
+        ["ALTER", "TABLE", _, "DROP", "COLUMN", ..] => Some("ALTER TABLE DROP COLUMN"),
+        ["ALTER", "TABLE", _, "RENAME", "COLUMN", ..] => Some("ALTER TABLE RENAME COLUMN"),
+        ["ALTER", "TABLE", _, "MODIFY", "COLUMN", ..] => Some("ALTER TABLE MODIFY COLUMN"),
         ["RENAME", "TABLE", ..] => Some("RENAME TABLE"),
-        ["CREATE", "VIEW", ..] | ["CREATE", "OR", "REPLACE", "VIEW"] => Some("CREATE VIEW"),
+        ["CREATE", "MATERIALIZED", "VIEW", ..] => Some("CREATE MATERIALIZED VIEW"),
+        ["CREATE", "VIEW", ..] | ["CREATE", "OR", "REPLACE", "VIEW", ..] => Some("CREATE VIEW"),
         ["CREATE", "DATABASE", ..] => Some("CREATE DATABASE"),
         ["TRUNCATE", "TABLE", ..] => Some("TRUNCATE TABLE"),
         ["DROP", "TABLE", ..] => Some("DROP TABLE"),

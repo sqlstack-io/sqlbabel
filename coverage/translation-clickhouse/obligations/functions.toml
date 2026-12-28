@@ -13567,6 +13567,226 @@ cases = ["cases/translation/functions/distance.normlp.toml#v002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.embedded-dict.regionhierarchy.t001"
+form = "ch.functions.embedded-dict.regionhierarchy"
+kind = "type_combination"
+target = "UInt32"
+note = "embedded-dict.regionhierarchy with UInt32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regionhierarchy.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regionhierarchy.t002"
+form = "ch.functions.embedded-dict.regionhierarchy"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "embedded-dict.regionhierarchy with Nullable(UInt32) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regionhierarchy.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regionin.t001"
+form = "ch.functions.embedded-dict.regionin"
+kind = "type_combination"
+target = "UInt32"
+note = "embedded-dict.regionin with UInt32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regionin.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regionin.t002"
+form = "ch.functions.embedded-dict.regionin"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "embedded-dict.regionin with Nullable(UInt32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regionin.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontoarea.t001"
+form = "ch.functions.embedded-dict.regiontoarea"
+kind = "type_combination"
+target = "UInt32"
+note = "embedded-dict.regiontoarea with UInt32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontoarea.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontoarea.t002"
+form = "ch.functions.embedded-dict.regiontoarea"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "embedded-dict.regiontoarea with Nullable(UInt32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontoarea.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontocity.t001"
+form = "ch.functions.embedded-dict.regiontocity"
+kind = "type_combination"
+target = "UInt32"
+note = "embedded-dict.regiontocity with UInt32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontocity.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontocity.t002"
+form = "ch.functions.embedded-dict.regiontocity"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "embedded-dict.regiontocity with Nullable(UInt32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontocity.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontocontinent.t001"
+form = "ch.functions.embedded-dict.regiontocontinent"
+kind = "type_combination"
+target = "UInt32"
+note = "embedded-dict.regiontocontinent with UInt32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontocontinent.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontocontinent.t002"
+form = "ch.functions.embedded-dict.regiontocontinent"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "embedded-dict.regiontocontinent with Nullable(UInt32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontocontinent.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontocountry.t001"
+form = "ch.functions.embedded-dict.regiontocountry"
+kind = "type_combination"
+target = "UInt32"
+note = "embedded-dict.regiontocountry with UInt32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontocountry.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontocountry.t002"
+form = "ch.functions.embedded-dict.regiontocountry"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "embedded-dict.regiontocountry with Nullable(UInt32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontocountry.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontodistrict.t001"
+form = "ch.functions.embedded-dict.regiontodistrict"
+kind = "type_combination"
+target = "UInt32"
+note = "embedded-dict.regiontodistrict with UInt32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontodistrict.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontodistrict.t002"
+form = "ch.functions.embedded-dict.regiontodistrict"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "embedded-dict.regiontodistrict with Nullable(UInt32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontodistrict.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontoname.t001"
+form = "ch.functions.embedded-dict.regiontoname"
+kind = "type_combination"
+target = "UInt32"
+note = "embedded-dict.regiontoname with UInt32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontoname.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontoname.t002"
+form = "ch.functions.embedded-dict.regiontoname"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "embedded-dict.regiontoname with Nullable(UInt32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontoname.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontopopulation.t001"
+form = "ch.functions.embedded-dict.regiontopopulation"
+kind = "type_combination"
+target = "UInt32"
+note = "embedded-dict.regiontopopulation with UInt32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontopopulation.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontopopulation.t002"
+form = "ch.functions.embedded-dict.regiontopopulation"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "embedded-dict.regiontopopulation with Nullable(UInt32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontopopulation.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontotopcontinent.t001"
+form = "ch.functions.embedded-dict.regiontotopcontinent"
+kind = "type_combination"
+target = "UInt32"
+note = "embedded-dict.regiontotopcontinent with UInt32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontotopcontinent.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.embedded-dict.regiontotopcontinent.t002"
+form = "ch.functions.embedded-dict.regiontotopcontinent"
+kind = "null_argument"
+target = "Nullable(UInt32)"
+note = "embedded-dict.regiontotopcontinent with Nullable(UInt32)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/embedded-dict.regiontotopcontinent.toml#v002_null"]
+required = true
+
+[[obligation]]
 id = "ch.functions.encoding.bech32decode.t001"
 form = "ch.functions.encoding.bech32decode"
 kind = "type_combination"
@@ -14334,6 +14554,930 @@ note = "encryption.trydecrypt with constant arguments."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/encryption.trydecrypt.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictget.t001"
+form = "ch.functions.ext-dict.dictget"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictget with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictget.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictget.t002"
+form = "ch.functions.ext-dict.dictget"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictget with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictget.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetall.t001"
+form = "ch.functions.ext-dict.dictgetall"
+kind = "type_combination"
+target = "no input"
+note = "ext-dict.dictgetall with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetall.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetchildren.t001"
+form = "ch.functions.ext-dict.dictgetchildren"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetchildren with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetchildren.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetchildren.t002"
+form = "ch.functions.ext-dict.dictgetchildren"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetchildren with Nullable(UInt64) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetchildren.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetdate.t001"
+form = "ch.functions.ext-dict.dictgetdate"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetdate with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetdate.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetdate.t002"
+form = "ch.functions.ext-dict.dictgetdate"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetdate with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetdate.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetdateordefault.t001"
+form = "ch.functions.ext-dict.dictgetdateordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetdateordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetdateordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetdateordefault.t002"
+form = "ch.functions.ext-dict.dictgetdateordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetdateordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetdateordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetdatetime.t001"
+form = "ch.functions.ext-dict.dictgetdatetime"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetdatetime with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetdatetime.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetdatetime.t002"
+form = "ch.functions.ext-dict.dictgetdatetime"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetdatetime with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetdatetime.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetdatetimeordefault.t001"
+form = "ch.functions.ext-dict.dictgetdatetimeordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetdatetimeordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetdatetimeordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetdatetimeordefault.t002"
+form = "ch.functions.ext-dict.dictgetdatetimeordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetdatetimeordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetdatetimeordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetdescendants.t001"
+form = "ch.functions.ext-dict.dictgetdescendants"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetdescendants with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetdescendants.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetdescendants.t002"
+form = "ch.functions.ext-dict.dictgetdescendants"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetdescendants with Nullable(UInt64) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetdescendants.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetfloat32.t001"
+form = "ch.functions.ext-dict.dictgetfloat32"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetfloat32 with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetfloat32.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetfloat32.t002"
+form = "ch.functions.ext-dict.dictgetfloat32"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetfloat32 with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetfloat32.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetfloat32ordefault.t001"
+form = "ch.functions.ext-dict.dictgetfloat32ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetfloat32ordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetfloat32ordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetfloat32ordefault.t002"
+form = "ch.functions.ext-dict.dictgetfloat32ordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetfloat32ordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetfloat32ordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetfloat64.t001"
+form = "ch.functions.ext-dict.dictgetfloat64"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetfloat64 with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetfloat64.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetfloat64.t002"
+form = "ch.functions.ext-dict.dictgetfloat64"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetfloat64 with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetfloat64.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetfloat64ordefault.t001"
+form = "ch.functions.ext-dict.dictgetfloat64ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetfloat64ordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetfloat64ordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetfloat64ordefault.t002"
+form = "ch.functions.ext-dict.dictgetfloat64ordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetfloat64ordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetfloat64ordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgethierarchy.t001"
+form = "ch.functions.ext-dict.dictgethierarchy"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgethierarchy with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgethierarchy.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgethierarchy.t002"
+form = "ch.functions.ext-dict.dictgethierarchy"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgethierarchy with Nullable(UInt64) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgethierarchy.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint16.t001"
+form = "ch.functions.ext-dict.dictgetint16"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetint16 with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint16.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint16.t002"
+form = "ch.functions.ext-dict.dictgetint16"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetint16 with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint16.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint16ordefault.t001"
+form = "ch.functions.ext-dict.dictgetint16ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetint16ordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint16ordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint16ordefault.t002"
+form = "ch.functions.ext-dict.dictgetint16ordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetint16ordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint16ordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint32.t001"
+form = "ch.functions.ext-dict.dictgetint32"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetint32 with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint32.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint32.t002"
+form = "ch.functions.ext-dict.dictgetint32"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetint32 with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint32.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint32ordefault.t001"
+form = "ch.functions.ext-dict.dictgetint32ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetint32ordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint32ordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint32ordefault.t002"
+form = "ch.functions.ext-dict.dictgetint32ordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetint32ordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint32ordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint64.t001"
+form = "ch.functions.ext-dict.dictgetint64"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetint64 with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint64.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint64.t002"
+form = "ch.functions.ext-dict.dictgetint64"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetint64 with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint64.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint64ordefault.t001"
+form = "ch.functions.ext-dict.dictgetint64ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetint64ordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint64ordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint64ordefault.t002"
+form = "ch.functions.ext-dict.dictgetint64ordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetint64ordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint64ordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint8.t001"
+form = "ch.functions.ext-dict.dictgetint8"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetint8 with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint8.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint8.t002"
+form = "ch.functions.ext-dict.dictgetint8"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetint8 with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint8.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint8ordefault.t001"
+form = "ch.functions.ext-dict.dictgetint8ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetint8ordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint8ordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetint8ordefault.t002"
+form = "ch.functions.ext-dict.dictgetint8ordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetint8ordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetint8ordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetipv4.t001"
+form = "ch.functions.ext-dict.dictgetipv4"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetipv4 with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetipv4.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetipv4.t002"
+form = "ch.functions.ext-dict.dictgetipv4"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetipv4 with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetipv4.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetipv4ordefault.t001"
+form = "ch.functions.ext-dict.dictgetipv4ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "Read a stored address and a distinct fallback for a missing key."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetipv4ordefault.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetipv4ordefault.t002"
+form = "ch.functions.ext-dict.dictgetipv4ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetipv4ordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetipv4ordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetipv4ordefault.t003"
+form = "ch.functions.ext-dict.dictgetipv4ordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetipv4ordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetipv4ordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetipv6.t001"
+form = "ch.functions.ext-dict.dictgetipv6"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetipv6 with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetipv6.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetipv6.t002"
+form = "ch.functions.ext-dict.dictgetipv6"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetipv6 with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetipv6.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetipv6ordefault.t001"
+form = "ch.functions.ext-dict.dictgetipv6ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "Read a stored address and a distinct fallback for a missing key."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetipv6ordefault.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetipv6ordefault.t002"
+form = "ch.functions.ext-dict.dictgetipv6ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetipv6ordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetipv6ordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetipv6ordefault.t003"
+form = "ch.functions.ext-dict.dictgetipv6ordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetipv6ordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetipv6ordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetkeys.t001"
+form = "ch.functions.ext-dict.dictgetkeys"
+kind = "type_combination"
+target = "no input"
+note = "ext-dict.dictgetkeys with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetkeys.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetordefault.t001"
+form = "ch.functions.ext-dict.dictgetordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetordefault.t002"
+form = "ch.functions.ext-dict.dictgetordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetornull.t001"
+form = "ch.functions.ext-dict.dictgetornull"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetornull with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetornull.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetornull.t002"
+form = "ch.functions.ext-dict.dictgetornull"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetornull with Nullable(UInt64) rejected by ClickHouse."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetornull.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetstring.t001"
+form = "ch.functions.ext-dict.dictgetstring"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetstring with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetstring.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetstring.t002"
+form = "ch.functions.ext-dict.dictgetstring"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetstring with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetstring.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetstringordefault.t001"
+form = "ch.functions.ext-dict.dictgetstringordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetstringordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetstringordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetstringordefault.t002"
+form = "ch.functions.ext-dict.dictgetstringordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetstringordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetstringordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint16.t001"
+form = "ch.functions.ext-dict.dictgetuint16"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetuint16 with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint16.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint16.t002"
+form = "ch.functions.ext-dict.dictgetuint16"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetuint16 with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint16.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint16ordefault.t001"
+form = "ch.functions.ext-dict.dictgetuint16ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetuint16ordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint16ordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint16ordefault.t002"
+form = "ch.functions.ext-dict.dictgetuint16ordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetuint16ordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint16ordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint32.t001"
+form = "ch.functions.ext-dict.dictgetuint32"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetuint32 with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint32.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint32.t002"
+form = "ch.functions.ext-dict.dictgetuint32"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetuint32 with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint32.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint32ordefault.t001"
+form = "ch.functions.ext-dict.dictgetuint32ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetuint32ordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint32ordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint32ordefault.t002"
+form = "ch.functions.ext-dict.dictgetuint32ordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetuint32ordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint32ordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint64.t001"
+form = "ch.functions.ext-dict.dictgetuint64"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetuint64 with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint64.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint64.t002"
+form = "ch.functions.ext-dict.dictgetuint64"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetuint64 with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint64.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint64ordefault.t001"
+form = "ch.functions.ext-dict.dictgetuint64ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetuint64ordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint64ordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint64ordefault.t002"
+form = "ch.functions.ext-dict.dictgetuint64ordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetuint64ordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint64ordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint8.t001"
+form = "ch.functions.ext-dict.dictgetuint8"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetuint8 with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint8.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint8.t002"
+form = "ch.functions.ext-dict.dictgetuint8"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetuint8 with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint8.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint8ordefault.t001"
+form = "ch.functions.ext-dict.dictgetuint8ordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetuint8ordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint8ordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuint8ordefault.t002"
+form = "ch.functions.ext-dict.dictgetuint8ordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetuint8ordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuint8ordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuuid.t001"
+form = "ch.functions.ext-dict.dictgetuuid"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetuuid with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuuid.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuuid.t002"
+form = "ch.functions.ext-dict.dictgetuuid"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetuuid with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuuid.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuuidordefault.t001"
+form = "ch.functions.ext-dict.dictgetuuidordefault"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictgetuuidordefault with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuuidordefault.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictgetuuidordefault.t002"
+form = "ch.functions.ext-dict.dictgetuuidordefault"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictgetuuidordefault with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictgetuuidordefault.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dicthas.t001"
+form = "ch.functions.ext-dict.dicthas"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dicthas with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dicthas.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dicthas.t002"
+form = "ch.functions.ext-dict.dicthas"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dicthas with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dicthas.toml#v002_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictisin.t001"
+form = "ch.functions.ext-dict.dictisin"
+kind = "type_combination"
+target = "UInt64"
+note = "ext-dict.dictisin with UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictisin.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.ext-dict.dictisin.t002"
+form = "ch.functions.ext-dict.dictisin"
+kind = "null_argument"
+target = "Nullable(UInt64)"
+note = "ext-dict.dictisin with Nullable(UInt64)."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/ext-dict.dictisin.toml#v002_null"]
 required = true
 
 [[obligation]]
@@ -23115,6 +24259,17 @@ cases = ["cases/translation/functions/other.getclienthttpheader.toml#v001_types"
 required = true
 
 [[obligation]]
+id = "ch.functions.other.getmacro.t001"
+form = "ch.functions.other.getmacro"
+kind = "type_combination"
+target = "no input"
+note = "other.getmacro with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.getmacro.toml#v001_types"]
+required = true
+
+[[obligation]]
 id = "ch.functions.other.getmaxtablenamelengthfordatabase.t001"
 form = "ch.functions.other.getmaxtablenamelengthfordatabase"
 kind = "type_combination"
@@ -24179,6 +25334,28 @@ note = "other.transactionid with constant arguments."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/other.transactionid.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.transactionlatestsnapshot.t001"
+form = "ch.functions.other.transactionlatestsnapshot"
+kind = "type_combination"
+target = "no input"
+note = "other.transactionlatestsnapshot with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.transactionlatestsnapshot.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.other.transactionoldestsnapshot.t001"
+form = "ch.functions.other.transactionoldestsnapshot"
+kind = "type_combination"
+target = "no input"
+note = "other.transactionoldestsnapshot with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/other.transactionoldestsnapshot.toml#v001_types"]
 required = true
 
 [[obligation]]
@@ -29440,6 +30617,39 @@ cases = ["cases/translation/functions/string.upperutf8.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "ch.functions.table.cluster.cluster.t001"
+form = "ch.functions.table.cluster.cluster"
+kind = "type_combination"
+target = "no input"
+note = "table.cluster.cluster with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.cluster.cluster.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.cluster.clusterallreplicas.t001"
+form = "ch.functions.table.cluster.clusterallreplicas"
+kind = "type_combination"
+target = "no input"
+note = "table.cluster.clusterallreplicas with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.cluster.clusterallreplicas.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.dictionary.t001"
+form = "ch.functions.table.dictionary"
+kind = "type_combination"
+target = "no input"
+note = "table.dictionary with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.dictionary.toml#v001_types"]
+required = true
+
+[[obligation]]
 id = "ch.functions.table.file.t001"
 form = "ch.functions.table.file"
 kind = "type_combination"
@@ -29455,6 +30665,17 @@ id = "ch.functions.table.format.t001"
 form = "ch.functions.table.format"
 kind = "type_combination"
 target = "no input"
+note = "Read up to two rows directly from format without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.format.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.format.t002"
+form = "ch.functions.table.format"
+kind = "type_combination"
+target = "no input"
 note = "table.format with constant arguments."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -29463,6 +30684,17 @@ required = true
 
 [[obligation]]
 id = "ch.functions.table.fuzzjson.t001"
+form = "ch.functions.table.fuzzjson"
+kind = "type_combination"
+target = "no input"
+note = "Read up to two rows directly from fuzzjson without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.fuzzjson.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.fuzzjson.t002"
 form = "ch.functions.table.fuzzjson"
 kind = "type_combination"
 target = "no input"
@@ -29477,6 +30709,17 @@ id = "ch.functions.table.fuzzquery.t001"
 form = "ch.functions.table.fuzzquery"
 kind = "type_combination"
 target = "no input"
+note = "Read up to two rows directly from fuzzquery without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.fuzzquery.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.fuzzquery.t002"
+form = "ch.functions.table.fuzzquery"
+kind = "type_combination"
+target = "no input"
 note = "table.fuzzquery with constant arguments."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -29485,6 +30728,17 @@ required = true
 
 [[obligation]]
 id = "ch.functions.table.generate.t001"
+form = "ch.functions.table.generate"
+kind = "type_combination"
+target = "no input"
+note = "Read up to two rows directly from generate without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.generate.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.generate.t002"
 form = "ch.functions.table.generate"
 kind = "type_combination"
 target = "no input"
@@ -29499,6 +30753,17 @@ id = "ch.functions.table.generate-series.t001"
 form = "ch.functions.table.generate-series"
 kind = "type_combination"
 target = "no input"
+note = "Read up to two rows directly from generate-series without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.generate-series.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.generate-series.t002"
+form = "ch.functions.table.generate-series"
+kind = "type_combination"
+target = "no input"
 note = "table.generate-series with constant arguments."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -29510,6 +30775,17 @@ id = "ch.functions.table.loop.loop.t001"
 form = "ch.functions.table.loop.loop"
 kind = "type_combination"
 target = "no input"
+note = "Read up to two rows directly from loop.loop without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.loop.loop.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.loop.loop.t002"
+form = "ch.functions.table.loop.loop"
+kind = "type_combination"
+target = "no input"
 note = "table.loop.loop with constant arguments."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -29517,7 +30793,40 @@ cases = ["cases/translation/functions/table.loop.loop.toml#v001_types"]
 required = true
 
 [[obligation]]
+id = "ch.functions.table.loop.loop-2.t001"
+form = "ch.functions.table.loop.loop-2"
+kind = "type_combination"
+target = "no input"
+note = "Read up to two rows directly from loop.loop-2 without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.loop.loop-2.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.loop.loop-2.t002"
+form = "ch.functions.table.loop.loop-2"
+kind = "type_combination"
+target = "no input"
+note = "table.loop.loop-2 with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.loop.loop-2.toml#v001_types"]
+required = true
+
+[[obligation]]
 id = "ch.functions.table.loop.loop-other-table-function.t001"
+form = "ch.functions.table.loop.loop-other-table-function"
+kind = "type_combination"
+target = "no input"
+note = "Read up to two rows directly from loop.loop-other-table-function without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.loop.loop-other-table-function.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.loop.loop-other-table-function.t002"
 form = "ch.functions.table.loop.loop-other-table-function"
 kind = "type_combination"
 target = "no input"
@@ -29532,6 +30841,17 @@ id = "ch.functions.table.loop.loop.syntax.t001"
 form = "ch.functions.table.loop.loop.syntax"
 kind = "type_combination"
 target = "no input"
+note = "Read up to two rows directly from loop.loop.syntax without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.loop.loop.syntax.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.loop.loop.syntax.t002"
+form = "ch.functions.table.loop.loop.syntax"
+kind = "type_combination"
+target = "no input"
 note = "table.loop.loop.syntax with constant arguments."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -29540,6 +30860,17 @@ required = true
 
 [[obligation]]
 id = "ch.functions.table.merge.t001"
+form = "ch.functions.table.merge"
+kind = "type_combination"
+target = "no input"
+note = "Read up to two rows directly from merge without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.merge.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.merge.t002"
 form = "ch.functions.table.merge"
 kind = "type_combination"
 target = "no input"
@@ -29554,6 +30885,17 @@ id = "ch.functions.table.null.t001"
 form = "ch.functions.table.null"
 kind = "type_combination"
 target = "no input"
+note = "Count the rows returned by the empty null table."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.null.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.null.t002"
+form = "ch.functions.table.null"
+kind = "type_combination"
+target = "no input"
 note = "table.null with constant arguments."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -29565,6 +30907,17 @@ id = "ch.functions.table.numbers.t001"
 form = "ch.functions.table.numbers"
 kind = "type_combination"
 target = "no input"
+note = "Read up to two rows directly from numbers without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.numbers.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.numbers.t002"
+form = "ch.functions.table.numbers"
+kind = "type_combination"
+target = "no input"
 note = "table.numbers with constant arguments."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -29573,6 +30926,17 @@ required = true
 
 [[obligation]]
 id = "ch.functions.table.values.t001"
+form = "ch.functions.table.values"
+kind = "type_combination"
+target = "no input"
+note = "Read up to two rows directly from values without an enclosing count."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/table.values.toml#direct"]
+required = true
+
+[[obligation]]
+id = "ch.functions.table.values.t002"
 form = "ch.functions.table.values"
 kind = "type_combination"
 target = "no input"

@@ -45,6 +45,14 @@ pub(crate) struct PostgresSpellingsTestCase {
     pub(crate) expected_absent_keys: &'static [&'static str],
 }
 
+pub(crate) struct EffectRefusalTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) operation: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_refused: &'static str,
+    pub(crate) expected_add: bool,
+}
+
 pub(crate) struct EffectSpellingsTestCase {
     pub(crate) description: &'static str,
     /// An effect case's statements, separated by `;` and a line break.

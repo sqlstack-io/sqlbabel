@@ -11,6 +11,7 @@ use sqlbabel_diagnostics::provenance::models::Shape;
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 use sqlbabel_evidence::cases::main::effect_parts::effect_parts;
 use sqlbabel_evidence::cases::models::{CaseRole, LoadedCase};
+use sqlbabel_evidence::constants::NO_EFFECT_RULE;
 use sqlbabel_evidence::reverse::main::reverse_effect_parts::reverse_effect_parts;
 use sqlbabel_evidence::verify::models::{
     CaseVerdict, Conversion, EffectConversion, ErrorCheck, Verdict,
@@ -23,9 +24,11 @@ use sqlbabel_policy::policy::constants::{
 };
 use sqlbabel_policy::policy::models::EvidenceDialect;
 
+use crate::analysis::constants::STATEMENT_REFUSAL;
+use crate::statements::_helpers::clickhouse_spellings::clickhouse_effect_spellings;
 use crate::statements::_helpers::constructs::{
-    column_types, constructs, fixture_constructs, own_functions, own_keys, project_key,
-    setup_constructs,
+    clickhouse_query_refusal, column_types, constructs, fixture_constructs, own_functions,
+    own_keys, project_key, setup_constructs,
 };
 use crate::statements::constants::{CATEGORIES, FUNCTION_REASON_PREFIX, UNCODED};
 use crate::statements::models::{Call, EffectCitation, Outcome, RefusedStatement, Statement};
@@ -40,6 +43,33 @@ pub(crate) fn case_statement(
 ) -> Result<Statement, String> {
     let (outcome, codes, refused) = outcome(case, verdict, converter);
     let own = own_functions(case);
+    let refused = match (&case.effect, &verdict.verdict) {
+        (None, Verdict::Refused { reasons, .. })
+            if case.source_dialect == EvidenceDialect::ClickHouse
+                && reasons.len() == 1
+                && (refused == ["node:from"] || refused == ["node:select"]) =>
+        {
+            let parsed = sqlbabel_parse::clickhouse::parse::main::parse::parse(&case.query_sql)
+                .map_err(|error| format!("{}: {}", case.reference, error.message))?;
+            clickhouse_query_refusal(&parsed, (&refused[0], &reasons[0]))
+                .map_or(refused, |key| vec![key])
+        }
+        (Some(effect), Verdict::Refused { reasons, .. })
+            if case.source_dialect == EvidenceDialect::ClickHouse
+                && reasons == &[NO_EFFECT_RULE]
+                && refused == [STATEMENT_REFUSAL]
+                && !effect.statements.is_empty()
+                && effect
+                    .statements
+                    .iter()
+                    .all(|sql| !clickhouse_effect_spellings(sql).is_empty()) =>
+        {
+            clickhouse_effect_spellings(&case.query_sql)
+                .into_iter()
+                .collect()
+        }
+        _ => refused,
+    };
     let refused: Vec<String> = refused
         .into_iter()
         .map(|key| project_key(key, &own))
