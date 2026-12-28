@@ -831,6 +831,12 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"k\"",
         },
         ValueTestCase {
+            description: "CREATE FUNCTION preserves the cluster alongside the lambda",
+            sql: "CREATE FUNCTION add_one ON CLUSTER analytics AS (x) -> x + 1",
+            pointer: "/0/create_function/options/0/on_cluster/this/identifier/name",
+            expected_json: "\"analytics\"",
+        },
+        ValueTestCase {
             description: "TRUNCATE keeps its table",
             sql: "TRUNCATE TABLE analytics.orders",
             pointer: "/0/truncate/table/schema/name",

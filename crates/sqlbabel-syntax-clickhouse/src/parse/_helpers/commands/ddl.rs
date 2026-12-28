@@ -467,10 +467,7 @@ impl Parser<'_> {
         self.expect_kw("FUNCTION")?;
         let if_not_exists: bool = self.if_not_exists();
         let name: Identifier = self.ident()?;
-        let start: usize = self.offset();
-        if self.on_cluster()?.is_some() {
-            self.gap("function_on_cluster", start);
-        }
+        let cluster = self.on_cluster()?;
         self.expect_kw("AS")?;
         let body: Expression = self.expression()?;
         let Expression::Lambda(lambda) = body else {
@@ -478,6 +475,9 @@ impl Parser<'_> {
         };
         let mut node: CreateFunction = CreateFunction::new(String::new());
         node.name = table(vec![name]);
+        if let Some(cluster) = cluster {
+            node.options.push(Expression::OnCluster(Box::new(cluster)));
+        }
         node.or_replace = or_replace;
         node.if_not_exists = if_not_exists;
         node.has_parens = true;
