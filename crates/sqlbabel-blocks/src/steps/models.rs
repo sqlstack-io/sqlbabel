@@ -56,6 +56,18 @@ pub enum ShiftClock {
     DateTime,
 }
 
+/// Source domain proved for a direct column before widening to 128 bits.
+pub enum WideIntegerInput {
+    /// Signedness and width of the source integer.
+    Integer(bool, u8),
+    /// Bounds on the finite values after truncation.
+    Float64(i128, i128),
+    /// Maximum byte length of the strings.
+    String(usize),
+    /// Declared padded width.
+    FixedString(u32),
+}
+
 /// Scalar domains accepted by the variadic constructor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ElementKind {

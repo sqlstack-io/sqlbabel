@@ -14,6 +14,8 @@ pub const QUANTILE_CONT: &str = "duckdb.quantile_cont";
 pub const INTEGER_REDUCTION: &str = "duckdb.integer_reduction";
 /// Real-valued functions with integer inputs and explicit domain guards.
 pub const INTEGER_MATH: &str = "duckdb.integer_math";
+/// Wide integer casts with explicit truncation and text validation.
+pub const WIDE_INTEGER_CAST: &str = "duckdb.wide_integer_cast";
 /// A positional row without field coercion.
 pub const POSITIONAL_ROW: &str = "duckdb.positional_row";
 /// An ordered map with distinct keys and separately typed values.

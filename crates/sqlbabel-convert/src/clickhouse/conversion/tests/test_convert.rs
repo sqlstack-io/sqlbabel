@@ -284,13 +284,25 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
 }
 
 #[test]
-fn given_replaced_fixture_values_when_aggregating_then_original_bounds_are_not_used() {
-    let test_cases = [ConstructTestCase {
-        description: "the replaced column has different values",
-        query: "WITH input AS (SELECT * REPLACE (if(x=1,-2147483648,0)::Int32 AS x) \
+fn given_unproven_input_bounds_when_converting_then_the_query_is_refused() {
+    let test_cases = [
+        ConstructTestCase {
+            description: "the replaced column has different values",
+            query: "WITH input AS (SELECT * REPLACE (if(x=1,-2147483648,0)::Int32 AS x) \
                 FROM values('x Int32',1,2)) SELECT sum(x) AS r FROM input",
-        expected_construct: "node:star",
-    }];
+            expected_construct: "node:star",
+        },
+        ConstructTestCase {
+            description: "a large finite float can truncate differently on the two engines",
+            query: "WITH input AS (SELECT * FROM values('x Float64',1e21)) SELECT toInt128(x) AS r FROM input",
+            expected_construct: "fn:TOINT128",
+        },
+        ConstructTestCase {
+            description: "a 39-digit input can overflow a signed integer",
+            query: "WITH input AS (SELECT * FROM values('x String','170141183460469231731687303715884105728')) SELECT toInt128OrZero(x) AS r FROM input",
+            expected_construct: "fn:TOINT128ORZERO",
+        },
+    ];
     for test_case in test_cases {
         let refusal = analyze(test_case.query).expect_err(test_case.description);
         assert_eq!(
@@ -358,6 +370,15 @@ fn given_extra_fields_when_checking_a_node_then_only_its_own_spellings_pass() {
 #[test]
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_clickhouse_does() {
     let test_cases = [
+        ConvertTestCase {
+            description: "a differently cased numeric alias cannot change the string sort order",
+            query: "SELECT toInt128OrNull(s) AS S FROM input ORDER BY s LIMIT 1",
+            expected_sql: &[r#"ORDER BY "input"."s" LIMIT 1"#],
+            expected_types: &[ClickHouseType::Integer {
+                signed: true,
+                bits: 128,
+            }],
+        },
         ConvertTestCase {
             description: "comments preserve column names, literals and aliases",
             query: "SELECT x1 /* note */, 1 -- literal\n, x1 AS r /* alias */ FROM input",

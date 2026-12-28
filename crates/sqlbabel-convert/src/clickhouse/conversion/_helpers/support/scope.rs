@@ -17,6 +17,8 @@ pub(crate) struct Column {
     pub(crate) nullable: bool,
     /// The least and greatest of its non-NULL values truncated toward zero, when every one is a finite number.
     pub(crate) bounds: Option<(i128, i128)>,
+    /// Longest unpadded text value in the input.
+    pub(crate) max_bytes: usize,
 }
 
 /// The relation a query block reads.

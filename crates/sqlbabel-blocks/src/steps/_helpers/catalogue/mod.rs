@@ -19,3 +19,4 @@ pub(crate) mod tuple_math;
 pub(crate) mod tuples;
 pub(crate) mod variants;
 pub(crate) mod vectors;
+pub(crate) mod wide_integer_cast;

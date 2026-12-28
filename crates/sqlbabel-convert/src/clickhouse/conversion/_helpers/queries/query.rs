@@ -254,9 +254,9 @@ fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     Ok(Emitted::typed(sql, value.data_type, value.nullable))
 }
 
-/// Bind only direct column arguments. All other calls retain scalar dispatch and its refusals.
-fn reduction(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
-    use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand};
+/// Bind direct columns for whole-group reductions and projection-only wide casts.
+fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand, WideIntegerInput};
 
     let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
     let inputs = list(call, "args");
@@ -269,6 +269,36 @@ fn reduction(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal
         return Ok(None);
     }
     let name = field(call, "name").as_str().unwrap_or_default();
+    if let [input] = inputs
+        && (name.starts_with("toInt128") || name.starts_with("toUInt128"))
+    {
+        let value = expression(input, site)?;
+        let Some(column) = site
+            .scope
+            .columns
+            .iter()
+            .find(|c| quoted(&c.name) == value.sql)
+        else {
+            return Ok(None);
+        };
+        let domain = match column.data_type {
+            ClickHouseType::Integer { signed, bits } => WideIntegerInput::Integer(signed, bits),
+            ClickHouseType::Float64 => {
+                let Some((lo, hi)) = column.bounds else {
+                    return Ok(None);
+                };
+                WideIntegerInput::Float64(lo, hi)
+            }
+            ClickHouseType::String => WideIntegerInput::String(column.max_bytes),
+            ClickHouseType::FixedString { length } => WideIntegerInput::FixedString(length),
+            _ => return Ok(None),
+        };
+        return Ok(domain
+            .convert(name, &value.sql, column.nullable, site.log)
+            .map(|(sql, signed, nullable)| {
+                Emitted::typed(sql, ClickHouseType::integer(signed, 128), nullable)
+            }));
+    }
     let mut values: Vec<(Emitted, ScalarOperand)> = Vec::new();
     for input in inputs {
         let value = expression(input, site)?;
@@ -346,11 +376,17 @@ fn projected(
             let value = field(alias, "this");
             let reduced = match (single, node_kind(value)) {
                 (true, Some(("parameterized_agg", payload))) => Some(aggregate(payload, site)?),
-                (true, Some(("function", payload))) => reduction(payload, site)?,
+                (true, Some(("function", payload))) => column_call(payload, site)?,
                 _ => None,
             };
             if let Some(reduced) = reduced {
                 if filter.is_some_and(|node| references(node, &name)) {
+                    if matches!(reduced.data_type, ClickHouseType::Integer { bits: 128, .. }) {
+                        return Err(refused(
+                            "where",
+                            "no rule filters on a wide integer alias".to_owned(),
+                        ));
+                    }
                     return Err(refused(
                         "parameterized_agg",
                         "WHERE cannot reference an aggregate alias".to_owned(),

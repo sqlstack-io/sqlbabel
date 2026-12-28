@@ -251,7 +251,18 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         Some(column) => Ok(Emitted {
             bounds: column.bounds,
             ..Emitted::typed(
-                quoted(&column.name),
+                match &site.scope.relation {
+                    Some(table)
+                        if site
+                            .scope
+                            .aliases
+                            .iter()
+                            .any(|(alias, _)| alias.eq_ignore_ascii_case(&name)) =>
+                    {
+                        format!("{}.{}", quoted(table), quoted(&name))
+                    }
+                    _ => quoted(&name),
+                },
                 column.data_type.clone(),
                 column.nullable,
             )

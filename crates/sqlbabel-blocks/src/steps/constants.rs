@@ -54,8 +54,11 @@ pub const INTEGER_MATH_ID: &str = "clickhouse.integer_math";
 pub const INTERPOLATED_MEDIAN_ID: &str = "clickhouse.interpolated_median";
 /// Whole-group statistics with exact integer accumulation.
 pub const INTEGER_MOMENTS_ID: &str = "clickhouse.integer_moments";
+/// Bounded conversions to Int128 and UInt128.
+pub const WIDE_INTEGER_CAST_ID: &str = "clickhouse.wide_integer_cast";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    WIDE_INTEGER_CAST_ID,
     INTEGER_MOMENTS_ID,
     INTERPOLATED_MEDIAN_ID,
     INTEGER_MATH_ID,

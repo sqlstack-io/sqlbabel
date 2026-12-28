@@ -96,7 +96,7 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
             ));
         }
         let mut written: Vec<String> = Vec::with_capacity(cells.len());
-        for ((value, column), seen) in cells.into_iter().zip(&columns).zip(&mut bounds) {
+        for ((value, column), seen) in cells.into_iter().zip(&mut columns).zip(&mut bounds) {
             if let ClickHouseType::Array { .. } = column.data_type {
                 let invalid = || refused("values", "expected an Array(Int32) literal".to_owned());
                 let Some(("array", array)) = node_kind(value) else {
@@ -123,6 +123,9 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
                     ),
                 ));
             };
+            if let Cell::Text(text) = &value {
+                column.max_bytes = column.max_bytes.max(text.len());
+            }
             let number = match (&value, &column.data_type) {
                 (Cell::Number(digits), _) => Some(digits),
                 (Cell::Text(digits), ClickHouseType::Decimal { .. }) => Some(digits),
@@ -221,6 +224,7 @@ fn structure_columns(structure: &str) -> Result<Vec<Column>, Refusal> {
             data_type,
             nullable,
             bounds: None,
+            max_bytes: 0,
         });
     }
     Ok(columns)
