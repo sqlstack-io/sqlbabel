@@ -612,6 +612,7 @@ impl Parser {
                     modifiers.on_filegroup = Some(Identifier {
                         name,
                         quoted,
+                        quote_delimiter: None,
                         trailing_comments: Vec::new(),
                         span: None,
                     });

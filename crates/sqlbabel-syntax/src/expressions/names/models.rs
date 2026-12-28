@@ -156,6 +156,10 @@ pub struct Identifier {
     pub name: String,
     /// Whether the identifier was quoted in the source SQL.
     pub quoted: bool,
+    /// Opening delimiter when the source uses nonstandard identifier quotes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ast(skip)]
+    pub quote_delimiter: Option<char>,
     #[serde(default)]
     pub trailing_comments: Vec<String>,
     /// Source range including quote delimiters; absent when synthetic, ignored by equality.
@@ -167,6 +171,7 @@ impl PartialEq for Identifier {
     fn eq(&self, other: &Self) -> bool {
         self.name == other.name
             && self.quoted == other.quoted
+            && self.quote_delimiter == other.quote_delimiter
             && self.trailing_comments == other.trailing_comments
     }
 }
@@ -176,6 +181,7 @@ impl Identifier {
         Self {
             name: name.into(),
             quoted: false,
+            quote_delimiter: None,
             trailing_comments: Vec::new(),
             span: None,
         }
@@ -185,6 +191,7 @@ impl Identifier {
         Self {
             name: name.into(),
             quoted: true,
+            quote_delimiter: None,
             trailing_comments: Vec::new(),
             span: None,
         }
@@ -194,6 +201,7 @@ impl Identifier {
         Self {
             name: String::new(),
             quoted: false,
+            quote_delimiter: None,
             trailing_comments: Vec::new(),
             span: None,
         }

@@ -200,6 +200,11 @@ fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
 
 /// A projection item's result columns: an aliased expression, a column, or `*`.
 fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Refusal> {
+    let mut item = item;
+    while let Some(("annotated", payload)) = node_kind(item) {
+        let annotation = understood(payload, "annotated", &["this"])?;
+        item = field(annotation, "this");
+    }
     match node_kind(item) {
         Some(("alias", payload)) => {
             let alias = understood(payload, "alias", &["this", "alias"])?;

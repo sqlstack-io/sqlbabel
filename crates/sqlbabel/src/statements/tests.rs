@@ -1,5 +1,7 @@
 #[path = "tests/helpers.rs"]
 mod helpers;
+#[path = "tests/test_clickhouse_spellings.rs"]
+mod test_clickhouse_spellings;
 #[path = "tests/test_constructs.rs"]
 mod test_constructs;
 #[path = "tests/test_rejections.rs"]

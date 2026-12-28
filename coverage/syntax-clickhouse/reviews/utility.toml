@@ -2005,3 +2005,20 @@ note = "ClickHouse 26.1.12.23 syntax only. The four repaired SETTINGS negatives 
 
 [review.definitions]
 "ch.utility.check-table" = "925728bf839bee1703c65758facccab8432f693c29187dd6fb73082698670332"
+
+[[review]]
+id = "ch-utility-119"
+family = "utility"
+parser_tree = "fa86ce558e995d9211721cfffe85c1be33434da0"
+reviewed_utc = "2026-12-28T11:41:00Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.kill",
+]
+note = "Syntax only. Structured SYSTEM KILL; bare SYSTEM rejected. Both recordings show access denied (497) before execution. No permission or successful execution inferred."
+
+[review.fingerprints]
+"ch.utility.system.kill" = "c38137c6c5668cc501df735a5d091782993dc75921163fa216fbe6999722d87f"
+
+[review.definitions]
+"ch.utility.system.kill" = "465aa8c061689050a23133dfe3bed90743cdbc389b5a0d16aec4edb975b8df83"

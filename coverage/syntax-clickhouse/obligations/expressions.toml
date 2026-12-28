@@ -5108,13 +5108,6 @@ target = "<name1>"
 note = "a numeric literal in place of <name1>"
 
 [[obligation]]
-id = "ch.expressions.type.tuple.tuple-type.o017"
-kind = "required_operand_missing"
-required = true
-target = "<t1> #2"
-note = "omit <t1>"
-
-[[obligation]]
 id = "ch.expressions.type.tuple.tuple-type.o008"
 kind = "operand_type_class"
 required = true
@@ -5161,6 +5154,30 @@ required = true
 target = "<name1>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.expressions.type.tuple.tuple-type.o018"
+kind = "positive"
+required = true
+target = "CREATE TABLE t3 ( c3 Tuple ( n1 ) ) ENGINE = Memory"
+anchor = "doc.data-types.tuple / Tuple(T1, T2, ...)"
+note = "A lone identifier occupies the unnamed type slot."
+
+[[obligation]]
+id = "ch.expressions.type.tuple.tuple-type.o019"
+kind = "positive"
+required = true
+target = "CREATE TABLE t3 ( c3 Tuple ( n1 UInt8 , n2 ) ) ENGINE = Memory"
+anchor = "doc.data-types.tuple / Tuple(T1, T2, ...)"
+note = "The second identifier parses as an unnamed type."
+
+[[obligation]]
+id = "ch.expressions.type.tuple.tuple-type.o020"
+kind = "negative_neighbour"
+required = true
+target = "CREATE TABLE t3 ( c3 Tuple ( n1 UInt8 , n2 1 ) ) ENGINE = Memory"
+anchor = "doc.data-types.tuple / Tuple(T1, T2, ...)"
+note = "A number cannot replace a field type."
 
 [[obligation]]
 id = "ch.expressions.type.uuid.o001"

@@ -4,13 +4,17 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::expressions::operators::models::{Cube, GroupingSets, Rollup};
 use sqlbabel_syntax::expressions::queries::models::{
-    Cte, GroupBy, Having, Limit, NamedWindow, Offset, OrderBy, Ordered, Qualify, Select, Where,
-    With,
+    Cte, Fetch, GroupBy, Having, Limit, NamedWindow, Offset, OrderBy, Ordered, Qualify, Select,
+    Top, Where, With,
 };
+use sqlbabel_syntax::expressions::statements::models::Annotated;
 use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
-use crate::parse::_helpers::tree::nodes::{binary, column_from, cte, set_operation, string};
+use crate::parse::_helpers::tree::nodes::{
+    binary, call, column_from, cte, set_operation, string, var,
+};
+use crate::scan::main::lex::lex;
 use crate::scan::main::unquote::unquote;
 use crate::scan::models::TokenKind;
 
@@ -102,6 +106,7 @@ impl Parser<'_> {
     fn select_query(&mut self) -> Parsing<Expression> {
         let first: usize = self.at;
         let mut select: Select = Select::new();
+        select.leading_comments = self.comments_before_next();
         if self.eat_kw("WITH") {
             select.with = Some(self.with_clause()?);
         }
@@ -111,16 +116,14 @@ impl Parser<'_> {
         }
         self.expect_kw("SELECT")?;
         select.select_span = self.token_range(self.at - 1);
+        select.post_select_comments = self.comments_before_next();
         select = self.select_head(select)?;
         if !from_first && self.eat_kw("FROM") {
             select = self.clause_tables(select, true)?;
         }
-        if select.from.is_some() && self.is(TokenKind::OpeningRoundBracket) {
-            let start: usize = self.offset();
-            self.at += 1;
-            self.comma_list(|parser| parser.ident())?;
+        if select.from.is_some() && self.eat(TokenKind::OpeningRoundBracket) {
+            select.table_column_aliases = self.comma_list(Self::ident)?;
             self.expect_kind(TokenKind::ClosingRoundBracket)?;
-            self.gap("table_column_aliases", start);
         }
         select = self.select_filters(select)?;
         select = self.select_grouping(select)?;
@@ -166,15 +169,22 @@ impl Parser<'_> {
         }
         select.all = all;
         if self.kw("TOP") {
-            let start: usize = self.offset();
+            select.row_limit_span = self.token_range(self.at);
             self.at += 1;
             let bracketed: bool = self.eat(TokenKind::OpeningRoundBracket);
-            self.expect_kind(TokenKind::Number)?;
+            if !self.is(TokenKind::Number) {
+                return Err(self.error());
+            }
+            let this = self.operand()?;
             if bracketed {
                 self.expect_kind(TokenKind::ClosingRoundBracket)?;
             }
-            self.eat_kws(&["WITH", "TIES"]);
-            self.gap("select_top", start);
+            select.top = Some(Top {
+                this,
+                percent: false,
+                parenthesized: bracketed,
+                with_ties: self.eat_kws(&["WITH", "TIES"]),
+            });
         }
         let mut item_head: usize = self.at;
         let mut item_spans = sqlbabel_syntax::tokens::models::ItemSpans::default();
@@ -182,16 +192,43 @@ impl Parser<'_> {
             let item: Expression = parser.aliased()?;
             item_spans.0.extend(parser.item_range(item_head));
             item_head = parser.at + 1;
-            Ok(item)
+            let trailing_comments = parser.comments_before_next();
+            if trailing_comments.is_empty() {
+                Ok(item)
+            } else if let Expression::Alias(mut alias) = item {
+                alias.trailing_comments = trailing_comments;
+                Ok(Expression::Alias(alias))
+            } else {
+                Ok(Expression::Annotated(Box::new(Annotated {
+                    this: item,
+                    trailing_comments,
+                    type_assertion: None,
+                    type_like: None,
+                })))
+            }
         })?;
         select.item_spans = item_spans;
         Ok(select)
     }
 
+    /// Preserve delimiters and nesting from the trivia between significant tokens.
+    fn comments_before_next(&self) -> Vec<String> {
+        let start = self.at.checked_sub(1).map_or(0, |i| self.tokens[i].end);
+        let trivia = &self.sql[start..self.offset()];
+        if trivia.trim().is_empty() {
+            return Vec::new();
+        }
+        lex(trivia)
+            .into_iter()
+            .filter(|token| token.kind == TokenKind::Comment)
+            .map(|token| token.value)
+            .collect()
+    }
+
     /// `PREWHERE` and `WHERE`.
     fn select_filters(&mut self, mut select: Select) -> Parsing<Select> {
         if self.eat_kw("PREWHERE") {
-            select.prewhere = Some(self.element()?);
+            select.prewhere = Some(Box::new(self.element()?));
         }
         if self.eat_kw("WHERE") {
             select.where_clause = Some(Where {
@@ -223,10 +260,31 @@ impl Parser<'_> {
         }
         let mut totals: bool = false;
         if self.kw("WITH") {
-            let start: usize = self.offset();
             match self.word_at(1).as_deref() {
                 Some("TOTALS") => totals = true,
-                Some("ROLLUP" | "CUBE") => self.gap("group_by_modifier", start),
+                Some("ROLLUP" | "CUBE") => {
+                    let group = select.group_by.get_or_insert_with(|| GroupBy {
+                        keyword_span: Default::default(),
+                        expressions: Vec::new(),
+                        all: None,
+                        totals: false,
+                        comments: Vec::new(),
+                        with_modifier: false,
+                    });
+                    let expressions = std::mem::take(&mut group.expressions);
+                    group.with_modifier = true;
+                    group.expressions.push(if self.kw_at(1, "CUBE") {
+                        Expression::Cube(Box::new(Cube {
+                            options: None,
+                            expressions,
+                        }))
+                    } else {
+                        Expression::Rollup(Box::new(Rollup {
+                            options: None,
+                            expressions,
+                        }))
+                    });
+                }
                 _ => return Err(self.error_at(1)),
             }
             self.at += 2;
@@ -304,51 +362,72 @@ impl Parser<'_> {
             return Ok(select);
         }
         let keyword_span = self.token_range(self.at - 2);
-        let items: Vec<Ordered> = self.comma_list(|parser| parser.order_element())?;
-        let filled: bool = items.iter().any(|item| item.with_fill.is_some());
-        select.order_by = Some(order_by(items).written_at(keyword_span));
-        if filled && self.kw("INTERPOLATE") {
-            let start: usize = self.offset();
-            self.at += 1;
-            if self.eat(TokenKind::OpeningRoundBracket) {
-                if !self.is(TokenKind::ClosingRoundBracket) {
-                    self.comma_list(|parser| {
-                        parser.ident()?;
+        let mut items = self.comma_list(Self::order_element)?;
+        if let Some(fill) = items
+            .iter_mut()
+            .rev()
+            .find_map(|item| item.with_fill.as_mut())
+            && self.eat_kw("INTERPOLATE")
+        {
+            let interpolate = if self.eat(TokenKind::OpeningRoundBracket) {
+                let columns = if self.eat(TokenKind::ClosingRoundBracket) {
+                    Vec::new()
+                } else {
+                    let columns = self.comma_list(|parser| {
+                        let name = Expression::Identifier(parser.ident()?);
                         if parser.eat_kw("AS") {
-                            parser.expression()?;
+                            Ok(call("AS", vec![name, parser.expression()?]))
+                        } else {
+                            Ok(name)
                         }
-                        Ok(())
                     })?;
-                }
-                self.expect_kind(TokenKind::ClosingRoundBracket)?;
-            }
-            self.gap("interpolate", start);
+                    self.expect_kind(TokenKind::ClosingRoundBracket)?;
+                    columns
+                };
+                call("INTERPOLATE", columns)
+            } else {
+                var("INTERPOLATE")
+            };
+            fill.interpolate = Some(Box::new(interpolate));
         }
+        select.order_by = Some(order_by(items).written_at(keyword_span));
         Ok(select)
     }
 
     /// `LIMIT [o,] n [OFFSET o] [WITH TIES] [BY ...]`, `OFFSET ... [FETCH ...]`, then a LIMIT.
     fn select_limits(&mut self, mut select: Select) -> Parsing<Select> {
-        let mut limited: bool = false;
-        if self.kw("LIMIT") || self.kw("OFFSET") {
+        if self.kw_in(0, &["LIMIT", "OFFSET", "FETCH"]) {
             select.row_limit_span = self.token_range(self.at);
         }
         if self.eat_kw("LIMIT") {
-            limited = true;
-            let (count, offset) = self.limit_values()?;
-            if self.kws(&["WITH", "TIES"]) {
-                let ties: usize = self.offset();
-                self.at += 2;
-                self.gap("with_ties", ties);
-            }
+            let (mut count, mut offset, mut comma) = self.limit_values()?;
             if self.eat_kw("BY") {
+                if select.distinct_on.is_some() {
+                    return Err(self.error());
+                }
+                select.limit_by_count = Some(Box::new(count));
+                select.limit_by_offset = offset.map(Box::new);
+                select.limit_by_comma = comma;
                 select.limit_by = Some(match self.eat_kw("ALL") {
                     true => Vec::new(),
                     false => self.comma_list(|parser| parser.element())?,
                 });
+                if !self.eat_kw("LIMIT") {
+                    return Ok(select);
+                }
+                (count, offset, comma) = self.limit_values()?;
+            }
+            if select.top.is_some() {
+                return Err(self.error_with("Can not use TOP and LIMIT together", false));
+            }
+            select.limit_with_ties = self.eat_kws(&["WITH", "TIES"]);
+            if select.limit_with_ties && (select.order_by.is_none() || select.distinct_on.is_some())
+            {
+                return Err(self.error());
             }
             select.limit = Some(limit(count));
             select.offset = offset.map(|this| Offset { this, rows: None });
+            select.limit_comma = comma;
         } else if self.eat_kw("OFFSET") {
             let this: Expression = self.element()?;
             let row: bool = self.eat_kw("ROW");
@@ -360,50 +439,54 @@ impl Parser<'_> {
                 this,
                 rows: (row || rows).then_some(true),
             });
-            if self.kw("FETCH") {
-                let fetch: usize = self.offset();
-                self.skip_fetch()?;
-                self.gap("offset_fetch", fetch);
+            select.offset_row = row;
+            if !row && !rows {
+                return Ok(select);
             }
         }
-        if limited && select.limit_by.is_some() && self.kw("LIMIT") {
-            let second: usize = self.offset();
-            self.at += 1;
-            self.limit_values()?;
-            self.eat_kws(&["WITH", "TIES"]);
-            self.gap("limit_after_limit_by", second);
+        if select.limit.is_none() && self.eat_kw("FETCH") {
+            if select.order_by.is_none() {
+                return Err(
+                    self.error_with("Can not use OFFSET FETCH clause without ORDER BY", false)
+                );
+            }
+            let direction = if self.eat_kw("FIRST") {
+                "FIRST"
+            } else {
+                self.expect_kw("NEXT")?;
+                "NEXT"
+            };
+            let count = self.element()?;
+            select.fetch_row = self.eat_kw("ROW");
+            if !select.fetch_row {
+                self.expect_kw("ROWS")?;
+            }
+            let with_ties = self.eat_kws(&["WITH", "TIES"]);
+            if !with_ties {
+                self.expect_kw("ONLY")?;
+            }
+            select.fetch = Some(Fetch {
+                direction: Some(direction.to_owned()),
+                count: Some(count),
+                percent: false,
+                rows: true,
+                with_ties,
+            });
         }
         Ok(select)
     }
 
-    /// `n`, `o, n` or `n OFFSET o`: the count and the offset.
-    fn limit_values(&mut self) -> Parsing<(Expression, Option<Expression>)> {
+    /// `n`, `o, n` or `n OFFSET o`: count, offset and comma spelling.
+    fn limit_values(&mut self) -> Parsing<(Expression, Option<Expression>, bool)> {
         let first: Expression = self.element()?;
-        if self.eat(TokenKind::Comma) {
-            let count: Expression = self.element()?;
-            return Ok((count, Some(first)));
-        }
-        if self.eat_kw("OFFSET") {
-            let offset: Expression = self.element()?;
-            return Ok((first, Some(offset)));
-        }
-        Ok((first, None))
-    }
-
-    /// `FETCH FIRST|NEXT n ROW|ROWS ONLY|WITH TIES`, parsed and not kept.
-    fn skip_fetch(&mut self) -> Parsing<()> {
-        self.expect_kw("FETCH")?;
-        if !self.eat_kw("FIRST") {
-            self.expect_kw("NEXT")?;
-        }
-        self.element()?;
-        if !self.eat_kw("ROW") {
-            self.expect_kw("ROWS")?;
-        }
-        if !self.eat_kws(&["WITH", "TIES"]) {
-            self.expect_kw("ONLY")?;
-        }
-        Ok(())
+        let values = if self.eat(TokenKind::Comma) {
+            (self.element()?, Some(first), true)
+        } else if self.eat_kw("OFFSET") {
+            (first, Some(self.element()?), false)
+        } else {
+            (first, None, false)
+        };
+        Ok(values)
     }
 
     /// The error at the token `offset` ahead.
@@ -468,19 +551,13 @@ impl Parser<'_> {
         if let Ok(node) = named {
             return Ok(node);
         }
-        let start: usize = self.offset();
         let this: Expression = self.expression()?;
-        match self.alias_name(false)? {
-            Some((name, _)) => {
-                let mut node: Cte = cte(name, Vec::new(), this);
-                node.alias_first = false;
-                Ok(node)
-            }
-            None => {
-                self.gap("with_expression_without_alias", start);
-                Ok(cte(Identifier::empty(), Vec::new(), this))
-            }
-        }
+        let name = self
+            .alias_name(false)?
+            .map_or_else(Identifier::empty, |(name, _)| name);
+        let mut node = cte(name, Vec::new(), this);
+        node.alias_first = false;
+        Ok(node)
     }
 
     /// `ParserSetQuery(true)`: `name = value, ...` as equalities.

@@ -139,6 +139,7 @@ impl Parser {
             return Ok(Some(Expression::Identifier(Identifier {
                 name: String::new(),
                 quoted: false,
+                quote_delimiter: None,
                 trailing_comments: Vec::new(),
                 span: None,
             })));

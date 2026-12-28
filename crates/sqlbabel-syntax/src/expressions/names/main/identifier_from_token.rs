@@ -8,6 +8,7 @@ pub fn identifier_from_token(token: Token, quoted: bool) -> Identifier {
     Identifier {
         name: token.text,
         quoted,
+        quote_delimiter: None,
         trailing_comments: Vec::new(),
         span: Some(token.span),
     }

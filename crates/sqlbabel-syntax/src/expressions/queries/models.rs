@@ -25,10 +25,13 @@ pub struct Select {
     pub from: Option<From>,
     /// JOIN clauses applied after the FROM source.
     pub joins: Vec<Join>,
+    /// Column names following the complete table expression, including its joins.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub table_column_aliases: Vec<Identifier>,
     pub lateral_views: Vec<LateralView>,
     /// ClickHouse PREWHERE clause
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub prewhere: Option<Expression>,
+    pub prewhere: Option<Box<Expression>>,
     pub where_clause: Option<Where>,
     pub group_by: Option<GroupBy>,
     pub having: Option<Having>,
@@ -39,6 +42,24 @@ pub struct Select {
     pub sort_by: Option<SortBy>,
     pub limit: Option<Limit>,
     pub offset: Option<Offset>,
+    /// LIMIT offset, count rather than LIMIT count OFFSET offset.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub limit_comma: bool,
+    /// Include rows tied with the final row of a LIMIT.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub limit_with_ties: bool,
+    /// Singular ROW spelling of the OFFSET and FETCH clauses.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub offset_row: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub fetch_row: bool,
+    /// Per-group bounds are independent of the final query limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit_by_count: Option<Box<Expression>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit_by_offset: Option<Box<Expression>>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub limit_by_comma: bool,
     /// ClickHouse LIMIT BY clause expressions
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit_by: Option<Vec<Expression>>,
@@ -170,6 +191,14 @@ impl Select {
             sort_by: None,
             limit: None,
             offset: None,
+            limit_comma: false,
+            limit_with_ties: false,
+            table_column_aliases: Vec::new(),
+            offset_row: false,
+            fetch_row: false,
+            limit_by_count: None,
+            limit_by_offset: None,
+            limit_by_comma: false,
             limit_by: None,
             fetch: None,
             distinct: false,
@@ -806,6 +835,12 @@ pub struct Join {
     pub use_outer_keyword: bool,
     /// Whether the ON/USING condition was deferred (assigned right-to-left for chained JOINs)
     pub deferred_condition: bool,
+    /// Explicit join locality, such as GLOBAL or LOCAL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locality: Option<String>,
+    /// Explicit matching policy, such as ANY or ALL, independent of join direction.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strictness: Option<String>,
     /// TSQL join hint: LOOP, HASH, MERGE (e.g., INNER LOOP JOIN)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub join_hint: Option<String>,
@@ -1530,7 +1565,11 @@ pub struct With {
 /// One CTE: name, optional column list, body, and optional [NOT] MATERIALIZED hint.
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Cte {
-    /// The CTE name.
+    /// The CTE name, omitted for an unaliased WITH expression.
+    #[serde(
+        default = "Identifier::empty",
+        skip_serializing_if = "Identifier::is_unwritten"
+    )]
     pub alias: Identifier,
     /// The CTE body (typically a SELECT, UNION, etc.).
     pub this: Expression,

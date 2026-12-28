@@ -2979,3 +2979,63 @@ ids = ["ch.ddl.create.view.create-window-view-as.o053"]
 retired_in = "c815dab4f88025b28813e2a026cee1ccf8751c60"
 reason = "ClickHouse 26.1.12.23 returned Code 62 at positions 57 and 85: Expected substitution name (identifier). Bare keywords are valid parameter names; quoted names are not."
 ids = ["ch.ddl.create.view.create-view-as-select.parameterized-view.o030", "ch.ddl.create.view.create-view-as-select.parameterized-view.o032", "ch.ddl.create.view.create-view-as-select.parameterized-view.o038", "ch.ddl.create.view.create-view-as-select.parameterized-view.o039"]
+
+[[retired]]
+retired_in = "b1117ea4465856ef8707d0e2368dbd44b6ff4120"
+reason = "ClickHouse 26.1.12.23 rejects an empty second argument list (Code 62). Omit the entire parameter list for the unparameterized call instead."
+ids = ["ch.functions.aggregate.grouparrayinsertat.o007"]
+
+[[retired]]
+retired_in = "0ce1a796eb52b1092ae2ffaad4884f6f3cb763eb"
+reason = "ClickHouse 26.1.12.23 parses a trailing decimal point and an empty numbers argument list. Splitting the decimal into three tokens masks both results."
+ids = ["ch.query.select.limit.select-top-from-numbers.syntax.o004", "ch.query.select.limit.select-top-from-numbers.syntax.o008"]
+
+[[retired]]
+retired_in = "0ce1a796eb52b1092ae2ffaad4884f6f3cb763eb"
+reason = "ClickHouse 26.1.12.23 rejects a second offset after a comma limit (Code 62). The comma and keyword supply the same operand."
+ids = ["ch.query.select.offset.subscript.syntax.o016"]
+
+[[retired]]
+retired_in = "0ce1a796eb52b1092ae2ffaad4884f6f3cb763eb"
+reason = "ClickHouse 26.1.12.23 reads (1,) as a one-element tuple; a missing second coordinate is not a syntax error."
+ids = ["ch.functions.geo.coordinates.pointinpolygon.o004"]
+
+[[retired]]
+retired_in = "0ce1a796eb52b1092ae2ffaad4884f6f3cb763eb"
+reason = "ClickHouse 26.1.12.23 parses an equality without SETTINGS as an ordinary argument."
+ids = ["ch.functions.table.executable.o013"]
+
+[[retired]]
+retired_in = "cdaf6f53b0f81b49f4cade6d4c8c93ad23fdea6f"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+ids = ["ch.security_admin.create.row-policy.o032", "ch.security_admin.create.row-policy.o035", "ch.security_admin.create.row-policy.o087", "ch.security_admin.create.row-policy.o096", "ch.security_admin.create.row-policy.o112"]
+
+[[retired]]
+retired_in = "cdaf6f53b0f81b49f4cade6d4c8c93ad23fdea6f"
+reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
+ids = ["ch.security_admin.alter.row-policy.o031", "ch.security_admin.alter.row-policy.o034", "ch.security_admin.alter.row-policy.o043", "ch.security_admin.alter.row-policy.o046", "ch.security_admin.alter.row-policy.o088", "ch.security_admin.alter.row-policy.o099", "ch.security_admin.alter.row-policy.o103", "ch.security_admin.alter.row-policy.o118", "ch.security_admin.alter.row-policy.o120"]
+
+[[retired]]
+retired_in = "7f495c1dde7318fa0cec3c0780b86b7d0f1945a0"
+reason = "ClickHouse 26.1.12.23: A numeric expression is accepted before a star with EXCEPT. The original rejection came from applying EXCEPT to a scalar, not the number."
+ids = ["ch.query.select.except.except-from.o040", "ch.query.select.except.except-from.o041"]
+
+[[retired]]
+retired_in = "7f495c1dde7318fa0cec3c0780b86b7d0f1945a0"
+reason = "ClickHouse 26.1.12.23: INTERPOLATE ( ) parses after WITH FILL. Without a filled order key the clause itself fails."
+ids = ["ch.query.select.select-join-on-using.o138"]
+
+[[retired]]
+retired_in = "7f495c1dde7318fa0cec3c0780b86b7d0f1945a0"
+reason = "ClickHouse 26.1.12.23: COMPRESSION Int32 returns Code 62. The method is a quoted string, not a data type."
+ids = ["ch.query.select.select-join-on-using.o177"]
+
+[[retired]]
+retired_in = "7f495c1dde7318fa0cec3c0780b86b7d0f1945a0"
+reason = "ClickHouse 26.1.12.23: DISTINCT ON and LIMIT BY fail together. The former supplies its own per-group bound."
+ids = ["ch.query.select.select-join-on-using.o211"]
+
+[[retired]]
+retired_in = "4b7661023f774b7860b7569c851e11a3868fa4a0"
+reason = "ClickHouse 26.1.12.23: Tuple(n1) parses as a single unnamed type. A numeric literal in the field type slot fails during parsing."
+ids = ["ch.expressions.type.tuple.tuple-type.o017"]

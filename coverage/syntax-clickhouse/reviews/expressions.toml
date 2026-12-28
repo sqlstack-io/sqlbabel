@@ -2621,3 +2621,106 @@ note = "Both captures accepted all 10 cases. Each has a distinct nonopaque tree.
 
 [review.definitions]
 "ch.expressions.syntax.numeric-literal" = "ab7bad646723e8aea980820674ddfda3f18a643b35e36b11bc7793f17856c7f0"
+
+[[review]]
+id = "ch-expressions-155"
+family = "expressions"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.special-data-types.interval",
+]
+resolves = ["ch-expressions-068"]
+note = "Syntax only. The pinned page uses INTERVAL n unit to construct intervals. All eleven declared units survive. Standalone type spellings are outside these obligations."
+
+[review.fingerprints]
+"ch.expressions.type.special-data-types.interval" = "2b78e297c9a485dfa98d2eaf7fac925a68bbe474add9a6b5792e52052f2c4eec"
+
+[review.definitions]
+"ch.expressions.type.special-data-types.interval" = "d01e96d32b5d3a5c4d076cc6a74ce99411c0f3ad640cae96bdc21016818b97b8"
+
+[[review]]
+id = "ch-expressions-156"
+family = "expressions"
+parser_tree = "e4c437ba696c7d68be1329d55454fff9bc518d6b"
+reviewed_utc = "2026-12-28T12:13:57Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.in",
+]
+note = "Syntax only. List, nested subquery and table operands remain distinct, including GLOBAL NOT and the database qualifier."
+
+[review.fingerprints]
+"ch.expressions.operator.in" = "745c7bd7fb0d29e06432bce844044138092c5eed7cf28e201138857c6833d8c9"
+
+[review.definitions]
+"ch.expressions.operator.in" = "ad1687fe0fe3a7b377f5c928b50432650a0330d8b65b55dccf6051949ac73a7b"
+
+[[review]]
+id = "ch-expressions-157"
+family = "expressions"
+parser_tree = "e4c437ba696c7d68be1329d55454fff9bc518d6b"
+reviewed_utc = "2026-12-28T12:13:57Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.syntax.comments",
+]
+note = "Syntax only. The four recorded comment delimiters survive; the unterminated block fails."
+
+[review.fingerprints]
+"ch.expressions.syntax.comments" = "977e612d8530fd5cc91655880613ce9a093c9c2e32ad6f344a26a2fb4509c550"
+
+[review.definitions]
+"ch.expressions.syntax.comments" = "23ed30ff54fb62c2e22795179531f64c59d2170f49befd1918f5ebbdc4c62e8e"
+
+[[review]]
+id = "ch-expressions-158"
+family = "expressions"
+parser_tree = "e4c437ba696c7d68be1329d55454fff9bc518d6b"
+reviewed_utc = "2026-12-28T12:13:57Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.syntax.quoted-identifier",
+]
+note = "Syntax only. Both quoted aliases retain the space and distinguish the backtick delimiter."
+
+[review.fingerprints]
+"ch.expressions.syntax.quoted-identifier" = "d2e7b489cfce816ef01617b06126a1a45b4cee23d3f9387400de2e476ab37ae1"
+
+[review.definitions]
+"ch.expressions.syntax.quoted-identifier" = "70025476918cc7043141ac003aea22ba9f4eb069ad0d0b17d4c8afba530cc0b8"
+
+[[review]]
+id = "ch-expressions-159"
+family = "expressions"
+parser_tree = "e4c437ba696c7d68be1329d55454fff9bc518d6b"
+reviewed_utc = "2026-12-28T12:13:57Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.newjson.select-from",
+]
+note = "Syntax only. All three JSON array paths retain the array selector and distinct final fields."
+
+[review.fingerprints]
+"ch.expressions.type.newjson.select-from" = "a18ce9edf301acb89405ab61409f047abdac30e54466d02fb2c3c925021a54a3"
+
+[review.definitions]
+"ch.expressions.type.newjson.select-from" = "b728f43d89cfbdc36d5e1824cd9e64df371646a497455058b661153252da405b"
+
+[[review]]
+id = "ch-expressions-160"
+family = "expressions"
+parser_tree = "e4c437ba696c7d68be1329d55454fff9bc518d6b"
+reviewed_utc = "2026-12-28T12:13:57Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.tuple.tuple-type",
+]
+note = "Syntax only. The uncredited o017 retirement is justified. Both lone type names reach Code 50; the numeric field type fails with Code 62. The prior SQL remains."
+
+[review.fingerprints]
+"ch.expressions.type.tuple.tuple-type" = "96872d28a3087a58d7867d928be43e6a73d422be89d9863603d318ea3ce9ee37"
+
+[review.definitions]
+"ch.expressions.type.tuple.tuple-type" = "69ecda25968bfce1521bd8e097a29def7f6b1d6e03153ae2c531aec51ae01263"

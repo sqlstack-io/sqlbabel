@@ -1,0 +1,68 @@
+{
+  "product": "79dd97fb78c3c8a50d544b34fe697fc243f2f839",
+  "evidence": "8af7e47ad3542e16b527b294a8917f6c4700c9f0",
+  "parser_tree": "e4c437ba696c7d68be1329d55454fff9bc518d6b",
+  "reviewed_utc": "2026-12-28T12:15:12.975324+00:00",
+  "root_tree": "d496fa4241d2c2d67cc5396e6847247e45fe03ec",
+  "cloud_sha256": "d1f1e5704e0727245fb45498da16a36b6dda253962ea62f7aa6fc2d323d94a8f",
+  "docs_commit": "e5aa07a1b9a49d30966e78eb92221c0e9225c50e",
+  "scope": "Cloud supplement only. One parser batch, separate DROP control and 13 lifecycle records. SHOW reflects the altered expression and final policy, table and database counts are zero. No 26.1, translation or masking enforcement credit.",
+  "forms": {
+    "ch.ddl.drop.masking-policy-on": {
+      "verdict": "approved",
+      "source": "doc.statements.drop",
+      "page_sha256": "8af9b9ae9836e7c1ab2e61dae5d150658b0fd0a0fe7b1f2b2c377f9e5c41c275",
+      "reason": "DROP deletes the same masking policy object whose CREATE and ALTER pages both carry the Cloud-only badge. This is an object-scope inference, not a page badge.",
+      "credit_26_1": false,
+      "accepted": 16,
+      "rejected": 12,
+      "note": "Parser agreement and a separate executed masking lifecycle. Both reject catalogue-positive ON CLUSTER before FROM and accept the reversed order in a separate parser control. Only plain DROP was executed."
+    },
+    "ch.functions.table.s3.s3-extra-credentials": {
+      "verdict": "approved",
+      "source": "doc.table-functions.s3",
+      "page_sha256": "da45a7091580c3c04853a46680d7736e2fcf2f520eb010bb9213715bf2dc2c0d",
+      "reason": "The Cloud credentials section documents role_arn in extra_credentials. This exclusion does not extend to ordinary s3 calls.",
+      "credit_26_1": false,
+      "accepted": 1,
+      "rejected": 7,
+      "note": "Parser only. No S3 access or execution demonstrated."
+    },
+    "ch.security_admin.alter.masking-policy": {
+      "verdict": "approved",
+      "source": "doc.statements.alter.masking-policy",
+      "page_sha256": "db4497ceb4087eda93139097e8d364eac788ade10936c85a789b3c3dc4860ec9",
+      "reason": "The pinned ALTER MASKING POLICY page carries <CloudOnlyBadge/>.",
+      "credit_26_1": false,
+      "accepted": 19,
+      "rejected": 19,
+      "note": "Parser agreement and a separate executed masking lifecycle."
+    },
+    "ch.security_admin.create.masking-policy": {
+      "verdict": "approved",
+      "source": "doc.statements.create.masking-policy",
+      "page_sha256": "fd8e3cc73dae2f42c033bc640159c952cb1d54b439991ed9fc3211aca6868ef0",
+      "reason": "The pinned CREATE MASKING POLICY page carries <CloudOnlyBadge/>.",
+      "credit_26_1": false,
+      "accepted": 19,
+      "rejected": 24,
+      "note": "Parser agreement and a separate executed masking lifecycle."
+    },
+    "ch.utility.show.create-masking-policy-on": {
+      "verdict": "approved",
+      "source": "doc.statements.show",
+      "page_sha256": "9a636dcd7511159ef4c382f66e3dfc62985bdf6c0bf17920eb2f774537255b59",
+      "reason": "SHOW CREATE describes the same masking policy object whose CREATE and ALTER pages both carry the Cloud-only badge. This is an object-scope inference, not a page badge.",
+      "credit_26_1": false,
+      "accepted": 11,
+      "rejected": 9,
+      "note": "Parser agreement and a separate executed masking lifecycle."
+    }
+  },
+  "release": "26.8.1.1107",
+  "files": {
+    "parsed-26.8.1.1107.jsonl": "aaed85ce19624964d136fdfbc8abbf789a83d28fa6d509cfe617ab0f9e716f95",
+    "executed-26.8.1.1107.jsonl": "0fba2ace66f479345288bcc94cd741a56cc83d0786d55fa6a35ef40bea9dc46b",
+    "drop-order-26.8.1.1107.jsonl": "8384ac2735cbfc18a724dc9562bf16063a24ae6ed3aa96aa542f51c44f7c06e7"
+  }
+}

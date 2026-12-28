@@ -307,8 +307,6 @@ fn query_key(tokens: &[&Token]) -> Option<&'static str> {
         TokenKind::OpeningRoundBracket if word(1, "FROM") => Some("from_first"),
         TokenKind::OpeningRoundBracket if word(1, "ALL") => Some("aggregate_all"),
         _ if word(0, "SELECT") && word(1, "ALL") => Some("select_all"),
-        _ if word(0, "VIEW") && kind(1) == open && word(2, "SELECT") => Some("view_query"),
-        _ if word(0, "GROUPING") && kind(1) == open => Some("grouping_call"),
         _ if word(0, "OFFSET") && (word(2, "ROW") || word(2, "ROWS")) => Some("offset_rows"),
         _ if word(0, "COLLATE") && kind(1) == Some(TokenKind::StringLiteral) => Some("collate"),
         _ => None,

@@ -9,7 +9,7 @@ use sqlbabel_syntax::expressions::typed_functions::models::IfFunc;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{
-    alias, between, binary, call, in_list, lambda, null_test,
+    alias, between, binary, call, in_list, lambda, null_test, table,
 };
 use crate::parse::constants::{
     BANG_EQUALS, DOUBLE_EQUALS, PRIORITY_ACCESS, PRIORITY_ADD, PRIORITY_AND, PRIORITY_BETWEEN,
@@ -142,8 +142,15 @@ impl Parser<'_> {
     /// `ParserExpressionWithOptionalAlias`: an alias may also be a bare name that is no keyword.
     pub(crate) fn aliased(&mut self) -> Parsing<Expression> {
         let first: usize = self.at;
+        let mut prefix = 0;
+        while self.is_at(prefix, crate::parse::_helpers::tree::cursor::is_identifier)
+            && self.kind_at(prefix + 1, TokenKind::Dot)
+        {
+            prefix += 2;
+        }
+        let wildcard = self.kind_at(prefix, TokenKind::Asterisk);
         let this: Expression = self.expression()?;
-        if matches!(this, Expression::Star(_)) {
+        if wildcard {
             return Ok(self.spanned(first, this));
         }
         let bare: bool = !matches!(&this, Expression::Column(column)
@@ -378,11 +385,18 @@ impl Parser<'_> {
                 let (items, query) = match right {
                     Expression::Tuple(tuple) => (tuple.expressions, None),
                     Expression::Subquery(subquery) => (Vec::new(), Some(subquery.this)),
+                    Expression::Column(column) => {
+                        let parts: Vec<Identifier> =
+                            column.table.into_iter().chain([column.name]).collect();
+                        (Vec::new(), Some(Expression::Table(Box::new(table(parts)))))
+                    }
                     other => (vec![other], None),
                 };
+                let is_field = matches!(query, Some(Expression::Table(_)));
                 let mut node: Expression = in_list(left, items, query, not);
                 if let Expression::In(node) = &mut node {
                     node.global = global;
+                    node.is_field = is_field;
                 }
                 node
             }
@@ -409,11 +423,10 @@ impl Parser<'_> {
     fn tuple_element(&mut self, left: Expression) -> Parsing<Expression> {
         if self.is(TokenKind::Asterisk) {
             self.at += 1;
-            let mut star = crate::parse::_helpers::tree::nodes::star(None, None);
-            self.star_transformers(&mut star)?;
+            let star = crate::parse::_helpers::tree::nodes::star(None, None);
             return Ok(call(
                 "tupleElement",
-                vec![left, Expression::Star(Box::new(star))],
+                vec![left, self.star_transformers(star)?],
             ));
         }
         if self.is_at(0, crate::parse::_helpers::tree::cursor::is_identifier) {

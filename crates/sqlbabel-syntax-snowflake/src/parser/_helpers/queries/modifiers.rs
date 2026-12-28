@@ -1544,6 +1544,8 @@ impl Parser {
                 use_inner_keyword,
                 use_outer_keyword,
                 deferred_condition: false,
+                locality: None,
+                strictness: None,
                 join_hint: None,
                 match_condition: None,
                 pivots: Vec::new(),
@@ -1569,6 +1571,7 @@ impl Parser {
                 col_ident = Identifier {
                     name: format!("{}.{}", col_ident.name, part.name),
                     quoted: col_ident.quoted || part.quoted,
+                    quote_delimiter: None,
                     trailing_comments: Vec::new(),
                     span: col_ident
                         .span

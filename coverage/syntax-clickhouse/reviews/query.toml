@@ -377,3 +377,344 @@ note = "Accepted ka20f2f8e50f4 supplies both aliases together for o027. The two 
 
 [review.definitions]
 "ch.query.select.join.paste-join" = "89d14653f6ce28b50c9aae6fd19cb758efdc09a09e3d194a6005a24eecf65935"
+
+[[review]]
+id = "ch-query-023"
+family = "query"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.except-modifier",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. The declared operands remain structured. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.except-modifier" = "6e3068fe051782ee0dbff150298f51a12c46b51fad76db80892c30135088476c"
+
+[review.definitions]
+"ch.query.select.except-modifier" = "aa780477d27df6847b8120cd396a924341b73df473d0e6411a83ba689407c5d3"
+
+[[review]]
+id = "ch-query-024"
+family = "query"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.from.from-first",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. The declared operands remain structured. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.from.from-first" = "1a159dd412bbf101211a502e191bff6b1b6efd2141c2070ea9f30b26fa802b6d"
+
+[review.definitions]
+"ch.query.select.from.from-first" = "aceef7e4a66f2255df514f2b9182013f6e0759b9bd04c05042fd262d3d50ef58"
+
+[[review]]
+id = "ch-query-025"
+family = "query"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.replace-modifier",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. The declared operands remain structured. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.replace-modifier" = "fee35d51d8cfb9acf6c0dab413fd390060eeb2e81f8f1c8911650fd6529e5090"
+
+[review.definitions]
+"ch.query.select.replace-modifier" = "6786db650f236790248fbe8fe6b59e0655d5cd20daf2731365b05a1a4f3d57fe"
+
+[[review]]
+id = "ch-query-026"
+family = "query"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:50:43Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.sample",
+]
+note = "Syntax only. Native whole-text parsing and the strict tree agree. The declared operands remain structured. No service, execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.sample" = "d64918e5b053d919446f455d314e0b826ee6dd0eed3ffdc202904f3faf65d900"
+
+[review.definitions]
+"ch.query.select.sample" = "7684324371bd7f53724432d0a17ee4b87efeaa58b4f645d911c2a0e35822240e"
+
+[[review]]
+id = "ch-query-027"
+family = "query"
+parser_tree = "57e7d5037ddc6c21812ead756de5be03db7a53e9"
+reviewed_utc = "2026-12-28T11:11:33Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.all.aggregate-all",
+]
+note = "Syntax only. The aggregate retains explicit ALL, distinct from sum(1), sum(ALL) and sum(DISTINCT 1)."
+
+[review.fingerprints]
+"ch.query.select.all.aggregate-all" = "6be7d4184a7f4d65a7b03f1cd0a1f1a7dca8afdad1e0448f32b20e7b85ca8d82"
+
+[review.definitions]
+"ch.query.select.all.aggregate-all" = "99c04d8eab71890afeedd64a19378142edf4d87d9f2697e70d02e88b4445f053"
+
+[[review]]
+id = "ch-query-028"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.limit-by",
+]
+note = "Syntax only. Per-group count and offset remain separate from final LIMIT, including when both clauses are present."
+
+[review.fingerprints]
+"ch.query.select.limit-by" = "b61f9d6bdc99cf511af143bd4eca585252b5fbf4239c3b2288219c0edc151fc2"
+
+[review.definitions]
+"ch.query.select.limit-by" = "5875a3ff43c749b58cd54dfe92c41f2815438da5fb4442e1d3b77a099c0f1e53"
+
+[[review]]
+id = "ch-query-029"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.limit.limit-offset",
+]
+resolves = ["ch-query-006"]
+note = "Syntax only. Comma and keyword spellings retain their distinct flags, count and offset. A second offset after a comma limit is rejected."
+
+[review.fingerprints]
+"ch.query.select.limit.limit-offset" = "ac0ed9bfdb06da38ad1de28934b4b4d6ec3c45779f61d6ca1311d4450a30930f"
+
+[review.definitions]
+"ch.query.select.limit.limit-offset" = "c1c5e99853382d932b4679edf987abd00d20d326c5437ec109e587dd458462ac"
+
+[[review]]
+id = "ch-query-030"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.limit.limit.syntax",
+]
+note = "Syntax only. Comma and keyword spellings retain their distinct flags, count and offset. A second offset after a comma limit is rejected."
+
+[review.fingerprints]
+"ch.query.select.limit.limit.syntax" = "13ab67be994c4503f3d7510ae4aaad667801ee1019d62fa8fe2f3324d753e723"
+
+[review.definitions]
+"ch.query.select.limit.limit.syntax" = "10166d84fae03c58a501d1f484ae1f79e4a656a80dbed6a902aeda35c22460cb"
+
+[[review]]
+id = "ch-query-031"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.limit.select-top-from-numbers",
+]
+note = "Syntax only. TOP retains the numeric spelling and the numbers call."
+
+[review.fingerprints]
+"ch.query.select.limit.select-top-from-numbers" = "b6afc2a413bf84e996a8b672d68c04a9db16875521de257342b9ab0a4153e3fe"
+
+[review.definitions]
+"ch.query.select.limit.select-top-from-numbers" = "8c8520b2881ccf63118cc4c140f3774cba7c40fe3e82c08593f66df1dfc9fa3b"
+
+[[review]]
+id = "ch-query-032"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.limit.select-top-from-numbers.syntax",
+]
+note = "Syntax only. TOP retains the numeric spelling and the numbers call. EXPLAIN AST checks the empty argument list without running the source. The trailing decimal point is accepted, but a separated dot is rejected."
+
+[review.fingerprints]
+"ch.query.select.limit.select-top-from-numbers.syntax" = "6907ea0a143ce921fd1a50efc757c2733582c4a838afccb0d503a0f7efbead83"
+
+[review.definitions]
+"ch.query.select.limit.select-top-from-numbers.syntax" = "35a420f568f40bbe557edc8f6d7f8b55fe82ad7b55d24da70b5af97eede2e77c"
+
+[[review]]
+id = "ch-query-033"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.offset.subscript",
+]
+note = "Syntax only. ROW and ROWS, FETCH FIRST and NEXT, and ONLY versus WITH TIES are distinct. Count and offset remain independent."
+
+[review.fingerprints]
+"ch.query.select.offset.subscript" = "3cc3a87fe55e7e986d335a2adb16d5c3bab9b237bb0691d4580755b4112dfadf"
+
+[review.definitions]
+"ch.query.select.offset.subscript" = "237d07fbf1a8e0448d74eac91da07388265fdfbafefbea87ebb061ae609f8d77"
+
+[[review]]
+id = "ch-query-034"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.offset.subscript.syntax",
+]
+note = "Syntax only. Comma and keyword spellings retain their distinct flags, count and offset. A second offset after a comma limit is rejected."
+
+[review.fingerprints]
+"ch.query.select.offset.subscript.syntax" = "733248fc769d62e3005dfeef63844507ca38f86618c0c25e988c5ea9ff0a82a3"
+
+[review.definitions]
+"ch.query.select.offset.subscript.syntax" = "00a558bfa5ee5ddc6a2c956677ff4fa344c6124edbc1acf9ee86e4b7d27b9c61"
+
+[[review]]
+id = "ch-query-035"
+family = "query"
+parser_tree = "e51fb872a9a01be6a415660e721b85011888c696"
+reviewed_utc = "2026-12-28T11:21:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.union",
+]
+note = "Syntax only. Bare UNION, UNION ALL and UNION DISTINCT retain separate modifiers and both branches. Code 558 is after parsing."
+
+[review.fingerprints]
+"ch.query.select.union" = "7e3d7cf58c240f8fc3c83afc4405a8d47a7d6615045fdeff9fc323a63762f71c"
+
+[review.definitions]
+"ch.query.select.union" = "129ab86ca161eaf950a53fb32c9d344022f5ab753b755afdb1adc5bc58f0e51b"
+
+[[review]]
+id = "ch-query-036"
+family = "query"
+parser_tree = "2c181ec3c32b87b46f7911cf4a0d732d512db1da"
+reviewed_utc = "2026-12-28T12:05:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.apply-modifier",
+]
+note = "Syntax only. The strict tree preserves the written modifiers and identifiers. Whole-text parsing and both recordings agree. No execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.apply-modifier" = "621583708f91fa38d88daaaff451d6ae6bb0f0a538964065eb288e55f9a72e1a"
+
+[review.definitions]
+"ch.query.select.apply-modifier" = "66e6c7c529e00664fc4d966df55fbe9714b8e0bb34a9167f001a5d56d573b1eb"
+
+[[review]]
+id = "ch-query-037"
+family = "query"
+parser_tree = "2c181ec3c32b87b46f7911cf4a0d732d512db1da"
+reviewed_utc = "2026-12-28T12:05:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.into-outfile",
+]
+note = "Syntax only. The strict tree preserves the written modifiers and identifiers. Whole-text parsing and both recordings agree. No execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.into-outfile" = "6e193a672806b1f24f25acbe81636f4f6a41520c1c7731fba79e9d8dc5f60dbe"
+
+[review.definitions]
+"ch.query.select.into-outfile" = "897304d0c05d9e3b9076485d7a119fc0eb57deb8c67ae3afa30ddbdfd66a4725"
+
+[[review]]
+id = "ch-query-038"
+family = "query"
+parser_tree = "2c181ec3c32b87b46f7911cf4a0d732d512db1da"
+reviewed_utc = "2026-12-28T12:05:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.join",
+]
+note = "Syntax only. The strict tree preserves the written modifiers and identifiers. Whole-text parsing and both recordings agree. No execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.join" = "803b2e5aaefd1f837564b2ac27bc58978879530b9c0e011be50536059c393065"
+
+[review.definitions]
+"ch.query.select.join" = "f07eb1cc95987db34c1760eb65a3f9785f808fa5e74d3dd4f70def877be4ca20"
+
+[[review]]
+id = "ch-query-039"
+family = "query"
+parser_tree = "2c181ec3c32b87b46f7911cf4a0d732d512db1da"
+reviewed_utc = "2026-12-28T12:05:35Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.order-by.order-by-modifiers",
+]
+note = "Syntax only. The strict tree preserves the written modifiers and identifiers. Whole-text parsing and both recordings agree. No execution or translation credit."
+
+[review.fingerprints]
+"ch.query.select.order-by.order-by-modifiers" = "35db12455bdc18909bddb36e687c4602896a44beb7a8539486b7980938accb75"
+
+[review.definitions]
+"ch.query.select.order-by.order-by-modifiers" = "04d6e9c7b7b6a0f80ab24d124bfae565d620ab362dbbd5339b9b4195dd98b539"
+
+[[review]]
+id = "ch-query-040"
+family = "query"
+parser_tree = "e4c437ba696c7d68be1329d55454fff9bc518d6b"
+reviewed_utc = "2026-12-28T12:13:57Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.except.except-from",
+]
+note = "Syntax only. All five quoted keyword variants now preserve the transformed star."
+
+[review.fingerprints]
+"ch.query.select.except.except-from" = "5ff7eec4c06ba44c86386cd5ae582b8959f0c155a8c22d229773fad967895fff"
+
+[review.definitions]
+"ch.query.select.except.except-from" = "473927894bfc9d939a528f493d5aefce78c3f1214de0d29a7fe10b9fe898f082"
+
+[[review]]
+id = "ch-query-041"
+family = "query"
+parser_tree = "e4c437ba696c7d68be1329d55454fff9bc518d6b"
+reviewed_utc = "2026-12-28T12:13:57Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.order-by",
+]
+note = "Syntax only. The missing operands now target the filled sort key. String STEP and STALENESS parse before semantic failure."
+
+[review.fingerprints]
+"ch.query.select.order-by" = "4e52698b1ff22d655fd5a3ddd48151c15d7f0865b0dea51523fa4f4370073a2f"
+
+[review.definitions]
+"ch.query.select.order-by" = "864b9fbe2c4204d0d0f5d10249a2db36e6c00bab696d6a898c8fd07352ff89c5"
+
+[[review]]
+id = "ch-query-042"
+family = "query"
+parser_tree = "e4c437ba696c7d68be1329d55454fff9bc518d6b"
+reviewed_utc = "2026-12-28T12:13:57Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.select-join-on-using",
+]
+note = "Syntax only. The quoted alias-list entry survives. An unaliased WITH expression omits alias. Ordered LIMIT, fill, compression and ARRAY controls isolate the intended tokens."
+
+[review.fingerprints]
+"ch.query.select.select-join-on-using" = "0386dd512c6b0a098476435bb0885b317ca93c90605197bfe3a4dddd2cd75971"
+
+[review.definitions]
+"ch.query.select.select-join-on-using" = "5899b5946de8f2272cac55a496ae3d17f03bbbf78d433f43ff33bd985c8ccf1b"

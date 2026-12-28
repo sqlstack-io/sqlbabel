@@ -268,7 +268,7 @@ pub(crate) fn call(name: &str, args: Vec<Expression>) -> Expression {
 
 pub(crate) fn aggregate(
     function: Function,
-    distinct: bool,
+    set_quantifier: SetQuantifier,
     filter: Option<Expression>,
     ignore_nulls: Option<bool>,
 ) -> Expression {
@@ -284,7 +284,7 @@ pub(crate) fn aggregate(
     Expression::AggregateFunction(Box::new(AggregateFunction {
         name,
         args: function.args,
-        set_quantifier: SetQuantifier::from_distinct(distinct),
+        set_quantifier,
         filter,
         ignore_nulls,
         qualified_name: function.qualified_name,
@@ -431,6 +431,8 @@ pub(crate) fn join(
         use_inner_keyword: keywords.0,
         use_outer_keyword: keywords.1,
         deferred_condition: false,
+        locality: None,
+        strictness: None,
         join_hint: None,
         match_condition: None,
         pivots: Vec::new(),

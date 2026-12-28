@@ -9,7 +9,7 @@ use sqlbabel_syntax::tokens::models::{SeparatorSpans, SourceSpan};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
-    boolean, call, case, column_from, literal, null, star, string, subquery, tuple, var,
+    boolean, call, case, column_from, dot, literal, null, star, string, subquery, tuple, var,
 };
 use crate::parse::constants::{
     COLUMN_NAME_PARTS, IDENTIFIER_PARAMETER_TYPE, INTERVAL_UNITS, TRUE_KEYWORD,
@@ -136,9 +136,7 @@ impl Parser<'_> {
             }
             TokenKind::Asterisk => {
                 self.at += 1;
-                let mut node: Star = star(None, None);
-                self.star_transformers(&mut node)?;
-                Ok(Expression::Star(Box::new(node)))
+                self.star_transformers(star(None, None))
             }
             TokenKind::BareWord | TokenKind::QuotedIdentifier if is_identifier(&token) => {
                 self.name_operand()
@@ -276,47 +274,42 @@ impl Parser<'_> {
 
     /// A name: a call when `(` follows, a qualified asterisk, or a compound identifier.
     fn name_operand(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
         let parts: Vec<Identifier> = self.compound_identifier()?;
-        if parts.len() > 1 && self.json_array_subcolumn() {
-            self.gap("json_array_subcolumn", start);
-            return Ok(column_from(parts));
-        }
         if self.is(TokenKind::OpeningRoundBracket) {
             self.at += 1;
             return self.function_layer(parts);
         }
         if self.is(TokenKind::Dot) && self.kind_at(1, TokenKind::Asterisk) {
             self.at += 2;
-            let mut node: Star = star(
+            let node: Star = star(
                 Some(crate::parse::_helpers::tree::nodes::joined(parts)),
                 None,
             );
-            self.star_transformers(&mut node)?;
-            return Ok(Expression::Star(Box::new(node)));
+            return self.star_transformers(node);
         }
-        self.within_depth(parts.len().saturating_sub(COLUMN_NAME_PARTS))?;
-        Ok(column_from(parts))
-    }
-
-    /// After a dotted name, `[]` and the path past it: a JSON `Array(JSON)` subcolumn, consumed.
-    fn json_array_subcolumn(&mut self) -> bool {
-        let mut found: bool = false;
+        let mut links = parts.len().saturating_sub(COLUMN_NAME_PARTS);
+        self.within_depth(links)?;
+        let dotted = parts.len() > 1;
+        let mut path = column_from(parts);
+        if !dotted {
+            return Ok(path);
+        }
         loop {
             if self.is(TokenKind::OpeningSquareBracket)
                 && self.kind_at(1, TokenKind::ClosingSquareBracket)
             {
                 self.at += 2;
-                found = true;
-            } else if found
-                && self.is(TokenKind::Dot)
-                && self.is_at(1, crate::parse::_helpers::tree::cursor::is_identifier)
-            {
-                self.at += 2;
+                path = call("[]", vec![path]);
+            } else if self.is(TokenKind::Dot) && self.is_at(1, is_identifier) {
+                self.at += 1;
+                path = dot(path, self.ident()?);
             } else {
-                return found;
+                break;
             }
+            links += 1;
+            self.within_depth(links)?;
         }
+        Ok(path)
     }
 
     /// `ParserSubstitution`: a query parameter `{name: Type}`.
@@ -372,6 +365,9 @@ impl Parser<'_> {
         let mut is_tuple: bool = false;
         while self.eat(TokenKind::Comma) {
             is_tuple = true;
+            if self.is(TokenKind::ClosingRoundBracket) {
+                break;
+            }
             items.push(self.element()?);
         }
         self.expect_kind(TokenKind::ClosingRoundBracket)?;
@@ -392,9 +388,13 @@ impl Parser<'_> {
     }
 
     /// `ParserColumnsTransformers` after an asterisk: `EXCEPT`, `REPLACE` and `APPLY`, repeated.
-    pub(crate) fn star_transformers(&mut self, node: &mut Star) -> Parsing<()> {
-        loop {
+    pub(crate) fn star_transformers(&mut self, node: Star) -> Parsing<Expression> {
+        let mut result = Expression::Star(Box::new(node));
+        let mut links = 0;
+        while self.kw_in(0, &["EXCEPT", "REPLACE", "APPLY"]) {
             let start: usize = self.offset();
+            links += 1;
+            self.within_depth(links)?;
             if self.kw("EXCEPT") {
                 let attempt = self.attempt(|parser| {
                     parser.at += 1;
@@ -406,8 +406,17 @@ impl Parser<'_> {
                     Ok(names)
                 });
                 match attempt {
-                    Ok(names) => node.except.get_or_insert_with(Vec::new).extend(names),
-                    Err(_) => return Ok(()),
+                    Ok(names) => match &mut result {
+                        Expression::Star(node) if node.replace.is_none() => {
+                            node.except.get_or_insert_with(Vec::new).extend(names)
+                        }
+                        _ => {
+                            let mut args = vec![result];
+                            args.extend(names.into_iter().map(Expression::Identifier));
+                            result = call("EXCEPT", args);
+                        }
+                    },
+                    Err(_) => return Ok(result),
                 }
                 continue;
             }
@@ -428,19 +437,28 @@ impl Parser<'_> {
                     }
                 });
                 match attempt {
-                    Ok(items) => node.replace.get_or_insert_with(Vec::new).extend(items),
-                    Err(_) => return Ok(()),
+                    Ok(items) => match &mut result {
+                        Expression::Star(node) if node.replace.is_none() => {
+                            node.replace = Some(items)
+                        }
+                        _ => {
+                            let mut args = vec![result];
+                            args.extend(
+                                items
+                                    .into_iter()
+                                    .map(|item| Expression::Alias(Box::new(item))),
+                            );
+                            result = call("REPLACE", args);
+                        }
+                    },
+                    Err(_) => return Ok(result),
                 }
                 continue;
             }
-            if self.kw("APPLY") {
-                self.at += 1;
-                self.apply_transformer()?;
-                self.gap("apply_column_transformer", start);
-                continue;
-            }
-            return Ok(());
+            self.expect_kw("APPLY")?;
+            result = self.apply_transformer(result)?;
         }
+        Ok(result)
     }
 
     /// `EXCEPT`'s names: `(a, b)`, `a`, or a regular expression, which the shared tree lacks.
@@ -470,28 +488,31 @@ impl Parser<'_> {
         Ok(Alias::new(this, name))
     }
 
-    /// `APPLY f`, `APPLY(f(params))`, `APPLY(x -> body[, 'prefix'])`, parsed and not kept.
-    fn apply_transformer(&mut self) -> Parsing<()> {
+    /// `APPLY f`, `APPLY(f(params))`, `APPLY(x -> body[, 'prefix'])`.
+    fn apply_transformer(&mut self, input: Expression) -> Parsing<Expression> {
         let bracketed: bool = self.eat(TokenKind::OpeningRoundBracket);
         let lambda = self.attempt(|parser| {
             let this: Expression = parser.expression()?;
             match this {
-                Expression::Lambda(_) => Ok(()),
+                Expression::Lambda(_) => Ok(this),
                 _ => Err(parser.error()),
             }
         });
-        if lambda.is_err() {
-            self.ident()?;
+        let mut args = vec![input];
+        if let Ok(lambda) = lambda {
+            args.push(lambda);
+        } else {
+            args.push(Expression::Identifier(self.ident()?));
             if self.eat(TokenKind::OpeningRoundBracket) {
-                self.layer_elements(TokenKind::ClosingRoundBracket)?;
+                args.push(tuple(self.layer_elements(TokenKind::ClosingRoundBracket)?));
             }
         }
         if bracketed && self.eat(TokenKind::Comma) {
-            self.string_literal()?;
+            args.push(self.string_expression()?);
         }
         if bracketed {
             self.expect_kind(TokenKind::ClosingRoundBracket)?;
         }
-        Ok(())
+        Ok(call("APPLY", args))
     }
 }

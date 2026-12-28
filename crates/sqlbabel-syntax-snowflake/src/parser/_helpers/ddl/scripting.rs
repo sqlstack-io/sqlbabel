@@ -836,6 +836,7 @@ impl Parser {
                             from = Some(Expression::Identifier(Identifier {
                                 name: table_name.to_string(),
                                 quoted: id.quoted,
+                                quote_delimiter: id.quote_delimiter,
                                 trailing_comments: id.trailing_comments,
                                 span: None,
                             }));
