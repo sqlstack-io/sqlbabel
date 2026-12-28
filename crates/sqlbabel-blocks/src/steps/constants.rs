@@ -20,8 +20,17 @@ pub const ARRAY_IDENTITY_ID: &str = "clickhouse.array_identity";
 pub const ARRAY_ADD_ID: &str = "clickhouse.array_add";
 /// Multiply each element by one captured integer.
 pub const ARRAY_MULTIPLY_ID: &str = "clickhouse.array_multiply";
+/// A whole-group integer order statistic at exactly one half.
+pub const EXACT_MEDIAN_ID: &str = "clickhouse.exact_median";
+/// A one-dimensional integer list projection.
+pub const ARRAY_PROJECT_ID: &str = "clickhouse.array_project";
+/// An unsigned bitmap expression observed through a terminal consumer.
+pub const BITMAP_RESULT_ID: &str = "clickhouse.bitmap_result";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    ARRAY_PROJECT_ID,
+    BITMAP_RESULT_ID,
+    EXACT_MEDIAN_ID,
     CLICKHOUSE_ARRAY_ID,
     CLICKHOUSE_TUPLE_ID,
     CLICKHOUSE_MAP_ID,

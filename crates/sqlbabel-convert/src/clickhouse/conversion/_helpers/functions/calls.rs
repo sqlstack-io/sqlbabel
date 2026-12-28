@@ -15,6 +15,7 @@ use crate::clickhouse::conversion::_helpers::expressions::operators::{
     not, nothing, null_test, xor,
 };
 use crate::clickhouse::conversion::_helpers::expressions::strings::{concat_call, cut_to_zero};
+use crate::clickhouse::conversion::_helpers::functions::collections::{bitmap, element_type};
 use crate::clickhouse::conversion::_helpers::functions::lambdas::array_map;
 use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
 use crate::clickhouse::conversion::_helpers::functions::strings::{multi_search, string_call};
@@ -44,6 +45,11 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     let wrong = || outside_function(&name, "no rule takes these arguments".to_owned());
     let args = list(function, "args");
+    if name.starts_with("bitmap")
+        && let Some(value) = bitmap(&name, args, site)?
+    {
+        return Ok(value);
+    }
     if let ("arrayMap", [lambda, input]) = (name.as_str(), args)
         && let Some(("lambda", payload)) = node_kind(lambda)
     {
@@ -64,6 +70,21 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         .iter()
         .map(|argument| expression(argument, site))
         .collect::<Result<Vec<_>, _>>()?;
+    if let [value] = arguments.as_slice()
+        && let Some(element) = element_type(value)
+        && let Some((sql, output)) = element.project_array(&name, &value.sql, site.log)
+    {
+        let (element, nullable, target) = output.result();
+        return Ok(Emitted::typed(
+            sql,
+            ClickHouseType::Array {
+                element,
+                nullable,
+                target,
+            },
+            false,
+        ));
+    }
     let pair = |arguments: Vec<Emitted>| -> Result<(Emitted, Emitted), Refusal> {
         match <[Emitted; 2]>::try_from(arguments) {
             Ok([left, right]) => Ok((left, right)),

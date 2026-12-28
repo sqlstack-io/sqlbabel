@@ -34,6 +34,45 @@ const UINT64: ClickHouseType = ClickHouseType::Integer {
 fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
     let test_cases = [
         ConstructorTestCase {
+            description: "enumeration returns unsigned positions, not the input values",
+            query: "SELECT arrayEnumerate(a) AS r FROM input",
+            expected_signature: Ok(
+                "clickhouse.array_project(arrayEnumerate(Array(Int32))->Array(UInt32))",
+            ),
+        },
+        ConstructorTestCase {
+            description: "bitmap states cannot escape through an alias",
+            query: "SELECT bitmapBuild([1, 2]) AS b, bitmapCardinality(b) AS r",
+            expected_signature: Err("bitmapBuild"),
+        },
+        ConstructorTestCase {
+            description: "small bitmap iteration does not sort its elements",
+            query: "SELECT bitmapToArray(bitmapBuild([4, 2, 4])) AS r",
+            expected_signature: Err("bitmapBuild"),
+        },
+        ConstructorTestCase {
+            description: "different bitmap widths cannot share a signature",
+            query: "SELECT bitmapHasAll(bitmapBuild([1]), bitmapBuild([256])) AS r",
+            expected_signature: Err("bitmapBuild"),
+        },
+        ConstructorTestCase {
+            description: "the aggregate alias hides an input even inside a folded NULL test",
+            query: "SELECT quantileExact(0.5)(x1) AS x1 FROM input WHERE isNotNull(x1)",
+            expected_signature: Err("aggregate alias"),
+        },
+        ConstructorTestCase {
+            description: "the lower middle preserves the nullable input type",
+            query: "SELECT medianExactLow(0.5)(n) AS r FROM input WHERE isNotNull(x1)",
+            expected_signature: Ok(
+                "clickhouse.exact_median(Aggregate(medianExactLow,0.5,Nullable(Int8))->Nullable(Int8))",
+            ),
+        },
+        ConstructorTestCase {
+            description: "an arbitrary quantile is not a median",
+            query: "SELECT quantileExact(0.25)(x1) AS r FROM input",
+            expected_signature: Err("parameterized_agg"),
+        },
+        ConstructorTestCase {
             description: "the lambda parameter shadows the outer column",
             query: "SELECT arrayMap(x1 -> x1, a) AS r FROM input",
             expected_signature: Ok("clickhouse.array_identity(Array(Int32))"),

@@ -6,6 +6,8 @@ pub const TYPE_NAME: &str = "duckdb.type";
 pub const TYPED_ARRAY: &str = "duckdb.typed_array";
 /// A unary list transformation retaining order and NULL elements.
 pub const LIST_TRANSFORM: &str = "duckdb.list_transform";
+/// Discrete order statistics without interpolation.
+pub const QUANTILE_DISC: &str = "duckdb.quantile_disc";
 /// A positional row without field coercion.
 pub const POSITIONAL_ROW: &str = "duckdb.positional_row";
 /// An ordered map with distinct keys and separately typed values.

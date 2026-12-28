@@ -1,5 +1,6 @@
 pub(crate) mod bits;
 pub(crate) mod calls;
+pub(crate) mod collections;
 pub(crate) mod dates;
 pub(crate) mod encoding;
 pub(crate) mod json;
