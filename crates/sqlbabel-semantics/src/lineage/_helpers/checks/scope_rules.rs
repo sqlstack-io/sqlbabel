@@ -156,7 +156,7 @@ pub(crate) fn select_rules(
             select
                 .prewhere
                 .iter()
-                .map(|clause| (clause, (false, false), usable)),
+                .map(|clause| (clause.as_ref(), (false, false), usable)),
         );
         clauses.extend(
             select

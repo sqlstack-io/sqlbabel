@@ -406,7 +406,7 @@ impl Parser {
         };
 
         let prewhere = if self.match_token(TokenType::Prewhere) {
-            Some(self.parse_expression()?)
+            Some(Box::new(self.parse_expression()?))
         } else {
             None
         };

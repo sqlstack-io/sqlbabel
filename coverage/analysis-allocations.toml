@@ -51,4 +51,4 @@ margin_bytes = 65536
 "sqlite analysed_joins" = 18382644
 "sqlite analysed_parenthesised_unions" = 3117575
 "sqlite analysed_scalar_subqueries" = 11514830
-"sqlite analysed_union_chain" = 62981847
+"sqlite analysed_union_chain" = 62909807

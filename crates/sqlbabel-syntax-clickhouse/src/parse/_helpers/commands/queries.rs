@@ -228,7 +228,7 @@ impl Parser<'_> {
     /// `PREWHERE` and `WHERE`.
     fn select_filters(&mut self, mut select: Select) -> Parsing<Select> {
         if self.eat_kw("PREWHERE") {
-            select.prewhere = Some(self.element()?);
+            select.prewhere = Some(Box::new(self.element()?));
         }
         if self.eat_kw("WHERE") {
             select.where_clause = Some(Where {
@@ -405,8 +405,8 @@ impl Parser<'_> {
                 if select.distinct_on.is_some() {
                     return Err(self.error());
                 }
-                select.limit_by_count = Some(count);
-                select.limit_by_offset = offset;
+                select.limit_by_count = Some(Box::new(count));
+                select.limit_by_offset = offset.map(Box::new);
                 select.limit_by_comma = comma;
                 select.limit_by = Some(match self.eat_kw("ALL") {
                     true => Vec::new(),

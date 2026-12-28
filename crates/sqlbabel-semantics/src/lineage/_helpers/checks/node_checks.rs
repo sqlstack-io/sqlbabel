@@ -202,7 +202,12 @@ fn clause_predicates(
     level: NodeLevel<'_, '_>,
 ) -> Vec<NameFinding> {
     let mut clauses: Vec<(&str, &Expression)> = Vec::new();
-    clauses.extend(select.prewhere.iter().map(|clause| ("PREWHERE", clause)));
+    clauses.extend(
+        select
+            .prewhere
+            .iter()
+            .map(|clause| ("PREWHERE", clause.as_ref())),
+    );
     clauses.extend(
         select
             .where_clause

@@ -31,7 +31,7 @@ pub struct Select {
     pub lateral_views: Vec<LateralView>,
     /// ClickHouse PREWHERE clause
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub prewhere: Option<Expression>,
+    pub prewhere: Option<Box<Expression>>,
     pub where_clause: Option<Where>,
     pub group_by: Option<GroupBy>,
     pub having: Option<Having>,
@@ -55,9 +55,9 @@ pub struct Select {
     pub fetch_row: bool,
     /// Per-group bounds are independent of the final query limit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub limit_by_count: Option<Expression>,
+    pub limit_by_count: Option<Box<Expression>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub limit_by_offset: Option<Expression>,
+    pub limit_by_offset: Option<Box<Expression>>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub limit_by_comma: bool,
     /// ClickHouse LIMIT BY clause expressions
