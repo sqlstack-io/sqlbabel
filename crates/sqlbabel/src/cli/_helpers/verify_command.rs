@@ -922,7 +922,7 @@ fn metric_lowering(evidence: &Path, writer: &str, id: &str) -> Result<StepLoweri
             }
             let setup = program["setup"][0].as_str().ok_or("missing metric input")?;
             let read = program["read"].as_str().ok_or("missing metric read")?;
-            readers.push(format!("{setup};\n{read}"));
+            readers.push(format!("BEGIN;\n{setup};\n{read};\nROLLBACK;"));
             writers.push(
                 program["writer"]
                     .as_str()
