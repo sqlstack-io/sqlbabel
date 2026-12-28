@@ -94,35 +94,10 @@ target = "<check_query_single_value_result> in [ SETTINGS <check_query_single_va
 note = "omit <check_query_single_value_result>"
 
 [[obligation]]
-id = "ch.utility.check-table.o026"
-kind = "required_operand_missing"
-required = true
-target = "<other_settings> in [ , <other_settings> ]"
-note = "omit <other_settings>"
-
-[[obligation]]
 id = "ch.utility.check-table.o028"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required TABLE"
-
-[[obligation]]
-id = "ch.utility.check-table.o029"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ]"
-
-[[obligation]]
-id = "ch.utility.check-table.o030"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required 0 in [ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ]"
-
-[[obligation]]
-id = "ch.utility.check-table.o031"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ]"
 
 [[obligation]]
 id = "ch.utility.check-table.o033"
@@ -235,6 +210,35 @@ kind = "interaction_all_options"
 required = true
 anchor = "doc.statements.check-table / Syntax"
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.utility.check-table.o026"
+kind = "required_operand_missing"
+required = true
+target = "<other_settings> in [ , <other_settings> ]"
+anchor = "doc.statements.check-table / Syntax"
+note = "omit <other_settings>"
+
+[[obligation]]
+id = "ch.utility.check-table.o029"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.check-table / Syntax"
+note = "the form without its required ( in [ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ]"
+
+[[obligation]]
+id = "ch.utility.check-table.o030"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.check-table / Syntax"
+note = "the form without its required 0 in [ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ]"
+
+[[obligation]]
+id = "ch.utility.check-table.o031"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.check-table / Syntax"
+note = "the form without its required ) in [ SETTINGS <check_query_single_value_result> = ( 0 | 1 ) [ , <other_settings> ] ]"
 
 [[obligation]]
 id = "ch.utility.check-table.check-all-tables.o001"

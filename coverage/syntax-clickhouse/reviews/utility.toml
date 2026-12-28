@@ -1971,3 +1971,20 @@ note = "ClickHouse 26.1.12.23 syntax only. Requires a protocol or query group wi
 
 [review.definitions]
 "ch.utility.system.stop-listen" = "4406e912004d05d699325d2b7103c4fae90cd9e6d7939dda883bdc306c57f9c1"
+
+[[review]]
+id = "ch-utility-117"
+family = "utility"
+parser_tree = "7331a553922f4f2e9af91f8eaccae6b56d55bbbb"
+reviewed_utc = "2026-12-28T10:00:16Z"
+verdict = "approved"
+forms = [
+  "ch.utility.explain.explain-syntax-select-from",
+]
+note = "ClickHouse 26.1.12.23 syntax only. SYNTAX option and three explicit system.numbers aliases survive with both qualified equalities under AND."
+
+[review.fingerprints]
+"ch.utility.explain.explain-syntax-select-from" = "c9d6d44bf7566ced95732615175fbb5a851c15f0e49541aed99654506e2e2f90"
+
+[review.definitions]
+"ch.utility.explain.explain-syntax-select-from" = "666bfeb47c0154ddcac1c59781af514f23739cc366be0cdfbd77aa101952a89e"

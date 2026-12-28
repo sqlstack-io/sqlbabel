@@ -186,37 +186,6 @@ other_receipts_contradicted = [
   "keebb5a438306",
   "kff494d0d97d1",
 ]
-"ch.security_admin.alter.role" = [
-  "k096837a54592",
-  "k0dce789eed70",
-  "k12b8312a90dc",
-  "k1b3e52fa3fc4",
-  "k1ba3e2d33ba5",
-  "k2571a91b738c",
-  "k305130e2cbf2",
-  "k3cbc5efe5a65",
-  "k50a80ea34df6",
-  "k53caacfa262b",
-  "k579556b63c2a",
-  "k62f417d56922",
-  "k6823d38cddcb",
-  "k689767723cb4",
-  "k87a2ec5be06e",
-  "k8aab6ad68894",
-  "k8b8873b356ce",
-  "k8caacbbb18b3",
-  "k92219b8c9862",
-  "k95c6d9f15fd2",
-  "k9933d515e3bc",
-  "kad162d12c8ea",
-  "kaf0a69a6dcab",
-  "kc33066cce290",
-  "kd14a84b6a09c",
-  "kdb677267527d",
-  "kdc1b3a9637b1",
-  "ke1f4f21cff52",
-  "kf7d9b4dfb0b9",
-]
 "ch.security_admin.alter.row-policy" = [
   "k065a0bbd7a99",
   "k0a4d3aff5364",
@@ -258,51 +227,6 @@ other_receipts_contradicted = [
   "kefcd86c4099c",
   "kf1d91f2756ad",
   "kfd09c41f0220",
-]
-"ch.security_admin.alter.settings-profile" = [
-  "k0704d8af0022",
-  "k12b816f44403",
-  "k1ce84d2914f0",
-  "k1d1d693ac89a",
-  "k228033bd9609",
-  "k2d17fe632aa8",
-  "k3064db1a8efe",
-  "k329baec1591f",
-  "k340cf09d13d1",
-  "k36585522746d",
-  "k3fd7e89be79a",
-  "k4a1abe11fb85",
-  "k571db4b3522e",
-  "k6471116d0af3",
-  "k6cfe136bd80a",
-  "k6df7374948d2",
-  "k731467ca5009",
-  "k7484629974e1",
-  "k76fefc1cc13e",
-  "k7802c24caf01",
-  "k83eea9cfbac3",
-  "k8566a2aa9c0f",
-  "k8aea54797b28",
-  "k92530e603b31",
-  "k9422f8e7a18a",
-  "k97de0f92a7de",
-  "k99a8daa43e0b",
-  "k9c34d0050a5f",
-  "ka0568aaf1453",
-  "ka1c18526672e",
-  "kb068324a6ca8",
-  "kb2eb447aef26",
-  "kbc6e19ce714f",
-  "kc485a99e2a64",
-  "kd37b0f966ee5",
-  "kd659cba0c253",
-  "kdb39630a4e26",
-  "ke117cc48d99e",
-  "ke7279e451468",
-  "kec2d2d4f8210",
-  "kec9471a9ded8",
-  "kf389f3120f49",
-  "kfe4038b1452e",
 ]
 "ch.security_admin.alter.user" = [
   "k02abd478bd23",
@@ -454,29 +378,6 @@ other_receipts_contradicted = [
   "kf7fb7d208199",
   "kfb69e7bad350",
 ]
-"ch.security_admin.create.role" = [
-  "k069d7e174e54",
-  "k0f44af136227",
-  "k1349f5c19972",
-  "k158fd6c30eeb",
-  "k1884bac39e86",
-  "k2571b9f64d84",
-  "k2b3909f6ba5a",
-  "k2c7e99cfd0ca",
-  "k2f2d239a5e31",
-  "k317e13652920",
-  "k6d8b1c79d4c5",
-  "k6fc2fa8774bf",
-  "k70a029904804",
-  "k795e1918741e",
-  "k8132ec954e73",
-  "k868d9edde5e9",
-  "k92b9033f1ad2",
-  "kcb7666adfd52",
-  "ke01a1b54e8a1",
-  "kfb1bd5de540e",
-  "kfc861c824bc6",
-]
 "ch.security_admin.create.row-policy" = [
   "k1a36b90bf2c8",
   "k1acd1afc3f41",
@@ -517,43 +418,6 @@ other_receipts_contradicted = [
   "kf3b4e78c9d92",
   "kf715c7481e15",
   "kfe3a9c853cf4",
-]
-"ch.security_admin.create.settings-profile" = [
-  "k07cb1408a291",
-  "k0c38d582ae93",
-  "k0e04211ef4d8",
-  "k104f22e88730",
-  "k11086d2dfd3f",
-  "k16ca017a5615",
-  "k208bc0ce49e1",
-  "k255deed892bf",
-  "k2c7e7b8dee4e",
-  "k2d213b1c6a52",
-  "k2efff08382bb",
-  "k3f49c00a83e1",
-  "k403db1b6610a",
-  "k487e87db71ed",
-  "k4c7d9e9620dc",
-  "k520abf6d4e69",
-  "k5892c97753ae",
-  "k58d4aa96e940",
-  "k5a00c50ac4d4",
-  "k5a0bd118d55c",
-  "k67fd89e565a7",
-  "k7018469918b7",
-  "k735208b39d5a",
-  "k74e28dcb7cd6",
-  "k7d435da99962",
-  "k868f3e9bef42",
-  "k879dab81f5d6",
-  "k8f74fb99f332",
-  "k942db57bc4b1",
-  "k968ad29a4952",
-  "k9a1557641e4a",
-  "kb771f1ff0dae",
-  "kc9a6e025f229",
-  "kce1a4e08917c",
-  "kd515871be46d",
 ]
 "ch.security_admin.create.user" = [
   "k01637e116e40",
@@ -3934,3 +3798,41 @@ other_receipts_contradicted = [
 "ch.utility.check-table.k825004f3c6dd" = "Superseded by ch.utility.check-table.k8fbd193cbf34, the same obligations with named settings and balanced values."
 "ch.utility.check-table.ke67592d28c27" = "Superseded by ch.utility.check-table.k6af3cd583374, the same obligations with named settings and balanced values."
 "ch.utility.explain.explain-syntax-select-from.k414fa50dba5f" = "Superseded by ch.utility.explain.explain-syntax-select-from.kd3c303ad8d72, the same obligations with valid table names and aliases."
+"ch.security_admin.alter.role.k3cbc5efe5a65" = "Superseded by ch.security_admin.alter.role.k8a949a7fa301, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.role.k92219b8c9862" = "Superseded by ch.security_admin.alter.role.k8a949a7fa301, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.role.k95c6d9f15fd2" = "Superseded by ch.security_admin.alter.role.k1d103ac009fb and ch.security_admin.alter.role.k5bfcb9228aaf and ch.security_admin.alter.role.k79c1565b9e56 and ch.security_admin.alter.role.k8a949a7fa301, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.role.k9933d515e3bc" = "Superseded by ch.security_admin.alter.role.k684c1fa13105, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.role.kdb677267527d" = "Superseded by ch.security_admin.alter.role.k8a949a7fa301, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.settings-profile.k1d1d693ac89a" = "Superseded by ch.security_admin.alter.settings-profile.k17d99d662af2, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.settings-profile.k228033bd9609" = "Superseded by ch.security_admin.alter.settings-profile.k3951d1c35235, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.settings-profile.k329baec1591f" = "Superseded by ch.security_admin.alter.settings-profile.k8179d91cfed4, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.settings-profile.k3fd7e89be79a" = "Superseded by ch.security_admin.alter.settings-profile.k8179d91cfed4, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.settings-profile.k4a1abe11fb85" = "Superseded by ch.security_admin.alter.settings-profile.k17d99d662af2 and ch.security_admin.alter.settings-profile.k8c2803d31b2d and ch.security_admin.alter.settings-profile.kc43d60ad8707 and ch.security_admin.alter.settings-profile.kc9daba6de288, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.settings-profile.k6df7374948d2" = "Superseded by ch.security_admin.alter.settings-profile.k8179d91cfed4, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.settings-profile.k7802c24caf01" = "Superseded by ch.security_admin.alter.settings-profile.k17d99d662af2, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.settings-profile.k9422f8e7a18a" = "Superseded by ch.security_admin.alter.settings-profile.k17d99d662af2, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.settings-profile.ka1c18526672e" = "Superseded by ch.security_admin.alter.settings-profile.k17d99d662af2, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.settings-profile.kb2eb447aef26" = "Superseded by ch.security_admin.alter.settings-profile.k17d99d662af2, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.settings-profile.kdb39630a4e26" = "Superseded by ch.security_admin.alter.settings-profile.k8179d91cfed4, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.alter.settings-profile.kfe4038b1452e" = "Superseded by ch.security_admin.alter.settings-profile.k17d99d662af2, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.role.k1349f5c19972" = "Superseded by ch.security_admin.create.role.k19ed99c06de5, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.role.k158fd6c30eeb" = "Superseded by ch.security_admin.create.role.kc8d50408a7cd, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.role.k2571b9f64d84" = "Superseded by ch.security_admin.create.role.k714f457ea521, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.role.k6fc2fa8774bf" = "Superseded by ch.security_admin.create.role.k206d5a0b6b68, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.role.ke01a1b54e8a1" = "Superseded by ch.security_admin.create.role.k206d5a0b6b68 and ch.security_admin.create.role.k308eb0749e8e and ch.security_admin.create.role.ka944f3b2c4b8 and ch.security_admin.create.role.kfab3522a17e9, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.settings-profile.k0e04211ef4d8" = "Superseded by ch.security_admin.create.settings-profile.k51f1709181af, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.settings-profile.k11086d2dfd3f" = "Superseded by ch.security_admin.create.settings-profile.kce0e9b06213a, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.settings-profile.k2d213b1c6a52" = "Superseded by ch.security_admin.create.settings-profile.k0b3d8fed7091 and ch.security_admin.create.settings-profile.k4935cfa917d5 and ch.security_admin.create.settings-profile.kca9cfd993bee and ch.security_admin.create.settings-profile.kce0e9b06213a, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.settings-profile.k403db1b6610a" = "Superseded by ch.security_admin.create.settings-profile.k10b50354b2e0, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.settings-profile.k487e87db71ed" = "Superseded by ch.security_admin.create.settings-profile.k96850cea6bc0, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.settings-profile.k4c7d9e9620dc" = "Superseded by ch.security_admin.create.settings-profile.k10b50354b2e0, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.settings-profile.k5892c97753ae" = "Superseded by ch.security_admin.create.settings-profile.k10b50354b2e0, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.settings-profile.k58d4aa96e940" = "Superseded by ch.security_admin.create.settings-profile.k10b50354b2e0, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.settings-profile.k7018469918b7" = "Superseded by ch.security_admin.create.settings-profile.kce0e9b06213a, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.settings-profile.k868f3e9bef42" = "Superseded by ch.security_admin.create.settings-profile.kce0e9b06213a, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.settings-profile.k9a1557641e4a" = "Superseded by ch.security_admin.create.settings-profile.kc30d51638ad9, the same obligations with complete setting changes and comma-separated lists."
+"ch.security_admin.create.settings-profile.kce1a4e08917c" = "Superseded by ch.security_admin.create.settings-profile.kce0e9b06213a, the same obligations with complete setting changes and comma-separated lists."
+"ch.utility.check-table.k133b5e3fdccc" = "Superseded by ch.utility.check-table.kd4edf9c83225, the same obligations with a complete SETTINGS prefix isolating the missing or unmatched token."
+"ch.utility.check-table.k17bb9a63c6e7" = "Superseded by ch.utility.check-table.k49013adc22f4, the same obligations with a complete SETTINGS prefix isolating the missing or unmatched token."
+"ch.utility.check-table.k1fa74e7a5f7e" = "Superseded by ch.utility.check-table.kfba88ffab70f, the same obligations with a complete SETTINGS prefix isolating the missing or unmatched token."
+"ch.utility.check-table.k2b1f128fb2ef" = "Superseded by ch.utility.check-table.k9f74491ea506, the same obligations with a complete SETTINGS prefix isolating the missing or unmatched token."

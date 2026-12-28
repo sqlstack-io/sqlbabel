@@ -1397,12 +1397,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o002"
-kind = "option_present"
-required = true
-target = "[ IF EXISTS ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o003"
 kind = "option_absent"
 required = true
@@ -1430,12 +1424,6 @@ target = "<name1>"
 note = "a numeric literal in place of <name1>"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o007"
-kind = "option_present"
-required = true
-target = "[ RENAME TO <new_name> | , <name2> [ , ... ] ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o008"
 kind = "option_absent"
 required = true
@@ -1461,13 +1449,6 @@ target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
 note = "omit <new_name>"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o012"
-kind = "operand_type_class"
-required = true
-target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o099"
 kind = "negative_neighbour"
 required = true
@@ -1482,13 +1463,6 @@ target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
 note = "omit <name2>"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o015"
-kind = "operand_type_class"
-required = true
-target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o100"
 kind = "negative_neighbour"
 required = true
@@ -1496,23 +1470,10 @@ target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
 note = "a numeric literal in place of <name2>"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o017"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o018"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o019"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name> ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o020"
@@ -1528,24 +1489,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "omit <cluster_name>"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o022"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o101"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a numeric literal in place of <cluster_name>"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o024"
-kind = "option_present"
-required = true
-target = "[ DROP ALL PROFILES ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o025"
@@ -1554,22 +1502,10 @@ required = true
 target = "[ DROP ALL PROFILES ]"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o026"
-kind = "option_present"
-required = true
-target = "[ DROP ALL SETTINGS ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o027"
 kind = "option_absent"
 required = true
 target = "[ DROP ALL SETTINGS ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o028"
-kind = "option_present"
-required = true
-target = "[ DROP PROFILES 'profile_name' [ , ... ] ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o029"
@@ -1578,23 +1514,10 @@ required = true
 target = "[ DROP PROFILES 'profile_name' [ , ... ] ]"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o030"
-kind = "option_present"
-required = true
-target = "[ , ... ] #2"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o031"
 kind = "option_absent"
 required = true
 target = "[ , ... ] #2"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o032"
-kind = "option_present"
-required = true
-target = "[ DROP SETTINGS <variable> [ , ... ] ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o033"
@@ -1610,25 +1533,11 @@ target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
 note = "omit <variable>"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o035"
-kind = "operand_type_class"
-required = true
-target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o102"
 kind = "negative_neighbour"
 required = true
 target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
 note = "a numeric literal in place of <variable>"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o037"
-kind = "option_present"
-required = true
-target = "[ , ... ] #3"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o038"
@@ -1637,28 +1546,10 @@ required = true
 target = "[ , ... ] #3"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o039"
-kind = "option_present"
-required = true
-target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY…"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o040"
 kind = "option_absent"
 required = true
 target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY…"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o041"
-kind = "alternative"
-required = true
-target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST |… → ADD"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o042"
-kind = "alternative"
-required = true
-target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ =… → MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o043"
@@ -1674,13 +1565,6 @@ target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [
 note = "omit <variable>"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o045"
-kind = "operand_type_class"
-required = true
-target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] […"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o103"
 kind = "negative_neighbour"
 required = true
@@ -1688,48 +1572,11 @@ target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [
 note = "a numeric literal in place of <variable>"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o047"
-kind = "option_present"
-required = true
-target = "[ = <value> ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o048"
-kind = "option_absent"
-required = true
-target = "[ = <value> ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o049"
 kind = "required_operand_missing"
 required = true
 target = "<value> in [ = <value> ]"
 note = "omit <value>"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o050"
-kind = "operand_type_class"
-required = true
-target = "<value> in [ = <value> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o051"
-kind = "option_present"
-required = true
-target = "[ MIN [ = ] <min_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o052"
-kind = "option_absent"
-required = true
-target = "[ MIN [ = ] <min_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o053"
-kind = "option_present"
-required = true
-target = "[ = ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o054"
@@ -1745,31 +1592,6 @@ target = "<min_value> in [ MIN [ = ] <min_value> ]"
 note = "omit <min_value>"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o056"
-kind = "operand_type_class"
-required = true
-target = "<min_value> in [ MIN [ = ] <min_value> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o057"
-kind = "option_present"
-required = true
-target = "[ MAX [ = ] <max_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o058"
-kind = "option_absent"
-required = true
-target = "[ MAX [ = ] <max_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o059"
-kind = "option_present"
-required = true
-target = "[ = ] #2"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o060"
 kind = "option_absent"
 required = true
@@ -1781,25 +1603,6 @@ kind = "required_operand_missing"
 required = true
 target = "<max_value> in [ MAX [ = ] <max_value> ]"
 note = "omit <max_value>"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o062"
-kind = "operand_type_class"
-required = true
-target = "<max_value> in [ MAX [ = ] <max_value> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o063"
-kind = "option_present"
-required = true
-target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o064"
-kind = "option_absent"
-required = true
-target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o065"
@@ -1826,36 +1629,16 @@ required = true
 target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ] → CHANGEABLE_IN_READONLY"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o069"
-kind = "option_present"
-required = true
-target = "[ , ... ] #4"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o070"
 kind = "option_absent"
 required = true
 target = "[ , ... ] #4"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o071"
-kind = "option_present"
-required = true
-target = "[ ADD PROFILES 'profile_name' [ , ... ] ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o072"
 kind = "option_absent"
 required = true
 target = "[ ADD PROFILES 'profile_name' [ , ... ] ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.role.o073"
-kind = "option_present"
-required = true
-target = "[ , ... ] #5"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o074"
@@ -1936,12 +1719,6 @@ required = true
 note = "the form without its required PROFILES in [ ADD PROFILES 'profile_name' [ , ... ] ]"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o087"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.security_admin.alter.role.o088"
 kind = "identifier_class"
 required = true
@@ -2020,6 +1797,264 @@ required = true
 target = "<variable>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o002"
+kind = "option_present"
+required = true
+target = "[ IF EXISTS ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o007"
+kind = "option_present"
+required = true
+target = "[ RENAME TO <new_name> | , <name2> [ , ... ] ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o012"
+kind = "operand_type_class"
+required = true
+target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
+anchor = "doc.statements.alter.role / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o015"
+kind = "operand_type_class"
+required = true
+target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
+anchor = "doc.statements.alter.role / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o017"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.alter.role / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o019"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o022"
+kind = "operand_type_class"
+required = true
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.alter.role / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o024"
+kind = "option_present"
+required = true
+target = "[ DROP ALL PROFILES ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o026"
+kind = "option_present"
+required = true
+target = "[ DROP ALL SETTINGS ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o028"
+kind = "option_present"
+required = true
+target = "[ DROP PROFILES 'profile_name' [ , ... ] ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o030"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+anchor = "doc.statements.alter.role / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o032"
+kind = "option_present"
+required = true
+target = "[ DROP SETTINGS <variable> [ , ... ] ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o035"
+kind = "operand_type_class"
+required = true
+target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
+anchor = "doc.statements.alter.role / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o037"
+kind = "option_present"
+required = true
+target = "[ , ... ] #3"
+anchor = "doc.statements.alter.role / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o039"
+kind = "option_present"
+required = true
+target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY…"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o041"
+kind = "alternative"
+required = true
+target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST |… → ADD"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o042"
+kind = "alternative"
+required = true
+target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ =… → MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o045"
+kind = "operand_type_class"
+required = true
+target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] […"
+anchor = "doc.statements.alter.role / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o047"
+kind = "option_present"
+required = true
+target = "[ = <value> ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o048"
+kind = "option_absent"
+required = true
+target = "[ = <value> ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o050"
+kind = "operand_type_class"
+required = true
+target = "<value> in [ = <value> ]"
+anchor = "doc.statements.alter.role / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o051"
+kind = "option_present"
+required = true
+target = "[ MIN [ = ] <min_value> ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o052"
+kind = "option_absent"
+required = true
+target = "[ MIN [ = ] <min_value> ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o053"
+kind = "option_present"
+required = true
+target = "[ = ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o056"
+kind = "operand_type_class"
+required = true
+target = "<min_value> in [ MIN [ = ] <min_value> ]"
+anchor = "doc.statements.alter.role / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o057"
+kind = "option_present"
+required = true
+target = "[ MAX [ = ] <max_value> ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o058"
+kind = "option_absent"
+required = true
+target = "[ MAX [ = ] <max_value> ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o059"
+kind = "option_present"
+required = true
+target = "[ = ] #2"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o062"
+kind = "operand_type_class"
+required = true
+target = "<max_value> in [ MAX [ = ] <max_value> ]"
+anchor = "doc.statements.alter.role / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o063"
+kind = "option_present"
+required = true
+target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o064"
+kind = "option_absent"
+required = true
+target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o069"
+kind = "option_present"
+required = true
+target = "[ , ... ] #4"
+anchor = "doc.statements.alter.role / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o071"
+kind = "option_present"
+required = true
+target = "[ ADD PROFILES 'profile_name' [ , ... ] ]"
+anchor = "doc.statements.alter.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o073"
+kind = "option_present"
+required = true
+target = "[ , ... ] #5"
+anchor = "doc.statements.alter.role / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.role.o087"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.statements.alter.role / Syntax"
+note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o001"
@@ -2720,12 +2755,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o002"
-kind = "option_present"
-required = true
-target = "[ IF EXISTS ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o003"
 kind = "option_absent"
 required = true
@@ -2753,12 +2782,6 @@ target = "<name1>"
 note = "a numeric literal in place of <name1>"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o007"
-kind = "option_present"
-required = true
-target = "[ RENAME TO <new_name> | , <name2> [ , ... ] ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o008"
 kind = "option_absent"
 required = true
@@ -2784,13 +2807,6 @@ target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
 note = "omit <new_name>"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o012"
-kind = "operand_type_class"
-required = true
-target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o134"
 kind = "negative_neighbour"
 required = true
@@ -2805,13 +2821,6 @@ target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
 note = "omit <name2>"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o015"
-kind = "operand_type_class"
-required = true
-target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o135"
 kind = "negative_neighbour"
 required = true
@@ -2819,23 +2828,10 @@ target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
 note = "a numeric literal in place of <name2>"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o017"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o018"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o019"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name> ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o020"
@@ -2851,24 +2847,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "omit <cluster_name>"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o022"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o136"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a numeric literal in place of <cluster_name>"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o024"
-kind = "option_present"
-required = true
-target = "[ DROP ALL PROFILES ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o025"
@@ -2877,22 +2860,10 @@ required = true
 target = "[ DROP ALL PROFILES ]"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o026"
-kind = "option_present"
-required = true
-target = "[ DROP ALL SETTINGS ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o027"
 kind = "option_absent"
 required = true
 target = "[ DROP ALL SETTINGS ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o028"
-kind = "option_present"
-required = true
-target = "[ DROP SETTINGS <variable> [ , ... ] ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o029"
@@ -2908,25 +2879,11 @@ target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
 note = "omit <variable>"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o031"
-kind = "operand_type_class"
-required = true
-target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o137"
 kind = "negative_neighbour"
 required = true
 target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
 note = "a numeric literal in place of <variable>"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o033"
-kind = "option_present"
-required = true
-target = "[ , ... ] #2"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o034"
@@ -2935,23 +2892,10 @@ required = true
 target = "[ , ... ] #2"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o035"
-kind = "option_present"
-required = true
-target = "[ DROP PROFILES 'profile_name' [ , ... ] ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o036"
 kind = "option_absent"
 required = true
 target = "[ DROP PROFILES 'profile_name' [ , ... ] ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o037"
-kind = "option_present"
-required = true
-target = "[ , ... ] #3"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o038"
@@ -2960,28 +2904,10 @@ required = true
 target = "[ , ... ] #3"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o039"
-kind = "option_present"
-required = true
-target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY…"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o040"
 kind = "option_absent"
 required = true
 target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY…"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o041"
-kind = "alternative"
-required = true
-target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST |… → ADD"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o042"
-kind = "alternative"
-required = true
-target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ =… → MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o043"
@@ -2997,13 +2923,6 @@ target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [
 note = "omit <variable>"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o045"
-kind = "operand_type_class"
-required = true
-target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] […"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o138"
 kind = "negative_neighbour"
 required = true
@@ -3011,48 +2930,11 @@ target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [
 note = "a numeric literal in place of <variable>"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o047"
-kind = "option_present"
-required = true
-target = "[ = <value> ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o048"
-kind = "option_absent"
-required = true
-target = "[ = <value> ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o049"
 kind = "required_operand_missing"
 required = true
 target = "<value> in [ = <value> ]"
 note = "omit <value>"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o050"
-kind = "operand_type_class"
-required = true
-target = "<value> in [ = <value> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o051"
-kind = "option_present"
-required = true
-target = "[ MIN [ = ] <min_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o052"
-kind = "option_absent"
-required = true
-target = "[ MIN [ = ] <min_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o053"
-kind = "option_present"
-required = true
-target = "[ = ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o054"
@@ -3068,31 +2950,6 @@ target = "<min_value> in [ MIN [ = ] <min_value> ]"
 note = "omit <min_value>"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o056"
-kind = "operand_type_class"
-required = true
-target = "<min_value> in [ MIN [ = ] <min_value> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o057"
-kind = "option_present"
-required = true
-target = "[ MAX [ = ] <max_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o058"
-kind = "option_absent"
-required = true
-target = "[ MAX [ = ] <max_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o059"
-kind = "option_present"
-required = true
-target = "[ = ] #2"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o060"
 kind = "option_absent"
 required = true
@@ -3104,25 +2961,6 @@ kind = "required_operand_missing"
 required = true
 target = "<max_value> in [ MAX [ = ] <max_value> ]"
 note = "omit <max_value>"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o062"
-kind = "operand_type_class"
-required = true
-target = "<max_value> in [ MAX [ = ] <max_value> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o063"
-kind = "option_present"
-required = true
-target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o064"
-kind = "option_absent"
-required = true
-target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o065"
@@ -3149,23 +2987,10 @@ required = true
 target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ] → CHANGEABLE_IN_READONLY"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o069"
-kind = "option_present"
-required = true
-target = "[ , ... ] #4"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o070"
 kind = "option_absent"
 required = true
 target = "[ , ... ] #4"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o071"
-kind = "option_present"
-required = true
-target = "[ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ , <role2> |…"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o072"
@@ -3210,31 +3035,11 @@ required = true
 target = "{ <role1> | <user1> [ , <role2> | <user2> ... ] } → <user1> [ , <role2> | <user2> ... ]"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o079"
-kind = "operand_type_class"
-required = true
-target = "<role1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,…"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o080"
 kind = "required_operand_missing"
 required = true
 target = "<user1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,…"
 note = "omit <user1>"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o081"
-kind = "operand_type_class"
-required = true
-target = "<user1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,…"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o082"
-kind = "option_present"
-required = true
-target = "[ , <role2> | <user2> ... ]"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o083"
@@ -3249,31 +3054,11 @@ required = true
 target = "[ , <role2> | <user2> ... ] → , <role2>"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o085"
-kind = "alternative"
-required = true
-target = "[ , <role2> | <user2> ... ] → <user2> ..."
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o086"
 kind = "required_operand_missing"
 required = true
 target = "<role2> in [ , <role2> | <user2> ... ]"
 note = "omit <role2>"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o087"
-kind = "operand_type_class"
-required = true
-target = "<role2> in [ , <role2> | <user2> ... ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o088"
-kind = "operand_type_class"
-required = true
-target = "<user2> in [ , <role2> | <user2> ... ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o089"
@@ -3288,31 +3073,11 @@ required = true
 target = "{ <role1> | <user1> [ , <role2> | <user2> ... ] } → <user1> [ , <role2> | <user2> ... ] #2"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o091"
-kind = "operand_type_class"
-required = true
-target = "<role1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,… #2"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o092"
 kind = "required_operand_missing"
 required = true
 target = "<user1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,… #2"
 note = "omit <user1>"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o093"
-kind = "operand_type_class"
-required = true
-target = "<user1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,… #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o094"
-kind = "option_present"
-required = true
-target = "[ , <role2> | <user2> ... ] #2"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o095"
@@ -3327,12 +3092,6 @@ required = true
 target = "[ , <role2> | <user2> ... ] → , <role2> #2"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o097"
-kind = "alternative"
-required = true
-target = "[ , <role2> | <user2> ... ] → <user2> ... #2"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o098"
 kind = "required_operand_missing"
 required = true
@@ -3340,37 +3099,10 @@ target = "<role2> in [ , <role2> | <user2> ... ] #2"
 note = "omit <role2>"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o099"
-kind = "operand_type_class"
-required = true
-target = "<role2> in [ , <role2> | <user2> ... ] #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o100"
-kind = "operand_type_class"
-required = true
-target = "<user2> in [ , <role2> | <user2> ... ] #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o101"
-kind = "option_present"
-required = true
-target = "[ ADD PROFILES 'profile_name' [ , ... ] ]"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o102"
 kind = "option_absent"
 required = true
 target = "[ ADD PROFILES 'profile_name' [ , ... ] ]"
-
-[[obligation]]
-id = "ch.security_admin.alter.settings-profile.o103"
-kind = "option_present"
-required = true
-target = "[ , ... ] #5"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o104"
@@ -3475,12 +3207,6 @@ required = true
 note = "the form without its required PROFILES in [ ADD PROFILES 'profile_name' [ , ... ] ]"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o122"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o123"
 kind = "identifier_class"
 required = true
@@ -3559,6 +3285,363 @@ required = true
 target = "<variable>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o002"
+kind = "option_present"
+required = true
+target = "[ IF EXISTS ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o007"
+kind = "option_present"
+required = true
+target = "[ RENAME TO <new_name> | , <name2> [ , ... ] ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o012"
+kind = "operand_type_class"
+required = true
+target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o015"
+kind = "operand_type_class"
+required = true
+target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o017"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o019"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o022"
+kind = "operand_type_class"
+required = true
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o024"
+kind = "option_present"
+required = true
+target = "[ DROP ALL PROFILES ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o026"
+kind = "option_present"
+required = true
+target = "[ DROP ALL SETTINGS ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o028"
+kind = "option_present"
+required = true
+target = "[ DROP SETTINGS <variable> [ , ... ] ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o031"
+kind = "operand_type_class"
+required = true
+target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o033"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o035"
+kind = "option_present"
+required = true
+target = "[ DROP PROFILES 'profile_name' [ , ... ] ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o037"
+kind = "option_present"
+required = true
+target = "[ , ... ] #3"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o039"
+kind = "option_present"
+required = true
+target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY…"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o041"
+kind = "alternative"
+required = true
+target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST |… → ADD"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o042"
+kind = "alternative"
+required = true
+target = "[ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ =… → MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o045"
+kind = "operand_type_class"
+required = true
+target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] […"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o047"
+kind = "option_present"
+required = true
+target = "[ = <value> ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o048"
+kind = "option_absent"
+required = true
+target = "[ = <value> ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o050"
+kind = "operand_type_class"
+required = true
+target = "<value> in [ = <value> ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o051"
+kind = "option_present"
+required = true
+target = "[ MIN [ = ] <min_value> ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o052"
+kind = "option_absent"
+required = true
+target = "[ MIN [ = ] <min_value> ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o053"
+kind = "option_present"
+required = true
+target = "[ = ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o056"
+kind = "operand_type_class"
+required = true
+target = "<min_value> in [ MIN [ = ] <min_value> ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o057"
+kind = "option_present"
+required = true
+target = "[ MAX [ = ] <max_value> ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o058"
+kind = "option_absent"
+required = true
+target = "[ MAX [ = ] <max_value> ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o059"
+kind = "option_present"
+required = true
+target = "[ = ] #2"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o062"
+kind = "operand_type_class"
+required = true
+target = "<max_value> in [ MAX [ = ] <max_value> ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o063"
+kind = "option_present"
+required = true
+target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o064"
+kind = "option_absent"
+required = true
+target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o069"
+kind = "option_present"
+required = true
+target = "[ , ... ] #4"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o071"
+kind = "option_present"
+required = true
+target = "[ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ , <role2> |…"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o079"
+kind = "operand_type_class"
+required = true
+target = "<role1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,…"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o081"
+kind = "operand_type_class"
+required = true
+target = "<user1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,…"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o082"
+kind = "option_present"
+required = true
+target = "[ , <role2> | <user2> ... ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o085"
+kind = "alternative"
+required = true
+target = "[ , <role2> | <user2> ... ] → <user2> ..."
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o087"
+kind = "operand_type_class"
+required = true
+target = "<role2> in [ , <role2> | <user2> ... ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o088"
+kind = "operand_type_class"
+required = true
+target = "<user2> in [ , <role2> | <user2> ... ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o091"
+kind = "operand_type_class"
+required = true
+target = "<role1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,… #2"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o093"
+kind = "operand_type_class"
+required = true
+target = "<user1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,… #2"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o094"
+kind = "option_present"
+required = true
+target = "[ , <role2> | <user2> ... ] #2"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o097"
+kind = "alternative"
+required = true
+target = "[ , <role2> | <user2> ... ] → <user2> ... #2"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o099"
+kind = "operand_type_class"
+required = true
+target = "<role2> in [ , <role2> | <user2> ... ] #2"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o100"
+kind = "operand_type_class"
+required = true
+target = "<user2> in [ , <role2> | <user2> ... ] #2"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o101"
+kind = "option_present"
+required = true
+target = "[ ADD PROFILES 'profile_name' [ , ... ] ]"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o103"
+kind = "option_present"
+required = true
+target = "[ , ... ] #5"
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.alter.settings-profile.o122"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.statements.alter.settings-profile / Syntax"
+note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.security_admin.alter.user.o001"
@@ -6924,12 +7007,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o002"
-kind = "option_present"
-required = true
-target = "[ IF NOT EXISTS | OR REPLACE ]"
-
-[[obligation]]
 id = "ch.security_admin.create.role.o003"
 kind = "option_absent"
 required = true
@@ -6969,12 +7046,6 @@ target = "<name1>"
 note = "a numeric literal in place of <name1>"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o009"
-kind = "option_present"
-required = true
-target = "[ , <name2> [ , ... ] ]"
-
-[[obligation]]
 id = "ch.security_admin.create.role.o010"
 kind = "option_absent"
 required = true
@@ -6988,13 +7059,6 @@ target = "<name2> in [ , <name2> [ , ... ] ]"
 note = "omit <name2>"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o012"
-kind = "operand_type_class"
-required = true
-target = "<name2> in [ , <name2> [ , ... ] ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.create.role.o072"
 kind = "negative_neighbour"
 required = true
@@ -7002,23 +7066,10 @@ target = "<name2> in [ , <name2> [ , ... ] ]"
 note = "a numeric literal in place of <name2>"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o014"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.create.role.o015"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o016"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name> ]"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o017"
@@ -7034,13 +7085,6 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "omit <cluster_name>"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o019"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.create.role.o073"
 kind = "negative_neighbour"
 required = true
@@ -7048,23 +7092,10 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o021"
-kind = "option_present"
-required = true
-target = "[ IN <access_storage_type> ]"
-
-[[obligation]]
 id = "ch.security_admin.create.role.o022"
 kind = "option_absent"
 required = true
 target = "[ IN <access_storage_type> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o074"
-kind = "operand_type_class"
-required = true
-target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o075"
@@ -7074,22 +7105,10 @@ target = "<access_storage_type> in [ IN <access_storage_type> ]"
 note = "a numeric literal in place of <access_storage_type>"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o026"
-kind = "option_present"
-required = true
-target = "[ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE |…"
-
-[[obligation]]
 id = "ch.security_admin.create.role.o027"
 kind = "option_absent"
 required = true
 target = "[ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE |…"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o028"
-kind = "alternative"
-required = true
-target = "[ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value>… → SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o029"
@@ -7105,13 +7124,6 @@ target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_val
 note = "omit <variable>"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o031"
-kind = "operand_type_class"
-required = true
-target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST |…"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.create.role.o076"
 kind = "negative_neighbour"
 required = true
@@ -7119,48 +7131,11 @@ target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_val
 note = "a numeric literal in place of <variable>"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o033"
-kind = "option_present"
-required = true
-target = "[ = <value> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o034"
-kind = "option_absent"
-required = true
-target = "[ = <value> ]"
-
-[[obligation]]
 id = "ch.security_admin.create.role.o035"
 kind = "required_operand_missing"
 required = true
 target = "<value> in [ = <value> ]"
 note = "omit <value>"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o036"
-kind = "operand_type_class"
-required = true
-target = "<value> in [ = <value> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o037"
-kind = "option_present"
-required = true
-target = "[ MIN [ = ] <min_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o038"
-kind = "option_absent"
-required = true
-target = "[ MIN [ = ] <min_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o039"
-kind = "option_present"
-required = true
-target = "[ = ]"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o040"
@@ -7176,31 +7151,6 @@ target = "<min_value> in [ MIN [ = ] <min_value> ]"
 note = "omit <min_value>"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o042"
-kind = "operand_type_class"
-required = true
-target = "<min_value> in [ MIN [ = ] <min_value> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o043"
-kind = "option_present"
-required = true
-target = "[ MAX [ = ] <max_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o044"
-kind = "option_absent"
-required = true
-target = "[ MAX [ = ] <max_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o045"
-kind = "option_present"
-required = true
-target = "[ = ] #2"
-
-[[obligation]]
 id = "ch.security_admin.create.role.o046"
 kind = "option_absent"
 required = true
@@ -7212,25 +7162,6 @@ kind = "required_operand_missing"
 required = true
 target = "<max_value> in [ MAX [ = ] <max_value> ]"
 note = "omit <max_value>"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o048"
-kind = "operand_type_class"
-required = true
-target = "<max_value> in [ MAX [ = ] <max_value> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o049"
-kind = "option_present"
-required = true
-target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o050"
-kind = "option_absent"
-required = true
-target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o051"
@@ -7255,13 +7186,6 @@ id = "ch.security_admin.create.role.o054"
 kind = "alternative"
 required = true
 target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ] → CHANGEABLE_IN_READONLY"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o055"
-kind = "option_present"
-required = true
-target = "[ , ... ] #2"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o056"
@@ -7298,12 +7222,6 @@ id = "ch.security_admin.create.role.o061"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required CLUSTER in [ ON CLUSTER <cluster_name> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o062"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o063"
@@ -7370,11 +7288,202 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.security_admin.create.role.o002"
+kind = "option_present"
+required = true
+target = "[ IF NOT EXISTS | OR REPLACE ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o009"
+kind = "option_present"
+required = true
+target = "[ , <name2> [ , ... ] ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o012"
+kind = "operand_type_class"
+required = true
+target = "<name2> in [ , <name2> [ , ... ] ]"
+anchor = "doc.statements.create.role / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o014"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.create.role / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o016"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o019"
+kind = "operand_type_class"
+required = true
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.create.role / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o021"
+kind = "option_present"
+required = true
+target = "[ IN <access_storage_type> ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o074"
+kind = "operand_type_class"
+required = true
+target = "<access_storage_type> in [ IN <access_storage_type> ]"
+anchor = "doc.statements.create.role / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o026"
+kind = "option_present"
+required = true
+target = "[ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE |…"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o028"
+kind = "alternative"
+required = true
+target = "[ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value>… → SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o031"
+kind = "operand_type_class"
+required = true
+target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST |…"
+anchor = "doc.statements.create.role / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o033"
+kind = "option_present"
+required = true
+target = "[ = <value> ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o034"
+kind = "option_absent"
+required = true
+target = "[ = <value> ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o036"
+kind = "operand_type_class"
+required = true
+target = "<value> in [ = <value> ]"
+anchor = "doc.statements.create.role / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o037"
+kind = "option_present"
+required = true
+target = "[ MIN [ = ] <min_value> ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o038"
+kind = "option_absent"
+required = true
+target = "[ MIN [ = ] <min_value> ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o039"
+kind = "option_present"
+required = true
+target = "[ = ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o042"
+kind = "operand_type_class"
+required = true
+target = "<min_value> in [ MIN [ = ] <min_value> ]"
+anchor = "doc.statements.create.role / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o043"
+kind = "option_present"
+required = true
+target = "[ MAX [ = ] <max_value> ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o044"
+kind = "option_absent"
+required = true
+target = "[ MAX [ = ] <max_value> ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o045"
+kind = "option_present"
+required = true
+target = "[ = ] #2"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o048"
+kind = "operand_type_class"
+required = true
+target = "<max_value> in [ MAX [ = ] <max_value> ]"
+anchor = "doc.statements.create.role / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o049"
+kind = "option_present"
+required = true
+target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o050"
+kind = "option_absent"
+required = true
+target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
+anchor = "doc.statements.create.role / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o055"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+anchor = "doc.statements.create.role / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o062"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.statements.create.role / Syntax"
+note = "every independent option of one production together"
+
+[[obligation]]
 id = "ch.security_admin.create.role.o069"
 kind = "identifier_class"
 required = true
 target = "<variable>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.create.role / Syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -7382,7 +7491,7 @@ id = "ch.security_admin.create.role.o082"
 kind = "identifier_class"
 required = true
 target = "<variable>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.create.role / Syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
@@ -8061,12 +8170,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o002"
-kind = "option_present"
-required = true
-target = "[ IF NOT EXISTS | OR REPLACE ]"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o003"
 kind = "option_absent"
 required = true
@@ -8106,12 +8209,6 @@ target = "<name1>"
 note = "a numeric literal in place of <name1>"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o009"
-kind = "option_present"
-required = true
-target = "[ , <name2> [ , ... ] ]"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o010"
 kind = "option_absent"
 required = true
@@ -8125,13 +8222,6 @@ target = "<name2> in [ , <name2> [ , ... ] ]"
 note = "omit <name2>"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o012"
-kind = "operand_type_class"
-required = true
-target = "<name2> in [ , <name2> [ , ... ] ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o107"
 kind = "negative_neighbour"
 required = true
@@ -8139,23 +8229,10 @@ target = "<name2> in [ , <name2> [ , ... ] ]"
 note = "a numeric literal in place of <name2>"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o014"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o015"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o016"
-kind = "option_present"
-required = true
-target = "[ ON CLUSTER <cluster_name> ]"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o017"
@@ -8171,13 +8248,6 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "omit <cluster_name>"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o019"
-kind = "operand_type_class"
-required = true
-target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o108"
 kind = "negative_neighbour"
 required = true
@@ -8185,23 +8255,10 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o021"
-kind = "option_present"
-required = true
-target = "[ IN <access_storage_type> ]"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o022"
 kind = "option_absent"
 required = true
 target = "[ IN <access_storage_type> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o109"
-kind = "operand_type_class"
-required = true
-target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o110"
@@ -8211,22 +8268,10 @@ target = "<access_storage_type> in [ IN <access_storage_type> ]"
 note = "a numeric literal in place of <access_storage_type>"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o026"
-kind = "option_present"
-required = true
-target = "[ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE |…"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o027"
 kind = "option_absent"
 required = true
 target = "[ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE |…"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o028"
-kind = "alternative"
-required = true
-target = "[ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value>… → SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o029"
@@ -8242,13 +8287,6 @@ target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_val
 note = "omit <variable>"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o031"
-kind = "operand_type_class"
-required = true
-target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST |…"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o111"
 kind = "negative_neighbour"
 required = true
@@ -8256,48 +8294,11 @@ target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_val
 note = "a numeric literal in place of <variable>"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o033"
-kind = "option_present"
-required = true
-target = "[ = <value> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o034"
-kind = "option_absent"
-required = true
-target = "[ = <value> ]"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o035"
 kind = "required_operand_missing"
 required = true
 target = "<value> in [ = <value> ]"
 note = "omit <value>"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o036"
-kind = "operand_type_class"
-required = true
-target = "<value> in [ = <value> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o037"
-kind = "option_present"
-required = true
-target = "[ MIN [ = ] <min_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o038"
-kind = "option_absent"
-required = true
-target = "[ MIN [ = ] <min_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o039"
-kind = "option_present"
-required = true
-target = "[ = ]"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o040"
@@ -8313,31 +8314,6 @@ target = "<min_value> in [ MIN [ = ] <min_value> ]"
 note = "omit <min_value>"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o042"
-kind = "operand_type_class"
-required = true
-target = "<min_value> in [ MIN [ = ] <min_value> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o043"
-kind = "option_present"
-required = true
-target = "[ MAX [ = ] <max_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o044"
-kind = "option_absent"
-required = true
-target = "[ MAX [ = ] <max_value> ]"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o045"
-kind = "option_present"
-required = true
-target = "[ = ] #2"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o046"
 kind = "option_absent"
 required = true
@@ -8349,25 +8325,6 @@ kind = "required_operand_missing"
 required = true
 target = "<max_value> in [ MAX [ = ] <max_value> ]"
 note = "omit <max_value>"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o048"
-kind = "operand_type_class"
-required = true
-target = "<max_value> in [ MAX [ = ] <max_value> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o049"
-kind = "option_present"
-required = true
-target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o050"
-kind = "option_absent"
-required = true
-target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o051"
@@ -8394,23 +8351,10 @@ required = true
 target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ] → CHANGEABLE_IN_READONLY"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o055"
-kind = "option_present"
-required = true
-target = "[ , ... ] #2"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o056"
 kind = "option_absent"
 required = true
 target = "[ , ... ] #2"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o057"
-kind = "option_present"
-required = true
-target = "[ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ , <role2> |…"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o058"
@@ -8455,31 +8399,11 @@ required = true
 target = "{ <role1> | <user1> [ , <role2> | <user2> ... ] } → <user1> [ , <role2> | <user2> ... ]"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o065"
-kind = "operand_type_class"
-required = true
-target = "<role1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,…"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o066"
 kind = "required_operand_missing"
 required = true
 target = "<user1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,…"
 note = "omit <user1>"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o067"
-kind = "operand_type_class"
-required = true
-target = "<user1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,…"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o068"
-kind = "option_present"
-required = true
-target = "[ , <role2> | <user2> ... ]"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o069"
@@ -8494,31 +8418,11 @@ required = true
 target = "[ , <role2> | <user2> ... ] → , <role2>"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o071"
-kind = "alternative"
-required = true
-target = "[ , <role2> | <user2> ... ] → <user2> ..."
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o072"
 kind = "required_operand_missing"
 required = true
 target = "<role2> in [ , <role2> | <user2> ... ]"
 note = "omit <role2>"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o073"
-kind = "operand_type_class"
-required = true
-target = "<role2> in [ , <role2> | <user2> ... ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o074"
-kind = "operand_type_class"
-required = true
-target = "<user2> in [ , <role2> | <user2> ... ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o075"
@@ -8533,31 +8437,11 @@ required = true
 target = "{ <role1> | <user1> [ , <role2> | <user2> ... ] } → <user1> [ , <role2> | <user2> ... ] #2"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o077"
-kind = "operand_type_class"
-required = true
-target = "<role1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,… #2"
-note = "a valid operand"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o078"
 kind = "required_operand_missing"
 required = true
 target = "<user1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,… #2"
 note = "omit <user1>"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o079"
-kind = "operand_type_class"
-required = true
-target = "<user1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,… #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o080"
-kind = "option_present"
-required = true
-target = "[ , <role2> | <user2> ... ] #2"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o081"
@@ -8572,31 +8456,11 @@ required = true
 target = "[ , <role2> | <user2> ... ] → , <role2> #2"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o083"
-kind = "alternative"
-required = true
-target = "[ , <role2> | <user2> ... ] → <user2> ... #2"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o084"
 kind = "required_operand_missing"
 required = true
 target = "<role2> in [ , <role2> | <user2> ... ] #2"
 note = "omit <role2>"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o085"
-kind = "operand_type_class"
-required = true
-target = "<role2> in [ , <role2> | <user2> ... ] #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o086"
-kind = "operand_type_class"
-required = true
-target = "<user2> in [ , <role2> | <user2> ... ] #2"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o088"
@@ -8651,12 +8515,6 @@ id = "ch.security_admin.create.settings-profile.o096"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ , <role2> | <user2> ... ] } } in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ , <role2> |…"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o097"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o098"
@@ -8723,11 +8581,301 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
+id = "ch.security_admin.create.settings-profile.o002"
+kind = "option_present"
+required = true
+target = "[ IF NOT EXISTS | OR REPLACE ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o009"
+kind = "option_present"
+required = true
+target = "[ , <name2> [ , ... ] ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o012"
+kind = "operand_type_class"
+required = true
+target = "<name2> in [ , <name2> [ , ... ] ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o014"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o016"
+kind = "option_present"
+required = true
+target = "[ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o019"
+kind = "operand_type_class"
+required = true
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o021"
+kind = "option_present"
+required = true
+target = "[ IN <access_storage_type> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o109"
+kind = "operand_type_class"
+required = true
+target = "<access_storage_type> in [ IN <access_storage_type> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o026"
+kind = "option_present"
+required = true
+target = "[ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE |…"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o028"
+kind = "alternative"
+required = true
+target = "[ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value>… → SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o031"
+kind = "operand_type_class"
+required = true
+target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST |…"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o033"
+kind = "option_present"
+required = true
+target = "[ = <value> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o034"
+kind = "option_absent"
+required = true
+target = "[ = <value> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o036"
+kind = "operand_type_class"
+required = true
+target = "<value> in [ = <value> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o037"
+kind = "option_present"
+required = true
+target = "[ MIN [ = ] <min_value> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o038"
+kind = "option_absent"
+required = true
+target = "[ MIN [ = ] <min_value> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o039"
+kind = "option_present"
+required = true
+target = "[ = ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o042"
+kind = "operand_type_class"
+required = true
+target = "<min_value> in [ MIN [ = ] <min_value> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o043"
+kind = "option_present"
+required = true
+target = "[ MAX [ = ] <max_value> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o044"
+kind = "option_absent"
+required = true
+target = "[ MAX [ = ] <max_value> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o045"
+kind = "option_present"
+required = true
+target = "[ = ] #2"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o048"
+kind = "operand_type_class"
+required = true
+target = "<max_value> in [ MAX [ = ] <max_value> ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o049"
+kind = "option_present"
+required = true
+target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o050"
+kind = "option_absent"
+required = true
+target = "[ CONST | READONLY | WRITABLE | CHANGEABLE_IN_READONLY ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o055"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o057"
+kind = "option_present"
+required = true
+target = "[ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ , <role2> |…"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o065"
+kind = "operand_type_class"
+required = true
+target = "<role1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,…"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o067"
+kind = "operand_type_class"
+required = true
+target = "<user1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,…"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o068"
+kind = "option_present"
+required = true
+target = "[ , <role2> | <user2> ... ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o071"
+kind = "alternative"
+required = true
+target = "[ , <role2> | <user2> ... ] → <user2> ..."
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o073"
+kind = "operand_type_class"
+required = true
+target = "<role2> in [ , <role2> | <user2> ... ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o074"
+kind = "operand_type_class"
+required = true
+target = "<user2> in [ , <role2> | <user2> ... ]"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o077"
+kind = "operand_type_class"
+required = true
+target = "<role1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,… #2"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o079"
+kind = "operand_type_class"
+required = true
+target = "<user1> in [ TO { { <role1> | <user1> [ , <role2> | <user2> ... ] } | NONE | ALL | ALL EXCEPT { <role1> | <user1> [ ,… #2"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o080"
+kind = "option_present"
+required = true
+target = "[ , <role2> | <user2> ... ] #2"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o083"
+kind = "alternative"
+required = true
+target = "[ , <role2> | <user2> ... ] → <user2> ... #2"
+anchor = "doc.statements.create.settings-profile / Syntax"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o085"
+kind = "operand_type_class"
+required = true
+target = "<role2> in [ , <role2> | <user2> ... ] #2"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o086"
+kind = "operand_type_class"
+required = true
+target = "<user2> in [ , <role2> | <user2> ... ] #2"
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o097"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.statements.create.settings-profile / Syntax"
+note = "every independent option of one production together"
+
+[[obligation]]
 id = "ch.security_admin.create.settings-profile.o104"
 kind = "identifier_class"
 required = true
 target = "<variable>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.create.settings-profile / Syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -8735,7 +8883,7 @@ id = "ch.security_admin.create.settings-profile.o117"
 kind = "identifier_class"
 required = true
 target = "<variable>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.create.settings-profile / Syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
