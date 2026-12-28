@@ -2452,6 +2452,8 @@ def test_given_a_stepped_comparison_when_a_cast_is_unmarked_then_deny_step_credi
             credit(linked={"a"}, cases={"a": case}, blocks={step: "duckdb.cast"})
             == test_case.expected_credit
         )
+        wrapped: str = f'SELECT * REPLACE (x AS x) FROM ({sql}) AS "_sqlbabel_output"'
+        assert uncovered_cast(connection=db, sql=wrapped, steps={step}) == case["uncovered_cast"]
 
 
 @pytest.mark.parametrize(

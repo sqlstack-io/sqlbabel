@@ -272,6 +272,7 @@ STEP_CALL: str = "sqlbabel_step"
 CAST_NODE: str = "CAST"
 CTE_MAP: str = "cte_map"
 FIXTURE_INPUT: str = "INPUT"
+OUTPUT_ALIAS: str = "_sqlbabel_output"
 OFFSET_TIMESTAMP: str = "TIMESTAMP_TZ"
 TIMESTAMP_PROBES: tuple[str, ...] = ("'2020-01-31 23:45:00 -0800'", "'2021-06-17 02:05:09 +0530'")
 DECIMAL_TYPE: str = "DECIMAL"
