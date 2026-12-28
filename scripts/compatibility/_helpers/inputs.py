@@ -9,10 +9,13 @@ import tomllib
 from functools import cache
 from pathlib import Path
 
+from scripts.compatibility._helpers.receipts import fingerprint
 from scripts.compatibility.constants import (
+    BIGQUERY,
     BLOCK_ID,
     BLOCK_SOURCES,
     CATALOGUE_STEPS,
+    DATABRICKS,
     DRIVER_DIGEST,
     DRIVER_RECEIPT,
     EXCLUDED,
@@ -502,6 +505,32 @@ def catalogue_proofs(*, pins: Row, target: str) -> dict[str, set[str]]:
                     proofs[step].add(hashlib.sha256(binding.encode()).hexdigest())
                 case _:
                     raise InputMismatch(f"invalid catalogue proof: {target}/{step}")
+    return proofs
+
+
+def metric_proofs(*, pins: Row, target: str) -> dict[str, dict[str, set[str]]]:
+    """Index sealed original/mutation pairs separately for each registered metric step."""
+    if STEPS not in pins or target not in (DATABRICKS, BIGQUERY):
+        return {}
+    writer: Path = pinned_snapshot(dialect=STEPS, pin=pins[STEPS]) / STEPS / target
+    proofs: dict[str, dict[str, set[str]]] = {}
+    for step in step_blocks():
+        if not step.startswith("snowflake.metric_") or not (writer / step).is_dir():
+            continue
+        active: Path = Path(_native._proof_directory(writer / step, step, target))
+        pairs: dict[str, set[str]] = {}
+        for line in (active / "inputs.jsonl").read_bytes().splitlines():
+            match json.loads(line):
+                case [str(binding)]:
+                    pair: Row = json.loads(binding)
+                case _:
+                    raise InputMismatch(f"invalid metric proof: {target}/{step}")
+            match pair:
+                case {"original": dict(original), "mutation": dict(mutation), **rest} if not rest:
+                    pairs.setdefault(fingerprint(original), set()).add(fingerprint(mutation))
+                case _:
+                    raise InputMismatch(f"missing metric pair: {target}/{step}")
+        proofs[step] = pairs
     return proofs
 
 

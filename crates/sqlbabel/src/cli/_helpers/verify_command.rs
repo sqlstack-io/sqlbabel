@@ -853,8 +853,26 @@ fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
             }
         }
     }
+    let mut metrics: BTreeMap<(&str, &str), StepLowering> = BTreeMap::new();
+    for id in ids
+        .iter()
+        .copied()
+        .filter(|id| id.starts_with("snowflake.metric_"))
+    {
+        for writer in ["databricks", "bigquery"] {
+            match metric_lowering(evidence, writer, id) {
+                Ok(program) => {
+                    metrics.insert((writer, id), program);
+                }
+                Err(error) => problems.push(format!("{writer}: {id}: {error}")),
+            }
+        }
+    }
     let current = CurrentSteps {
         lowering: |writer: &str, id: &str| {
+            if id.starts_with("snowflake.metric_") {
+                return metrics.get(&(writer, id)).cloned();
+            }
             catalogue
                 .get(&(writer, id))
                 .cloned()
@@ -872,6 +890,66 @@ fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
         ids.len(),
         STEP_WRITERS.len()
     ))
+}
+
+/// Rebuild both sides of each metric proof with setup facts disabled.
+fn metric_lowering(evidence: &Path, writer: &str, id: &str) -> Result<StepLowering, String> {
+    let root = evidence.join("steps").join(writer).join(id);
+    let file = proof_directory(&root, id, writer)?.join(INPUTS_FILE);
+    let rows = input_rows(&read_text(&file)?, 1)?;
+    let mut readers: Vec<String> = Vec::new();
+    let mut writers: Vec<String> = Vec::new();
+    for row in rows {
+        let [Some(binding)] = row.as_slice() else {
+            return Err("missing metric pair".into());
+        };
+        let pair: serde_json::Value = serde_json::from_str(binding).map_err(|e| e.to_string())?;
+        let original = &pair["original"];
+        let mutation = &pair["mutation"];
+        for item in [original, mutation] {
+            let program = PipelineConverter::metric_binding(item, writer)
+                .ok_or("metric refused without input facts")?;
+            let operation = program["operation"]
+                .as_str()
+                .ok_or("missing metric operation")?;
+            if program != item["program"]
+                || !(matches!(
+                    id,
+                    "snowflake.metric_projection" | "snowflake.metric_result_cast"
+                ) || id == format!("snowflake.metric_{}", operation.to_ascii_lowercase()))
+            {
+                return Err("metric binding changed".into());
+            }
+            let setup = program["setup"][0].as_str().ok_or("missing metric input")?;
+            let read = program["read"].as_str().ok_or("missing metric read")?;
+            readers.push(format!("{setup};\n{read}"));
+            writers.push(
+                program["writer"]
+                    .as_str()
+                    .ok_or("missing metric SQL")?
+                    .to_owned(),
+            );
+        }
+        if ["operation", "input_type", "profile"]
+            .iter()
+            .any(|key| original["program"][key] != mutation["program"][key])
+            || ["scope", "mode", "policy"]
+                .iter()
+                .any(|key| original[key] != mutation[key])
+            || ["source", "receipt"]
+                .iter()
+                .any(|key| original[key] == mutation[key])
+            || original["program"]["writer"] == mutation["program"]["writer"]
+        {
+            return Err("metric mutation changed the signature or reused the input".into());
+        }
+    }
+    Ok(StepLowering {
+        writer: writers.join(";\n"),
+        duckdb: readers.join("\n"),
+        settings: BTreeMap::new(),
+        guards: BTreeMap::new(),
+    })
 }
 
 /// The proof directories of typed step `id`'s classes that `writer` lists as proven.

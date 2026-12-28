@@ -10,8 +10,12 @@ use std::path::PathBuf;
 
 use crate::analysis::errors::CasePreparationError;
 use serde::Serialize;
+use serde_json::Value;
 use sqlbabel_blocks::layout::main::checked_layout::checked_layout;
 use sqlbabel_blocks::steps::models::StepSite;
+use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
+use sqlbabel_convert::duckdb::analysis::main::closed_query::closed_query;
+use sqlbabel_convert::duckdb::conversion::main::open_input::open_input;
 use sqlbabel_convert::snowflake::analysis::main::analyze::analyze;
 use sqlbabel_convert::snowflake::analysis::models::Analysis;
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
@@ -169,6 +173,30 @@ impl From<CasePreparationError> for Conversion {
 }
 
 impl PipelineConverter {
+    /// Reconstruct the typed metric and its writer SQL with setup facts disabled.
+    pub fn metric_binding(source: &Value, writer: &str) -> Option<Value> {
+        let mut sites = crate::analysis::_helpers::snowflake::metric::metric_sites(source)?;
+        let setup = sites["setup"][0].as_str()?;
+        let read = sites["read"].as_str()?;
+        let (profile, Ok(program)) = open_input(|| match writer {
+            "databricks" => Some(("dbx-default-v1", analyze_databricks_setup(setup, read))),
+            "bigquery" => Some((
+                "bigquery-default-v1",
+                closed_query(setup, read, (Dialect::BigQuery, Default::default()))?,
+            )),
+            _ => None,
+        })?
+        else {
+            return None;
+        };
+        if !program.setup.is_empty() || program.warning.is_some() {
+            return None;
+        }
+        sites["profile"] = profile.into();
+        sites["writer"] = program.sql.into();
+        Some(sites)
+    }
+
     /// Only inspect accepted scripts. A missing attribute matters when the projection asks for it.
     pub(crate) fn catalogue_difference(sql: &str) -> bool {
         let Some(tokens) = crate::analysis::_helpers::snowflake::conversion::projection_words(sql)

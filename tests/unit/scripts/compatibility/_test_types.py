@@ -369,6 +369,17 @@ class RouteCreditTestCase:
 
 
 @dataclass(frozen=True)
+class MetricPairTestCase:
+    description: str
+    expected_credit: str
+    form: str = "sf.functions.dmf-min"
+    reason: str = "rows"
+    partner: str = "b"
+    value: int = 3
+    cells: int = 3
+
+
+@dataclass(frozen=True)
 class CatalogueStepTestCase:
     description: str
     step: str

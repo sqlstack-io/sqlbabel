@@ -5,6 +5,7 @@ import re
 import tomllib
 from collections import Counter
 from collections.abc import Iterator
+from decimal import Decimal
 from functools import cache
 from pathlib import Path
 
@@ -12,6 +13,7 @@ import duckdb
 
 from scripts.compatibility._helpers.inputs import (
     catalogue_proofs,
+    metric_proofs,
     pinned_snapshot,
     proven_steps,
     step_blocks,
@@ -32,6 +34,7 @@ from scripts.compatibility._helpers.receipts import (
 )
 from scripts.compatibility._helpers.route_forms import (
     catalogue_step,
+    metric_steps,
     route_forms,
     scripted,
     uncovered_cast,
@@ -53,6 +56,7 @@ from scripts.compatibility._helpers.route_rows import (
 )
 from scripts.compatibility._helpers.writers import (
     attach_supplements,
+    metric_read,
     reader_follows_input,
     reader_rows,
     require_metric_variation,
@@ -875,6 +879,138 @@ def _checked_policies(
     return writer, _policies(root=root, target=target, suffix=suffix)
 
 
+def metric_witness(
+    *,
+    connection: duckdb.DuckDBPyConnection,
+    row: Row,
+    program: Row,
+    receipt: Row,
+    route: tuple[str, bool],
+) -> Row | None:
+    """Bind one fresh conversion to its own live answer, before checking its partner."""
+    policy, open_input = route
+    metric: Row = program.get("metric", {})
+    source: Row = row["conversion"]
+    observation: Row = receipt.get(SUPPLEMENT, {})
+    target: str = observation.get("target", "")
+    if not metric or target not in (BIGQUERY, DATABRICKS) or not receipt.get("rechecked"):
+        return None
+    form: str = "sf.functions.dmf-" + metric["operation"].lower().replace("_", "-")
+    required: tuple[str, ...] = metric_steps(form)
+    if (
+        not required
+        or form not in row["forms"]
+        or not row["source_setup"]
+        or not row["source_sql"]
+        or row["effect"]
+        or row["overrides"]
+        or row["bindings"]
+        or row["clock"]
+        or source.get("python")
+        or source.get("statements")
+        or source.get("steps")
+        or program["setup"]
+        or metric["setup"] != source["setup"]
+        or metric["setup"] != program[CLOSED_SETUP]
+        or metric["read"] != source["sql"]
+        or metric["writer"] != program["sql"]
+        or metric["profile"] != program["profile"]
+        or metric["profile"] != ROUTE_PROFILES[target]
+        or not observation.get("statement_sha256")
+        or observation.get("source") != row["hash"]
+        or fingerprint(observation) != receipt["sha256"]
+        or observation.get("reader")
+        != digest(";\n".join([*source["setup"], source["sql"]]).encode())
+        or observation.get("writer") != digest(program["sql"].encode())
+    ):
+        return None
+    operation: str | None = metric_read(sql=program["sql"], target=target)
+    sql: bytes = source["sql"].encode()
+    start, end, _, destination = metric["cast"]
+    left, right = metric["aggregate"]
+    aggregate: bytes = sql[left:right]
+    if (
+        not operation
+        or left != start + 5
+        or sql[start:end] != b"CAST(" + aggregate + f" AS {destination})".encode()
+        or uncovered_cast(
+            connection=connection, sql=(sql[:start] + aggregate + sql[end:]).decode(), steps=set()
+        )
+    ):
+        return None
+    binding: Row = {
+        "source_setup": row["source_setup"],
+        "source_sql": row["source_sql"],
+        "source": row["hash"],
+        "ref": row["ref"],
+        "policy": [row["policy_sha256"], policy],
+        "mode": row["mode"],
+        "scope": "open_input" if open_input else "fixture",
+        "program": metric,
+        "receipt": receipt["sha256"],
+        "columns": row["expected"]["columns"],
+    }
+    [[value]] = observation["rows"]
+    return {
+        "id": fingerprint(binding),
+        "steps": required,
+        "operation": operation,
+        "type": metric["input_type"],
+        "value": None if value is None else Decimal(str(value)),
+        "sql": program["sql"],
+        "input": row["inputs"],
+    }
+
+
+def bind_metrics(
+    *,
+    cases: dict[tuple[str, str], Row],
+    witnesses: dict[tuple[str, str], Row],
+    proofs: dict[str, dict[str, set[str]]],
+) -> dict[tuple[str, str], Row]:
+    """All three proof files must name the same two matched, different inputs and answers."""
+    live: dict[tuple[str, str], Row] = {
+        (key[0], item["id"]): item
+        for key, item in witnesses.items()
+        if cases[key]["reason"] == ROWS
+    }
+    for key, item in witnesses.items():
+        if cases[key]["reason"] != ROWS:
+            continue
+        partners: set[str] = set.intersection(
+            *(proofs.get(step, {}).get(item["id"], set()) for step in item["steps"])
+        )
+        for partner in partners:
+            other: Row | None = live.get((key[0], partner))
+            if (
+                other
+                and all(item[k] == other[k] for k in ("type", "operation", "steps"))
+                and all(item[k] != other[k] for k in ("sql", "input", "value"))
+            ):
+                cases[key]["metric_steps"] = item["steps"]
+                break
+    return cases
+
+
+def _emissions(
+    *, directory: Path, root: Path, writer: Row, receipts: dict[str, Row], open_input: bool
+) -> Iterator[tuple[Row, Row]]:
+    target: str = writer["target"]
+    pin: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"][SNOWFLAKE]
+    extra: dict[tuple[str, str, str], list[Row]] = supplements(root=root, target=target)
+    hashes: dict[str, str] = {key: r["metadata_sha256"] for key, r in receipts.items()}
+    rows: Iterator[Row] = reader_rows(
+        contracts=directory / "reader-contracts.jsonl", links=directory / "reader-links.json"
+    )
+    with (directory / f"writer-{target}.jsonl").open() as stream:
+        for row, line in zip(rows, stream, strict=True):
+            link: Row = writer_link(row=row, writer=writer, receipts=hashes, open_input=open_input)
+            link = attach_supplements(link=link, extra=extra)
+            if row["pin"] != pin or (not open_input and json.loads(line) != link):
+                raise InputMismatch(f"stale route: {row['ref']}")
+            yield row, link
+
+
 def compose(*, directory: Path, root: Path, target: str, open_input: bool = False) -> Row:
     pins: Row = tomllib.loads(Path("evidence.toml").read_text())["pins"]
     results: Path = (
@@ -885,8 +1021,6 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
     writer, rules = _checked_policies(directory=directory, root=root, target=target, index=index)
     receipts: dict[str, Row] = {r["key"]: r for r in observations(root=root, target=target)}
     programs: dict[tuple[str, str], Row] = _previous_programs(root=root, target=target)
-    extra: dict[tuple[str, str, str], list[Row]] = supplements(root=root, target=target)
-    hashes: dict[str, str] = {key: r["metadata_sha256"] for key, r in receipts.items()}
     cases: dict[tuple[str, str], Row] = {}
     proven: frozenset[str] = proven_steps(pins=pins, target=target)
     catalogue: dict[str, set[str]] = catalogue_proofs(pins=pins, target=target)
@@ -904,16 +1038,14 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
     controls: dict[tuple[str, str, str], list[Row]] = route_controls(target)
     effects: dict[str, Row] = effect_receipts() if target == DATABRICKS else {}
     metrics: dict[tuple[str, str], list[tuple]] = {}
-    rows: Iterator[Row] = reader_rows(contracts=directory / "reader-contracts.jsonl", links=links)
-    with (
-        replay_connection() as connection,
-        (directory / f"writer-{target}.jsonl").open() as stream,
-    ):
-        for row, line in zip(rows, stream, strict=True):
-            link: Row = writer_link(row=row, writer=writer, receipts=hashes, open_input=open_input)
-            link = attach_supplements(link=link, extra=extra)
-            if row["pin"] != pins[SNOWFLAKE] or (not open_input and json.loads(line) != link):
-                raise InputMismatch(f"stale route: {row['ref']}")
+    pairs: dict[str, dict[str, set[str]]] = metric_proofs(pins=pins, target=target)
+    witnesses: dict[tuple[str, str], Row] = {}
+
+    emissions: Iterator[tuple[Row, Row]] = _emissions(
+        directory=directory, root=root, writer=writer, receipts=receipts, open_input=open_input
+    )
+    with replay_connection() as connection:
+        for row, link in emissions:
             identity: tuple[str, str] = row["mode"], row["ref"]
             if identity in setups and not row["effect"]:
                 link = {
@@ -980,6 +1112,15 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
                     metrics[identity] = observed_rows(
                         receipt=receipt, target=json.loads(receipt["metadata"]), physical=False
                     )
+                if pairs and reason == ROWS and supplemental and identity in setups:
+                    if witness := metric_witness(
+                        connection=connection,
+                        row=row,
+                        program=setups[identity],
+                        receipt=supplemental,
+                        route=(writer["policy_sha256"], open_input),
+                    ):
+                        witnesses[identity] = witness
             closed: str | None = (
                 catalogue_step(
                     row=row,
@@ -1038,6 +1179,7 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
                 "scripted": scripted(row["conversion"]),
             }
     cases = require_metric_variation(cases=cases, programs=setups, values=metrics, target=target)
+    cases = bind_metrics(cases=cases, witnesses=witnesses, proofs=pairs)
     report: Row = {
         "method": "composed",
         "engine": duckdb.__version__,

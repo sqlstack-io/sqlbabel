@@ -1,10 +1,47 @@
 use std::time::Duration;
 
+use crate::analysis::models::PipelineConverter;
 use crate::analysis::tests::helpers::{timed_conversion, unpacking_query};
-use crate::analysis::tests::test_types::{CompositionTestCase, LargeLiteralTestCase};
+use crate::analysis::tests::test_types::{
+    CompositionTestCase, LargeLiteralTestCase, MetricBindingTestCase,
+};
 
 /// The least base time growth is measured from, so tiny timings do not swing the ratio.
 const TIMING_FLOOR: Duration = Duration::from_millis(50);
+
+#[test]
+fn given_metric_inputs_when_rebuilding_then_only_bind_supported_literal_programs() {
+    let test_cases = [
+        MetricBindingTestCase {
+            description: "literal rows can be inlined without setup facts",
+            expression: "CAST('sample' AS VARCHAR)",
+            expected_bound: true,
+        },
+        MetricBindingTestCase {
+            description: "a computed setup value cannot supply a literal receipt",
+            expression: "UPPER('sample')",
+            expected_bound: false,
+        },
+    ];
+    for test_case in test_cases {
+        let body = format!(
+            "SELECT 1 AS ordinal, {} AS x UNION ALL SELECT 2 AS ordinal, CAST('' AS VARCHAR) AS x",
+            test_case.expression
+        );
+        let source = serde_json::json!({
+            "source_setup": [format!("CREATE TABLE samples AS {body}")],
+            "source_sql": format!("WITH input AS (\n  {body}\n)\nSELECT SNOWFLAKE.CORE.BLANK_COUNT(SELECT x FROM samples) AS r"),
+        });
+        for writer in ["databricks", "bigquery"] {
+            assert_eq!(
+                PipelineConverter::metric_binding(&source, writer).is_some(),
+                test_case.expected_bound,
+                "{writer}: {}",
+                test_case.description
+            );
+        }
+    }
+}
 
 #[test]
 #[ignore = "timing"]
