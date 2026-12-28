@@ -12,6 +12,7 @@ use crate::blocks::main::decimal_arithmetic::decimal_arithmetic;
 use crate::blocks::main::exact_decimal_divide::exact_decimal_divide;
 use crate::blocks::models::Divisor;
 use crate::steps::constants::NUMBER_DIGITS;
+use crate::steps::main::sites::sites;
 use crate::steps::models::{Discharge, Guard, Operand, OperandType, Property, Step, StepTypes};
 
 const NUMBERS: &[Operand] = &[
@@ -112,7 +113,11 @@ pub(crate) const DIVIDE: Step = Step {
     guards: &[Guard {
         name: "zero divisor",
         raises: "sqlbabel:100051#?: Division by zero",
-        discharge: Discharge::Never,
+        discharge: Discharge::Literal {
+            operand: 1,
+            rule: "positive integer divisor",
+            holds: positive_integer,
+        },
     }],
     properties: EXACT,
 };
@@ -258,7 +263,34 @@ fn multiply(
     decimal_arithmetic("*", [(&operands[0], s1), (&operands[1], s2)], result, log)
 }
 
-/// `/` through exact_decimal_divide by a divisor that may be NULL or zero, inside the step when the quotient needs no range guard.
+fn positive_integer(text: &str) -> bool {
+    folded_digits(text).is_some()
+}
+
+fn folded_digits(text: &str) -> Option<&str> {
+    let digits = text
+        .strip_prefix("CAST('")
+        .and_then(|s| s.strip_suffix("' AS HUGEINT)"))
+        .unwrap_or(text);
+    (digits.bytes().all(|b| b.is_ascii_digit()) && digits.parse::<u128>().is_ok_and(|n| n > 0))
+        .then_some(digits)
+}
+
+/// The reader divides by the unscaled integer. A step call takes the original decimal instead.
+pub(crate) fn restored_divisor(value: &str, ty: &str) -> Option<String> {
+    let digits = folded_digits(value)?;
+    let Ok(scale) = ty.strip_suffix(')')?.split_once(',')?.1.parse::<usize>() else {
+        return None;
+    };
+    if scale == 0 || scale > usize::from(NUMBER_DIGITS) {
+        return None;
+    }
+    let padded = format!("{digits:0>width$}", width = scale + 1);
+    let (whole, fraction) = padded.split_at(padded.len() - scale);
+    Some(format!("{whole}.{fraction}"))
+}
+
+/// Fold a positive literal divisor just as the reader does. Other operands keep the zero guard.
 fn divide(
     operands: &[String],
     types: &[SnowflakeType],
@@ -266,10 +298,15 @@ fn divide(
 ) -> Result<String, String> {
     let [(p1, s1), (p2, s2)] = parts(types)?;
     let result = quotient_type(types)?;
+    let (right, _) = sites(&operands[1], log)?;
+    let divisor = match right.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
+        true => Divisor::Literal(&right),
+        false => Divisor::Checked,
+    };
     let (sql, guarded) = exact_decimal_divide(
         (&operands[0], p1, s1),
         (&operands[1], p2, s2),
-        (result, false, Divisor::Checked),
+        (result, false, divisor),
         log,
     )?;
     if guarded {
