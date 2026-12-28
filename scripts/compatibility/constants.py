@@ -219,6 +219,7 @@ METRIC_ASSOCIATIONS: dict[int, str] = {
     18: "sf.functions.dmf-row-count-difference",
 }
 REFUSED: str = "refused"
+REVIEW_SCOPES: tuple[str, ...] = ("full", "sample")
 TRIAL_LIMITS: dict[str, str] = {
     "sf.ddl.alter-database.disable-failover": "No peer has promotion rights to revoke.",
     "sf.ddl.alter-database.disable-replication": "No replication relationship exists to disable.",

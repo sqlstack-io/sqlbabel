@@ -34,11 +34,13 @@ from scripts.compatibility.constants import (
     NAMESPACE_RECEIPT,
     NAMESPACE_REFUSALS,
     NAMESPACE_SCRIPTS,
+    REFUSED,
     RELATION_DIGEST,
     RELATION_RECEIPT,
     RELATION_REFUSALS,
     RESTORE_DIGEST,
     RESTORE_RECEIPT,
+    REVIEW_SCOPES,
     ROUTINE_DIGEST,
     ROUTINE_RECEIPT,
     ROUTINE_REFUSALS,
@@ -85,10 +87,38 @@ def row_forms() -> frozenset[str]:
     return frozenset(forms)
 
 
+@cache
+def corrected_rows(*, records: str, reviews: str) -> frozenset[str]:
+    """Bind the same corrected-form subject and record digest as the strict checker."""
+    signed: set[tuple[str, str]] = {
+        (item["subject"], item["sha256"])
+        for item in tomllib.loads(reviews)["signoff"]
+        if item.get("scope") in REVIEW_SCOPES
+        and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", item.get("reviewed_utc", ""), re.ASCII)
+    }
+    corrected: set[str] = set()
+    for entry in tomllib.loads(records)["corrected"]:
+        if (entry["base"], entry["head"]) != (MATCH, REFUSED):
+            continue
+        form: str = entry["form"]
+        text: str = f"{form}\nMatching\nRefused\n{entry['reason']}"
+        if (f"corrected-form:{form}", hashlib.sha256(text.encode()).hexdigest()) not in signed:
+            raise InputMismatch(f"unsigned or stale correction: {form}")
+        corrected.add(form)
+    return frozenset(corrected)
+
+
 def expected_state(form: str) -> str:
     if form in METRIC_ASSOCIATIONS.values():
         return EXCLUDED
-    return MATCH if form in row_forms() else UNMEASURED
+    if form not in row_forms():
+        return UNMEASURED
+    root: Path = Path("coverage/translation")
+    corrections: frozenset[str] = corrected_rows(
+        records=(root / "corrected-forms.toml").read_text(),
+        reviews=(root / "reviews/results.toml").read_text(),
+    )
+    return REFUSED if form in corrections else MATCH
 
 
 def external_assessments(*, snapshot: Path, forms: dict[str, str]) -> dict[str, Row]:
