@@ -205,17 +205,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         }
         "nullIf" => {
             let (left, right) = pair(arguments)?;
-            if left.data_type == ClickHouseType::Nothing {
-                return Ok(nothing());
-            }
-            let test = comparison(("=", &name), (left.clone(), right), site)?;
-            let _rule = site.log.rule(NULL_RULE);
-            let test = condition(&test, &name)?;
-            Ok(Emitted::typed(
-                format!("CASE WHEN {test} THEN NULL ELSE {} END", left.sql),
-                left.data_type,
-                true,
-            ))
+            null_if(&name, left, right, site)
         }
         "if" => match <[Emitted; 3]>::try_from(arguments) {
             Ok([test, then, otherwise]) => {
@@ -263,6 +253,31 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             (None, None) => Err(refused_function(&name, format!("no rule converts {name}"))),
         },
     }
+}
+
+/// Check the nullable result type even when comparison with NULL needs no coercion.
+fn null_if(name: &str, left: Emitted, right: Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
+    match left.data_type {
+        ClickHouseType::Nothing => return Ok(nothing()),
+        ClickHouseType::Array { .. } | ClickHouseType::Map(_) => {
+            return Err(outside_function(
+                name,
+                format!(
+                    "{name} cannot return Nullable({})",
+                    left.data_type.written()
+                ),
+            ));
+        }
+        _ => {}
+    }
+    let test = comparison(("=", name), (left.clone(), right), site)?;
+    let _rule = site.log.rule(NULL_RULE);
+    let test = condition(&test, name)?;
+    Ok(Emitted::typed(
+        format!("CASE WHEN {test} THEN NULL ELSE {} END", left.sql),
+        left.data_type,
+        true,
+    ))
 }
 
 /// `coalesce` or `ifNull`: the first value not NULL, in the supertype of the values.

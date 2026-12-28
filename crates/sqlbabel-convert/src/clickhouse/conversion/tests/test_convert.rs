@@ -235,6 +235,16 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
             expected_signature: Err("clickhouse.array"),
         },
         ConstructorTestCase {
+            description: "a NULL comparison cannot create a nullable array",
+            query: "SELECT isNullable(nullIf([s], NULL)) AS r FROM input",
+            expected_signature: Err("Nullable(Array"),
+        },
+        ConstructorTestCase {
+            description: "a NULL comparison cannot create a nullable map",
+            query: "SELECT isNullable(nullIf(map('a', s), NULL)) AS r FROM input",
+            expected_signature: Err("Nullable(Map"),
+        },
+        ConstructorTestCase {
             description: "LowCardinality cannot wrap an array",
             query: "SELECT toLowCardinality([1]) AS r",
             expected_signature: Err("clickhouse.array"),
