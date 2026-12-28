@@ -3,9 +3,9 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::blocks::constants::DATE_ADD;
-use crate::steps::_helpers::sites::marking::{closed, mark_operands, typed_key};
+use crate::steps::_helpers::sites::marking::{closed, typed_key};
 use crate::steps::constants::{SHIFT_DAYS_ID, SHIFT_SECONDS_ID};
-use crate::steps::models::{ShiftClock, ShiftStep};
+use crate::steps::models::{ShiftClock, ShiftStep, TypedStep};
 
 impl ShiftStep {
     /// Normalize only proven fixed units. A calendar day on DateTime is not 24 hours at the bounds.
@@ -52,8 +52,11 @@ impl ShiftStep {
     /// Reduce before adding to avoid BIGINT overflow at the Int64 endpoints.
     pub fn marked(self, sql: &str, log: &ProvenanceLog) -> String {
         let amount = format!("CAST({} AS BIGINT)", self.amount);
-        let (site, operands) =
-            mark_operands(self.clock.id(), self.families(), &[sql, &amount], log);
+        let step = TypedStep {
+            id: self.clock.id(),
+            block: DATE_ADD,
+        };
+        let (site, operands) = step.open(self.families(), &[sql, &amount], log);
         let value = &operands[0];
         let offset = &operands[1];
         let shifted = match self.clock {
@@ -64,7 +67,6 @@ impl ShiftStep {
                 "make_timestamp(((date_diff('second', TIMESTAMP '1970-01-01', {value}) + ({offset} % 4294967296) + 4294967296) % 4294967296) * 1000000)"
             ),
         };
-        log.building_block(DATE_ADD);
         closed(site, &shifted, log)
     }
 }

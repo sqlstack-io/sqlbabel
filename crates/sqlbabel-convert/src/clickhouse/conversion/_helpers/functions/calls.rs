@@ -15,6 +15,7 @@ use crate::clickhouse::conversion::_helpers::expressions::operators::{
     not, nothing, null_test, xor,
 };
 use crate::clickhouse::conversion::_helpers::expressions::strings::{concat_call, cut_to_zero};
+use crate::clickhouse::conversion::_helpers::functions::lambdas::array_map;
 use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
 use crate::clickhouse::conversion::_helpers::functions::strings::{multi_search, string_call};
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
@@ -43,6 +44,11 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     let wrong = || outside_function(&name, "no rule takes these arguments".to_owned());
     let args = list(function, "args");
+    if let ("arrayMap", [lambda, input]) = (name.as_str(), args)
+        && let Some(("lambda", payload)) = node_kind(lambda)
+    {
+        return array_map(payload, input, site);
+    }
     if name.starts_with("multiSearch")
         && let [input, needles] = args
         && let Some(("array", array)) = node_kind(needles)

@@ -14,6 +14,12 @@ pub const CLICKHOUSE_MAP_ID: &str = "clickhouse.map";
 pub const SHIFT_DAYS_ID: &str = "clickhouse.shift_days";
 /// UTC DateTime arithmetic on a wrapping unsigned second count.
 pub const SHIFT_SECONDS_ID: &str = "clickhouse.shift_seconds";
+/// Preserve each element of an integer array.
+pub const ARRAY_IDENTITY_ID: &str = "clickhouse.array_identity";
+/// Add one captured integer to each element.
+pub const ARRAY_ADD_ID: &str = "clickhouse.array_add";
+/// Multiply each element by one captured integer.
+pub const ARRAY_MULTIPLY_ID: &str = "clickhouse.array_multiply";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
     CLICKHOUSE_ARRAY_ID,
@@ -21,6 +27,9 @@ pub const TYPED_IDS: &[&str] = &[
     CLICKHOUSE_MAP_ID,
     SHIFT_DAYS_ID,
     SHIFT_SECONDS_ID,
+    ARRAY_IDENTITY_ID,
+    ARRAY_ADD_ID,
+    ARRAY_MULTIPLY_ID,
 ];
 
 /// How a tuple holds a FLOAT result, which has no precision or scale.

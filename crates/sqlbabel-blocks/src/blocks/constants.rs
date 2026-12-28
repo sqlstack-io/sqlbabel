@@ -4,6 +4,8 @@
 pub const TYPE_NAME: &str = "duckdb.type";
 /// An array with each element cast to the resolved type.
 pub const TYPED_ARRAY: &str = "duckdb.typed_array";
+/// A unary list transformation retaining order and NULL elements.
+pub const LIST_TRANSFORM: &str = "duckdb.list_transform";
 /// A positional row without field coercion.
 pub const POSITIONAL_ROW: &str = "duckdb.positional_row";
 /// An ordered map with distinct keys and separately typed values.

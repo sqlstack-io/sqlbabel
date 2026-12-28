@@ -34,6 +34,26 @@ const UINT64: ClickHouseType = ClickHouseType::Integer {
 fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
     let test_cases = [
         ConstructorTestCase {
+            description: "the lambda parameter shadows the outer column",
+            query: "SELECT arrayMap(x1 -> x1, a) AS r FROM input",
+            expected_signature: Ok("clickhouse.array_identity(Array(Int32))"),
+        },
+        ConstructorTestCase {
+            description: "a literal capture keeps its unsigned width",
+            query: "SELECT arrayMap(x -> x + 1, a) AS r FROM input",
+            expected_signature: Ok("clickhouse.array_add(Array(Int32),UInt8)"),
+        },
+        ConstructorTestCase {
+            description: "capture nullability belongs to the second operand",
+            query: "SELECT arrayMap(x -> x * n, a) AS r FROM input",
+            expected_signature: Ok("clickhouse.array_multiply(Array(Int32),Nullable(Int8))"),
+        },
+        ConstructorTestCase {
+            description: "the binder cannot be captured as an outer column",
+            query: "SELECT arrayMap(x1 -> x1 + x1, a) AS r FROM input",
+            expected_signature: Err("arrayMap"),
+        },
+        ConstructorTestCase {
             description: "a negative week count is a signed day offset",
             query: "SELECT toDate('1970-01-01') + INTERVAL -2 WEEK AS r",
             expected_signature: Ok("clickhouse.shift_days(Date,Int64)"),
@@ -149,8 +169,10 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
             expected_signature: Err("clickhouse.array"),
         },
     ];
+    let input = "WITH input AS (SELECT * FROM values('ordinal UInt32, x1 Int32, s String, d Float64, \
+        n Nullable(Int8), m Decimal(9, 2), f FixedString(4), a Array(Int32)', (1, -7, 'a', 2.5, NULL, '1.25', '12', [2, -3]))) ";
     for test_case in test_cases {
-        let result = analyze(&format!("{FIXTURE}{}", test_case.query));
+        let result = analyze(&format!("{input}{}", test_case.query));
         let actual = result.map(|done| done.steps).map_err(|error| {
             test_case
                 .expected_signature

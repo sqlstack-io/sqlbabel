@@ -1,5 +1,6 @@
 pub(crate) mod arrays;
 pub(crate) mod auto_dates;
+pub(crate) mod lambdas;
 pub(crate) mod maps;
 pub(crate) mod moments;
 pub(crate) mod numbers;

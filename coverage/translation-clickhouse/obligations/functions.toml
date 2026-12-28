@@ -40361,3 +40361,69 @@ catches = "a NULL argument returning a value, or raising where ClickHouse return
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/window.row-number.toml#v002_null"]
 required = true
+
+[[obligation]]
+id = "ch.functions.array.arraymap.t004"
+form = "ch.functions.array.arraymap"
+kind = "type_combination"
+target = "Array(Int32)"
+note = "Widen signed elements before adding an unsigned literal and keep empty arrays."
+catches = "wrong lambda binding, narrowing before arithmetic, or lost array elements"
+reading = "arrayMap binds the element before resolving a captured column and promotes integers before arithmetic"
+cases = ["cases/translation/functions/array.arraymap.toml#v004_boundary"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.arraymap.t005"
+form = "ch.functions.array.arraymap"
+kind = "type_combination"
+target = "Array(Int32)"
+note = "Widen before multiplying opposite signedness at both endpoints."
+catches = "wrong lambda binding, narrowing before arithmetic, or lost array elements"
+reading = "arrayMap binds the element before resolving a captured column and promotes integers before arithmetic"
+cases = ["cases/translation/functions/array.arraymap.toml#v005_boundary"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.arraymap.t006"
+form = "ch.functions.array.arraymap"
+kind = "null_argument"
+target = "Int8"
+note = "Keep the middle element NULL when adding a signed input."
+catches = "wrong lambda binding, narrowing before arithmetic, or lost array elements"
+reading = "arrayMap binds the element before resolving a captured column and promotes integers before arithmetic"
+cases = ["cases/translation/functions/array.arraymap.toml#v006_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.arraymap.t007"
+form = "ch.functions.array.arraymap"
+kind = "type_combination"
+target = "UInt8"
+note = "The binder shadows the input column of the same name."
+catches = "wrong lambda binding, narrowing before arithmetic, or lost array elements"
+reading = "arrayMap binds the element before resolving a captured column and promotes integers before arithmetic"
+cases = ["cases/translation/functions/array.arraymap.toml#v007_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.arraymap.t008"
+form = "ch.functions.array.arraymap"
+kind = "type_combination"
+target = "UInt32"
+note = "Multiply unsigned values without signed overflow."
+catches = "wrong lambda binding, narrowing before arithmetic, or lost array elements"
+reading = "arrayMap binds the element before resolving a captured column and promotes integers before arithmetic"
+cases = ["cases/translation/functions/array.arraymap.toml#v008_boundary"]
+required = true
+
+[[obligation]]
+id = "ch.functions.array.arraymap.t009"
+form = "ch.functions.array.arraymap"
+kind = "null_argument"
+target = "Array(Int32)"
+note = "A NULL scalar capture preserves the length and order of the array."
+catches = "wrong lambda binding, narrowing before arithmetic, or lost array elements"
+reading = "arrayMap binds the element before resolving a captured column and promotes integers before arithmetic"
+cases = ["cases/translation/functions/array.arraymap.toml#v009_null"]
+required = true

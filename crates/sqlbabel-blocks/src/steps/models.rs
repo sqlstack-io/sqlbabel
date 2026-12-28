@@ -9,6 +9,36 @@ use crate::steps::constants::WINDOW_FAMILY;
 use crate::steps::types::StepBlock;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
+/// A step's base ID and the DuckDB block implementing it for a resolved signature.
+#[derive(Debug)]
+pub(crate) struct TypedStep {
+    pub(crate) id: &'static str,
+    pub(crate) block: &'static str,
+}
+
+impl TypedStep {
+    pub(crate) fn open(
+        self,
+        families: Vec<String>,
+        sql: &[&str],
+        log: &ProvenanceLog,
+    ) -> (usize, Vec<String>) {
+        log.building_block(self.block);
+        mark_operands(self.id, families, sql, log)
+    }
+}
+
+/// A unary array transformation with at most one independent scalar capture.
+#[derive(Clone, Copy, Debug)]
+pub enum ArrayLambda<'a> {
+    /// Return each bound element unchanged.
+    Identity,
+    /// Add a scalar to each element.
+    Add(&'a str, ScalarOperand),
+    /// Multiply each element by a scalar.
+    Multiply(&'a str, ScalarOperand),
+}
+
 /// Literal shifts on unsigned counters, with the normalized signed amount bound at resolution.
 #[derive(Clone, Copy, Debug)]
 pub struct ShiftStep {

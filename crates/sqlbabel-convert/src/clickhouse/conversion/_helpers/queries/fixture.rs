@@ -94,6 +94,23 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
         }
         let mut written: Vec<String> = Vec::with_capacity(cells.len());
         for ((value, column), seen) in cells.into_iter().zip(&columns).zip(&mut bounds) {
+            if let ClickHouseType::Array { .. } = column.data_type {
+                let invalid = || refused("values", "expected an Array(Int32) literal".to_owned());
+                let Some(("array", array)) = node_kind(value) else {
+                    return Err(invalid());
+                };
+                let array = understood(array, "array", &["expressions"])?;
+                let mut elements: Vec<String> = Vec::new();
+                for item in list(array, "expressions") {
+                    let Some(Cell::Number(digits)) = cell(item) else {
+                        return Err(invalid());
+                    };
+                    let number = digits.parse::<i32>().map_err(|_| invalid())?;
+                    elements.push(number.to_string());
+                }
+                written.push(format!("CAST([{}] AS INTEGER[])", elements.join(", ")));
+                continue;
+            }
             let Some(value) = cell(value) else {
                 return Err(refused(
                     "values",
@@ -172,7 +189,17 @@ fn structure_columns(structure: &str) -> Result<Vec<Column>, Refusal> {
                 format!("no rule holds the input column `{name}` of type {written}"),
             )
         };
-        let (data_type, nullable) = parsed_type(written).ok_or_else(unheld)?;
+        let (data_type, nullable) = match written.trim() {
+            "Array(Int32)" => (
+                ClickHouseType::Array {
+                    element: "Int32",
+                    nullable: false,
+                    target: "INTEGER",
+                },
+                false,
+            ),
+            _ => parsed_type(written).ok_or_else(unheld)?,
+        };
         if matches!(data_type, ClickHouseType::Integer { bits: 128, .. }) {
             return Err(unheld());
         }
