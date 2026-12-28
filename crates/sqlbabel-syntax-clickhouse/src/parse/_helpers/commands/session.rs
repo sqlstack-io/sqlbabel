@@ -3,11 +3,11 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_syntax::expressions::statements::models::{
-    Commit, Rollback, SetItem, SetStatement, Transaction, Use, UseKind,
+    Commit, Rollback, SetItem, SetStatement, Transaction, Use, UseKind, UtilityStatement,
 };
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
-use crate::parse::_helpers::tree::nodes::{boolean, column_from, literal, var};
+use crate::parse::_helpers::tree::nodes::{boolean, call, column_from, literal, var};
 use crate::parse::constants::EXPLICIT_SETTINGS;
 use crate::scan::models::TokenKind;
 
@@ -65,11 +65,65 @@ impl Parser<'_> {
                     }],
                 })))
             }
+            "SET"
+                if self.kws(&["DEFAULT", "ROLE"])
+                    || (self.kw("ROLE") && !self.kind_at(1, TokenKind::Equals)) =>
+            {
+                let default = self.eat_kw("DEFAULT");
+                self.expect_kw("ROLE")?;
+                let operands = if !default && self.eat_kw("DEFAULT") {
+                    vec![var("DEFAULT")]
+                } else {
+                    self.role_set(false)?
+                };
+                let mut options = Vec::new();
+                if default {
+                    self.expect_kw("TO")?;
+                    options.push(call("TO", self.role_set(true)?));
+                }
+                Ok(Expression::UtilityStatement(Box::new(UtilityStatement {
+                    kind: if default {
+                        "SET DEFAULT ROLE"
+                    } else {
+                        "SET ROLE"
+                    }
+                    .to_owned(),
+                    operands,
+                    options,
+                    into: None,
+                })))
+            }
             "SET" => Ok(Expression::SetStatement(Box::new(SetStatement {
                 items: self.comma_list(Self::session_setting)?,
             }))),
             _ => Err(self.error()),
         }
+    }
+
+    fn role_set(&mut self, users: bool) -> Parsing<Vec<Expression>> {
+        let item = |p: &mut Self, all: bool| {
+            if p.eat_kw("NONE") {
+                Ok(var("NONE"))
+            } else if all && p.eat_kw("ALL") {
+                Ok(var("ALL"))
+            } else if users && p.eat_kw("CURRENT_USER") {
+                if p.eat(TokenKind::OpeningRoundBracket) {
+                    p.expect_kind(TokenKind::ClosingRoundBracket)?;
+                    Ok(call("CURRENT_USER", Vec::new()))
+                } else {
+                    Ok(var("CURRENT_USER"))
+                }
+            } else if p.string_next() {
+                p.string_expression()
+            } else {
+                Ok(Expression::Identifier(p.ident()?))
+            }
+        };
+        let mut names = self.comma_list(|p| item(p, !users))?;
+        if self.eat_kw("EXCEPT") {
+            names.push(call("EXCEPT", self.comma_list(|p| item(p, false))?));
+        }
+        Ok(names)
     }
 
     /// Standalone SET permits boolean shorthand but requires an explicit query parameter value.

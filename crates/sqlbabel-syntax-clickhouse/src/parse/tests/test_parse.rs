@@ -32,6 +32,16 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
+            description: "default roles separate excluded roles from recipients",
+            sql: "SET DEFAULT ROLE ALL EXCEPT editor, admin TO CURRENT_USER, analyst",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a default role requires a recipient",
+            sql: "SET DEFAULT ROLE NONE TO",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "a second argument list cannot be empty",
             sql: "SELECT quantile(0.5)()",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
