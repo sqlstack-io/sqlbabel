@@ -20,7 +20,7 @@ use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::parse::_helpers::commands::statements::alter;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
-use crate::parse::_helpers::tree::nodes::table;
+use crate::parse::_helpers::tree::nodes::{function, table};
 use crate::scan::models::TokenKind;
 
 fn boxed(this: Expression) -> Box<Expression> {
@@ -365,7 +365,15 @@ impl Parser<'_> {
         if self.kw("CODEC") && self.kind_at(1, TokenKind::OpeningRoundBracket) {
             let start: usize = self.offset();
             self.at += 2;
-            self.layer_elements(TokenKind::ClosingRoundBracket)?;
+            column.codecs = self.comma_list(|parser| {
+                let name = parser.ident()?;
+                if !parser.eat(TokenKind::OpeningRoundBracket) {
+                    return Ok(Expression::Identifier(name));
+                }
+                let args = parser.layer_elements(TokenKind::ClosingRoundBracket)?;
+                Ok(Expression::Function(Box::new(function(vec![name], args))))
+            })?;
+            self.expect_kind(TokenKind::ClosingRoundBracket)?;
             column.codec = Some(self.text_from(start));
         }
         if self.eat_kw("TTL") {

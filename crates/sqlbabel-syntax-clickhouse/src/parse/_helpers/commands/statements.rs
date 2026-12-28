@@ -88,6 +88,7 @@ impl Parser<'_> {
             "BEGIN" | "START" | "COMMIT" | "ROLLBACK" | "USE" | "SET" => {
                 self.session_statement(&word)
             }
+            "SYSTEM" => self.system_statement(),
             "INSERT" => self.insert_statement(),
             "DELETE" => self.delete_statement(),
             "TRUNCATE" => self.truncate_statement(),
@@ -198,13 +199,14 @@ impl Parser<'_> {
             self.at = at;
             return self.unsupported_statement();
         }
-        self.eat_kw("TABLE");
+        let table_keyword = self.eat_kw("TABLE");
         let if_exists: bool = self.eat_kws(&["IF", "EXISTS"]);
         if self.kws(&["IF", "EMPTY"]) {
             self.at = at;
             return self.unsupported_statement();
         }
         let mut node: Truncate = Truncate::new(String::new());
+        node.table_keyword = table_keyword;
         node.table = self.table_name()?;
         node.if_exists = if_exists;
         if self.is(TokenKind::Comma) {
@@ -215,7 +217,7 @@ impl Parser<'_> {
         if self.eat_kws(&["NO", "DELAY"]) {
             self.gap("truncate_no_delay", start);
         } else {
-            self.eat_kw("SYNC");
+            node.sync = self.eat_kw("SYNC");
         }
         self.output_clauses()?;
         Ok(Expression::Truncate(Box::new(node)))
@@ -284,13 +286,14 @@ impl Parser<'_> {
         self.expect_kw("INSERT")?;
         let keyword_span = self.token_range(self.at - 1);
         self.expect_kw("INTO")?;
-        self.eat_kw("TABLE");
+        let table_keyword = self.eat_kw("TABLE");
         if self.kw("FUNCTION") {
             self.skip_statement_rest()?;
             self.gap("insert_into_function", start);
             return Ok(var(""));
         }
         let mut node = insert(self.table_name()?);
+        node.table_keyword = table_keyword;
         node.keyword_span = keyword_span;
         if self.is(TokenKind::OpeningRoundBracket) {
             self.at += 1;

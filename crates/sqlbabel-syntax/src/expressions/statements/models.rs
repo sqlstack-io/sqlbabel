@@ -584,6 +584,12 @@ pub struct Truncate {
     /// Snowflake `ERROR_TABLE ( <table> )`: the table's error table; left out of the tree when false
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub error_table: bool,
+    /// ClickHouse: the optional TABLE keyword was written.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub table_keyword: bool,
+    /// ClickHouse: wait for TRUNCATE to finish.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sync: bool,
 }
 
 /// A table entry in a TRUNCATE statement, with optional ONLY modifier and * suffix
@@ -625,6 +631,8 @@ impl Truncate {
             restrict: false,
             partition: None,
             error_table: false,
+            table_keyword: false,
+            sync: false,
         }
     }
 }

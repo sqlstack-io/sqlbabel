@@ -180,6 +180,8 @@ impl Parser<'_> {
             restrict,
             partition: None,
             error_table: false,
+            table_keyword: false,
+            sync: false,
         })))
     }
 

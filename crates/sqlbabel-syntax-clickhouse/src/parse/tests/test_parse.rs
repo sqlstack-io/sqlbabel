@@ -271,11 +271,19 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             },
         },
         VerdictTestCase {
-            description: "a statement SQLBuild never generates is a gap",
+            description: "the log list is optional",
             sql: "SYSTEM FLUSH LOGS",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("unsupported_statement"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a sync source list needs a replica after the comma",
+            sql: "SYSTEM SYNC REPLICA db.t LIGHTWEIGHT FROM 'r1',",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a singular view action needs a name",
+            sql: "SYSTEM START VIEW",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
             description: "a ternary may not be followed by another ternary or OR without brackets",
@@ -771,6 +779,24 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             sql: "TRUNCATE TABLE analytics.orders",
             pointer: "/0/truncate/table/schema/name",
             expected_json: "\"analytics\"",
+        },
+        ValueTestCase {
+            description: "TRUNCATE without TABLE can still request SYNC",
+            sql: "TRUNCATE orders SYNC",
+            pointer: "/0/truncate/sync",
+            expected_json: "true",
+        },
+        ValueTestCase {
+            description: "INSERT retains an explicit TABLE",
+            sql: "INSERT INTO TABLE orders SELECT 1",
+            pointer: "/0/insert/table_keyword",
+            expected_json: "true",
+        },
+        ValueTestCase {
+            description: "a codec chain keeps the compression level of the second codec",
+            sql: "CREATE TABLE orders (id UInt64 CODEC(Delta, ZSTD(3))) ENGINE = Memory",
+            pointer: "/0/create_table/columns/0/codecs/1/function/args/0/literal/value",
+            expected_json: "\"3\"",
         },
         ValueTestCase {
             description: "a temporary table is marked temporary",

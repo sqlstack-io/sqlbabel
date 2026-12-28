@@ -126,6 +126,9 @@ pub struct ColumnDef {
     /// ClickHouse: CODEC(LZ4HC(9), ZSTD, DELTA)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codec: Option<String>,
+    /// Ordered codec names and calls, including their arguments.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub codecs: Vec<Expression>,
     /// ClickHouse: EPHEMERAL [expr] modifier
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ephemeral: Option<Option<Box<Expression>>>,
@@ -186,6 +189,7 @@ impl ColumnDef {
             no_type: false,
             encoding: None,
             codec: None,
+            codecs: Vec::new(),
             ephemeral: None,
             materialized_expr: None,
             alias_expr: None,
