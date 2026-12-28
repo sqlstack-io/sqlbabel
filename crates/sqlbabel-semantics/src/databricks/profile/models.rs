@@ -8,6 +8,7 @@ use crate::databricks::profile::_helpers::type_names::same_databricks_type;
 use crate::databricks::profile::_helpers::typing::{
     databricks_cast_spelling, databricks_literal_type, databricks_type,
 };
+use crate::databricks::profile::constants::DATABRICKS_AGGREGATES;
 use crate::databricks::profile::constants::DATABRICKS_VALUES_COLUMN;
 use crate::dialects::types::DialectProfile;
 use crate::lineage::constants::DATE_PART_FUNCTIONS;
@@ -51,6 +52,10 @@ impl DialectProfile for Databricks {
 pub(crate) struct DatabricksRules;
 
 impl DialectRules for DatabricksRules {
+    fn additional_aggregates(&self) -> &'static [&'static str] {
+        DATABRICKS_AGGREGATES
+    }
+
     fn coercion_engine(&self) -> Engine {
         Engine::Databricks
     }

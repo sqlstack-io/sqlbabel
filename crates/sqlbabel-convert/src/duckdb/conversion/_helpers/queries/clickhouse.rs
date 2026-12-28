@@ -890,7 +890,7 @@ fn table_function_limit(name: &str) -> Refusal {
     }
 }
 
-/// A cast of an input column, with every input value checked against the target range.
+/// Strict integer-to-decimal casts on open inputs check the range at execution.
 fn cast(
     kind: &str,
     payload: &Value,
@@ -913,7 +913,10 @@ fn cast(
     }
     if input_open() {
         match (ty, dest) {
-            (DuckdbType::Hugeint, DuckdbType::Decimal { precision, scale }) if !lenient => {
+            (
+                DuckdbType::Signed { .. } | DuckdbType::Hugeint,
+                DuckdbType::Decimal { precision, scale },
+            ) if !lenient => {
                 let checked = integer_decimal(&sql, precision, scale)?;
                 return Ok((typed(&checked, dest)?, dest));
             }

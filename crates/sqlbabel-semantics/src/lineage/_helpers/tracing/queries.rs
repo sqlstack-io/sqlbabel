@@ -12,6 +12,7 @@ use sqlbabel_syntax::expressions::queries::models::{
 use sqlbabel_syntax::tokens::models::Span;
 
 use crate::dialects::main::dialect_rules::dialect_rules;
+use crate::lineage::_helpers::checks::scope_rules::{RuleLevel, order_by_all};
 use crate::lineage::_helpers::tracing::expressions::{expression_lineage, is_aggregate};
 use crate::lineage::_helpers::tracing::lineages::{
     coerced, combined, set_merged, traced_if, unresolved,
@@ -29,7 +30,7 @@ use crate::lineage::constants::{
     ORDINAL_BASE, RECURSION_LIMIT, SQL_STAR, SUBTOTAL_GROUPINGS, UNNAMED_CHARACTERS,
 };
 use crate::lineage::models::{
-    FromItems, Lineage, LineageContext, LineageScope, MergedKey, NamedQuery, Nullability,
+    Engine, FromItems, Lineage, LineageContext, LineageScope, MergedKey, NamedQuery, Nullability,
     ResolvedQuery, RowReads, ScopeSource, ScopedColumn, TransformKind,
 };
 
@@ -82,8 +83,10 @@ fn resolved_query_level(
                 };
                 let mut levels: Vec<(Option<&OrderBy>, bool)> = vec![(own, false)];
                 levels.extend(after.iter().map(|node| clause_level(node)));
-                for read in output_reads(&deciding(&levels), &query.columns, context) {
-                    query.rows.read(&read);
+                for order in deciding(&levels) {
+                    for read in output_reads(&order_keys(Some(order)), &query.columns, context) {
+                        query.rows.read(&read);
+                    }
                 }
                 query
             }
@@ -580,7 +583,7 @@ fn level_scope_and_rows<'a>(
         ..empty_scope(ctes, outer)
     };
     scope.windows = named_windows(select.windows.iter().flatten(), &scope, context);
-    scope.non_null = filtered_non_null(select);
+    scope.non_null = filtered_non_null(select, context);
     scope.traced.get_mut().clear();
     if outer.is_none() {
         scope.shared = Some(level_traces(std::ptr::from_ref(select) as usize, ctes));
@@ -635,12 +638,12 @@ fn select_query(
             expression: item_range(projection),
         };
         query.rows.rows_of(&column.lineage);
-        if !holds_aggregate(projection) {
+        if !holds_aggregate(projection, context) {
             ungrouped.push(column.lineage.clone());
         }
         scope.aliases.push(column.clone());
         scope.traced.get_mut().clear();
-        aggregated.push(is_aggregate(unwrapped_projection(projection)));
+        aggregated.push(is_aggregate(unwrapped_projection(projection), context));
         Rc::make_mut(&mut query.columns).push(column);
     }
     if subtotals(select) {
@@ -668,7 +671,26 @@ fn select_query(
         .group_by
         .iter()
         .flat_map(|group| group.expressions.iter());
-    for item in grouping.chain(ordering(select, after)) {
+    let mut keys: Vec<&Expression> = Vec::new();
+    for order in ordering(select, after) {
+        if Engine::of(context) == Engine::Databricks
+            && order_by_all(
+                order,
+                RuleLevel {
+                    scope: &scope,
+                    context,
+                },
+            )
+        {
+            for column in query.columns.iter() {
+                query.rows.read(&column.lineage);
+            }
+            query.rows.lost |= query.open;
+        } else {
+            keys.extend(order_keys(Some(order)));
+        }
+    }
+    for item in grouping.chain(keys) {
         let read: Lineage = match ordinal(item) {
             Some(position) => output_at(&query.columns, position),
             None => expression_lineage(item, &scope, context),
@@ -711,7 +733,7 @@ fn unwrapped_projection(mut projection: &Expression) -> &Expression {
 }
 
 /// The ORDER BY keys that decide rows of `select` with the clauses of the nodes `after` it.
-fn ordering<'a>(select: &'a Select, after: &[&'a Subquery]) -> Vec<&'a Expression> {
+fn ordering<'a>(select: &'a Select, after: &[&'a Subquery]) -> Vec<&'a OrderBy> {
     let limited: bool = select.limit.is_some()
         || select.offset.is_some()
         || select.top.is_some()
@@ -722,12 +744,12 @@ fn ordering<'a>(select: &'a Select, after: &[&'a Subquery]) -> Vec<&'a Expressio
 }
 
 /// The ORDER BY keys of `levels`, innermost first, that a LIMIT or OFFSET at or outside them follows.
-fn deciding<'a>(levels: &[(Option<&'a OrderBy>, bool)]) -> Vec<&'a Expression> {
+fn deciding<'a>(levels: &[(Option<&'a OrderBy>, bool)]) -> Vec<&'a OrderBy> {
     let outermost: Option<usize> = levels.iter().rposition(|(_, limited)| *limited);
     levels
         .iter()
         .take(outermost.map_or(0, |index| index + 1))
-        .flat_map(|(order, _)| order_keys(*order))
+        .filter_map(|(order, _)| *order)
         .collect()
 }
 
