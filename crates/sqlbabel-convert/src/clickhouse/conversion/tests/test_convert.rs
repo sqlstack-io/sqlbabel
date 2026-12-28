@@ -34,6 +34,28 @@ const UINT64: ClickHouseType = ClickHouseType::Integer {
 fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
     let test_cases = [
         ConstructorTestCase {
+            description: "a zero in just one denominator prevents row division",
+            query: "SELECT tupleIntDiv((4, 5), (2, 0)) AS r",
+            expected_signature: Err("tupleIntDiv"),
+        },
+        ConstructorTestCase {
+            description: "a constant zero index has no ordinary out-of-bounds default",
+            query: "SELECT arrayElement([4, 5], 0) AS r",
+            expected_signature: Err("arrayElement"),
+        },
+        ConstructorTestCase {
+            description: "wrapping sum retains the signed nullable input width",
+            query: "SELECT sumWithOverflow(n) AS r FROM input",
+            expected_signature: Ok(
+                "clickhouse.integer_aggregate(Aggregate(sumWithOverflow,Nullable(Int8))->Nullable(Int8))",
+            ),
+        },
+        ConstructorTestCase {
+            description: "a typed empty array has no synthetic operand",
+            query: "SELECT emptyArrayUInt64() AS r",
+            expected_signature: Ok("clickhouse.empty_array_uint64"),
+        },
+        ConstructorTestCase {
             description: "enumeration returns unsigned positions, not the input values",
             query: "SELECT arrayEnumerate(a) AS r FROM input",
             expected_signature: Ok(

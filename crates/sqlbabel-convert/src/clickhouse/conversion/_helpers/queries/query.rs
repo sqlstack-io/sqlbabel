@@ -249,6 +249,41 @@ fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     Ok(Emitted::typed(sql, value.data_type, value.nullable))
 }
 
+/// Bind only direct column arguments. All other calls retain scalar dispatch and its refusals.
+fn reduction(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand};
+
+    let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
+    let [input] = list(call, "args") else {
+        return Ok(None);
+    };
+    if !matches!(node_kind(input), Some(("column", _)))
+        || !matches!(field(call, "set_quantifier").as_str(), None | Some("none"))
+    {
+        return Ok(None);
+    }
+    let name = field(call, "name").as_str().unwrap_or_default();
+    let value = expression(input, site)?;
+    let ClickHouseType::Integer { signed, bits } = value.data_type else {
+        return Ok(None);
+    };
+    let ty = ScalarOperand {
+        kind: ElementKind::Integer { signed, bits },
+        nullable: value.nullable,
+    };
+    let Some((sql, result)) = ty.integer_aggregate(name, &value.sql, site.log) else {
+        return Ok(None);
+    };
+    let ElementKind::Integer { signed, bits } = result.kind else {
+        return Ok(None);
+    };
+    Ok(Some(Emitted::typed(
+        sql,
+        ClickHouseType::Integer { signed, bits },
+        result.nullable,
+    )))
+}
+
 /// An aggregate alias hides even a same-named input. Check before a NULL test can fold away the reference.
 fn references(node: &Value, name: &str) -> bool {
     match node {
@@ -278,14 +313,19 @@ fn projected(
             let alias = understood(payload, "alias", &["this", "alias"])?;
             let name = identifier(field(alias, "alias"))?;
             let value = field(alias, "this");
-            if single && let Some(("parameterized_agg", payload)) = node_kind(value) {
+            let reduced = match (single, node_kind(value)) {
+                (true, Some(("parameterized_agg", payload))) => Some(aggregate(payload, site)?),
+                (true, Some(("function", payload))) => reduction(payload, site)?,
+                _ => None,
+            };
+            if let Some(reduced) = reduced {
                 if filter.is_some_and(|node| references(node, &name)) {
                     return Err(refused(
                         "parameterized_agg",
                         "WHERE cannot reference an aggregate alias".to_owned(),
                     ));
                 }
-                return Ok(vec![(name, aggregate(payload, site)?)]);
+                return Ok(vec![(name, reduced)]);
             }
             Ok(vec![(name, expression(value, site)?)])
         }

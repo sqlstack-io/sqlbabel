@@ -2,8 +2,8 @@
 
 use sqlbabel_blocks::blocks::constants::{CLOSED_CATALOGUE, QUERY_NULL_ORDER};
 use sqlbabel_blocks::steps::constants::{
-    DECIMAL38_FAMILY, DUCKDB_FLOAT, PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS, TYPED_IDS,
-    WINDOW_FAMILY,
+    DECIMAL38_FAMILY, DUCKDB_FLOAT, EMPTY_ARRAYS, PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS,
+    TYPED_IDS, WINDOW_FAMILY,
 };
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::block_lowering::block_lowering;
@@ -844,6 +844,7 @@ fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
         .iter()
         .map(|step| step.id)
         .chain(TYPED_IDS.iter().copied())
+        .chain(EMPTY_ARRAYS.iter().map(|entry| entry.2))
         .collect();
     let mut catalogue: BTreeMap<(&str, &str), StepLowering> = BTreeMap::new();
     let mut problems: Vec<String> = Vec::new();
@@ -1432,7 +1433,9 @@ fn write_text(dir: &Path, name: &str, text: &str) -> Result<(), String> {
 
 /// `writer`'s type classes of step `id` as `step-proofs` checks them, or `None` for a step of fixed types.
 pub(crate) fn current_classes(writer: &str, id: &str) -> Result<Option<Vec<StepClass>>, String> {
-    if sqlbabel_blocks::steps::models::StepSite::is_typed_id(id) {
+    if sqlbabel_blocks::steps::models::StepSite::is_typed_id(id)
+        || EMPTY_ARRAYS.iter().any(|entry| entry.2 == id)
+    {
         return Ok(None);
     }
     let step = registered(id)?;

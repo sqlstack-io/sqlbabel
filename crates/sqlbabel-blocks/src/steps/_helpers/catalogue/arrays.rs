@@ -1,10 +1,29 @@
 //! Variadic constructors resolve all operands together before introducing any casts.
 
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+
 use crate::blocks::constants::TYPED_ARRAY;
-use crate::steps::constants::CLICKHOUSE_ARRAY_ID;
-use crate::steps::models::{ArrayStep, ElementKind, ScalarOperand, Signature};
+use crate::steps::_helpers::sites::marking::closed;
+use crate::steps::constants::{CLICKHOUSE_ARRAY_ID, EMPTY_ARRAYS};
+use crate::steps::models::{ArrayStep, ElementKind, ScalarOperand, Signature, TypedStep};
 
 impl ArrayStep {
+    /// A named empty constructor carries its element domain in the name alone.
+    pub fn empty(name: &str, log: &ProvenanceLog) -> Option<(String, &'static str, &'static str)> {
+        let suffix = name.strip_prefix("emptyArray")?;
+        let &(element, target, id) = EMPTY_ARRAYS.iter().find(|entry| entry.0 == suffix)?;
+        let step = TypedStep {
+            id,
+            block: TYPED_ARRAY,
+        };
+        let (site, _) = step.open(Vec::new(), &[], log);
+        Some((
+            closed(site, &format!("CAST([] AS {target} [])"), log),
+            element,
+            target,
+        ))
+    }
+
     /// Resolve the common type across the original domains, avoiding an intermediate Int64 in mixed float arrays.
     pub fn resolve(operands: &[ScalarOperand]) -> Result<Self, String> {
         let unsupported = || {

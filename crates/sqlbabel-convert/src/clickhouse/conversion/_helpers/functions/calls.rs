@@ -1,6 +1,7 @@
 //! Function calls: the operators' functions, comparisons, logic, NULLs, conditionals and conversions by name.
 
 use serde_json::Value;
+use sqlbabel_blocks::steps::models::ArrayStep;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::conversions::{
@@ -15,7 +16,9 @@ use crate::clickhouse::conversion::_helpers::expressions::operators::{
     not, nothing, null_test, xor,
 };
 use crate::clickhouse::conversion::_helpers::expressions::strings::{concat_call, cut_to_zero};
-use crate::clickhouse::conversion::_helpers::functions::collections::{bitmap, element_type};
+use crate::clickhouse::conversion::_helpers::functions::collections::{
+    bitmap, element_type, list_operation, tuple_operation,
+};
 use crate::clickhouse::conversion::_helpers::functions::lambdas::array_map;
 use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
 use crate::clickhouse::conversion::_helpers::functions::strings::{multi_search, string_call};
@@ -45,6 +48,19 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     let wrong = || outside_function(&name, "no rule takes these arguments".to_owned());
     let args = list(function, "args");
+    if args.is_empty()
+        && let Some((sql, element, target)) = ArrayStep::empty(&name, site.log)
+    {
+        return Ok(Emitted::typed(
+            sql,
+            ClickHouseType::Array {
+                element,
+                nullable: false,
+                target,
+            },
+            false,
+        ));
+    }
     if name.starts_with("bitmap")
         && let Some(value) = bitmap(&name, args, site)?
     {
@@ -70,6 +86,12 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         .iter()
         .map(|argument| expression(argument, site))
         .collect::<Result<Vec<_>, _>>()?;
+    if let Some(value) = list_operation(&name, &arguments, site) {
+        return Ok(value);
+    }
+    if let Some(value) = tuple_operation(&name, args, &arguments, site) {
+        return Ok(value);
+    }
     if let [value] = arguments.as_slice()
         && let Some(element) = element_type(value)
         && let Some((sql, output)) = element.project_array(&name, &value.sql, site.log)

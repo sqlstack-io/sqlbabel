@@ -1,8 +1,10 @@
+pub(crate) mod aggregates;
 pub(crate) mod arrays;
 pub(crate) mod auto_dates;
 pub(crate) mod closed;
 pub(crate) mod collections;
 pub(crate) mod lambdas;
+pub(crate) mod list_operations;
 pub(crate) mod maps;
 pub(crate) mod medians;
 pub(crate) mod moments;
@@ -11,5 +13,6 @@ pub(crate) mod ordering;
 pub(crate) mod shifts;
 pub(crate) mod spatial;
 pub(crate) mod temporal;
+pub(crate) mod tuple_math;
 pub(crate) mod tuples;
 pub(crate) mod variants;

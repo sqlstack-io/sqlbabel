@@ -8,6 +8,8 @@ pub const TYPED_ARRAY: &str = "duckdb.typed_array";
 pub const LIST_TRANSFORM: &str = "duckdb.list_transform";
 /// Discrete order statistics without interpolation.
 pub const QUANTILE_DISC: &str = "duckdb.quantile_disc";
+/// Whole-group integer reductions with explicit empty-group defaults.
+pub const INTEGER_REDUCTION: &str = "duckdb.integer_reduction";
 /// A positional row without field coercion.
 pub const POSITIONAL_ROW: &str = "duckdb.positional_row";
 /// An ordered map with distinct keys and separately typed values.
