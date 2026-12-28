@@ -561,9 +561,50 @@ anchor = "doc.statements.select.except-modifier / Syntax"
 note = "Exclude three columns of a qualified source that has other columns to return."
 
 [[obligation]]
+id = "ch.query.select.except.except-from.o050"
+kind = "positive"
+required = true
+target = "concrete inputs"
+anchor = "doc.statements.select.except / Syntax"
+note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o051"
+kind = "positive"
+required = true
+target = "SELECT 1 , * EXCEPT ( v1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "A number may precede the transformed star."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o052"
+kind = "negative_neighbour"
+required = true
+target = "SELECT 1 , * EXCEPT ( 1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "An exclusion requires a name, not a number."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o053"
+kind = "positive"
+required = true
+target = "SELECT c1 , 1 , * EXCEPT ( v1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "A number may precede the transformed star."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o054"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 , 1 , * EXCEPT ( 1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "An exclusion requires a name, not a number."
+
+[[obligation]]
 id = "ch.query.select.except.except-from.o001"
 kind = "positive"
 required = true
+anchor = "doc.statements.select.except / Syntax"
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
@@ -571,46 +612,37 @@ id = "ch.query.select.except.except-from.o003"
 kind = "operand_type_class"
 required = true
 target = "<column1>"
+anchor = "doc.statements.select.except / Syntax"
 note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.except.except-from.o040"
-kind = "negative_neighbour"
-required = true
-target = "<column1>"
-note = "a numeric literal in place of <column1>"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o005"
 kind = "option_present"
 required = true
 target = "[ , <column2> ]"
+anchor = "doc.statements.select.except / Syntax"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o006"
 kind = "option_absent"
 required = true
 target = "[ , <column2> ]"
+anchor = "doc.statements.select.except / Syntax"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o008"
 kind = "operand_type_class"
 required = true
 target = "<column2> in [ , <column2> ]"
+anchor = "doc.statements.select.except / Syntax"
 note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.except.except-from.o041"
-kind = "negative_neighbour"
-required = true
-target = "<column2> in [ , <column2> ]"
-note = "a numeric literal in place of <column2>"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o010"
 kind = "required_operand_missing"
 required = true
 target = "<column3>"
+anchor = "doc.statements.select.except / Syntax"
 note = "omit <column3>"
 
 [[obligation]]
@@ -618,6 +650,7 @@ id = "ch.query.select.except.except-from.o011"
 kind = "operand_type_class"
 required = true
 target = "<column3>"
+anchor = "doc.statements.select.except / Syntax"
 note = "a valid identifier"
 
 [[obligation]]
@@ -625,6 +658,7 @@ id = "ch.query.select.except.except-from.o042"
 kind = "negative_neighbour"
 required = true
 target = "<column3>"
+anchor = "doc.statements.select.except / Syntax"
 note = "a numeric literal in place of <column3>"
 
 [[obligation]]
@@ -632,18 +666,21 @@ id = "ch.query.select.except.except-from.o013"
 kind = "option_present"
 required = true
 target = "[ , <column4> ]"
+anchor = "doc.statements.select.except / Syntax"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o014"
 kind = "option_absent"
 required = true
 target = "[ , <column4> ]"
+anchor = "doc.statements.select.except / Syntax"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o015"
 kind = "required_operand_missing"
 required = true
 target = "<column4> in [ , <column4> ]"
+anchor = "doc.statements.select.except / Syntax"
 note = "omit <column4>"
 
 [[obligation]]
@@ -651,6 +688,7 @@ id = "ch.query.select.except.except-from.o016"
 kind = "operand_type_class"
 required = true
 target = "<column4> in [ , <column4> ]"
+anchor = "doc.statements.select.except / Syntax"
 note = "a valid identifier"
 
 [[obligation]]
@@ -658,6 +696,7 @@ id = "ch.query.select.except.except-from.o043"
 kind = "negative_neighbour"
 required = true
 target = "<column4> in [ , <column4> ]"
+anchor = "doc.statements.select.except / Syntax"
 note = "a numeric literal in place of <column4>"
 
 [[obligation]]
@@ -665,6 +704,7 @@ id = "ch.query.select.except.except-from.o018"
 kind = "required_operand_missing"
 required = true
 target = "<table1>"
+anchor = "doc.statements.select.except / Syntax"
 note = "omit <table1>"
 
 [[obligation]]
@@ -672,6 +712,7 @@ id = "ch.query.select.except.except-from.o019"
 kind = "operand_type_class"
 required = true
 target = "<table1>"
+anchor = "doc.statements.select.except / Syntax"
 note = "a valid identifier"
 
 [[obligation]]
@@ -679,6 +720,7 @@ id = "ch.query.select.except.except-from.o044"
 kind = "negative_neighbour"
 required = true
 target = "<table1>"
+anchor = "doc.statements.select.except / Syntax"
 note = "a numeric literal in place of <table1>"
 
 [[obligation]]
@@ -686,18 +728,21 @@ id = "ch.query.select.except.except-from.o021"
 kind = "option_present"
 required = true
 target = "[ WHERE <condition> ]"
+anchor = "doc.statements.select.except / Syntax"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o022"
 kind = "option_absent"
 required = true
 target = "[ WHERE <condition> ]"
+anchor = "doc.statements.select.except / Syntax"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o023"
 kind = "required_operand_missing"
 required = true
 target = "<condition> in [ WHERE <condition> ]"
+anchor = "doc.statements.select.except / Syntax"
 note = "omit <condition>"
 
 [[obligation]]
@@ -705,30 +750,35 @@ id = "ch.query.select.except.except-from.o024"
 kind = "operand_type_class"
 required = true
 target = "<condition> in [ WHERE <condition> ]"
+anchor = "doc.statements.select.except / Syntax"
 note = "a valid expression"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o026"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.select.except / Syntax"
 note = "the form without its required ("
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o027"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.select.except / Syntax"
 note = "the form without its required )"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o028"
 kind = "negative_neighbour"
 required = true
+anchor = "doc.statements.select.except / Syntax"
 note = "the form without its required FROM"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o029"
 kind = "interaction_all_options"
 required = true
+anchor = "doc.statements.select.except / Syntax"
 note = "every independent option of one production together"
 
 [[obligation]]
@@ -736,7 +786,7 @@ id = "ch.query.select.except.except-from.o030"
 kind = "identifier_class"
 required = true
 target = "<column1>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.select.except / Syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -744,7 +794,7 @@ id = "ch.query.select.except.except-from.o045"
 kind = "identifier_class"
 required = true
 target = "<column1>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.select.except / Syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
@@ -752,7 +802,7 @@ id = "ch.query.select.except.except-from.o032"
 kind = "identifier_class"
 required = true
 target = "<column2>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.select.except / Syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -760,7 +810,7 @@ id = "ch.query.select.except.except-from.o046"
 kind = "identifier_class"
 required = true
 target = "<column2>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.select.except / Syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
@@ -768,7 +818,7 @@ id = "ch.query.select.except.except-from.o034"
 kind = "identifier_class"
 required = true
 target = "<column3>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.select.except / Syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -776,7 +826,7 @@ id = "ch.query.select.except.except-from.o047"
 kind = "identifier_class"
 required = true
 target = "<column3>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.select.except / Syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
@@ -784,7 +834,7 @@ id = "ch.query.select.except.except-from.o036"
 kind = "identifier_class"
 required = true
 target = "<column4>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.select.except / Syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -792,7 +842,7 @@ id = "ch.query.select.except.except-from.o048"
 kind = "identifier_class"
 required = true
 target = "<column4>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.select.except / Syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
@@ -800,7 +850,7 @@ id = "ch.query.select.except.except-from.o038"
 kind = "identifier_class"
 required = true
 target = "<table1>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.select.except / Syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
@@ -808,16 +858,240 @@ id = "ch.query.select.except.except-from.o049"
 kind = "identifier_class"
 required = true
 target = "<table1>"
-anchor = "doc.identifiers-syntax"
+anchor = "doc.statements.select.except / Syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.query.select.except.except-from.o050"
-kind = "positive"
+id = "ch.query.select.except.except-from.o055"
+kind = "negative_neighbour"
 required = true
-target = "concrete inputs"
+target = "SELECT \"c1 Q\" EXCEPT ( v1 ) FROM t1"
 anchor = "doc.statements.select.except / Syntax"
-note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o056"
+kind = "negative_neighbour"
+required = true
+target = "SELECT SELECT EXCEPT ( v1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o057"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 , \"c2 Q\" EXCEPT ( v1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o058"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 , SELECT EXCEPT ( v1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o059"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 , c2 EXCEPT ( v1 , v1 ) FROM t1 WHERE c1 = 1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o060"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( \"v1 Q\" ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o061"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( SELECT ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o062"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 ) FROM \"t1 Q\""
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o063"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 ) FROM SELECT"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o064"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o065"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 , \"v1 Q\" ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o066"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 , SELECT ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o067"
+kind = "negative_neighbour"
+required = true
+target = "SELECT 1 EXCEPT ( v1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o068"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o069"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 ) FROM 1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o070"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( 1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o071"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( \"SELECT\" ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o072"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 , 1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o073"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT v1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o074"
+kind = "negative_neighbour"
+required = true
+target = "SELECT \"SELECT\" EXCEPT ( v1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o075"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 ) FROM"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o076"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 ) FROM \"SELECT\""
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o077"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 ) FROM t1 WHERE"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o078"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 ) t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o079"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 , ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o080"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o081"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 , 1 EXCEPT ( v1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o082"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 , \"SELECT\" EXCEPT ( v1 ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.except.except-from.o083"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 EXCEPT ( v1 , \"SELECT\" ) FROM t1"
+anchor = "doc.statements.select.except / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
 
 [[obligation]]
 id = "ch.query.select.except.from-except-select-from.o001"
@@ -1852,22 +2126,10 @@ target = "<file_name>"
 note = "an unquoted identifier in place of <file_name>"
 
 [[obligation]]
-id = "ch.query.select.into-outfile.o007"
-kind = "option_present"
-required = true
-target = "[ AND STDOUT ]"
-
-[[obligation]]
 id = "ch.query.select.into-outfile.o008"
 kind = "option_absent"
 required = true
 target = "[ AND STDOUT ]"
-
-[[obligation]]
-id = "ch.query.select.into-outfile.o009"
-kind = "option_present"
-required = true
-target = "[ APPEND | TRUNCATE ]"
 
 [[obligation]]
 id = "ch.query.select.into-outfile.o010"
@@ -1888,12 +2150,6 @@ required = true
 target = "[ APPEND | TRUNCATE ] → TRUNCATE"
 
 [[obligation]]
-id = "ch.query.select.into-outfile.o013"
-kind = "option_present"
-required = true
-target = "[ COMPRESSION <type> [ LEVEL <level> ] ]"
-
-[[obligation]]
 id = "ch.query.select.into-outfile.o014"
 kind = "option_absent"
 required = true
@@ -1907,24 +2163,11 @@ target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
 note = "omit <type>"
 
 [[obligation]]
-id = "ch.query.select.into-outfile.o026"
-kind = "operand_type_class"
-required = true
-target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
-note = "a valid string_literal"
-
-[[obligation]]
 id = "ch.query.select.into-outfile.o027"
 kind = "negative_neighbour"
 required = true
 target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
 note = "an unquoted identifier in place of <type>"
-
-[[obligation]]
-id = "ch.query.select.into-outfile.o018"
-kind = "option_present"
-required = true
-target = "[ LEVEL <level> ]"
 
 [[obligation]]
 id = "ch.query.select.into-outfile.o019"
@@ -1938,13 +2181,6 @@ kind = "required_operand_missing"
 required = true
 target = "<level> in [ LEVEL <level> ]"
 note = "omit <level>"
-
-[[obligation]]
-id = "ch.query.select.into-outfile.o021"
-kind = "operand_type_class"
-required = true
-target = "<level> in [ LEVEL <level> ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.query.select.into-outfile.o022"
@@ -1965,10 +2201,63 @@ required = true
 note = "the form without its required STDOUT in [ AND STDOUT ]"
 
 [[obligation]]
+id = "ch.query.select.into-outfile.o007"
+kind = "option_present"
+required = true
+target = "[ AND STDOUT ]"
+anchor = "doc.statements.select.into-outfile / Syntax"
+
+[[obligation]]
+id = "ch.query.select.into-outfile.o009"
+kind = "option_present"
+required = true
+target = "[ APPEND | TRUNCATE ]"
+anchor = "doc.statements.select.into-outfile / Syntax"
+
+[[obligation]]
+id = "ch.query.select.into-outfile.o013"
+kind = "option_present"
+required = true
+target = "[ COMPRESSION <type> [ LEVEL <level> ] ]"
+anchor = "doc.statements.select.into-outfile / Syntax"
+
+[[obligation]]
+id = "ch.query.select.into-outfile.o026"
+kind = "operand_type_class"
+required = true
+target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
+anchor = "doc.statements.select.into-outfile / Syntax"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "ch.query.select.into-outfile.o018"
+kind = "option_present"
+required = true
+target = "[ LEVEL <level> ]"
+anchor = "doc.statements.select.into-outfile / Syntax"
+
+[[obligation]]
+id = "ch.query.select.into-outfile.o021"
+kind = "operand_type_class"
+required = true
+target = "<level> in [ LEVEL <level> ]"
+anchor = "doc.statements.select.into-outfile / Syntax"
+note = "a valid operand"
+
+[[obligation]]
 id = "ch.query.select.into-outfile.o025"
 kind = "interaction_all_options"
 required = true
+anchor = "doc.statements.select.into-outfile / Syntax"
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.query.select.into-outfile.o028"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 INTO OUTFILE 'm' AND STDOUT APPEND COMPRESSION 'gzip' LEVEL 0.5"
+anchor = "doc.statements.select.into-outfile / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
 
 [[obligation]]
 id = "ch.query.select.join.o001"
@@ -2005,22 +2294,10 @@ target = "<left_table>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.query.select.join.o006"
-kind = "option_present"
-required = true
-target = "[ GLOBAL ]"
-
-[[obligation]]
 id = "ch.query.select.join.o007"
 kind = "option_absent"
 required = true
 target = "[ GLOBAL ]"
-
-[[obligation]]
-id = "ch.query.select.join.o008"
-kind = "option_present"
-required = true
-target = "[ INNER | LEFT | RIGHT | FULL | CROSS ]"
 
 [[obligation]]
 id = "ch.query.select.join.o009"
@@ -2051,18 +2328,6 @@ id = "ch.query.select.join.o013"
 kind = "alternative"
 required = true
 target = "[ INNER | LEFT | RIGHT | FULL | CROSS ] → FULL"
-
-[[obligation]]
-id = "ch.query.select.join.o014"
-kind = "alternative"
-required = true
-target = "[ INNER | LEFT | RIGHT | FULL | CROSS ] → CROSS"
-
-[[obligation]]
-id = "ch.query.select.join.o015"
-kind = "option_present"
-required = true
-target = "[ OUTER | SEMI | ANTI | ANY | ALL | ASOF ]"
 
 [[obligation]]
 id = "ch.query.select.join.o016"
@@ -2191,12 +2456,6 @@ required = true
 note = "the form without its required { ON <expr_list> | USING <column_list> }"
 
 [[obligation]]
-id = "ch.query.select.join.o038"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
-
-[[obligation]]
 id = "ch.query.select.join.o039"
 kind = "identifier_class"
 required = true
@@ -2219,6 +2478,57 @@ required = true
 target = "concrete inputs"
 anchor = "doc.statements.select.join / Syntax"
 note = "Exercise Syntax with concrete inputs on ClickHouse 26.1."
+
+[[obligation]]
+id = "ch.query.select.join.o006"
+kind = "option_present"
+required = true
+target = "[ GLOBAL ]"
+anchor = "doc.statements.select.join / Syntax"
+
+[[obligation]]
+id = "ch.query.select.join.o008"
+kind = "option_present"
+required = true
+target = "[ INNER | LEFT | RIGHT | FULL | CROSS ]"
+anchor = "doc.statements.select.join / Syntax"
+
+[[obligation]]
+id = "ch.query.select.join.o014"
+kind = "alternative"
+required = true
+target = "[ INNER | LEFT | RIGHT | FULL | CROSS ] → CROSS"
+anchor = "doc.statements.select.join / Syntax"
+
+[[obligation]]
+id = "ch.query.select.join.o015"
+kind = "option_present"
+required = true
+target = "[ OUTER | SEMI | ANTI | ANY | ALL | ASOF ]"
+anchor = "doc.statements.select.join / Syntax"
+
+[[obligation]]
+id = "ch.query.select.join.o038"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.statements.select.join / Syntax"
+note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.query.select.join.o048"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM v1 CROSS JOIN v1 ON c1"
+anchor = "doc.statements.select.join / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.join.o049"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM v1 GLOBAL INNER OUTER JOIN v1 ON c1"
+anchor = "doc.statements.select.join / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
 
 [[obligation]]
 id = "ch.query.select.join.paste-join.o001"
@@ -2991,22 +3301,10 @@ target = "<expr>"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.query.select.order-by.o004"
-kind = "option_present"
-required = true
-target = "[ WITH FILL ]"
-
-[[obligation]]
 id = "ch.query.select.order-by.o005"
 kind = "option_absent"
 required = true
 target = "[ WITH FILL ]"
-
-[[obligation]]
-id = "ch.query.select.order-by.o006"
-kind = "option_present"
-required = true
-target = "[ FROM <const_expr> ]"
 
 [[obligation]]
 id = "ch.query.select.order-by.o007"
@@ -3022,19 +3320,6 @@ target = "<const_expr> in [ FROM <const_expr> ]"
 note = "omit <const_expr>"
 
 [[obligation]]
-id = "ch.query.select.order-by.o009"
-kind = "operand_type_class"
-required = true
-target = "<const_expr> in [ FROM <const_expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.order-by.o010"
-kind = "option_present"
-required = true
-target = "[ TO <const_expr> ]"
-
-[[obligation]]
 id = "ch.query.select.order-by.o011"
 kind = "option_absent"
 required = true
@@ -3046,19 +3331,6 @@ kind = "required_operand_missing"
 required = true
 target = "<const_expr> in [ TO <const_expr> ]"
 note = "omit <const_expr>"
-
-[[obligation]]
-id = "ch.query.select.order-by.o013"
-kind = "operand_type_class"
-required = true
-target = "<const_expr> in [ TO <const_expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.order-by.o014"
-kind = "option_present"
-required = true
-target = "[ STEP <const_numeric_expr> ]"
 
 [[obligation]]
 id = "ch.query.select.order-by.o015"
@@ -3074,19 +3346,6 @@ target = "<const_numeric_expr> in [ STEP <const_numeric_expr> ]"
 note = "omit <const_numeric_expr>"
 
 [[obligation]]
-id = "ch.query.select.order-by.o017"
-kind = "operand_type_class"
-required = true
-target = "<const_numeric_expr> in [ STEP <const_numeric_expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.order-by.o018"
-kind = "option_present"
-required = true
-target = "[ STALENESS <const_numeric_expr> ]"
-
-[[obligation]]
 id = "ch.query.select.order-by.o019"
 kind = "option_absent"
 required = true
@@ -3098,20 +3357,6 @@ kind = "required_operand_missing"
 required = true
 target = "<const_numeric_expr> in [ STALENESS <const_numeric_expr> ]"
 note = "omit <const_numeric_expr>"
-
-[[obligation]]
-id = "ch.query.select.order-by.o021"
-kind = "operand_type_class"
-required = true
-target = "<const_numeric_expr> in [ STALENESS <const_numeric_expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.order-by.o052"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "ch.query.select.order-by.o053"
@@ -3134,22 +3379,10 @@ target = "<expr_n>"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.query.select.order-by.o024"
-kind = "option_present"
-required = true
-target = "[ WITH FILL ] #2"
-
-[[obligation]]
 id = "ch.query.select.order-by.o025"
 kind = "option_absent"
 required = true
 target = "[ WITH FILL ] #2"
-
-[[obligation]]
-id = "ch.query.select.order-by.o026"
-kind = "option_present"
-required = true
-target = "[ FROM <expr> ]"
 
 [[obligation]]
 id = "ch.query.select.order-by.o027"
@@ -3165,19 +3398,6 @@ target = "<expr> in [ FROM <expr> ]"
 note = "omit <expr>"
 
 [[obligation]]
-id = "ch.query.select.order-by.o029"
-kind = "operand_type_class"
-required = true
-target = "<expr> in [ FROM <expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.order-by.o030"
-kind = "option_present"
-required = true
-target = "[ TO <expr> ]"
-
-[[obligation]]
 id = "ch.query.select.order-by.o031"
 kind = "option_absent"
 required = true
@@ -3189,19 +3409,6 @@ kind = "required_operand_missing"
 required = true
 target = "<expr> in [ TO <expr> ]"
 note = "omit <expr>"
-
-[[obligation]]
-id = "ch.query.select.order-by.o033"
-kind = "operand_type_class"
-required = true
-target = "<expr> in [ TO <expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.order-by.o034"
-kind = "option_present"
-required = true
-target = "[ STEP <numeric_expr> ]"
 
 [[obligation]]
 id = "ch.query.select.order-by.o035"
@@ -3217,24 +3424,11 @@ target = "<numeric_expr> in [ STEP <numeric_expr> ]"
 note = "omit <numeric_expr>"
 
 [[obligation]]
-id = "ch.query.select.order-by.o037"
-kind = "operand_type_class"
-required = true
-target = "<numeric_expr> in [ STEP <numeric_expr> ]"
-note = "a valid integer_literal"
-
-[[obligation]]
 id = "ch.query.select.order-by.o038"
 kind = "negative_neighbour"
 required = true
 target = "<numeric_expr> in [ STEP <numeric_expr> ]"
 note = "a string literal in place of <numeric_expr>"
-
-[[obligation]]
-id = "ch.query.select.order-by.o039"
-kind = "option_present"
-required = true
-target = "[ STALENESS <numeric_expr> ]"
 
 [[obligation]]
 id = "ch.query.select.order-by.o040"
@@ -3250,13 +3444,6 @@ target = "<numeric_expr> in [ STALENESS <numeric_expr> ]"
 note = "omit <numeric_expr>"
 
 [[obligation]]
-id = "ch.query.select.order-by.o042"
-kind = "operand_type_class"
-required = true
-target = "<numeric_expr> in [ STALENESS <numeric_expr> ]"
-note = "a valid integer_literal"
-
-[[obligation]]
 id = "ch.query.select.order-by.o043"
 kind = "negative_neighbour"
 required = true
@@ -3264,29 +3451,10 @@ target = "<numeric_expr> in [ STALENESS <numeric_expr> ]"
 note = "a string literal in place of <numeric_expr>"
 
 [[obligation]]
-id = "ch.query.select.order-by.o044"
-kind = "option_present"
-required = true
-target = "[ INTERPOLATE [ ( <col> [ AS <expr> ] , ... <col_n> [ AS <expr_n> ] ) ] ]"
-
-[[obligation]]
 id = "ch.query.select.order-by.o045"
 kind = "option_absent"
 required = true
 target = "[ INTERPOLATE [ ( <col> [ AS <expr> ] , ... <col_n> [ AS <expr_n> ] ) ] ]"
-
-[[obligation]]
-id = "ch.query.select.order-by.o046"
-kind = "option_present"
-required = true
-target = "[ ( <col> [ AS <expr> ] , ... <col_n> [ AS <expr_n> ] ) ]"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "ch.query.select.order-by.o047"
-kind = "option_absent"
-required = true
-target = "[ ( <col> [ AS <expr> ] , ... <col_n> [ AS <expr_n> ] ) ]"
 
 [[obligation]]
 id = "ch.query.select.order-by.o048"
@@ -3307,10 +3475,191 @@ required = true
 note = "the form without its required FILL in [ WITH FILL ] #2"
 
 [[obligation]]
+id = "ch.query.select.order-by.o004"
+kind = "option_present"
+required = true
+target = "[ WITH FILL ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+
+[[obligation]]
+id = "ch.query.select.order-by.o006"
+kind = "option_present"
+required = true
+target = "[ FROM <const_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+
+[[obligation]]
+id = "ch.query.select.order-by.o009"
+kind = "operand_type_class"
+required = true
+target = "<const_expr> in [ FROM <const_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.order-by.o010"
+kind = "option_present"
+required = true
+target = "[ TO <const_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+
+[[obligation]]
+id = "ch.query.select.order-by.o013"
+kind = "operand_type_class"
+required = true
+target = "<const_expr> in [ TO <const_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.order-by.o014"
+kind = "option_present"
+required = true
+target = "[ STEP <const_numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+
+[[obligation]]
+id = "ch.query.select.order-by.o017"
+kind = "operand_type_class"
+required = true
+target = "<const_numeric_expr> in [ STEP <const_numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.order-by.o018"
+kind = "option_present"
+required = true
+target = "[ STALENESS <const_numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+
+[[obligation]]
+id = "ch.query.select.order-by.o021"
+kind = "operand_type_class"
+required = true
+target = "<const_numeric_expr> in [ STALENESS <const_numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.order-by.o052"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.query.select.order-by.o024"
+kind = "option_present"
+required = true
+target = "[ WITH FILL ] #2"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+
+[[obligation]]
+id = "ch.query.select.order-by.o026"
+kind = "option_present"
+required = true
+target = "[ FROM <expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+
+[[obligation]]
+id = "ch.query.select.order-by.o029"
+kind = "operand_type_class"
+required = true
+target = "<expr> in [ FROM <expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.order-by.o030"
+kind = "option_present"
+required = true
+target = "[ TO <expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+
+[[obligation]]
+id = "ch.query.select.order-by.o033"
+kind = "operand_type_class"
+required = true
+target = "<expr> in [ TO <expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.order-by.o034"
+kind = "option_present"
+required = true
+target = "[ STEP <numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+
+[[obligation]]
+id = "ch.query.select.order-by.o037"
+kind = "operand_type_class"
+required = true
+target = "<numeric_expr> in [ STEP <numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.query.select.order-by.o039"
+kind = "option_present"
+required = true
+target = "[ STALENESS <numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+
+[[obligation]]
+id = "ch.query.select.order-by.o042"
+kind = "operand_type_class"
+required = true
+target = "<numeric_expr> in [ STALENESS <numeric_expr> ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.query.select.order-by.o044"
+kind = "option_present"
+required = true
+target = "[ INTERPOLATE [ ( <col> [ AS <expr> ] , ... <col_n> [ AS <expr_n> ] ) ] ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+
+[[obligation]]
+id = "ch.query.select.order-by.o046"
+kind = "option_present"
+required = true
+target = "[ ( <col> [ AS <expr> ] , ... <col_n> [ AS <expr_n> ] ) ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.query.select.order-by.o047"
+kind = "option_absent"
+required = true
+target = "[ ( <col> [ AS <expr> ] , ... <col_n> [ AS <expr_n> ] ) ]"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+
+[[obligation]]
 id = "ch.query.select.order-by.o051"
 kind = "interaction_all_options"
 required = true
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "ch.query.select.order-by.o054"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY 1 , 1 INTERPOLATE"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.order-by.o055"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 1 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 1 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 v1 AS 1 )"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
 
 [[obligation]]
 id = "ch.query.select.order-by.order-by-modifiers.o001"
@@ -3800,12 +4149,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o227"
-kind = "option_present"
-required = true
-target = "[ WITH { <expr_list> | ( <subquery> ) } ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o228"
 kind = "option_absent"
 required = true
@@ -3824,36 +4167,10 @@ required = true
 target = "{ <expr_list> | ( <subquery> ) } → ( <subquery> )"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o231"
-kind = "operand_type_class"
-required = true
-target = "<expr_list> in [ WITH { <expr_list> | ( <subquery> ) } ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o232"
-kind = "operand_type_class"
-required = true
-target = "<subquery> in [ WITH { <expr_list> | ( <subquery> ) } ]"
-note = "a valid query"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o009"
-kind = "option_present"
-required = true
-target = "[ DISTINCT [ ON ( <column1> , <column2> , ... ) ] ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o010"
 kind = "option_absent"
 required = true
 target = "[ DISTINCT [ ON ( <column1> , <column2> , ... ) ] ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o011"
-kind = "option_present"
-required = true
-target = "[ ON ( <column1> , <column2> , ... ) ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o012"
@@ -3869,25 +4186,11 @@ target = "<column1> in [ ON ( <column1> , <column2> , ... ) ]"
 note = "omit <column1>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o014"
-kind = "operand_type_class"
-required = true
-target = "<column1> in [ ON ( <column1> , <column2> , ... ) ]"
-note = "a valid identifier"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o016"
 kind = "required_operand_missing"
 required = true
 target = "<column2> in [ ON ( <column1> , <column2> , ... ) ]"
 note = "omit <column2>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o017"
-kind = "operand_type_class"
-required = true
-target = "<column2> in [ ON ( <column1> , <column2> , ... ) ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o019"
@@ -3922,12 +4225,6 @@ required = true
 target = "{ [ <db> . ] <table> | ( <subquery> ) | <table_function> } → <table_function>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o026"
-kind = "option_present"
-required = true
-target = "[ <db> . ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o027"
 kind = "option_absent"
 required = true
@@ -3939,13 +4236,6 @@ kind = "required_operand_missing"
 required = true
 target = "<db> in [ <db> . ]"
 note = "omit <db>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o029"
-kind = "operand_type_class"
-required = true
-target = "<db> in [ <db> . ]"
-note = "a valid identifier"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o236"
@@ -4004,22 +4294,10 @@ target = "<table_function>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o038"
-kind = "option_present"
-required = true
-target = "[ FINAL ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o039"
 kind = "option_absent"
 required = true
 target = "[ FINAL ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o040"
-kind = "option_present"
-required = true
-target = "[ SAMPLE <sample_coeff> ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o041"
@@ -4035,41 +4313,16 @@ target = "<sample_coeff> in [ SAMPLE <sample_coeff> ]"
 note = "omit <sample_coeff>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o043"
-kind = "operand_type_class"
-required = true
-target = "<sample_coeff> in [ SAMPLE <sample_coeff> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o044"
-kind = "option_present"
-required = true
-target = "[ ARRAY JOIN ... ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o045"
 kind = "option_absent"
 required = true
 target = "[ ARRAY JOIN ... ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o046"
-kind = "option_present"
-required = true
-target = "[ GLOBAL ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o047"
 kind = "option_absent"
 required = true
 target = "[ GLOBAL ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o048"
-kind = "option_present"
-required = true
-target = "[ ANY | ALL | ASOF ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o049"
@@ -4094,12 +4347,6 @@ id = "ch.query.select.select-join-on-using.o052"
 kind = "alternative"
 required = true
 target = "[ ANY | ALL | ASOF ] → ASOF"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o053"
-kind = "option_present"
-required = true
-target = "[ INNER | LEFT | RIGHT | FULL | CROSS ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o054"
@@ -4130,18 +4377,6 @@ id = "ch.query.select.select-join-on-using.o058"
 kind = "alternative"
 required = true
 target = "[ INNER | LEFT | RIGHT | FULL | CROSS ] → FULL"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o059"
-kind = "alternative"
-required = true
-target = "[ INNER | LEFT | RIGHT | FULL | CROSS ] → CROSS"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o060"
-kind = "option_present"
-required = true
-target = "[ OUTER | SEMI | ANTI ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o061"
@@ -4215,50 +4450,10 @@ target = "<table> #2"
 note = "a numeric literal in place of <table>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o072"
-kind = "option_present"
-required = true
-target = "[ ( <alias1> [ , <alias2> ... ] ) ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o073"
 kind = "option_absent"
 required = true
 target = "[ ( <alias1> [ , <alias2> ... ] ) ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o074"
-kind = "required_operand_missing"
-required = true
-target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
-note = "omit <alias1>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o075"
-kind = "operand_type_class"
-required = true
-target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o245"
-kind = "negative_neighbour"
-required = true
-target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
-note = "a numeric literal in place of <alias1>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o077"
-kind = "option_present"
-required = true
-target = "[ , <alias2> ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o078"
-kind = "option_absent"
-required = true
-target = "[ , <alias2> ... ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o246"
@@ -4301,12 +4496,6 @@ target = "<column_list>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o086"
-kind = "option_present"
-required = true
-target = "[ PREWHERE <expr> ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o087"
 kind = "option_absent"
 required = true
@@ -4318,19 +4507,6 @@ kind = "required_operand_missing"
 required = true
 target = "<expr> in [ PREWHERE <expr> ]"
 note = "omit <expr>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o089"
-kind = "operand_type_class"
-required = true
-target = "<expr> in [ PREWHERE <expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o090"
-kind = "option_present"
-required = true
-target = "[ WHERE <expr> ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o091"
@@ -4346,19 +4522,6 @@ target = "<expr> in [ WHERE <expr> ]"
 note = "omit <expr>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o093"
-kind = "operand_type_class"
-required = true
-target = "<expr> in [ WHERE <expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o094"
-kind = "option_present"
-required = true
-target = "[ GROUP BY <expr_list> ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o095"
 kind = "option_absent"
 required = true
@@ -4370,19 +4533,6 @@ kind = "required_operand_missing"
 required = true
 target = "<expr_list> in [ GROUP BY <expr_list> ]"
 note = "omit <expr_list>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o097"
-kind = "operand_type_class"
-required = true
-target = "<expr_list> in [ GROUP BY <expr_list> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o098"
-kind = "option_present"
-required = true
-target = "[ WITH ROLLUP | WITH CUBE ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o099"
@@ -4403,22 +4553,10 @@ required = true
 target = "[ WITH ROLLUP | WITH CUBE ] → WITH CUBE"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o102"
-kind = "option_present"
-required = true
-target = "[ WITH TOTALS ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o103"
 kind = "option_absent"
 required = true
 target = "[ WITH TOTALS ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o104"
-kind = "option_present"
-required = true
-target = "[ HAVING <expr> ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o105"
@@ -4434,19 +4572,6 @@ target = "<expr> in [ HAVING <expr> ]"
 note = "omit <expr>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o107"
-kind = "operand_type_class"
-required = true
-target = "<expr> in [ HAVING <expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o108"
-kind = "option_present"
-required = true
-target = "[ WINDOW <window_expr_list> ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o109"
 kind = "option_absent"
 required = true
@@ -4458,19 +4583,6 @@ kind = "required_operand_missing"
 required = true
 target = "<window_expr_list> in [ WINDOW <window_expr_list> ]"
 note = "omit <window_expr_list>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o111"
-kind = "operand_type_class"
-required = true
-target = "<window_expr_list> in [ WINDOW <window_expr_list> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o112"
-kind = "option_present"
-required = true
-target = "[ QUALIFY <expr> ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o113"
@@ -4486,19 +4598,6 @@ target = "<expr> in [ QUALIFY <expr> ]"
 note = "omit <expr>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o115"
-kind = "operand_type_class"
-required = true
-target = "<expr> in [ QUALIFY <expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o116"
-kind = "option_present"
-required = true
-target = "[ ORDER BY <expr_list> ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o117"
 kind = "option_absent"
 required = true
@@ -4512,29 +4611,10 @@ target = "<expr_list> in [ ORDER BY <expr_list> ]"
 note = "omit <expr_list>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o119"
-kind = "operand_type_class"
-required = true
-target = "<expr_list> in [ ORDER BY <expr_list> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o120"
-kind = "option_present"
-required = true
-target = "[ WITH FILL ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o121"
 kind = "option_absent"
 required = true
 target = "[ WITH FILL ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o122"
-kind = "option_present"
-required = true
-target = "[ FROM <expr> ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o123"
@@ -4550,19 +4630,6 @@ target = "<expr> in [ FROM <expr> ]"
 note = "omit <expr>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o125"
-kind = "operand_type_class"
-required = true
-target = "<expr> in [ FROM <expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o126"
-kind = "option_present"
-required = true
-target = "[ TO <expr> ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o127"
 kind = "option_absent"
 required = true
@@ -4574,19 +4641,6 @@ kind = "required_operand_missing"
 required = true
 target = "<expr> in [ TO <expr> ]"
 note = "omit <expr>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o129"
-kind = "operand_type_class"
-required = true
-target = "<expr> in [ TO <expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o130"
-kind = "option_present"
-required = true
-target = "[ STEP <expr> ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o131"
@@ -4602,67 +4656,16 @@ target = "<expr> in [ STEP <expr> ]"
 note = "omit <expr>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o133"
-kind = "operand_type_class"
-required = true
-target = "<expr> in [ STEP <expr> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o134"
-kind = "option_present"
-required = true
-target = "[ INTERPOLATE [ ( <expr_list> ) ] ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o135"
 kind = "option_absent"
 required = true
 target = "[ INTERPOLATE [ ( <expr_list> ) ] ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o136"
-kind = "option_present"
-required = true
-target = "[ ( <expr_list> ) ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o137"
-kind = "option_absent"
-required = true
-target = "[ ( <expr_list> ) ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o138"
-kind = "required_operand_missing"
-required = true
-target = "<expr_list> in [ ( <expr_list> ) ]"
-note = "omit <expr_list>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o139"
-kind = "operand_type_class"
-required = true
-target = "<expr_list> in [ ( <expr_list> ) ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o140"
-kind = "option_present"
-required = true
-target = "[ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o141"
 kind = "option_absent"
 required = true
 target = "[ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o142"
-kind = "option_present"
-required = true
-target = "[ <offset_value> , ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o143"
@@ -4678,25 +4681,11 @@ target = "<offset_value> in [ <offset_value> , ]"
 note = "omit <offset_value>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o145"
-kind = "operand_type_class"
-required = true
-target = "<offset_value> in [ <offset_value> , ]"
-note = "a valid expression"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o146"
 kind = "required_operand_missing"
 required = true
 target = "<n> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
 note = "omit <n>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o147"
-kind = "operand_type_class"
-required = true
-target = "<n> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
-note = "a valid integer_literal"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o149"
@@ -4706,29 +4695,10 @@ target = "<columns> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
 note = "omit <columns>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o150"
-kind = "operand_type_class"
-required = true
-target = "<columns> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o152"
-kind = "option_present"
-required = true
-target = "[ LIMIT [ <n> , ] <m> ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o153"
 kind = "option_absent"
 required = true
 target = "[ LIMIT [ <n> , ] <m> ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o154"
-kind = "option_present"
-required = true
-target = "[ <n> , ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o155"
@@ -4744,31 +4714,11 @@ target = "<n> in [ <n> , ]"
 note = "omit <n>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o157"
-kind = "operand_type_class"
-required = true
-target = "<n> in [ <n> , ]"
-note = "a valid integer_literal"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o159"
 kind = "required_operand_missing"
 required = true
 target = "<m> in [ LIMIT [ <n> , ] <m> ]"
 note = "omit <m>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o160"
-kind = "operand_type_class"
-required = true
-target = "<m> in [ LIMIT [ <n> , ] <m> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o161"
-kind = "option_present"
-required = true
-target = "[ WITH TIES ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o162"
@@ -4777,34 +4727,16 @@ required = true
 target = "[ WITH TIES ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o163"
-kind = "option_present"
-required = true
-target = "[ SETTINGS ... ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o164"
 kind = "option_absent"
 required = true
 target = "[ SETTINGS ... ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o165"
-kind = "option_present"
-required = true
-target = "[ UNION ... ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o166"
 kind = "option_absent"
 required = true
 target = "[ UNION ... ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o167"
-kind = "option_present"
-required = true
-target = "[ INTO OUTFILE <filename> [ TRUNCATE ] [ COMPRESSION <type> [ LEVEL <level> ] ] ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o168"
@@ -4820,13 +4752,6 @@ target = "<filename> in [ INTO OUTFILE <filename> [ TRUNCATE ] [ COMPRESSION <ty
 note = "omit <filename>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o170"
-kind = "operand_type_class"
-required = true
-target = "<filename> in [ INTO OUTFILE <filename> [ TRUNCATE ] [ COMPRESSION <type> [ LEVEL <level> ] ] ]"
-note = "a valid string_literal"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o171"
 kind = "negative_neighbour"
 required = true
@@ -4834,22 +4759,10 @@ target = "<filename> in [ INTO OUTFILE <filename> [ TRUNCATE ] [ COMPRESSION <ty
 note = "an unquoted identifier in place of <filename>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o172"
-kind = "option_present"
-required = true
-target = "[ TRUNCATE ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o173"
 kind = "option_absent"
 required = true
 target = "[ TRUNCATE ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o174"
-kind = "option_present"
-required = true
-target = "[ COMPRESSION <type> [ LEVEL <level> ] ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o175"
@@ -4865,43 +4778,11 @@ target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
 note = "omit <type>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o177"
-kind = "operand_type_class"
-required = true
-target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
-note = "a valid data_type"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o179"
-kind = "option_present"
-required = true
-target = "[ LEVEL <level> ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o180"
-kind = "option_absent"
-required = true
-target = "[ LEVEL <level> ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o181"
 kind = "required_operand_missing"
 required = true
 target = "<level> in [ LEVEL <level> ]"
 note = "omit <level>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o182"
-kind = "operand_type_class"
-required = true
-target = "<level> in [ LEVEL <level> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o183"
-kind = "option_present"
-required = true
-target = "[ FORMAT <format> ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o184"
@@ -4915,13 +4796,6 @@ kind = "required_operand_missing"
 required = true
 target = "<format> in [ FORMAT <format> ]"
 note = "omit <format>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o186"
-kind = "operand_type_class"
-required = true
-target = "<format> in [ FORMAT <format> ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o248"
@@ -4990,12 +4864,6 @@ required = true
 note = "the form without its required { ( <subquery> ) | <table> }"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o197"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ ( <alias1> [ , <alias2> ... ] ) ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o252"
 kind = "negative_neighbour"
 required = true
@@ -5050,12 +4918,6 @@ required = true
 note = "the form without its required FILL in [ WITH FILL ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o207"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ ( <expr_list> ) ]"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o208"
 kind = "negative_neighbour"
 required = true
@@ -5072,12 +4934,6 @@ id = "ch.query.select.select-join-on-using.o210"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required OUTFILE in [ INTO OUTFILE <filename> [ TRUNCATE ] [ COMPRESSION <type> [ LEVEL <level> ] ] ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o211"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o212"
@@ -5144,22 +5000,6 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o220"
-kind = "identifier_class"
-required = true
-target = "<alias1>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o259"
-kind = "identifier_class"
-required = true
-target = "<alias1>"
-anchor = "doc.identifiers-syntax"
-note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o222"
 kind = "identifier_class"
 required = true
@@ -5200,6 +5040,729 @@ depths = [
   8,
 ]
 note = "query operands nested; no documented bound"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o262"
+kind = "positive"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 ORDER BY c1 WITH FILL INTERPOLATE ( )"
+anchor = "doc.statements.select.index / Syntax"
+note = "The interpolation list may be empty."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o263"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 ORDER BY c1 WITH FILL INTERPOLATE ( c1 AS )"
+anchor = "doc.statements.select.index / Syntax"
+note = "AS requires an expression."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o264"
+kind = "positive"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTO OUTFILE 'm' COMPRESSION 'gzip' LEVEL 1"
+anchor = "doc.statements.select.index / Syntax"
+note = "A string names the compression method."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o265"
+kind = "negative_neighbour"
+required = true
+target = "SELECT DISTINCT ON ( c1 , c2 ) c1 FROM t1 JOIN t2 ON c1 ORDER BY c1 LIMIT 1 , 2 BY c1"
+anchor = "doc.statements.select.index / Syntax"
+note = "DISTINCT ON conflicts with a second per-group bound."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o266"
+kind = "positive"
+required = true
+target = "SELECT DISTINCT ON ( c1 , c2 ) c1 FROM t1 JOIN t2 ON c1 ORDER BY c1 LIMIT 1 , 2 SETTINGS max_threads = 1 UNION ALL SELECT 1"
+anchor = "doc.statements.select.index / Syntax"
+note = "DISTINCT ON permits a final row limit and a set operation."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o267"
+kind = "positive"
+required = true
+target = "WITH ( SELECT 1 ) SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+anchor = "doc.statements.select.index / Syntax"
+note = "A scalar subquery and two independent row limits can be combined."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o227"
+kind = "option_present"
+required = true
+target = "[ WITH { <expr_list> | ( <subquery> ) } ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o231"
+kind = "operand_type_class"
+required = true
+target = "<expr_list> in [ WITH { <expr_list> | ( <subquery> ) } ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o232"
+kind = "operand_type_class"
+required = true
+target = "<subquery> in [ WITH { <expr_list> | ( <subquery> ) } ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid query"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o009"
+kind = "option_present"
+required = true
+target = "[ DISTINCT [ ON ( <column1> , <column2> , ... ) ] ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o011"
+kind = "option_present"
+required = true
+target = "[ ON ( <column1> , <column2> , ... ) ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o014"
+kind = "operand_type_class"
+required = true
+target = "<column1> in [ ON ( <column1> , <column2> , ... ) ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o017"
+kind = "operand_type_class"
+required = true
+target = "<column2> in [ ON ( <column1> , <column2> , ... ) ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o026"
+kind = "option_present"
+required = true
+target = "[ <db> . ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o029"
+kind = "operand_type_class"
+required = true
+target = "<db> in [ <db> . ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o038"
+kind = "option_present"
+required = true
+target = "[ FINAL ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o040"
+kind = "option_present"
+required = true
+target = "[ SAMPLE <sample_coeff> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o043"
+kind = "operand_type_class"
+required = true
+target = "<sample_coeff> in [ SAMPLE <sample_coeff> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o044"
+kind = "option_present"
+required = true
+target = "[ ARRAY JOIN ... ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o046"
+kind = "option_present"
+required = true
+target = "[ GLOBAL ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o048"
+kind = "option_present"
+required = true
+target = "[ ANY | ALL | ASOF ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o053"
+kind = "option_present"
+required = true
+target = "[ INNER | LEFT | RIGHT | FULL | CROSS ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o059"
+kind = "alternative"
+required = true
+target = "[ INNER | LEFT | RIGHT | FULL | CROSS ] → CROSS"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o060"
+kind = "option_present"
+required = true
+target = "[ OUTER | SEMI | ANTI ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o072"
+kind = "option_present"
+required = true
+target = "[ ( <alias1> [ , <alias2> ... ] ) ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o074"
+kind = "required_operand_missing"
+required = true
+target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "omit <alias1>"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o075"
+kind = "operand_type_class"
+required = true
+target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o245"
+kind = "negative_neighbour"
+required = true
+target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a numeric literal in place of <alias1>"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o077"
+kind = "option_present"
+required = true
+target = "[ , <alias2> ... ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o078"
+kind = "option_absent"
+required = true
+target = "[ , <alias2> ... ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o086"
+kind = "option_present"
+required = true
+target = "[ PREWHERE <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o089"
+kind = "operand_type_class"
+required = true
+target = "<expr> in [ PREWHERE <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o090"
+kind = "option_present"
+required = true
+target = "[ WHERE <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o093"
+kind = "operand_type_class"
+required = true
+target = "<expr> in [ WHERE <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o094"
+kind = "option_present"
+required = true
+target = "[ GROUP BY <expr_list> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o097"
+kind = "operand_type_class"
+required = true
+target = "<expr_list> in [ GROUP BY <expr_list> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o098"
+kind = "option_present"
+required = true
+target = "[ WITH ROLLUP | WITH CUBE ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o102"
+kind = "option_present"
+required = true
+target = "[ WITH TOTALS ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o104"
+kind = "option_present"
+required = true
+target = "[ HAVING <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o107"
+kind = "operand_type_class"
+required = true
+target = "<expr> in [ HAVING <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o108"
+kind = "option_present"
+required = true
+target = "[ WINDOW <window_expr_list> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o111"
+kind = "operand_type_class"
+required = true
+target = "<window_expr_list> in [ WINDOW <window_expr_list> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o112"
+kind = "option_present"
+required = true
+target = "[ QUALIFY <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o115"
+kind = "operand_type_class"
+required = true
+target = "<expr> in [ QUALIFY <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o116"
+kind = "option_present"
+required = true
+target = "[ ORDER BY <expr_list> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o119"
+kind = "operand_type_class"
+required = true
+target = "<expr_list> in [ ORDER BY <expr_list> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o120"
+kind = "option_present"
+required = true
+target = "[ WITH FILL ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o122"
+kind = "option_present"
+required = true
+target = "[ FROM <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o125"
+kind = "operand_type_class"
+required = true
+target = "<expr> in [ FROM <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o126"
+kind = "option_present"
+required = true
+target = "[ TO <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o129"
+kind = "operand_type_class"
+required = true
+target = "<expr> in [ TO <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o130"
+kind = "option_present"
+required = true
+target = "[ STEP <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o133"
+kind = "operand_type_class"
+required = true
+target = "<expr> in [ STEP <expr> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o134"
+kind = "option_present"
+required = true
+target = "[ INTERPOLATE [ ( <expr_list> ) ] ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o136"
+kind = "option_present"
+required = true
+target = "[ ( <expr_list> ) ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o137"
+kind = "option_absent"
+required = true
+target = "[ ( <expr_list> ) ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o139"
+kind = "operand_type_class"
+required = true
+target = "<expr_list> in [ ( <expr_list> ) ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o140"
+kind = "option_present"
+required = true
+target = "[ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o142"
+kind = "option_present"
+required = true
+target = "[ <offset_value> , ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o145"
+kind = "operand_type_class"
+required = true
+target = "<offset_value> in [ <offset_value> , ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o147"
+kind = "operand_type_class"
+required = true
+target = "<n> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o150"
+kind = "operand_type_class"
+required = true
+target = "<columns> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o152"
+kind = "option_present"
+required = true
+target = "[ LIMIT [ <n> , ] <m> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o154"
+kind = "option_present"
+required = true
+target = "[ <n> , ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o157"
+kind = "operand_type_class"
+required = true
+target = "<n> in [ <n> , ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o160"
+kind = "operand_type_class"
+required = true
+target = "<m> in [ LIMIT [ <n> , ] <m> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o161"
+kind = "option_present"
+required = true
+target = "[ WITH TIES ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o163"
+kind = "option_present"
+required = true
+target = "[ SETTINGS ... ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o165"
+kind = "option_present"
+required = true
+target = "[ UNION ... ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o167"
+kind = "option_present"
+required = true
+target = "[ INTO OUTFILE <filename> [ TRUNCATE ] [ COMPRESSION <type> [ LEVEL <level> ] ] ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o170"
+kind = "operand_type_class"
+required = true
+target = "<filename> in [ INTO OUTFILE <filename> [ TRUNCATE ] [ COMPRESSION <type> [ LEVEL <level> ] ] ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o172"
+kind = "option_present"
+required = true
+target = "[ TRUNCATE ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o174"
+kind = "option_present"
+required = true
+target = "[ COMPRESSION <type> [ LEVEL <level> ] ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o179"
+kind = "option_present"
+required = true
+target = "[ LEVEL <level> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o180"
+kind = "option_absent"
+required = true
+target = "[ LEVEL <level> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o182"
+kind = "operand_type_class"
+required = true
+target = "<level> in [ LEVEL <level> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o183"
+kind = "option_present"
+required = true
+target = "[ FORMAT <format> ]"
+anchor = "doc.statements.select.index / Syntax"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o186"
+kind = "operand_type_class"
+required = true
+target = "<format> in [ FORMAT <format> ]"
+anchor = "doc.statements.select.index / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o197"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.select.index / Syntax"
+note = "the form without its required ) in [ ( <alias1> [ , <alias2> ... ] ) ]"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o207"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.statements.select.index / Syntax"
+note = "the form without its required ) in [ ( <expr_list> ) ]"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o220"
+kind = "identifier_class"
+required = true
+target = "<alias1>"
+anchor = "doc.statements.select.index / Syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o259"
+kind = "identifier_class"
+required = true
+target = "<alias1>"
+anchor = "doc.statements.select.index / Syntax"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o268"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 CROSS JOIN ( SELECT 1 ) ON c1"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o269"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( \"v1 Q\" ) ON c1"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o270"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( SELECT ) ON c1"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o271"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( v1 ) ON c1"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o272"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTERPOLATE"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o273"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTO OUTFILE 'm' COMPRESSION Int32"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o274"
+kind = "negative_neighbour"
+required = true
+target = "WITH ( SELECT 1 ) SELECT DISTINCT ON ( c1 , c2 ) c1 FROM default . t1 FINAL SAMPLE v1 ARRAY JOIN GLOBAL ANY INNER OUTER JOIN ( SELECT 1 ) ( v1 , v1 ) ON c1 PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW 1 QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 1 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 1 BY v1 LIMIT 1 , 2 WITH TIES SETTINGS max_threads = 1 UNION INTO OUTFILE 'm' TRUNCATE COMPRESSION Int32 LEVEL 0.5 FORMAT TSV"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o275"
+kind = "negative_neighbour"
+required = true
+target = "WITH c1 SELECT DISTINCT ON ( c1 , c2 ) c1 FROM default . t1 FINAL SAMPLE v1 ARRAY JOIN GLOBAL ANY INNER OUTER JOIN ( SELECT 1 ) ( v1 , v1 ) ON c1 PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW 1 QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 1 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 1 BY v1 LIMIT 1 , 2 WITH TIES SETTINGS max_threads = 1 UNION INTO OUTFILE 'm' TRUNCATE COMPRESSION Int32 LEVEL 0.5 FORMAT TSV"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o276"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTERPOLATE ( )"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o277"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( 1 ) ON c1"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o278"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( v1 ON c1"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o279"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTERPOLATE ( c1"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o280"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( \"SELECT\" ) ON c1"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o281"
+kind = "negative_neighbour"
+required = true
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( ) ON c1"
+anchor = "doc.statements.select.index / Syntax"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
 
 [[obligation]]
 id = "ch.query.select.union.o001"

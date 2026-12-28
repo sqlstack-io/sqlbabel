@@ -188,6 +188,7 @@ impl Parser<'_> {
             {
                 Err(self.error())
             }
+            _ if self.kw_at(1, "FROM") => Err(self.error()),
             _ => self.unsupported_statement(),
         }
     }

@@ -10,7 +10,9 @@ use sqlbabel_syntax::expressions::queries::models::{
 use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
-use crate::parse::_helpers::tree::nodes::{binary, column_from, cte, set_operation, string};
+use crate::parse::_helpers::tree::nodes::{
+    binary, call, column_from, cte, set_operation, string, var,
+};
 use crate::scan::main::unquote::unquote;
 use crate::scan::models::TokenKind;
 
@@ -115,12 +117,9 @@ impl Parser<'_> {
         if !from_first && self.eat_kw("FROM") {
             select = self.clause_tables(select, true)?;
         }
-        if select.from.is_some() && self.is(TokenKind::OpeningRoundBracket) {
-            let start: usize = self.offset();
-            self.at += 1;
-            self.comma_list(|parser| parser.ident())?;
+        if select.from.is_some() && self.eat(TokenKind::OpeningRoundBracket) {
+            select.table_column_aliases = self.comma_list(Self::ident)?;
             self.expect_kind(TokenKind::ClosingRoundBracket)?;
-            self.gap("table_column_aliases", start);
         }
         select = self.select_filters(select)?;
         select = self.select_grouping(select)?;
@@ -230,10 +229,31 @@ impl Parser<'_> {
         }
         let mut totals: bool = false;
         if self.kw("WITH") {
-            let start: usize = self.offset();
             match self.word_at(1).as_deref() {
                 Some("TOTALS") => totals = true,
-                Some("ROLLUP" | "CUBE") => self.gap("group_by_modifier", start),
+                Some("ROLLUP" | "CUBE") => {
+                    let group = select.group_by.get_or_insert_with(|| GroupBy {
+                        keyword_span: Default::default(),
+                        expressions: Vec::new(),
+                        all: None,
+                        totals: false,
+                        comments: Vec::new(),
+                        with_modifier: false,
+                    });
+                    let expressions = std::mem::take(&mut group.expressions);
+                    group.with_modifier = true;
+                    group.expressions.push(if self.kw_at(1, "CUBE") {
+                        Expression::Cube(Box::new(Cube {
+                            options: None,
+                            expressions,
+                        }))
+                    } else {
+                        Expression::Rollup(Box::new(Rollup {
+                            options: None,
+                            expressions,
+                        }))
+                    });
+                }
                 _ => return Err(self.error_at(1)),
             }
             self.at += 2;
@@ -311,26 +331,35 @@ impl Parser<'_> {
             return Ok(select);
         }
         let keyword_span = self.token_range(self.at - 2);
-        let items: Vec<Ordered> = self.comma_list(|parser| parser.order_element())?;
-        let filled: bool = items.iter().any(|item| item.with_fill.is_some());
-        select.order_by = Some(order_by(items).written_at(keyword_span));
-        if filled && self.kw("INTERPOLATE") {
-            let start: usize = self.offset();
-            self.at += 1;
-            if self.eat(TokenKind::OpeningRoundBracket) {
-                if !self.is(TokenKind::ClosingRoundBracket) {
-                    self.comma_list(|parser| {
-                        parser.ident()?;
+        let mut items = self.comma_list(Self::order_element)?;
+        if let Some(fill) = items
+            .iter_mut()
+            .rev()
+            .find_map(|item| item.with_fill.as_mut())
+            && self.eat_kw("INTERPOLATE")
+        {
+            let interpolate = if self.eat(TokenKind::OpeningRoundBracket) {
+                let columns = if self.eat(TokenKind::ClosingRoundBracket) {
+                    Vec::new()
+                } else {
+                    let columns = self.comma_list(|parser| {
+                        let name = Expression::Identifier(parser.ident()?);
                         if parser.eat_kw("AS") {
-                            parser.expression()?;
+                            Ok(call("AS", vec![name, parser.expression()?]))
+                        } else {
+                            Ok(name)
                         }
-                        Ok(())
                     })?;
-                }
-                self.expect_kind(TokenKind::ClosingRoundBracket)?;
-            }
-            self.gap("interpolate", start);
+                    self.expect_kind(TokenKind::ClosingRoundBracket)?;
+                    columns
+                };
+                call("INTERPOLATE", columns)
+            } else {
+                var("INTERPOLATE")
+            };
+            fill.interpolate = Some(Box::new(interpolate));
         }
+        select.order_by = Some(order_by(items).written_at(keyword_span));
         Ok(select)
     }
 
@@ -359,6 +388,11 @@ impl Parser<'_> {
             }
             if select.top.is_some() {
                 return Err(self.error_with("Can not use TOP and LIMIT together", false));
+            }
+            select.limit_with_ties = self.eat_kws(&["WITH", "TIES"]);
+            if select.limit_with_ties && (select.order_by.is_none() || select.distinct_on.is_some())
+            {
+                return Err(self.error());
             }
             select.limit = Some(limit(count));
             select.offset = offset.map(|this| Offset { this, rows: None });
@@ -421,10 +455,6 @@ impl Parser<'_> {
         } else {
             (first, None, false)
         };
-        let ties = self.offset();
-        if self.eat_kws(&["WITH", "TIES"]) {
-            self.gap("with_ties", ties);
-        }
         Ok(values)
     }
 
@@ -490,19 +520,13 @@ impl Parser<'_> {
         if let Ok(node) = named {
             return Ok(node);
         }
-        let start: usize = self.offset();
         let this: Expression = self.expression()?;
-        match self.alias_name(false)? {
-            Some((name, _)) => {
-                let mut node: Cte = cte(name, Vec::new(), this);
-                node.alias_first = false;
-                Ok(node)
-            }
-            None => {
-                self.gap("with_expression_without_alias", start);
-                Ok(cte(Identifier::empty(), Vec::new(), this))
-            }
-        }
+        let name = self
+            .alias_name(false)?
+            .map_or_else(Identifier::empty, |(name, _)| name);
+        let mut node = cte(name, Vec::new(), this);
+        node.alias_first = false;
+        Ok(node)
     }
 
     /// `ParserSetQuery(true)`: `name = value, ...` as equalities.

@@ -3014,3 +3014,23 @@ ids = ["ch.security_admin.create.row-policy.o032", "ch.security_admin.create.row
 retired_in = "cdaf6f53b0f81b49f4cade6d4c8c93ad23fdea6f"
 reason = "ClickHouse 26.1.12.23: One cluster applies to the entire policy list. A second independent cluster and per-pair renames do not parse; RENAME TO requires a single target."
 ids = ["ch.security_admin.alter.row-policy.o031", "ch.security_admin.alter.row-policy.o034", "ch.security_admin.alter.row-policy.o043", "ch.security_admin.alter.row-policy.o046", "ch.security_admin.alter.row-policy.o088", "ch.security_admin.alter.row-policy.o099", "ch.security_admin.alter.row-policy.o103", "ch.security_admin.alter.row-policy.o118", "ch.security_admin.alter.row-policy.o120"]
+
+[[retired]]
+retired_in = "7f495c1dde7318fa0cec3c0780b86b7d0f1945a0"
+reason = "ClickHouse 26.1.12.23: A numeric expression is accepted before a star with EXCEPT. The original rejection came from applying EXCEPT to a scalar, not the number."
+ids = ["ch.query.select.except.except-from.o040", "ch.query.select.except.except-from.o041"]
+
+[[retired]]
+retired_in = "7f495c1dde7318fa0cec3c0780b86b7d0f1945a0"
+reason = "ClickHouse 26.1.12.23: INTERPOLATE ( ) parses after WITH FILL. Without a filled order key the clause itself fails."
+ids = ["ch.query.select.select-join-on-using.o138"]
+
+[[retired]]
+retired_in = "7f495c1dde7318fa0cec3c0780b86b7d0f1945a0"
+reason = "ClickHouse 26.1.12.23: COMPRESSION Int32 returns Code 62. The method is a quoted string, not a data type."
+ids = ["ch.query.select.select-join-on-using.o177"]
+
+[[retired]]
+retired_in = "7f495c1dde7318fa0cec3c0780b86b7d0f1945a0"
+reason = "ClickHouse 26.1.12.23: DISTINCT ON and LIMIT BY fail together. The former supplies its own per-group bound."
+ids = ["ch.query.select.select-join-on-using.o211"]

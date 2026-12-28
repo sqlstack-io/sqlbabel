@@ -134,11 +134,9 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             },
         },
         VerdictTestCase {
-            description: "a trailing WITH ROLLUP stays outside the tree",
+            description: "a trailing WITH ROLLUP is a grouping modifier",
             sql: "SELECT a FROM t GROUP BY a WITH ROLLUP",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("group_by_modifier"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
             description: "the ternary operator is accepted",
@@ -392,11 +390,9 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
-            description: "GLOBAL and ANY on a join are a gap",
+            description: "GLOBAL and ANY qualify the same join",
             sql: "SELECT a, b FROM t GLOBAL ANY LEFT JOIN u USING a",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("join_locality_or_strictness"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
             description: "the log list is optional",
@@ -1152,6 +1148,24 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
 #[test]
 fn given_two_spellings_when_parsing_then_only_the_same_spelling_gives_the_same_tree() {
     let test_cases = [
+        SpellingTestCase {
+            description: "strictness affects how many matching rows a join returns",
+            sql: "SELECT a FROM t GLOBAL ANY LEFT JOIN u USING a",
+            other_sql: "SELECT a FROM t GLOBAL ALL LEFT JOIN u USING a",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "a column transform retains its lambda body",
+            sql: "SELECT * APPLY(x -> x + 1) FROM t",
+            other_sql: "SELECT * APPLY(x -> x + 2) FROM t",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "interpolation retains the expression for each filled value",
+            sql: "SELECT x FROM t ORDER BY x WITH FILL INTERPOLATE (x AS 2)",
+            other_sql: "SELECT x FROM t ORDER BY x WITH FILL INTERPOLATE (x AS 3)",
+            expected_same_tree: false,
+        },
         SpellingTestCase {
             description: "LIMIT retains comma and OFFSET spellings",
             sql: "SELECT 1 LIMIT 1, 2",

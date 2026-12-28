@@ -142,8 +142,15 @@ impl Parser<'_> {
     /// `ParserExpressionWithOptionalAlias`: an alias may also be a bare name that is no keyword.
     pub(crate) fn aliased(&mut self) -> Parsing<Expression> {
         let first: usize = self.at;
+        let mut prefix = 0;
+        while self.is_at(prefix, crate::parse::_helpers::tree::cursor::is_identifier)
+            && self.kind_at(prefix + 1, TokenKind::Dot)
+        {
+            prefix += 2;
+        }
+        let wildcard = self.kind_at(prefix, TokenKind::Asterisk);
         let this: Expression = self.expression()?;
-        if matches!(this, Expression::Star(_)) {
+        if wildcard {
             return Ok(self.spanned(first, this));
         }
         let bare: bool = !matches!(&this, Expression::Column(column)
@@ -409,11 +416,10 @@ impl Parser<'_> {
     fn tuple_element(&mut self, left: Expression) -> Parsing<Expression> {
         if self.is(TokenKind::Asterisk) {
             self.at += 1;
-            let mut star = crate::parse::_helpers::tree::nodes::star(None, None);
-            self.star_transformers(&mut star)?;
+            let star = crate::parse::_helpers::tree::nodes::star(None, None);
             return Ok(call(
                 "tupleElement",
-                vec![left, Expression::Star(Box::new(star))],
+                vec![left, self.star_transformers(star)?],
             ));
         }
         if self.is_at(0, crate::parse::_helpers::tree::cursor::is_identifier) {

@@ -3,7 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{ParameterizedAgg, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, Null};
-use sqlbabel_syntax::expressions::operators::models::WithFill;
+use sqlbabel_syntax::expressions::operators::models::{CollationExpr, WithFill};
 use sqlbabel_syntax::expressions::queries::models::{
     Ordered, Over, WindowFrame, WindowFrameBound, WindowFrameKind,
 };
@@ -492,7 +492,8 @@ impl Parser<'_> {
 
     /// `ParserOrderByElement`: `expr [ASC|DESC] [NULLS FIRST|LAST] [COLLATE 'c'] [WITH FILL ...]`.
     pub(crate) fn order_element(&mut self) -> Parsing<Ordered> {
-        let this: Expression = self.element()?;
+        let mut this = self.element()?;
+        let long_direction = self.kw_in(0, &["ASCENDING", "DESCENDING"]);
         let (mut desc, mut explicit_asc) = (false, false);
         match self.word_at(0).as_deref() {
             Some("ASC" | "ASCENDING") => {
@@ -510,13 +511,16 @@ impl Parser<'_> {
             nulls_first = Some(self.kw_at(1, "FIRST"));
             self.at += 2;
         }
-        if self.kw("COLLATE") {
-            let start: usize = self.offset();
-            self.at += 1;
-            self.string_literal()?;
-            self.gap("order_collate", start);
+        if self.eat_kw("COLLATE") {
+            this = Expression::Collation(Box::new(CollationExpr {
+                this,
+                collation: self.string_literal()?,
+                quoted: true,
+                double_quoted: false,
+            }));
         }
         let mut node: Ordered = ordered(this, desc, explicit_asc, nulls_first);
+        node.long_direction = long_direction;
         if self.eat_kws(&["WITH", "FILL"]) {
             node.with_fill = Some(Box::new(self.with_fill()?));
         }

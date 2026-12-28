@@ -28,7 +28,7 @@ enum Strictness {
     Anti,
 }
 
-/// The shared-tree join kind of a ClickHouse kind and strictness; `ANY` has none.
+/// Join direction and specialised kinds; locality and strictness are kept separately.
 fn join_kind(kind: &str, strictness: Strictness) -> Option<JoinKind> {
     let kind: JoinKind = match (kind, strictness) {
         ("INNER", Strictness::AsOf) => JoinKind::AsOf,
@@ -38,7 +38,7 @@ fn join_kind(kind: &str, strictness: Strictness) -> Option<JoinKind> {
         ("RIGHT", Strictness::Semi) => JoinKind::RightSemi,
         ("LEFT", Strictness::Anti) => JoinKind::LeftAnti,
         ("RIGHT", Strictness::Anti) => JoinKind::RightAnti,
-        (_, Strictness::Any | Strictness::AsOf) => return None,
+        ("FULL", Strictness::AsOf) => JoinKind::AsOfFull,
         ("INNER", _) => JoinKind::Inner,
         ("LEFT", _) => JoinKind::Left,
         ("RIGHT", _) => JoinKind::Right,
@@ -129,7 +129,6 @@ impl Parser<'_> {
 
     /// The next `ARRAY JOIN`, join or `, table` (as `Err`); `None` when none starts here.
     fn table_element(&mut self, bare_alias: bool) -> Parsing<Option<Result<Join, Expression>>> {
-        let start: usize = self.offset();
         if let Some(kind) = self.array_join_kind() {
             let keyword_span: SourceSpan = self.token_range(self.at - 1);
             let items: Vec<Expression> = self.comma_list(|parser| parser.element())?;
@@ -148,7 +147,11 @@ impl Parser<'_> {
             return Ok(Some(Err(self.table_expression(bare_alias)?)));
         }
         let at: usize = self.at;
-        let locality: bool = self.eat_kw("GLOBAL") || self.eat_kw("LOCAL");
+        let locality = if self.kw_in(0, &["GLOBAL", "LOCAL"]) {
+            Some(self.statement_words(&["GLOBAL", "LOCAL"])?.to_owned())
+        } else {
+            None
+        };
         let mut strictness: Strictness = self.strictness();
         let kind: Option<String> = self.word_at(0).filter(|word| {
             ["INNER", "LEFT", "RIGHT", "FULL", "CROSS", "PASTE"].contains(&word.as_str())
@@ -183,17 +186,22 @@ impl Parser<'_> {
             "CROSS" | "PASTE" => JoinConstraint::None,
             _ => self.join_constraint()?,
         };
-        let shared: Option<JoinKind> = join_kind(&kind, strictness);
-        if locality || shared.is_none() {
-            self.gap("join_locality_or_strictness", start);
-        }
-        let joined: JoinKind = shared.unwrap_or(JoinKind::Inner);
+        let joined = join_kind(&kind, strictness).ok_or_else(|| self.error())?;
         let mut node: Join = join(
             source,
             joined,
             constraint,
             (kind == INNER_JOIN && named, outer),
         );
+        node.locality = locality;
+        node.strictness = match strictness {
+            Strictness::Unspecified => None,
+            Strictness::Any => Some("ANY".to_owned()),
+            Strictness::All => Some("ALL".to_owned()),
+            Strictness::Semi => Some("SEMI".to_owned()),
+            Strictness::Anti => Some("ANTI".to_owned()),
+            Strictness::AsOf => Some("ASOF".to_owned()),
+        };
         node.keyword_span = keyword_span;
         Ok(Some(Ok(node)))
     }

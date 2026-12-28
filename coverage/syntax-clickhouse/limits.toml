@@ -15262,3 +15262,2068 @@ anchor = "doc.statements.create.user / Syntax"
 sql = "CREATE USER IF NOT EXISTS v1 , v1 , v1 ON CLUSTER default NOT IDENTIFIED HOST LOCAL , LOCAL VALID UNTIL now ( ) IN local_directory DEFAULT ROLE r1 , r1 DEFAULT DATABASE default GRANTEES default , default EXCEPT default , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY , default SETTINGS v1 = 1 MIN = 1 MAX = 1 READONLY"
 context = "raw"
 expect = "reject"
+
+[[suppress]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "<column1>"
+note = "a numeric literal in place of <column1>"
+reason = "ClickHouse 26.1.12.23: A numeric expression is accepted before a star with EXCEPT. The original rejection came from applying EXCEPT to a scalar, not the number."
+
+[[suppress]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "<column2> in [ , <column2> ]"
+note = "a numeric literal in place of <column2>"
+reason = "ClickHouse 26.1.12.23: A numeric expression is accepted before a star with EXCEPT. The original rejection came from applying EXCEPT to a scalar, not the number."
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "positive"
+target = "SELECT 1 , * EXCEPT ( v1 ) FROM t1"
+note = "A number may precede the transformed star."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT 1 , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT 1 , * EXCEPT ( 1 ) FROM t1"
+note = "An exclusion requires a name, not a number."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT 1 , * EXCEPT ( 1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "positive"
+target = "SELECT c1 , 1 , * EXCEPT ( v1 ) FROM t1"
+note = "A number may precede the transformed star."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , 1 , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 , 1 , * EXCEPT ( 1 ) FROM t1"
+note = "An exclusion requires a name, not a number."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , 1 , * EXCEPT ( 1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.query.select.select-join-on-using"
+kind = "required_operand_missing"
+target = "<expr_list> in [ ( <expr_list> ) ]"
+note = "omit <expr_list>"
+reason = "ClickHouse 26.1.12.23: INTERPOLATE ( ) parses after WITH FILL. Without a filled order key the clause itself fails."
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "positive"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 ORDER BY c1 WITH FILL INTERPOLATE ( )"
+note = "The interpolation list may be empty."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 ORDER BY c1 WITH FILL INTERPOLATE ( )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 ORDER BY c1 WITH FILL INTERPOLATE ( c1 AS )"
+note = "AS requires an expression."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 ORDER BY c1 WITH FILL INTERPOLATE ( c1 AS )"
+context = "raw"
+expect = "reject"
+
+[[suppress]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
+note = "a valid data_type"
+reason = "ClickHouse 26.1.12.23: COMPRESSION Int32 returns Code 62. The method is a quoted string, not a data type."
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "positive"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTO OUTFILE 'm' COMPRESSION 'gzip' LEVEL 1"
+note = "A string names the compression method."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTO OUTFILE 'm' COMPRESSION 'gzip' LEVEL 1"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "ch.query.select.select-join-on-using"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: DISTINCT ON and LIMIT BY fail together. The former supplies its own per-group bound."
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT DISTINCT ON ( c1 , c2 ) c1 FROM t1 JOIN t2 ON c1 ORDER BY c1 LIMIT 1 , 2 BY c1"
+note = "DISTINCT ON conflicts with a second per-group bound."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT DISTINCT ON ( c1 , c2 ) c1 FROM t1 JOIN t2 ON c1 ORDER BY c1 LIMIT 1 , 2 BY c1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "positive"
+target = "SELECT DISTINCT ON ( c1 , c2 ) c1 FROM t1 JOIN t2 ON c1 ORDER BY c1 LIMIT 1 , 2 SETTINGS max_threads = 1 UNION ALL SELECT 1"
+note = "DISTINCT ON permits a final row limit and a set operation."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT DISTINCT ON ( c1 , c2 ) c1 FROM t1 JOIN t2 ON c1 ORDER BY c1 LIMIT 1 , 2 SETTINGS max_threads = 1 UNION ALL SELECT 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "positive"
+target = "WITH ( SELECT 1 ) SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+note = "A scalar subquery and two independent row limits can be combined."
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH ( SELECT 1 ) SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "positive"
+target = ""
+note = "the documented form with every required part and no optional part"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "operand_type_class"
+target = "<column1>"
+note = "a valid identifier"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "option_present"
+target = "[ , <column2> ]"
+note = ""
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , c2 , * EXCEPT ( v1 , v1 ) FROM t1 WHERE c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "option_absent"
+target = "[ , <column2> ]"
+note = ""
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "operand_type_class"
+target = "<column2> in [ , <column2> ]"
+note = "a valid identifier"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , c2 , * EXCEPT ( v1 , v1 ) FROM t1 WHERE c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "required_operand_missing"
+target = "<column3>"
+note = "omit <column3>"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "operand_type_class"
+target = "<column3>"
+note = "a valid identifier"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "<column3>"
+note = "a numeric literal in place of <column3>"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( 1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "option_present"
+target = "[ , <column4> ]"
+note = ""
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , c2 , * EXCEPT ( v1 , v1 ) FROM t1 WHERE c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "option_absent"
+target = "[ , <column4> ]"
+note = ""
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "required_operand_missing"
+target = "<column4> in [ , <column4> ]"
+note = "omit <column4>"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 , ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "operand_type_class"
+target = "<column4> in [ , <column4> ]"
+note = "a valid identifier"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , c2 , * EXCEPT ( v1 , v1 ) FROM t1 WHERE c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "<column4> in [ , <column4> ]"
+note = "a numeric literal in place of <column4>"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 , 1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "required_operand_missing"
+target = "<table1>"
+note = "omit <table1>"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) FROM"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "operand_type_class"
+target = "<table1>"
+note = "a valid identifier"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "<table1>"
+note = "a numeric literal in place of <table1>"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) FROM 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "option_present"
+target = "[ WHERE <condition> ]"
+note = ""
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , c2 , * EXCEPT ( v1 , v1 ) FROM t1 WHERE c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "option_absent"
+target = "[ WHERE <condition> ]"
+note = ""
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "required_operand_missing"
+target = "<condition> in [ WHERE <condition> ]"
+note = "omit <condition>"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) FROM t1 WHERE"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "operand_type_class"
+target = "<condition> in [ WHERE <condition> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , c2 , * EXCEPT ( v1 , v1 ) FROM t1 WHERE c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ("
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT v1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required )"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FROM"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , c2 , * EXCEPT ( v1 , v1 ) FROM t1 WHERE c1 = 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "identifier_class"
+target = "<column1>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT \"c1 Q\" , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "identifier_class"
+target = "<column1>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT SELECT , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "identifier_class"
+target = "<column2>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , \"c2 Q\" , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "identifier_class"
+target = "<column2>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , SELECT , * EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "identifier_class"
+target = "<column3>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( \"v1 Q\" ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "identifier_class"
+target = "<column3>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( SELECT ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "identifier_class"
+target = "<column4>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 , \"v1 Q\" ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "identifier_class"
+target = "<column4>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 , SELECT ) FROM t1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "identifier_class"
+target = "<table1>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) FROM \"t1 Q\""
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "identifier_class"
+target = "<table1>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , * EXCEPT ( v1 ) FROM SELECT"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT \"c1 Q\" EXCEPT ( v1 ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT \"c1 Q\" EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT SELECT EXCEPT ( v1 ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT SELECT EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 , \"c2 Q\" EXCEPT ( v1 ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , \"c2 Q\" EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 , SELECT EXCEPT ( v1 ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , SELECT EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 , c2 EXCEPT ( v1 , v1 ) FROM t1 WHERE c1 = 1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , c2 EXCEPT ( v1 , v1 ) FROM t1 WHERE c1 = 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( \"v1 Q\" ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( \"v1 Q\" ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( SELECT ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( SELECT ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 ) FROM \"t1 Q\""
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 ) FROM \"t1 Q\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 ) FROM SELECT"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 ) FROM SELECT"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 , \"v1 Q\" ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 , \"v1 Q\" ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 , SELECT ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 , SELECT ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.into-outfile"
+kind = "option_present"
+target = "[ AND STDOUT ]"
+note = ""
+anchor = "doc.statements.select.into-outfile / Syntax"
+sql = "SELECT c1 INTO OUTFILE 'm' APPEND AND STDOUT COMPRESSION 'gzip' LEVEL 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.into-outfile"
+kind = "option_present"
+target = "[ APPEND | TRUNCATE ]"
+note = ""
+anchor = "doc.statements.select.into-outfile / Syntax"
+sql = "SELECT c1 INTO OUTFILE 'm' APPEND AND STDOUT COMPRESSION 'gzip' LEVEL 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.into-outfile"
+kind = "option_present"
+target = "[ COMPRESSION <type> [ LEVEL <level> ] ]"
+note = ""
+anchor = "doc.statements.select.into-outfile / Syntax"
+sql = "SELECT c1 INTO OUTFILE 'm' APPEND AND STDOUT COMPRESSION 'gzip' LEVEL 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.into-outfile"
+kind = "operand_type_class"
+target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
+note = "a valid string_literal"
+anchor = "doc.statements.select.into-outfile / Syntax"
+sql = "SELECT c1 INTO OUTFILE 'm' APPEND AND STDOUT COMPRESSION 'gzip' LEVEL 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.into-outfile"
+kind = "option_present"
+target = "[ LEVEL <level> ]"
+note = ""
+anchor = "doc.statements.select.into-outfile / Syntax"
+sql = "SELECT c1 INTO OUTFILE 'm' APPEND AND STDOUT COMPRESSION 'gzip' LEVEL 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.into-outfile"
+kind = "operand_type_class"
+target = "<level> in [ LEVEL <level> ]"
+note = "a valid operand"
+anchor = "doc.statements.select.into-outfile / Syntax"
+sql = "SELECT c1 INTO OUTFILE 'm' APPEND AND STDOUT COMPRESSION 'gzip' LEVEL 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.into-outfile"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.statements.select.into-outfile / Syntax"
+sql = "SELECT c1 INTO OUTFILE 'm' APPEND AND STDOUT COMPRESSION 'gzip' LEVEL 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.into-outfile"
+kind = "negative_neighbour"
+target = "SELECT c1 INTO OUTFILE 'm' AND STDOUT APPEND COMPRESSION 'gzip' LEVEL 0.5"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.into-outfile / Syntax"
+sql = "SELECT c1 INTO OUTFILE 'm' AND STDOUT APPEND COMPRESSION 'gzip' LEVEL 0.5"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.join"
+kind = "option_present"
+target = "[ GLOBAL ]"
+note = ""
+anchor = "doc.statements.select.join / Syntax"
+sql = "SELECT c1 FROM v1 GLOBAL LEFT OUTER JOIN v2 ON c1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.join"
+kind = "option_present"
+target = "[ INNER | LEFT | RIGHT | FULL | CROSS ]"
+note = ""
+anchor = "doc.statements.select.join / Syntax"
+sql = "SELECT c1 FROM v1 GLOBAL LEFT OUTER JOIN v2 ON c1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.join"
+kind = "alternative"
+target = "[ INNER | LEFT | RIGHT | FULL | CROSS ] → CROSS"
+note = ""
+anchor = "doc.statements.select.join / Syntax"
+sql = "SELECT c1 FROM v1 CROSS JOIN v2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.join"
+kind = "option_present"
+target = "[ OUTER | SEMI | ANTI | ANY | ALL | ASOF ]"
+note = ""
+anchor = "doc.statements.select.join / Syntax"
+sql = "SELECT c1 FROM v1 GLOBAL LEFT OUTER JOIN v2 ON c1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.join"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.statements.select.join / Syntax"
+sql = "SELECT c1 FROM v1 GLOBAL LEFT OUTER JOIN v2 ON c1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.join"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM v1 CROSS JOIN v1 ON c1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.join / Syntax"
+sql = "SELECT c1 FROM v1 CROSS JOIN v1 ON c1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.join"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM v1 GLOBAL INNER OUTER JOIN v1 ON c1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.join / Syntax"
+sql = "SELECT c1 FROM v1 GLOBAL INNER OUTER JOIN v1 ON c1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ WITH FILL ]"
+note = ""
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ FROM <const_expr> ]"
+note = ""
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "operand_type_class"
+target = "<const_expr> in [ FROM <const_expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ TO <const_expr> ]"
+note = ""
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "operand_type_class"
+target = "<const_expr> in [ TO <const_expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ STEP <const_numeric_expr> ]"
+note = ""
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "operand_type_class"
+target = "<const_numeric_expr> in [ STEP <const_numeric_expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ STALENESS <const_numeric_expr> ]"
+note = ""
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "operand_type_class"
+target = "<const_numeric_expr> in [ STALENESS <const_numeric_expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ WITH FILL ] #2"
+note = ""
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ FROM <expr> ]"
+note = ""
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "operand_type_class"
+target = "<expr> in [ FROM <expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ TO <expr> ]"
+note = ""
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "operand_type_class"
+target = "<expr> in [ TO <expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ STEP <numeric_expr> ]"
+note = ""
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "operand_type_class"
+target = "<numeric_expr> in [ STEP <numeric_expr> ]"
+note = "a valid integer_literal"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ STALENESS <numeric_expr> ]"
+note = ""
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "operand_type_class"
+target = "<numeric_expr> in [ STALENESS <numeric_expr> ]"
+note = "a valid integer_literal"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ INTERPOLATE [ ( <col> [ AS <expr> ] , ... <col_n> [ AS <expr_n> ] ) ] ]"
+note = ""
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_present"
+target = "[ ( <col> [ AS <expr> ] , ... <col_n> [ AS <expr_n> ] ) ]"
+note = "the list continued at least once"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "option_absent"
+target = "[ ( <col> [ AS <expr> ] , ... <col_n> [ AS <expr_n> ] ) ]"
+note = ""
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL INTERPOLATE"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 3 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 , v2 AS 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 ORDER BY 1 , 1 INTERPOLATE"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 , 1 INTERPOLATE"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.order-by"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 1 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 1 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 v1 AS 1 )"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.order-by / ORDER BY Expr WITH FILL Modifier"
+sql = "SELECT c1 FROM t1 ORDER BY 1 WITH FILL FROM 1 TO 1 STEP 1 STALENESS 1 , 1 , 1 WITH FILL FROM 1 TO 1 STEP 1 STALENESS 1 INTERPOLATE ( v1 AS 1 v1 AS 1 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ WITH { <expr_list> | ( <subquery> ) } ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<expr_list> in [ WITH { <expr_list> | ( <subquery> ) } ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<subquery> in [ WITH { <expr_list> | ( <subquery> ) } ]"
+note = "a valid query"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH ( SELECT 1 ) SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ DISTINCT [ ON ( <column1> , <column2> , ... ) ] ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT DISTINCT ON ( c1 , c2 ) c1 FROM t1 JOIN t2 ON c1 ORDER BY c1 LIMIT 1 , 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ ON ( <column1> , <column2> , ... ) ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT DISTINCT ON ( c1 , c2 ) c1 FROM t1 JOIN t2 ON c1 ORDER BY c1 LIMIT 1 , 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<column1> in [ ON ( <column1> , <column2> , ... ) ]"
+note = "a valid identifier"
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT DISTINCT ON ( c1 , c2 ) c1 FROM t1 JOIN t2 ON c1 ORDER BY c1 LIMIT 1 , 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<column2> in [ ON ( <column1> , <column2> , ... ) ]"
+note = "a valid identifier"
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT DISTINCT ON ( c1 , c2 ) c1 FROM t1 JOIN t2 ON c1 ORDER BY c1 LIMIT 1 , 2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ <db> . ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ]"
+note = "a valid identifier"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ FINAL ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ SAMPLE <sample_coeff> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<sample_coeff> in [ SAMPLE <sample_coeff> ]"
+note = "a valid operand"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ ARRAY JOIN ... ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ GLOBAL ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ ANY | ALL | ASOF ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ INNER | LEFT | RIGHT | FULL | CROSS ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "alternative"
+target = "[ INNER | LEFT | RIGHT | FULL | CROSS ] → CROSS"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 CROSS JOIN ( SELECT 1 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ OUTER | SEMI | ANTI ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ ( <alias1> [ , <alias2> ... ] ) ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "required_operand_missing"
+target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
+note = "omit <alias1>"
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) USING ( v1 ) ( )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
+note = "a valid identifier"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
+note = "a numeric literal in place of <alias1>"
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) USING ( v1 ) ( 1 )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ , <alias2> ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_absent"
+target = "[ , <alias2> ... ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) USING ( v1 ) ( v1 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ PREWHERE <expr> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<expr> in [ PREWHERE <expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ WHERE <expr> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<expr> in [ WHERE <expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ GROUP BY <expr_list> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<expr_list> in [ GROUP BY <expr_list> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ WITH ROLLUP | WITH CUBE ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ WITH TOTALS ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ HAVING <expr> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<expr> in [ HAVING <expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ WINDOW <window_expr_list> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<window_expr_list> in [ WINDOW <window_expr_list> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ QUALIFY <expr> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<expr> in [ QUALIFY <expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ ORDER BY <expr_list> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<expr_list> in [ ORDER BY <expr_list> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ WITH FILL ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ FROM <expr> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<expr> in [ FROM <expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ TO <expr> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<expr> in [ TO <expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ STEP <expr> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<expr> in [ STEP <expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ INTERPOLATE [ ( <expr_list> ) ] ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ ( <expr_list> ) ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_absent"
+target = "[ ( <expr_list> ) ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 ORDER BY c1 WITH FILL INTERPOLATE"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<expr_list> in [ ( <expr_list> ) ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ <offset_value> , ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<offset_value> in [ <offset_value> , ]"
+note = "a valid expression"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<n> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
+note = "a valid integer_literal"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<columns> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
+note = "a valid identifier"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ LIMIT [ <n> , ] <m> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ <n> , ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<n> in [ <n> , ]"
+note = "a valid integer_literal"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<m> in [ LIMIT [ <n> , ] <m> ]"
+note = "a valid operand"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ WITH TIES ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ SETTINGS ... ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ UNION ... ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 UNION ALL SELECT 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ INTO OUTFILE <filename> [ TRUNCATE ] [ COMPRESSION <type> [ LEVEL <level> ] ] ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<filename> in [ INTO OUTFILE <filename> [ TRUNCATE ] [ COMPRESSION <type> [ LEVEL <level> ] ] ]"
+note = "a valid string_literal"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ TRUNCATE ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ COMPRESSION <type> [ LEVEL <level> ] ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ LEVEL <level> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_absent"
+target = "[ LEVEL <level> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTO OUTFILE 'm' COMPRESSION 'gzip'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<level> in [ LEVEL <level> ]"
+note = "a valid operand"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "option_present"
+target = "[ FORMAT <format> ]"
+note = ""
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "operand_type_class"
+target = "<format> in [ FORMAT <format> ]"
+note = "a valid operand"
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT c1 FROM default . t1 FINAL SAMPLE 1 ARRAY JOIN a GLOBAL ANY LEFT OUTER JOIN ( SELECT 1 ) USING ( v1 ) ( a , b ) PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW w AS ( ORDER BY c1 ) QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 5 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 2 BY c1 LIMIT 3 , 4 WITH TIES SETTINGS max_threads = 1 INTO OUTFILE 'm' TRUNCATE COMPRESSION 'gzip' LEVEL 1 FORMAT TSV"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ) in [ ( <alias1> [ , <alias2> ... ] ) ]"
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) USING ( v1 ) ( v1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ) in [ ( <expr_list> ) ]"
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 ORDER BY c1 WITH FILL INTERPOLATE ( c1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "identifier_class"
+target = "<alias1>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) USING ( v1 ) ( \"v1 Q\" )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "identifier_class"
+target = "<alias1>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) USING ( v1 ) ( SELECT )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 CROSS JOIN ( SELECT 1 ) ON c1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 CROSS JOIN ( SELECT 1 ) ON c1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( \"v1 Q\" ) ON c1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( \"v1 Q\" ) ON c1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( SELECT ) ON c1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( SELECT ) ON c1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( v1 ) ON c1"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( v1 ) ON c1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTERPOLATE"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTERPOLATE"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTO OUTFILE 'm' COMPRESSION Int32"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTO OUTFILE 'm' COMPRESSION Int32"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "WITH ( SELECT 1 ) SELECT DISTINCT ON ( c1 , c2 ) c1 FROM default . t1 FINAL SAMPLE v1 ARRAY JOIN GLOBAL ANY INNER OUTER JOIN ( SELECT 1 ) ( v1 , v1 ) ON c1 PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW 1 QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 1 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 1 BY v1 LIMIT 1 , 2 WITH TIES SETTINGS max_threads = 1 UNION INTO OUTFILE 'm' TRUNCATE COMPRESSION Int32 LEVEL 0.5 FORMAT TSV"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH ( SELECT 1 ) SELECT DISTINCT ON ( c1 , c2 ) c1 FROM default . t1 FINAL SAMPLE v1 ARRAY JOIN GLOBAL ANY INNER OUTER JOIN ( SELECT 1 ) ( v1 , v1 ) ON c1 PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW 1 QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 1 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 1 BY v1 LIMIT 1 , 2 WITH TIES SETTINGS max_threads = 1 UNION INTO OUTFILE 'm' TRUNCATE COMPRESSION Int32 LEVEL 0.5 FORMAT TSV"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "WITH c1 SELECT DISTINCT ON ( c1 , c2 ) c1 FROM default . t1 FINAL SAMPLE v1 ARRAY JOIN GLOBAL ANY INNER OUTER JOIN ( SELECT 1 ) ( v1 , v1 ) ON c1 PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW 1 QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 1 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 1 BY v1 LIMIT 1 , 2 WITH TIES SETTINGS max_threads = 1 UNION INTO OUTFILE 'm' TRUNCATE COMPRESSION Int32 LEVEL 0.5 FORMAT TSV"
+note = "ClickHouse 26.1.12.23 rejected the original generated combination during parsing."
+anchor = "doc.statements.select.index / Syntax"
+sql = "WITH c1 SELECT DISTINCT ON ( c1 , c2 ) c1 FROM default . t1 FINAL SAMPLE v1 ARRAY JOIN GLOBAL ANY INNER OUTER JOIN ( SELECT 1 ) ( v1 , v1 ) ON c1 PREWHERE 1 WHERE 1 GROUP BY c1 WITH ROLLUP WITH TOTALS HAVING 1 WINDOW 1 QUALIFY 1 ORDER BY c1 WITH FILL FROM 1 TO 1 STEP 1 INTERPOLATE ( c1 ) LIMIT 1 , 1 BY v1 LIMIT 1 , 2 WITH TIES SETTINGS max_threads = 1 UNION INTO OUTFILE 'm' TRUNCATE COMPRESSION Int32 LEVEL 0.5 FORMAT TSV"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT 1 EXCEPT ( v1 ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT 1 EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 FROM t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 ) FROM 1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 ) FROM 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( 1 ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( 1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( \"SELECT\" ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( \"SELECT\" ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 , 1 ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 , 1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT v1 ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT v1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT \"SELECT\" EXCEPT ( v1 ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT \"SELECT\" EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 ) FROM"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 ) FROM"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 ) FROM \"SELECT\""
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 ) FROM \"SELECT\""
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 ) FROM t1 WHERE"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 ) FROM t1 WHERE"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 ) t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 ) t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 , ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 , ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 , 1 EXCEPT ( v1 ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , 1 EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 , \"SELECT\" EXCEPT ( v1 ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 , \"SELECT\" EXCEPT ( v1 ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = "SELECT c1 EXCEPT ( v1 , \"SELECT\" ) FROM t1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.except / Syntax"
+sql = "SELECT c1 EXCEPT ( v1 , \"SELECT\" ) FROM t1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTERPOLATE ( )"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTERPOLATE ( )"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( 1 ) ON c1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( 1 ) ON c1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( v1 ON c1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( v1 ON c1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTERPOLATE ( c1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTERPOLATE ( c1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( \"SELECT\" ) ON c1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( \"SELECT\" ) ON c1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( ) ON c1"
+note = "ClickHouse 26.1.12.23 rejects the original clause placement. The independent operand controls use legal placement."
+anchor = "doc.statements.select.index / Syntax"
+sql = "SELECT c1 FROM t1 JOIN ( SELECT 1 ) ( ) ON c1"
+context = "raw"
+expect = "reject"

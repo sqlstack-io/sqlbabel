@@ -11,9 +11,6 @@ other_receipts_contradicted = [
 ]
 
 [syntax_errors_accepted]
-"ch.query.select.select-join-on-using" = [
-  "k5aa4ca97cbe7",
-]
 
 [parsed_cases_refused]
 

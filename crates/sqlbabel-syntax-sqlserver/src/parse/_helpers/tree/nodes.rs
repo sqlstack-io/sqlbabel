@@ -343,6 +343,8 @@ pub(crate) fn join(
         use_inner_keyword: keywords.0,
         use_outer_keyword: keywords.1,
         deferred_condition: false,
+        locality: None,
+        strictness: None,
         join_hint: None,
         match_condition: None,
         pivots: Vec::new(),
