@@ -28,6 +28,7 @@ paths = [
   "scripts/compatibility/_helpers/writers.py",
   "scripts/compatibility/constants.py",
   "crates/sqlbabel-convert/src/duckdb/analysis/main/closed_query.rs",
+  "crates/sqlbabel-convert/src/duckdb/analysis/models.rs",
   "crates/sqlbabel-convert/src/duckdb/conversion/main/_snapshot_input.rs",
   "crates/sqlbabel-convert/src/duckdb/conversion/main/open_input.rs",
   "crates/sqlbabel-convert/src/duckdb/conversion/_helpers/support/open_input.rs",

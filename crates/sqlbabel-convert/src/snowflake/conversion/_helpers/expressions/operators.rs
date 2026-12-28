@@ -596,8 +596,13 @@ fn number_site(
         Arithmetic::Multiply => "snowflake.multiply",
         Arithmetic::Divide => "snowflake.divide",
     };
-    let operands = [left.sql.as_str(), right.sql.as_str()];
     let types = [left.data_type, right.data_type];
+    if let (Arithmetic::Divide, Some(Literal::Number(text))) = (operator, &right.literal)
+        && let Some(site) = marked_as(id, (&[&left.sql, text], &types), &sql, log)
+    {
+        return site;
+    }
+    let operands = [left.sql.as_str(), right.sql.as_str()];
     marked_as(id, (&operands, &types), &sql, log).unwrap_or(sql)
 }
 

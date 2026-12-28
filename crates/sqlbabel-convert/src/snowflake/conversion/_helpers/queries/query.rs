@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
+use sqlbabel_blocks::steps::constants::INTEGER_CASTS;
+use sqlbabel_blocks::steps::main::marked_as::marked_as;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::diagnostics::constants::{
     REPEATED_RESULT_NAME, UNALIASED_OUTPUT_NAME_CONSTRUCT, UNALIASED_QUOTED_NAME,
@@ -710,8 +712,7 @@ fn select_body(
     }
     super::set_operations::tag_key(output.key_only, &mut outputs, &context)?;
     let mut positioned: Vec<usize> = Vec::new();
-    for (index, (_, emitted)) in outputs.iter_mut().enumerate() {
-        let position = u64::try_from(index + 1).unwrap_or(u64::MAX);
+    for ((index, (_, emitted)), position) in outputs.iter_mut().enumerate().zip(1_u64..) {
         if group_positions.contains(&position)
             && emitted.data_type == SnowflakeType::SemiStructured
             && !emitted.is_variant_held()
@@ -723,6 +724,11 @@ fn select_body(
             positioned.push(index);
         }
     }
+    let literals = outermost
+        && unexpected_fields(select, &["expressions"]).is_empty()
+        && origins
+            .iter()
+            .all(|item| integer_projection(item).is_some());
     let mut items: Vec<String> = Vec::with_capacity(outputs.len());
     for (index, ((_, emitted), name)) in outputs.iter_mut().zip(&names).enumerate() {
         if !positioned.contains(&index) {
@@ -733,10 +739,7 @@ fn select_body(
         items.push(select_item(
             emitted,
             name.as_deref().filter(|_| output.written),
-            origins
-                .get(index)
-                .copied()
-                .filter(|_| is_bare(output.bare, index)),
+            (origins[index], is_bare(output.bare, index), literals),
             &context,
         ));
     }
@@ -892,23 +895,55 @@ fn distinct_checked(
     Ok(items)
 }
 
-/// A select item: its integer literal `origin` written bare when there is one, else as converted.
+/// Only mark a closed projection when every cast is covered by a bounded integer step.
+fn integer_projection(item: &Value) -> Option<(&'static str, &str, bool)> {
+    let value = item.pointer("/alias/this").unwrap_or(item);
+    let negated = value.pointer("/neg/this");
+    let digits = integer_item(negated.unwrap_or(value))?;
+    Some((
+        *INTEGER_CASTS.get(digits.len() - 1)?,
+        digits,
+        negated.is_some(),
+    ))
+}
+
+/// Preserve bare integer projections and mark only casts the reader actually emitted.
 fn select_item(
     emitted: &Emitted,
     name: Option<&str>,
-    origin: Option<&Value>,
+    (origin, bare, literals): (&Value, bool, bool),
     context: &Context<'_>,
 ) -> String {
-    match origin.and_then(integer_item) {
-        Some(digits) => {
-            let literal = Emitted {
-                sql: digits.to_owned(),
-                ..emitted.clone()
-            };
-            projected_sql(name, &literal, context)
+    let sql = if bare && let Some(digits) = integer_item(origin) {
+        digits.to_owned()
+    } else if literals
+        && let Some((id, digits, negative)) = integer_projection(origin)
+        && let Some(inner) = if negative {
+            emitted
+                .sql
+                .strip_prefix("(-")
+                .and_then(|sql| sql.strip_suffix(')'))
+        } else {
+            Some(emitted.sql.as_str())
         }
-        None => projected_sql(name, emitted, context),
-    }
+        && let Some(marked) = marked_as(id, (&[digits], &[]), inner, context.log)
+    {
+        if negative {
+            format!("(-{marked})")
+        } else {
+            marked
+        }
+    } else {
+        return projected_sql(name, emitted, context);
+    };
+    projected_sql(
+        name,
+        &Emitted {
+            sql,
+            ..emitted.clone()
+        },
+        context,
+    )
 }
 
 fn projected_sql(name: Option<&str>, emitted: &Emitted, context: &Context<'_>) -> String {

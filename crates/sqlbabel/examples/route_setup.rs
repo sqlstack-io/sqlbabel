@@ -15,6 +15,7 @@ use sqlbabel_convert::duckdb::analysis::main::analyze_databricks::analyze_databr
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_effect::analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze_databricks_setup::analyze_databricks_setup;
 use sqlbabel_convert::duckdb::analysis::main::closed_query::closed_query;
+use sqlbabel_convert::duckdb::analysis::models::ClosedQuery;
 use sqlbabel_convert::duckdb::conversion::main::open_input::open_input;
 use sqlbabel_syntax::tokens::models::Dialect;
 
@@ -98,15 +99,22 @@ fn closed_link(row: &Value, writer: &str) -> Option<Value> {
         return None;
     }
     let sql = source["sql"].as_str()?;
-    let program = closed_query(&setup.join(";\n"), sql, (target, Default::default()))?.ok()?;
+    let input = setup.join(";\n");
+    let program = closed_query(&input, sql, (target, Default::default()))?.ok()?;
     if !program.setup.is_empty() || program.warning.is_some() {
         return None;
     }
-    Some(json!({
+    let mut link = json!({
         "mode": row["mode"], "ref": row["ref"], "sql": program.sql,
         "setup": program.setup, "provenance": program.provenance,
         "profile": profile, "closed_setup": source["setup"],
-    }))
+    });
+    if target == Dialect::ClickHouse
+        && let Some(id) = ClosedQuery::bind(&input, sql).and_then(|bound| bound.step)
+    {
+        link["catalogue_step"] = json!(id);
+    }
+    Some(link)
 }
 
 /// Apply the writer's conversion policy to calls placed by the reader, retaining the exact program for replay.
@@ -259,6 +267,9 @@ fn programs(target: Option<&str>) -> Result<(), Box<dyn Error>> {
             link["registered_setup"] = source["setup"].clone();
         } else {
             link["closed_setup"] = source["setup"].clone();
+            if let Some(id) = ClosedQuery::bind(&input, sql).and_then(|bound| bound.step) {
+                link["catalogue_step"] = json!(id);
+            }
         }
         writeln!(out, "{link}")?;
     }
