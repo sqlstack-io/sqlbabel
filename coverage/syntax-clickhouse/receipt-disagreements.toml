@@ -531,72 +531,13 @@ other_receipts_contradicted = [
   "ke9bbe37dbfa5",
   "kf658b65add20",
 ]
-"ch.ddl.attach.database" = [
-  "k02e630ad57fd",
-  "k122048947d3b",
-  "k315cd907bfda",
-  "k41a0da482284",
-  "k536e59f1dfb6",
-  "k6517c1ec71a9",
-  "kb25f583199fc",
-  "kbaa225c04123",
-  "ke80e98b324f8",
-  "kf0318db2d0d3",
-]
-"ch.ddl.attach.dictionary" = [
-  "k08bca05d4997",
-  "k1733ef4af7f5",
-  "k1e3dd523c960",
-  "k3307ad8253f2",
-  "k8d7a9b29a611",
-  "k91137233b01a",
-  "kcb9685393de4",
-  "kdabf66443046",
-  "kf683ccc5cfc3",
-]
-"ch.ddl.attach.table" = [
-  "k000a0cabe7be",
-  "k0b3724b76a6b",
-  "k315117727ede",
-  "k6000593d09b8",
-  "k9d9f59830838",
-  "kc16c9196e990",
-  "kc5c924ef34cf",
-  "kca055ada9f9a",
-  "kce0a0f34ac36",
-]
-"ch.ddl.attach.table-as-replicated" = [
-  "k3846ad1f6a60",
-  "k840dcbbe2fdd",
-  "k89fdd9017c49",
-  "k9bc1fbb296c5",
-  "kd0d76a34378e",
-  "kdacc8a035463",
-  "kf9c681616096",
-]
 "ch.ddl.attach.table-from-type1" = [
-  "k03b294d8060b",
-  "k3e9585e4edae",
-  "k641715eec615",
-  "k65b63f2ead34",
-  "k6b3c417101ea",
-  "k730869c88d64",
-  "k830afcfec86c",
   "kc6acb61fa2db",
   "kda4174efd595",
 ]
 "ch.ddl.attach.table-uuid-type1" = [
-  "k037e585d55f9",
-  "k07a22996372c",
-  "k1e180e8d6780",
-  "k2fcc603fb73b",
-  "k5e2b387a1d66",
-  "k910620589d5e",
   "kc01227f4a87b",
-  "kc2114823a91b",
   "kc6cabbf32230",
-  "kd42156bf370f",
-  "kd8c55b333c4f",
 ]
 "ch.ddl.create.database.database" = [
   "k320635c6b939",
@@ -898,17 +839,6 @@ other_receipts_contradicted = [
   "k9f837dcdc46a",
   "ka0e1d77199b8",
   "ke81c5096e614",
-]
-"ch.ddl.detach" = [
-  "k1ad7c332c453",
-  "k4275ee21fb37",
-  "k43168685ba66",
-  "k565d622c1a6d",
-  "k73703bf23c4c",
-  "k85eefa6b6e9c",
-  "k96652d2ed785",
-  "kd12a5c49312d",
-  "kfc65030eefac",
 ]
 "ch.ddl.dictionaries.create-dictionary-array-array" = [
   "k03e255bdcd3d",
@@ -1217,159 +1147,20 @@ other_receipts_contradicted = [
   "kf0b4141d88fb",
   "kf59b2061304c",
 ]
-"ch.ddl.drop.database" = [
-  "k77a3d1dd94f1",
-]
-"ch.ddl.drop.dictionary" = [
-  "k5f0d3da35b38",
-  "k75b9d35da322",
-  "k9624e9397ace",
-  "k9d8458ac6dc3",
-  "kd5b9210ca283",
-  "kfc0654c16ae3",
-]
-"ch.ddl.drop.function" = [
-  "k9fc35e28358d",
-]
-"ch.ddl.drop.named-collection" = [
-  "k251ec5a4a4b3",
-  "k45cd8550917a",
-  "k6939f91b68cd",
-  "kbdbf1272bdcc",
-  "ke148d627aea3",
-  "ke62b48ab1a1a",
-  "kf28386750e7a",
-  "kfff7ecd80b2a",
-]
 "ch.ddl.drop.policy-on" = [
-  "k08d17e004195",
-  "k0a10b062da72",
-  "k15811fa1dbe0",
-  "k193021d4473a",
-  "k1cc06ccd3015",
-  "k27bd885f0ff6",
-  "k4d26a9e5809d",
-  "k521a047bbd1d",
-  "k843b9fcf1055",
   "k9e463d1b2d47",
-  "kbc631e97d62c",
-  "kc281c7fc219d",
-  "kc857d306ec74",
-  "ke04d9d4c03db",
 ]
 "ch.ddl.drop.profile" = [
-  "k72b6fc811edc",
-  "k7f7c2001e3c4",
   "k9cd05ad59dc6",
-  "ka039af2717a7",
-  "kaeaf628abab7",
-  "kbc3d5e7c2996",
-  "kc9bb45a52c5f",
-  "ke029cd5b00ab",
 ]
 "ch.ddl.drop.quota" = [
-  "k1b231cd61bed",
-  "k1d98973797f2",
-  "k24510ea341b5",
-  "k2f63fdf600fa",
-  "k6390e5bee161",
-  "kab421602467b",
-  "kc778fcf4e56a",
   "kdabee14db7e3",
 ]
 "ch.ddl.drop.role" = [
-  "k0f018dbbc54e",
-  "k19e0c5ef70a9",
-  "k5a9437bd627a",
-  "k6f030500bc03",
-  "kb3e05358aa18",
   "kcbd87946b135",
-  "kccae23872529",
-  "kcea7c86ef858",
 ]
 "ch.ddl.drop.user" = [
-  "k158a7dd5172c",
-  "k1abb5776be0f",
-  "k3173c73eede6",
   "k5db8eaf139e0",
-  "k9c52668eab40",
-  "kbad2140b2505",
-  "ke291425ca5be",
-  "kea2580117e0c",
-]
-"ch.ddl.exchange.dictionaries-and" = [
-  "k1799dc87f68c",
-  "k439c758e9c93",
-  "k448acd422b6d",
-  "k52ab66426ac9",
-  "k6cfb4e3930b4",
-  "k714751aef38a",
-  "k97efe38c7abf",
-  "kbea1ac87f3d2",
-  "kf247229285f9",
-]
-"ch.ddl.rename.database-to" = [
-  "k0b8d6bf4ec9e",
-  "k0fecf7863283",
-  "k45c5fdc30c9a",
-  "k6c97d8791f35",
-  "k9c9c949d1984",
-  "kd0456485a697",
-  "kd274ba9e310a",
-]
-"ch.ddl.rename.dictionary-to" = [
-  "k05348bb90ed5",
-  "k2c8da138e16b",
-  "k549e125e1e5e",
-  "k5697d14c0d5a",
-  "k5d2b24a3bc80",
-  "k615d63c55887",
-  "k6199bd05264c",
-  "k6fea045bea4e",
-  "kafc0150b965a",
-]
-"ch.ddl.rename.to" = [
-  "k0b0c2a1632c6",
-  "k4eb8466e2ee8",
-  "k5e464c5841ba",
-  "k61393ba1bbb8",
-  "k70fda721ca6a",
-  "k86bfba91479b",
-  "kb64ebdc8c119",
-  "kb97ca258a0fc",
-  "kf4b919b1b9b8",
-]
-"ch.ddl.truncate.database" = [
-  "k16bfd15d7eb2",
-  "k3f55e7c01a16",
-  "k727160768933",
-  "ka3775361e0f0",
-  "kc6fb0f0558e8",
-  "kf74730d43fe2",
-]
-"ch.ddl.truncate.tables-from" = [
-  "k41deea0384aa",
-  "k72dbd5fa6948",
-  "k73eb9279ce7f",
-  "k7b1eb2c77e38",
-  "k89817b0cf6ac",
-  "k93d37b80e00b",
-  "k962743bb299f",
-  "kdc2518887aba",
-  "ke7ddd4fa8a3f",
-  "ked55ca461d7b",
-]
-"ch.ddl.undrop" = [
-  "k0b735406dc5f",
-  "k33b55985b3d6",
-  "k50f56e537485",
-  "k6905fed1335e",
-  "k985cea0204b6",
-  "kcca5d5397263",
-  "kd6c2c9bea5ed",
-  "kdb9ad1bf4903",
-  "kecf9f634e43b",
-  "kfbd202b00922",
 ]
 "ch.dml.alter.apply-deleted-mask" = [
   "k5dac4b283844",

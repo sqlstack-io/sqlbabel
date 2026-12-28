@@ -2,6 +2,7 @@
 
 pub(crate) mod access;
 pub(crate) mod ddl;
+pub(crate) mod objects;
 pub(crate) mod queries;
 pub(crate) mod session;
 pub(crate) mod show;

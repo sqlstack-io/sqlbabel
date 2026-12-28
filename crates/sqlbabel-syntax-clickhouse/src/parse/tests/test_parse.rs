@@ -386,11 +386,9 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
-            description: "TRUNCATE DATABASE is a gap",
+            description: "TRUNCATE DATABASE has a database target",
             sql: "TRUNCATE DATABASE analytics",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("unsupported_statement"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
             description: "TRUNCATE ... NO DELAY is a gap",

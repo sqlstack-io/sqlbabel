@@ -99,10 +99,9 @@ impl Parser<'_> {
             "GRANT" | "REVOKE" => self.grant_statement(&word),
             "EXECUTE" | "MOVE" => self.access_statement(&word),
             "DESCRIBE" | "DESC" | "CHECK" | "EXISTS" => self.table_utility(&word),
-            "RENAME" if self.kw_at(1, "TABLE") => self.rename_statement(),
-            "EXCHANGE" if self.kw_at(1, "TABLES") => self.exchange_statement(),
+            "RENAME" | "EXCHANGE" => self.rename_objects(&word),
             "CREATE" => self.create_statement(),
-            "DROP" => self.drop_statement(),
+            "DROP" | "DETACH" | "UNDROP" | "ATTACH" => self.object_statement(&word),
             "ALTER" if self.kw_at(1, "TABLE") => self.alter_statement(),
             _ => self.unsupported_statement(),
         }
@@ -201,7 +200,7 @@ impl Parser<'_> {
         ];
         if self.kw_in(0, other) {
             self.at = at;
-            return self.unsupported_statement();
+            return self.object_statement("TRUNCATE");
         }
         let table_keyword = self.eat_kw("TABLE");
         let if_exists: bool = self.eat_kws(&["IF", "EXISTS"]);
@@ -434,44 +433,6 @@ impl Parser<'_> {
             }
         }
         self.utility_with_output(word, vec![target], options)
-    }
-
-    /// `RENAME TABLE a TO b [, ...] [ON CLUSTER c]`, as `ALTER TABLE a RENAME TO b`.
-    fn rename_statement(&mut self) -> Parsing<Expression> {
-        self.expect_kws(&["RENAME", "TABLE"])?;
-        let start: usize = self.offset();
-        let pairs: Vec<(TableRef, TableRef)> = self.comma_list(|parser| {
-            let from: TableRef = parser.table_name()?;
-            parser.expect_kw("TO")?;
-            Ok((from, parser.table_name()?))
-        })?;
-        let on_cluster: Option<OnCluster> = self.on_cluster()?;
-        if pairs.len() > 1 {
-            self.gap("rename_many_tables", start);
-        }
-        let mut pairs = pairs.into_iter();
-        let Some((from, to)) = pairs.next() else {
-            return Err(self.error());
-        };
-        Ok(alter(
-            from,
-            vec![AlterTableAction::RenameTable(to)],
-            on_cluster,
-        ))
-    }
-
-    /// `EXCHANGE TABLES a AND b [ON CLUSTER c]`, as `ALTER TABLE a SWAP WITH b`.
-    fn exchange_statement(&mut self) -> Parsing<Expression> {
-        self.expect_kws(&["EXCHANGE", "TABLES"])?;
-        let left: TableRef = self.table_name()?;
-        self.expect_kw("AND")?;
-        let right: TableRef = self.table_name()?;
-        let on_cluster: Option<OnCluster> = self.on_cluster()?;
-        Ok(alter(
-            left,
-            vec![AlterTableAction::SwapWith(right)],
-            on_cluster,
-        ))
     }
 
     /// `ParserPartition`: `ID 'id'`, `ALL`, or an expression.

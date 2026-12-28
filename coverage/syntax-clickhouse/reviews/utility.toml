@@ -1546,3 +1546,224 @@ note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole
 
 [review.definitions]
 "ch.utility.show.users" = "a4daa88fcdba49d64f9412f00cb449567331cd3e1fac274d4426b7aa2c7b760b"
+
+[[review]]
+id = "ch-utility-092"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.check-table.check-all-tables",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.check-table.check-all-tables" = "aa322e5591e53bad376e3e05d1c9a5e7f53e309f6a8ef7133a26c377589adeb5"
+
+[review.definitions]
+"ch.utility.check-table.check-all-tables" = "27ca1af6712bdd1fadbdcc40d0ef05a49749fbc94c894d087fb73e6a9aadbfa9"
+
+[[review]]
+id = "ch-utility-093"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.describe-table",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00060, 00081, OK."
+
+[review.fingerprints]
+"ch.utility.describe-table" = "9704c12fba07393a49856551d0f74e30c019b42efc1df2dbb3de66649423840f"
+
+[review.definitions]
+"ch.utility.describe-table" = "44871ecd3fd78cb7b327e67b2f3580a31b767cd8b698b271eeb57583a2035ca9"
+
+[[review]]
+id = "ch-utility-094"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.exists",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00358, OK."
+
+[review.fingerprints]
+"ch.utility.exists" = "18669a9808d16b6fe440927f2934ab21ce48c6c740033bbaf1abddb504fb336c"
+
+[review.definitions]
+"ch.utility.exists" = "1c42f697a6348f63247de9a7b754e3da8bd53402c0ebf1f3eefe0e655dbf1349"
+
+[[review]]
+id = "ch-utility-095"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.kill.mutation-where",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: OK."
+
+[review.fingerprints]
+"ch.utility.kill.mutation-where" = "b6e5aa07f06e8b6ea0140de8dd0f30929cc790d0dd0c5db439e03004659f307f"
+
+[review.definitions]
+"ch.utility.kill.mutation-where" = "5d25a0575abf93f50acd129e006e56bf5505a84d9e0de0325610e3bf869ad5ee"
+
+[[review]]
+id = "ch-utility-096"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.kill.query-where",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00139, 00701, OK."
+
+[review.fingerprints]
+"ch.utility.kill.query-where" = "eb0ce5ad607773db6ac23c99babd299d8beb55926943e2bb6cfc68605f57626f"
+
+[review.definitions]
+"ch.utility.kill.query-where" = "0300a25cf1f213e1d844bdd6aeefa8dbff94799ebecf77df8f61dd24dd4e90f5"
+
+[[review]]
+id = "ch-utility-097"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.optimize.table-deduplicate",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00060, OK."
+
+[review.fingerprints]
+"ch.utility.optimize.table-deduplicate" = "8e17f748e5785f879a6ef07ca84ade78c3ba8613cafb85e174cd16e804b764f1"
+
+[review.definitions]
+"ch.utility.optimize.table-deduplicate" = "35b7757d938c34a648fe01598be23a878600769834ba3629c4ef4e4880b79d6f"
+
+[[review]]
+id = "ch-utility-098"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.optimize.table-deduplicate-by",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00060, OK."
+
+[review.fingerprints]
+"ch.utility.optimize.table-deduplicate-by" = "dc5635bbdfb21eb8dfa09638f0650146e38f848a1d45378606c981c15bbefa9a"
+
+[review.definitions]
+"ch.utility.optimize.table-deduplicate-by" = "db7fff003844e151a9e143fe4592d55e422d403d8ffcba97ac3d968487f51b55"
+
+[[review]]
+id = "ch-utility-099"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.optimize.table-deduplicate-by-columns",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00051, 00060."
+
+[review.fingerprints]
+"ch.utility.optimize.table-deduplicate-by-columns" = "7d6df040d292d178df345185ecf4bc82c4ce3d0dbff7e2fd9068fca049c17b9d"
+
+[review.definitions]
+"ch.utility.optimize.table-deduplicate-by-columns" = "de9aace388eecb4f58eaf014da1e23d29164cacfd1952a99bcda8904291eab05"
+
+[[review]]
+id = "ch-utility-100"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.optimize.table-deduplicate-by-columns-2",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00051, 00060."
+
+[review.fingerprints]
+"ch.utility.optimize.table-deduplicate-by-columns-2" = "6aa5161e1d3449c1d6799b609fd9316d6e480751618c8e11282f145f2abf014a"
+
+[review.definitions]
+"ch.utility.optimize.table-deduplicate-by-columns-2" = "7e42e91b67d5db301dea9f5954fdc580e603ca3793e9b8e5bc16f945b39b0ba9"
+
+[[review]]
+id = "ch-utility-101"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.optimize.table-deduplicate-by-columns.by-expression",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00051, 00060."
+
+[review.fingerprints]
+"ch.utility.optimize.table-deduplicate-by-columns.by-expression" = "0a3d1d1a80edcb96ace99ef893c7ea7ee0c340b50916fd56883ee3398d2234ec"
+
+[review.definitions]
+"ch.utility.optimize.table-deduplicate-by-columns.by-expression" = "93997274d0b9ef14bffbc455cf4e9ef6006ce300cb4f246da0a0db3c84b5ae78"
+
+[[review]]
+id = "ch-utility-102"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.optimize.table-deduplicate-by-except",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00060, OK."
+
+[review.fingerprints]
+"ch.utility.optimize.table-deduplicate-by-except" = "dd6e82319f2770c3a88094582fda067fc2e23436995c313af6c23eef8516fc06"
+
+[review.definitions]
+"ch.utility.optimize.table-deduplicate-by-except" = "e8ba3b3735a5705565ffb753eb211de2c09cd62e6eb474cca58b823c3c6a92e5"
+
+[[review]]
+id = "ch-utility-103"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.optimize.table-deduplicate-by-except.by-expression",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00060, OK."
+
+[review.fingerprints]
+"ch.utility.optimize.table-deduplicate-by-except.by-expression" = "22966f078fdc2f475942459f147ff5e6582e8dcac3e61f888b8697e2249b64e1"
+
+[review.definitions]
+"ch.utility.optimize.table-deduplicate-by-except.by-expression" = "caf9e6b0ee5f5e85667fe1542f30a16095a197c6ccd301857e2c8e3eb3dd39f8"
+
+[[review]]
+id = "ch-utility-104"
+family = "utility"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.utility.optimize.table-deduplicate-by.by-expression",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00016, 00060."
+
+[review.fingerprints]
+"ch.utility.optimize.table-deduplicate-by.by-expression" = "9f95decdd31e04560159f70cf150d75689d5892c1632eb1ac24b869011b7a6f4"
+
+[review.definitions]
+"ch.utility.optimize.table-deduplicate-by.by-expression" = "79ab9cb1b171d0af07feb4bf9c44de8d8042f1a19b9c4a19900099d9caaffbf0"

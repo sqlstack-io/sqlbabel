@@ -9,11 +9,10 @@ use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::expressions::operators::models::PrimaryKey;
 use sqlbabel_syntax::expressions::queries::models::{OrderBy, Ordered};
 use sqlbabel_syntax::expressions::schema_objects::models::{
-    CreateDatabase, CreateFunction, CreateView, DropDatabase, DropFunction, DropView, FunctionBody,
-    FunctionParameter,
+    CreateDatabase, CreateFunction, CreateView, FunctionBody, FunctionParameter,
 };
 use sqlbabel_syntax::expressions::tables::models::{
-    CreateTable, DropTable, EngineProperty, OnCluster, PartitionedByProperty, SampleProperty,
+    CreateTable, EngineProperty, OnCluster, PartitionedByProperty, SampleProperty,
     SchemaCommentProperty, SettingsProperty,
 };
 use sqlbabel_syntax::tokens::models::SourceSpan;
@@ -88,7 +87,7 @@ impl Parser<'_> {
     }
 
     /// `ParserIdentifierWithOptionalParameters`: an engine name, with arguments in brackets.
-    fn engine(&mut self) -> Parsing<Expression> {
+    pub(crate) fn engine(&mut self) -> Parsing<Expression> {
         let parts: Vec<Identifier> = self.compound_identifier()?;
         match self.eat(TokenKind::OpeningRoundBracket) {
             true => self.function_layer(parts),
@@ -298,7 +297,7 @@ impl Parser<'_> {
     }
 
     /// `ParserColumnDeclaration`; a table index, constraint or projection is a gap.
-    fn column_declaration(&mut self) -> Parsing<ColumnDef> {
+    pub(crate) fn column_declaration(&mut self) -> Parsing<ColumnDef> {
         if self.kw_in(0, &["INDEX", "CONSTRAINT", "PROJECTION"]) || self.kws(&["PRIMARY", "KEY"]) {
             let start: usize = self.offset();
             self.skip_element()?;
@@ -450,51 +449,6 @@ impl Parser<'_> {
             .collect();
         node.body = Some(FunctionBody::Expression(Expression::Lambda(lambda)));
         Ok(Expression::CreateFunction(Box::new(node)))
-    }
-
-    /// `ParserDropQuery` and `ParserDropFunctionQuery`.
-    pub(crate) fn drop_statement(&mut self) -> Parsing<Expression> {
-        let at: usize = self.at;
-        self.expect_kw("DROP")?;
-        let kind: String = self.word_at(0).unwrap_or_default();
-        if !["TABLE", "VIEW", "DATABASE", "FUNCTION"].contains(&kind.as_str()) {
-            self.at = at;
-            return self.unsupported_statement();
-        }
-        self.at += 1;
-        let if_exists: bool = self.eat_kws(&["IF", "EXISTS"]);
-        let start: usize = self.offset();
-        let node: Expression = match kind.as_str() {
-            "DATABASE" => {
-                let mut node: DropDatabase = DropDatabase::new(String::new());
-                node.name = self.ident()?;
-                node.if_exists = if_exists;
-                Expression::DropDatabase(Box::new(node))
-            }
-            "FUNCTION" => {
-                let mut node: DropFunction = DropFunction::new(String::new());
-                node.name = table(vec![self.ident()?]);
-                node.if_exists = if_exists;
-                Expression::DropFunction(Box::new(node))
-            }
-            "VIEW" => {
-                let mut node: DropView = DropView::new(String::new());
-                node.name = self.table_name()?;
-                node.if_exists = if_exists;
-                Expression::DropView(Box::new(node))
-            }
-            _ => {
-                let mut node: DropTable = DropTable::new(String::new());
-                node.names = self.comma_list(|parser| parser.table_name())?;
-                node.if_exists = if_exists;
-                Expression::DropTable(Box::new(node))
-            }
-        };
-        if self.on_cluster()?.is_some() {
-            self.gap("drop_on_cluster", start);
-        }
-        self.eat_kw("SYNC");
-        Ok(node)
     }
 
     /// `ParserAlterQuery` for a table: `ALTER TABLE name [ON CLUSTER c] action, ...`.

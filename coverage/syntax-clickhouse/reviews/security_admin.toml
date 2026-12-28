@@ -33,3 +33,122 @@ note = "Syntax only. Structured operands and options reproduce parsed SQL. Whole
 
 [review.definitions]
 "ch.security_admin.set-role.role-default-none-all" = "606b3e85dfdae4c68cc90ad6e0e5e989fef207984cdd4491902c4eeb473cdb66"
+
+[[review]]
+id = "ch-security-admin-003"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.execute-as.execute-as",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00344."
+
+[review.fingerprints]
+"ch.security_admin.execute-as.execute-as" = "c3674dea9e9eb48597901fa9be2f1332fbea8a4c7901ec774168517ffecfde07"
+
+[review.definitions]
+"ch.security_admin.execute-as.execute-as" = "ca7bf63fceeba436193fe2c1aa5abffe15f9e9746a5fc7d248d24f91bc4444b9"
+
+[[review]]
+id = "ch-security-admin-004"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.execute-as.execute-as.syntax",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00344."
+
+[review.fingerprints]
+"ch.security_admin.execute-as.execute-as.syntax" = "19e343b7acb9b5a724d7313b1af5ecd4910b243829159d3cdd769f2e7d8e5fff"
+
+[review.definitions]
+"ch.security_admin.execute-as.execute-as.syntax" = "c146b25212306b5a22db30517564bb4a19febc143041bc0c4ffe166793c06ab7"
+
+[[review]]
+id = "ch-security-admin-005"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.execute-as.grant-impersonate-on-to",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00511."
+
+[review.fingerprints]
+"ch.security_admin.execute-as.grant-impersonate-on-to" = "44a1d4debc9b4120ccafed64409829891c54e3c78aaf706bb05de5f9aa33ffab"
+
+[review.definitions]
+"ch.security_admin.execute-as.grant-impersonate-on-to" = "1416f3781446eeb8fd4ce36fd10f395d91946550c00cf41d85d1039c14c071eb"
+
+[[review]]
+id = "ch-security-admin-006"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.execute-as.grant-impersonate-on-to.syntax",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00511."
+
+[review.fingerprints]
+"ch.security_admin.execute-as.grant-impersonate-on-to.syntax" = "7975e0ed0fb11054dd6d28bbc58eb24f40452b7818496d05622d811099a6bea2"
+
+[review.definitions]
+"ch.security_admin.execute-as.grant-impersonate-on-to.syntax" = "59b91a0f1e7fc6e143c3b38c5f485a9cb77193e71512cf2a62355ae3bbc8a1e2"
+
+[[review]]
+id = "ch-security-admin-007"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.grant.cluster-on-to",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00511."
+
+[review.fingerprints]
+"ch.security_admin.grant.cluster-on-to" = "600391c458efe442efc008673ec11ecffb22f47af39522bac7340567e179aad8"
+
+[review.definitions]
+"ch.security_admin.grant.cluster-on-to" = "072dddbe908227680b71b12ce49b3d841e4d146e067a956730040dc84d96b978"
+
+[[review]]
+id = "ch-security-admin-008"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.grant.current-grants-on-on",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00495, 00511."
+
+[review.fingerprints]
+"ch.security_admin.grant.current-grants-on-on" = "7e6498554f3320c489bd0f354c645725ce1fa2b31d981e3bb7d2b6508f683377"
+
+[review.definitions]
+"ch.security_admin.grant.current-grants-on-on" = "9b842562ebb9c85018b464b9ce3ad6f9e3406784df6cf229c41537698bc9faf0"
+
+[[review]]
+id = "ch-security-admin-009"
+family = "security_admin"
+parser_tree = "f29ae3c6d2e9401dd095d0a5e14ea573eb62d6c2"
+reviewed_utc = "2026-12-28T08:37:59Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.revoke.from-current-user-all-all",
+]
+note = "Syntax only. Structured operands, targets and options reproduce parsed SQL. Whole-text parse outcomes: 00511."
+
+[review.fingerprints]
+"ch.security_admin.revoke.from-current-user-all-all" = "e4b326683b61705ef47fcb89ea59be67fd5a30458de2d1ad17556c1a03e0de21"
+
+[review.definitions]
+"ch.security_admin.revoke.from-current-user-all-all" = "0c3d6a619083455caa1f6d622d3adef8820d3085066da9792f68e4203fa0b2a9"
