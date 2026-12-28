@@ -4,8 +4,127 @@ use std::ops::Range;
 
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::steps::constants::WINDOW_FAMILY;
+use crate::steps::_helpers::sites::marking::{closed, mark_operands};
+use crate::steps::constants::{CLICKHOUSE_ARRAY_ID, WINDOW_FAMILY};
 use crate::steps::types::StepBlock;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+
+/// Scalar domains accepted by the variadic constructor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ElementKind {
+    /// An integer with its original range.
+    Integer {
+        /// Whether negative values are possible.
+        signed: bool,
+        /// Source storage width in bits.
+        bits: u8,
+    },
+    /// Single precision.
+    Float32,
+    /// Double precision.
+    Float64,
+    /// A boolean, distinct from UInt8.
+    Bool,
+    /// A variable-length string.
+    String,
+    /// A bare NULL.
+    Nothing,
+}
+
+/// A scalar source type and its nullability, in argument order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ArrayOperand {
+    /// Canonical ClickHouse type without Nullable.
+    pub kind: ElementKind,
+    /// Whether NULL belongs to the domain.
+    pub nullable: bool,
+}
+
+impl ArrayOperand {
+    /// The concrete type used to identify this operand in proofs.
+    pub fn family(self) -> String {
+        let name = match self.kind {
+            ElementKind::Integer { signed: true, bits } => format!("Int{bits}"),
+            ElementKind::Integer {
+                signed: false,
+                bits,
+            } => format!("UInt{bits}"),
+            ElementKind::Float32 => "Float32".to_owned(),
+            ElementKind::Float64 => "Float64".to_owned(),
+            ElementKind::String => "String".to_owned(),
+            ElementKind::Bool => "Bool".to_owned(),
+            ElementKind::Nothing => "Nothing".to_owned(),
+        };
+        match self.nullable {
+            true => format!("Nullable({name})"),
+            false => name,
+        }
+    }
+}
+
+/// A resolved variadic step. The ordered signature fixes both arity and result.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ArrayStep {
+    /// The DuckDB building block for this constructor.
+    pub(crate) block: &'static str,
+    /// The source types that determined this result.
+    pub(crate) operands: Vec<ArrayOperand>,
+    /// The resolved element type before lowering.
+    pub(crate) element: &'static str,
+    /// Whether the array can hold NULL elements.
+    pub(crate) nullable: bool,
+    /// The DuckDB type to cast every operand to.
+    pub(crate) target: &'static str,
+}
+
+impl ArrayStep {
+    /// The source element and its DuckDB representation.
+    pub fn result(&self) -> (&'static str, bool, &'static str) {
+        (self.element, self.nullable, self.target)
+    }
+
+    /// Lower only the ordered signature resolved for this site.
+    pub fn lower(&self, operands: &[(&str, ArrayOperand)]) -> Result<String, String> {
+        self.check(operands)?;
+        let elements: Vec<String> = operands
+            .iter()
+            .map(|(sql, _)| format!("CAST({sql} AS {})", self.target))
+            .collect();
+        Ok(format!("[{}]", elements.join(", ")))
+    }
+
+    /// Mark each argument separately, retaining order, width and nullability.
+    pub fn marked(
+        &self,
+        operands: &[(&str, ArrayOperand)],
+        log: &ProvenanceLog,
+    ) -> Result<String, String> {
+        self.check(operands)?;
+        let families: Vec<String> = self
+            .operands
+            .iter()
+            .map(|operand| operand.family())
+            .collect();
+        let sql: Vec<&str> = operands.iter().map(|(sql, _)| *sql).collect();
+        let (site, marked) = mark_operands(CLICKHOUSE_ARRAY_ID, families, &sql, log);
+        let typed: Vec<_> = marked
+            .iter()
+            .map(String::as_str)
+            .zip(self.operands.iter().copied())
+            .collect();
+        log.building_block(self.block);
+        Ok(closed(site, &self.lower(&typed)?, log))
+    }
+
+    fn check(&self, operands: &[(&str, ArrayOperand)]) -> Result<(), String> {
+        if operands.iter().map(|(_, ty)| ty).ne(&self.operands) {
+            return Err(format!(
+                "{CLICKHOUSE_ARRAY_ID}: operand count or ordered types changed"
+            ));
+        }
+        Ok(())
+    }
+}
 
 /// The two independent choices on an ORDER BY key, after resolving source defaults.
 #[derive(Clone, Copy, Debug)]

@@ -1,6 +1,7 @@
 //! ClickHouse conversion results and the types conversion tracks.
 
 use serde::Serialize;
+use sqlbabel_blocks::steps::models::StepSite;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
 use crate::clickhouse::conversion::constants::MAX_INTEGER_BITS;
@@ -9,6 +10,15 @@ use crate::clickhouse::conversion::constants::MAX_INTEGER_BITS;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ClickHouseType {
+    /// A one-dimensional array of a resolved scalar type.
+    Array {
+        /// ClickHouse element name before applying Nullable.
+        element: &'static str,
+        /// Whether an element may be NULL.
+        nullable: bool,
+        /// DuckDB element type.
+        target: &'static str,
+    },
     /// `UInt8` to `UInt128` and `Int8` to `Int128`: an integer of `bits` bits, two's complement when signed.
     Integer {
         /// Whether the type is signed.
@@ -88,6 +98,7 @@ impl ClickHouseType {
     /// The DuckDB type holding the same values.
     pub fn duckdb_name(self) -> String {
         match self {
+            Self::Array { target, .. } => format!("{target}[]"),
             Self::Integer { signed, bits } => {
                 let name = match bits {
                     8 => "TINYINT",
@@ -117,6 +128,7 @@ impl ClickHouseType {
     /// The ClickHouse name of the type as a recording's metadata canonicalises it: upper case, without spaces.
     pub fn name(self) -> String {
         match self {
+            Self::Array { .. } => self.written().to_ascii_uppercase(),
             Self::Integer { signed, bits } => match signed {
                 true => format!("INT{bits}"),
                 false => format!("UINT{bits}"),
@@ -143,6 +155,12 @@ impl ClickHouseType {
     /// The type as ClickHouse writes it, as a cast's target or an error names it.
     pub fn written(self) -> String {
         match self {
+            Self::Array {
+                element, nullable, ..
+            } => match nullable {
+                true => format!("Array(Nullable({element}))"),
+                false => format!("Array({element})"),
+            },
             Self::Integer { signed, bits } => match signed {
                 true => format!("Int{bits}"),
                 false => format!("UInt{bits}"),
@@ -222,6 +240,12 @@ pub struct Converted {
     pub sql: String,
     /// Each result column's name and ClickHouse type.
     pub columns: Vec<(String, ClickHouseType)>,
+    /// Typed sites in the emitted SQL, in registration order.
+    #[serde(skip)]
+    pub step_sites: Vec<StepSite>,
+    /// Ordered type signatures required for route credit.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<String>,
     /// The rules applied.
     pub provenance: Provenance,
 }

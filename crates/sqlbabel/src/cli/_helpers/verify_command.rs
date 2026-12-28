@@ -2,7 +2,8 @@
 
 use sqlbabel_blocks::blocks::constants::QUERY_NULL_ORDER;
 use sqlbabel_blocks::steps::constants::{
-    DECIMAL38_FAMILY, DUCKDB_FLOAT, PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS, WINDOW_FAMILY,
+    DECIMAL38_FAMILY, DUCKDB_FLOAT, PROVEN_CLASSES, STEP_WIDTHS, STEP_WRITERS, VARIADIC_IDS,
+    WINDOW_FAMILY,
 };
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::main::block_lowering::block_lowering;
@@ -835,7 +836,11 @@ pub(crate) fn step_proofs_command(
 /// Whether every registered step is proven or refused for every writer in the evidence checkout `evidence`.
 fn checked_steps(evidence: Option<&Path>) -> Result<String, Vec<String>> {
     let evidence = evidence.ok_or_else(|| vec!["name --evidence".to_owned()])?;
-    let ids: Vec<&str> = all_steps().iter().map(|step| step.id).collect();
+    let ids: Vec<&str> = all_steps()
+        .iter()
+        .map(|step| step.id)
+        .chain(VARIADIC_IDS.iter().copied())
+        .collect();
     let current = CurrentSteps {
         lowering: current_lowering,
         classes: current_classes,
@@ -1330,6 +1335,9 @@ fn write_text(dir: &Path, name: &str, text: &str) -> Result<(), String> {
 
 /// `writer`'s type classes of step `id` as `step-proofs` checks them, or `None` for a step of fixed types.
 pub(crate) fn current_classes(writer: &str, id: &str) -> Result<Option<Vec<StepClass>>, String> {
+    if VARIADIC_IDS.contains(&id) {
+        return Ok(None);
+    }
     let step = registered(id)?;
     if step.types != StepTypes::Numbers {
         return Ok(None);

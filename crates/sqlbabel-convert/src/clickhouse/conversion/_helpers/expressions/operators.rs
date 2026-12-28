@@ -814,6 +814,12 @@ pub(crate) fn conditional(
         None => String::new(),
     };
     let nullable = otherwise.is_none() || values.iter().any(|value| value.nullable);
+    if nullable && matches!(result, ClickHouseType::Array { .. }) {
+        return Err(outside(
+            kind,
+            "clickhouse.array: a NULL branch needs a Variant result".to_owned(),
+        ));
+    }
     Ok(Emitted::typed(
         format!("CASE {}{otherwise_sql} END", whens.join(" ")),
         result,

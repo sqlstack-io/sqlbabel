@@ -25,7 +25,17 @@ pub(crate) fn opened(
         StepTypes::Fixed => step.operands.iter().map(|o| o.ty.family()).collect(),
         StepTypes::Numbers => number_families(step, types)?,
     };
-    let site = log.marked_site(step.id, families, operands);
+    Ok(mark_operands(step.id, families, operands, log))
+}
+
+/// Mark operands after the descriptor has validated their ordered types.
+pub(crate) fn mark_operands(
+    id: &str,
+    families: Vec<String>,
+    operands: &[&str],
+    log: &ProvenanceLog,
+) -> (usize, Vec<String>) {
+    let site = log.marked_site(id, families, operands);
     let open = opening(log);
     let marked: Vec<String> = operands
         .iter()
@@ -36,7 +46,7 @@ pub(crate) fn opened(
             )
         })
         .collect();
-    Ok((site, marked))
+    (site, marked)
 }
 
 /// `sql`, the lowering the step's block gave site `site`, marked as that site.

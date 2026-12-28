@@ -3,7 +3,7 @@
 use crate::clickhouse::analysis::main::analyze::analyze;
 use crate::clickhouse::conversion::models::ClickHouseType;
 use crate::clickhouse::conversion::tests::test_types::{
-    ConstructTestCase, ConvertTestCase, FieldTestCase,
+    ArrayTestCase, ConstructTestCase, ConvertTestCase, FieldTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM values('ordinal UInt32, x1 Int32, s String, d Float64, \
@@ -29,6 +29,72 @@ const UINT64: ClickHouseType = ClickHouseType::Integer {
     signed: false,
     bits: 64,
 };
+
+#[test]
+fn given_array_constructors_when_converted_then_each_proof_names_the_ordered_types() {
+    let test_cases = [
+        ArrayTestCase {
+            description: "typed array call",
+            query: "SELECT array(x1, n, 2) AS r FROM input",
+            expected_signature: Some("clickhouse.array(Int32,Nullable(Int8),UInt8)"),
+        },
+        ArrayTestCase {
+            description: "brackets reverse the argument order",
+            query: "SELECT [2, n, x1] AS r FROM input",
+            expected_signature: Some("clickhouse.array(UInt8,Nullable(Int8),Int32)"),
+        },
+        ArrayTestCase {
+            description: "empty",
+            query: "SELECT [] AS r",
+            expected_signature: None,
+        },
+        ArrayTestCase {
+            description: "no concrete type",
+            query: "SELECT array(NULL, NULL) AS r",
+            expected_signature: None,
+        },
+        ArrayTestCase {
+            description: "mixed boolean and number",
+            query: "SELECT [true, 1] AS r",
+            expected_signature: None,
+        },
+        ArrayTestCase {
+            description: "no common signed width",
+            query: "SELECT [x1, toUInt64(1)] AS r FROM input",
+            expected_signature: None,
+        },
+        ArrayTestCase {
+            description: "a NULL branch produces Variant",
+            query: "SELECT if(true, [1], NULL) AS r",
+            expected_signature: None,
+        },
+        ArrayTestCase {
+            description: "Nullable cannot wrap an array",
+            query: "SELECT toNullable([1]) AS r",
+            expected_signature: None,
+        },
+        ArrayTestCase {
+            description: "LowCardinality cannot wrap an array",
+            query: "SELECT toLowCardinality([1]) AS r",
+            expected_signature: None,
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze(&format!("{FIXTURE}{}", test_case.query));
+        let actual = result
+            .map(|done| done.steps)
+            .map_err(|error| error.reason.contains("clickhouse.array"));
+        assert_eq!(
+            actual,
+            test_case
+                .expected_signature
+                .map(|signature| vec![signature.to_owned()])
+                .ok_or(true),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_extra_fields_when_checking_a_node_then_only_its_own_spellings_pass() {

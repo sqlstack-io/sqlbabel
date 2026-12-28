@@ -2,6 +2,8 @@
 
 /// DuckDB type names: `duckdb.type`.
 pub const TYPE_NAME: &str = "duckdb.type";
+/// An array with each element cast to the resolved type.
+pub const TYPED_ARRAY: &str = "duckdb.typed_array";
 /// Explicit casts: `duckdb.cast`.
 pub const CAST: &str = "duckdb.cast";
 /// Truncating timestamp precision changes: `duckdb.truncate_timestamp`.

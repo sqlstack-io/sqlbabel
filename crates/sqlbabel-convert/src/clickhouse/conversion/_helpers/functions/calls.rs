@@ -6,7 +6,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::clickhouse::conversion::_helpers::expressions::conversions::{
     accurate_call, conversion_call, conversion_function, parse_datetime, same_value,
 };
-use crate::clickhouse::conversion::_helpers::expressions::dispatch::{distinct, expression};
+use crate::clickhouse::conversion::_helpers::expressions::dispatch::{
+    constructor, distinct, expression,
+};
 use crate::clickhouse::conversion::_helpers::expressions::literals::{condition, predicate};
 use crate::clickhouse::conversion::_helpers::expressions::operators::{
     ZeroDivisor, arithmetic, comparison, conditional, divide, integer_division, logical, negate,
@@ -69,6 +71,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         }
     };
     match name.as_str() {
+        "array" => constructor(&arguments, site).map_err(|reason| outside_function(&name, reason)),
         "plus" => arithmetic(("+", "add"), pair(arguments)?, site),
         "minus" => arithmetic(("-", "sub"), pair(arguments)?, site),
         "multiply" => arithmetic(("*", "mul"), pair(arguments)?, site),
@@ -118,13 +121,17 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             let _rule = site.log.rule(NULL_RULE);
             Ok(predicate(value.nullable.to_string(), false))
         }
-        "toNullable" => {
-            let _rule = site.log.rule(NULL_RULE);
-            Ok(same_value(one(arguments)?, true))
-        }
-        "toLowCardinality" => {
+        "toNullable" | "toLowCardinality" => {
             let value = one(arguments)?;
             match value.data_type {
+                ClickHouseType::Array { .. } => Err(outside_function(
+                    &name,
+                    format!("clickhouse.array: {name} cannot wrap an Array"),
+                )),
+                _ if matches!(name.as_str(), "toNullable") => {
+                    let _rule = site.log.rule(NULL_RULE);
+                    Ok(same_value(value, true))
+                }
                 ClickHouseType::Nothing => Err(wrong()),
                 _ => Ok(value),
             }
