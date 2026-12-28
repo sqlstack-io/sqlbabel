@@ -104,24 +104,34 @@ impl Parser<'_> {
         {
             vec![self.object_name(true)?]
         } else if matches!(object, "ROW POLICY" | "POLICY") {
-            self.comma_list(|p| {
-                let names = p.comma_list(Self::access_name)?;
-                p.expect_kw("ON")?;
-                let mut tables = vec![p.object_name(false)?];
-                // Several names share one table. A single name can cover a
-                // list of tables, stopping before the next `policy ON ...`.
-                while names.len() == 1 && p.is(TokenKind::Comma) {
-                    if p.kw_at(2, "ON") && !p.kw_at(3, "CLUSTER") {
+            // ParserRowPolicyNames permits one shared list or a sequence of
+            // singleton pairs, never a mixture of those two shapes.
+            let mut groups = Vec::new();
+            loop {
+                let names = if groups.is_empty() {
+                    self.comma_list(Self::access_name)?
+                } else {
+                    vec![self.access_name()?]
+                };
+                self.expect_kw("ON")?;
+                let mut tables = vec![self.object_name(false)?];
+                while groups.is_empty() && names.len() == 1 && self.is(TokenKind::Comma) {
+                    if self.kw_at(2, "ON") && !self.kw_at(3, "CLUSTER") {
                         break;
                     }
-                    p.at += 1;
-                    tables.push(p.object_name(false)?);
+                    self.at += 1;
+                    tables.push(self.object_name(false)?);
                 }
-                Ok(call(
+                let singleton = names.len() == 1 && tables.len() == 1;
+                groups.push(call(
                     "ON",
                     vec![call("POLICIES", names), call("TABLES", tables)],
-                ))
-            })?
+                ));
+                if !singleton || !self.eat(TokenKind::Comma) {
+                    break;
+                }
+            }
+            groups
         } else if !data {
             let names = self.comma_list(Self::access_name)?;
             if object == "MASKING POLICY" {

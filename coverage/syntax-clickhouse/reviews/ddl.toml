@@ -2090,3 +2090,54 @@ note = "Syntax only. Checked 28 obligations and reconstructed the structured sta
 
 [review.definitions]
 "ch.ddl.rename.to" = "a546c20631966a75c92fbeaf41d0251f40203099d3e90083331354aec97d2e1a"
+
+[[review]]
+id = "ch-ddl-124"
+family = "ddl"
+parser_tree = "2ef56e05772b723b5d6c8dc96bad29af730d04be"
+reviewed_utc = "2026-12-28T09:49:23Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.alter.database-comment",
+]
+note = "ClickHouse 26.1.12.23 syntax only. One identifier including a quoted dot is distinct from qualified names, which are rejected."
+
+[review.fingerprints]
+"ch.ddl.alter.database-comment" = "7896575e8b7d18fe8f71f3111eb1d286b1f9b7b7ef07dc75cb75317338bcd060"
+
+[review.definitions]
+"ch.ddl.alter.database-comment" = "154fb65b085bf1044a2ada59c5f553772c8fad0b1ccb3943bacd8919803af445"
+
+[[review]]
+id = "ch-ddl-125"
+family = "ddl"
+parser_tree = "2ef56e05772b723b5d6c8dc96bad29af730d04be"
+reviewed_utc = "2026-12-28T09:49:23Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.drop.policy-on",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Recorded shared names, shared tables and separate singleton pairs stay distinct. Both recorded cross-list refusals are preserved. This verdict covers these witnesses only."
+
+[review.fingerprints]
+"ch.ddl.drop.policy-on" = "6a61f5af1780fa3093c479bc3d2db1b206d1ff8667f3c64d377eb3b1dbf49394"
+
+[review.definitions]
+"ch.ddl.drop.policy-on" = "5f2e77a1d6360182e2f44a045a8109f1a76b46089677240b05321bbc53416d1b"
+
+[[review]]
+id = "ch-ddl-126"
+family = "ddl"
+parser_tree = "2ef56e05772b723b5d6c8dc96bad29af730d04be"
+reviewed_utc = "2026-12-28T09:49:23Z"
+verdict = "approved"
+forms = [
+  "ch.ddl.rename.database-to",
+]
+note = "ClickHouse 26.1.12.23 syntax only. One complete database rename pair; the second pair is rejected even with both names present."
+
+[review.fingerprints]
+"ch.ddl.rename.database-to" = "681d07e2f9520b75ab6cce8869d98798138e6ceb7fee84259d4a058fa3d09410"
+
+[review.definitions]
+"ch.ddl.rename.database-to" = "d6f021bc48d7202a901a85f42d5f65d71e3dfe783b65b4e5fad5314ce9952941"

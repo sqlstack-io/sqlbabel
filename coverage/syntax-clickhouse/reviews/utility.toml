@@ -1937,3 +1937,37 @@ note = "Syntax only. o006/o011/o014 now mutate the accepted cluster-first order.
 
 [review.definitions]
 "ch.utility.system.restore-database-replica" = "0ffd58d0af5aa3c5e50bed1f4fbd386805a25da948b36e266dea351f08822899"
+
+[[review]]
+id = "ch-utility-115"
+family = "utility"
+parser_tree = "2ef56e05772b723b5d6c8dc96bad29af730d04be"
+reviewed_utc = "2026-12-28T09:49:23Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.start-listen",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Requires a protocol or query group with or without a cluster. Bare LISTEN and cluster-only controls are rejected."
+
+[review.fingerprints]
+"ch.utility.system.start-listen" = "eb998aeaaec8ad554814baac821ccc9f765dada7d0fa0e837a305988bfdb2ffc"
+
+[review.definitions]
+"ch.utility.system.start-listen" = "23f2eec7871dbb2ed259c1355487968f73a48163ed85a1a1f3686b5756c53825"
+
+[[review]]
+id = "ch-utility-116"
+family = "utility"
+parser_tree = "2ef56e05772b723b5d6c8dc96bad29af730d04be"
+reviewed_utc = "2026-12-28T09:49:23Z"
+verdict = "approved"
+forms = [
+  "ch.utility.system.stop-listen",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Requires a protocol or query group with or without a cluster. Bare LISTEN and cluster-only controls are rejected."
+
+[review.fingerprints]
+"ch.utility.system.stop-listen" = "633a070d8497648d2de1668e1be31c2593d0b346e3694a1479e1b3c3617c606e"
+
+[review.definitions]
+"ch.utility.system.stop-listen" = "4406e912004d05d699325d2b7103c4fae90cd9e6d7939dda883bdc306c57f9c1"
