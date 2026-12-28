@@ -1048,7 +1048,7 @@ def compose(*, directory: Path, root: Path, target: str, open_input: bool = Fals
         for row, link in emissions:
             identity: tuple[str, str] = row["mode"], row["ref"]
             if identity in setups and not row["effect"]:
-                link = {
+                link: Row = {
                     **setup_link(link=link, program=setups[identity]),
                     STEPPED_GUARDS: _stepped_guards(
                         row=row, program=setups[identity], target=target, proven=proven
