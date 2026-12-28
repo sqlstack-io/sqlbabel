@@ -18,3 +18,4 @@ pub use crate::parser::main::parse_statements_with::parse_statements_with;
 pub use crate::parser::main::parse_type::parse_type;
 pub use crate::parser::main::refuses_object_name::refuses_object_name;
 pub use crate::parser::main::tokenize::tokenize;
+pub use sqlbabel_tokenize::TokenizeFailure;

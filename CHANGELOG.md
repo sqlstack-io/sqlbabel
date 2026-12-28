@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.169.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.168.0...v0.169.0) (2026-12-28)
+
+
+### Features
+
+* **clickhouse:** check decimal bounds on open integer inputs ([#1072](https://github.com/sqlstack-io/sqlbabel/issues/1072)) ([5c19dbd](https://github.com/sqlstack-io/sqlbabel/commit/5c19dbd8770ae0759944b4d81101b66f19524799))
+* **steps:** use shared decimal division for folded literal divisors ([#1094](https://github.com/sqlstack-io/sqlbabel/issues/1094)) ([e79e18e](https://github.com/sqlstack-io/sqlbabel/commit/e79e18ee928d81611a62e146b10e28c147a9d163))
+
+
+### Bug Fixes
+
+* **coverage:** require runtime reads for open setup credit ([#1098](https://github.com/sqlstack-io/sqlbabel/issues/1098)) ([3def638](https://github.com/sqlstack-io/sqlbabel/commit/3def63858ca1fbc29a4879c5e803f7af810ffd5b))
+* **lineage:** recognise dialect aggregates and Databricks ORDER BY ALL ([#1096](https://github.com/sqlstack-io/sqlbabel/issues/1096)) ([d72acd9](https://github.com/sqlstack-io/sqlbabel/commit/d72acd98b793d66309746ab52232cc57e2c008cb))
+
 ## [0.168.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.167.0...v0.168.0) (2026-12-28)
 
 
