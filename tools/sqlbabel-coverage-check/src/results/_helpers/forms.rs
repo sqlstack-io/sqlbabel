@@ -74,6 +74,12 @@ pub(crate) fn form_result(
         .filter(|statement| !accepted.contains(statement.reference.as_str()))
         .map(|statement| statement.outcome)
         .collect();
+    let counted = if counted.is_empty() && outcomes.iter().all(|o| *o == StatementOutcome::Refused)
+    {
+        &outcomes
+    } else {
+        &counted
+    };
     let codes: BTreeSet<String> = linked
         .iter()
         .filter(|statement| statement.outcome.refused())
@@ -85,7 +91,7 @@ pub(crate) fn form_result(
         classification: None,
         state: form_state(
             listed,
-            (&counted, refusing || counted.len() < outcomes.len()),
+            (counted, refusing || counted.len() < outcomes.len()),
             declared.then_some(unmet_obligations.is_empty()),
         ),
         statements: linked.len(),

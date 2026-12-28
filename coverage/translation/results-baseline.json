@@ -14825,7 +14825,7 @@
     "sf.functions.case.end.syntax": "matching_with_declared_refusals",
     "sf.functions.cast.cast-as": "refused",
     "sf.functions.cast.double-colon": "refused",
-    "sf.functions.cbrt": "unmeasured",
+    "sf.functions.cbrt": "refused",
     "sf.functions.ceil": "matching",
     "sf.functions.charindex": "matching",
     "sf.functions.check-json": "matching",
