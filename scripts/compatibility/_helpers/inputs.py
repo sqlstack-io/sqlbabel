@@ -45,6 +45,7 @@ from scripts.compatibility.constants import (
     ROUTINE_SCRIPTS,
     ROWS,
     SCOPED_DIGEST,
+    SCOPED_LIMITS,
     SCOPED_RECEIPT,
     SESSION_DIGEST,
     SESSION_RECEIPT,
@@ -230,6 +231,8 @@ def lifecycle_observations(snapshot: Path) -> dict[str, Row]:
                 "source_observation": {"receipt": receipt, "steps": steps},
                 "reason": f"{reason} Use unqualified names. The standalone command refuses.",
             }
+    for form, limitation in SCOPED_LIMITS.items():
+        links[form].update(outcome="refused", reason=limitation)
     return links
 
 

@@ -5,6 +5,7 @@ use crate::analysis::_helpers::snowflake::conversion::{
 use crate::analysis::_helpers::snowflake::objects::tag_alias;
 use crate::analysis::constants::{NUMBER_SIGNATURE, TERMINATOR};
 use crate::analysis::models::TemplateColumn;
+use sqlbabel_convert::duckdb::analysis::models::RelationRead;
 
 /// A supplied template defines columns, never initial rows or a file binding.
 pub(crate) fn template_script(words: &[&str]) -> Option<Vec<String>> {
@@ -81,38 +82,6 @@ fn snapshot_metadata(step: &[&str], name: &str) -> Option<String> {
     };
     Some(format!(
         "SELECT {projection} FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = current_schema() AND table_name = {target}"
-    ))
-}
-
-/// The pipe exposes just the recorded fields of the named, downstream-only leaf.
-fn downstream_status(step: &[&str], leaf: &str, suspended: bool) -> Option<String> {
-    let rest = step.strip_prefix(&["SHOW", "DYNAMIC", "TABLES"])?;
-    let [
-        "->>",
-        "SELECT",
-        "\"name\"",
-        ",",
-        "\"target_lag\"",
-        ",",
-        "\"refresh_mode\"",
-        ",",
-        "\"scheduling_state\"",
-        "FROM",
-        "$1",
-        "WHERE",
-        "\"name\"",
-        "=",
-        target,
-    ] = rest.strip_prefix(&["IN", "SCHEMA"]).unwrap_or(rest)
-    else {
-        return None;
-    };
-    if *target != format!("'{leaf}'") {
-        return None;
-    }
-    let state = if suspended { "SUSPENDED" } else { "ACTIVE" };
-    Some(format!(
-        "SELECT {target} AS \"name\", 'DOWNSTREAM' AS \"target_lag\", 'FULL' AS \"refresh_mode\", '{state}' AS \"scheduling_state\""
     ))
 }
 
@@ -267,8 +236,7 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
     while let Some(statement) = statements.next() {
         let next = match statement {
             ["CREATE", "TAG", tag] => snapshot_tag(leaf?, tag, &mut statements)?,
-            ["SHOW", ..] => downstream_status(statement, leaf?, false)
-                .or_else(|| snapshot_metadata(statement, leaf?))?,
+            ["SHOW", ..] => snapshot_metadata(statement, leaf?)?,
             ["DESC", "DYNAMIC", "TABLE", id, pipe @ ..] if Some(*id) == leaf => {
                 describe_numbers(id, pipe)?
             }
@@ -336,20 +304,6 @@ pub(crate) fn dynamic_script(words: &[&str], count: usize) -> Option<Vec<String>
                     format!(
                         "BEGIN TRANSACTION; ALTER TABLE \"{id}\" RENAME TO _sqlbabel_swap; ALTER TABLE \"{other}\" RENAME TO \"{id}\"; ALTER TABLE _sqlbabel_swap RENAME TO \"{other}\"; COMMIT"
                     )
-                }
-                ["SUSPEND"] => {
-                    let status = downstream_status(statements.next()?, id, true)?;
-                    output.push(status);
-                    if statements.clone().next().is_none() {
-                        break;
-                    }
-                    if statements.next()? != ["ALTER", "DYNAMIC", "TABLE", *id, "RESUME"] {
-                        return None;
-                    }
-                    downstream_status(statements.next()?, id, false)?
-                }
-                ["SET", "TARGET_LAG", "=", "DOWNSTREAM"] => {
-                    downstream_status(statements.next()?, id, false)?
                 }
                 ["REFRESH"] | ["UNSET", "INITIALIZATION_WAREHOUSE"] => {
                     if matches!(action, ["UNSET", _])
@@ -448,7 +402,7 @@ fn describe_numbers(id: &str, pipe: &[&str]) -> Option<String> {
     ))
 }
 
-fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Option<String> {
+fn relation_metadata(step: &[&str], table: &str, view: &str) -> Option<String> {
     Some(match step {
         [
             "SHOW",
@@ -466,11 +420,7 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "\"name\"",
             "=",
             id,
-        ] if *id == format!("'{table}'") => {
-            format!(
-                "SELECT '{table}' AS \"name\", count(*)::DECIMAL(38,0) AS \"rows\" FROM \"{table}\""
-            )
-        }
+        ] if *id == format!("'{table}'") => RelationRead::Tables.duckdb(table, view),
         ["DESC", "TABLE", id, pipe @ ..] if *id == table => describe_numbers(table, pipe)?,
         ["DESC", "VIEW", id, pipe @ ..] if *id == view => describe_numbers(view, pipe)?,
         [
@@ -491,36 +441,15 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "ORDER",
             "BY",
             "\"column_name\"",
-        ] if *id == table => {
-            format!(
-                "SELECT table_name, column_name, coalesce(comment, '') AS \"comment\" FROM duckdb_columns() WHERE database_name = current_database() AND schema_name = current_schema() AND table_name = '{table}' ORDER BY column_name"
-            )
-        }
+        ] if *id == table => RelationRead::Columns.duckdb(table, view),
         [
             "SHOW",
-            "PRIMARY",
-            "KEYS",
-            "IN",
-            "TABLE",
-            id,
-            "->>",
-            "SELECT",
-            "\"table_name\"",
-            ",",
-            "\"column_name\"",
-            "FROM",
-            "$1",
-        ] if *id == table => {
-            format!("SELECT '{table}' AS table_name, '{key}' AS column_name")
-        }
-        [
-            "SHOW",
-            kind @ ("OBJECTS" | "VIEWS"),
+            kind @ ("OBJECTS" | "VIEWS" | "TABLES"),
             "IN",
             "SCHEMA",
             rest @ ..,
         ] if rest.starts_with(&["->>"]) => {
-            relation_metadata(&[&["SHOW", *kind][..], rest].concat(), table, view, key)?
+            relation_metadata(&[&["SHOW", *kind][..], rest].concat(), table, view)?
         }
         [
             "SHOW",
@@ -544,9 +473,7 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "BY",
             "\"name\"",
         ] if *a == format!("'{table}'") && *b == format!("'{view}'") => {
-            format!(
-                "SELECT * FROM (VALUES ('{table}', 'TABLE'), ('{view}', 'VIEW')) AS objects(\"name\", \"kind\") ORDER BY \"name\""
-            )
+            RelationRead::Objects.duckdb(table, view)
         }
         [
             "SHOW",
@@ -564,11 +491,7 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "\"name\"",
             "=",
             id,
-        ] if *id == format!("'{table}'") => {
-            format!(
-                "SELECT '{table}' AS \"name\", 'TRANSIENT' AS \"kind\", count(*) AS \"rows\" FROM \"{table}\""
-            )
-        }
+        ] if *id == format!("'{table}'") => RelationRead::TableKind.duckdb(table, view),
         [
             "SHOW",
             "VIEWS",
@@ -585,11 +508,20 @@ fn relation_metadata(step: &[&str], table: &str, view: &str, key: &str) -> Optio
             "\"name\"",
             "=",
             id,
-        ] if *id == format!("'{view}'") => {
-            format!(
-                "SELECT '{view}' AS \"name\", 'false' AS \"is_secure\", 'false' AS \"is_materialized\""
-            )
-        }
+        ] if *id == format!("'{view}'") => RelationRead::ViewFlags.duckdb(table, view),
+        [
+            "SHOW",
+            "VIEWS",
+            "->>",
+            "SELECT",
+            "\"name\"",
+            "FROM",
+            "$1",
+            "WHERE",
+            "\"name\"",
+            "=",
+            id,
+        ] if *id == format!("'{view}'") => RelationRead::Views.duckdb(table, view),
         _ => return None,
     })
 }
@@ -685,11 +617,7 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
         format!("CREATE VIEW \"{view}\" AS SELECT {columns} FROM \"{table}\""),
     ];
     let mut step = steps.next()?;
-    if transient.is_none()
-        && (count != output.len() + 1
-            || !step.contains(&"->>")
-            || step.starts_with(&["SHOW", "TABLES", "->>"]))
-    {
+    if transient.is_none() && (count != output.len() + 1 || !step.contains(&"->>")) {
         return None;
     }
     if step == ["SELECT", key, ",", value, "FROM", view, "ORDER", "BY", key] {
@@ -719,7 +647,7 @@ pub(crate) fn relation_script(words: &[&str], count: usize) -> Option<(Vec<Strin
                     "SELECT {columns} FROM \"{view}\" ORDER BY \"{key}\""
                 ));
             } else {
-                output.push(relation_metadata(read, table, view, key)?);
+                output.push(relation_metadata(read, table, view)?);
             }
         }
         let notice = "Use one fresh database. Metadata describes only this script's source definitions. The informational primary key is omitted; NOT NULL is enforced.";

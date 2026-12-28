@@ -4,6 +4,7 @@
 pub(crate) const MAX_VARIABLE_LENGTH: usize = 255;
 /// A closed stage script claims a fresh schema before it touches any user table.
 pub(crate) const STAGE_SCHEMA: &str = "_sqlbabel";
+pub(crate) const CATALOGUE_ATTRIBUTES: &str = "catalogue_attributes";
 pub(crate) const BACKUP_UUID_LENGTH: usize = 36;
 pub(crate) const PUBLIC_SCHEMA: &str = "PUBLIC";
 
