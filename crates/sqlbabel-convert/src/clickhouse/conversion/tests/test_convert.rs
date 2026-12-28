@@ -263,13 +263,21 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
 
 #[test]
 fn given_replaced_fixture_values_when_aggregating_then_original_bounds_are_not_used() {
-    let sql = "WITH input AS (SELECT * REPLACE (if(x=1,-2147483648,0)::Int32 AS x) \
-               FROM values('x Int32',1,2)) SELECT sum(x) AS r FROM input";
-    let refusal = analyze(sql).expect_err("the replaced column has different values");
-    assert_eq!(
-        refusal.construct.map(|item| item.key()).as_deref(),
-        Some("node:star")
-    );
+    let test_cases = [ConstructTestCase {
+        description: "the replaced column has different values",
+        query: "WITH input AS (SELECT * REPLACE (if(x=1,-2147483648,0)::Int32 AS x) \
+                FROM values('x Int32',1,2)) SELECT sum(x) AS r FROM input",
+        expected_construct: "node:star",
+    }];
+    for test_case in test_cases {
+        let refusal = analyze(test_case.query).expect_err(test_case.description);
+        assert_eq!(
+            refusal.construct.map(|item| item.key()).as_deref(),
+            Some(test_case.expected_construct),
+            "{}",
+            test_case.description
+        );
+    }
 }
 
 #[test]
