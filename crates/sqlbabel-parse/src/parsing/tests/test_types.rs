@@ -1,3 +1,11 @@
+pub(crate) struct WarehouseTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) adapter: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_generators: Option<usize>,
+    pub(crate) expected_plain: bool,
+}
+
 pub(crate) struct NativeReaderTestCase {
     pub(crate) description: &'static str,
     pub(crate) adapters: &'static [&'static str],
