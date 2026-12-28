@@ -32,6 +32,7 @@ pub fn parse(sql: &str) -> Result<Parsed, ParseError> {
             return Ok(Parsed {
                 statements,
                 gaps: parser.gaps,
+                ranges: Vec::new(),
             });
         }
         let first: usize = parser.at;

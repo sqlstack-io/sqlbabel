@@ -18,6 +18,7 @@ pub fn parse(sql: &str) -> Result<Parsed, ParseError> {
             return Ok(Parsed {
                 statements,
                 gaps: parser.gaps,
+                ranges: Vec::new(),
             });
         }
         let first: usize = parser.at;
@@ -44,6 +45,7 @@ pub fn parse(sql: &str) -> Result<Parsed, ParseError> {
                 return Ok(Parsed {
                     statements,
                     gaps: parser.gaps,
+                    ranges: Vec::new(),
                 });
             }
             (Err(error), Some((pending, next))) => {

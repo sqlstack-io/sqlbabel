@@ -1818,4 +1818,17 @@ pub struct Gap {
 pub struct Parsed {
     pub statements: Vec<Expression>,
     pub gaps: Vec<Gap>,
+    /// SQL Server batch ranges, including nested statements. Empty for parsers without batch ranges.
+    pub ranges: Vec<StatementRange>,
+}
+
+/// Where one statement was written, nested statements included, such as those of a `BEGIN ... END`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StatementRange {
+    /// Byte offset of the statement's first token.
+    pub start: usize,
+    /// Byte offset just past its last token, or past the `;`s written right after it.
+    pub end: usize,
+    /// How many statements enclose it: 0 for a statement of the batch itself.
+    pub depth: usize,
 }
