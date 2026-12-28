@@ -1,5 +1,6 @@
 //! SHOW metadata, access entities and grants, including their output clauses.
 
+use crate::parse::constants::FUNCTIONS_KEYWORD;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::statements::models::UtilityStatement;
 
@@ -9,8 +10,8 @@ use crate::parse::_helpers::tree::nodes::{call, var};
 impl Parser<'_> {
     pub(crate) fn show_statement(&mut self) -> Parsing<Expression> {
         self.expect_kw("SHOW")?;
-        let mut options = Vec::new();
-        let mut operands = Vec::new();
+        let mut options: Vec<Expression> = Vec::new();
+        let mut operands: Vec<Expression> = Vec::new();
         let extended = self.eat_kw("EXTENDED");
         let full = self.eat_kw("FULL");
         if extended {
@@ -96,10 +97,10 @@ impl Parser<'_> {
             let qualified = table.schema.is_some();
             operands.push(call(from, vec![Expression::Table(Box::new(table))]));
             if !qualified {
-                self.show_database(&mut operands)?;
+                operands.extend(self.show_database()?);
             }
         } else if tables {
-            self.show_database(&mut operands)?;
+            operands.extend(self.show_database()?);
         } else {
             match kind {
                 "CLUSTER" => operands.push(self.access_name()?),
@@ -155,8 +156,8 @@ impl Parser<'_> {
                 _ => {}
             }
         }
-        if lists || tables || columns || settings || kind == "FUNCTIONS" {
-            let not = !settings && kind != "FUNCTIONS" && self.eat_kw("NOT");
+        if lists || tables || columns || settings || kind == FUNCTIONS_KEYWORD {
+            let not = !settings && kind != FUNCTIONS_KEYWORD && self.eat_kw("NOT");
             if not {
                 options.push(var("NOT"));
             }
@@ -213,11 +214,12 @@ impl Parser<'_> {
         }
     }
 
-    fn show_database(&mut self, operands: &mut Vec<Expression>) -> Parsing<()> {
+    fn show_database(&mut self) -> Parsing<Vec<Expression>> {
+        let mut operands: Vec<Expression> = Vec::new();
         if self.kw_in(0, &["FROM", "IN"]) {
             let from = self.statement_words(&["FROM", "IN"])?;
             operands.push(call(from, vec![Expression::Identifier(self.ident()?)]));
         }
-        Ok(())
+        Ok(operands)
     }
 }

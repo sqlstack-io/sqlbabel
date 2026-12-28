@@ -189,7 +189,6 @@ pub(crate) const IDENTIFIER_PARAMETER_TYPE: &str = "Identifier";
 /// The parts a column reference holds without dot access: a qualifier and a name.
 pub(crate) const COLUMN_NAME_PARTS: usize = 2;
 
-/// ClickHouse 26.1.12.23 settings that reject standalone `SET name` (unknown names accept shorthand).
 /// `SELECT name FROM system.settings WHERE isNull(formatQueryOrNull(concat('SET ',name))) ORDER BY name`.
 pub(crate) const EXPLICIT_SETTINGS: &[&str] = &[
     "additional_result_filter",
@@ -1389,3 +1388,47 @@ pub(crate) const ACCESS_TYPES: &[&str] = &[
     "URL",
     "S3",
 ];
+
+pub(crate) const ADD_CONSTRAINT_KEYWORD: &str = "ADD CONSTRAINT";
+pub(crate) const ADD_STATISTICS_KEYWORD: &str = "ADD STATISTICS";
+pub(crate) const ALTER_KEYWORD: &str = "ALTER";
+pub(crate) const ATTACH_KEYWORD: &str = "ATTACH";
+pub(crate) const ATTACH_PART_KEYWORD: &str = "ATTACH PART";
+pub(crate) const CHECK_KEYWORD: &str = "CHECK";
+pub(crate) const COMMENT_COLUMN_KEYWORD: &str = "COMMENT COLUMN";
+pub(crate) const CREATE_KEYWORD: &str = "CREATE";
+pub(crate) const DATABASE_KEYWORD: &str = "DATABASE";
+pub(crate) const DETACH_KEYWORD: &str = "DETACH";
+pub(crate) const DROP_DATABASE_REPLICA_KEYWORD: &str = "DROP DATABASE REPLICA";
+pub(crate) const DROP_KEYWORD: &str = "DROP";
+pub(crate) const DROP_REPLICA_KEYWORD: &str = "DROP REPLICA";
+pub(crate) const EVERY_KEYWORD: &str = "EVERY";
+pub(crate) const EXCHANGE_KEYWORD: &str = "EXCHANGE";
+pub(crate) const EXECUTE_KEYWORD: &str = "EXECUTE";
+pub(crate) const EXISTS_KEYWORD: &str = "EXISTS";
+pub(crate) const FILESYSTEM_CACHE_KEYWORD: &str = "FILESYSTEM CACHE";
+pub(crate) const FLUSH_DISTRIBUTED_KEYWORD: &str = "FLUSH DISTRIBUTED";
+pub(crate) const FUNCTIONS_KEYWORD: &str = "FUNCTIONS";
+pub(crate) const HYPHENATED_UUID_LENGTH: usize = 36;
+pub(crate) const INSTRUMENT_REMOVE_KEYWORD: &str = "INSTRUMENT REMOVE";
+pub(crate) const LAYOUT_KEYWORD: &str = "LAYOUT";
+pub(crate) const MASKING_POLICY_KEYWORD: &str = "MASKING POLICY";
+pub(crate) const MATERIALIZED_KEYWORD: &str = "MATERIALIZED";
+pub(crate) const MATERIALIZE_COLUMN_KEYWORD: &str = "MATERIALIZE COLUMN";
+pub(crate) const MIN_KEYWORD: &str = "MIN";
+pub(crate) const MODIFY_COMMENT_KEYWORD: &str = "MODIFY COMMENT";
+pub(crate) const MODIFY_KEYWORD: &str = "MODIFY";
+pub(crate) const OFFSET_KEYWORD: &str = "OFFSET";
+pub(crate) const QUOTA_KEYWORD: &str = "QUOTA";
+pub(crate) const RANGE_KEYWORD: &str = "RANGE";
+pub(crate) const REVOKE_KEYWORD: &str = "REVOKE";
+pub(crate) const ROLE_KEYWORD: &str = "ROLE";
+pub(crate) const SYNC_DATABASE_REPLICA_KEYWORD: &str = "SYNC DATABASE REPLICA";
+pub(crate) const SYNC_REPLICA_KEYWORD: &str = "SYNC REPLICA";
+pub(crate) const TABLE_KEYWORD: &str = "TABLE";
+pub(crate) const TEMPORARY_KEYWORD: &str = "TEMPORARY";
+pub(crate) const TO_TABLE_KEYWORD: &str = "TO TABLE";
+pub(crate) const UNDROP_KEYWORD: &str = "UNDROP";
+pub(crate) const UNFREEZE_KEYWORD: &str = "UNFREEZE";
+pub(crate) const UPDATE_KEYWORD: &str = "UPDATE";
+pub(crate) const WINDOW_KEYWORD: &str = "WINDOW";

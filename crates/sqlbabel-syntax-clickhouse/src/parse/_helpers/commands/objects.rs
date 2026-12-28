@@ -2,6 +2,10 @@
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{call, var};
+use crate::parse::constants::{
+    ATTACH_KEYWORD, DATABASE_KEYWORD, DETACH_KEYWORD, DROP_KEYWORD, EXCHANGE_KEYWORD,
+    MASKING_POLICY_KEYWORD, TABLE_KEYWORD, UNDROP_KEYWORD,
+};
 use crate::scan::models::TokenKind;
 use sqlbabel_syntax::Expression;
 
@@ -16,7 +20,7 @@ impl Parser<'_> {
 
     pub(crate) fn rename_objects(&mut self, word: &str) -> Parsing<Expression> {
         self.at += 1;
-        let exchange = word == "EXCHANGE";
+        let exchange = word == EXCHANGE_KEYWORD;
         let object = if exchange {
             self.statement_words(&["TABLES", "DICTIONARIES"])?
         } else if self.kw_in(0, &["TABLE", "DATABASE", "DICTIONARY"]) {
@@ -24,9 +28,9 @@ impl Parser<'_> {
         } else {
             ""
         };
-        let database = object == "DATABASE";
+        let database = object == DATABASE_KEYWORD;
         let join = if exchange { "AND" } else { "TO" };
-        let mut pairs = Vec::new();
+        let mut pairs: Vec<Expression> = Vec::new();
         loop {
             let exists = !exchange && self.eat_kws(&["IF", "EXISTS"]);
             let mut from = self.object_name(database)?;
@@ -39,7 +43,7 @@ impl Parser<'_> {
                 break;
             }
         }
-        let mut options = Vec::new();
+        let mut options: Vec<Expression> = Vec::new();
         if let Some(c) = self.on_cluster()? {
             options.push(Expression::OnCluster(Box::new(c)));
         }
@@ -48,7 +52,7 @@ impl Parser<'_> {
 
     pub(crate) fn object_statement(&mut self, word: &str) -> Parsing<Expression> {
         self.at += 1;
-        let mut options = Vec::new();
+        let mut options: Vec<Expression> = Vec::new();
         let object = match word {
             "UNDROP" => self.statement_words(&["TABLE"])?,
             "ATTACH" => self.statement_words(&["TABLE", "DICTIONARY", "DATABASE"])?,
@@ -85,13 +89,13 @@ impl Parser<'_> {
             }
         };
         let kind = format!("{word} {object}");
-        let attach = word == "ATTACH";
+        let attach = word == ATTACH_KEYWORD;
         let tables = object.ends_with("TABLES FROM");
         let data = matches!(object, "DATABASE" | "TABLE" | "DICTIONARY" | "VIEW");
         if attach && self.eat_kws(&["IF", "NOT", "EXISTS"]) {
             options.push(var("IF NOT EXISTS"));
         }
-        if !attach && word != "UNDROP" && self.eat_kws(&["IF", "EXISTS"]) {
+        if !attach && word != UNDROP_KEYWORD && self.eat_kws(&["IF", "EXISTS"]) {
             options.push(var("IF EXISTS"));
         }
         if data && matches!(word, "DROP" | "DETACH" | "TRUNCATE") && self.eat_kws(&["IF", "EMPTY"])
@@ -99,51 +103,20 @@ impl Parser<'_> {
             options.push(var("IF EMPTY"));
         }
         let operands = if tables
-            || object == "DATABASE"
+            || object == DATABASE_KEYWORD
             || matches!(object, "FUNCTION" | "NAMED COLLECTION")
         {
             vec![self.object_name(true)?]
         } else if matches!(object, "ROW POLICY" | "POLICY") {
-            // ParserRowPolicyNames permits one shared list or a sequence of
-            // singleton pairs, never a mixture of those two shapes.
-            let mut groups = Vec::new();
-            loop {
-                let names = if groups.is_empty() {
-                    self.comma_list(Self::access_name)?
-                } else {
-                    vec![self.access_name()?]
-                };
-                self.expect_kw("ON")?;
-                let mut tables = vec![self.object_name(false)?];
-                while groups.is_empty() && names.len() == 1 && self.is(TokenKind::Comma) {
-                    // CLUSTER is itself a table name unless a cluster name follows.
-                    let cluster_clause = self.kw_at(3, "CLUSTER")
-                        && (self.is_at(4, is_identifier)
-                            || self.kind_at(4, TokenKind::StringLiteral));
-                    if self.kw_at(2, "ON") && !cluster_clause {
-                        break;
-                    }
-                    self.at += 1;
-                    tables.push(self.object_name(false)?);
-                }
-                let singleton = names.len() == 1 && tables.len() == 1;
-                groups.push(call(
-                    "ON",
-                    vec![call("POLICIES", names), call("TABLES", tables)],
-                ));
-                if !singleton || !self.eat(TokenKind::Comma) {
-                    break;
-                }
-            }
-            groups
+            self.drop_policy_names()?
         } else if !data {
             let names = self.comma_list(Self::access_name)?;
-            if object == "MASKING POLICY" {
+            if object == MASKING_POLICY_KEYWORD {
                 self.expect_kw("ON")?;
                 options.push(call("ON", self.comma_list(|p| p.object_name(false))?));
             }
             names
-        } else if word == "DROP" {
+        } else if word == DROP_KEYWORD {
             self.comma_list(|p| p.object_name(false))?
         } else {
             vec![self.object_name(false)?]
@@ -157,7 +130,7 @@ impl Parser<'_> {
                 options.push(call(op, vec![self.string_expression()?]));
             }
         }
-        if (attach || word == "UNDROP") && self.eat_kw("UUID") {
+        if (attach || word == UNDROP_KEYWORD) && self.eat_kw("UUID") {
             options.push(call("UUID", vec![self.string_expression()?]));
         }
         if !data
@@ -171,11 +144,11 @@ impl Parser<'_> {
             options.push(Expression::OnCluster(Box::new(cluster)));
         }
         if attach {
-            if object == "DATABASE" && self.eat_kw("ENGINE") {
+            if object == DATABASE_KEYWORD && self.eat_kw("ENGINE") {
                 self.expect_kind(TokenKind::Equals)?;
                 options.push(call("ENGINE", vec![self.engine()?]));
             }
-            if object == "TABLE" {
+            if object == TABLE_KEYWORD {
                 if self.eat_kw("FROM") {
                     options.push(call("FROM", vec![self.string_expression()?]));
                 }
@@ -190,7 +163,7 @@ impl Parser<'_> {
                     options.push(var(self.statement_words(&["NOT REPLICATED", "REPLICATED"])?));
                 }
             }
-        } else if word == "DETACH" && self.eat_kw("PERMANENTLY") {
+        } else if word == DETACH_KEYWORD && self.eat_kw("PERMANENTLY") {
             options.push(var("PERMANENTLY"));
         }
         if (data || tables)
@@ -200,5 +173,35 @@ impl Parser<'_> {
             options.push(var(self.statement_words(&["SYNC", "NO DELAY"])?));
         }
         self.utility_with_output(&kind, operands, options)
+    }
+    fn drop_policy_names(&mut self) -> Parsing<Vec<Expression>> {
+        let mut groups: Vec<Expression> = Vec::new();
+        loop {
+            let names = if groups.is_empty() {
+                self.comma_list(Self::access_name)?
+            } else {
+                vec![self.access_name()?]
+            };
+            self.expect_kw("ON")?;
+            let mut tables = vec![self.object_name(false)?];
+            while groups.is_empty() && names.len() == 1 && self.is(TokenKind::Comma) {
+                let cluster_clause = self.kw_at(3, "CLUSTER")
+                    && (self.is_at(4, is_identifier) || self.kind_at(4, TokenKind::StringLiteral));
+                if self.kw_at(2, "ON") && !cluster_clause {
+                    break;
+                }
+                self.at += 1;
+                tables.push(self.object_name(false)?);
+            }
+            let singleton = names.len() == 1 && tables.len() == 1;
+            groups.push(call(
+                "ON",
+                vec![call("POLICIES", names), call("TABLES", tables)],
+            ));
+            if !singleton || !self.eat(TokenKind::Comma) {
+                break;
+            }
+        }
+        Ok(groups)
     }
 }

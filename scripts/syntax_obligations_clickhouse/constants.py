@@ -1532,3 +1532,6 @@ FORM_CLASSES: dict[str, dict[str, str]] = {
     "ch.functions.type-conversion.cast-as": {"t": "data_type"},
     "ch.functions.type-conversion.double-colon": {"t": "data_type"},
 }
+
+LIST_SEPARATOR: str = " , "
+COLUMN_LIST: str = " COLUMNS ( "

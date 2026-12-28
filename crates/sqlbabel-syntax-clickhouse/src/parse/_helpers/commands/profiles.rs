@@ -3,6 +3,9 @@
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{call, string, var};
 use crate::parse::_helpers::values::primary::interval_unit;
+use crate::parse::constants::{
+    ALTER_KEYWORD, DROP_KEYWORD, MODIFY_KEYWORD, QUOTA_KEYWORD, ROLE_KEYWORD,
+};
 use crate::scan::models::TokenKind;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::statements::models::UtilityStatement;
@@ -12,8 +15,8 @@ impl Parser<'_> {
         self.at += 1;
         let entity = self.statement_words(&["ROLE", "SETTINGS PROFILE", "PROFILE", "QUOTA"])?;
         let profile = matches!(entity, "SETTINGS PROFILE" | "PROFILE");
-        let alter = verb == "ALTER";
-        let mut options = Vec::new();
+        let alter = verb == ALTER_KEYWORD;
+        let mut options: Vec<Expression> = Vec::new();
         if alter && self.eat_kws(&["IF", "EXISTS"]) {
             options.push(var("IF EXISTS"));
         } else if !alter && self.eat_kws(&["IF", "NOT", "EXISTS"]) {
@@ -36,19 +39,19 @@ impl Parser<'_> {
             } else if alter && !renamed && operands.len() == 1 && self.eat_kws(&["RENAME", "TO"]) {
                 options.push(call("RENAME TO", vec![self.access_name()?]));
                 renamed = true;
-            } else if entity != "ROLE" && self.eat_kw("TO") {
+            } else if entity != ROLE_KEYWORD && self.eat_kw("TO") {
                 options.push(call("TO", self.role_set(true, true)?));
                 if !cluster && let Some(c) = self.on_cluster()? {
                     options.push(Expression::OnCluster(Box::new(c)));
                 }
                 break;
-            } else if entity == "QUOTA" {
+            } else if entity == QUOTA_KEYWORD {
                 if !keyed && self.eat_kws(&["NOT", "KEYED"]) {
                     options.push(var("NOT KEYED"));
                     keyed = true;
                 } else if !keyed && self.kw_in(0, &["KEY", "KEYED"]) {
                     let op = self.statement_words(&["KEY BY", "KEYED BY"])?;
-                    let mut keys = Vec::new();
+                    let mut keys: Vec<String> = Vec::new();
                     let names = self.comma_list(|p| {
                         if p.string_next() {
                             let text = p.string_literal()?;
@@ -84,7 +87,7 @@ impl Parser<'_> {
                 || profile && self.kw("INHERIT")
                 || alter && self.kw_in(0, &["ADD", "MODIFY", "DROP"])
             {
-                self.profile_changes(alter, profile, &mut options)?;
+                options.extend(self.profile_changes(alter, profile)?);
             } else {
                 break;
             }
@@ -99,7 +102,7 @@ impl Parser<'_> {
 
     fn quota_interval(&mut self) -> Parsing<Expression> {
         self.expect_kw("FOR")?;
-        let mut args = Vec::new();
+        let mut args: Vec<Expression> = Vec::new();
         if self.eat_kw("RANDOMIZED") {
             args.push(var("RANDOMIZED"));
         }
@@ -192,19 +195,14 @@ impl Parser<'_> {
         Ok(call("FOR", args))
     }
 
-    fn profile_changes(
-        &mut self,
-        alter: bool,
-        profile: bool,
-        options: &mut Vec<Expression>,
-    ) -> Parsing<()> {
-        // Commas carry the action and target forward. A new action resets the target.
+    fn profile_changes(&mut self, alter: bool, profile: bool) -> Parsing<Vec<Expression>> {
+        let mut options: Vec<Expression> = Vec::new();
         const ACTIONS: &[&str] = &["DROP", "MODIFY", "ADD"];
         const MODES: &[&str] = &["CONST", "READONLY", "WRITABLE", "CHANGEABLE_IN_READONLY"];
         let explicit = alter && self.kw_in(0, ACTIONS);
         let mut action = "";
         let mut group = "";
-        let mut dropped = Vec::new();
+        let mut dropped: Vec<&str> = Vec::new();
         loop {
             if explicit && self.kw_in(0, ACTIONS) {
                 if self.kw("DROP") && matches!(action, "ADD" | "MODIFY") {
@@ -213,7 +211,7 @@ impl Parser<'_> {
                 action = self.statement_words(ACTIONS)?;
                 group = "";
             }
-            if action == "DROP" && self.eat_kw("ALL") {
+            if action == DROP_KEYWORD && self.eat_kw("ALL") {
                 let target = self.statement_words(&["PROFILES", "SETTINGS"])?;
                 if dropped.contains(&target) {
                     return Err(self.error());
@@ -247,7 +245,7 @@ impl Parser<'_> {
             let value = if !explicit && self.eat_kw("NONE") {
                 var("NONE")
             } else if !matches!(group, "SETTING" | "SETTINGS") {
-                if action == "MODIFY" {
+                if action == MODIFY_KEYWORD {
                     return Err(self.error());
                 }
                 self.access_name()?
@@ -259,7 +257,7 @@ impl Parser<'_> {
                         .map(Expression::Identifier)
                         .collect(),
                 )];
-                if action != "DROP" {
+                if action != DROP_KEYWORD {
                     loop {
                         if self.eat(TokenKind::Equals) {
                             parts.push(call("=", vec![self.literal_value()?]));
@@ -284,6 +282,6 @@ impl Parser<'_> {
                 break;
             }
         }
-        Ok(())
+        Ok(options)
     }
 }

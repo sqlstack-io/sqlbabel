@@ -1,5 +1,10 @@
 //! `ParserSystemQuery`: the action determines which targets and options may follow.
 
+use crate::parse::constants::{
+    DROP_DATABASE_REPLICA_KEYWORD, DROP_REPLICA_KEYWORD, FILESYSTEM_CACHE_KEYWORD,
+    FLUSH_DISTRIBUTED_KEYWORD, INSTRUMENT_REMOVE_KEYWORD, SYNC_DATABASE_REPLICA_KEYWORD,
+    SYNC_REPLICA_KEYWORD,
+};
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::statements::models::UtilityStatement;
 
@@ -146,14 +151,17 @@ impl Parser<'_> {
             }
             "FILESYSTEM CACHE" | "SYNC FILESYSTEM CACHE" if self.string_next() => {
                 args.push(self.string_expression()?);
-                if action == "FILESYSTEM CACHE" && self.eat_kw("KEY") {
+                if action == FILESYSTEM_CACHE_KEYWORD && self.eat_kw("KEY") {
                     options.push(call("KEY", vec![Expression::Identifier(self.ident()?)]));
                     if self.eat_kw("OFFSET") {
                         options.push(call("OFFSET", vec![self.literal_value()?]));
                     }
                 }
             }
-            "INSTRUMENT ADD" | "INSTRUMENT REMOVE" => return self.instrument(action, args),
+            "INSTRUMENT ADD" | "INSTRUMENT REMOVE" => {
+                args.extend(self.instrument(action)?);
+                return Ok(());
+            }
             _ => {}
         }
         let cluster = self.on_cluster()?;
@@ -182,21 +190,22 @@ impl Parser<'_> {
                     let kind = self.statement_words(&["DATABASE", "TABLE", "ZKPATH"])?;
                     let source = match kind {
                         "DATABASE" => Expression::Identifier(self.ident()?),
-                        "TABLE" if action == "DROP REPLICA" => {
+                        "TABLE" if action == DROP_REPLICA_KEYWORD => {
                             Expression::Table(Box::new(self.table_name()?))
                         }
                         "ZKPATH" => self.string_expression()?,
                         _ => return Err(self.error()),
                     };
                     options.push(call(&format!("FROM {kind}"), vec![source]));
-                    if action == "DROP DATABASE REPLICA" && self.eat_kws(&["WITH", "TABLES"]) {
+                    if action == DROP_DATABASE_REPLICA_KEYWORD && self.eat_kws(&["WITH", "TABLES"])
+                    {
                         options.push(var("WITH TABLES"));
                     }
                 }
             }
             "SYNC DATABASE REPLICA" | "RESTORE DATABASE REPLICA" => {
                 args.push(Expression::Identifier(self.ident()?));
-                if action == "SYNC DATABASE REPLICA" && self.eat_kw("STRICT") {
+                if action == SYNC_DATABASE_REPLICA_KEYWORD && self.eat_kw("STRICT") {
                     options.push(var("STRICT"));
                 }
             }
@@ -209,7 +218,7 @@ impl Parser<'_> {
             "RELOAD DICTIONARY" | "RESTART REPLICA" | "RESTORE REPLICA" | "FLUSH DISTRIBUTED"
             | "WAIT LOADING PARTS" | "SYNC REPLICA" => {
                 args.push(Expression::Table(Box::new(self.table_name()?)));
-                if action == "SYNC REPLICA" {
+                if action == SYNC_REPLICA_KEYWORD {
                     if self.eat_kws(&["IF", "EXISTS"]) {
                         options.push(var("IF EXISTS"));
                     }
@@ -266,7 +275,7 @@ impl Parser<'_> {
         if trailing && let Some(cluster) = self.on_cluster()? {
             options.push(Expression::OnCluster(Box::new(cluster)));
         }
-        if action == "FLUSH DISTRIBUTED" && self.eat_kw("SETTINGS") {
+        if action == FLUSH_DISTRIBUTED_KEYWORD && self.eat_kw("SETTINGS") {
             options.push(call("SETTINGS", self.settings_list()?));
         }
         Ok(())
@@ -292,8 +301,9 @@ impl Parser<'_> {
         ])?))
     }
 
-    fn instrument(&mut self, action: &str, args: &mut Vec<Expression>) -> Parsing<()> {
-        if action == "INSTRUMENT REMOVE" {
+    fn instrument(&mut self, action: &str) -> Parsing<Vec<Expression>> {
+        let mut args: Vec<Expression> = Vec::new();
+        if action == INSTRUMENT_REMOVE_KEYWORD {
             args.push(if self.eat_kw("ALL") {
                 var("ALL")
             } else if self.subquery_at(0) {
@@ -316,6 +326,6 @@ impl Parser<'_> {
                 }
             }
         }
-        Ok(())
+        Ok(args)
     }
 }

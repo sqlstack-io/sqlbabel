@@ -3,6 +3,7 @@
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{call, star, var};
 use crate::parse::constants::ACCESS_TYPES;
+use crate::parse::constants::{EXECUTE_KEYWORD, MAX_TABLE_NAME_PARTS, REVOKE_KEYWORD};
 use crate::scan::models::TokenKind;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::statements::models::UtilityStatement;
@@ -80,7 +81,7 @@ impl Parser<'_> {
 
     fn access_target(&mut self, allow_wildcards: bool) -> Parsing<Expression> {
         self.expect_kw("ON")?;
-        let mut target = Vec::new();
+        let mut target: Vec<Expression> = Vec::new();
         let mut global = false;
         loop {
             if allow_wildcards && self.eat(TokenKind::Asterisk) {
@@ -96,7 +97,7 @@ impl Parser<'_> {
                     name
                 });
             }
-            if target.len() == 2 || !self.eat(TokenKind::Dot) {
+            if target.len() == MAX_TABLE_NAME_PARTS || !self.eat(TokenKind::Dot) {
                 break;
             }
         }
@@ -105,8 +106,8 @@ impl Parser<'_> {
 
     pub(crate) fn grant_statement(&mut self, word: &str) -> Parsing<Expression> {
         self.at += 1;
-        let revoke = word == "REVOKE";
-        let mut options = Vec::new();
+        let revoke = word == REVOKE_KEYWORD;
+        let mut options: Vec<Expression> = Vec::new();
         let mut cluster = self.on_cluster()?;
         let grant = revoke && self.eat_kws(&["GRANT", "OPTION", "FOR"]);
         let admin = revoke && self.eat_kws(&["ADMIN", "OPTION", "FOR"]);
@@ -169,8 +170,8 @@ impl Parser<'_> {
 
     pub(crate) fn access_statement(&mut self, word: &str) -> Parsing<Expression> {
         self.at += 1;
-        let mut options = Vec::new();
-        let (kind, operands) = if word == "EXECUTE" {
+        let mut options: Vec<Expression> = Vec::new();
+        let (kind, operands) = if word == EXECUTE_KEYWORD {
             self.expect_kw("AS")?;
             let mut args = vec![self.access_name()?];
             if !self.at_end() {
@@ -190,7 +191,6 @@ impl Parser<'_> {
             ])?;
             let names = self.comma_list(Self::access_name)?;
             if matches!(entity, "ROW POLICY" | "POLICY") {
-                // Row policies can cover all tables in one database only.
                 if self.kind_at(1, TokenKind::Asterisk) && self.kind_at(2, TokenKind::Dot) {
                     return Err(self.error());
                 }
