@@ -170,3 +170,210 @@ note = "Read against the pinned ClickHouse page (evidence e4cde3e0), the form's 
 
 [review.definitions]
 "ch.query.select.with.with-recursive" = "7cb98391328da32c16254a4f5283483b7feae0fa676f8e78ed6e01ed8c8ef23d"
+
+[[review]]
+id = "ch-query-011"
+family = "query"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:32:53Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.all.select-all",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted kd6203e142d7b. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.query.select.all.select-all" = "88f1f50293c89e6d1db682a4e238f3f820ddbf7e709190363aaf589587d019d8"
+
+[review.definitions]
+"ch.query.select.all.select-all" = "71ee4033ed83032ff9f5bcf08ea1ebe8bf0215f5f600b8a0bcbc85578fbd46d8"
+
+[[review]]
+id = "ch-query-012"
+family = "query"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:32:53Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.array-join",
+]
+resolves = ["ch-query-002"]
+note = "Pinned Syntax block spells [LEFT] ARRAY JOIN <array>. LEFT, WHERE and PREWHERE are distinct in the trees. Alias and multi-array examples are outside these declared obligations."
+
+[review.fingerprints]
+"ch.query.select.array-join" = "05298c07a553d845d45e83323a593c43c82b095c79c43ea1f47e43b46abc62e0"
+
+[review.definitions]
+"ch.query.select.array-join" = "6ee3967cb2ce38667625ebdb0495b287dcc02a6e5fdb29a7204882275fd8cc3f"
+
+[[review]]
+id = "ch-query-013"
+family = "query"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:32:53Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.except.from-except-select-from",
+]
+note = "Checked the pinned syntax and parser trees against 32 obligations. ClickHouse accepted kd24d7da62224. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.query.select.except.from-except-select-from" = "b524f3e7cfa142639ac70a15e489c96ccf860a57ad926f79ed077ced086c93d6"
+
+[review.definitions]
+"ch.query.select.except.from-except-select-from" = "317d393eb3a85e9ed75b7a8b4cbe34f4bab538081d18c26b70827ed152db1160"
+
+[[review]]
+id = "ch-query-014"
+family = "query"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:32:53Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.group-by.cube",
+]
+note = "Checked the pinned syntax and parser trees against 16 obligations. ClickHouse accepted ka2d536091f32. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.query.select.group-by.cube" = "6510ca244bc99e044f29912d5f7616e439e221b89bec2db10897037731d7861e"
+
+[review.definitions]
+"ch.query.select.group-by.cube" = "ee2c3b43cb6a4671295f1241ea8d694a5a8d1cb3a012cb7dd1e945a69aa1f4f8"
+
+[[review]]
+id = "ch-query-015"
+family = "query"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:32:53Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.group-by.group-by-all",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted k610d3702de85. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.query.select.group-by.group-by-all" = "1de6bde0b9a592a3d7446a63eecd7388bf15c808860b5c06d6194e03195e5d20"
+
+[review.definitions]
+"ch.query.select.group-by.group-by-all" = "c3b3a2951eaa7bc00a0a523c9aabc618de9912f560dca42ad40bb322cc41da82"
+
+[[review]]
+id = "ch-query-016"
+family = "query"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:32:53Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.group-by.grouping-sets",
+]
+note = "Checked the pinned syntax and parser trees against 22 obligations. ClickHouse accepted kc3c408e3bc28. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.query.select.group-by.grouping-sets" = "95e1814e0bfaa5bf96532955ca8a44b4c86c20019270e7d4703b0b42e6a06071"
+
+[review.definitions]
+"ch.query.select.group-by.grouping-sets" = "95cb90c88705ac7417674609329ee2730702275b5bd54f666b4f980c548231d8"
+
+[[review]]
+id = "ch-query-017"
+family = "query"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:32:53Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.group-by.rollup",
+]
+note = "Checked the pinned syntax and parser trees against 16 obligations. ClickHouse accepted k7c719ac3e408. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.query.select.group-by.rollup" = "a30db926a90357dfba35b3f2f05e63a0d33c45053af558dcf1d76abf836862b4"
+
+[review.definitions]
+"ch.query.select.group-by.rollup" = "04c33e7f8a364f82023fc8e431e972dcabd57a737053333af7fd5b2ba86fd34e"
+
+[[review]]
+id = "ch-query-018"
+family = "query"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:32:53Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.intersect",
+]
+note = "Checked the pinned syntax and parser trees against 32 obligations. ClickHouse accepted k026976730a80. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.query.select.intersect" = "7422425e29efd7a7822abe26d26a166456e25f55949a7939ed287405ea0ea1c1"
+
+[review.definitions]
+"ch.query.select.intersect" = "67a9ccabaf1de5448ed8d6f75bb0738b63dbc6ab129bef14684079fbe3ab04d2"
+
+[[review]]
+id = "ch-query-019"
+family = "query"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:32:53Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.limit.limit",
+]
+resolves = ["ch-query-005"]
+note = "Basic syntax explicitly gives LIMIT m. LIMIT 2 retains 2 and missing count rejects. WITH TIES is separate in the full SELECT grammar."
+
+[review.fingerprints]
+"ch.query.select.limit.limit" = "a561e54f1a5111d38c144936f1f00b81ab048f862d7cafce505f22cc0294abd4"
+
+[review.definitions]
+"ch.query.select.limit.limit" = "249dfa0fcd0782869eec6bc540f00373e78d6cb7b01072a204ae9b66a442f178"
+
+[[review]]
+id = "ch-query-020"
+family = "query"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:32:53Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.with.with-recursive",
+]
+resolves = ["ch-query-010"]
+note = "The declared modifier, identifier, subquery and outer SELECT survive, including recursive=true. The listed obligations require a valid subquery, not a self-reference. No claim for actual recursive evaluation."
+
+[review.fingerprints]
+"ch.query.select.with.with-recursive" = "214c852eebae86e00a93d5c2e2fe7f4d4d9fb54a472089abb7a6dda86be66994"
+
+[review.definitions]
+"ch.query.select.with.with-recursive" = "7cb98391328da32c16254a4f5283483b7feae0fa676f8e78ed6e01ed8c8ef23d"
+
+[[review]]
+id = "ch-query-021"
+family = "query"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.columns",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted kf6412ae93d81. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.query.select.columns" = "150b7fa67f25987cded4a89983f7a86c6ca6df77b25aadb46c9f259682944d86"
+
+[review.definitions]
+"ch.query.select.columns" = "e0dbd8701a8e4541db0e5d4e072a926f7c2c538cddd0572151b57195db1b5286"
+
+[[review]]
+id = "ch-query-022"
+family = "query"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.join.paste-join",
+]
+note = "Accepted ka20f2f8e50f4 supplies both aliases together for o027. The two source subqueries, Paste join kind, and both aliases survive."
+
+[review.fingerprints]
+"ch.query.select.join.paste-join" = "dd3f06454a117e7c008a29e1cfed1baec7dc984ad5a2352b1ba7540c2798d47d"
+
+[review.definitions]
+"ch.query.select.join.paste-join" = "89d14653f6ce28b50c9aae6fd19cb758efdc09a09e3d194a6005a24eecf65935"

@@ -12,6 +12,26 @@ use crate::parse::tests::test_types::{
 fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
     let test_cases = [
         VerdictTestCase {
+            description: "a second argument list cannot be empty",
+            sql: "SELECT quantile(0.5)()",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "the first list may be empty with or without a second list",
+            sql: "SELECT count(), quantile()(1)",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a frame keyword needs a bound",
+            sql: "SELECT dense_rank() OVER (ROWS)",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a quoted frame keyword can name a parent window",
+            sql: r#"SELECT sum(x) OVER ("ROWS")"#,
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
             description: "a column name alone does not specify a type",
             sql: "CREATE TABLE t (Dynamic) ENGINE = Memory",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },

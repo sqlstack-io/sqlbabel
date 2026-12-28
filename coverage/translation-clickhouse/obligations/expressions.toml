@@ -1313,6 +1313,17 @@ cases = ["cases/translation/expressions/type.newjson.json-max-dynamic-paths-max-
 required = true
 
 [[obligation]]
+id = "ch.expressions.type.newjson.select-from.t001"
+form = "ch.expressions.type.newjson.select-from"
+kind = "type_combination"
+target = "no input"
+note = "type.newjson.select-from with constant arguments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.newjson.select-from.toml#v001_types"]
+required = true
+
+[[obligation]]
 id = "ch.expressions.type.nullable.t001"
 form = "ch.expressions.type.nullable"
 kind = "type_combination"

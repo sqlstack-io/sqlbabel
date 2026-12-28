@@ -25911,3 +25911,4069 @@ note = "Checked 434 obligations for geometry and grid functions. Both orders agr
 
 [review.definitions]
 "ch.functions.other.flipcoordinates" = "d9ef1f5331d77a9cff9d74b589f9d87d5ceeca46155f3377edc08c20ae9aa9e8"
+
+[[review]]
+id = "ch-functions-1525"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.analysisofvariance.analysisofvariance",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted kc756917811a6."
+
+[review.fingerprints]
+"ch.functions.aggregate.analysisofvariance.analysisofvariance" = "fd4ab3bfeb322d93cb286380802f6308cbef9bcafa4b21c1affc5ffcba911d36"
+
+[review.definitions]
+"ch.functions.aggregate.analysisofvariance.analysisofvariance" = "357ddff8ff9c6c4a74d9ecf5c1c98b3e6677030b74cca91d94a5859652b34b28"
+
+[[review]]
+id = "ch-functions-1526"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.analysisofvariance.anova",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted kd51a2eb50d45."
+
+[review.fingerprints]
+"ch.functions.aggregate.analysisofvariance.anova" = "f6153c4227426faa29d8808d7e4e9123c8e6c03f3afd4a52db0185b2213ba2d2"
+
+[review.definitions]
+"ch.functions.aggregate.analysisofvariance.anova" = "900d269e5f9940504d00ed2322a71a12d962419ef56e5687ca3f4ed7075e5ef4"
+
+[[review]]
+id = "ch-functions-1527"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.any.any",
+]
+note = "Checked the pinned syntax and parser trees against 6 obligations. ClickHouse accepted k48687c0cad73."
+
+[review.fingerprints]
+"ch.functions.aggregate.any.any" = "93163b620f53b9a704a9c06e00921698b2a9a2154273fc1c19bc2bd780d0e77e"
+
+[review.definitions]
+"ch.functions.aggregate.any.any" = "61ff7394d8e125dd9617e7e043f099aba284fbcb4f0d6c618e5f4cfacec06356"
+
+[[review]]
+id = "ch-functions-1528"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.any.any-value",
+]
+note = "Checked the pinned syntax and parser trees against 6 obligations. ClickHouse accepted k4aad23d96dea."
+
+[review.fingerprints]
+"ch.functions.aggregate.any.any-value" = "353ae59578549b0ebb75f47e62b82fd0762e434f3ecabcbbd88e7e4bff9534a0"
+
+[review.definitions]
+"ch.functions.aggregate.any.any-value" = "3c460fc4ad0301e8167136022d812080c8a73cccf67e24892778809a276645ca"
+
+[[review]]
+id = "ch-functions-1529"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.any.first-value",
+]
+note = "Checked the pinned syntax and parser trees against 6 obligations. ClickHouse accepted k0e5d7a799507."
+
+[review.fingerprints]
+"ch.functions.aggregate.any.first-value" = "08a464ce8cf77fea175de6cc9467c42db10486befdc668ef188fe29f7c5789de"
+
+[review.definitions]
+"ch.functions.aggregate.any.first-value" = "f605315d0f9cf5ffaf1fc8df939fa02651e2af6f6189c111c7095bd390a1ecbd"
+
+[[review]]
+id = "ch-functions-1530"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.anyheavy",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted k7c1c3e0f054b."
+
+[review.fingerprints]
+"ch.functions.aggregate.anyheavy" = "69f6f9f9cd85517feb65d3b1934aec2c59b07c353c7cd6b184ed5515b35a33ec"
+
+[review.definitions]
+"ch.functions.aggregate.anyheavy" = "066bc1867240d15275bf7c7f7b46edd0f5011d6267b6848253460c19beee570a"
+
+[[review]]
+id = "ch-functions-1531"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.anylast.anylast",
+]
+note = "Checked the pinned syntax and parser trees against 6 obligations. ClickHouse accepted k0fbdd3807d9e."
+
+[review.fingerprints]
+"ch.functions.aggregate.anylast.anylast" = "abb46cf9f8093c5b1e13265959a4dd0b457bb09aa49ca35e6c6254401a4d8d4e"
+
+[review.definitions]
+"ch.functions.aggregate.anylast.anylast" = "d41565159d708f96a8771abad7bf33e511b6dfab005f48a9a5927ec53447e9ab"
+
+[[review]]
+id = "ch-functions-1532"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.anylast.last-value",
+]
+note = "Checked the pinned syntax and parser trees against 6 obligations. ClickHouse accepted k493a88d16965."
+
+[review.fingerprints]
+"ch.functions.aggregate.anylast.last-value" = "4857f8226f1d0548681f6e4c66c6a3d28beef692b20827dbfe30c2c5790c5292"
+
+[review.definitions]
+"ch.functions.aggregate.anylast.last-value" = "2c92a7484194734c8294fc885686010c796c0f5131654a7be00c38e5787dac60"
+
+[[review]]
+id = "ch-functions-1533"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.approx-top-k.approx-top-count",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted k6ed86d17375b."
+
+[review.fingerprints]
+"ch.functions.aggregate.approx-top-k.approx-top-count" = "86575b92c3a306dd3cfc71d31314396cfb82cea6a500ccd7ea892ebd8f97e6ef"
+
+[review.definitions]
+"ch.functions.aggregate.approx-top-k.approx-top-count" = "da9b1ae7bb06a1068c8c60cdedce402c79f6d21dd59f8a97ffd488da7030d402"
+
+[[review]]
+id = "ch-functions-1534"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.approx-top-k.approx-top-k",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted k1bbd0c9a8a42."
+
+[review.fingerprints]
+"ch.functions.aggregate.approx-top-k.approx-top-k" = "727db22e9ab25a2b0e7b3c3f6207e3aa815d1c80c85d27bc49f972335aa9427d"
+
+[review.definitions]
+"ch.functions.aggregate.approx-top-k.approx-top-k" = "20d0003791c9921baa4735a59d2bc39e5c02f35855bb5cac8e380b684fa9157e"
+
+[[review]]
+id = "ch-functions-1535"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.approx-top-sum",
+]
+note = "Checked the pinned syntax and parser trees against 14 obligations. ClickHouse accepted k288c68b8b74d."
+
+[review.fingerprints]
+"ch.functions.aggregate.approx-top-sum" = "3e1ed8d39adfeaefc07da4d12effa2e5fb691558d8b47a68e2488102b2db7556"
+
+[review.definitions]
+"ch.functions.aggregate.approx-top-sum" = "09e27a9f8383733bb62e1a712bb4ffd7c1b737d0ffc1f70044407f92e2a79840"
+
+[[review]]
+id = "ch-functions-1536"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.argandmax",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted kcb278e8ab23f."
+
+[review.fingerprints]
+"ch.functions.aggregate.argandmax" = "9d44da4580f3fb855ed6f97fbd0002ac259532b81b3cc1aa0e584c589843d929"
+
+[review.definitions]
+"ch.functions.aggregate.argandmax" = "1e5bf6bd7dd4dc49b100ebb9894cc12770936b2f0e892c404d70a3b315223731"
+
+[[review]]
+id = "ch-functions-1537"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.argandmin",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted k5092c7900de6."
+
+[review.fingerprints]
+"ch.functions.aggregate.argandmin" = "36cb1605d0bb22ed296f0aa52111b3b1d0bd7d9ad470399fc900f5b87a2040d6"
+
+[review.definitions]
+"ch.functions.aggregate.argandmin" = "dc9e7bd7b1c6aa18f5427ff0dcb12ca5b95ca9dee4d374eb18e6ebe12eafd846"
+
+[[review]]
+id = "ch-functions-1538"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.argmax",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted k1b0c6f1034a8."
+
+[review.fingerprints]
+"ch.functions.aggregate.argmax" = "75b6ba5a5ca62b3f49547a4c77c9b73c16f6d91be19d0308d3f3c72dbfc153ef"
+
+[review.definitions]
+"ch.functions.aggregate.argmax" = "a7ec2adf19ad89036dde3e12234964d0a8556c0bd96e56f56bd2c4da492d1d1f"
+
+[[review]]
+id = "ch-functions-1539"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.argmin",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted k8a4976a48925."
+
+[review.fingerprints]
+"ch.functions.aggregate.argmin" = "56d2f083ad7d6726ab316208b5c370131a91d5182bee6f1dd97173bf89595fe0"
+
+[review.definitions]
+"ch.functions.aggregate.argmin" = "3113d696ba6bc6399f25e6c4025928de4897be86b8e9d3ad1af0b7ab1ac96538"
+
+[[review]]
+id = "ch-functions-1540"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.avgweighted",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted k7dc92c45b515."
+
+[review.fingerprints]
+"ch.functions.aggregate.avgweighted" = "e09a2d368acd45ece1ae10296916ea9da6e60ee2dc637ec33caad24aa02785a0"
+
+[review.definitions]
+"ch.functions.aggregate.avgweighted" = "1389926df9fa021344ac7d1a006bd6ae167a6dab510ef66e3ba8982c91aba108"
+
+[[review]]
+id = "ch-functions-1541"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.contingency",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted k54a535a1d04a. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.contingency" = "a111ef741d32c09ab9d1fa23fa3baee44c1f266d693ec4f4fa0e731d4c0973b2"
+
+[review.definitions]
+"ch.functions.aggregate.contingency" = "98f7921b94a216cc73c9e68a76aa2fdb9db0c7dc633a2b186ed2b44e3f964232"
+
+[[review]]
+id = "ch-functions-1542"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.corrmatrix",
+]
+note = "Checked the pinned syntax and parser trees against 6 obligations. ClickHouse accepted k48f996ab23b7."
+
+[review.fingerprints]
+"ch.functions.aggregate.corrmatrix" = "b0183800ddce9fdc09afb507fdc25f014922482747c9c63a40073c080b295255"
+
+[review.definitions]
+"ch.functions.aggregate.corrmatrix" = "3450176ab06ef0c4000f9c8a5e71b68eb2d91b7f1f9f142dc3d370b0b852da2d"
+
+[[review]]
+id = "ch-functions-1543"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.covarpopmatrix",
+]
+note = "Checked the pinned syntax and parser trees against 6 obligations. ClickHouse accepted k0345b2b52fcb."
+
+[review.fingerprints]
+"ch.functions.aggregate.covarpopmatrix" = "298b240d2edf0714994b49d4a248a2a259d77bcdfac13e8be06ae3bca49e3759"
+
+[review.definitions]
+"ch.functions.aggregate.covarpopmatrix" = "af84227749d7dc8ca0d55d3f8aa7b8d98297dd5260a666456097fcb6dae0abee"
+
+[[review]]
+id = "ch-functions-1544"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.covarsampmatrix",
+]
+note = "Checked the pinned syntax and parser trees against 6 obligations. ClickHouse accepted k31c23c5e45e0."
+
+[review.fingerprints]
+"ch.functions.aggregate.covarsampmatrix" = "7d44ff986335873bf01dbbe1d301078f1ef319ac464cc7a9fc113cb77b695ed8"
+
+[review.definitions]
+"ch.functions.aggregate.covarsampmatrix" = "396468e6449d19293845d816a65300079a63a02137f6faff4946af26fc1a171a"
+
+[[review]]
+id = "ch-functions-1545"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.cramersv",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted kbdc07699e24e. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.cramersv" = "0540b61c6983b289cbe5ae0593b3cb276838c25b6ebeb187d629dbf9bbbbb24c"
+
+[review.definitions]
+"ch.functions.aggregate.cramersv" = "26f629f5c2461b96b96fa56fc3140f4f3a1f01d3eb7ce18dbb9a7daa64ddf1c2"
+
+[[review]]
+id = "ch-functions-1546"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.cramersvbiascorrected",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted kd5d2463d0ec6. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.cramersvbiascorrected" = "4550839e0e6e8a48b263494a5c5260a20f393bca2aa1d3d92ef191e6bace666b"
+
+[review.definitions]
+"ch.functions.aggregate.cramersvbiascorrected" = "740ab81b2647898423603bef00f9dcf123241f9dee61bc8f39d0b0f9ce9261cd"
+
+[[review]]
+id = "ch-functions-1547"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.deltasum",
+]
+note = "Checked the pinned syntax and parser trees against 6 obligations. ClickHouse accepted k02b71abc8b9e. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.deltasum" = "88cd38e9087c8e0f33010a14ff051bcdaeb36361e456f424af59f8828a41f67f"
+
+[review.definitions]
+"ch.functions.aggregate.deltasum" = "57bdfb8704f0e2c5212cf622271eaa14caaab64d15863921fbfced7ca35c0692"
+
+[[review]]
+id = "ch-functions-1548"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.distinctdynamictypes",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted k362b55e39726."
+
+[review.fingerprints]
+"ch.functions.aggregate.distinctdynamictypes" = "93ff9a40867e0488fb033988cef5defa4afbcbb21cc07d62ca2b7470ba60d925"
+
+[review.definitions]
+"ch.functions.aggregate.distinctdynamictypes" = "f9d228162f1772615a27b4829c1d0f9f036e5d54925648560dfeb27b55465bbb"
+
+[[review]]
+id = "ch-functions-1549"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.distinctjsonpaths",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted k441b7c4a217c."
+
+[review.fingerprints]
+"ch.functions.aggregate.distinctjsonpaths" = "c0011fd09c174eecb4469b0ac6700036e429277830ca5c7abb26eea5b471ad38"
+
+[review.definitions]
+"ch.functions.aggregate.distinctjsonpaths" = "74e513206feb47e5c45cece9dabd41b4afa3459b0b0b3b682dd7b19b66755b8b"
+
+[[review]]
+id = "ch-functions-1550"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.distinctjsonpathsandtypes",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted kaf4feff68532."
+
+[review.fingerprints]
+"ch.functions.aggregate.distinctjsonpathsandtypes" = "99d5908a79a2ce37c4a4f89841df916cbac788ce47c0b2bf1658b266e247ff63"
+
+[review.definitions]
+"ch.functions.aggregate.distinctjsonpathsandtypes" = "a59d3988ae563222e8edbacc9f6806f5d9bf6b7e48f3d6851f5d2f891c8d3046"
+
+[[review]]
+id = "ch-functions-1551"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.entropy",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted k6b6fdd6005a8."
+
+[review.fingerprints]
+"ch.functions.aggregate.entropy" = "841a6568b22ff633e7ce53d4a1891fe0bb8ca634b6e10a1b84c8ef573e8d6c82"
+
+[review.definitions]
+"ch.functions.aggregate.entropy" = "8a945086b81a8c740d7a0fa6af6b667ee6d376ca7d60212c7f3fcde3237b4c8d"
+
+[[review]]
+id = "ch-functions-1552"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.estimatecompressionratio",
+]
+note = "Checked the pinned syntax and parser trees against 13 obligations. ClickHouse accepted k355a226383ad."
+
+[review.fingerprints]
+"ch.functions.aggregate.estimatecompressionratio" = "9880b40b0084a95f7203e66800e766bd35f04145d28473cdcb11e37895761d47"
+
+[review.definitions]
+"ch.functions.aggregate.estimatecompressionratio" = "e19d134e2a38141a0025c0acf3a3d819055717010644bf630638dd6d57885a0b"
+
+[[review]]
+id = "ch-functions-1553"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.exponentialmovingaverage",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted kf42b4d44a7de."
+
+[review.fingerprints]
+"ch.functions.aggregate.exponentialmovingaverage" = "09ddcaec3416cddc7b42805352d4cd7c0598e8049591b3929dcb4043ee3196e5"
+
+[review.definitions]
+"ch.functions.aggregate.exponentialmovingaverage" = "35562347ecc2e4e744c6e8b67f37e8a884108f81e18d4bc05b567c7ace11b8cc"
+
+[[review]]
+id = "ch-functions-1554"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.exponentialtimedecayedavg",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted kcdd4c6a804a2."
+
+[review.fingerprints]
+"ch.functions.aggregate.exponentialtimedecayedavg" = "99248972cc536d97c9f4cc32a06af9bd5447ba311b75a93a5d44daf0717d090b"
+
+[review.definitions]
+"ch.functions.aggregate.exponentialtimedecayedavg" = "2793866f24b9e96e24051a2c1655bbd376cfd83a619ffb2a34dd91cd49e6f24d"
+
+[[review]]
+id = "ch-functions-1555"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.exponentialtimedecayedcount",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted kd38c3fccd69e."
+
+[review.fingerprints]
+"ch.functions.aggregate.exponentialtimedecayedcount" = "484d1a2f2af987d41b362c4fa4d75c87aefd0d802579eeb5a12115e608099c74"
+
+[review.definitions]
+"ch.functions.aggregate.exponentialtimedecayedcount" = "529394428086ae1b67d2b49ccac49c4a525bbea4c698ffb94ef1cfdc93aa384e"
+
+[[review]]
+id = "ch-functions-1556"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.exponentialtimedecayedmax",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k8b8049c565fb."
+
+[review.fingerprints]
+"ch.functions.aggregate.exponentialtimedecayedmax" = "4f8ea876d80233e24ade18d9605415cd98bdbc0c7bd59022b87f5e4ba0a4cde7"
+
+[review.definitions]
+"ch.functions.aggregate.exponentialtimedecayedmax" = "b6e7565292bfa2432ba9fd64db2b16d0796f3e533019f1b20626724a7cc5407d"
+
+[[review]]
+id = "ch-functions-1557"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.exponentialtimedecayedsum",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted kad4ef9292892."
+
+[review.fingerprints]
+"ch.functions.aggregate.exponentialtimedecayedsum" = "66da6d8c6563752f37c3674b84d895a86fa2298b11a2e52e74e0a45e2b01d00a"
+
+[review.definitions]
+"ch.functions.aggregate.exponentialtimedecayedsum" = "8215c62726d502c0c2bd1ec9131b5508e3f6ed055d74d6a95e0557c320608d81"
+
+[[review]]
+id = "ch-functions-1558"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.first-value",
+]
+resolves = ["ch-functions-345"]
+note = "Example 4 calls first_value_respect_nulls, a separate function name in pinned system.functions (alias of any_respect_nulls). The reviewed first_value aliases any. Its omitted, RESPECT NULLS and IGNORE NULLS cases have distinct trees. No coverage is claimed for the separate alias."
+
+[review.fingerprints]
+"ch.functions.aggregate.first-value" = "66fe25bf769f580d34c84700fdd5ea3fdbe3e233724aa0e9bcfb55eeefc365c4"
+
+[review.definitions]
+"ch.functions.aggregate.first-value" = "d48b375041c0fe87d3bf678d519685e8961f813ef2ca8d0f25169175202ecd9d"
+
+[[review]]
+id = "ch-functions-1559"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.flamegraph",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted kd880a4d42778. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.flamegraph" = "fe6e0d7f266ee4f80bb227333373a711a8c764532203c3adc298d0c736c1b343"
+
+[review.definitions]
+"ch.functions.aggregate.flamegraph" = "c30a414d7d76d62cadf2f6a6a306ca3519fc807b0ff2cdcab8d340ef8e7e1eb5"
+
+[[review]]
+id = "ch-functions-1560"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.grouparray.array-agg",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted k22dbe42c1e55."
+
+[review.fingerprints]
+"ch.functions.aggregate.grouparray.array-agg" = "1a72c7ee18e7acccf56754fa901a17025c3a855f191aeba4bff64b414b192bf4"
+
+[review.definitions]
+"ch.functions.aggregate.grouparray.array-agg" = "4957a33255a7fc0e28ac53b76f9bf0a6c2f6a8215f94f04609e4e61d48f013fe"
+
+[[review]]
+id = "ch-functions-1561"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.grouparray.grouparray",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted ke29148f5b357."
+
+[review.fingerprints]
+"ch.functions.aggregate.grouparray.grouparray" = "c9e59ecf94258338d95ce49f3bff5ae955317e1dd508f18573a3088d02ae3195"
+
+[review.definitions]
+"ch.functions.aggregate.grouparray.grouparray" = "3371ebb236385718fc3fd6b04dd11140f1e278bcbc78debae112273dd05853a5"
+
+[[review]]
+id = "ch-functions-1562"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.grouparrayarray",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k3bfe25bbca5b."
+
+[review.fingerprints]
+"ch.functions.aggregate.grouparrayarray" = "3fc176a67e9753756e21f4759160d673ca3ef2d190d352236c86fc532df96427"
+
+[review.definitions]
+"ch.functions.aggregate.grouparrayarray" = "cf8d4c0f33af46d28b9de04d54f50a224bc5ee7f4b4aeec48e4d685e94e3da5a"
+
+[[review]]
+id = "ch-functions-1563"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.grouparrayintersect",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted kcc7c30df0d40."
+
+[review.fingerprints]
+"ch.functions.aggregate.grouparrayintersect" = "6fc453c060a0c19cdac5e4d9ffe84d143622d0b51c2e8614158bd954358024b6"
+
+[review.definitions]
+"ch.functions.aggregate.grouparrayintersect" = "20f88ef42ae7bdd6a5b86c69416c5c157933acffc410b2dd5a37691c74266598"
+
+[[review]]
+id = "ch-functions-1564"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.grouparraylast",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted kcdf1af253f5e."
+
+[review.fingerprints]
+"ch.functions.aggregate.grouparraylast" = "683edb863cb4e16863f9066c099d5fa1af5ba424edce0faad50ceaece9f6f3cb"
+
+[review.definitions]
+"ch.functions.aggregate.grouparraylast" = "8b5a2bd870d50e8779837a961a22aefce13b47bc305ddb5b47d140b2b6529087"
+
+[[review]]
+id = "ch-functions-1565"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.grouparraymovingavg",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted k1480cab66f18."
+
+[review.fingerprints]
+"ch.functions.aggregate.grouparraymovingavg" = "87e26493d1afe25c4a8f2c5c61b271c687499365b41b41680665284ef2b68f7c"
+
+[review.definitions]
+"ch.functions.aggregate.grouparraymovingavg" = "f089e5e6e56f0cee5b7c0a94999796a0aa3469121e0b44e9ced17d2a579c3465"
+
+[[review]]
+id = "ch-functions-1566"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.grouparraymovingsum",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted k2c7943ce1012."
+
+[review.fingerprints]
+"ch.functions.aggregate.grouparraymovingsum" = "52625dff14c4c182d463da8b323c7e805a551bbbacddba54057787c7693e955c"
+
+[review.definitions]
+"ch.functions.aggregate.grouparraymovingsum" = "9b76482d4aabbdff478294b2f7a495befb448421bb12e29e7b5b9a349b6cb17f"
+
+[[review]]
+id = "ch-functions-1567"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.grouparraysample",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted k4876584c9f4d."
+
+[review.fingerprints]
+"ch.functions.aggregate.grouparraysample" = "d96aa5232d8892f0af6015a242ef1acfc241929bb6c4544e80d906c5b40a2b26"
+
+[review.definitions]
+"ch.functions.aggregate.grouparraysample" = "57c888aba39dd670be3e99614411ecd81070fc510fc8b440a4932f107599c4ba"
+
+[[review]]
+id = "ch-functions-1568"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.grouparraysorted",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k56a1430daa08."
+
+[review.fingerprints]
+"ch.functions.aggregate.grouparraysorted" = "28844100ac4bedcb2f18ba55a91295bc663fe8a38e31600738876c48e6765403"
+
+[review.definitions]
+"ch.functions.aggregate.grouparraysorted" = "3fd5d4cb7978a91498b5b826df915ea6a8a1953e4b1437823e369c4e001acc0d"
+
+[[review]]
+id = "ch-functions-1569"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.groupbitmapand.groupbitmapand",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted k1e2b1efc0e98."
+
+[review.fingerprints]
+"ch.functions.aggregate.groupbitmapand.groupbitmapand" = "6db8f5fbce4127307593e7ebe9f9a8e8c0671f3c15cda3a5e16e26cc7a5d7386"
+
+[review.definitions]
+"ch.functions.aggregate.groupbitmapand.groupbitmapand" = "dbb7f2a17bc2758255d865d99b141eba72cd03b33944ffb4f016240e87f73426"
+
+[[review]]
+id = "ch-functions-1570"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.groupbitmapand.groupbitmapandstate",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted k79c2136fc099."
+
+[review.fingerprints]
+"ch.functions.aggregate.groupbitmapand.groupbitmapandstate" = "12ee36ca9f0173ce31d1311a6fee98bb474fd6c6eb513e77b346d47f1d737654"
+
+[review.definitions]
+"ch.functions.aggregate.groupbitmapand.groupbitmapandstate" = "0df584402fe1a12e74f0521027f76e6db961e74a533b45712f3fe5f619edbf8e"
+
+[[review]]
+id = "ch-functions-1571"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.groupbitmapor.groupbitmapor",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted k7a36218b9b77."
+
+[review.fingerprints]
+"ch.functions.aggregate.groupbitmapor.groupbitmapor" = "4024bc1ac5c60d191da474b850583474d7b92722b2af068c2a51d5785cec54b3"
+
+[review.definitions]
+"ch.functions.aggregate.groupbitmapor.groupbitmapor" = "776e400fda56f4e65c0e5098022c3e78e7d36eb5f8ae36bfedd76f710ad869de"
+
+[[review]]
+id = "ch-functions-1572"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.groupbitmapor.groupbitmaporstate",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted k1c04ff8bf4e4."
+
+[review.fingerprints]
+"ch.functions.aggregate.groupbitmapor.groupbitmaporstate" = "b4f73686d6fa26d1ff31f3cefb956bf4dbe1b85c3dda90b120dcd274db9df4cb"
+
+[review.definitions]
+"ch.functions.aggregate.groupbitmapor.groupbitmaporstate" = "b4ff6d5594eba37c725f27ab4ee82b7f08836afa61bbabb73db1af0ec4b319fc"
+
+[[review]]
+id = "ch-functions-1573"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.groupbitmapxor.groupbitmapxor",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted k34b08dd2675d."
+
+[review.fingerprints]
+"ch.functions.aggregate.groupbitmapxor.groupbitmapxor" = "55e37fe48019decd9ad422e183f1de6e61663017474b3688edd2aa402dd96529"
+
+[review.definitions]
+"ch.functions.aggregate.groupbitmapxor.groupbitmapxor" = "b9e6b535eb04df8e01c8e25a329bcc964e9aa66cc0985ec3a35d3dd4153d6d05"
+
+[[review]]
+id = "ch-functions-1574"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.groupbitmapxor.groupbitmapxorstate",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted kde2f0bef1518."
+
+[review.fingerprints]
+"ch.functions.aggregate.groupbitmapxor.groupbitmapxorstate" = "3720d2ffa28dd78d3f0aeed6317977e83e646a9b71459e42574e7124e6dfde0d"
+
+[review.definitions]
+"ch.functions.aggregate.groupbitmapxor.groupbitmapxorstate" = "06293113b1dca38dc0bf8d843161194c40062b2294b82bb4668f000439394d20"
+
+[[review]]
+id = "ch-functions-1575"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.groupconcat",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted k2827b56ea1b4."
+
+[review.fingerprints]
+"ch.functions.aggregate.groupconcat" = "3c5c5d691bb86e4876c501fe4cb570217f09c47dad515b8aa242ae01f30c5d59"
+
+[review.definitions]
+"ch.functions.aggregate.groupconcat" = "2f7cdc642b10cdd3e6bb3754f34bd8cbbecfc4c3309ca9efdbef972cc4267e29"
+
+[[review]]
+id = "ch-functions-1576"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.grouping-function",
+]
+note = "Checked the pinned syntax and parser trees against 6 obligations. ClickHouse accepted k78c2ed2fefac."
+
+[review.fingerprints]
+"ch.functions.aggregate.grouping-function" = "a962e1c091aecc33ba15c8f6472d4ae06aece1f56fb52b11c20ccb7acbf6c99a"
+
+[review.definitions]
+"ch.functions.aggregate.grouping-function" = "b1ace3c9b97b2982414efef95a31aa36b23f56b57f953c7652b831c53e0868b3"
+
+[[review]]
+id = "ch-functions-1577"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.groupuniqarray",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted k37f3b7d1df2d."
+
+[review.fingerprints]
+"ch.functions.aggregate.groupuniqarray" = "17c1e8a928c484b1d480c69f6c6c1f44578572ef2853a80e35cb2977d7896f32"
+
+[review.definitions]
+"ch.functions.aggregate.groupuniqarray" = "3c2367ecadb31b8c55d3714a904881797a7f4454f9cddbbb04149acacf997c01"
+
+[[review]]
+id = "ch-functions-1578"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.kolmogorovsmirnovtest",
+]
+note = "Checked the pinned syntax and parser trees against 15 obligations. ClickHouse accepted k12347833bae8."
+
+[review.fingerprints]
+"ch.functions.aggregate.kolmogorovsmirnovtest" = "70992bad914434008fdf4c2cbaa2bef33e97402d3345bffda3d747be7124ba99"
+
+[review.definitions]
+"ch.functions.aggregate.kolmogorovsmirnovtest" = "71dd972bde73436ffd1a2793820bcd0b5ca4c358dbfd5f63e088404f0b5c4eaf"
+
+[[review]]
+id = "ch-functions-1579"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.last-value",
+]
+resolves = ["ch-functions-359"]
+note = "Example 4 calls last_value_respect_nulls, a separate function name in pinned system.functions (alias of anyLast_respect_nulls). The reviewed last_value aliases anyLast. Its omitted, RESPECT NULLS and IGNORE NULLS cases have distinct trees. No coverage is claimed for the separate alias."
+
+[review.fingerprints]
+"ch.functions.aggregate.last-value" = "1ff2d04ca219e41d67a2e018fadc4a4a2eac2773d6ef1c0b684601fe696a2c16"
+
+[review.definitions]
+"ch.functions.aggregate.last-value" = "2beb9375bc478191f3a24c449dc392420010f9898cd3991609afbf3dd262a3c7"
+
+[[review]]
+id = "ch-functions-1580"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.mannwhitneyutest",
+]
+note = "Checked the pinned syntax and parser trees against 15 obligations. ClickHouse accepted k40e683e7fc5e."
+
+[review.fingerprints]
+"ch.functions.aggregate.mannwhitneyutest" = "ff3f2ad1907360896fa078f8c63ed0002a99b749ff45675538bb60235ad8cb30"
+
+[review.definitions]
+"ch.functions.aggregate.mannwhitneyutest" = "6342ce10e425f490065390687eff4ed9195751a5c1856bff6d561a5bf7edc661"
+
+[[review]]
+id = "ch-functions-1581"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.max",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted kd0620115e114."
+
+[review.fingerprints]
+"ch.functions.aggregate.max" = "dd7b697c10e56010a936f6172b3bb36c4a706c0c7fc589ba6556c1ab15aa6b3d"
+
+[review.definitions]
+"ch.functions.aggregate.max" = "f7932af6f4166e8e2c727f5f0c263248da9889e58cc7299987b9ff135ef5cac0"
+
+[[review]]
+id = "ch-functions-1582"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.maxmappedarrays",
+]
+note = "Checked the pinned syntax and parser trees against 13 obligations. ClickHouse accepted k2ef70d8120d7. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.maxmappedarrays" = "103904f5f4a44f26229bd4b9929ced5ed52b5d1dea806a09b69b833eee0cd3eb"
+
+[review.definitions]
+"ch.functions.aggregate.maxmappedarrays" = "dd18e225000cf40e5b0f9138e87b5c51dde77a56e8db68024fd3cfced2c23476"
+
+[[review]]
+id = "ch-functions-1583"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.meanztest",
+]
+note = "Checked the pinned syntax and parser trees against 15 obligations. ClickHouse accepted kc80b06097bb4."
+
+[review.fingerprints]
+"ch.functions.aggregate.meanztest" = "29143a834c3d543ff06ab73f89ec4524adea7eaebaee105572210c0f45b001c0"
+
+[review.definitions]
+"ch.functions.aggregate.meanztest" = "f55bacbbaafee2b5f26b01a09d80f92c4f90db87bd93d9bebd7e83686f3df843"
+
+[[review]]
+id = "ch-functions-1584"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.median",
+]
+note = "Checked the pinned syntax and parser trees against 13 obligations. ClickHouse accepted k14828fa907bd. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.median" = "9090486df97f4938f7c7e5bc31c40f207cd845e8e37f8ba4d44a3c8cf0c99b34"
+
+[review.definitions]
+"ch.functions.aggregate.median" = "4aa848e34e52d16b4aa2c81aaf58af3cecfd751ddfc5eb250d9467c73667bcd9"
+
+[[review]]
+id = "ch-functions-1585"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.min",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted k5062cbdb905e."
+
+[review.fingerprints]
+"ch.functions.aggregate.min" = "6337859f5e13c37ae20f0e6821a9641ed9f9737b05dcb122871c8a5c235251d0"
+
+[review.definitions]
+"ch.functions.aggregate.min" = "d3f5be72165e02df6355c4950bb1d31b48e590480af16b2f375a1ba56cb5ff83"
+
+[[review]]
+id = "ch-functions-1586"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.minmappedarrays",
+]
+note = "Checked the pinned syntax and parser trees against 13 obligations. ClickHouse accepted kfeafea62cfe1. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.minmappedarrays" = "2b6c641e0542a3bf71229493ff83a83a07de64bd86ca62dfa1ed362fcdfd18c4"
+
+[review.definitions]
+"ch.functions.aggregate.minmappedarrays" = "985a5f068ee9399569a03fb5be40b3e87edfd15f00fe65fc390f99006fc67cc5"
+
+[[review]]
+id = "ch-functions-1587"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.parametric.histogram",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k6b5333f74135."
+
+[review.fingerprints]
+"ch.functions.aggregate.parametric.histogram" = "ffd5fc41a4dd66f297937658961bf0e9b8293e7c7f7cd0db3206b0a26d63aa83"
+
+[review.definitions]
+"ch.functions.aggregate.parametric.histogram" = "c735d5bad2059ba9f1c1ab9194d228e90fbbd5b0590d7f4be48a3ca88e2748bc"
+
+[[review]]
+id = "ch-functions-1588"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.parametric.retention",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted kc931a6d0e9e3."
+
+[review.fingerprints]
+"ch.functions.aggregate.parametric.retention" = "e96974a88eba68fe950a9b0448f8d1afd4f845af44ed403d86874ae583d98ef7"
+
+[review.definitions]
+"ch.functions.aggregate.parametric.retention" = "ca5f6369365359d6cf4363a27fa172981901389d03ba57c99dc136d3fe09f264"
+
+[[review]]
+id = "ch-functions-1589"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.parametric.sequencecount",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted k9c109752c7ab."
+
+[review.fingerprints]
+"ch.functions.aggregate.parametric.sequencecount" = "ddcedf1f13e948753f0dd77b31e2e6ef55e1f324d38cfc162bf34ee379ddf483"
+
+[review.definitions]
+"ch.functions.aggregate.parametric.sequencecount" = "7ae8f0a0ec0e6c5ef0f7c0e9951da1b083e6a39f6d7c70364b57881bbd595c72"
+
+[[review]]
+id = "ch-functions-1590"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.parametric.sequencematch",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted keafa5f03631d."
+
+[review.fingerprints]
+"ch.functions.aggregate.parametric.sequencematch" = "cceb6d7ddda37c77dd2138c7201f2fa0190ae55a859a066a3feefbbf8bfb7634"
+
+[review.definitions]
+"ch.functions.aggregate.parametric.sequencematch" = "c7c304a6555abe38101470c587b12a47320dd39b63f27c74cd00fef50e8fc91e"
+
+[[review]]
+id = "ch-functions-1591"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.parametric.sequencematchevents",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted k0cbba916f891."
+
+[review.fingerprints]
+"ch.functions.aggregate.parametric.sequencematchevents" = "9fcb9c6a8a84e7c78daa12c0e5ef300b092ae07eee81aace96595aeea92af92a"
+
+[review.definitions]
+"ch.functions.aggregate.parametric.sequencematchevents" = "4df7cb92496bed78360e4e07b0fa633df13c9a61d53de06562eb5cb5643e027f"
+
+[[review]]
+id = "ch-functions-1592"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.parametric.sequencenextnode",
+]
+note = "Checked the pinned syntax and parser trees against 21 obligations. ClickHouse accepted k55fa7211cd06."
+
+[review.fingerprints]
+"ch.functions.aggregate.parametric.sequencenextnode" = "81267d9e85b1419e2a83b74d255574fe52a43db942a167f6a95e11c8db7e30a8"
+
+[review.definitions]
+"ch.functions.aggregate.parametric.sequencenextnode" = "131c082e2156923f9baaed1cf3d775a1faaddc65dde8c4ea5ee6db5a528ca31f"
+
+[[review]]
+id = "ch-functions-1593"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.parametric.summapfiltered",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k8809af36f998."
+
+[review.fingerprints]
+"ch.functions.aggregate.parametric.summapfiltered" = "f42ad845365cfaf8140728e1269a28f0ac3c9079e510e175708e2a7ba08b51d0"
+
+[review.definitions]
+"ch.functions.aggregate.parametric.summapfiltered" = "7a4f9e322faca90969bb61f46e35ab1ad52bd5d86bb4d905913aa466136b565c"
+
+[[review]]
+id = "ch-functions-1594"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.parametric.summapfilteredwithoverflow",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted kc3f1b1ff979d."
+
+[review.fingerprints]
+"ch.functions.aggregate.parametric.summapfilteredwithoverflow" = "7ff9f4ebe05a5b8c87a1cfd3fffa4bed9a227a6a903b7c9b9b0399208496c5ac"
+
+[review.definitions]
+"ch.functions.aggregate.parametric.summapfilteredwithoverflow" = "6124f4584cf4d82c83a318d918d1d09065c3d248604bb1c68fd05d192bd5451e"
+
+[[review]]
+id = "ch-functions-1595"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantile.median",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k1236ba85aec3."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantile.median" = "7508cfbfbefc565c96dd284524992132134dab1d6c23130f99b3d9dc81a019cf"
+
+[review.definitions]
+"ch.functions.aggregate.quantile.median" = "f49aa990f41201cef050daa8fdcdbbb954a0c1ebd17c02603759ab1616dfbf0c"
+
+[[review]]
+id = "ch-functions-1596"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantile.quantile",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k7a4850da5d0e."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantile.quantile" = "c63601efa4cdaeae056a5fc1099591852f8bf03f28226e95c684d3253b17531a"
+
+[review.definitions]
+"ch.functions.aggregate.quantile.quantile" = "42fac4611664b1f7437b99be176d35324b9108728bb203233f2404a5df952fcb"
+
+[[review]]
+id = "ch-functions-1597"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiledd.mediandd",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted k211035167b03."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiledd.mediandd" = "333e24f67175a3655ea3b7788b37a1e98690ab3f2f39391e317722dd00c8cd76"
+
+[review.definitions]
+"ch.functions.aggregate.quantiledd.mediandd" = "749a9dfe77184485ca9a9367832d741c8f815329aea8dea37c7f1d6ca3ff9f7c"
+
+[[review]]
+id = "ch-functions-1598"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiledd.quantiledd",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted kefdd6948c01e."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiledd.quantiledd" = "f0de4f984d2d2417e7a460e3066dbbe1555f30496c6a64c5cf433a24c268698d"
+
+[review.definitions]
+"ch.functions.aggregate.quantiledd.quantiledd" = "eaf064af7c7a6a4f2375aee2a34aab879b1f64bd7e4d2bb0d87763bd8311498f"
+
+[[review]]
+id = "ch-functions-1599"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiledeterministic.mediandeterministic",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k42dd6f49b3b1."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiledeterministic.mediandeterministic" = "9a06b44f413efed8c94fa9cf0eeac067e642117c81041c2a3c7a68c82ff47b4c"
+
+[review.definitions]
+"ch.functions.aggregate.quantiledeterministic.mediandeterministic" = "03b41b98831c9ce0f323ce4cbf53b42834a4af2e575c18285293ed67345f49fd"
+
+[[review]]
+id = "ch-functions-1600"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiledeterministic.quantiledeterministic",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k2aff75ac781d."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiledeterministic.quantiledeterministic" = "f576cd28e22255f154bdf88eeb996a5a7f997e3d03c0c10d490b00522b407100"
+
+[review.definitions]
+"ch.functions.aggregate.quantiledeterministic.quantiledeterministic" = "aab758456afd87e924b15ccdddd922f08ff832308e2ec674c2794ac2dc8693bf"
+
+[[review]]
+id = "ch-functions-1601"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileexact.medianexact",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k6b32495c7e9b."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileexact.medianexact" = "609302dac056d2a311688929b5d624a2c32ef257ac661dcd128dcad40b1de191"
+
+[review.definitions]
+"ch.functions.aggregate.quantileexact.medianexact" = "ffa68a294fdfee03c7497417b880aaceba7689b91dd99ac8910dce4d7a52847c"
+
+[[review]]
+id = "ch-functions-1602"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileexact.quantileexact",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k87bbbf9b4947."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileexact.quantileexact" = "01cd891ccca62cf6b08d395d9d1a399d9bdd6ad501eff52dc6bb84438b6dac00"
+
+[review.definitions]
+"ch.functions.aggregate.quantileexact.quantileexact" = "f75b15036dba30582be803211456cfe54b753f16111b2eb40210a0cf9c3574ba"
+
+[[review]]
+id = "ch-functions-1603"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileexactexclusive",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k99a45b512bf1."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileexactexclusive" = "c5a666e63f3cd61039c4d3f0d97418541eec9badcf1608d55b4a7601561fbd1b"
+
+[review.definitions]
+"ch.functions.aggregate.quantileexactexclusive" = "e59d3d66489cbe3c8fa9e99833e1a298741f65387181df910af550fd540ebec2"
+
+[[review]]
+id = "ch-functions-1604"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileexacthigh.medianexacthigh",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k132a3fcebf0c."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileexacthigh.medianexacthigh" = "b20b764052d6b53824051755b5204df2146ea3bb84abf2a1c55b32715c6922e1"
+
+[review.definitions]
+"ch.functions.aggregate.quantileexacthigh.medianexacthigh" = "ce7cd1ad3d03fb2cbe8036ad67bfee204d25e7b697fcd2efa5ed9bb0f2ff3ea8"
+
+[[review]]
+id = "ch-functions-1605"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileexacthigh.quantileexacthigh",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k938053956def."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileexacthigh.quantileexacthigh" = "84ad899052c3ec5533fee23ce3d1f2c25fb95bcc7d9ba9d584360d05f4a3eb54"
+
+[review.definitions]
+"ch.functions.aggregate.quantileexacthigh.quantileexacthigh" = "de4783cdf5902fcad83794704731a9e420ca195060f511cc472c5d18544f10ec"
+
+[[review]]
+id = "ch-functions-1606"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileexactinclusive",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k23b030f1cd57."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileexactinclusive" = "771fde5b8dda7cc6f055b37dcac4d7ffc84a21233d46eb61818b06316b83813b"
+
+[review.definitions]
+"ch.functions.aggregate.quantileexactinclusive" = "1fac0ea4c263434b8c036a52c31720904b63db9de0ca209b5a0e0f9826074090"
+
+[[review]]
+id = "ch-functions-1607"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileexactlow.medianexactlow",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k7a7b0da6ace5."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileexactlow.medianexactlow" = "623284bd8ee332648198967783b910fb8d7ede69481a16c6b4036c73e08c38e0"
+
+[review.definitions]
+"ch.functions.aggregate.quantileexactlow.medianexactlow" = "5b18fc7cb3b63dd76132d697b915b37a9f36ab6012bd2e9c1cf3ff3ebbdbbf25"
+
+[[review]]
+id = "ch-functions-1608"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileexactlow.quantileexactlow",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted kfc75c4fec515."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileexactlow.quantileexactlow" = "9e5d4c7c9496c27cb625cf8201a700e001fd433a780d68b407f652e27495c7ef"
+
+[review.definitions]
+"ch.functions.aggregate.quantileexactlow.quantileexactlow" = "1de8418be11fd67ff1525e7b58011f3677a1d7758d105c03c07fd4f4b5473e2e"
+
+[[review]]
+id = "ch-functions-1609"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileexactweighted.medianexactweighted",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k2e6bc91ccc43."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileexactweighted.medianexactweighted" = "bd340e3970678f70da1b0b44554fcc67e4307e26a867d04a329cb6ca027e91e2"
+
+[review.definitions]
+"ch.functions.aggregate.quantileexactweighted.medianexactweighted" = "b126b00a0d668830d48090596fd06af4873e8c3f8883776dd55fa319b25253df"
+
+[[review]]
+id = "ch-functions-1610"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileexactweighted.quantileexactweighted",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k9bc2eca61231."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileexactweighted.quantileexactweighted" = "2dcf181c1e38b35da70cbdf1ed91fcf9f1d152569b32d11fa17180017e0e8ed9"
+
+[review.definitions]
+"ch.functions.aggregate.quantileexactweighted.quantileexactweighted" = "6adb384afaa3f946a3745eb373aeaba3c4ec303aff8d69f71e4d44b425d3eb79"
+
+[[review]]
+id = "ch-functions-1611"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileexactweightedinterpolated.medianexactweightedinterpolated",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k4f0c5d21c9f5."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileexactweightedinterpolated.medianexactweightedinterpolated" = "b731256f917a78c3fd400bc6a6a82593d0e2a5f3e711f896f8c13c54a88f740f"
+
+[review.definitions]
+"ch.functions.aggregate.quantileexactweightedinterpolated.medianexactweightedinterpolated" = "ee4b4179691c7661d2613c9f4dc20cb3304b807083374e4674e316e53adde150"
+
+[[review]]
+id = "ch-functions-1612"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileexactweightedinterpolated.quantileexactweightedinterpolated",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k7606a06134d4."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileexactweightedinterpolated.quantileexactweightedinterpolated" = "e19e79c97b1aa60f999c122a623939cfff00f29fd3b3113f70ad216cc4fd465a"
+
+[review.definitions]
+"ch.functions.aggregate.quantileexactweightedinterpolated.quantileexactweightedinterpolated" = "e5cc2b6e9b1f96e573d7de6d0819d3973f516e72f55d8a6ea97373f3fccb309d"
+
+[[review]]
+id = "ch-functions-1613"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantilegk.mediangk",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted kd9602bd6b1ee."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantilegk.mediangk" = "4aafa3172c049c0ad6f5f2fd04b9bfc442f8dee5d42cfb52f07d81c182bc3f22"
+
+[review.definitions]
+"ch.functions.aggregate.quantilegk.mediangk" = "ae82ba4bfbe54305d72243739803d477353e54295874dc045c2d29ea5fe980c9"
+
+[[review]]
+id = "ch-functions-1614"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantilegk.quantilegk",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted k976fc1f8c12c."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantilegk.quantilegk" = "e6b61664cddd3fa65d997284446f9a3482c7ee596af2b4c00c962aa125c50d21"
+
+[review.definitions]
+"ch.functions.aggregate.quantilegk.quantilegk" = "59bbabf5eafaf3231c598bea5f67d80eb3e8258be415c64ceb89ee8f0ab3eca8"
+
+[[review]]
+id = "ch-functions-1615"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileinterpolatedweighted.medianinterpolatedweighted",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k65242934311d."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileinterpolatedweighted.medianinterpolatedweighted" = "32ab2982a7f1583936acd18f5d038d7b3fad03ec5ddbb29521daf534ce404e67"
+
+[review.definitions]
+"ch.functions.aggregate.quantileinterpolatedweighted.medianinterpolatedweighted" = "8dfa93c78e2b0fc34df46a73d0054b3b1be861b2d07eef56c50fe8dbe6ce942e"
+
+[[review]]
+id = "ch-functions-1616"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileinterpolatedweighted.quantileinterpolatedweighted",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted ka7fa1e3bb3f5."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileinterpolatedweighted.quantileinterpolatedweighted" = "e1f4063205d50b6712583b9c177d47fe01c10a9947f4525f8bb2d408518a1b12"
+
+[review.definitions]
+"ch.functions.aggregate.quantileinterpolatedweighted.quantileinterpolatedweighted" = "28ae9d63271e78a6f4c8505145b4df48a67b163e55a513351c83d1b4ff9a2335"
+
+[[review]]
+id = "ch-functions-1617"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantileprometheushistogram",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted kf72e66f6960e."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantileprometheushistogram" = "61448b3c5ed1c3dde2ce9f82c43f5817e37672ba00773b6715aed9d8d1c52c9d"
+
+[review.definitions]
+"ch.functions.aggregate.quantileprometheushistogram" = "2d1141e5ee6861b6cb77b1598de9d0cde328c4c57084b752682f5a90c3fd8a53"
+
+[[review]]
+id = "ch-functions-1618"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiles",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted kc23455ba11b8."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiles" = "59a6c7e5717661175fa05d28e4a677becd80bbc19174188ea6c8d768f294c924"
+
+[review.definitions]
+"ch.functions.aggregate.quantiles" = "5006eabc2812d586051649a573a190d6d1bd7f404c6ebaa37016e2a8214ab16a"
+
+[[review]]
+id = "ch-functions-1619"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantilesexactexclusive",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted k1d345ef3725d."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantilesexactexclusive" = "d57ecb3f3a5e10315ac32b35d12d45be1a97806f9e52033e208694f39c8dc4a7"
+
+[review.definitions]
+"ch.functions.aggregate.quantilesexactexclusive" = "40e5183bb50de4347c9f3306566a081efb9aee7399a15bf92a1743db939f9244"
+
+[[review]]
+id = "ch-functions-1620"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantilesexactinclusive",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted k440404293053."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantilesexactinclusive" = "216b9e69f306c3ea41dea2db6cdccb40782e3d6fcd5e8310869e0f57d5d6c237"
+
+[review.definitions]
+"ch.functions.aggregate.quantilesexactinclusive" = "c5ca30527a97d186725e11eec42bdc629c197b86df00bf246915a0e2194b0efb"
+
+[[review]]
+id = "ch-functions-1621"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantilesgk",
+]
+note = "Checked the pinned syntax and parser trees against 13 obligations. ClickHouse accepted k603dd5021547."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantilesgk" = "0a4630539be036faea1ebb29dc130967c5cfedd811186dcd2a50077e03615ef9"
+
+[review.definitions]
+"ch.functions.aggregate.quantilesgk" = "4d36cd6e0dc654513852f8dc10274f094a5d8769ad3ca21a9e7169171db700db"
+
+[[review]]
+id = "ch-functions-1622"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantilestimingweighted",
+]
+note = "Checked the pinned syntax and parser trees against 13 obligations. ClickHouse accepted k314db2398b96."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantilestimingweighted" = "a3de819603afc985ef3d2c84a7ac3ac1e77b6527fe936a4066113ce08ba62200"
+
+[review.definitions]
+"ch.functions.aggregate.quantilestimingweighted" = "3a4a3451874a39579c958a32289ade18daef6cb21e2f086905c2da2530a212de"
+
+[[review]]
+id = "ch-functions-1623"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiletdigest.mediantdigest",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted kcee6becda1c8."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiletdigest.mediantdigest" = "a7c35d759a0a38572a910652415fd7f6c6278d1f30648aa68c876403d626cf6f"
+
+[review.definitions]
+"ch.functions.aggregate.quantiletdigest.mediantdigest" = "9c074124104466ece265ca888514dc271821f6093d1ec482dc93c152e984f813"
+
+[[review]]
+id = "ch-functions-1624"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiletdigest.quantiletdigest",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted kea30d1aeb2a5."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiletdigest.quantiletdigest" = "bca55fd5ce1fc841480b2d4eab2e14c284967e36c22219f3d8d44e9be8e9601e"
+
+[review.definitions]
+"ch.functions.aggregate.quantiletdigest.quantiletdigest" = "fdea30fa3630a0a71402c3727965e706bb2341f36e22c784ade4d2c2e64aee74"
+
+[[review]]
+id = "ch-functions-1625"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiletdigestweighted.mediantdigestweighted",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k421a522371fd."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiletdigestweighted.mediantdigestweighted" = "a36ec72508e9ba79e7c9536aafa87e2d193c2450166983f2b17c4285cad3cbdd"
+
+[review.definitions]
+"ch.functions.aggregate.quantiletdigestweighted.mediantdigestweighted" = "4ec5acdd313a872b26ae81899650ad16f760bed82e2acddae3ec4d948a452305"
+
+[[review]]
+id = "ch-functions-1626"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiletdigestweighted.quantiletdigestweighted",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k28e5b4c6fa8a."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiletdigestweighted.quantiletdigestweighted" = "fae51c28363fcef38781facfb3f5365f6c83dfd4d46ff97ed30329b08a60e374"
+
+[review.definitions]
+"ch.functions.aggregate.quantiletdigestweighted.quantiletdigestweighted" = "4923e93b1b0c32eda637772d85392374ad5171fe95e20217e8515432aa96d984"
+
+[[review]]
+id = "ch-functions-1627"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiletiming.mediantiming",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k0018f6e2d82e."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiletiming.mediantiming" = "c04a53b616088e2455d97997f47a3c6f3cdbc87ab1cf2e9de90dcffb51201394"
+
+[review.definitions]
+"ch.functions.aggregate.quantiletiming.mediantiming" = "4884e800ac62cfa604c6c28687ac23077be39f8d9e1dc3fd1885b5be4efd3300"
+
+[[review]]
+id = "ch-functions-1628"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiletiming.quantiletiming",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted kdfef63dd7e18."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiletiming.quantiletiming" = "29dd645fd629b9ea902c1c9fe6d62a1851085ce83fb440421c049d2351c17402"
+
+[review.definitions]
+"ch.functions.aggregate.quantiletiming.quantiletiming" = "e641548d5c0f30e049734be96b6aec6415d7eab472745211d7d9f22a284dfd34"
+
+[[review]]
+id = "ch-functions-1629"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiletimingweighted.mediantimingweighted",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted kfc1a42d1912b."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiletimingweighted.mediantimingweighted" = "e1f9c27386692cc7dc1c1bf537f849507c116385ab1aad17dd52d3df45da4e74"
+
+[review.definitions]
+"ch.functions.aggregate.quantiletimingweighted.mediantimingweighted" = "164e5040e1235f0fe19d27a8b610285f25fe196f8ef4cbd2586dc96e0e4cbcb0"
+
+[[review]]
+id = "ch-functions-1630"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.quantiletimingweighted.quantiletimingweighted",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k19db4d8dfc20."
+
+[review.fingerprints]
+"ch.functions.aggregate.quantiletimingweighted.quantiletimingweighted" = "9d78d20564926ec3a8faa390a03c49a0497e78a7f3732277867b699a9ae97408"
+
+[review.definitions]
+"ch.functions.aggregate.quantiletimingweighted.quantiletimingweighted" = "0b2fd4000078cd6b0571d2c5ddd440d4a4533fa4911bec69038fed24bbfc47a5"
+
+[[review]]
+id = "ch-functions-1631"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.sparkbar.sparkbar",
+]
+note = "Checked the pinned syntax and parser trees against 16 obligations. ClickHouse accepted k884379ee26cc."
+
+[review.fingerprints]
+"ch.functions.aggregate.sparkbar.sparkbar" = "0397189cd58bc1095bb8ea8fa5cc93a0e206a66549ff12bfc124f8ee11917f64"
+
+[review.definitions]
+"ch.functions.aggregate.sparkbar.sparkbar" = "7edce83c2203338bcde952a97093f342589505f4d04d5abc2c4c0ad9abdbea1a"
+
+[[review]]
+id = "ch-functions-1632"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.sparkbar.sparkbar.sparkbar",
+]
+note = "Checked the pinned syntax and parser trees against 16 obligations. ClickHouse accepted k5b1db8b4ab56."
+
+[review.fingerprints]
+"ch.functions.aggregate.sparkbar.sparkbar.sparkbar" = "24659053305c67c7aef8e0d987481aa1983f7ebd2b9094beaac625a2a73b005b"
+
+[review.definitions]
+"ch.functions.aggregate.sparkbar.sparkbar.sparkbar" = "a81adebf3e1f83f44fe84c9c37e0372f87e34a7718484dbb6e5062c1a37199d2"
+
+[[review]]
+id = "ch-functions-1633"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.stochasticlinearregression",
+]
+note = "Checked the pinned syntax and parser trees against 21 obligations. ClickHouse accepted k51968cb9df7b."
+
+[review.fingerprints]
+"ch.functions.aggregate.stochasticlinearregression" = "3983c4471998ecbaf6ca14692675689dc01ad2da392ac88e7ab8874efbe3bfdc"
+
+[review.definitions]
+"ch.functions.aggregate.stochasticlinearregression" = "5e3c79a8dfafad1e0ba0dc56bf58afa9baade444f41fbc752b6d085ed6e38433"
+
+[[review]]
+id = "ch-functions-1634"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.stochasticlogisticregression",
+]
+note = "Checked the pinned syntax and parser trees against 21 obligations. ClickHouse accepted k71fbbab10fb3."
+
+[review.fingerprints]
+"ch.functions.aggregate.stochasticlogisticregression" = "b59f9f99444c4f9b8f0e5d4dbdc582d0e843ea3d5f070cccddbc4dec2be791dc"
+
+[review.definitions]
+"ch.functions.aggregate.stochasticlogisticregression" = "65c55304efcf29c1ddd4509700aa131ec771eea4565b95f23f9a05e8858053c9"
+
+[[review]]
+id = "ch-functions-1635"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.studentttest",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted k1474319bb93e."
+
+[review.fingerprints]
+"ch.functions.aggregate.studentttest" = "dda84fed21068e11cbcc9929503ccc3fdefa840b9fb97b1bc6c0d5eb4794a906"
+
+[review.definitions]
+"ch.functions.aggregate.studentttest" = "a10449d6069b0450fdbca9e85c1ee83a9deca93d3405549ba16ffbfdc960adbe"
+
+[[review]]
+id = "ch-functions-1636"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.studentttestonesample",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted ke012f5981acb."
+
+[review.fingerprints]
+"ch.functions.aggregate.studentttestonesample" = "8bc74501cebe3eb9f0cc7c24e7220850733c0cb6233e080b9b3502b5aa2cd655"
+
+[review.definitions]
+"ch.functions.aggregate.studentttestonesample" = "fc95916fa4335be84624be5a645c0eed42ad6cf55dffe35ea5332424af478bb0"
+
+[[review]]
+id = "ch-functions-1637"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.summappedarrays",
+]
+note = "Checked the pinned syntax and parser trees against 15 obligations. ClickHouse accepted k04d5ede1e880. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.summappedarrays" = "3fd70a831d143e0dbf91d8f37f9ade65efd04221be89fe580dd89bbe31e4d7a2"
+
+[review.definitions]
+"ch.functions.aggregate.summappedarrays" = "1937b9358e5531e26591d66bcd26fd238bdd9860f3ee754da340932b10ebaccb"
+
+[[review]]
+id = "ch-functions-1638"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.summapwithoverflow",
+]
+note = "Checked the pinned syntax and parser trees against 13 obligations. ClickHouse accepted k111216bbff5e. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.summapwithoverflow" = "bd65057df1714ebcf04476067573e80babea94506d789df1925010f6d499a167"
+
+[review.definitions]
+"ch.functions.aggregate.summapwithoverflow" = "975d540d3829e8a07b70221c708d9ec5979470994e568c033553e1c489b60107"
+
+[[review]]
+id = "ch-functions-1639"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.theilsu",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted k96bd61ff5c8e. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.theilsu" = "05c9432e2b0916d61ef0466dcdc2dd985a183985fce4b74e8ced68893fbded80"
+
+[review.definitions]
+"ch.functions.aggregate.theilsu" = "32d3c222a2d26397b0480fd2e8c3cc65a15a9e6e56f60160577f4922419fdd8f"
+
+[[review]]
+id = "ch-functions-1640"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.timeserieschangestogrid",
+]
+note = "Checked the pinned syntax and parser trees against 17 obligations. ClickHouse accepted k208fbdb4a312."
+
+[review.fingerprints]
+"ch.functions.aggregate.timeserieschangestogrid" = "a716bd284ccd0a0dabdace884315f3fc66ebb5e708e39c48a87725ec88df97a8"
+
+[review.definitions]
+"ch.functions.aggregate.timeserieschangestogrid" = "527a204bb836cd5c5770d54b2aa72f72d314775d4b5d91fe13e2d87a3e17a574"
+
+[[review]]
+id = "ch-functions-1641"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.timeseriesdeltatogrid",
+]
+note = "Checked the pinned syntax and parser trees against 17 obligations. ClickHouse accepted kfa87aca03ad6."
+
+[review.fingerprints]
+"ch.functions.aggregate.timeseriesdeltatogrid" = "ccb63d6024065699c94e9aee13a452710b839f1289bacd7a2123493e56b6ab80"
+
+[review.definitions]
+"ch.functions.aggregate.timeseriesdeltatogrid" = "7447e2752a1e96eb411fef13e53140fd2762def7c003d4175c94be72297771c7"
+
+[[review]]
+id = "ch-functions-1642"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.timeseriesderivtogrid",
+]
+note = "Checked the pinned syntax and parser trees against 17 obligations. ClickHouse accepted k9e632854f57b."
+
+[review.fingerprints]
+"ch.functions.aggregate.timeseriesderivtogrid" = "e1ed5edd347022d246053690b476831cb023987d39146d8ce858cbc2f8825e3c"
+
+[review.definitions]
+"ch.functions.aggregate.timeseriesderivtogrid" = "eb33709bb15818ae5acfdeffedf70bc2ec0401ed130c207f44c5067c0026f2c5"
+
+[[review]]
+id = "ch-functions-1643"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.timeseriesgrouparray",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted kc83fa692f159."
+
+[review.fingerprints]
+"ch.functions.aggregate.timeseriesgrouparray" = "6160c4007588bf143de785fbe508f70947c4249cfa845c37a6a807d288b2db95"
+
+[review.definitions]
+"ch.functions.aggregate.timeseriesgrouparray" = "bb165a1cd664c1930e49b6dd771df6c17e1b56668fde77a4d9c24806b352db3d"
+
+[[review]]
+id = "ch-functions-1644"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.timeseriesinstantdeltatogrid",
+]
+note = "Checked the pinned syntax and parser trees against 17 obligations. ClickHouse accepted k976bc71168db."
+
+[review.fingerprints]
+"ch.functions.aggregate.timeseriesinstantdeltatogrid" = "2459756d6a6d3ef01f71a6b05d438d331cd9dfd3c40068aa2db0154a03302c04"
+
+[review.definitions]
+"ch.functions.aggregate.timeseriesinstantdeltatogrid" = "7fb090662fdbe8c1448f5442482cae423d013ca43ffd929aff1cdd53e43d0661"
+
+[[review]]
+id = "ch-functions-1645"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.timeseriesinstantratetogrid",
+]
+note = "Checked the pinned syntax and parser trees against 17 obligations. ClickHouse accepted k5449b1032a3c."
+
+[review.fingerprints]
+"ch.functions.aggregate.timeseriesinstantratetogrid" = "e1d5be67955a29d055bf55cb506c0cd113c9d81a546a08f8664b5bfa7bee9496"
+
+[review.definitions]
+"ch.functions.aggregate.timeseriesinstantratetogrid" = "12a6da38be41652538e33c5c97e84133674aa4d24972f05ecddab690f3ede4b6"
+
+[[review]]
+id = "ch-functions-1646"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.timeserieslasttwosamples",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted kdc550769dcac."
+
+[review.fingerprints]
+"ch.functions.aggregate.timeserieslasttwosamples" = "28b8db9257a14ca5f1336cc23bcd302faf4eaa9cf8492de25d3026ca38c2cd7c"
+
+[review.definitions]
+"ch.functions.aggregate.timeserieslasttwosamples" = "a046e19bef3c328be42ba29129304dd43ab21d2f324e5193a9ff50bf70484559"
+
+[[review]]
+id = "ch-functions-1647"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.timeseriespredictlineartogrid",
+]
+note = "Checked the pinned syntax and parser trees against 19 obligations. ClickHouse accepted ke202e3c10890."
+
+[review.fingerprints]
+"ch.functions.aggregate.timeseriespredictlineartogrid" = "9488e11c213f876aa394f99691dce0a9b9039a77cca02e5597e790b7f0f83074"
+
+[review.definitions]
+"ch.functions.aggregate.timeseriespredictlineartogrid" = "7ccea413795fa1e639252ee5e7727b8bab030ccd8be689586d79c14f95a982d4"
+
+[[review]]
+id = "ch-functions-1648"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.timeseriesratetogrid",
+]
+note = "Checked the pinned syntax and parser trees against 17 obligations. ClickHouse accepted k395994bc5e69."
+
+[review.fingerprints]
+"ch.functions.aggregate.timeseriesratetogrid" = "1c8f25de559d5ebf52c9f51d363777ffa8660a0a0f5d254ee9de1c3dde426eea"
+
+[review.definitions]
+"ch.functions.aggregate.timeseriesratetogrid" = "bce952a6f700c2cece9afa6341e8a9d0645bf6a7bb3ccfa015e732d13b349675"
+
+[[review]]
+id = "ch-functions-1649"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.timeseriesresampletogridwithstaleness.timeserieslasttogrid",
+]
+note = "Checked the pinned syntax and parser trees against 17 obligations. ClickHouse accepted kd4b901505378."
+
+[review.fingerprints]
+"ch.functions.aggregate.timeseriesresampletogridwithstaleness.timeserieslasttogrid" = "8d5baca9a4900256e3c2b10257b00037ebf54e1dcdda6a893fc8b8c4b540a935"
+
+[review.definitions]
+"ch.functions.aggregate.timeseriesresampletogridwithstaleness.timeserieslasttogrid" = "c94fb8383a45260c2c84a5687bfb510a08b80b368848e8889676f7b07aface33"
+
+[[review]]
+id = "ch-functions-1650"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.timeseriesresampletogridwithstaleness.timeseriesresampletogridwithstaleness",
+]
+note = "Checked the pinned syntax and parser trees against 17 obligations. ClickHouse accepted kcf2a223df2f3."
+
+[review.fingerprints]
+"ch.functions.aggregate.timeseriesresampletogridwithstaleness.timeseriesresampletogridwithstaleness" = "7011fd1dfe4fecb767b516d8bbd9941cdde238f76255c5fc91c89422f991f3ca"
+
+[review.definitions]
+"ch.functions.aggregate.timeseriesresampletogridwithstaleness.timeseriesresampletogridwithstaleness" = "3aeff7a063318e4f15047f67008ee3dcccba083597a02df3cb79da4af67c5c40"
+
+[[review]]
+id = "ch-functions-1651"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.timeseriesresetstogrid",
+]
+note = "Checked the pinned syntax and parser trees against 17 obligations. ClickHouse accepted kca3e8a420f67."
+
+[review.fingerprints]
+"ch.functions.aggregate.timeseriesresetstogrid" = "a60816c8e4d16cd0b205bcffb6c428d1ac9e745e956a8119da4f5c883e4ce6e4"
+
+[review.definitions]
+"ch.functions.aggregate.timeseriesresetstogrid" = "219c626039101f430b29965638775241c8cfc58fc7e19b9be89258ff44fb6ee2"
+
+[[review]]
+id = "ch-functions-1652"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.topk",
+]
+note = "Checked the pinned syntax and parser trees against 20 obligations. ClickHouse accepted k651f4681c2fb."
+
+[review.fingerprints]
+"ch.functions.aggregate.topk" = "a92487733d32dd7b25999d7f35ca71d8516fac1f1f616c2bb25cad71dc54389b"
+
+[review.definitions]
+"ch.functions.aggregate.topk" = "abe2d9830b586cc395e1f18bd8be262ebacf3eed64684609a6715c8a40757e3c"
+
+[[review]]
+id = "ch-functions-1653"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.topkweighted",
+]
+note = "Checked the pinned syntax and parser trees against 26 obligations. ClickHouse accepted k73bddef1aa6e."
+
+[review.fingerprints]
+"ch.functions.aggregate.topkweighted" = "937137004b7f0e43f6ed30dc1def70727941c131117d6e2be37137996b851552"
+
+[review.definitions]
+"ch.functions.aggregate.topkweighted" = "f2c15738ca200b84b8004c60b3260a0a3d26ea1e6ccbf4fd1e50dd29b814b279"
+
+[[review]]
+id = "ch-functions-1654"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.uniqcombined",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted k155055815951. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.uniqcombined" = "4793492f4cdde3102a9604e0cccebe545aeac0c240d45ef3473bb816ae28fdcb"
+
+[review.definitions]
+"ch.functions.aggregate.uniqcombined" = "26c091bb69a52ccd94c3aca2edd1bea4c3538f46c80be199267d7a72efbb9ff4"
+
+[[review]]
+id = "ch-functions-1655"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.uniqcombined64",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted k62d99397b2c1. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.aggregate.uniqcombined64" = "bde8b156b8a52a48f65638488a88ee154725875ba1fb7f7635d9d880f0d9e305"
+
+[review.definitions]
+"ch.functions.aggregate.uniqcombined64" = "e552a8ca1b34920e77ee77c73150f7ab49ddbf276ffc6b88c97b83ce6e6c768c"
+
+[[review]]
+id = "ch-functions-1656"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.welchttest",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted k2fd2f5c016e2."
+
+[review.fingerprints]
+"ch.functions.aggregate.welchttest" = "bfaad7b14c8ab677fc99f52dda2e548b983db9494bf79332e2e47c117abb8c93"
+
+[review.definitions]
+"ch.functions.aggregate.welchttest" = "18b410dda35657f0f354978d11ba4ce3fd776bf5e0e7789e349ffc334f6d8c55"
+
+[[review]]
+id = "ch-functions-1657"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window.cume-dist",
+]
+note = "Checked the pinned syntax and parser trees against 34 obligations. ClickHouse accepted k05ebb733cd27."
+
+[review.fingerprints]
+"ch.functions.window.cume-dist" = "0a20121ad55a607f81f16058b5618c7a3804284308d680415888cc94727d7f06"
+
+[review.definitions]
+"ch.functions.window.cume-dist" = "9c870188dc3a6a219e3597c7677278336f9a5e7c76a207ca10928907fd85e746"
+
+[[review]]
+id = "ch-functions-1658"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window.dense-rank",
+]
+note = "Checked the pinned syntax and parser trees against 32 obligations. ClickHouse accepted k0f9b1c5a560c."
+
+[review.fingerprints]
+"ch.functions.window.dense-rank" = "3db05b5f063ed5257ae2eaa741b732c2a7aa90532acd6ad1432e5b4585e5066b"
+
+[review.definitions]
+"ch.functions.window.dense-rank" = "4168008ec95eeb3c1dce6f395f171bf9bd60de4d262e3be948a2ed5490a11099"
+
+[[review]]
+id = "ch-functions-1659"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window.first-value",
+]
+note = "Checked the pinned syntax and parser trees against 41 obligations. ClickHouse accepted k000b0f22777a."
+
+[review.fingerprints]
+"ch.functions.window.first-value" = "f7f3969b4abbea5a2a44d5fe38f0a36887db202648211d65c7aac3169ec73668"
+
+[review.definitions]
+"ch.functions.window.first-value" = "e765a98b9a09a56cdbfe0a0b3dfcabb5ffba127647656800161dcbe117ed1bc1"
+
+[[review]]
+id = "ch-functions-1660"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window.lag",
+]
+note = "Checked the pinned syntax and parser trees against 35 obligations. ClickHouse accepted k076a7080eceb."
+
+[review.fingerprints]
+"ch.functions.window.lag" = "45f345f524ce9d8e3ba8765746d8567de36f857991309eaf0fc70aca951ddb0d"
+
+[review.definitions]
+"ch.functions.window.lag" = "4de6d8e3b33ab83b850c7208efcc9cc0b5d3b86bd2ba889b49b06193c1db46c5"
+
+[[review]]
+id = "ch-functions-1661"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window.laginframe",
+]
+note = "Checked the pinned syntax and parser trees against 41 obligations. ClickHouse accepted k0e8ec67cf095."
+
+[review.fingerprints]
+"ch.functions.window.laginframe" = "a890ab4b8b3ccddc8e600604ed8bd729699ca7c16337015af793f40f4f72a2a1"
+
+[review.definitions]
+"ch.functions.window.laginframe" = "2a4ca98ca3c2a809e0e085a6c6aad22c925e712b8693451ae07b4244cd0bfc98"
+
+[[review]]
+id = "ch-functions-1662"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window.last-value",
+]
+note = "Checked the pinned syntax and parser trees against 41 obligations. ClickHouse accepted k0a0d9805fe84."
+
+[review.fingerprints]
+"ch.functions.window.last-value" = "262a9accbc5dd560ce9df7c34701a07e18103085ec8388d1f8a7acdf9c11de49"
+
+[review.definitions]
+"ch.functions.window.last-value" = "761426325bd63e980db39ff65684934b22f560a79590b4af8770d1e93fbc3b06"
+
+[[review]]
+id = "ch-functions-1663"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window.lead",
+]
+note = "Checked the pinned syntax and parser trees against 35 obligations. ClickHouse accepted k1085aa2f3e4a."
+
+[review.fingerprints]
+"ch.functions.window.lead" = "c979f11e7447960190dfea22d72faf5cb1f9e9b992981772cde1a85dcc349426"
+
+[review.definitions]
+"ch.functions.window.lead" = "4843e24a2e43d04cdd4b579c02688f4a79046b6be63d2bed023617b7693dd679"
+
+[[review]]
+id = "ch-functions-1664"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window.leadinframe",
+]
+note = "Checked the pinned syntax and parser trees against 41 obligations. ClickHouse accepted k0935e2fd93ec."
+
+[review.fingerprints]
+"ch.functions.window.leadinframe" = "d088404973a2ff5f12c371033a32676a3b0f133425b034c8a5bb531c9abb1714"
+
+[review.definitions]
+"ch.functions.window.leadinframe" = "fc7571ee6f7e6b23dbc4ce7d968bedbf31142f12d39e741ee5da150b673b4b7d"
+
+[[review]]
+id = "ch-functions-1665"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window.nth-value",
+]
+note = "Checked the pinned syntax and parser trees against 36 obligations. ClickHouse accepted k144f42083209."
+
+[review.fingerprints]
+"ch.functions.window.nth-value" = "9d00b970c52ce3a8bc5ad0f9db63f94861594fccfbfc585a09ec71dec4bde389"
+
+[review.definitions]
+"ch.functions.window.nth-value" = "54fccad56b03ac486bc9258902eb1c3a0d7599470ce56413bbeff35f06903949"
+
+[[review]]
+id = "ch-functions-1666"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window.percent-rank",
+]
+note = "Checked the pinned syntax and parser trees against 34 obligations. ClickHouse accepted k1fef2942f561."
+
+[review.fingerprints]
+"ch.functions.window.percent-rank" = "0ea110b5b725a5abba68a0c41141c6530e25d8afb585f6c428a88f3697d20586"
+
+[review.definitions]
+"ch.functions.window.percent-rank" = "1dc52a3ce542478cd38ff2609c581258134a8943bf1dbc28cdd58886e7e78803"
+
+[[review]]
+id = "ch-functions-1667"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window.rank",
+]
+note = "Checked the pinned syntax and parser trees against 32 obligations. ClickHouse accepted k01da2fe7e8fa."
+
+[review.fingerprints]
+"ch.functions.window.rank" = "4a6bd2a6ecd4dca6c7557986f8c5dfeb07a6bf50de4f924ec15c0b381b408529"
+
+[review.definitions]
+"ch.functions.window.rank" = "0a2d246fd0fbc464d5e8d1ae8d028d14b69fdc6a7394057d85c21b141e02d412"
+
+[[review]]
+id = "ch-functions-1668"
+family = "functions"
+parser_tree = "716aab89609191afa115c397d96104177228e7aa"
+reviewed_utc = "2026-12-28T07:06:49Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window.row-number",
+]
+note = "Checked the pinned syntax and parser trees against 35 obligations. ClickHouse accepted k007b47866e0a."
+
+[review.fingerprints]
+"ch.functions.window.row-number" = "29807a183631fb4973f931e697cb02f456ebd42abbc9f56d8aa42eaff20c52cc"
+
+[review.definitions]
+"ch.functions.window.row-number" = "8120e45e87d8557ca629a58ff77d247f0436f43eb1d54366e848159d39729fc7"
+
+[[review]]
+id = "ch-functions-1669"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.aggregate.aggthrow",
+]
+note = "The documented call throws 503. The supplemental parameterized aggregate keeps probability and input in separate lists."
+
+[review.fingerprints]
+"ch.functions.aggregate.aggthrow" = "4d81750f677cf18e2171d7bc5218a55960143eeff5e21c9f3da0867e4961b4e0"
+
+[review.definitions]
+"ch.functions.aggregate.aggthrow" = "46adc793005f52c2e547ae7bd96d7ca8c0fb07785535551294f507ee83a86eb2"
+
+[[review]]
+id = "ch-functions-1670"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.encryption.aes-decrypt-mysql",
+]
+note = "Checked the pinned syntax and parser trees against 13 obligations. ClickHouse accepted k036fc9895571. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.encryption.aes-decrypt-mysql" = "d4e7ee3daa4cfe4b9eb7b0a7e3035896a2796102364312201cf3ade4968e9838"
+
+[review.definitions]
+"ch.functions.encryption.aes-decrypt-mysql" = "a36362bdaeec981a5332305316926fbe7e0387965b911ab7e7bb8c743edace0c"
+
+[[review]]
+id = "ch-functions-1671"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.encryption.aes-encrypt-mysql",
+]
+note = "Checked the pinned syntax and parser trees against 13 obligations. ClickHouse accepted k52a8639bb29d. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.encryption.aes-encrypt-mysql" = "b262f102fdf7866f42a0dd4e9b6a1fe2d29f46142deed30938005a79f709a8ad"
+
+[review.definitions]
+"ch.functions.encryption.aes-encrypt-mysql" = "7cd1e2671705f9b8dbed269ea851a5249d4f19d1d22744f06c1ad758546847fb"
+
+[[review]]
+id = "ch-functions-1672"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.encryption.decrypt",
+]
+note = "Checked the pinned syntax and parser trees against 15 obligations. ClickHouse accepted kbc8f6f20642d. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.encryption.decrypt" = "9b63cdf23883bfccbcc93e264ee0a2d39556b07b7b3891cd05ae3b215a8c47aa"
+
+[review.definitions]
+"ch.functions.encryption.decrypt" = "651d2558069372181d3be533692d7faaa927f4ed23ef9c02f402b9c33a379270"
+
+[[review]]
+id = "ch-functions-1673"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.encryption.encrypt",
+]
+note = "Checked the pinned syntax and parser trees against 15 obligations. ClickHouse accepted kdbc3dcbb0511. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.encryption.encrypt" = "f4545a17e1d98e83e4d90117bd9e15aa1f9c8f0fbe43df31f0e0d246481ca29c"
+
+[review.definitions]
+"ch.functions.encryption.encrypt" = "832040887c0e0c1adef2ee7bd2f0910faa709870b4ee7cd016136a3876ad1591"
+
+[[review]]
+id = "ch-functions-1674"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.encryption.hmac",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k8a33e6d80bbd. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.encryption.hmac" = "9b977f8d2e9b325c55f3152dcffeb92cf9be71516bc57e36dd6922473048816f"
+
+[review.definitions]
+"ch.functions.encryption.hmac" = "f6c2d8306eb87032eef847ac0fad0276b4830dc0bb33b3b91f5d915047ea65fb"
+
+[[review]]
+id = "ch-functions-1675"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.encryption.trydecrypt",
+]
+note = "Checked the pinned syntax and parser trees against 15 obligations. ClickHouse accepted k460d6dcfac47. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.encryption.trydecrypt" = "d37502f65a68a6083c8d9d74c691fb02c51d6f34d621e0bb599b5408689722ab"
+
+[review.definitions]
+"ch.functions.encryption.trydecrypt" = "73ea1373f515b85f994051731143e8d3ba9dfd6c82cad885dda266733a2997d6"
+
+[[review]]
+id = "ch-functions-1676"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.in",
+]
+note = "Checked the pinned syntax and parser trees against 20 obligations. ClickHouse accepted k661a2ec7e4f4. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.in" = "7d1960e0aefeba8a5708dd20749bf4f621310de67aeb01f77550e0ee7430459c"
+
+[review.definitions]
+"ch.functions.in" = "5957bd322c785471e152c5a2d5aa15923c9cf8bd07a07ede9272d561491e1169"
+
+[[review]]
+id = "ch-functions-1677"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.introspection.addresstoline",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k3542669bb9e4. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.introspection.addresstoline" = "faf92512b0d59bc5414d69f5412da37219120752c35530334ed952136a1f6fea"
+
+[review.definitions]
+"ch.functions.introspection.addresstoline" = "6b0bec77238a29eac0633fc6c976e43b31b9c6bfcee4e71047ccdbac276eac61"
+
+[[review]]
+id = "ch-functions-1678"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.introspection.addresstolinewithinlines",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted kb6438dcc79ea. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.introspection.addresstolinewithinlines" = "0c8b1e44813dbba24e8257da5f5e7fa7b56d5542e83d3b1d01eae60298598c54"
+
+[review.definitions]
+"ch.functions.introspection.addresstolinewithinlines" = "15f1efe9d80ba9082312c4fa7ff40d04142541c12a21763441de77d5c2bb35de"
+
+[[review]]
+id = "ch-functions-1679"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.introspection.addresstosymbol",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k07f29a0c668f. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.introspection.addresstosymbol" = "499fd97a052a53439acacaa360a84f0799f155ee09ad46f3d0943c6c2c4c4655"
+
+[review.definitions]
+"ch.functions.introspection.addresstosymbol" = "ebb819ce96700317da6de3fae8aef603613a528ff0b882678696f32710d52db0"
+
+[[review]]
+id = "ch-functions-1680"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.introspection.demangle",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k080903d5238a. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.introspection.demangle" = "37429ed9ab5ded63f0c83c43a3ff2f0c6454aec6ef0a5f79852112e6b8011ed6"
+
+[review.definitions]
+"ch.functions.introspection.demangle" = "6d1cf1bed0b8fcc8305c3328d6612ad6193870499d392098e9b8af582e9a88fa"
+
+[[review]]
+id = "ch-functions-1681"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.introspection.ismergetreepartcoveredby",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k088d7a7d04a4. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.introspection.ismergetreepartcoveredby" = "b815ed1242086a10cbdcc8d041113193ec0640eb683d971016ab67a16138aa42"
+
+[review.definitions]
+"ch.functions.introspection.ismergetreepartcoveredby" = "c3757c86f29d0db62f44f6a15d4233e8689752a703bf848842b35f463513879b"
+
+[[review]]
+id = "ch-functions-1682"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.introspection.mergetreepartinfo",
+]
+note = "Checked the pinned syntax and parser trees against 6 obligations. ClickHouse accepted k7b3464aaae84. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.introspection.mergetreepartinfo" = "2f2fee8026f6bde3c27ce174f4f23fef03bdf571f98c2d4fa29baa90fd2afb76"
+
+[review.definitions]
+"ch.functions.introspection.mergetreepartinfo" = "3a23006a09c3f03ea664ab3c40a2562ac19a9806cf21de6ab5e842c68d4243ec"
+
+[[review]]
+id = "ch-functions-1683"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.nlp.detectcharset",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k552e20993d1c. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.nlp.detectcharset" = "7b23e354cbc4795a861c6708d355592b6bb9eb4c9f5597f7426959f17a40e913"
+
+[review.definitions]
+"ch.functions.nlp.detectcharset" = "c3e9c986c29a2fd6520bded431729fcc79b42cffbc6cabe249b3dbfcca116da5"
+
+[[review]]
+id = "ch-functions-1684"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.nlp.detectlanguage",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted kd3eb5bb8c91f. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.nlp.detectlanguage" = "1427872e5a4ae0e673e9266c95ae140b687f660ba2949666ec75fba5763f0ac8"
+
+[review.definitions]
+"ch.functions.nlp.detectlanguage" = "be8c752d8bba14c4a6c23d640a3bff93f1a25653489921569c038f7919cac200"
+
+[[review]]
+id = "ch-functions-1685"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.nlp.detectlanguagemixed",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k5dbcaf48e89a. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.nlp.detectlanguagemixed" = "43929658da124fd7bb30fe8e0f19084a52ebf1e9b39daa08c8b0f721ef87bfe0"
+
+[review.definitions]
+"ch.functions.nlp.detectlanguagemixed" = "9de8ed3a130d63854db6a6c3922d802344569b59a81a6d3e6678b346ff78ad4e"
+
+[[review]]
+id = "ch-functions-1686"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.nlp.detecttonality",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted kfb671226788a. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.nlp.detecttonality" = "3548786e6d7effcde7f0576f9bcfd7da996b64525024b9044ebbfe284a91ee2e"
+
+[review.definitions]
+"ch.functions.nlp.detecttonality" = "714ab28cf8ac12862da7b880943635e8ceccd20c2dab791dade7b3a6f81102dc"
+
+[[review]]
+id = "ch-functions-1687"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.nlp.stem",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted kfc30f0dfeb7b. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.nlp.stem" = "d3e0c3e19ad0d76b15ff56adea7e826493e1ed1dc7b73b589998354599e0662b"
+
+[review.definitions]
+"ch.functions.nlp.stem" = "8b4ef168b58e4e69c2d97d20c621d979cf1227212502b7447af14315cde6dafa"
+
+[[review]]
+id = "ch-functions-1688"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.numeric-indexed-vector.groupnumericindexedvectorstate",
+]
+note = "Checked the pinned syntax and parser trees against 20 obligations. ClickHouse accepted k5c3ad5b278aa. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.numeric-indexed-vector.groupnumericindexedvectorstate" = "b8941fa59a7790b9a07b6c00306ac62f12fedc53376f45cfefa3027991cd88e4"
+
+[review.definitions]
+"ch.functions.numeric-indexed-vector.groupnumericindexedvectorstate" = "427400cfb264bb38a4916dafe264be0d7252d2f76f73cdfa566786b4358c5827"
+
+[[review]]
+id = "ch-functions-1689"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.current-schemas",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted kff1452223c6f. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.current-schemas" = "345cb21e33542887b7f43852c1f9ab9a8f44f4ad18bcdd96f3559140fd3426e8"
+
+[review.definitions]
+"ch.functions.other.current-schemas" = "1c75951241adf8f47e322fbf5bbef34e10af28fedcef0c367a099da10c9a8762"
+
+[[review]]
+id = "ch-functions-1690"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.currentschemas",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k44004876452c. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.currentschemas" = "bb3276eb77312933bd564e347a25ac5828111f6af1c4a5bc0437a68022ac1cc6"
+
+[review.definitions]
+"ch.functions.other.currentschemas" = "69ed5a27950201f102b28db7602deb77a9f6774ca881bf2d31acd856c89cb3b2"
+
+[[review]]
+id = "ch-functions-1691"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.filesystemavailable",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k44a91e2ceab2. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.filesystemavailable" = "8f9b5b9e7933a7be41f98ba78fc8ebb3c84ba4a51b0275bc2a1e92efb02910d6"
+
+[review.definitions]
+"ch.functions.other.filesystemavailable" = "06e450d337f928e79289055a641e7679eaedbfe6ae5b15452343f3f7ca892634"
+
+[[review]]
+id = "ch-functions-1692"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.filesystemcapacity",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted ka3c7555e3a18. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.filesystemcapacity" = "62ca04f6c9397a4e039168dffba0389ece132d6f7cd42834fd53c0107f4917bc"
+
+[review.definitions]
+"ch.functions.other.filesystemcapacity" = "46d55be18e3a8e03a6b636bb21fdc0b15aae79fc357cb23598fcfb4405a4eec6"
+
+[[review]]
+id = "ch-functions-1693"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.filesystemunreserved",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k2b4a853cce6c. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.filesystemunreserved" = "6e97e89b481b24524754b71f0a1d1c469d1122241d602f4c100d78a0f4f0a717"
+
+[review.definitions]
+"ch.functions.other.filesystemunreserved" = "7ddec7f18dc8c3af3e453b21c8a39ce6460fe596188c42a7223c0bee8646bdf4"
+
+[[review]]
+id = "ch-functions-1694"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.fqdn",
+]
+resolves = ["ch-functions-581"]
+note = "Pinned system.functions gives FQDN syntax fqdn(), case insensitive. fullHostName is a separate case-sensitive alias with empty syntax. No alias coverage is claimed."
+
+[review.fingerprints]
+"ch.functions.other.fqdn" = "c1596d1bf01b36fba7204c948d74bd21bdb6de5f3722201a9f0722b6453b8479"
+
+[review.definitions]
+"ch.functions.other.fqdn" = "f177917182b8182959e38ecf3f17b47e0a81ad1d04b3caa7a28020e2ec83838b"
+
+[[review]]
+id = "ch-functions-1695"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.getclienthttpheader",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted kba665cd3231f. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.getclienthttpheader" = "8bfbba1078db921daf682235970dff41cb5cb1c658f1198f962b78ba47f5e885"
+
+[review.definitions]
+"ch.functions.other.getclienthttpheader" = "eef6491eeab711afd59cad5f012625d5570e2ec390ecf63b41700a206886d59d"
+
+[[review]]
+id = "ch-functions-1696"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.getmaxtablenamelengthfordatabase",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted kabf8b07ae21f. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.getmaxtablenamelengthfordatabase" = "16d419dc4ec90d7495bdc8ce8ee6f229ba7b57837e7de31342d8edbd7d01afd5"
+
+[review.definitions]
+"ch.functions.other.getmaxtablenamelengthfordatabase" = "d5925ae2a627b8ae4984584d55cb255209644eface9682616d394cb0d04b9ca5"
+
+[[review]]
+id = "ch-functions-1697"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.getserverport",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted k0516a7bb367b. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.getserverport" = "62443c74c3fe05f627c676105f5d011cb63da40a1e8bc40e21e990a39017bb3e"
+
+[review.definitions]
+"ch.functions.other.getserverport" = "c45a7362ae6410561919e7ce1cff4bdb7bfc9fe3e146b732f1de7228564c6cd4"
+
+[[review]]
+id = "ch-functions-1698"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.gettypeserializationstreams",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted k9aea81193457. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.gettypeserializationstreams" = "759f2c47f366d36616f86232dc8843a81271d51f277b44c772a5f1fabeac0e71"
+
+[review.definitions]
+"ch.functions.other.gettypeserializationstreams" = "e66225a798d153f82c2bff80e023b9582fd45b3cf45fc5c95d9b9e053db471da"
+
+[[review]]
+id = "ch-functions-1699"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.globalvariable",
+]
+note = "Checked the pinned syntax and parser trees against 7 obligations. ClickHouse accepted kff0414c5c99c. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.globalvariable" = "61b5a17e2c2531473a7153ff9872aed47b627ea334a9fc8711726dfd9363035a"
+
+[review.definitions]
+"ch.functions.other.globalvariable" = "5b27dec6e2a805166122d56d26df63dfb5d83e096832a8bd53b5931fb50fabd2"
+
+[[review]]
+id = "ch-functions-1700"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.hascolumnintable",
+]
+note = "Checked the pinned syntax and parser trees against 31 obligations. ClickHouse accepted k491eb1c509ab. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.hascolumnintable" = "869fcb13827ac47c7d896d8f56288e2119cd0138ea0d54def099d7c1714503af"
+
+[review.definitions]
+"ch.functions.other.hascolumnintable" = "50d453a1bae6dded633f5e0b34184acd07c2f3f5f9b707a1a9f8c4fa01ce64a1"
+
+[[review]]
+id = "ch-functions-1701"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.neighbor",
+]
+note = "Checked the pinned syntax and parser trees against 13 obligations. ClickHouse accepted kf3ea0e6801b6. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.neighbor" = "7d2350122c3d7574979055ef18045d21fcfb76f045bebf717e3b5739fd56c2c7"
+
+[review.definitions]
+"ch.functions.other.neighbor" = "41ccda83b842233e72a4718a80cc14540728831f3dd68087c7a1cffb10f12016"
+
+[[review]]
+id = "ch-functions-1702"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.runningaccumulate",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted ka89645be1744. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.runningaccumulate" = "c0118578816df51486c29fcf3f9f4f68fb42e6fb6c1dbd6bcbac25bb9d3b2a0d"
+
+[review.definitions]
+"ch.functions.other.runningaccumulate" = "e406342a7663005b03bb947e2775df42541993de7f2ecbf56072236f27087c1a"
+
+[[review]]
+id = "ch-functions-1703"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.runningdifference",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted ka00e156a6937. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.runningdifference" = "9dce84b42bda318e56dc25bd33e9c26a095b244dcbfd67f700bb989a59f3803c"
+
+[review.definitions]
+"ch.functions.other.runningdifference" = "5184d1c7be4b4b2667fc653096ac179363750ee7f99208a601bb04c5a6e8dff6"
+
+[[review]]
+id = "ch-functions-1704"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.runningdifferencestartingwithfirstvalue",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted ke38430d11b11. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.runningdifferencestartingwithfirstvalue" = "456371835c9a0d40d4c6420a930e255d45d8700fa465e1b9241472caac48a283"
+
+[review.definitions]
+"ch.functions.other.runningdifferencestartingwithfirstvalue" = "a65ad7cfab800257a9c02813add66ee736d5ef3862ca483a1622208f2a6f4a1e"
+
+[[review]]
+id = "ch-functions-1705"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.sleep",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k2de4bf569d69. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.sleep" = "7b92783a002272f467bf09ee3dfed8b4c8dd2bdc10e0460ce3ca08dd55143728"
+
+[review.definitions]
+"ch.functions.other.sleep" = "86bda547785b249a40231bd4d52d84571adcce7549e6d87ea5da7761286a3711"
+
+[[review]]
+id = "ch-functions-1706"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.sleepeachrow",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k7293fbf1a443. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.sleepeachrow" = "3fa5960f4a8f4080a3e6fe10d7d77f317408e6bdeb9838d7afb55a20cd7ca792"
+
+[review.definitions]
+"ch.functions.other.sleepeachrow" = "e03f449bfe472b3249b6e29623dd808c25c1a2f29d9b8e544f67a641fda81109"
+
+[[review]]
+id = "ch-functions-1707"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.throwif",
+]
+note = "Checked the pinned syntax and parser trees against 13 obligations. ClickHouse accepted kaa209e15b7f1. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.throwif" = "dab1604a594f3da9fdcfc18c6928f724d832241d0676da7afe05116438c9928a"
+
+[review.definitions]
+"ch.functions.other.throwif" = "7b3012102ede6f9a8998ed0c0345b423b7b068c3066d9c8cef3882f9cfdfc3c0"
+
+[[review]]
+id = "ch-functions-1708"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.uniqthetaintersect",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted ke88f0d221e91. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.uniqthetaintersect" = "f97c694d3e32a6d5b6fd8d808d4d5e197923b15c7f61a7b54531e063c08e7b59"
+
+[review.definitions]
+"ch.functions.other.uniqthetaintersect" = "cc8240bbcfed51ff80feb5bb87b1dd29166a5a45d1ad26a5f7527b8fe30a06d4"
+
+[[review]]
+id = "ch-functions-1709"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.uniqthetanot",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k676a672c15cc. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.uniqthetanot" = "5f26da817280355275fbbdaf3f5b30471fd73008372dabaab00fc5f63982c941"
+
+[review.definitions]
+"ch.functions.other.uniqthetanot" = "e649e5c7d4fac10c60b74bfffe2d7c57b49809184af1ac2f370aed652ff3f94d"
+
+[[review]]
+id = "ch-functions-1710"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.other.uniqthetaunion",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted kfac24e6666ec. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.other.uniqthetaunion" = "8761d9d0ef8fba6de7a2ac52272375b9c925fc05ab25d03f99530b3b54bcc500"
+
+[review.definitions]
+"ch.functions.other.uniqthetaunion" = "979466ba78a9b37c8bbe98af67de33e54131778f214538a6505ff3ccaa606589"
+
+[[review]]
+id = "ch-functions-1711"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.random.fuzzbits",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k8d586f8c8ead. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.random.fuzzbits" = "70717882a69a2fc2705ec0706328ee2f970a920193b969260e263bcc613592cb"
+
+[review.definitions]
+"ch.functions.random.fuzzbits" = "2669bebd604da0f177b7f39a8c0726046db9fc90db79709907a6b98b1884fb9c"
+
+[[review]]
+id = "ch-functions-1712"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.random.randbernoulli",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted kf20be32800f4. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.random.randbernoulli" = "76a03900753b56efb3bac987f4781346fba4450366487048b14121100a165ad7"
+
+[review.definitions]
+"ch.functions.random.randbernoulli" = "0dc07c83ac182be5c4365c08648d0f4a279e0fa7619b72ec109bd190230e0166"
+
+[[review]]
+id = "ch-functions-1713"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.random.randbinomial",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted k5dbf4fc7429c. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.random.randbinomial" = "53908323facfcdbbb592274b6fe8e20a050c266676112aa55682078bc2609061"
+
+[review.definitions]
+"ch.functions.random.randbinomial" = "7a7f516232388302956acecd331b4b4405e3ad3961a331670ab21eef3f013af3"
+
+[[review]]
+id = "ch-functions-1714"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.random.randchisquared",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted kbd39d1036ff9. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.random.randchisquared" = "8a70329aa022da4283d8284a97450d829b38cd222d71d8d76dc14e079a06d689"
+
+[review.definitions]
+"ch.functions.random.randchisquared" = "24494c4ab9b3d5be017c15b90bd48931f16fb83330382a4aeb9ad7ac429fa5a6"
+
+[[review]]
+id = "ch-functions-1715"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.random.randexponential",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted k3eaae5ba37d6. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.random.randexponential" = "6e782000052eb86f4e91794a20074b08f188924f412bbff17af3cbc4cf50dc8f"
+
+[review.definitions]
+"ch.functions.random.randexponential" = "3756fa69617d053539715fbbb31be7518d683c1f9183dcc3344ea6614afa3f0e"
+
+[[review]]
+id = "ch-functions-1716"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.random.randfisherf",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted k1ed7aacd232b. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.random.randfisherf" = "274b4808d8f90002c77dcbffa052fceb19a6ff4159574540a5baa1b46ae552c5"
+
+[review.definitions]
+"ch.functions.random.randfisherf" = "1b70e173e06d617540a970211417424d569ce6aa895547ba334addd40282496a"
+
+[[review]]
+id = "ch-functions-1717"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.random.randlognormal",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted kc7c7a3fcc97d. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.random.randlognormal" = "ac3d530127cf0e6a97d3554a587141442659c8eb1868d146131818f1efe9c755"
+
+[review.definitions]
+"ch.functions.random.randlognormal" = "515c1c85993f99daaaab3ce6e9e22e3bc293f31d88240828a594b108b39603bd"
+
+[[review]]
+id = "ch-functions-1718"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.random.randnegativebinomial",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted kd9fe8777d944. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.random.randnegativebinomial" = "4e51245b0d439dba1456b18a3a0aa8f4664d4dda36c894db22e5f08f5de73009"
+
+[review.definitions]
+"ch.functions.random.randnegativebinomial" = "3d5943e746eb25c84cdfa8d8bbf7297dc0e2b46694d305432a05e13e08a97bfd"
+
+[[review]]
+id = "ch-functions-1719"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.random.randnormal",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted k7238e5cb3b6d. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.random.randnormal" = "d3d81fba28eb1e9cc974e1ed48b63289bda153ed5c497d7ccb3398e3f6adc8a1"
+
+[review.definitions]
+"ch.functions.random.randnormal" = "6aa56263b1ec2712a6a2b4c6cf603e598a75f9fdf1096166f12aa03d120d865f"
+
+[[review]]
+id = "ch-functions-1720"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.random.randstudentt",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted kd2e54a2469bb. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.random.randstudentt" = "394865f345ab79a7163833caf3245e93a136e91d36c4c834da9be155c831329f"
+
+[review.definitions]
+"ch.functions.random.randstudentt" = "7e1582ab512f9e5afec05cc267f13a186b6a1ec1fa52c8972aedb6c09bcce75d"
+
+[[review]]
+id = "ch-functions-1721"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.random.randuniform",
+]
+note = "Checked the pinned syntax and parser trees against 11 obligations. ClickHouse accepted k25b8761ce0a9. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.random.randuniform" = "9fe8c7c0348b888df02237b1d7cc96d77d527263022e20f3488723e975363034"
+
+[review.definitions]
+"ch.functions.random.randuniform" = "46ab8c6e565a7e27dbd87c3f8cae5f905d07aea41fc002f8dee1bfb21329f843"
+
+[[review]]
+id = "ch-functions-1722"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.hasalltoken",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted kba30d10d9cd4. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.string-search.hasalltoken" = "f710aad8063dd19d814d876fc88973ca9dfe17b3f9da8eebfd80095b507be50f"
+
+[review.definitions]
+"ch.functions.string-search.hasalltoken" = "6e591b449ed94a72eb606f48301619fef529b7e6d0bbec165469e3fdbe8cbef0"
+
+[[review]]
+id = "ch-functions-1723"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.hasalltokens",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted kdc58b8ff4f54. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.string-search.hasalltokens" = "f2b2f9180fa9e72eff582a1119e4a2faa83910e3726a5c363f861d53fe1c3bcf"
+
+[review.definitions]
+"ch.functions.string-search.hasalltokens" = "a5dad32185e09798fdbaba4d766061163ac36b66dc1db7003e242ded8c2b138c"
+
+[[review]]
+id = "ch-functions-1724"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.hasanytoken",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted keca81d524b23. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.string-search.hasanytoken" = "634a576d50be613af21a63da4e4f0c510eb7fe24149933591291a3577d99806b"
+
+[review.definitions]
+"ch.functions.string-search.hasanytoken" = "b632af8ebb593e1cc4e9596edd79d26fee7cfed6fe84e8288b8619ccc72c021e"
+
+[[review]]
+id = "ch-functions-1725"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.string-search.hasanytokens",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k3de69c1a4cfa. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.string-search.hasanytokens" = "e72849a624848f19a2b6bac79a91249f0ea6c71fed20ca5c7eefa9fec73060ba"
+
+[review.definitions]
+"ch.functions.string-search.hasanytokens" = "10f7c6c28ab85441d83a8d58c5434ad6c8ed0bf91fd5b3f3f53d590d1654e411"
+
+[[review]]
+id = "ch-functions-1726"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.cluster.cluster",
+]
+note = "Checked the pinned syntax and parser trees against 19 obligations. ClickHouse accepted k13f6171557f8. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.cluster.cluster" = "da12181341e61faabc3d1569dbc3fe2bc8a71df45c7cc8a61119b2d1498e8e5a"
+
+[review.definitions]
+"ch.functions.table.cluster.cluster" = "d48b39c26f74ab2316e4bcba49dd3e0fcc7b9211ae131a1b1317fdd6b88247f0"
+
+[[review]]
+id = "ch-functions-1727"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.cluster.clusterallreplicas",
+]
+note = "Checked the pinned syntax and parser trees against 19 obligations. ClickHouse accepted k24ee1bdc32ea. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.cluster.clusterallreplicas" = "a2e85b67a045020abcf6903c0e625853b9316a97e8a7415cb9874f0dc06b7995"
+
+[review.definitions]
+"ch.functions.table.cluster.clusterallreplicas" = "757c37202283234108289fa6b0e6c41a78050e3ac0ca8953d95bfc57cdc9bc90"
+
+[[review]]
+id = "ch-functions-1728"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.format",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted k390bb4002c48. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.format" = "a617773713fd8a2d825f6e0a2a565fcff156c493d4cfbd020d5f534cc00081fb"
+
+[review.definitions]
+"ch.functions.table.format" = "a0ea004687f68455cb729d569805fa6cab8de5e659ae0c483def4fe5e12a8c55"
+
+[[review]]
+id = "ch-functions-1729"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.generate",
+]
+note = "Checked the pinned syntax and parser trees against 19 obligations. ClickHouse accepted k923d73888a3b. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.generate" = "80202b3ab52247638d816dc092f690773e275b72cef3b4e383d32601d4edd723"
+
+[review.definitions]
+"ch.functions.table.generate" = "c1d9d655d38daa157f0612fc90ed5bb65b3d42900b2706cb62df6309b072fc04"
+
+[[review]]
+id = "ch-functions-1730"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.generate-series",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted ka9de01f5be28. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.generate-series" = "33e216eea07d79dc5ef791555b715f530dc3b19beb6f31afe852d16dc6ffd56f"
+
+[review.definitions]
+"ch.functions.table.generate-series" = "f3081d800919100fcb0ff046c5aaf6f351331a422b7d0d1a070b89e3a215f479"
+
+[[review]]
+id = "ch-functions-1731"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.loop.loop",
+]
+note = "Checked the pinned syntax and parser trees against 14 obligations. ClickHouse accepted k78757276a98f. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.loop.loop" = "c1758967dcf5d4ee07e7cffda65be5ac790aa7e4c910b22f79bb029342b61a34"
+
+[review.definitions]
+"ch.functions.table.loop.loop" = "777deeea01a53aead2f363a537a36eb1b3e6968c4122c9a9375e244db930b8e3"
+
+[[review]]
+id = "ch-functions-1732"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.loop.loop-2",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted k9cf3a693bdf5. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.loop.loop-2" = "fadb178411eace522a362f0f5ce3199f20b5b73ccc27d0cc4235c9bf451e5cdb"
+
+[review.definitions]
+"ch.functions.table.loop.loop-2" = "03fa3004856063abc7aaf734e808f2c0362f3eb3a91c83661cd2bb9432c81286"
+
+[[review]]
+id = "ch-functions-1733"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.loop.loop-other-table-function",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k0e00487d1128. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.loop.loop-other-table-function" = "74057c23973f807735e37037c177ae64e2c56f1a769d5ec8b4613f0bf08b9333"
+
+[review.definitions]
+"ch.functions.table.loop.loop-other-table-function" = "53dd992c63215dbff7ffac397d9bc15c3f42d6dd59fa2bae05d60ab774eefb79"
+
+[[review]]
+id = "ch-functions-1734"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.loop.loop.syntax",
+]
+note = "Checked the pinned syntax and parser trees against 14 obligations. ClickHouse accepted k6ed7c187332e. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.loop.loop.syntax" = "60dffca93809e66c9a8f9b1ec148ce66473639ecb2cd4db1b85b2bdce119f02a"
+
+[review.definitions]
+"ch.functions.table.loop.loop.syntax" = "900c969dbb918fdf79a08836ffb9b40652f491693c10ae57d8b2e76fe541e0b6"
+
+[[review]]
+id = "ch-functions-1735"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.merge",
+]
+note = "Checked the pinned syntax and parser trees against 6 obligations. ClickHouse accepted k114429d11ce9. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.merge" = "3f9b3add220fc57e398198e604cb8c91ff5116a8163576dfb6a8ab22ecee4e06"
+
+[review.definitions]
+"ch.functions.table.merge" = "850b41b199a4d1e9d4ffea0d063552d7ca03f0d341ada6d814fc2f1bd62b366e"
+
+[[review]]
+id = "ch-functions-1736"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.null",
+]
+note = "Checked the pinned syntax and parser trees against 4 obligations. ClickHouse accepted kabc448c9a37a. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.null" = "43d3511a9ba534870eed5422cfe5514120d858846ca736e2e2ebd41b844c0966"
+
+[review.definitions]
+"ch.functions.table.null" = "6713f51c3d4af4814e9e5aa2d1d57cea6f6599d08a8e603be726a95354302fb2"
+
+[[review]]
+id = "ch-functions-1737"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.numbers",
+]
+note = "Checked the pinned syntax and parser trees against 14 obligations. ClickHouse accepted k0a7937fc7d34. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.numbers" = "f7b93a03c692f878edc908b8013cbce000d47e40a75b69b751676f8c5122dc92"
+
+[review.definitions]
+"ch.functions.table.numbers" = "4206f7fc1dabd2a2e7170ce3bf1051798b5f8ead54b70158c81c6eae324c9683"
+
+[[review]]
+id = "ch-functions-1738"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.values",
+]
+note = "Checked the pinned syntax and parser trees against 20 obligations. ClickHouse accepted k53a6fb934d3f. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.values" = "7d31383f52eee1652b2c44fda904df8e22c23c7d5236f4009e58bea7e80256ce"
+
+[review.definitions]
+"ch.functions.table.values" = "3f5a1ec937eb99e74b1275970e23cc2465af00a8188d31c403cd762e1a501bcd"
+
+[[review]]
+id = "ch-functions-1739"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriescopytag",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted k6d6af187e6ba. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriescopytag" = "5d0bae5818f24b37df2347a5927211d81011add42b2633e1ca340bbdfec2ce3d"
+
+[review.definitions]
+"ch.functions.time-series.timeseriescopytag" = "c393bcede71cc55798c2679d7719487f8a4230d01aea06e56c4469e2a27f2b4d"
+
+[[review]]
+id = "ch-functions-1740"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriescopytags",
+]
+note = "Checked the pinned syntax and parser trees against 10 obligations. ClickHouse accepted kb94b4b4f89e3. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriescopytags" = "a3ed207596de017f8268830282808ce9a4c6279d0347f74ff166659aa566ed72"
+
+[review.definitions]
+"ch.functions.time-series.timeseriescopytags" = "ad172287bbeb6b7c33c94ad5b75f806809e7730281f0797619d7e601fb1e60fe"
+
+[[review]]
+id = "ch-functions-1741"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesextracttag",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k4a74cc7a7efa. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesextracttag" = "d0187c593be2583b56a5d0b439f928277a2b9b22fd46e1c44eddefeb9054de37"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesextracttag" = "5a53688a2c9002fc26430db93048e421cccd79c9eb3fe74cf91dc3ab769ce88c"
+
+[[review]]
+id = "ch-functions-1742"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesgrouptotags",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted kfb9340deb2f8. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesgrouptotags" = "238d8c860d2c9be80d7ea8183ad4a8f1dde2990f4578336ebef6d31094e1aa6e"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesgrouptotags" = "9dfff0705ae93675d5df9393791f6181ec93cff76ae15787dcd1857b39af91d5"
+
+[[review]]
+id = "ch-functions-1743"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesjointags",
+]
+note = "Checked the pinned syntax and parser trees against 12 obligations. ClickHouse accepted k4643c6dcbba2. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesjointags" = "792877af25912c522d017a4a2d5433cbf1350ebe0e6fb80bfeee489e3d4d5d29"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesjointags" = "a8beb1ea818bc85d364132f414c619f59f4eb88cf71b8f1ad739936692c5e504"
+
+[[review]]
+id = "ch-functions-1744"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesremovealltagsexcept",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k39c244de3f16. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesremovealltagsexcept" = "275d095895417227b8fa24d0ec8d1a175dae7cb4d5757349a913a498ddf1807f"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesremovealltagsexcept" = "4ded71aa610bf0ff8aeae04f988ec5c2c428418f2705414024d9768ec2a21046"
+
+[[review]]
+id = "ch-functions-1745"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesremovetag",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k68e74e746d3a. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesremovetag" = "fb63bb3189cb30c9feb363038de37730ae9b17ae25c0002fa444ad044dadb1bf"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesremovetag" = "564ca2a9fd67d8ea80758f5a2816c3951c373f48462d0cff14b56b13424b157b"
+
+[[review]]
+id = "ch-functions-1746"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesremovetags",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k340759741b4f. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesremovetags" = "7435862da8ad02103ec3bbb09d29bafa3bf709fc23ae3315e472b6dc249e9310"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesremovetags" = "1d87069eb16f30b001f1d24a5578a2a97d43611d0f79b267930705291533763e"
+
+[[review]]
+id = "ch-functions-1747"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesreplacetag",
+]
+note = "Checked the pinned syntax and parser trees against 14 obligations. ClickHouse accepted kc5cebed1cb83. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesreplacetag" = "dec4934fbe137473a7a6aaeddff71f7ce462d27efee4ee8c3da367216d69e035"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesreplacetag" = "ab3abffacff200e154d3ab26a90c1eaa73814b1dd356aff145dc2d68824ef8d9"
+
+[[review]]
+id = "ch-functions-1748"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesstoretags",
+]
+note = "Checked the pinned syntax and parser trees against 14 obligations. ClickHouse accepted k96b03c064134. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesstoretags" = "0c7b4a330c20c10c874561f2dd55cae37b547b54f29f84d2f4e1960f42775820"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesstoretags" = "b3e2b3d85676cc598b1e80ae62e4703430103d1261d9f70ebe834464e4adba68"
+
+[[review]]
+id = "ch-functions-1749"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriestagsgrouptotags",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted kdde7ea04a9c1. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriestagsgrouptotags" = "9d69b0d5ef1a567ab1155e4a1a11fc293f4ab2d5082d1eced53f5e7a559fcbbe"
+
+[review.definitions]
+"ch.functions.time-series.timeseriestagsgrouptotags" = "e41d6b3aa64eafcb2ae697163cbffea878cfd2ccde91c2d06e39e506ff7394eb"
+
+[[review]]
+id = "ch-functions-1750"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriestagstogroup",
+]
+note = "Checked the pinned syntax and parser trees against 18 obligations. ClickHouse accepted k84fb13db9ad4. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriestagstogroup" = "bf566a2a0ecad570fd5b98e453286203084c8f6afe64d19959c8093005b5cb1c"
+
+[review.definitions]
+"ch.functions.time-series.timeseriestagstogroup" = "4fa34aa5e2ff1c32e1abd3bb79f001a01173cac2b2fc4de12143c9787c188bf6"
+
+[[review]]
+id = "ch-functions-1751"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.totime64",
+]
+note = "The pinned one-argument syntax parses but returns code 42. The supplemental two-argument call with scale 3 runs and retains both arguments. No execution claim for one argument."
+
+[review.fingerprints]
+"ch.functions.type-conversion.totime64" = "545d9b5e6ed46aff94862b504141ddd54d2a89d7c13cf04b60a3187778541f25"
+
+[review.definitions]
+"ch.functions.type-conversion.totime64" = "d8072b539c52b1be0b8d36e4d1f876cf9cd8803af3fd235b10dc961e872b8337"
+
+[[review]]
+id = "ch-functions-1752"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.uniqtheta.uniqthetaintersect",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted ke88f0d221e91. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.uniqtheta.uniqthetaintersect" = "f97c694d3e32a6d5b6fd8d808d4d5e197923b15c7f61a7b54531e063c08e7b59"
+
+[review.definitions]
+"ch.functions.uniqtheta.uniqthetaintersect" = "f0c033cee8cc8cf8f8de44a81550b0e175f0f51b81f00051fd0e035b8a5d7050"
+
+[[review]]
+id = "ch-functions-1753"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.uniqtheta.uniqthetanot",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted k676a672c15cc. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.uniqtheta.uniqthetanot" = "5f26da817280355275fbbdaf3f5b30471fd73008372dabaab00fc5f63982c941"
+
+[review.definitions]
+"ch.functions.uniqtheta.uniqthetanot" = "7bb548c85f562aa84a8a2ce772d8a7ef6e3bf0b19e9ac2b56262d66f53764fe9"
+
+[[review]]
+id = "ch-functions-1754"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.uniqtheta.uniqthetaunion",
+]
+note = "Checked the pinned syntax and parser trees against 8 obligations. ClickHouse accepted kfac24e6666ec. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.uniqtheta.uniqthetaunion" = "8761d9d0ef8fba6de7a2ac52272375b9c925fc05ab25d03f99530b3b54bcc500"
+
+[review.definitions]
+"ch.functions.uniqtheta.uniqthetaunion" = "0328b042e96096f21b6a62e45a48e8a9442e21cf1e56f9fc4e52167e6e859a7e"
+
+[[review]]
+id = "ch-functions-1755"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.uuid.datetime64tosnowflake",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k99054b360c43. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.uuid.datetime64tosnowflake" = "69b670bbd5b3480572e440f7ae61d92150d314ef7be3b693e886e3b070b74bb8"
+
+[review.definitions]
+"ch.functions.uuid.datetime64tosnowflake" = "9b1a7306634bac3d54fb90b31855c4b8e41dd72e06836c9d3f48003898de9036"
+
+[[review]]
+id = "ch-functions-1756"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.uuid.datetimetosnowflake",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k6e08decbf8d8. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.uuid.datetimetosnowflake" = "5291403541fc3729d2c411cd6bccac3d537ac30caedb5ce652231aba47029da3"
+
+[review.definitions]
+"ch.functions.uuid.datetimetosnowflake" = "e4af31d9b7a53185bfcb9a804bab248f447e2266966899fb4a97fadc750fdc1c"
+
+[[review]]
+id = "ch-functions-1757"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.uuid.snowflaketodatetime",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted kcb2d691df9b2. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.uuid.snowflaketodatetime" = "8392e33168bcc681b496d9f15ec7ae4092df0292692462b94f7663b5a00e0282"
+
+[review.definitions]
+"ch.functions.uuid.snowflaketodatetime" = "e366395c50525075ef3de1d2dd00189a5fac7ce8bf8d313c179905fe18e94db6"
+
+[[review]]
+id = "ch-functions-1758"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:37:05Z"
+verdict = "approved"
+forms = [
+  "ch.functions.uuid.snowflaketodatetime64",
+]
+note = "Checked the pinned syntax and parser trees against 9 obligations. ClickHouse accepted k791c76014db2. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.uuid.snowflaketodatetime64" = "5babbe9246c736389627a1e079b57dd549c92437dcf294ab9d3f4e6391d60e8f"
+
+[review.definitions]
+"ch.functions.uuid.snowflaketodatetime64" = "6af36d681f0db12372fd7b3b037eed2e80108f8d108980f7abcef9b78ce6be11"
+
+[[review]]
+id = "ch-functions-1759"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:45:03Z"
+verdict = "approved"
+forms = [
+  "ch.functions.table.fuzzjson",
+]
+note = "Checked the pinned syntax and parser trees against 21 obligations. ClickHouse accepted ka2da351560a4. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.table.fuzzjson" = "2f6d09fad49816e4e4d77531fa1409a8c157df76b31d35d58e1cbc71be22f123"
+
+[review.definitions]
+"ch.functions.table.fuzzjson" = "4c8f217db325d0a3c6767c34353324d9309ed67754495c4ec96e1ea0fff991ee"
+
+[[review]]
+id = "ch-functions-1760"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:45:03Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesidtogroup",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted kc2e118639322. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesidtogroup" = "1a42442017f7c2b22f4f80383a83a86b4b2ee8f7933e622dd85008ce709ddc73"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesidtogroup" = "29abd09b0c6dbb6e398948dd41e5b37e6f81eb25d0b6fda1219cb8124a0bb11a"
+
+[[review]]
+id = "ch-functions-1761"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:45:03Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesidtotags",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k1ce46a680031. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesidtotags" = "f6ad41d1ef388a9d2e419eb5b894c257f1a4ddd63f5a75338ca5c6c881d3b857"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesidtotags" = "fcf8028be66489151907a07f53b45047ba4bb8446bedb1e282b0645555236cf5"
+
+[[review]]
+id = "ch-functions-1762"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:45:03Z"
+verdict = "approved"
+forms = [
+  "ch.functions.time-series.timeseriesidtotagsgroup",
+]
+note = "Checked the pinned syntax and parser trees against 5 obligations. ClickHouse accepted k663c8325cadb. The post-parse errors cover syntax only."
+
+[review.fingerprints]
+"ch.functions.time-series.timeseriesidtotagsgroup" = "ce478adcfd5d8f5e08ac4ce6bc7c7ae47ee823ffae07f1e62ea03ce847a38086"
+
+[review.definitions]
+"ch.functions.time-series.timeseriesidtotagsgroup" = "096ab6126a2b0d87bc8fde3b32feacdbfddc84fedd17eb8b547e04ed2ea76dce"
+
+[[review]]
+id = "ch-functions-1763"
+family = "functions"
+parser_tree = "20a1fd027523c94e864bbc957be09574a557628e"
+reviewed_utc = "2026-12-28T07:45:03Z"
+verdict = "approved"
+forms = [
+  "ch.functions.window",
+]
+note = "kfa148e525d31 covers the full window combination with c2 partition, c1 ordering, and ROWS BETWEEN 1 PRECEDING AND CURRENT ROW."
+
+[review.fingerprints]
+"ch.functions.window" = "b3e03adf4a139d564dcfb5434234a87b8ad3501e0bab268df12bd200f413e6b0"
+
+[review.definitions]
+"ch.functions.window" = "d06ee221d29b51c045b6217ca11d852e8f62dcd505d3dbff29cc6b2313771487"
