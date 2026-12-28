@@ -229,7 +229,7 @@ fn ordinal_projection<'s>(group: &'s Expression, select: &'s Select) -> Option<&
     }
 }
 
-/// Databricks keeps ALL as a bare sort key. A real input column takes precedence.
+/// Databricks keeps ALL as a bare sort key. Resolve real input names and projected aliases first.
 pub(crate) fn order_by_all(order: &OrderBy, level: RuleLevel<'_, '_>) -> bool {
     if order.siblings {
         return false;
@@ -245,10 +245,20 @@ pub(crate) fn order_by_all(order: &OrderBy, level: RuleLevel<'_, '_>) -> bool {
         Expression::Identifier(identifier) => identifier,
         _ => return false,
     };
-    !name.quoted
-        && name.name.eq_ignore_ascii_case("ALL")
-        && (Engine::of(level.context) != Engine::Databricks
-            || !level.input_names().contains(level.key(name).as_str()))
+    if name.quoted || !name.name.eq_ignore_ascii_case("ALL") {
+        return false;
+    }
+    if Engine::of(level.context) != Engine::Databricks {
+        return true;
+    }
+    let wanted = level.key(name);
+    !level
+        .scope
+        .sources
+        .iter()
+        .flat_map(|source| source.query.columns.iter())
+        .chain(&level.scope.aliases)
+        .any(|column| level.context.profile.same_identifier(&column.key, &wanted))
 }
 
 /// The output aliases later clauses may read in place of the expressions they name.
