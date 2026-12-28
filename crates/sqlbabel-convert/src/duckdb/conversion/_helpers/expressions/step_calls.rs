@@ -360,7 +360,7 @@ fn column_type(family: &str) -> Result<&'static str, String> {
         ("time", _) => Ok("TIME"),
         ("date", _) => Ok("DATE"),
         ("timestamp" | "timestamp_ns", _) => Ok("DATETIME"),
-        (WINDOW_FAMILY | "bigint", _) => Ok("INT64"),
+        (WINDOW_FAMILY | "bigint" | "integer", _) => Ok("INT64"),
         (_, Some(_)) => Ok("NUMERIC"),
         _ => Err(format!(
             "BigQuery takes no step operand of family {family} yet"
