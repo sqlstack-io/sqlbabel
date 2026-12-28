@@ -322,3 +322,37 @@ note = "ClickHouse 26.1.12.23 syntax only. Inheritance, limits, names, storage, 
 
 [review.definitions]
 "ch.security_admin.create.settings-profile" = "b1463dde918e417ebff09a9d3da7b1c9ccaa65ac0af7a1453ec94b7cccc6a2fa"
+
+[[review]]
+id = "ch-security-admin-020"
+family = "security_admin"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:33:05Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.alter.quota",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Key lists, intervals, limits and role targets retain their structure. Native parsing agrees on positive and negative cases. Post-parse errors count only for syntax."
+
+[review.fingerprints]
+"ch.security_admin.alter.quota" = "ef889a8882031e5be6d2bcfd0c3e78590810f904a1667f71f2209f127316572b"
+
+[review.definitions]
+"ch.security_admin.alter.quota" = "c1f234abe30b164de54deca22c99342d6ace9ff36e197613090ad322cfb683fc"
+
+[[review]]
+id = "ch-security-admin-021"
+family = "security_admin"
+parser_tree = "f05828e355f85bce1641e2b0443957a37217f224"
+reviewed_utc = "2026-12-28T10:33:05Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.create.quota",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Key lists, intervals, limits and role targets retain their structure. Native parsing agrees on positive and negative cases. Post-parse errors count only for syntax."
+
+[review.fingerprints]
+"ch.security_admin.create.quota" = "da8aec3f089fad0e50d0f4c26477b5451e04d54b1cf753d5837b7212d0229a39"
+
+[review.definitions]
+"ch.security_admin.create.quota" = "6d9f6f635a051bab8c20bdb704ef5da61f665abf873a9a992717318c674f501d"
