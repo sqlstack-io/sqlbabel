@@ -7,6 +7,7 @@ import duckdb
 import pyarrow as pa
 import pytest
 
+from scripts.compatibility._helpers import inputs
 from scripts.compatibility._helpers.compose import (
     _array_output_site,
     _guard_gap,
@@ -21,7 +22,7 @@ from scripts.compatibility._helpers.compose import (
     reviewed_warning,
 )
 from scripts.compatibility._helpers.receipts import control_receipt, digest, fingerprint
-from scripts.compatibility._helpers.route_forms import route_forms, scripted
+from scripts.compatibility._helpers.route_forms import catalogue_step, credit, route_forms, scripted
 from scripts.compatibility._helpers.route_rows import (
     _cell,
     _same_engine_or_replayed,
@@ -43,6 +44,7 @@ from scripts.compatibility.constants import (
 from scripts.compatibility.exceptions import InputMismatch
 from scripts.compatibility.types import Row
 from tests.unit.scripts.compatibility._test_types import (
+    CatalogueStepTestCase,
     ClickhouseNanTestCase,
     PrecisionWarningTestCase,
     RouteArrayTestCase,
@@ -2498,3 +2500,137 @@ def test_given_a_conversion_when_classing_credit_then_only_scripts_count_as_scri
     test_case: ScriptedTestCase,
 ) -> None:
     assert scripted(test_case.conversion) is test_case.expected_scripted, test_case.description
+
+
+SEQUENCE_STEP: str = "snowflake.catalogue_sequence"
+SEQUENCE_SETUP: tuple[str, ...] = ('CREATE SEQUENCE "IDS" START 13 INCREMENT 3',)
+SEQUENCE_READ: str = "SELECT start_value FROM duckdb_sequences() WHERE sequence_name = 'IDS'"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        CatalogueStepTestCase(
+            "bound read", SEQUENCE_STEP, SEQUENCE_SETUP, SEQUENCE_READ, "stepped"
+        ),
+        CatalogueStepTestCase(
+            "unlisted family",
+            "snowflake.catalogue_other",
+            SEQUENCE_SETUP,
+            SEQUENCE_READ,
+            "emulated",
+        ),
+        CatalogueStepTestCase(
+            "mutated setup",
+            SEQUENCE_STEP,
+            ('CREATE SEQUENCE "IDS" START 13 INCREMENT 4',),
+            SEQUENCE_READ,
+            "emulated",
+        ),
+        CatalogueStepTestCase(
+            "read skips setup", SEQUENCE_STEP, SEQUENCE_SETUP, "SELECT 13", "emulated"
+        ),
+        CatalogueStepTestCase("missing setup", SEQUENCE_STEP, (), SEQUENCE_READ, "emulated"),
+        CatalogueStepTestCase(
+            "refused companion",
+            SEQUENCE_STEP,
+            SEQUENCE_SETUP,
+            SEQUENCE_READ,
+            "emulated",
+            steps=("s.text",),
+        ),
+        CatalogueStepTestCase(
+            "source skips setup",
+            SEQUENCE_STEP,
+            SEQUENCE_SETUP,
+            SEQUENCE_READ,
+            "emulated",
+            source_sql="SELECT 13",
+        ),
+        CatalogueStepTestCase(
+            "changed receipt",
+            SEQUENCE_STEP,
+            SEQUENCE_SETUP,
+            SEQUENCE_READ,
+            "emulated",
+            receipt="other",
+        ),
+        CatalogueStepTestCase(
+            "unverified receipt",
+            SEQUENCE_STEP,
+            SEQUENCE_SETUP,
+            SEQUENCE_READ,
+            "emulated",
+            rechecked=False,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_catalogue_proof_when_reading_then_only_its_program_is_stepped(
+    test_case: CatalogueStepTestCase,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    program: Row = {
+        "profile": ROUTE_PROFILES[CLICKHOUSE],
+        "sql": "SELECT 13 AS start_value",
+        "setup": [],
+        "closed_setup": list(test_case.setup),
+        "catalogue_step": test_case.step,
+    }
+    proof: str = json.dumps(
+        {
+            "source_setup": list(SEQUENCE_SETUP),
+            "source_sql": "SHOW SEQUENCES LIKE 'IDS'",
+            "setup": list(SEQUENCE_SETUP),
+            "read": SEQUENCE_READ,
+            "profile": program["profile"],
+            "writer": program["sql"],
+            "receipt": "observation",
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    writer: Path = tmp_path / "steps" / CLICKHOUSE
+    path: Path = writer / test_case.step
+    path.mkdir(parents=True)
+    (writer / "refusals.toml").write_text('[[refusal]]\nstep = "s.text"\n')
+    (path / "inputs.jsonl").write_text(json.dumps([proof]) + "\n")
+    (path / "receipt.json").write_text(
+        json.dumps(
+            {
+                "step": test_case.step,
+                "writer": CLICKHOUSE,
+                "inputs_sha256": inputs.digest(path / "inputs.jsonl"),
+            }
+        )
+    )
+    monkeypatch.setattr(inputs, "pinned_snapshot", lambda **_: tmp_path)
+    monkeypatch.setattr(inputs, "step_blocks", lambda: {test_case.step: "duckdb.catalogue"})
+    pins: Row = {"steps": {}}
+    source: Row = {"setup": list(test_case.setup), "sql": test_case.read, "steps": test_case.steps}
+    step: str | None = catalogue_step(
+        row={
+            "conversion": source,
+            "hash": "source",
+            "source_setup": list(SEQUENCE_SETUP),
+            "source_sql": test_case.source_sql,
+        },
+        program=program,
+        receipt={
+            "rechecked": test_case.rechecked,
+            "sha256": test_case.receipt,
+            SUPPLEMENT: {
+                "source": "source",
+                "target": CLICKHOUSE,
+                "statement_sha256": "statement",
+            },
+        },
+        proofs=inputs.catalogue_proofs(pins=pins, target=CLICKHOUSE),
+        positive=inputs.proven_steps(pins=pins, target=CLICKHOUSE, include_refusals=False),
+    )
+    case: Row = {"scripted": True, "steps": [test_case.step], "catalogue_step": step}
+    assert (
+        credit(linked={"a"}, cases={"a": case}, blocks={test_case.step: "duckdb.catalogue"})
+        == test_case.expected_credit
+    )
