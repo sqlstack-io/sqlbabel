@@ -8295,3 +8295,1695 @@ anchor = "doc.statements.alter.settings-profile / Syntax"
 sql = "ALTER SETTINGS PROFILE IF EXISTS v1 RENAME TO v2 ON CLUSTER default DROP ALL PROFILES DROP ALL SETTINGS DROP PROFILES p1 , p2 DROP SETTINGS max_threads , max_block_size ADD SETTINGS max_memory_usage = 1024 MODIFY SETTINGS max_threads = 2 MIN = 1 MAX = 4 CONST , max_block_size = 128 ADD PROFILES p3 , p4 TO u1 , u2"
 context = "raw"
 expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "positive"
+target = ""
+note = "the documented form with every required part and no optional part"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN c1 Int32"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ IF EXISTS ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_absent"
+target = "[ IF EXISTS ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN c1 Int32"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "operand_type_class"
+target = "<name>"
+note = "a valid identifier"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN c1 Int32"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ <type> ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_absent"
+target = "[ <type> ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN c1 DEFAULT 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "operand_type_class"
+target = "<type> in [ <type> ]"
+note = "a valid data_type"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ <default_expr> ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_absent"
+target = "[ <default_expr> ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN c1 Int32"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "operand_type_class"
+target = "<default_expr> in [ <default_expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ <codec> ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_absent"
+target = "[ <codec> ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN c1 Int32"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "operand_type_class"
+target = "<codec> in [ <codec> ]"
+note = "a valid operand"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ TTL <ttl_expr> ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_absent"
+target = "[ TTL <ttl_expr> ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN c1 Int32"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "operand_type_class"
+target = "<ttl_expr> in [ TTL <ttl_expr> ]"
+note = "a valid expression"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ <settings> ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_absent"
+target = "[ <settings> ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN c1 Int32"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "operand_type_class"
+target = "<settings> in [ <settings> ]"
+note = "a valid operand"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ AFTER <name_after> | FIRST ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_absent"
+target = "[ AFTER <name_after> | FIRST ]"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN c1 Int32"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "alternative"
+target = "[ AFTER <name_after> | FIRST ] → AFTER <name_after>"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "operand_type_class"
+target = "<name_after> in [ AFTER <name_after> | FIRST ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ IF EXISTS ] #2"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 ALTER COLUMN IF EXISTS c1 TYPE Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ <default_expr> ] #2"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 ALTER COLUMN IF EXISTS c1 TYPE Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "operand_type_class"
+target = "<default_expr> in [ <default_expr> ] #2"
+note = "a valid expression"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 ALTER COLUMN IF EXISTS c1 TYPE Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ <codec> ] #2"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 ALTER COLUMN IF EXISTS c1 TYPE Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "operand_type_class"
+target = "<codec> in [ <codec> ] #2"
+note = "a valid operand"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 ALTER COLUMN IF EXISTS c1 TYPE Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ TTL <ttl_expr> ] #2"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 ALTER COLUMN IF EXISTS c1 TYPE Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "operand_type_class"
+target = "<ttl_expr> in [ TTL <ttl_expr> ] #2"
+note = "a valid expression"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 ALTER COLUMN IF EXISTS c1 TYPE Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ <settings> ] #2"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 ALTER COLUMN IF EXISTS c1 TYPE Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "operand_type_class"
+target = "<settings> in [ <settings> ] #2"
+note = "a valid operand"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 ALTER COLUMN IF EXISTS c1 TYPE Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "option_present"
+target = "[ AFTER <name_after> | FIRST ] #2"
+note = ""
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 ALTER COLUMN IF EXISTS c1 TYPE Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "operand_type_class"
+target = "<name_after> in [ AFTER <name_after> | FIRST ] #2"
+note = "a valid identifier"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 ALTER COLUMN IF EXISTS c1 TYPE Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN IF EXISTS c1 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) + INTERVAL 1 DAY SETTINGS ( max_compress_block_size = 1024 ) AFTER c2"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "identifier_class"
+target = "<name>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN \"v1 Q\" Int32"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "identifier_class"
+target = "<name>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN SELECT Int32"
+context = "raw"
+expect = "accept"
+also_sql = "ALTER TABLE t1 MODIFY COLUMN \"SELECT\" Int32"
+also_expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "identifier_class"
+target = "<name_after>"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN c1 Int32 AFTER \"v1 Q\""
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "identifier_class"
+target = "<name_after>"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+anchor = "doc.statements.alter.column / MODIFY COLUMN"
+sql = "ALTER TABLE t1 MODIFY COLUMN c1 Int32 AFTER SELECT"
+context = "raw"
+expect = "accept"
+also_sql = "ALTER TABLE t1 MODIFY COLUMN c1 Int32 AFTER \"SELECT\""
+also_expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "option_present"
+target = "[ <db> . ]"
+note = ""
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster> ]"
+note = ""
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "operand_type_class"
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "option_present"
+target = "[ IF NOT EXISTS ]"
+note = ""
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "option_present"
+target = "[ GROUP BY ]"
+note = ""
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "option_present"
+target = "[ ORDER BY ]"
+note = ""
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "option_present"
+target = "[ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
+note = ""
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "operand_type_class"
+target = "<setting_name1> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "operand_type_class"
+target = "<setting_value1> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
+note = "a valid expression"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "operand_type_class"
+target = "<setting_name2> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
+note = "a valid identifier"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "operand_type_class"
+target = "<setting_value2> in [ WITH SETTINGS ( <setting_name1> = <setting_value1> , <setting_name2> = <setting_value2> , ... ) ]"
+note = "a valid expression"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.alter.projection.add-projection-select"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.statements.alter.projection / ADD PROJECTION"
+sql = "ALTER TABLE default . t1 ON CLUSTER default ADD PROJECTION IF NOT EXISTS p1 ( SELECT c1 GROUP BY c1 ORDER BY c1 ) WITH SETTINGS ( x = 1 , y = 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "option_present"
+target = "[ IF NOT EXISTS ]"
+note = ""
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "option_present"
+target = "[ <db> . ]"
+note = ""
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster> ]"
+note = ""
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "operand_type_class"
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "option_present"
+target = "[ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
+note = ""
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "operand_type_class"
+target = "<expr1> in [ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
+note = "a valid expression"
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "option_present"
+target = "[ <compression_codec> ]"
+note = ""
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "operand_type_class"
+target = "<compression_codec> in [ <compression_codec> ]"
+note = "a valid operand"
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "option_present"
+target = "[ TTL <expr1> ]"
+note = ""
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "operand_type_class"
+target = "<expr1> in [ TTL <expr1> ]"
+note = "a valid expression"
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+anchor = "doc.statements.create.table / CONSTRAINT"
+sql = "CREATE TABLE IF NOT EXISTS default . t3 ON CLUSTER default ( c3 Int32 DEFAULT 1 CODEC ( ZSTD ) TTL toDateTime ( 0 ) , c4 Int32 , CONSTRAINT x CHECK c3 > 0 , CONSTRAINT y CHECK c4 > 0 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-temporary-table"
+kind = "option_present"
+target = "[ OR REPLACE ]"
+note = ""
+anchor = "doc.statements.create.table / Temporary Tables"
+sql = "CREATE OR REPLACE TEMPORARY TABLE t3 ( c3 Int32 DEFAULT 1 , c4 INT DEFAULT 2 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-temporary-table"
+kind = "option_present"
+target = "[ IF NOT EXISTS ]"
+note = ""
+anchor = "doc.statements.create.table / Temporary Tables"
+sql = "CREATE TEMPORARY TABLE IF NOT EXISTS t3 ( c3 Int32 DEFAULT 1 , c4 INT DEFAULT 2 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-temporary-table"
+kind = "option_present"
+target = "[ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
+note = ""
+anchor = "doc.statements.create.table / Temporary Tables"
+sql = "CREATE TEMPORARY TABLE IF NOT EXISTS t3 ( c3 Int32 DEFAULT 1 , c4 INT DEFAULT 2 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-temporary-table"
+kind = "operand_type_class"
+target = "<expr1> in [ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ]"
+note = "a valid expression"
+anchor = "doc.statements.create.table / Temporary Tables"
+sql = "CREATE TEMPORARY TABLE IF NOT EXISTS t3 ( c3 Int32 DEFAULT 1 , c4 INT DEFAULT 2 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-temporary-table"
+kind = "option_present"
+target = "[ { DEFAULT | MATERIALIZED | ALIAS } <expr2> ]"
+note = ""
+anchor = "doc.statements.create.table / Temporary Tables"
+sql = "CREATE TEMPORARY TABLE IF NOT EXISTS t3 ( c3 Int32 DEFAULT 1 , c4 INT DEFAULT 2 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-temporary-table"
+kind = "operand_type_class"
+target = "<expr2> in [ { DEFAULT | MATERIALIZED | ALIAS } <expr2> ]"
+note = "a valid expression"
+anchor = "doc.statements.create.table / Temporary Tables"
+sql = "CREATE TEMPORARY TABLE IF NOT EXISTS t3 ( c3 Int32 DEFAULT 1 , c4 INT DEFAULT 2 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-temporary-table"
+kind = "option_present"
+target = "[ ENGINE = <engine> ]"
+note = ""
+anchor = "doc.statements.create.table / Temporary Tables"
+sql = "CREATE TEMPORARY TABLE IF NOT EXISTS t3 ( c3 Int32 DEFAULT 1 , c4 INT DEFAULT 2 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.table.create-temporary-table"
+kind = "operand_type_class"
+target = "<engine> in [ ENGINE = <engine> ]"
+note = "a valid operand"
+anchor = "doc.statements.create.table / Temporary Tables"
+sql = "CREATE TEMPORARY TABLE IF NOT EXISTS t3 ( c3 Int32 DEFAULT 1 , c4 INT DEFAULT 2 ) ENGINE = Memory"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "ch.ddl.create.table.create-temporary-table"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 38 (NOT). OR REPLACE and IF NOT EXISTS are alternatives."
+
+[[limit]]
+form = "ch.ddl.create.table.create-temporary-table"
+kind = "negative_neighbour"
+target = "CREATE OR REPLACE TEMPORARY TABLE IF NOT EXISTS t3 ( c3 Int32 DEFAULT 1 , c4 INT DEFAULT 1 ) ENGINE = Memory"
+note = "ClickHouse 26.1.12.23: Code 62 at position 38 (NOT). OR REPLACE and IF NOT EXISTS are alternatives."
+anchor = "doc.statements.create.table / Temporary Tables"
+sql = "CREATE OR REPLACE TEMPORARY TABLE IF NOT EXISTS t3 ( c3 Int32 DEFAULT 1 , c4 INT DEFAULT 1 ) ENGINE = Memory"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "positive"
+target = ""
+note = "the documented form with every required part and no optional part"
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SQL SECURITY DEFINER"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "alternative"
+target = "{ DEFINER | INVOKER | NONE } → DEFINER"
+note = ""
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SQL SECURITY DEFINER"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "alternative"
+target = "{ DEFINER | INVOKER | NONE } → INVOKER"
+note = ""
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SQL SECURITY INVOKER"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "alternative"
+target = "{ DEFINER | INVOKER | NONE } → NONE"
+note = ""
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SQL SECURITY NONE"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "option_present"
+target = "[ DEFINER = { <user> | CURRENT_USER } ]"
+note = ""
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SQL SECURITY DEFINER DEFINER = default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "option_absent"
+target = "[ DEFINER = { <user> | CURRENT_USER } ]"
+note = ""
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SQL SECURITY DEFINER"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "alternative"
+target = "{ <user> | CURRENT_USER } → <user>"
+note = ""
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SQL SECURITY DEFINER DEFINER = default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "alternative"
+target = "{ <user> | CURRENT_USER } → CURRENT_USER"
+note = ""
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SQL SECURITY DEFINER DEFINER = CURRENT_USER"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "operand_type_class"
+target = "<user> in [ DEFINER = { <user> | CURRENT_USER } ]"
+note = "a valid operand"
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SQL SECURITY DEFINER DEFINER = default"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required TABLE"
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER v3 MODIFY SQL SECURITY DEFINER"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required MODIFY"
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 SQL SECURITY DEFINER"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required SQL"
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SECURITY DEFINER"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required SECURITY"
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SQL DEFINER"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required { DEFINER | INVOKER | NONE }"
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SQL SECURITY"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.alter-table-modify-sql"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required { <user> | CURRENT_USER } in [ DEFINER = { <user> | CURRENT_USER } ]"
+anchor = "doc.statements.create.view / SQL security"
+sql = "ALTER TABLE v3 MODIFY SQL SECURITY DEFINER DEFINER ="
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "option_present"
+target = "[ OR REPLACE ]"
+note = ""
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE OR REPLACE VIEW default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "option_present"
+target = "[ IF NOT EXISTS ]"
+note = ""
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW IF NOT EXISTS default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "option_present"
+target = "[ <db> . ]"
+note = ""
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW IF NOT EXISTS default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW IF NOT EXISTS default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "option_present"
+target = "[ ( <alias1> [ , <alias2> ... ] ) ]"
+note = ""
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW IF NOT EXISTS default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "operand_type_class"
+target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW IF NOT EXISTS default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "option_present"
+target = "[ , <alias2> ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW IF NOT EXISTS default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster_name> ]"
+note = ""
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW IF NOT EXISTS default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "operand_type_class"
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW IF NOT EXISTS default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "option_present"
+target = "[ DEFINER = { <user> | CURRENT_USER } ]"
+note = ""
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW IF NOT EXISTS default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "operand_type_class"
+target = "<user> in [ DEFINER = { <user> | CURRENT_USER } ]"
+note = "a valid operand"
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW IF NOT EXISTS default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "option_present"
+target = "[ SQL SECURITY { DEFINER | INVOKER | NONE } ]"
+note = ""
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW IF NOT EXISTS default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "option_present"
+target = "[ COMMENT 'comment' ]"
+note = ""
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW IF NOT EXISTS default . v3 ON CLUSTER default ( x , y ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x , 2 AS y COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 27 (NOT). OR REPLACE and IF NOT EXISTS are alternatives."
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "negative_neighbour"
+target = "CREATE OR REPLACE VIEW IF NOT EXISTS default . v3 ( v1 , v1 ) ON CLUSTER default DEFINER = default SQL SECURITY DEFINER AS SELECT 1 COMMENT 'comment'"
+note = "ClickHouse 26.1.12.23: Code 62 at position 27 (NOT). OR REPLACE and IF NOT EXISTS are alternatives."
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE OR REPLACE VIEW IF NOT EXISTS default . v3 ( v1 , v1 ) ON CLUSTER default DEFINER = default SQL SECURITY DEFINER AS SELECT 1 COMMENT 'comment'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-view-as-select"
+kind = "negative_neighbour"
+target = "CREATE VIEW v3 ( x ) ON CLUSTER default AS SELECT 1"
+note = "ON CLUSTER precedes the column list."
+anchor = "doc.statements.create.view / Normal View"
+sql = "CREATE VIEW v3 ( x ) ON CLUSTER default AS SELECT 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "option_present"
+target = "[ IF NOT EXISTS ]"
+note = ""
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "option_present"
+target = "[ <db> . ]"
+note = ""
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster_name> ]"
+note = ""
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "operand_type_class"
+target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "option_present"
+target = "[ TO [ <db> . ] <name> [ ( <columns> ) ] ]"
+note = ""
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "option_present"
+target = "[ <db> . ] #2"
+note = ""
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ] #2"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "operand_type_class"
+target = "<name> in [ TO [ <db> . ] <name> [ ( <columns> ) ] ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "option_present"
+target = "[ ( <columns> ) ]"
+note = ""
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "operand_type_class"
+target = "<columns> in [ ( <columns> ) ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "option_present"
+target = "[ ENGINE = <engine> ]"
+note = ""
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default ENGINE = Memory POPULATE DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "operand_type_class"
+target = "<engine> in [ ENGINE = <engine> ]"
+note = "a valid operand"
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default ENGINE = Memory POPULATE DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "option_present"
+target = "[ POPULATE ]"
+note = ""
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default ENGINE = Memory POPULATE DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "option_present"
+target = "[ DEFINER = { <user> | CURRENT_USER } ]"
+note = ""
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "operand_type_class"
+target = "<user> in [ DEFINER = { <user> | CURRENT_USER } ]"
+note = "a valid operand"
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "option_present"
+target = "[ SQL SECURITY { DEFINER | NONE } ]"
+note = ""
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "option_present"
+target = "[ COMMENT 'comment' ]"
+note = ""
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . t1 ( x ) DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: Code 62: When creating a materialized view you can't declare both 'TO [db].[table]' and 'ENGINE'."
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "negative_neighbour"
+target = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . v3 ( v1 ) ENGINE = Memory POPULATE DEFINER = default SQL SECURITY DEFINER AS SELECT 1 COMMENT 'comment'"
+note = "ClickHouse 26.1.12.23: Code 62: When creating a materialized view you can't declare both 'TO [db].[table]' and 'ENGINE'."
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default TO default . v3 ( v1 ) ENGINE = Memory POPULATE DEFINER = default SQL SECURITY DEFINER AS SELECT 1 COMMENT 'comment'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-as"
+kind = "negative_neighbour"
+target = "CREATE MATERIALIZED VIEW v3 TO t1 POPULATE AS SELECT 1"
+note = "POPULATE requires an inner table."
+anchor = "doc.statements.create.view / Materialized View"
+sql = "CREATE MATERIALIZED VIEW v3 TO t1 POPULATE AS SELECT 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ IF NOT EXISTS ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ <db> . ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ ON CLUSTER <cluster> ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<cluster> in [ ON CLUSTER <cluster> ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ OFFSET <interval> ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<interval> in [ OFFSET <interval> ]"
+note = "a valid operand"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ RANDOMIZE FOR <interval> ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<interval> in [ RANDOMIZE FOR <interval> ]"
+note = "a valid operand"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ DEPENDS ON [ <db> . ] <name> [ , [ <db> . ] <name> [ , ... ] ] ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ <db> . ] #2"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ] #2"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<name> in [ DEPENDS ON [ <db> . ] <name> [ , [ <db> . ] <name> [ , ... ] ] ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ , [ <db> . ] <name> [ , ... ] ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ <db> . ] #3"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ] #3"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<name> in [ , [ <db> . ] <name> [ , ... ] ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ SETTINGS <name> = <value> [ , <name> = <value> [ , ... ] ] ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<name> in [ SETTINGS <name> = <value> [ , <name> = <value> [ , ... ] ] ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<value> in [ SETTINGS <name> = <value> [ , <name> = <value> [ , ... ] ] ]"
+note = "a valid expression"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ , <name> = <value> [ , ... ] ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<name> in [ , <name> = <value> [ , ... ] ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<value> in [ , <name> = <value> [ , ... ] ]"
+note = "a valid expression"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ , ... ] #2"
+note = "the list continued at least once"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ APPEND ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ TO [ <db> . ] <name> ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ <db> . ] #4"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<db> in [ <db> . ] #4"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<name> in [ TO [ <db> . ] <name> ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ ( <columns> ) ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<columns> in [ ( <columns> ) ]"
+note = "a valid identifier"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ ENGINE = <engine> ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND ( x ) ENGINE = Memory EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<engine> in [ ENGINE = <engine> ]"
+note = "a valid operand"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND ( x ) ENGINE = Memory EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ EMPTY ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ DEFINER = { <user> | CURRENT_USER } ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "operand_type_class"
+target = "<user> in [ DEFINER = { <user> | CURRENT_USER } ]"
+note = "a valid operand"
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ SQL SECURITY { DEFINER | NONE } ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "option_present"
+target = "[ COMMENT 'comment' ]"
+note = ""
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 MINUTE RANDOMIZE FOR 1 MINUTE DEPENDS ON default . t1 , default . t2 , default . v1 SETTINGS refresh_retries = 1 , refresh_retry_initial_backoff_ms = 100 , refresh_retry_max_backoff_ms = 200 APPEND TO default . t1 ( x ) EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 AS x COMMENT 'comment'"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "interaction_all_options"
+target = ""
+note = "every independent option of one production together"
+reason = "ClickHouse 26.1.12.23: Code 36: OFFSET must be less than the period. With a shorter offset, Code 62 still forbids TO with ENGINE."
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "negative_neighbour"
+target = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 HOUR RANDOMIZE FOR 1 HOUR DEPENDS ON default . v3 , default . v3 , default . v3 SETTINGS v3 = 1 , v3 = 1 , v3 = 1 APPEND TO default . v3 ( v1 ) ENGINE = Memory EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 COMMENT 'comment'"
+note = "ClickHouse 26.1.12.23: Code 36: OFFSET must be less than the period. With a shorter offset, Code 62 still forbids TO with ENGINE."
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW IF NOT EXISTS default . v3 ON CLUSTER default REFRESH EVERY 1 HOUR OFFSET 1 HOUR RANDOMIZE FOR 1 HOUR DEPENDS ON default . v3 , default . v3 , default . v3 SETTINGS v3 = 1 , v3 = 1 , v3 = 1 APPEND TO default . v3 ( v1 ) ENGINE = Memory EMPTY DEFINER = default SQL SECURITY DEFINER AS SELECT 1 COMMENT 'comment'"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "negative_neighbour"
+target = "CREATE MATERIALIZED VIEW v3 REFRESH EVERY 1 HOUR OFFSET 1 MINUTE TO t1 ENGINE = Memory AS SELECT 1"
+note = "TO and ENGINE are alternatives even with a valid offset."
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW v3 REFRESH EVERY 1 HOUR OFFSET 1 MINUTE TO t1 ENGINE = Memory AS SELECT 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.ddl.create.view.create-materialized-view-refresh"
+kind = "negative_neighbour"
+target = "CREATE MATERIALIZED VIEW v3 REFRESH EVERY 1 HOUR OFFSET 60 MINUTE AS SELECT 1"
+note = "The offset must be strictly smaller than the refresh period."
+anchor = "doc.statements.create.view / Refreshable Materialized View"
+sql = "CREATE MATERIALIZED VIEW v3 REFRESH EVERY 1 HOUR OFFSET 60 MINUTE AS SELECT 1"
+context = "raw"
+expect = "reject"

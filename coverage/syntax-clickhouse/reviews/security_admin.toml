@@ -254,3 +254,71 @@ note = "ClickHouse 26.1.12.23 syntax only. Exact table and column lists, cluster
 
 [review.definitions]
 "ch.security_admin.revoke.on-from-current-user-all" = "1d6b8f6b3d64c1e86ac49acde4a1398baf53261054e7fe41b1f1aa9ee4cc87e9"
+
+[[review]]
+id = "ch-security-admin-016"
+family = "security_admin"
+parser_tree = "ab4a4f2e808d865f74ffe87adbff05a7362739c9"
+reviewed_utc = "2026-12-28T10:14:03Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.alter.role",
+]
+note = "ClickHouse 26.1.12.23 syntax only. The rename, multiple roles, ordered drops, setting bounds, modes and profile lists survive as separate nodes."
+
+[review.fingerprints]
+"ch.security_admin.alter.role" = "0510854d1db2c047a35fac97c1cb7db992329235df2a596d1eaa7b2227251b6d"
+
+[review.definitions]
+"ch.security_admin.alter.role" = "5b7d755a38abe86f8e1c5d93e45d178340ae9f553930304f093e2f17b1e05665"
+
+[[review]]
+id = "ch-security-admin-017"
+family = "security_admin"
+parser_tree = "ab4a4f2e808d865f74ffe87adbff05a7362739c9"
+reviewed_utc = "2026-12-28T10:14:03Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.alter.settings-profile",
+]
+note = "ClickHouse 26.1.12.23 syntax only. The pinned grammar accepts ADD PROFILES before TO and rejects the reverse. The tree keeps recipients separate from the ordered changes."
+
+[review.fingerprints]
+"ch.security_admin.alter.settings-profile" = "42308b0acf6a6cf77cebe491ff77b7cad06b5621881265890bcfb09c9b14e06c"
+
+[review.definitions]
+"ch.security_admin.alter.settings-profile" = "e2560aa236fe906d533cbeeca5edb65907be5466b770272b108b11bdff94477f"
+
+[[review]]
+id = "ch-security-admin-018"
+family = "security_admin"
+parser_tree = "ab4a4f2e808d865f74ffe87adbff05a7362739c9"
+reviewed_utc = "2026-12-28T10:14:03Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.create.role",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Existence flags, storage, cluster, setting names, limits and modes survive, including quoted names."
+
+[review.fingerprints]
+"ch.security_admin.create.role" = "1412add7ef2d1a63beb2ff1289f92f9aa3db6f1b028cd0839166a4255d878250"
+
+[review.definitions]
+"ch.security_admin.create.role" = "a72442523c8d77520d60dbfdfe719b390f5c000f8ed06d0934f19597324e5750"
+
+[[review]]
+id = "ch-security-admin-019"
+family = "security_admin"
+parser_tree = "ab4a4f2e808d865f74ffe87adbff05a7362739c9"
+reviewed_utc = "2026-12-28T10:14:03Z"
+verdict = "approved"
+forms = [
+  "ch.security_admin.create.settings-profile",
+]
+note = "ClickHouse 26.1.12.23 syntax only. Inheritance, limits, names, storage, cluster and recipient alternatives survive as structured clauses."
+
+[review.fingerprints]
+"ch.security_admin.create.settings-profile" = "a83f9aa4b6675924373707cb8c022be52d40b9d66cac816f7c471077d26f8d76"
+
+[review.definitions]
+"ch.security_admin.create.settings-profile" = "b1463dde918e417ebff09a9d3da7b1c9ccaa65ac0af7a1453ec94b7cccc6a2fa"

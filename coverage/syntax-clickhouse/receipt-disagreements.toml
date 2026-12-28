@@ -11,97 +11,6 @@ other_receipts_contradicted = [
 ]
 
 [syntax_errors_accepted]
-"ch.ddl.create.table.create-temporary-table" = [
-  "k2cb15b288b5a",
-  "kd4b2e2d31048",
-]
-"ch.ddl.create.view.alter-table-modify-refresh" = [
-  "k45b83192cd8d",
-  "k4b2a58a502d1",
-  "k7a73859fc9f6",
-]
-"ch.ddl.create.view.create-materialized-view-as" = [
-  "k0503985c2354",
-  "k14a0174b5025",
-  "k171cb1b7dbc9",
-  "k1ba07b99694c",
-  "k39863466bd98",
-  "k409842623e02",
-  "k5d5c5275d028",
-  "k65c33a07e8e7",
-  "k80b1027459d1",
-  "k84e2764144e6",
-  "k90d69aaa74c5",
-  "k950eb6f93c8f",
-  "k9bc74da7e38e",
-  "ka1b1ea3bc6d7",
-  "ka491db1ab03e",
-  "ka8d05c8cdb8e",
-  "kae7542397f65",
-  "kaf5b23781f6e",
-  "kb42f93349137",
-  "kc386007f0401",
-  "kc899e346580f",
-  "kcd45a3166bf8",
-  "kd0b2ca63540c",
-  "kfe8e8f0bac16",
-]
-"ch.ddl.create.view.create-materialized-view-refresh" = [
-  "k0676220647c8",
-  "k074ed17e2f92",
-  "k08937d5913fe",
-  "k0e91d6a3afd8",
-  "k0e9ccf50b9b4",
-  "k12cc9c2a9d15",
-  "k133c465aee75",
-  "k1c910c3f77ae",
-  "k1f3115674886",
-  "k24d7ea45a42d",
-  "k294243171652",
-  "k2de24709f851",
-  "k2e801a9bda04",
-  "k2f1b89047e93",
-  "k3cf1bc09dd3e",
-  "k404cf70d1261",
-  "k46b543f424f3",
-  "k4e9ba33d35cb",
-  "k52019db63c54",
-  "k5b46322788a1",
-  "k68572acfbfcc",
-  "k75508cac534b",
-  "k75e5a22b9934",
-  "k7e8149ecc187",
-  "k81f61b383bb6",
-  "k83fc9e1e8904",
-  "k897ab6eb803a",
-  "k9b91db0f018a",
-  "ka5801da13625",
-  "kaccc2d3e157b",
-  "kacd387c75cf7",
-  "kb4cb09d985f8",
-  "kb4d82a29607f",
-  "kb527405cfa93",
-  "kba79292b209e",
-  "kbfa9a9273b6c",
-  "kc9f57e9bb937",
-  "kd638538e99b2",
-  "kd6ba8888f202",
-  "kdbf418af790c",
-  "ke2ac1ef06775",
-  "ke3f52419109b",
-  "ke6f3a0a9e91b",
-  "kfc7a3d0b4913",
-]
-"ch.ddl.create.view.create-temporary-view-as" = [
-  "k11994dee2063",
-  "k308d36e1de5a",
-  "k4583fe68483c",
-  "k75635679f89e",
-  "k8ff7a4d35c42",
-  "kb29bd98f11fb",
-  "kb64270cbe5ba",
-  "kb949a865f31d",
-]
 "ch.ddl.create.view.create-view-as-select.parameterized-view" = [
   "k2b74549c983e",
   "k3cad3f7679b9",
@@ -509,17 +418,6 @@ other_receipts_contradicted = [
 ]
 
 [parsed_cases_refused]
-"ch.ddl.create.view.create-view-as-select" = [
-  "k0126243e93d5",
-  "k228ee4f88c68",
-  "k2ad525b91ea4",
-  "k4af93e826947",
-  "k5ff9bc045a5d",
-  "k64c9fd955332",
-  "k806bbc0a0173",
-  "k9f81423ceb8a",
-  "kfe920e40b97a",
-]
 "ch.functions.table.view" = [
   "k2f6ce5aab43c",
   "kc74aaddda0d4",
@@ -3836,3 +3734,26 @@ other_receipts_contradicted = [
 "ch.utility.check-table.k17bb9a63c6e7" = "Superseded by ch.utility.check-table.k49013adc22f4, the same obligations with a complete SETTINGS prefix isolating the missing or unmatched token."
 "ch.utility.check-table.k1fa74e7a5f7e" = "Superseded by ch.utility.check-table.kfba88ffab70f, the same obligations with a complete SETTINGS prefix isolating the missing or unmatched token."
 "ch.utility.check-table.k2b1f128fb2ef" = "Superseded by ch.utility.check-table.k9f74491ea506, the same obligations with a complete SETTINGS prefix isolating the missing or unmatched token."
+"ch.ddl.alter.column.modify-column-alter-column.k0b5352702ef2" = "Superseded by ch.ddl.alter.column.modify-column-alter-column.k7251ca91dcda, the same obligations with complete column and expression lists."
+"ch.ddl.alter.column.modify-column-alter-column.k6cee22cc0a3d" = "Superseded by ch.ddl.alter.column.modify-column-alter-column.k70d198b8c825, the same obligations with complete column and expression lists."
+"ch.ddl.alter.column.modify-column-alter-column.k849f2be28c70" = "Superseded by ch.ddl.alter.column.modify-column-alter-column.k139910cc571e, the same obligations with complete column and expression lists."
+"ch.ddl.alter.column.modify-column-alter-column.k84c15724f732" = "Superseded by ch.ddl.alter.column.modify-column-alter-column.k73fcdd55a3d3, the same obligations with complete column and expression lists."
+"ch.ddl.alter.column.modify-column-alter-column.kb13ccdf2dd06" = "Superseded by ch.ddl.alter.column.modify-column-alter-column.kc03c978d6e69, the same obligations with complete column and expression lists."
+"ch.ddl.alter.column.modify-column-alter-column.kb45108f54c2f" = "Superseded by ch.ddl.alter.column.modify-column-alter-column.k8e5f37a2a119, the same obligations with complete column and expression lists."
+"ch.ddl.alter.column.modify-column-alter-column.kc0f9730e4872" = "Superseded by ch.ddl.alter.column.modify-column-alter-column.k7cecdfe70751, the same obligations with complete column and expression lists."
+"ch.ddl.alter.column.modify-column-alter-column.kcacb0815c820" = "Superseded by ch.ddl.alter.column.modify-column-alter-column.ka815ae21c4c8, the same obligations with complete column and expression lists."
+"ch.ddl.alter.column.modify-column-alter-column.kf16c1102772d" = "Superseded by ch.ddl.alter.column.modify-column-alter-column.k35a3d030359c and ch.ddl.alter.column.modify-column-alter-column.kdbd3d2f7f311, the same obligations with complete column and expression lists."
+"ch.ddl.alter.column.modify-column-alter-column.kfabab892ae83" = "Superseded by ch.ddl.alter.column.modify-column-alter-column.k73fcdd55a3d3, the same obligations with complete column and expression lists."
+"ch.ddl.alter.projection.add-projection-select.kdf3a86c5924b" = "Superseded by ch.ddl.alter.projection.add-projection-select.k902937d3c36d, the same obligations with complete column and expression lists."
+"ch.ddl.create.table.create-table-constraint-check.ka65219c0a567" = "Superseded by ch.ddl.create.table.create-table-constraint-check.k1d0d8e5244ee, the same obligations with complete column and expression lists."
+"ch.ddl.create.view.alter-table-modify-sql.k008e021052ad" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.k5bc90e5d5c55, the same obligations with a complete target for the security clause."
+"ch.ddl.create.view.alter-table-modify-sql.k1df886251182" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.k0cadd7c47d97, the same obligations with a complete target for the security clause."
+"ch.ddl.create.view.alter-table-modify-sql.k2dc9f924d088" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.kb9896238c3ee, the same obligations with a complete target for the security clause."
+"ch.ddl.create.view.alter-table-modify-sql.k802369344e11" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.ke06dc2fa693a, the same obligations with a complete target for the security clause."
+"ch.ddl.create.view.alter-table-modify-sql.k8b9cb124b7c2" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.ke22de0bc5e73, the same obligations with a complete target for the security clause."
+"ch.ddl.create.view.alter-table-modify-sql.k9bac7fcdaf79" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.k1c11a87e1deb, the same obligations with a complete target for the security clause."
+"ch.ddl.create.view.alter-table-modify-sql.k9dacdd3630f3" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.kcb447af082f8, the same obligations with a complete target for the security clause."
+"ch.ddl.create.view.alter-table-modify-sql.kb34ccb04a7f7" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.k59cadef1c437, the same obligations with a complete target for the security clause."
+"ch.ddl.create.view.alter-table-modify-sql.kb78b0de65a18" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.k0a0268f8f7f9, the same obligations with a complete target for the security clause."
+"ch.ddl.create.view.alter-table-modify-sql.kd5bafe9d37d1" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.k317629b1dde9, the same obligations with a complete target for the security clause."
+"ch.ddl.create.view.alter-table-modify-sql.kf62c3d9d1da7" = "Superseded by ch.ddl.create.view.alter-table-modify-sql.k7fa492f9ea43, the same obligations with a complete target for the security clause."

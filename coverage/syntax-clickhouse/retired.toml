@@ -2949,3 +2949,23 @@ ids = ["ch.security_admin.check-grant.o040"]
 retired_in = "7effd70b6682bc3f090ad3e9b8abe4aabf4ef843"
 reason = "ClickHouse 26.1.12.23: Code 62 at TO for a table prefix with a column list. A cluster applies to the whole privilege list."
 ids = ["ch.security_admin.grant.on-to-current-user.o062"]
+
+[[retired]]
+retired_in = "9e9a777f93553c8a416a7fa1d84f6ecbe3025146"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 38 (NOT). OR REPLACE and IF NOT EXISTS are alternatives."
+ids = ["ch.ddl.create.table.create-temporary-table.o048"]
+
+[[retired]]
+retired_in = "9e9a777f93553c8a416a7fa1d84f6ecbe3025146"
+reason = "ClickHouse 26.1.12.23: Code 62 at position 27 (NOT). OR REPLACE and IF NOT EXISTS are alternatives."
+ids = ["ch.ddl.create.view.create-view-as-select.o049"]
+
+[[retired]]
+retired_in = "9e9a777f93553c8a416a7fa1d84f6ecbe3025146"
+reason = "ClickHouse 26.1.12.23: Code 62: When creating a materialized view you can't declare both 'TO [db].[table]' and 'ENGINE'."
+ids = ["ch.ddl.create.view.create-materialized-view-as.o059"]
+
+[[retired]]
+retired_in = "9e9a777f93553c8a416a7fa1d84f6ecbe3025146"
+reason = "ClickHouse 26.1.12.23: Code 36: OFFSET must be less than the period. With a shorter offset, Code 62 still forbids TO with ENGINE."
+ids = ["ch.ddl.create.view.create-materialized-view-refresh.o116"]

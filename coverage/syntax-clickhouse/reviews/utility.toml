@@ -1988,3 +1988,20 @@ note = "ClickHouse 26.1.12.23 syntax only. SYNTAX option and three explicit syst
 
 [review.definitions]
 "ch.utility.explain.explain-syntax-select-from" = "666bfeb47c0154ddcac1c59781af514f23739cc366be0cdfbd77aa101952a89e"
+
+[[review]]
+id = "ch-utility-118"
+family = "utility"
+parser_tree = "ab4a4f2e808d865f74ffe87adbff05a7362739c9"
+reviewed_utc = "2026-12-28T10:14:03Z"
+verdict = "approved"
+forms = [
+  "ch.utility.check-table",
+]
+note = "ClickHouse 26.1.12.23 syntax only. The four repaired SETTINGS negatives now exercise the missing second assignment, unmatched parentheses and missing value. Named positive controls parse."
+
+[review.fingerprints]
+"ch.utility.check-table" = "fd0d57071ced1c0fb66bc6faeb407a812faf3fe3e2d50636c73d8bbf2c2d3c23"
+
+[review.definitions]
+"ch.utility.check-table" = "925728bf839bee1703c65758facccab8432f693c29187dd6fb73082698670332"
