@@ -337,6 +337,13 @@ class RouteStepTestCase:
 
 
 @dataclass(frozen=True)
+class CastSiteTestCase:
+    description: str
+    expression: str
+    expected_credit: str
+
+
+@dataclass(frozen=True)
 class RouteCreditTestCase:
     description: str
     first: tuple[tuple[str, ...], tuple[str, ...]]

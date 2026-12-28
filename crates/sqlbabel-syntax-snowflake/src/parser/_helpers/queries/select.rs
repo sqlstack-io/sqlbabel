@@ -3,31 +3,16 @@
 use crate::parser::constants::AT_SIGN;
 use crate::parser::constants::SECOND_PREVIOUS_OFFSET;
 use crate::parser::models::Parser;
-use sqlbabel_syntax::expressions::functions::models::Function;
-use sqlbabel_syntax::expressions::functions::models::JSONTable;
-use sqlbabel_syntax::expressions::functions::models::SetQuantifier;
-use sqlbabel_syntax::expressions::names::models::BooleanLiteral;
-use sqlbabel_syntax::expressions::names::models::Identifier;
-use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_syntax::expressions::names::models::TableRef;
-use sqlbabel_syntax::expressions::operators::models::Alias;
-use sqlbabel_syntax::expressions::operators::models::ClassMethodCall;
-use sqlbabel_syntax::expressions::operators::models::Lateral;
-use sqlbabel_syntax::expressions::operators::models::Parameter;
-use sqlbabel_syntax::expressions::operators::models::ParameterStyle;
-use sqlbabel_syntax::expressions::queries::models::From;
-use sqlbabel_syntax::expressions::queries::models::GroupBy;
-use sqlbabel_syntax::expressions::queries::models::Having;
-use sqlbabel_syntax::expressions::queries::models::JoinedTable;
-use sqlbabel_syntax::expressions::queries::models::Limit;
-use sqlbabel_syntax::expressions::queries::models::Offset;
-use sqlbabel_syntax::expressions::queries::models::Select;
-use sqlbabel_syntax::expressions::queries::models::Subquery;
-use sqlbabel_syntax::expressions::queries::models::Where;
+use sqlbabel_syntax::expressions::functions::models::{Function, JSONTable, SetQuantifier};
+use sqlbabel_syntax::expressions::names::models::{BooleanLiteral, Identifier, Literal, TableRef};
+use sqlbabel_syntax::expressions::operators::models::{
+    Alias, ClassMethodCall, Lateral, Parameter, ParameterStyle,
+};
+use sqlbabel_syntax::expressions::queries::models::{
+    From, GroupBy, Having, JoinedTable, Limit, Offset, Select, Subquery, Where,
+};
 use sqlbabel_syntax::expressions::stages::models::StageReference;
-use sqlbabel_syntax::expressions::statements::models::Annotated;
-use sqlbabel_syntax::expressions::statements::models::Paren;
-use sqlbabel_syntax::expressions::statements::models::Var;
+use sqlbabel_syntax::expressions::statements::models::{Annotated, Paren, Var};
 use sqlbabel_syntax::expressions::tree::models::Expression;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::SourceSpan;
@@ -754,7 +739,10 @@ impl Parser {
                     );
                 }
                 self.refuse_snowflake_bare_table_call(&first_name)?;
-                self.parse_table_function_source(first_name)?
+                self.parse_table_function_source(
+                    first_name,
+                    self.config.calls_as_written && first_ident.quoted,
+                )?
             } else {
                 let table_name = first_ident;
 
@@ -1079,7 +1067,11 @@ impl Parser {
         self.parse_stage_location()
     }
 
-    fn parse_table_function_source(&mut self, first_name: String) -> Result<Expression> {
+    fn parse_table_function_source(
+        &mut self,
+        first_name: String,
+        quoted: bool,
+    ) -> Result<Expression> {
         Ok({
             {
                 if first_name.eq_ignore_ascii_case("JSON_TABLE") {
@@ -1187,7 +1179,7 @@ impl Parser {
                             trailing_comments,
                             use_bracket_syntax: false,
                             no_parens: false,
-                            quoted: false,
+                            quoted,
                             span: SourceSpan::default(),
                             inferred_type: None,
                             export_state: false,
@@ -1250,7 +1242,7 @@ impl Parser {
                                 trailing_comments,
                                 use_bracket_syntax: false,
                                 no_parens: false,
-                                quoted: false,
+                                quoted,
                                 span: SourceSpan::default(),
                                 inferred_type: None,
                                 export_state: false,
