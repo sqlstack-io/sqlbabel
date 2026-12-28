@@ -35,6 +35,50 @@ forms = ["ch.expressions.syntax.asterisk"]
 constructs = ["node:table", "node:column", "node:subquery", "node:var"]
 reason = "The input relation, a column reference, a subquery and EXTRACT's date part are part of the grammar of the SELECT, EXISTS, IN, quantified comparison and EXTRACT forms that hold them."
 
+[[link]]
+constructs = ["node:parameter", "spelling:bind_variable"]
+forms = ["ch.expressions.syntax.query-parameter"]
+
+[[link]]
+constructs = ["node:from", "spelling:from_comma"]
+forms = ["ch.query.select.from.from-comma"]
+
+[[link]]
+constructs = ["clause:with", "node:cte", "spelling:with_table"]
+forms = ["ch.query.select.with.as"]
+
+[[link]]
+constructs = ["clause:with", "node:cte", "spelling:with_scalar"]
+forms = ["ch.query.select.with.as.common-scalar-expressions"]
+
+[[link]]
+constructs = ["node:window_function", "spelling:window_frame"]
+forms = ["ch.functions.window.frame"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_largesttrianglethreebuckets"]
+forms = ["ch.functions.aggregate.largesttrianglethreebuckets.largesttrianglethreebuckets"]
+
+[[link]]
+constructs = ["node:parameterized_agg", "spelling:parameterized_lttb"]
+forms = ["ch.functions.aggregate.largesttrianglethreebuckets.lttb"]
+
+[[link]]
+constructs = ["fn:QUANTILEBFLOAT16"]
+forms = ["ch.functions.aggregate.quantilebfloat16"]
+
+[[no_form]]
+constructs = ["node:identifier"]
+reason = "The name in a parameterized aggregate is an identifier. The aggregate spelling identifies the form."
+
+[[no_form]]
+constructs = ["fn:READWKT", "fn:READWKTPOLYGON", "fn:WKB"]
+reason = "These geometry constructors and the binary serializer supply arguments to the catalogued geometry functions. The catalogue has no separate form for these three calls."
+
+[[no_form]]
+constructs = ["fn:SUMSTATE"]
+reason = "sumState supplies an aggregate state to finalizeAggregation or a cast to AggregateFunction. The catalogue has no separate sumState call."
+
 # The arithmetic operators. A minus between two operands is subtraction, before one is negation.
 [[link]]
 constructs = ["node:add"]
@@ -136,6 +180,10 @@ forms = ["ch.expressions.type.array.array"]
 # An empty array, whose element type is Nothing.
 [[link]]
 constructs = ["spelling:empty_array"]
+forms = ["ch.expressions.type.special-data-types.nothing"]
+
+[[link]]
+constructs = ["cast:NOTHING"]
 forms = ["ch.expressions.type.special-data-types.nothing"]
 
 # An integer alias with SIGNED or UNSIGNED after its type name, such as INT UNSIGNED.
@@ -663,3 +711,7 @@ forms = ["ch.expressions.type.string.string"]
 [[link]]
 constructs = ["cast:VARIANT"]
 forms = ["ch.expressions.type.variant"]
+
+[[link]]
+constructs = ["cast:JSON"]
+forms = ["ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip"]

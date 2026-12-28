@@ -1815,6 +1815,42 @@ fn given_the_sqlite_catalogue_when_reading_aggregate_calls_then_the_names_are_it
 }
 
 #[test]
+fn clickhouse_query_shapes_distinguish_the_forms_they_measure() {
+    use sqlbabel_parse::clickhouse::parse::main::parse::parse;
+
+    for (sql, present, absent) in [
+        (
+            "WITH q AS (SELECT 1) SELECT * FROM q",
+            "with_table",
+            "with_scalar",
+        ),
+        ("WITH 3 AS x SELECT x", "with_scalar", "with_table"),
+        ("SELECT x FROM a, b", "from_comma", "with_table"),
+        (
+            "SELECT count() OVER (ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM a JOIN b ON a.x = b.x",
+            "window_frame",
+            "from_comma",
+        ),
+        (
+            "SELECT lttb(3)(x, y) FROM a",
+            "parameterized_lttb",
+            "parameterized_largesttrianglethreebuckets",
+        ),
+    ] {
+        let parsed = parse(sql).expect("valid ClickHouse query");
+        let keys = tree_spellings(&parsed.statements[0], EvidenceDialect::ClickHouse);
+        assert!(
+            keys.contains(&format!("spelling:{present}")),
+            "{sql}: {keys:?}"
+        );
+        assert!(
+            !keys.contains(&format!("spelling:{absent}")),
+            "{sql}: {keys:?}"
+        );
+    }
+}
+
+#[test]
 fn given_clickhouse_spellings_the_tree_reads_as_one_when_reading_spellings_then_each_keys_its_own_form()
  {
     let test_cases = [

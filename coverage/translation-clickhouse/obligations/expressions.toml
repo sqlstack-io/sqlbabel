@@ -767,10 +767,21 @@ id = "ch.expressions.syntax.query-parameter.t001"
 form = "ch.expressions.syntax.query-parameter"
 kind = "type_combination"
 target = "no input"
-note = "syntax.query-parameter with constant arguments."
+note = "Read an unsigned integer query parameter in a fresh session."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/expressions/syntax.query-parameter.toml#v001_types"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.syntax.query-parameter.t002"
+form = "ch.expressions.syntax.query-parameter"
+kind = "null_argument"
+target = "no input"
+note = "Read a NULL query parameter as a nullable unsigned integer."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/syntax.query-parameter.toml#v002_null"]
 required = true
 
 [[obligation]]

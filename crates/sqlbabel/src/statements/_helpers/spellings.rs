@@ -313,6 +313,51 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
         if let Some(key) = clause_call_key(node, windowed) {
             keys.insert(key);
         }
+        if dialect == EvidenceDialect::ClickHouse {
+            match node {
+                Expression::Select(select) => {
+                    if select
+                        .from
+                        .as_ref()
+                        .is_some_and(|from| from.expressions.len() > 1)
+                    {
+                        keys.insert("node:from".to_owned());
+                        keys.insert(format!("{SPELLING}from_comma"));
+                    }
+                    for cte in select.with.iter().flat_map(|with| &with.ctes) {
+                        keys.insert("node:cte".to_owned());
+                        let kind = if cte.alias_first {
+                            "with_table"
+                        } else {
+                            "with_scalar"
+                        };
+                        keys.insert(format!("{SPELLING}{kind}"));
+                    }
+                }
+                Expression::Cast(cast) => {
+                    if let DataType::Nullable { inner } = &cast.to
+                        && let DataType::ClickHouse { clickhouse_type } = inner.as_ref()
+                    {
+                        keys.insert(format!(
+                            "{CAST_PREFIX}{}",
+                            clickhouse_type.name.to_ascii_uppercase()
+                        ));
+                    }
+                }
+                Expression::ParameterizedAgg(aggregate) => {
+                    if let Expression::Identifier(name) = aggregate.this.as_ref() {
+                        keys.insert(format!(
+                            "{SPELLING}parameterized_{}",
+                            name.name.to_ascii_lowercase()
+                        ));
+                    }
+                }
+                Expression::WindowFunction(window) if window.over.frame.is_some() => {
+                    keys.insert(format!("{SPELLING}window_frame"));
+                }
+                _ => {}
+            }
+        }
         if let (EvidenceDialect::Databricks, Some(clause)) = (dialect, clause_spelling(node)) {
             keys.insert(format!("{SPELLING}{clause}"));
         }
