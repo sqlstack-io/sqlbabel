@@ -38,7 +38,6 @@ impl Parser<'_> {
                 savepoint_keyword: false,
             }))),
             "USE" => {
-                // In `USE database` the last word is the name, not a modifier.
                 let database = self.is_at(1, is_identifier) && self.eat_kw("DATABASE");
                 Ok(Expression::Use(Box::new(Use {
                     kind: database.then_some(UseKind::Database),
@@ -76,7 +75,7 @@ impl Parser<'_> {
                 } else {
                     self.role_set(false, true)?
                 };
-                let mut options = Vec::new();
+                let mut options: Vec<Expression> = Vec::new();
                 if default {
                     self.expect_kw("TO")?;
                     options.push(call("TO", self.role_set(true, false)?));

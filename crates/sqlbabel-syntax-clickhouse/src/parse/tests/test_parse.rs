@@ -9,32 +9,13 @@ use crate::parse::tests::test_types::{
 };
 
 #[test]
-fn insert_format_reads_the_rest_of_the_input_as_data() {
-    for data in [
-        "--hello",
-        "/*abc*/",
-        ";SELECT 42",
-        "'\\x'",
-        "  two spaces",
-        "\nrow",
-    ] {
-        let sql = format!("INSERT INTO t FORMAT CSV\r\n{data}");
-        let parsed = parse_strict(&sql).unwrap();
-        assert_eq!(parsed.statements.len(), 1);
-        assert!(parsed.gaps.is_empty());
-        let tree = serde_json::to_value(&parsed.statements).unwrap();
-        assert_eq!(
-            tree.pointer("/0/insert/query/function/args/1/literal/value")
-                .and_then(Value::as_str),
-            Some(data)
-        );
-    }
-    assert!(parse_strict("INSERT INTO t FORMAT CSV;").is_err());
-}
-
-#[test]
 fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
     let test_cases = [
+        VerdictTestCase {
+            description: "FORMAT requires data before a statement terminator",
+            sql: "INSERT INTO t FORMAT CSV;",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
         VerdictTestCase {
             description: "utility output allows settings on either side of the format",
             sql: "SHOW TABLES INTO OUTFILE 'out' SETTINGS max_threads=1 FORMAT JSON; CHECK TABLE t FORMAT JSON SETTINGS max_threads=1",
@@ -751,6 +732,62 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             });
         assert_eq!(
             verdict, test_case.expected_verdict,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_format_data_when_parsing_then_the_payload_stays_in_one_statement() {
+    let test_cases = [
+        ValueTestCase {
+            description: "FORMAT data preserves a line comment",
+            sql: "INSERT INTO t FORMAT CSV\r\n--hello",
+            pointer: "/0/insert/query/function/args/1/literal/value",
+            expected_json: "\"--hello\"",
+        },
+        ValueTestCase {
+            description: "FORMAT data preserves a block comment",
+            sql: "INSERT INTO t FORMAT CSV\r\n/*abc*/",
+            pointer: "/0/insert/query/function/args/1/literal/value",
+            expected_json: "\"/*abc*/\"",
+        },
+        ValueTestCase {
+            description: "FORMAT data preserves a statement separator",
+            sql: "INSERT INTO t FORMAT CSV\r\n;SELECT 42",
+            pointer: "/0/insert/query/function/args/1/literal/value",
+            expected_json: "\";SELECT 42\"",
+        },
+        ValueTestCase {
+            description: "FORMAT data preserves an escape sequence",
+            sql: "INSERT INTO t FORMAT CSV\r\n'\\x'",
+            pointer: "/0/insert/query/function/args/1/literal/value",
+            expected_json: "\"'\\\\x'\"",
+        },
+        ValueTestCase {
+            description: "FORMAT data preserves leading spaces",
+            sql: "INSERT INTO t FORMAT CSV\r\n  two spaces",
+            pointer: "/0/insert/query/function/args/1/literal/value",
+            expected_json: "\"  two spaces\"",
+        },
+        ValueTestCase {
+            description: "FORMAT data preserves a leading newline",
+            sql: "INSERT INTO t FORMAT CSV\r\n\nrow",
+            pointer: "/0/insert/query/function/args/1/literal/value",
+            expected_json: "\"\\nrow\"",
+        },
+    ];
+    for test_case in test_cases {
+        let parsed = parse_strict(test_case.sql).expect(test_case.description);
+        assert_eq!(parsed.statements.len(), 1, "{}", test_case.description);
+        assert!(parsed.gaps.is_empty(), "{}", test_case.description);
+        let tree: Value = serde_json::to_value(&parsed.statements).expect(test_case.description);
+        assert_eq!(
+            tree.pointer(test_case.pointer)
+                .map(Value::to_string)
+                .as_deref(),
+            Some(test_case.expected_json),
             "{}",
             test_case.description
         );

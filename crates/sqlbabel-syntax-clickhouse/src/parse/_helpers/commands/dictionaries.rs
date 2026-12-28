@@ -2,6 +2,7 @@
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{call, function, var};
+use crate::parse::constants::{CREATE_KEYWORD, LAYOUT_KEYWORD, MIN_KEYWORD, RANGE_KEYWORD};
 use crate::scan::models::TokenKind;
 use sqlbabel_syntax::Expression;
 
@@ -9,8 +10,8 @@ impl Parser<'_> {
     pub(crate) fn named_collection(&mut self, word: &str) -> Parsing<Expression> {
         self.at += 1;
         self.expect_kws(&["NAMED", "COLLECTION"])?;
-        let create = word == "CREATE";
-        let mut options = Vec::new();
+        let create = word == CREATE_KEYWORD;
+        let mut options: Vec<Expression> = Vec::new();
         if create && self.eat_kws(&["IF", "NOT", "EXISTS"]) {
             options.push(var("IF NOT EXISTS"));
         } else if !create && self.eat_kws(&["IF", "EXISTS"]) {
@@ -46,7 +47,7 @@ impl Parser<'_> {
 
     pub(crate) fn create_dictionary(&mut self, kind: &str) -> Parsing<Expression> {
         self.expect_kw("DICTIONARY")?;
-        let mut options = Vec::new();
+        let mut options: Vec<Expression> = Vec::new();
         if self.eat_kws(&["IF", "NOT", "EXISTS"]) {
             options.push(var("IF NOT EXISTS"));
         }
@@ -58,13 +59,13 @@ impl Parser<'_> {
             options.push(Expression::OnCluster(Box::new(cluster)));
         }
         self.expect_kind(TokenKind::OpeningRoundBracket)?;
-        let mut attributes = Vec::new();
+        let mut attributes: Vec<Expression> = Vec::new();
         loop {
             let mut parts = vec![
                 Expression::Identifier(self.ident()?),
                 Expression::DataType(self.data_type()?),
             ];
-            let mut seen = Vec::new();
+            let mut seen: Vec<&str> = Vec::new();
             while let Some(flag) = self.optional(|p| {
                 p.statement_words(&[
                     "DEFAULT",
@@ -100,7 +101,7 @@ impl Parser<'_> {
             }
             options.push(call("PRIMARY KEY", keys));
         }
-        let mut seen = Vec::new();
+        let mut seen: Vec<&str> = Vec::new();
         while let Some(clause) = self
             .optional(|p| p.statement_words(&["SOURCE", "LAYOUT", "SETTINGS", "LIFETIME", "RANGE"]))
         {
@@ -112,7 +113,7 @@ impl Parser<'_> {
             let args = match clause {
                 "SOURCE" | "LAYOUT" => {
                     let id = self.ident()?;
-                    if clause == "LAYOUT" && self.is(TokenKind::ClosingRoundBracket) {
+                    if clause == LAYOUT_KEYWORD && self.is(TokenKind::ClosingRoundBracket) {
                         vec![Expression::Identifier(id)]
                     } else {
                         self.expect_kind(TokenKind::OpeningRoundBracket)?;
@@ -126,12 +127,12 @@ impl Parser<'_> {
                 "LIFETIME" if self.is(TokenKind::Number) => vec![self.lifetime_number()?],
                 _ => {
                     let first = self.statement_words(&["MIN", "MAX"])?;
-                    let mut bounds = Vec::new();
-                    for key in [first, if first == "MIN" { "MAX" } else { "MIN" }] {
+                    let mut bounds: Vec<Expression> = Vec::new();
+                    for key in [first, if first == MIN_KEYWORD { "MAX" } else { "MIN" }] {
                         if !bounds.is_empty() {
                             self.expect_kw(key)?;
                         }
-                        let value = if clause == "RANGE" {
+                        let value = if clause == RANGE_KEYWORD {
                             Expression::Identifier(self.ident()?)
                         } else {
                             self.lifetime_number()?
@@ -151,16 +152,12 @@ impl Parser<'_> {
     }
 
     fn lifetime_number(&mut self) -> Parsing<Expression> {
-        if !self.is(TokenKind::Number)
-            || !self.peek().is_some_and(|t| t.value.parse::<u64>().is_ok())
-        {
-            return Err(self.error());
-        }
+        self.unsigned_number()?;
         self.literal_value()
     }
 
     fn dictionary_pairs(&mut self) -> Parsing<Vec<Expression>> {
-        let mut entries = Vec::new();
+        let mut entries: Vec<Expression> = Vec::new();
         while !self.eat(TokenKind::ClosingRoundBracket) {
             let key = Expression::Identifier(self.ident()?);
             let value = if self.eat(TokenKind::OpeningRoundBracket) {

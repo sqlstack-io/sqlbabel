@@ -1,5 +1,6 @@
 //! `ParserQuery`'s statements SQLBuild runs; every other statement is a named gap.
 
+use crate::parse::constants::{CHECK_KEYWORD, EXISTS_KEYWORD, MODIFY_COMMENT_KEYWORD};
 use sqlbabel_syntax::expressions::columns::models::{AlterTable, AlterTableAction};
 use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
 use sqlbabel_syntax::expressions::queries::models::{SelectInto, Where};
@@ -81,8 +82,7 @@ impl Parser<'_> {
         self.error_with("Empty query", true)
     }
 
-    /// Keep each statement as a separate operand. Whether they can run together
-    /// is a semantic check made after ClickHouse has parsed the whole list.
+    /// Keep each statement as a separate operand. Whether they can run together is a semantic check made after ClickHouse has parsed the whole list.
     fn parallel_statements(&mut self) -> Parsing<Expression> {
         let first = self.statement()?;
         if !self.kws(&["PARALLEL", "WITH"]) {
@@ -135,7 +135,7 @@ impl Parser<'_> {
             "WATCH" => {
                 self.at += 1;
                 let table = Expression::Table(Box::new(self.table_name()?));
-                let mut options = Vec::new();
+                let mut options: Vec<Expression> = Vec::new();
                 if self.eat_kw("EVENTS") {
                     options.push(var("EVENTS"));
                 }
@@ -155,13 +155,13 @@ impl Parser<'_> {
             "ALTER" if self.kw_at(1, "DATABASE") => {
                 self.at += 2;
                 let name = Expression::Identifier(self.ident()?);
-                let mut options = Vec::new();
+                let mut options: Vec<Expression> = Vec::new();
                 if let Some(cluster) = self.on_cluster()? {
                     options.push(Expression::OnCluster(Box::new(cluster)));
                 }
                 options.extend(self.comma_list(|p| {
                     let kind = p.statement_words(&["MODIFY COMMENT", "MODIFY SETTING"])?;
-                    let args = if kind == "MODIFY COMMENT" {
+                    let args = if kind == MODIFY_COMMENT_KEYWORD {
                         vec![p.string_expression()?]
                     } else {
                         p.settings_list()?
@@ -199,7 +199,7 @@ impl Parser<'_> {
                 "CURRENT TRANSACTION",
             ])
         });
-        let mut options = Vec::new();
+        let mut options: Vec<Expression> = Vec::new();
         if let Some(mode) = mode {
             options.push(var(mode));
         }
@@ -378,7 +378,7 @@ impl Parser<'_> {
     fn optimize_statement(&mut self) -> Parsing<Expression> {
         self.expect_kws(&["OPTIMIZE", "TABLE"])?;
         let table = Expression::Table(Box::new(self.table_name()?));
-        let mut options = Vec::new();
+        let mut options: Vec<Expression> = Vec::new();
         if let Some(cluster) = self.on_cluster()? {
             options.push(Expression::OnCluster(Box::new(cluster)));
         }
@@ -490,7 +490,7 @@ impl Parser<'_> {
         node.table_keyword = table_keyword;
         node.keyword_span = keyword_span;
         if self.eat(TokenKind::OpeningRoundBracket) {
-            let mut targets = Vec::new();
+            let mut targets: Vec<Expression> = Vec::new();
             loop {
                 targets.push(self.deduplicate_column()?);
                 if !self.eat(TokenKind::Comma) || self.is(TokenKind::ClosingRoundBracket) {
@@ -524,8 +524,6 @@ impl Parser<'_> {
         if self.eat_kw("FORMAT") {
             let mut args = vec![Expression::Identifier(self.ident()?)];
             if node.source.is_none() {
-                // ParserInsertQuery switches to bytes immediately after the format name.
-                // Even comments, escapes and semicolons after the separator are data.
                 let end = self.tokens[self.at - 1].end;
                 let tail = &self.sql[end..];
                 if tail.starts_with(';') {
@@ -554,8 +552,6 @@ impl Parser<'_> {
             }) {
                 node.values = rows;
             } else {
-                // ValuesBlockInputFormat, not ParserInsertQuery, validates the data.
-                // Keep unparsed data separate from rows and from the next statement.
                 let start = self.tokens[self.at - 1].end;
                 while !self.at_end() {
                     self.advance()?;
@@ -618,7 +614,7 @@ impl Parser<'_> {
         self.expect_kw("KILL")?;
         let kind =
             self.statement_words(&["QUERY", "MUTATION", "PART_MOVE_TO_SHARD", "TRANSACTION"])?;
-        let mut options = Vec::new();
+        let mut options: Vec<Expression> = Vec::new();
         if let Some(cluster) = self.on_cluster()? {
             options.push(Expression::OnCluster(Box::new(cluster)));
         }
@@ -632,21 +628,21 @@ impl Parser<'_> {
 
     fn table_utility(&mut self, word: &str) -> Parsing<Expression> {
         self.at += 1;
-        let mut options = Vec::new();
-        if word == "CHECK" && self.eat_kws(&["ALL", "TABLES"]) {
+        let mut options: Vec<Expression> = Vec::new();
+        if word == CHECK_KEYWORD && self.eat_kws(&["ALL", "TABLES"]) {
             return self.utility_with_output("CHECK ALL TABLES", Vec::new(), options);
         }
-        let target = if word == "EXISTS" && self.eat_kw("DATABASE") {
+        let target = if word == EXISTS_KEYWORD && self.eat_kw("DATABASE") {
             options.push(var("DATABASE"));
             Expression::Identifier(self.ident()?)
         } else {
-            if word == "EXISTS" && self.eat_kw("TEMPORARY") {
+            if word == EXISTS_KEYWORD && self.eat_kw("TEMPORARY") {
                 options.push(var("TEMPORARY"));
             }
-            if word == "CHECK" || self.kw("TABLE") {
+            if word == CHECK_KEYWORD || self.kw("TABLE") {
                 self.expect_kw("TABLE")?;
                 options.push(var("TABLE"));
-            } else if word == "EXISTS" && self.kw_in(0, &["DICTIONARY", "VIEW"]) {
+            } else if word == EXISTS_KEYWORD && self.kw_in(0, &["DICTIONARY", "VIEW"]) {
                 options.push(var(self.statement_words(&["DICTIONARY", "VIEW"])?));
             }
             if matches!(word, "DESC" | "DESCRIBE") && self.subquery_at(0) {
@@ -655,7 +651,7 @@ impl Parser<'_> {
                 Expression::Table(Box::new(self.table_name()?))
             }
         };
-        if word == "CHECK" {
+        if word == CHECK_KEYWORD {
             if self.eat_kw("PARTITION") {
                 options.push(call("PARTITION", vec![self.partition()?]));
             } else if self.eat_kw("PART") {

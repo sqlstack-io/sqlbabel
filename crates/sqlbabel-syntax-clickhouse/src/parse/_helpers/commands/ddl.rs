@@ -1,5 +1,11 @@
 //! `ParserCreateQuery`, `ParserDropQuery` and `ParserAlterQuery`, for the forms SQLBuild emits.
 
+use crate::parse::constants::{
+    ADD_CONSTRAINT_KEYWORD, ADD_STATISTICS_KEYWORD, ATTACH_PART_KEYWORD, CHECK_KEYWORD,
+    COMMENT_COLUMN_KEYWORD, EVERY_KEYWORD, HYPHENATED_UUID_LENGTH, MATERIALIZE_COLUMN_KEYWORD,
+    MATERIALIZED_KEYWORD, OFFSET_KEYWORD, TEMPORARY_KEYWORD, TO_TABLE_KEYWORD, UNFREEZE_KEYWORD,
+    UPDATE_KEYWORD, WINDOW_KEYWORD,
+};
 use sqlbabel_syntax::DataType;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::columns::models::{
@@ -139,7 +145,7 @@ impl Parser<'_> {
                     let name = Some(self.ident()?);
                     let kind = self.statement_words(&["CHECK", "ASSUME"])?;
                     let expression = self.expression()?;
-                    node.constraints.push(if kind == "CHECK" {
+                    node.constraints.push(if kind == CHECK_KEYWORD {
                         TableConstraint::Check {
                             name,
                             expression,
@@ -170,7 +176,6 @@ impl Parser<'_> {
             if declared && (storage || temporary) {
                 node.as_select = Some(self.select_with_union()?);
             } else {
-                // SELECT without a projection can still be a table named SELECT.
                 if !declared && (self.kw_in(0, &["SELECT", "WITH", "FROM"]) || self.subquery_at(0))
                 {
                     node.as_select = self.optional(Self::select_with_union);
@@ -434,7 +439,6 @@ impl Parser<'_> {
         if self.eat_kw("TTL") {
             column.ttl_expr = Some(boxed(self.expression()?));
         }
-        // An unwrapped SETTINGS list belongs to the enclosing ALTER statement.
         if self.kw("SETTINGS") && self.kind_at(1, TokenKind::OpeningRoundBracket) {
             self.at += 2;
             let expressions = self.settings_list()?;
@@ -464,17 +468,17 @@ impl Parser<'_> {
     }
 
     fn create_view(&mut self, or_replace: bool, kind: &str) -> Parsing<Expression> {
-        let materialized = kind == "MATERIALIZED";
-        let window = kind == "WINDOW";
+        let materialized = kind == MATERIALIZED_KEYWORD;
+        let window = kind == WINDOW_KEYWORD;
         self.expect_kw("VIEW")?;
         let if_not_exists = !or_replace && self.if_not_exists();
         let name = self.table_name()?;
-        let mut options = Vec::new();
+        let mut options: Vec<Expression> = Vec::new();
         if self.eat_kw("UUID") {
             let uuid = self.string_literal()?;
             if !matches!(uuid.len(), 32 | 36)
                 || !uuid.bytes().enumerate().all(|(i, b)| {
-                    if uuid.len() == 36 && matches!(i, 8 | 13 | 18 | 23) {
+                    if uuid.len() == HYPHENATED_UUID_LENGTH && matches!(i, 8 | 13 | 18 | 23) {
                         b == b'-'
                     } else {
                         b.is_ascii_hexdigit()
@@ -495,7 +499,7 @@ impl Parser<'_> {
         } else {
             None
         };
-        let mut columns = Vec::new();
+        let mut columns: Vec<ViewColumn> = Vec::new();
         let mut schema = None;
         if self.eat(TokenKind::OpeningRoundBracket) {
             if !window
@@ -516,7 +520,7 @@ impl Parser<'_> {
             }
             self.expect_kind(TokenKind::ClosingRoundBracket)?;
         }
-        let mut table_properties = Vec::new();
+        let mut table_properties: Vec<Expression> = Vec::new();
         let mut population = None;
         if window {
             options.push(var("WINDOW"));
@@ -548,7 +552,7 @@ impl Parser<'_> {
             population = Some("EMPTY".to_owned());
         }
         if !window {
-            self.view_security(&mut options)?;
+            options.extend(self.view_security()?);
         }
         self.expect_kw("AS")?;
         let query: Expression = self.select_with_union()?;
@@ -556,7 +560,7 @@ impl Parser<'_> {
         if self.eat_kw("COMMENT") {
             node.comment = Some(self.string_literal()?);
         }
-        node.temporary = kind == "TEMPORARY";
+        node.temporary = kind == TEMPORARY_KEYWORD;
         node.materialized = materialized;
         node.columns = columns;
         node.schema = schema;
@@ -571,7 +575,8 @@ impl Parser<'_> {
         Ok(Expression::CreateView(Box::new(node)))
     }
 
-    fn view_security(&mut self, options: &mut Vec<Expression>) -> Parsing<()> {
+    fn view_security(&mut self) -> Parsing<Vec<Expression>> {
+        let mut options: Vec<Expression> = Vec::new();
         let mut definer = false;
         let mut security = false;
         loop {
@@ -589,7 +594,7 @@ impl Parser<'_> {
                 options.push(call("SQL SECURITY", vec![var(mode)]));
                 security = true;
             } else {
-                return Ok(());
+                return Ok(options);
             }
         }
     }
@@ -598,7 +603,7 @@ impl Parser<'_> {
         let mode = self.statement_words(&["EVERY", "AFTER"])?;
         let (period, minimum) = self.refresh_interval(mode)?;
         let mut schedule = vec![period];
-        if mode == "EVERY" && self.eat_kw("OFFSET") {
+        if mode == EVERY_KEYWORD && self.eat_kw("OFFSET") {
             let (offset, maximum) = self.refresh_interval("OFFSET")?;
             if maximum >= minimum {
                 return Err(self.error());
@@ -608,7 +613,7 @@ impl Parser<'_> {
         if self.eat_kws(&["RANDOMIZE", "FOR"]) {
             schedule.push(self.refresh_interval("RANDOMIZE FOR")?.0);
         }
-        if mode == "EVERY" && self.eat_kws(&["DEPENDS", "ON"]) {
+        if mode == EVERY_KEYWORD && self.eat_kws(&["DEPENDS", "ON"]) {
             schedule.push(call(
                 "DEPENDS ON",
                 self.comma_list(|p| Ok(Expression::Table(Box::new(p.table_name()?))))?,
@@ -623,22 +628,14 @@ impl Parser<'_> {
         Ok(schedule)
     }
 
-    /// Compare the longest possible offset against the shortest possible period,
-    /// as CalendarTimeInterval does for months and complete years.
+    /// Compare the longest possible offset against the shortest possible period, as CalendarTimeInterval does for months and complete years.
     fn refresh_interval(&mut self, clause: &str) -> Parsing<(Expression, u128)> {
         use sqlbabel_syntax::expressions::types::models::IntervalUnit;
-        let mut parts = Vec::new();
-        let mut seen = Vec::new();
+        let mut parts: Vec<Expression> = Vec::new();
+        let mut seen: Vec<IntervalUnit> = Vec::new();
         let (mut months, mut seconds) = (0u128, 0u128);
         loop {
-            let Some(count) = self
-                .peek()
-                .filter(|t| t.kind == TokenKind::Number)
-                .and_then(|t| t.value.parse::<u64>().ok())
-                .map(u128::from)
-            else {
-                return Err(self.error());
-            };
+            let count = u128::from(self.unsigned_number()?);
             let value = self.literal_value()?;
             let unit = self.word_at(0).unwrap_or_default();
             let Some(kind) = crate::parse::_helpers::values::primary::interval_unit(&unit) else {
@@ -666,11 +663,11 @@ impl Parser<'_> {
             }
         }
         if (matches!(clause, "EVERY" | "AFTER") && months == 0 && seconds == 0)
-            || (clause == "EVERY" && months != 0 && seconds != 0)
+            || (clause == EVERY_KEYWORD && months != 0 && seconds != 0)
         {
             return Err(self.error());
         }
-        let (year, month) = if clause == "OFFSET" {
+        let (year, month) = if clause == OFFSET_KEYWORD {
             (366, 31)
         } else {
             (365, 28)
@@ -730,6 +727,14 @@ impl Parser<'_> {
         Ok(alter(name, actions, on_cluster, temporary))
     }
 
+    pub(crate) fn unsigned_number(&self) -> Parsing<u64> {
+        let token = self
+            .peek()
+            .filter(|t| t.kind == TokenKind::Number)
+            .ok_or_else(|| self.error())?;
+        token.value.parse::<u64>().map_err(|_| self.error())
+    }
+
     /// One action in a comma-separated ALTER TABLE statement.
     fn alter_action(&mut self) -> Parsing<AlterTableAction> {
         let start: usize = self.offset();
@@ -759,7 +764,7 @@ impl Parser<'_> {
         if self.eat_kws(&["MODIFY", "COLUMN"]) {
             let if_exists: bool = self.eat_kws(&["IF", "EXISTS"]);
             if self.kw_in(1, &["REMOVE", "MODIFY", "RESET"]) {
-                let mut operands = Vec::new();
+                let mut operands: Vec<Expression> = Vec::new();
                 if if_exists {
                     operands.push(var("IF EXISTS"));
                 }
@@ -818,6 +823,10 @@ impl Parser<'_> {
                 source: Some(boxed(source)),
             });
         }
+        self.alter_operation(start)
+    }
+
+    fn alter_operation(&mut self, start: usize) -> Parsing<AlterTableAction> {
         let kind = self.statement_words(&[
             "UPDATE",
             "DELETE",
@@ -872,17 +881,17 @@ impl Parser<'_> {
             "MODIFY",
             "UNLOCK SNAPSHOT",
         ])?;
-        let mut operands = Vec::new();
+        let mut operands: Vec<Expression> = Vec::new();
         match kind {
             "UPDATE" | "DELETE" => {
-                if kind == "UPDATE" {
+                if kind == UPDATE_KEYWORD {
                     operands = self.comma_list(|p| {
                         let column = Expression::Identifier(p.ident()?);
                         p.expect_kind(TokenKind::Equals)?;
                         Ok(binary(Expression::Eq, column, p.expression()?))
                     })?;
                 }
-                self.in_partition(&mut operands)?;
+                operands.extend(self.in_partition()?);
                 operands.push(call("WHERE", vec![self.mutation_predicate()?]));
             }
             "MODIFY COMMENT" => operands.push(self.string_expression()?),
@@ -890,7 +899,7 @@ impl Parser<'_> {
             "MODIFY SAMPLE BY" | "MODIFY ORDER BY" => operands.push(self.expression()?),
             "MODIFY QUERY" => operands.push(self.select_with_union()?),
             "MODIFY" => {
-                self.view_security(&mut operands)?;
+                operands.extend(self.view_security()?);
                 if operands.is_empty() {
                     return Err(self.error());
                 }
@@ -911,7 +920,7 @@ impl Parser<'_> {
                 if scoped && self.eat_kw("ALL") {
                     operands.push(var("ALL"));
                 } else {
-                    if kind == "ADD STATISTICS" && self.if_not_exists() {
+                    if kind == ADD_STATISTICS_KEYWORD && self.if_not_exists() {
                         operands.push(var("IF NOT EXISTS"));
                     } else if !typed && self.eat_kws(&["IF", "EXISTS"]) {
                         operands.push(var("IF EXISTS"));
@@ -921,7 +930,7 @@ impl Parser<'_> {
                         self.expect_kw("TYPE")?;
                         operands.push(call("TYPE", self.comma_list(Self::engine)?));
                     } else if scoped {
-                        self.in_partition(&mut operands)?;
+                        operands.extend(self.in_partition()?);
                     }
                 }
             }
@@ -934,67 +943,22 @@ impl Parser<'_> {
                     return Err(self.error());
                 }
                 operands.push(Expression::ColumnDef(Box::new(column)));
-                self.alter_position(&mut operands)?;
+                operands.extend(self.alter_position()?);
             }
             "ADD CONSTRAINT" | "ADD INDEX" | "ADD PROJECTION" => {
-                if self.if_not_exists() {
-                    operands.push(var("IF NOT EXISTS"));
-                }
-                operands.push(Expression::Identifier(self.ident()?));
-                match kind {
-                    "ADD CONSTRAINT" => {
-                        let check = self.statement_words(&["CHECK", "ASSUME"])?;
-                        operands.push(call(check, vec![self.expression()?]));
-                    }
-                    "ADD INDEX" => {
-                        operands.push(self.expression()?);
-                        self.expect_kw("TYPE")?;
-                        operands.push(call("TYPE", vec![self.engine()?]));
-                        if self.eat_kw("GRANULARITY") {
-                            if !self.is(TokenKind::Number)
-                                || !self.peek().is_some_and(|t| t.value.parse::<u64>().is_ok())
-                            {
-                                return Err(self.error());
-                            }
-                            operands.push(call("GRANULARITY", vec![self.operand()?]));
-                        }
-                    }
-                    _ => {
-                        self.expect_kind(TokenKind::OpeningRoundBracket)?;
-                        if self.eat_kw("WITH") {
-                            operands.push(call("WITH", self.comma_list(Self::expression)?));
-                        }
-                        self.expect_kw("SELECT")?;
-                        operands.push(call("SELECT", self.comma_list(Self::aliased)?));
-                        if self.eat_kws(&["GROUP", "BY"]) {
-                            operands.push(call("GROUP BY", self.comma_list(Self::expression)?));
-                        }
-                        if self.eat_kws(&["ORDER", "BY"]) {
-                            operands.push(call("ORDER BY", self.comma_list(Self::expression)?));
-                        }
-                        self.expect_kind(TokenKind::ClosingRoundBracket)?;
-                        if self.eat_kws(&["WITH", "SETTINGS"]) {
-                            self.expect_kind(TokenKind::OpeningRoundBracket)?;
-                            operands.push(call("WITH SETTINGS", self.settings_list()?));
-                            self.expect_kind(TokenKind::ClosingRoundBracket)?;
-                        }
-                    }
-                }
-                if kind != "ADD CONSTRAINT" {
-                    self.alter_position(&mut operands)?;
-                }
+                operands = self.add_table_element(kind)?;
             }
             "FREEZE" | "UNFREEZE" => {
                 if self.eat_kw("PARTITION") {
                     operands.push(call("PARTITION", vec![self.partition()?]));
                 }
-                if kind == "UNFREEZE" || self.kw("WITH") {
+                if kind == UNFREEZE_KEYWORD || self.kw("WITH") {
                     self.expect_kws(&["WITH", "NAME"])?;
                     operands.push(call("WITH NAME", vec![self.string_expression()?]));
                 }
             }
             "REWRITE PARTS" | "MATERIALIZE TTL" | "APPLY DELETED MASK" | "APPLY PATCHES" => {
-                self.in_partition(&mut operands)?
+                operands.extend(self.in_partition()?)
             }
             "CLEAR COLUMN"
             | "CLEAR INDEX"
@@ -1006,14 +970,14 @@ impl Parser<'_> {
             | "DROP PROJECTION"
             | "DROP CONSTRAINT"
             | "COMMENT COLUMN" => {
-                if kind != "MATERIALIZE COLUMN" && self.eat_kws(&["IF", "EXISTS"]) {
+                if kind != MATERIALIZE_COLUMN_KEYWORD && self.eat_kws(&["IF", "EXISTS"]) {
                     operands.push(var("IF EXISTS"));
                 }
                 operands.push(Expression::Identifier(self.ident()?));
-                if kind == "COMMENT COLUMN" {
+                if kind == COMMENT_COLUMN_KEYWORD {
                     operands.push(self.string_expression()?);
                 } else if !kind.starts_with("DROP ") {
-                    self.in_partition(&mut operands)?;
+                    operands.extend(self.in_partition()?);
                 }
             }
             action if action.ends_with(" PARTITION") || action.ends_with(" PART") => {
@@ -1029,7 +993,7 @@ impl Parser<'_> {
                         vec![Expression::Table(Box::new(self.table_name()?))],
                     )),
                     "FETCH PART" | "FETCH PARTITION" | "ATTACH PART"
-                        if action != "ATTACH PART" || self.kw("FROM") =>
+                        if action != ATTACH_PART_KEYWORD || self.kw("FROM") =>
                     {
                         self.expect_kw("FROM")?;
                         operands.push(call("FROM", vec![self.string_expression()?]));
@@ -1040,7 +1004,7 @@ impl Parser<'_> {
                         } else {
                             self.statement_words(&["TO DISK", "TO VOLUME", "TO TABLE"])?
                         };
-                        let target = if dest == "TO TABLE" {
+                        let target = if dest == TO_TABLE_KEYWORD {
                             Expression::Table(Box::new(self.table_name()?))
                         } else {
                             self.string_expression()?
@@ -1064,7 +1028,55 @@ impl Parser<'_> {
         })
     }
 
-    fn alter_position(&mut self, operands: &mut Vec<Expression>) -> Parsing<()> {
+    fn add_table_element(&mut self, kind: &str) -> Parsing<Vec<Expression>> {
+        let mut operands: Vec<Expression> = Vec::new();
+        if self.if_not_exists() {
+            operands.push(var("IF NOT EXISTS"));
+        }
+        operands.push(Expression::Identifier(self.ident()?));
+        match kind {
+            "ADD CONSTRAINT" => {
+                let check = self.statement_words(&["CHECK", "ASSUME"])?;
+                operands.push(call(check, vec![self.expression()?]));
+            }
+            "ADD INDEX" => {
+                operands.push(self.expression()?);
+                self.expect_kw("TYPE")?;
+                operands.push(call("TYPE", vec![self.engine()?]));
+                if self.eat_kw("GRANULARITY") {
+                    self.unsigned_number()?;
+                    operands.push(call("GRANULARITY", vec![self.operand()?]));
+                }
+            }
+            _ => {
+                self.expect_kind(TokenKind::OpeningRoundBracket)?;
+                if self.eat_kw("WITH") {
+                    operands.push(call("WITH", self.comma_list(Self::expression)?));
+                }
+                self.expect_kw("SELECT")?;
+                operands.push(call("SELECT", self.comma_list(Self::aliased)?));
+                if self.eat_kws(&["GROUP", "BY"]) {
+                    operands.push(call("GROUP BY", self.comma_list(Self::expression)?));
+                }
+                if self.eat_kws(&["ORDER", "BY"]) {
+                    operands.push(call("ORDER BY", self.comma_list(Self::expression)?));
+                }
+                self.expect_kind(TokenKind::ClosingRoundBracket)?;
+                if self.eat_kws(&["WITH", "SETTINGS"]) {
+                    self.expect_kind(TokenKind::OpeningRoundBracket)?;
+                    operands.push(call("WITH SETTINGS", self.settings_list()?));
+                    self.expect_kind(TokenKind::ClosingRoundBracket)?;
+                }
+            }
+        }
+        if kind != ADD_CONSTRAINT_KEYWORD {
+            operands.extend(self.alter_position()?);
+        }
+        Ok(operands)
+    }
+
+    fn alter_position(&mut self) -> Parsing<Vec<Expression>> {
+        let mut operands: Vec<Expression> = Vec::new();
         match self.column_position()? {
             Some(ColumnPosition::First) => operands.push(var("FIRST")),
             Some(ColumnPosition::After(name)) => {
@@ -1072,14 +1084,15 @@ impl Parser<'_> {
             }
             None => {}
         }
-        Ok(())
+        Ok(operands)
     }
 
-    fn in_partition(&mut self, operands: &mut Vec<Expression>) -> Parsing<()> {
+    fn in_partition(&mut self) -> Parsing<Vec<Expression>> {
+        let mut operands: Vec<Expression> = Vec::new();
         if self.eat_kws(&["IN", "PARTITION"]) {
             operands.push(call("IN PARTITION", vec![self.partition()?]));
         }
-        Ok(())
+        Ok(operands)
     }
 
     /// `FIRST` or `AFTER name`, if next.
