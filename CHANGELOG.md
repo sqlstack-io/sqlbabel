@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.167.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.166.0...v0.167.0) (2026-12-28)
+
+
+### Features
+
+* **steps:** share calendar operations, formatted clocks and bounded H3 reads ([#1082](https://github.com/sqlstack-io/sqlbabel/issues/1082)) ([363128e](https://github.com/sqlstack-io/sqlbabel/commit/363128eaa62bd3b96810cee683d5188dfabbe423))
+
 ## [0.166.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.165.0...v0.166.0) (2026-12-27)
 
 
