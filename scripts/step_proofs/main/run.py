@@ -52,7 +52,6 @@ def run_step_proof(argv: list[str] | None = None) -> int:
     results: list[Ran]
     engine, results = _results(
         writer=arguments.writer,
-        # Universal newline conversion would change CR and CRLF inside SQL literals.
         queries=[query.read_bytes().decode("utf-8") for query in queries],
     )
     for query, ran in zip(queries, results, strict=True):
