@@ -83,6 +83,16 @@ MANAGED_DIGEST: str = "218f0fb27e639b9aa2b3e8c0b4365b87fa9eaff8b75f834348203efdc
 TEMPLATE_RECEIPT: str = "convert/snowflake/managed_tables/receipts/numeric_template.json"
 TEMPLATE_DIGEST: str = "7d54e5a0f11c6ffa1bd748c13b926d089de73110a663fe3125affae945e5ad52"
 SCOPED_RECEIPT: str = "convert/snowflake/managed_tables/receipts/scoped_reads.json"
+SCOPED_LIMITS: dict[str, str] = {
+    "sf.ddl.show-primary-keys": "DuckDB does not install the informational key in this script.",
+    "sf.ddl.show-dynamic-tables": "The snapshot has no scheduling state, lag or refresh mode.",
+    "sf.ddl.alter-dynamic-table.suspend-resume": "There is no scheduler to suspend or resume.",
+    "sf.ddl.alter-dynamic-table.set": "The snapshot has no target lag to set.",
+    "sf.ddl.show-tables": (
+        "The scoped script reports TABLE instead of TRANSIENT under catalogue_attributes. "
+        "Strict conversion and exact replay refuse this projection."
+    ),
+}
 SCOPED_DIGEST: str = "99f7b7b5e10400de3bbfcaa5cbaebbb025a981bdc8238d8e461402e3c3399c4e"
 MANAGED_SCRIPTS: dict[int, str] = {
     3: "Materialize a downstream-only integer projection at creation without a scheduler.",
@@ -209,6 +219,7 @@ METRIC_ASSOCIATIONS: dict[int, str] = {
     18: "sf.functions.dmf-row-count-difference",
 }
 REFUSED: str = "refused"
+REVIEW_SCOPES: tuple[str, ...] = ("full", "sample")
 TRIAL_LIMITS: dict[str, str] = {
     "sf.ddl.alter-database.disable-failover": "No peer has promotion rights to revoke.",
     "sf.ddl.alter-database.disable-replication": "No replication relationship exists to disable.",
@@ -286,7 +297,7 @@ OBSERVED: str = "observed"
 CONTRACT: str = "contract"
 METADATA_HASH: str = "metadata_sha256"
 ROUTE_MANIFEST: str = "d5fdc219341c4bb0d744bcd6d1a7e485ad5229ce05b16955c73bf88e34fb193e"
-ROUTE_EFFECTS: str = "5aa229a0d125a47491e2d1abd009272cba8c3de02d1e2aa19fa7c02ed1cbdc9f"
+ROUTE_EFFECTS: str = "3f0327553a3a03ca46f28a4d93a2d4e992ea1cb53950c1d86da92f3727b3a852"
 EFFECT_DONE: str = "done"
 BEFORE: str = "before"
 AFFECTED_ROWS: str = "affected_rows"
@@ -300,7 +311,7 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "d7bcc68ff17c2a9daf78963683b4a78e71b8035ea9ab854077593410078e80c5"
+ROUTE_REPLAY: str = "7f59e667664f8b2395b9bc0dc82d5b1c8d71f615294482dcff808024d98491ce"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"

@@ -6,6 +6,17 @@ use crate::policy::models::DivergenceFailure;
 /// One entry per `[divergences.<name>]` of the evidence policy, in its order.
 pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     KnownDifference {
+        name: "catalogue_attributes",
+        title: "SHOW reports DuckDB attributes",
+        differs: "DuckDB reports SQL macros and ordinary tables, databases and schemas.",
+        details: Some(
+            "DuckDB omits Snowflake clustering keys, namespace comments, transient and managed access options. Retention and data extension overrides are NULL.",
+        ),
+        fine_when: "You want the attributes of the converted objects.",
+        wrong_when: "DuckDB reports its own language or options instead of the Snowflake declarations, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "numeric_range",
         title: "Numbers beyond 38 digits raise an error in DuckDB",
         differs: "Inside a calculation Snowflake can hold numbers wider than 38 digits, but \

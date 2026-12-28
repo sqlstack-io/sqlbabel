@@ -7,6 +7,7 @@ use crate::steps::_helpers::classes::{class_dir, member_dir, members_sha256};
 use crate::steps::_helpers::hashes::text_sha256;
 use crate::steps::_helpers::proven::proven;
 use crate::steps::constants::SITES_FILE;
+use crate::steps::main::proof_directory::proof_directory;
 use crate::steps::models::{ClassMember, ClassSite, StepClass, StepLowering, StepReceipt};
 
 /// What keeps `step` from being proven or refused for `writer`, whose lowering of it is now `current`, given whether the writer refuses it and has a proof directory for it in `dir`.
@@ -20,7 +21,11 @@ pub(crate) fn step_problem(
         (true, false) => {
             current.map(|_| format!("{writer}: {step} is refused, but the writer lowers it"))
         }
-        (false, true) => match (proven(&dir.join(step), (step, writer)), current) {
+        (false, true) => match (
+            proof_directory(&dir.join(step), step, writer)
+                .and_then(|path| proven(&path, (step, writer))),
+            current,
+        ) {
             (Err(error), _) => Some(format!("{writer}: {step}: {error}")),
             (Ok(_), None) => Some(format!(
                 "{writer}: {step} is proven, but the writer has no lowering of it"
@@ -146,7 +151,9 @@ fn class_problems(dir: &Path, (step, writer): (&str, &str), class: &StepClass) -
             key_sha256: class.key_sha256.clone(),
             members_sha256: expected_members.clone(),
         };
-        let problem = match proven(&dir.join(&name), (step, writer)) {
+        let problem = match proof_directory(&dir.join(&name), step, writer)
+            .and_then(|path| proven(&path, (step, writer)))
+        {
             Err(error) => Some(error),
             Ok(receipt) if receipt.class.as_ref() != Some(&member) => {
                 Some("its receipt names another member or class".to_owned())
