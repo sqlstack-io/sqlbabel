@@ -16,12 +16,14 @@ impl Parser<'_> {
 
     fn access_rights(&mut self) -> Parsing<Expression> {
         let mut source = false;
+        let mut has_columns = false;
         let mut rights = self.comma_list(|p| {
             let action = p.statement_words(ACCESS_TYPES)?;
             source |= matches!(action, "READ" | "WRITE" | "SOURCE READ" | "SOURCE WRITE");
             if !p.eat(TokenKind::OpeningRoundBracket) {
                 return Ok(var(action));
             }
+            has_columns = true;
             let columns = p.comma_list(|p| Ok(Expression::Identifier(p.ident()?)))?;
             p.expect_kind(TokenKind::ClosingRoundBracket)?;
             Ok(call(action, columns))
@@ -29,7 +31,7 @@ impl Parser<'_> {
         rights.push(if source {
             self.source_target()?
         } else {
-            self.access_target()?
+            self.access_target(!has_columns)?
         });
         Ok(call("PRIVILEGES", rights))
     }
@@ -76,22 +78,26 @@ impl Parser<'_> {
         Ok(call("ON", target))
     }
 
-    fn access_target(&mut self) -> Parsing<Expression> {
+    fn access_target(&mut self, allow_wildcards: bool) -> Parsing<Expression> {
         self.expect_kw("ON")?;
         let mut target = Vec::new();
-        let global = self.eat(TokenKind::Asterisk);
-        if global {
-            target.push(Expression::Star(Box::new(star(None, None))));
-        } else {
-            target.push(Expression::Identifier(self.ident()?));
-        }
-        if self.eat(TokenKind::Dot) {
-            if self.eat(TokenKind::Asterisk) {
+        let mut global = false;
+        loop {
+            if allow_wildcards && self.eat(TokenKind::Asterisk) {
                 target.push(Expression::Star(Box::new(star(None, None))));
+                global = true;
             } else if global {
                 return Err(self.error());
             } else {
-                target.push(Expression::Identifier(self.ident()?));
+                let name = Expression::Identifier(self.ident()?);
+                target.push(if allow_wildcards && self.eat(TokenKind::Asterisk) {
+                    call("PREFIX", vec![name])
+                } else {
+                    name
+                });
+            }
+            if target.len() == 2 || !self.eat(TokenKind::Dot) {
+                break;
             }
         }
         Ok(call("ON", target))
@@ -110,7 +116,7 @@ impl Parser<'_> {
                 self.expect_kind(TokenKind::ClosingRoundBracket)?;
                 rights
             } else {
-                vec![self.access_target()?]
+                vec![self.access_target(true)?]
             };
             (vec![call("CURRENT GRANTS", rights)], false)
         } else if let Some(rights) = self.optional(|p| p.comma_list(Self::access_rights)) {
@@ -184,7 +190,7 @@ impl Parser<'_> {
             ])?;
             let names = self.comma_list(Self::access_name)?;
             if matches!(entity, "ROW POLICY" | "POLICY") {
-                options.push(self.access_target()?);
+                options.push(self.access_target(true)?);
             }
             self.expect_kw("TO")?;
             options.push(call("TO", vec![self.access_name()?]));
