@@ -10,6 +10,8 @@ use crate::duckdb::analysis::main::analyze_clickhouse::analyze_clickhouse;
 #[cfg(feature = "databricks")]
 use crate::duckdb::analysis::main::analyze_databricks::analyze_databricks;
 use crate::duckdb::conversion::main::_convert_metric::convert_metric;
+#[cfg(any(feature = "databricks", feature = "clickhouse"))]
+use crate::duckdb::conversion::main::_snapshot_input::snapshot_input;
 use crate::duckdb::conversion::models::{Converted, DuckdbOptions};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
@@ -21,11 +23,13 @@ pub fn closed_query(
     (target, options): (Dialect, DuckdbOptions),
 ) -> Option<Result<Converted, Refusal>> {
     #[cfg(any(feature = "databricks", feature = "clickhouse"))]
-    let query = setup
-        .starts_with("ATTACH ")
-        .then(|| snapshot_query(setup, sql))
-        .flatten()
-        .or_else(|| catalogue_query(setup, sql));
+    let query = snapshot_input(|| {
+        setup
+            .starts_with("ATTACH ")
+            .then(|| snapshot_query(setup, sql))
+            .flatten()
+            .or_else(|| catalogue_query(setup, sql))
+    });
     match target {
         #[cfg(feature = "databricks")]
         Dialect::Databricks => Some(analyze_databricks(&query?)),
