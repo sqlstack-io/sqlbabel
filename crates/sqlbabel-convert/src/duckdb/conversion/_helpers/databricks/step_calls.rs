@@ -12,8 +12,8 @@ use sqlbabel_blocks::steps::constants::ORDERED_ID;
 use sqlbabel_blocks::steps::constants::RECORDED_ZONE_ID;
 use sqlbabel_blocks::steps::constants::{AUTO_DATE_ID, TRY_AUTO_DATE_ID};
 use sqlbabel_blocks::steps::constants::{
-    BASE64_BYTES_ID, CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, HEX_DECODE_ID, HEX_TEXT_ID,
-    SPLIT_PART_ID, TRY_HEX_DECODE_ID,
+    BASE64_BYTES_ID, CODE_POINT_ID, CONCAT_TEXT_ID, EDIT_DISTANCE_ID, FULL_LOWER_ID, FULL_UPPER_ID,
+    HEX_DECODE_ID, HEX_TEXT_ID, SPLIT_PART_ID, TRY_HEX_DECODE_ID,
 };
 use sqlbabel_blocks::steps::constants::{
     CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID,
@@ -252,7 +252,9 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         _ if clock_format(id).is_some() => Some(DuckdbType::Time),
         AUTO_DATE_ID | TRY_AUTO_DATE_ID => Some(DuckdbType::Date),
         CONCAT_TEXT_ID | SPLIT_PART_ID | CODE_POINT_ID | HEX_TEXT_ID | HEX_DECODE_ID
-        | TRY_HEX_DECODE_ID | BASE64_BYTES_ID => Some(DuckdbType::Varchar),
+        | TRY_HEX_DECODE_ID | BASE64_BYTES_ID | FULL_UPPER_ID | FULL_LOWER_ID => {
+            Some(DuckdbType::Varchar)
+        }
         EDIT_DISTANCE_ID => Some(DuckdbType::Decimal {
             precision: 9,
             scale: 0,
@@ -469,6 +471,8 @@ fn text_step(id: &str) -> Option<String> {
     match id {
         SPLIT_PART_ID => Some("TRANSFORM(ARRAY(NAMED_STRUCT('s', CAST({text} AS STRING), 'd', CAST({delimiter} AS STRING), 'n', {part})), v -> CASE WHEN v.s IS NULL OR v.d IS NULL OR v.n IS NULL THEN NULL WHEN v.n NOT BETWEEN -2147483647 AND 2147483647 THEN '' WHEN v.d = '' THEN IF(v.n BETWEEN -1 AND 1, v.s, '') ELSE SPLIT_PART(v.s, v.d, CAST(IF(v.n=0, 1, v.n) AS INT)) END)[0]".to_owned()),
         CONCAT_TEXT_ID => Some("concat({a}, {b})".to_owned()),
+        FULL_UPPER_ID => Some("UPPER(CAST({text} AS STRING))".to_owned()),
+        FULL_LOWER_ID => Some("LOWER(REPLACE(CAST({text} AS STRING), 'Σ', 'σ'))".to_owned()),
         BASE64_BYTES_ID => Some(r"TRANSFORM(ARRAY(REPLACE(CAST({text} AS STRING), CHR(10), '')), s -> IF(s RLIKE r'\APATTERN\z', HEX(UNBASE64(s)), NULL))[0]".replace("PATTERN", sqlbabel_blocks::text::constants::BASE64_PATTERN)),
         HEX_DECODE_ID | TRY_HEX_DECODE_ID => {
             let invalid = if id == HEX_DECODE_ID { "CAST(RAISE_ERROR({guard.0}) AS STRING)" } else { "NULL" };
