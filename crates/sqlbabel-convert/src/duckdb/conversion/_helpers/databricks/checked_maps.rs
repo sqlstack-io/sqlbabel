@@ -15,13 +15,17 @@ use crate::duckdb::conversion::_helpers::databricks::expressions::{
 use crate::duckdb::conversion::_helpers::databricks::functions::scalar;
 use crate::duckdb::conversion::_helpers::databricks::json_containers::{checked, kind_cast};
 use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
-use crate::duckdb::conversion::_helpers::databricks::moments::{formula, matches_formula, same};
-use crate::duckdb::conversion::_helpers::databricks::steps::{operands, site_message};
+use crate::duckdb::conversion::_helpers::databricks::moments::matches_formula;
+use crate::duckdb::conversion::_helpers::databricks::steps::site_message;
 use crate::duckdb::conversion::_helpers::databricks::text::literal;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
 use crate::duckdb::conversion::_helpers::support::tree::{outside, understood};
-use crate::duckdb::conversion::constants::{CARDINALITY, LIST_RULE, MAP_EXTRACT_VALUE, STEP_HOLES};
+use crate::duckdb::conversion::constants::{CARDINALITY, LIST_RULE, MAP_EXTRACT_VALUE};
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+use sqlbabel_blocks::steps::constants::STEP_HOLES;
+use sqlbabel_blocks::steps::main::bound_operands::bound_operands;
+use sqlbabel_blocks::steps::main::same::same;
 
 /// The reader's map types, the Databricks type, and whether keys are whole numbers.
 const MAP_KINDS: [(&str, &str, bool); 2] = [
@@ -110,7 +114,7 @@ fn step<'a>(
         *opened.pointer_mut(&path).ok_or_else(invalid)? = replacement;
         found.push(operand);
     }
-    if operands(&opened, template)?.is_none() {
+    if bound_operands(&opened, &formula(template)?).is_none() {
         return Ok(None);
     }
     Ok(Some((found, opened)))

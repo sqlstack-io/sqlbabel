@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
-use crate::steps::_helpers::markers::{next_marker, place};
-use crate::steps::_helpers::marking::opening;
+use crate::steps::_helpers::sites::markers::{next_marker, place};
+use crate::steps::_helpers::sites::marking::opening;
 use crate::steps::models::StepSite;
 
 /// `sql` without its step markers, and each site `log` registered that the markers place in it, in registration order. Only text opening with the log's nonce is a marker, so delimiters in a query's own text stay text. Refuses a marker that is malformed, unclosed, crossed by another or names a site or operand never registered.

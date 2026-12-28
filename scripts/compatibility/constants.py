@@ -281,7 +281,7 @@ CATALOGUE_FIELDS: dict[str, tuple[str, ...]] = {
 }
 STAGE_ROWS: str = "stage_rows"
 CATALOGUE_TYPES: tuple[str, str, str] = ("TEXT", "VARCHAR", "STRING")
-ROUTE_REPLAY: str = "352bab9ec59163d9017be8acdb5e0c4d7e98bacd31db50a49e137bf66b79a9d0"
+ROUTE_REPLAY: str = "0853448ecb4712bec2f69b6f518d9145f5200a247a83547de567198d7a7e20e8"
 REPLAY_ENGINES: tuple[str, str] = ("v2.0.0", "2.0.1")
 CLOSED_SETUP: str = "closed_setup"
 LOAD_H3: str = "SET autoinstall_known_extensions = false; LOAD h3"
@@ -588,6 +588,15 @@ ARRAY: str = "ARRAY"
 DATABRICKS_ARRAY: tuple[str, str, str] = (ARRAY, "JSON", "STRING")
 SOURCE_CONTEXT: str = "source_context"
 SUPPLEMENT: str = "supplement"
+TIME_TYPE: str = "TIME"
+DATE_TYPE: str = "DATE"
+CLICKHOUSE_DATE: str = "Date32"
+CLOCK_INPUTS: tuple[str, str] = (TIME_TYPE, "TIME_NS")
+CLOCK_OUTPUTS: set[tuple[str, str]] = {
+    (BIGQUERY, "TIME"),
+    (CLICKHOUSE, "Time64(6)"),
+    (DATABRICKS, "TIME(6)"),
+}
 EXACT_TYPES: set[tuple[str, str, str]] = {
     ("REAL", "DOUBLE", "DOUBLE"),
     ("BINARY", "BLOB", "BINARY"),

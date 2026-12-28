@@ -11,9 +11,10 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::databricks::expressions::{
     bound_column, expression, string_literal,
 };
-use crate::duckdb::conversion::_helpers::databricks::moments::{formula, same};
 use crate::duckdb::conversion::_helpers::databricks::spatial::{invalid, normalized};
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
+use sqlbabel_blocks::steps::main::same::same;
 
 /// The placeholders the reader's formula is matched against: hash, precision, longitude, latitude.
 const SLOTS: [&str; 4] = [

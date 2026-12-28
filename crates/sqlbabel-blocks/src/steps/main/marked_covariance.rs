@@ -1,8 +1,8 @@
 //! Covariance uses the FLOAT operands for arithmetic and the original numbers for NULL tests.
 
 use crate::floats::main::summed::summed;
-use crate::steps::_helpers::marking::{closed, opened};
-use crate::steps::_helpers::moments::{COVAR_POP, COVAR_SAMP};
+use crate::steps::_helpers::catalogue::moments::{COVAR_POP, COVAR_SAMP};
+use crate::steps::_helpers::sites::marking::{closed, opened};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 /// Mark the casts where the sums consume them. NUMBER to FLOAT preserves nullness.

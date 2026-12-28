@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::steps::_helpers::classes::class_key;
-use crate::steps::_helpers::classes::class_members;
+use crate::steps::_helpers::proofs::classes::class_key;
+use crate::steps::_helpers::proofs::classes::class_members;
 use crate::steps::constants::{FLOAT_RESULT, NUMBER_DIGITS};
 use crate::steps::models::{Step, StepTypes, TypeClass, WidthThresholds};
 use crate::steps::types::TypeTuple;

@@ -8,10 +8,13 @@ use crate::duckdb::analysis::main::analyze_project::analyze_project;
 use crate::duckdb::conversion::main::open_input::open_input;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, InputFactsTestCase, OpenInputTestCase,
-    RefuseTestCase, StepCallTestCase,
+    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, InputFactsTestCase, MetricTestCase,
+    OpenInputTestCase, RefuseTestCase, StepCallTestCase,
 };
 use serde_json::Map;
+use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
+use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_syntax::tokens::models::Dialect;
 
 /// The setup every effect case below starts from: one table of three rows, one with a NULL.
@@ -19,6 +22,68 @@ const EFFECT_SETUP: [&str; 2] = [
     "CREATE TABLE t (a INTEGER, b VARCHAR)",
     "INSERT INTO t VALUES (1, 'x'), (2, 'y'), (3, NULL)",
 ];
+
+#[test]
+fn given_plain_weekday_shifts_when_converting_then_clickhouse_and_bigquery_keep_the_guard() {
+    let guard = "CAST(CAST('sqlbabel:100059#df29545b5bc5: Weekday is not recognized' AS INTEGER) AS \"NULL\")";
+    let query = |direction, day| {
+        format!(
+            "WITH t AS (SELECT CAST('2024-03-01' AS DATE) AS d, 'Friday' AS w) SELECT {} AS r FROM t",
+            weekday_shift("t.d", day, direction, guard)
+        )
+    };
+    let test_cases = [
+        MetricTestCase {
+            description: "following weekday",
+            setup: None,
+            query: query("+", "t.w"),
+            expected_sql: Some("6 +"),
+        },
+        MetricTestCase {
+            description: "preceding weekday",
+            setup: None,
+            query: query("-", "t.w"),
+            expected_sql: Some("6 -"),
+        },
+        MetricTestCase {
+            description: "a number has no weekday prefix",
+            setup: None,
+            query: query("+", "CAST(1 AS INTEGER)"),
+            expected_sql: None,
+        },
+        MetricTestCase {
+            description: "weekday of an exact nanosecond timestamp",
+            setup: None,
+            query: format!(
+                "WITH t AS (SELECT CAST('2024-02-29 23:59:00' AS TIMESTAMP_NS) AS d) SELECT {} AS r FROM t",
+                weekday_shift(
+                    &truncate_timestamp_to_date("t.d", 9, &ProvenanceLog::default()),
+                    "'th'",
+                    "+",
+                    guard
+                )
+            ),
+            expected_sql: Some("6 +"),
+        },
+    ];
+    for test_case in test_cases {
+        let results = [
+            analyze_clickhouse(&test_case.query),
+            analyze(&test_case.query, DuckdbOptions::default()),
+        ];
+        assert_eq!(
+            results.each_ref().map(|r| r.as_ref().ok().map(|v| v
+                .sql
+                .contains("sqlbabel:100059#df29545b5bc5")
+                && test_case
+                    .expected_sql
+                    .is_some_and(|fragment| v.sql.contains(fragment)))),
+            [test_case.expected_sql.map(|_| true); 2],
+            "{}: {results:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_nullable_rows_when_counting_then_distinguish_rows_and_values() {

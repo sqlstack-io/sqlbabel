@@ -29,7 +29,6 @@ use crate::duckdb::conversion::_helpers::databricks::json_kinds::literal_kinds;
 use crate::duckdb::conversion::_helpers::databricks::lists::element_type;
 use crate::duckdb::conversion::_helpers::databricks::math::rounded_result;
 use crate::duckdb::conversion::_helpers::databricks::metrics::metric;
-use crate::duckdb::conversion::_helpers::databricks::moments::same;
 use crate::duckdb::conversion::_helpers::databricks::ordering::ordered_projection;
 use crate::duckdb::conversion::_helpers::databricks::pivots::{rotated, rotation};
 use crate::duckdb::conversion::_helpers::databricks::records::record_projection;
@@ -52,6 +51,7 @@ use crate::duckdb::conversion::constants::{
     FIXTURE_RULE, FULL_SAMPLE_PERCENT, LIST_RULE, MAX_TREE_DEPTH, QUERY_RULE, TEMPORAL_RULE,
 };
 use crate::duckdb::conversion::models::{DatabricksInput as Input, DuckdbType};
+use sqlbabel_blocks::steps::main::same::same;
 
 pub(crate) fn query(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let _rule = log.rule(QUERY_RULE);

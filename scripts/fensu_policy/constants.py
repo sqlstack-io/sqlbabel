@@ -220,10 +220,12 @@ FORMULA_MATCHERS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
     ),
 )
 
-FORMULA_CALL: re.Pattern[str] = re.compile(r"\b(?:matches_formula|formula_tree|formula)\s*\(")
+FORMULA_CALL: re.Pattern[str] = re.compile(
+    r"\b(?:matches_formula|formula_tree|formula|bound_operands)\s*\("
+)
 BINDER_DEFINITION: re.Pattern[str] = re.compile(r"\bfn\s+(?:operands|bind)\s*<'")
 BINDER_IMPORT: re.Pattern[str] = re.compile(
-    r"(?:^|::)steps::(?:\{[^}]*?\b)?(?:operands|site_message)\b"
+    r"(?:^|::)(?:steps|recognition|bound_operands)::(?:\{[^}]*?\b)?(?:operands|site_message|parsed_expression|bound_operands)(?:as\w+)?\b"
 )
 DUCKDB_IDIOM: re.Pattern[str] = re.compile(
     r"\blambda\s+\w+\s*:|\b(?:list_\w+|regexp_full_match)\s*\("

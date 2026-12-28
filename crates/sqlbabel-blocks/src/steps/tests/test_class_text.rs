@@ -1,4 +1,4 @@
-use crate::steps::_helpers::classes::class_text;
+use crate::steps::_helpers::proofs::classes::class_text;
 use crate::steps::tests::test_types::ClassTextTestCase;
 
 #[test]

@@ -15,13 +15,12 @@ use crate::duckdb::conversion::_helpers::databricks::json_arrays::{
 };
 use crate::duckdb::conversion::_helpers::databricks::json_types::{site, supported};
 use crate::duckdb::conversion::_helpers::databricks::map_cat::map_cat;
-use crate::duckdb::conversion::_helpers::databricks::moments::{
-    formula, matches_formula, qualified,
-};
+use crate::duckdb::conversion::_helpers::databricks::moments::{matches_formula, qualified};
 use crate::duckdb::conversion::_helpers::databricks::series::integer;
 use crate::duckdb::conversion::_helpers::databricks::variance::bounded_integer;
 use crate::duckdb::conversion::_helpers::databricks::variant_documents::invalid;
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
 use crate::duckdb::conversion::constants::{JSON_NULL, JSON_RULE};
 use crate::duckdb::conversion::models::{DatabricksInput, DuckdbType};
 

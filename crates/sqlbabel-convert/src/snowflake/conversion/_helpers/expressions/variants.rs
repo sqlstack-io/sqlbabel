@@ -128,7 +128,7 @@ pub(super) fn typed_leaf(
                 return Ok(None);
             };
             let invalid = raised("VARIANT timestamp text requires whole milliseconds");
-            let written = super::casts::written_clock("wall", text, false);
+            let written = super::casts::written_clock("wall", text, None);
             format!(
                 "list_transform([{wall}], lambda wall: CASE WHEN epoch_ns(wall) % 1000000 <> 0 THEN CAST({invalid} AS VARCHAR) ELSE {} END)[1]",
                 written.sql

@@ -1,5 +1,6 @@
 //! Keep guarded pair statistics in their original order of floating-point operations.
 
+use crate::duckdb::conversion::_helpers::support::recognition::parsed_expression as formula;
 use serde_json::Value;
 use sqlbabel_blocks::blocks::main::text_to_float::text_to_float;
 use sqlbabel_blocks::blocks::models::TextFailure;
@@ -9,6 +10,7 @@ use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::floats::main::pair_moments::pair_moments;
 use sqlbabel_blocks::raises::main::identify_raises::identify_raises;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::steps::main::same::same;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -63,35 +65,6 @@ fn coordinate(value: &Value, input: &Input) -> Result<(String, String), Refusal>
         ));
     }
     Ok((source, target))
-}
-
-/// Compare every filter, partition and divisor, ignoring only source positions.
-pub(super) fn same(a: &Value, b: &Value) -> bool {
-    match (a, b) {
-        (Value::Object(x), Value::Object(y)) => {
-            x.len() == y.len()
-                && x.iter().all(|(k, v)| {
-                    y.get(k)
-                        .is_some_and(|w| matches!(k.as_str(), "span") || same(v, w))
-                })
-        }
-        (Value::Array(x), Value::Array(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(v, w)| same(v, w))
-        }
-        _ => a == b,
-    }
-}
-
-pub(super) fn formula(sql: &str) -> Result<Value, Refusal> {
-    let parsed = sqlbabel_parse::duckdb::parse(&format!("SELECT {sql}")).map_err(|_| invalid())?;
-    let [statement] = parsed.statements.as_slice() else {
-        return Err(invalid());
-    };
-    let mut tree = serde_json::to_value(statement).map_err(|_| invalid())?;
-    if !parsed.gaps.is_empty() {
-        return Ok(Value::Null);
-    }
-    Ok(tree["select"]["expressions"][0].take())
 }
 
 pub(super) fn matches_formula(node: &Value, sql: &str) -> Result<bool, Refusal> {

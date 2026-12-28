@@ -6,7 +6,7 @@ use crate::spatial::constants::H3_WKT_COORD as COORD;
 /// The cells filling or, with `coverage`, overlapping the small WKT polygon `wkt` as JSON.
 pub fn h3_polygon_cells(
     (wkt, level): (&str, &str),
-    (strings, coverage, allow): (bool, bool, bool),
+    (strings, coverage, allow): (bool, bool, &str),
     (guard, invalid, overflow): (&str, &str, &str),
 ) -> String {
     let fill = if coverage {
