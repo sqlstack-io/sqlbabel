@@ -127,6 +127,13 @@ impl Parser<'_> {
         if (attach || word == "UNDROP") && self.eat_kw("UUID") {
             options.push(call("UUID", vec![self.string_expression()?]));
         }
+        if !data
+            && !tables
+            && !matches!(object, "FUNCTION" | "NAMED COLLECTION")
+            && self.eat_kw("FROM")
+        {
+            options.push(call("FROM", vec![self.access_name()?]));
+        }
         if let Some(cluster) = self.on_cluster()? {
             options.push(Expression::OnCluster(Box::new(cluster)));
         }
@@ -140,9 +147,8 @@ impl Parser<'_> {
                     options.push(call("FROM", vec![self.string_expression()?]));
                 }
                 if self.eat(TokenKind::OpeningRoundBracket) {
-                    let columns = self.comma_list(|p| {
-                        Ok(Expression::ColumnDef(Box::new(p.column_declaration()?)))
-                    })?;
+                    let columns = self
+                        .comma_list(|p| Ok(Expression::ColumnDef(Box::new(p.table_column()?))))?;
                     self.expect_kind(TokenKind::ClosingRoundBracket)?;
                     options.push(call("COLUMNS", columns));
                 }
@@ -152,13 +158,6 @@ impl Parser<'_> {
             }
         } else if word == "DETACH" && self.eat_kw("PERMANENTLY") {
             options.push(var("PERMANENTLY"));
-        }
-        if !data
-            && !tables
-            && !matches!(object, "FUNCTION" | "NAMED COLLECTION")
-            && self.eat_kw("FROM")
-        {
-            options.push(call("FROM", vec![self.access_name()?]));
         }
         if (data || tables)
             && matches!(word, "DROP" | "DETACH" | "TRUNCATE")

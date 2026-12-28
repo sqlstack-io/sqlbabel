@@ -108,18 +108,7 @@ impl Parser<'_> {
         }
         node.on_cluster = self.on_cluster()?;
         if self.eat(TokenKind::OpeningRoundBracket) {
-            node.columns = self.comma_list(|parser| {
-                let column = parser.column_declaration()?;
-                if column.no_type
-                    && column.default.is_none()
-                    && column.materialized_expr.is_none()
-                    && column.alias_expr.is_none()
-                    && !matches!(column.ephemeral, Some(Some(_)))
-                {
-                    return Err(parser.error());
-                }
-                Ok(column)
-            })?;
+            node.columns = self.comma_list(Self::table_column)?;
             self.expect_kind(TokenKind::ClosingRoundBracket)?;
         }
         if node.columns.is_empty() && self.kw("AS") && !self.subquery_or_select_at(1) {
@@ -296,8 +285,22 @@ impl Parser<'_> {
         Ok(())
     }
 
+    /// CREATE and ATTACH need a type or an expression from which to infer it.
+    pub(crate) fn table_column(&mut self) -> Parsing<ColumnDef> {
+        let column = self.column_declaration()?;
+        if column.no_type
+            && column.default.is_none()
+            && column.materialized_expr.is_none()
+            && column.alias_expr.is_none()
+            && !matches!(column.ephemeral, Some(Some(_)))
+        {
+            return Err(self.error());
+        }
+        Ok(column)
+    }
+
     /// `ParserColumnDeclaration`; a table index, constraint or projection is a gap.
-    pub(crate) fn column_declaration(&mut self) -> Parsing<ColumnDef> {
+    fn column_declaration(&mut self) -> Parsing<ColumnDef> {
         if self.kw_in(0, &["INDEX", "CONSTRAINT", "PROJECTION"]) || self.kws(&["PRIMARY", "KEY"]) {
             let start: usize = self.offset();
             self.skip_element()?;

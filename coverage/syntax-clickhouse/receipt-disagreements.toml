@@ -531,14 +531,6 @@ other_receipts_contradicted = [
   "ke9bbe37dbfa5",
   "kf658b65add20",
 ]
-"ch.ddl.attach.table-from-type1" = [
-  "kc6acb61fa2db",
-  "kda4174efd595",
-]
-"ch.ddl.attach.table-uuid-type1" = [
-  "kc01227f4a87b",
-  "kc6cabbf32230",
-]
 "ch.ddl.create.database.database" = [
   "k320635c6b939",
 ]
@@ -1146,21 +1138,6 @@ other_receipts_contradicted = [
   "kd3e78b3fae49",
   "kf0b4141d88fb",
   "kf59b2061304c",
-]
-"ch.ddl.drop.policy-on" = [
-  "k9e463d1b2d47",
-]
-"ch.ddl.drop.profile" = [
-  "k9cd05ad59dc6",
-]
-"ch.ddl.drop.quota" = [
-  "kdabee14db7e3",
-]
-"ch.ddl.drop.role" = [
-  "kcbd87946b135",
-]
-"ch.ddl.drop.user" = [
-  "k5db8eaf139e0",
 ]
 "ch.dml.alter.apply-deleted-mask" = [
   "k5dac4b283844",
