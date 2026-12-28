@@ -56,6 +56,8 @@ pub const INTERPOLATED_MEDIAN_ID: &str = "clickhouse.interpolated_median";
 pub const RESERVOIR_CAPACITY: usize = 8192;
 /// Number of observations in the exact inline timing histogram.
 pub const TIMING_CAPACITY: usize = 31;
+/// UInt32 keys are stored directly until this many distinct values have been inserted.
+pub const HLL_SMALL_CAPACITY: usize = 16;
 /// Whole-group byte reductions with separate weight, determinator and ordering domains.
 pub const WEIGHTED_REDUCTION_ID: &str = "clickhouse.weighted_reduction";
 /// Whole-group statistics with exact integer accumulation.

@@ -216,17 +216,22 @@ fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         "parameterized_agg",
         &["this", "params", "expressions"],
     )?;
-    let (Some(("identifier", label)), [param]) =
-        (node_kind(field(call, "this")), list(call, "params"))
-    else {
+    let Some(("identifier", label)) = node_kind(field(call, "this")) else {
         return Err(unsupported());
     };
     let inputs = list(call, "expressions");
-    let Some(("literal", level)) = node_kind(param) else {
-        return Err(unsupported());
-    };
-    let level = understood(level, "literal", &["literal_type", "value"])?;
-    if !matches!(field(level, "literal_type").as_str(), Some("number"))
+    let mut levels: Vec<&str> = Vec::new();
+    for param in list(call, "params") {
+        let Some(("literal", level)) = node_kind(param) else {
+            return Err(unsupported());
+        };
+        let level = understood(level, "literal", &["literal_type", "value"])?;
+        if !matches!(field(level, "literal_type").as_str(), Some("number")) {
+            return Err(unsupported());
+        }
+        levels.push(field(level, "value").as_str().ok_or_else(unsupported)?);
+    }
+    if !matches!(levels.len(), 1 | 2)
         || !matches!(inputs.len(), 1 | 2)
         || !inputs
             .iter()
@@ -235,8 +240,7 @@ fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         return Err(unsupported());
     }
     let name = identifier(label)?;
-    let level = field(level, "value").as_str().unwrap_or_default();
-    reduction(&name, Some(level), inputs, site)?.ok_or_else(unsupported)
+    reduction(&name, &levels, inputs, site)?.ok_or_else(unsupported)
 }
 
 /// Bind direct columns for whole-group reductions and projection-only wide casts.
@@ -284,13 +288,13 @@ fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refus
                 Emitted::typed(sql, ClickHouseType::integer(signed, 128), nullable)
             }));
     }
-    reduction(name, None, inputs, site)
+    reduction(name, &[], inputs, site)
 }
 
 /// Keep parameterized and ordinary calls distinct while binding the actual input values once.
 fn reduction(
     name: &str,
-    level: Option<&str>,
+    levels: &[&str],
     inputs: &[Value],
     site: Site<'_>,
 ) -> Result<Option<Emitted>, Refusal> {
@@ -319,6 +323,42 @@ fn reduction(
             return Ok(None);
         };
         operands.push((value.sql.as_str(), *ty, column.integers.as_slice()));
+    }
+    if levels.len() > 1 {
+        return Ok(
+            ScalarOperand::quartiles((name, levels), &operands, site.scope.rows, site.log).map(
+                |(sql, kind)| {
+                    let (element, target) = if kind == ElementKind::Float32 {
+                        ("Float32", "FLOAT")
+                    } else {
+                        ("Float64", "DOUBLE")
+                    };
+                    Emitted::typed(
+                        sql,
+                        ClickHouseType::Array {
+                            element,
+                            nullable: false,
+                            target,
+                        },
+                        false,
+                    )
+                },
+            ),
+        );
+    }
+    let level = levels.first().copied();
+    if level.is_none()
+        && let Some(sql) = ScalarOperand::extreme_pair(name, &operands, site.log)
+    {
+        let fields = Box::new([
+            (ClickHouseType::integer(false, 8), false),
+            (ClickHouseType::integer(false, 32), false),
+        ]);
+        return Ok(Some(Emitted::typed(
+            sql,
+            ClickHouseType::Tuple(fields),
+            values[0].1.nullable,
+        )));
     }
     if let Some((sql, output)) =
         ScalarOperand::weighted_reduction((name, level), &operands, site.scope.rows, site.log)
@@ -356,6 +396,13 @@ fn reduction(
         return Ok(ty
             .exact_median(name, level, &value.sql, site.log)
             .map(|sql| Emitted::typed(sql, value.data_type.clone(), value.nullable)));
+    }
+    if let Some((sql, nullable)) = ty.small_distinct(name, &value.sql, site.scope.rows, site.log) {
+        return Ok(Some(Emitted::typed(
+            sql,
+            ClickHouseType::integer(false, 64),
+            nullable,
+        )));
     }
     if let Some((sql, signed)) = ty.sum_count(name, &value.sql, site.log) {
         let fields = Box::new([

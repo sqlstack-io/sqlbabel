@@ -287,6 +287,16 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
 fn given_unproven_input_bounds_when_converting_then_the_query_is_refused() {
     let test_cases = [
         ConstructTestCase {
+            description: "a seventeenth observation can require estimation",
+            query: "WITH input AS (SELECT * FROM values('x UInt32',0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16)) SELECT uniqHLL12(x) AS r FROM input",
+            expected_construct: "fn:UNIQHLL12",
+        },
+        ConstructTestCase {
+            description: "the order of quartiles is observable",
+            query: "WITH input AS (SELECT * FROM values('x UInt8',0,255)) SELECT quantiles(0.75,0.25)(x) AS r FROM input",
+            expected_construct: "node:parameterized_agg",
+        },
+        ConstructTestCase {
             description: "a missing observation can leave zero effective weight",
             query: "WITH input AS (SELECT * FROM values('x Nullable(UInt8), w UInt32',(NULL,1),(5,0))) SELECT quantileExactWeighted(0.5)(x,w) AS r FROM input",
             expected_construct: "node:parameterized_agg",

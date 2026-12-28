@@ -22,6 +22,113 @@ const KEY: ScalarOperand = ScalarOperand {
 };
 
 impl ScalarOperand {
+    /// Retain a NULL outer tuple when no eligible observation exists, not a pair of NULL fields.
+    pub fn extreme_pair(
+        name: &str,
+        columns: &[(&str, Self, &[i128])],
+        log: &ProvenanceLog,
+    ) -> Option<String> {
+        let [(x, ty, _), (key, KEY, keys)] = columns else {
+            return None;
+        };
+        let operation = match name {
+            "argAndMin" => "arg_min",
+            "argAndMax" => "arg_max",
+            _ => return None,
+        };
+        if ty.kind != BYTE || keys.iter().collect::<HashSet<_>>().len() != keys.len() {
+            return None;
+        }
+        let result = if ty.nullable {
+            "Nullable(Tuple(UInt8,UInt32))"
+        } else {
+            "Tuple(UInt8,UInt32)"
+        };
+        let families = vec![
+            format!("{name}({},distinct_order)->{result}", ty.family()),
+            KEY.family(),
+        ];
+        let step = TypedStep {
+            id: WEIGHTED_REDUCTION_ID,
+            block: INTEGER_REDUCTION,
+        };
+        let (site, marked) = step.open(families, &[x, key], log);
+        let x = &marked[0];
+        let k = &marked[1];
+        let pair = format!("{operation}(row({x},{k}),{k}) FILTER (WHERE {x} IS NOT NULL)");
+        let sql = if ty.nullable {
+            pair
+        } else {
+            format!("coalesce({pair},row(0::UTINYINT,0::UINTEGER))")
+        };
+        Some(closed(site, &sql, log))
+    }
+
+    /// Padding both endpoints converts the inclusive rank to the exclusive rank, clamped at either end.
+    pub fn quartiles(
+        (name, levels): (&str, &[&str]),
+        columns: &[(&str, Self, &[i128])],
+        rows: usize,
+        log: &ProvenanceLog,
+    ) -> Option<(String, ElementKind)> {
+        let (x, ty, _) = *columns.first()?;
+        if ty.kind != BYTE || !matches!(levels, ["0.25", "0.75"]) {
+            return None;
+        }
+        let mut args = vec![x];
+        let (domain, kind) = match (name, columns) {
+            ("quantiles", [_]) if rows <= RESERVOIR_CAPACITY => {
+                ("rows<=8192", ElementKind::Float64)
+            }
+            ("quantilesExactInclusive" | "quantilesExactExclusive", [_]) => {
+                ("full", ElementKind::Float64)
+            }
+            ("quantilesTimingWeighted", [_, (key, KEY, weights)])
+                if weights.len() == rows && positive_weights(weights) =>
+            {
+                args.push(*key);
+                ("positive_weights;sum<=30", ElementKind::Float32)
+            }
+            _ => return None,
+        };
+        let element = Self {
+            kind,
+            nullable: false,
+        };
+        let mut families = vec![format!(
+            "{name}({},0.25,0.75,{domain})->Array({})",
+            ty.family(),
+            element.family()
+        )];
+        if args.len() > 1 {
+            families.push(KEY.family());
+        }
+        let step = TypedStep {
+            id: WEIGHTED_REDUCTION_ID,
+            block: INTEGER_REDUCTION,
+        };
+        let (site, marked) = step.open(families, &args, log);
+        let x = &marked[0];
+        let sql = match name {
+            "quantilesTimingWeighted" => format!(
+                "list_aggregate(flatten(list(repeat([{x}],{}::BIGINT)) FILTER (WHERE {x} IS NOT NULL)),'quantile_disc',[-0.75,-0.25])::FLOAT[]",
+                marked[1]
+            ),
+            "quantilesExactExclusive" => format!(
+                "list_aggregate(list_concat([min({x})],list({x}),[max({x})])::DOUBLE[],'quantile_cont',[0.25,0.75])"
+            ),
+            _ => format!("quantile_cont({x}::DOUBLE,[0.25,0.75])"),
+        };
+        let target = if kind == ElementKind::Float32 {
+            "FLOAT"
+        } else {
+            "DOUBLE"
+        };
+        let sql =
+            format!("CASE WHEN count({x})=0 THEN ['NaN'::{target},'NaN'::{target}] ELSE {sql} END");
+        Some((closed(site, &sql, log), kind))
+    }
+
     /// Positive weights preserve the distinction between no observations and zero effective mass.
     pub fn weighted_reduction(
         (name, level): (&str, Option<&str>),
@@ -56,13 +163,7 @@ impl ScalarOperand {
             ("medianTiming" | "quantileTiming", Some("0.5"), None) if rows <= TIMING_CAPACITY => {
                 ("timing;0.5;rows<=31", ElementKind::Float32)
             }
-            (_, _, Some(weights)) => {
-                let total = weights.iter().try_fold(0_i128, |sum, &w| {
-                    if w > 0 { sum.checked_add(w) } else { None }
-                })?;
-                if total >= TIMING_CAPACITY as i128 {
-                    return None;
-                }
+            (_, _, Some(weights)) if positive_weights(weights) => {
                 let kind = match (name, level) {
                     ("avgWeighted", None) => ElementKind::Float64,
                     ("medianExactWeighted" | "quantileExactWeighted", Some("0.5")) => BYTE,
@@ -139,4 +240,14 @@ impl ScalarOperand {
         };
         Some((closed(site, &sql, log), output))
     }
+}
+
+fn positive_weights(weights: &[i128]) -> bool {
+    let total = weights.iter().try_fold(
+        0_i128,
+        |sum, &w| {
+            if w > 0 { sum.checked_add(w) } else { None }
+        },
+    );
+    total.is_some_and(|sum| sum > 0 && sum < TIMING_CAPACITY as i128)
 }
