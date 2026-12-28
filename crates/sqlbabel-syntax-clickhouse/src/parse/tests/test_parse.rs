@@ -62,6 +62,26 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
+            description: "a profile can combine constraints, inheritance and recipients",
+            sql: "CREATE SETTINGS PROFILE p SETTINGS max_threads = 2 MIN 1 MAX = 4 CONST INHERIT base TO ALL EXCEPT u1, u2",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a comma can continue a setting list or introduce a new action",
+            sql: "ALTER ROLE r DROP SETTINGS x, y, ADD PROFILES a, b, MODIFY SETTINGS max_threads MAX 3",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "a role setting needs a value or constraint",
+            sql: "CREATE ROLE r SETTINGS max_threads",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a comma-separated DROP must precede additions",
+            sql: "ALTER ROLE r ADD SETTINGS max_threads = 1, DROP ALL SETTINGS",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "a second argument list cannot be empty",
             sql: "SELECT quantile(0.5)()",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
