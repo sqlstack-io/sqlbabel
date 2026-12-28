@@ -1,6 +1,6 @@
 //! Object names, paired names, and the modifiers of object lifecycle statements.
 
-use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
+use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{call, var};
 use crate::scan::models::TokenKind;
 use sqlbabel_syntax::Expression;
@@ -116,7 +116,11 @@ impl Parser<'_> {
                 self.expect_kw("ON")?;
                 let mut tables = vec![self.object_name(false)?];
                 while groups.is_empty() && names.len() == 1 && self.is(TokenKind::Comma) {
-                    if self.kw_at(2, "ON") && !self.kw_at(3, "CLUSTER") {
+                    // CLUSTER is itself a table name unless a cluster name follows.
+                    let cluster_clause = self.kw_at(3, "CLUSTER")
+                        && (self.is_at(4, is_identifier)
+                            || self.kind_at(4, TokenKind::StringLiteral));
+                    if self.kw_at(2, "ON") && !cluster_clause {
                         break;
                     }
                     self.at += 1;

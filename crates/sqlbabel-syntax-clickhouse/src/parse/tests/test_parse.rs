@@ -211,6 +211,21 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
+            description: "CLUSTER as a policy target or cluster clause",
+            sql: "DROP POLICY p ON t, q ON cluster; DROP POLICY p ON t, q ON cluster.t2; DROP POLICY p ON t, t2 ON CLUSTER default",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "MOVE may target every table in a database",
+            sql: "MOVE ROW POLICY p ON db.* TO local_directory; MOVE ROW POLICY p ON * TO local_directory",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "MOVE cannot apply a policy across databases",
+            sql: "MOVE ROW POLICY p ON *.* TO local_directory",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "a shared table ends the policy list",
             sql: "DROP ROW POLICY p1, p2 ON t1, p3 ON t3",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },

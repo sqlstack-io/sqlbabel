@@ -190,6 +190,10 @@ impl Parser<'_> {
             ])?;
             let names = self.comma_list(Self::access_name)?;
             if matches!(entity, "ROW POLICY" | "POLICY") {
+                // Row policies can cover all tables in one database only.
+                if self.kind_at(1, TokenKind::Asterisk) && self.kind_at(2, TokenKind::Dot) {
+                    return Err(self.error());
+                }
                 options.push(self.access_target(true)?);
             }
             self.expect_kw("TO")?;
