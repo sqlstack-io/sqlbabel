@@ -739,7 +739,10 @@ impl Parser {
                     );
                 }
                 self.refuse_snowflake_bare_table_call(&first_name)?;
-                self.parse_table_function_source(first_name)?
+                self.parse_table_function_source(
+                    first_name,
+                    self.config.calls_as_written && first_ident.quoted,
+                )?
             } else {
                 let table_name = first_ident;
 
@@ -1064,7 +1067,11 @@ impl Parser {
         self.parse_stage_location()
     }
 
-    fn parse_table_function_source(&mut self, first_name: String) -> Result<Expression> {
+    fn parse_table_function_source(
+        &mut self,
+        first_name: String,
+        quoted: bool,
+    ) -> Result<Expression> {
         Ok({
             {
                 if first_name.eq_ignore_ascii_case("JSON_TABLE") {
@@ -1172,7 +1179,7 @@ impl Parser {
                             trailing_comments,
                             use_bracket_syntax: false,
                             no_parens: false,
-                            quoted: false,
+                            quoted,
                             span: SourceSpan::default(),
                             inferred_type: None,
                             export_state: false,
@@ -1235,7 +1242,7 @@ impl Parser {
                                 trailing_comments,
                                 use_bracket_syntax: false,
                                 no_parens: false,
-                                quoted: false,
+                                quoted,
                                 span: SourceSpan::default(),
                                 inferred_type: None,
                                 export_state: false,

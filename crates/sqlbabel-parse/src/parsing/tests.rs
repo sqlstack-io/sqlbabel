@@ -14,3 +14,5 @@ mod test_positions;
 mod test_query_facts;
 #[path = "tests/test_types.rs"]
 mod test_types;
+#[path = "tests/test_warehouse_facts.rs"]
+mod test_warehouse_facts;

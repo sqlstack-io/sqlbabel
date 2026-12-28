@@ -1,28 +1,38 @@
 """Apply the pilot witness rule only after accounting for every linked case."""
 
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
+
+import duckdb
 
 from scripts.compatibility._helpers.receipts import fingerprint
 from scripts.compatibility.constants import (
     CANDIDATE,
+    CAST_NODE,
     CATALOGUE_STEPS,
     CLOSED_SETUP,
+    CTE_MAP,
+    DECIMAL_TYPE,
     EFFECT,
     EMPTY,
     EMULATED,
     EXCLUDED,
+    FIXTURE_INPUT,
     HELPER_SETUP,
     LOAD_H3,
     MATCH,
     MATCHING_ERROR,
     MET,
     NATIVE,
+    OUTPUT_ALIASES,
     REJECTION,
     ROUTE_PROFILES,
     ROWS,
     SPELLING_BLOCKS,
+    STAR_NODE,
+    STEP_CALL,
     STEPPED,
     SUPPLEMENT,
     UNMEASURED,
@@ -105,10 +115,75 @@ def unproven_steps(*, linked: set[str], cases: dict[str, Row], proven: frozenset
     return sorted(used - proven)
 
 
+def uncovered_cast(*, connection: duckdb.DuckDBPyConnection, sql: str, steps: set[str]) -> bool:
+    """Inspect the writer's placed calls, including expressions inside their operands."""
+    parsed: Row = json.loads(
+        connection.execute("SELECT json_serialize_sql(?)", [sql]).fetchall()[0][0]
+    )
+    if parsed.get("error") or len(parsed["statements"]) != 1:
+        return True
+    root: Row = parsed["statements"][0]["node"]
+    pending: list[object] = [root]
+    source: Row = root.get("from_table") or {}
+    while (
+        not root.get(CTE_MAP, {}).get("map")
+        and source.get("alias") in OUTPUT_ALIASES
+        and source.get("subquery")
+        and [item.get("class") for item in root.get("select_list", ())] == [STAR_NODE]
+    ):
+        root = source["subquery"]["node"]
+        source = root.get("from_table") or {}
+    while pending:
+        node: object = pending.pop()
+        if isinstance(node, list):
+            pending.extend(node)
+        elif isinstance(node, dict):
+            if node.get("class") == CAST_NODE:
+                return True
+            if node is root and CTE_MAP in node:
+                pending.extend(
+                    item
+                    for item in node.pop(CTE_MAP)["map"]
+                    if item["key"].upper() != FIXTURE_INPUT
+                )
+            if node.get("function_name") == STEP_CALL:
+                arguments: list[Row] = node.pop("arguments")
+                if not arguments:
+                    return True
+                name: str = arguments[0]["expression"].get("literal", {}).get("text", "")
+                signatures: list[list[str]] = [
+                    re.findall(r"number\(\d+,\d+\)|[^,()]+", step[len(name) + 1 : -1])
+                    for step in steps
+                    if step.startswith(f"{name}(")
+                ]
+                for index, argument in enumerate(arguments[1:]):
+                    operand: Row = argument["expression"]
+                    if (
+                        operand.get("class") == CAST_NODE
+                        and not operand["try_cast"]
+                        and operand["type_expr"].get("type_name") == DECIMAL_TYPE
+                    ):
+                        digits: str = ",".join(
+                            x["literal"]["text"] for x in operand["type_expr"]["children"]
+                        )
+                        signatures = [
+                            s
+                            for s in signatures
+                            if index < len(s) and s[index] == f"number({digits})"
+                        ]
+                        if signatures:
+                            operand = operand["child"]
+                    pending.append(operand)
+            pending.extend(node.values())
+    return False
+
+
 def credit(*, linked: set[str], cases: dict[str, Row], blocks: dict[str, str]) -> str:
     """Whether the linked cases' non-spelling blocks are none, all their own steps', or not."""
     emulated: bool = False
     for ref in linked:
+        if cases[ref].get("uncovered_cast"):
+            return EMULATED
         if cases[ref].get("scripted"):
             step: str = cases[ref].get("catalogue_step", "")
             if (
