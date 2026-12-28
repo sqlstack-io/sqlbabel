@@ -205,8 +205,6 @@ fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
 
 /// Bind a single whole-group column. A scalar context must never absorb an aggregate.
 fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand};
-
     let unsupported = || {
         refused(
             "parameterized_agg",
@@ -218,48 +216,32 @@ fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         "parameterized_agg",
         &["this", "params", "expressions"],
     )?;
-    let (Some(("identifier", label)), [param], [input]) = (
-        node_kind(field(call, "this")),
-        list(call, "params"),
-        list(call, "expressions"),
-    ) else {
-        return Err(unsupported());
-    };
-    let (Some(("literal", level)), Some(("column", _))) = (node_kind(param), node_kind(input))
+    let (Some(("identifier", label)), [param]) =
+        (node_kind(field(call, "this")), list(call, "params"))
     else {
         return Err(unsupported());
     };
+    let inputs = list(call, "expressions");
+    let Some(("literal", level)) = node_kind(param) else {
+        return Err(unsupported());
+    };
     let level = understood(level, "literal", &["literal_type", "value"])?;
-    if !matches!(field(level, "literal_type").as_str(), Some("number")) {
+    if !matches!(field(level, "literal_type").as_str(), Some("number"))
+        || !matches!(inputs.len(), 1 | 2)
+        || !inputs
+            .iter()
+            .all(|input| matches!(node_kind(input), Some(("column", _))))
+    {
         return Err(unsupported());
     }
-    let value = expression(input, site)?;
-    let ClickHouseType::Integer { signed, bits } = value.data_type else {
-        return Err(unsupported());
-    };
-    let operand = ScalarOperand {
-        kind: ElementKind::Integer { signed, bits },
-        nullable: value.nullable,
-    };
     let name = identifier(label)?;
     let level = field(level, "value").as_str().unwrap_or_default();
-    if let Some(sql) = operand.interpolated_median(
-        (&name, level),
-        &value.sql,
-        (value.bounds, site.scope.rows),
-        site.log,
-    ) {
-        return Ok(Emitted::typed(sql, ClickHouseType::Float64, value.nullable));
-    }
-    let sql = operand
-        .exact_median(&name, level, &value.sql, site.log)
-        .ok_or_else(unsupported)?;
-    Ok(Emitted::typed(sql, value.data_type, value.nullable))
+    reduction(&name, Some(level), inputs, site)?.ok_or_else(unsupported)
 }
 
 /// Bind direct columns for whole-group reductions and projection-only wide casts.
 fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
-    use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand, WideIntegerInput};
+    use sqlbabel_blocks::steps::models::WideIntegerInput;
 
     let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
     let inputs = list(call, "args");
@@ -302,6 +284,18 @@ fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refus
                 Emitted::typed(sql, ClickHouseType::integer(signed, 128), nullable)
             }));
     }
+    reduction(name, None, inputs, site)
+}
+
+/// Keep parameterized and ordinary calls distinct while binding the actual input values once.
+fn reduction(
+    name: &str,
+    level: Option<&str>,
+    inputs: &[Value],
+    site: Site<'_>,
+) -> Result<Option<Emitted>, Refusal> {
+    use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand};
+
     let mut values: Vec<(Emitted, ScalarOperand)> = Vec::new();
     for input in inputs {
         let value = expression(input, site)?;
@@ -326,8 +320,20 @@ fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refus
         };
         operands.push((value.sql.as_str(), *ty, column.integers.as_slice()));
     }
-    if let Some((sql, nullable)) =
-        ScalarOperand::integer_moments(name, &operands, site.scope.rows, site.log)
+    if let Some((sql, output)) =
+        ScalarOperand::weighted_reduction((name, level), &operands, site.scope.rows, site.log)
+    {
+        let ty = match output.kind {
+            ElementKind::Float64 => ClickHouseType::Float64,
+            ElementKind::Float32 => ClickHouseType::Float32,
+            ElementKind::Integer { signed, bits } => ClickHouseType::integer(signed, bits),
+            _ => return Ok(None),
+        };
+        return Ok(Some(Emitted::typed(sql, ty, output.nullable)));
+    }
+    if level.is_none()
+        && let Some((sql, nullable)) =
+            ScalarOperand::integer_moments(name, &operands, site.scope.rows, site.log)
     {
         return Ok(Some(Emitted::typed(sql, ClickHouseType::Float64, nullable)));
     }
@@ -335,7 +341,7 @@ fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refus
         return Ok(None);
     };
     if let Some(sql) = ty.interpolated_median(
-        (name, "0.5"),
+        (name, level.unwrap_or("0.5")),
         &value.sql,
         (value.bounds, site.scope.rows),
         site.log,
@@ -345,6 +351,11 @@ fn column_call(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refus
             ClickHouseType::Float64,
             value.nullable,
         )));
+    }
+    if let Some(level) = level {
+        return Ok(ty
+            .exact_median(name, level, &value.sql, site.log)
+            .map(|sql| Emitted::typed(sql, value.data_type.clone(), value.nullable)));
     }
     if let Some((sql, signed)) = ty.sum_count(name, &value.sql, site.log) {
         let fields = Box::new([

@@ -287,6 +287,21 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
 fn given_unproven_input_bounds_when_converting_then_the_query_is_refused() {
     let test_cases = [
         ConstructTestCase {
+            description: "a missing observation can leave zero effective weight",
+            query: "WITH input AS (SELECT * FROM values('x Nullable(UInt8), w UInt32',(NULL,1),(5,0))) SELECT quantileExactWeighted(0.5)(x,w) AS r FROM input",
+            expected_construct: "node:parameterized_agg",
+        },
+        ConstructTestCase {
+            description: "the weighted expansion exceeds its limit by one",
+            query: "WITH input AS (SELECT * FROM values('x UInt8, w UInt32',(5,15),(1,16))) SELECT avgWeighted(x,w) AS r FROM input",
+            expected_construct: "fn:AVGWEIGHTED",
+        },
+        ConstructTestCase {
+            description: "equal ordering keys do not prove a unique maximum",
+            query: "WITH input AS (SELECT * FROM values('x UInt8, k UInt32',(5,1),(1,1))) SELECT argMax(x,k) AS r FROM input",
+            expected_construct: "fn:ARGMAX",
+        },
+        ConstructTestCase {
             description: "a fused square plus 1024 rounds differently from a rounded square plus 1024",
             query: "WITH input AS (SELECT * FROM values('x UInt32',4294967295,32)) SELECT varPop(x) AS r FROM input",
             expected_construct: "fn:VARPOP",

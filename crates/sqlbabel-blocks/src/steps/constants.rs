@@ -54,12 +54,17 @@ pub const INTEGER_MATH_ID: &str = "clickhouse.integer_math";
 pub const INTERPOLATED_MEDIAN_ID: &str = "clickhouse.interpolated_median";
 /// The largest complete sample held by ClickHouse's default quantile reservoir.
 pub const RESERVOIR_CAPACITY: usize = 8192;
+/// Number of observations in the exact inline timing histogram.
+pub const TIMING_CAPACITY: usize = 31;
+/// Whole-group byte reductions with separate weight, determinator and ordering domains.
+pub const WEIGHTED_REDUCTION_ID: &str = "clickhouse.weighted_reduction";
 /// Whole-group statistics with exact integer accumulation.
 pub const INTEGER_MOMENTS_ID: &str = "clickhouse.integer_moments";
 /// Bounded conversions to Int128 and UInt128.
 pub const WIDE_INTEGER_CAST_ID: &str = "clickhouse.wide_integer_cast";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    WEIGHTED_REDUCTION_ID,
     WIDE_INTEGER_CAST_ID,
     INTEGER_MOMENTS_ID,
     INTERPOLATED_MEDIAN_ID,
