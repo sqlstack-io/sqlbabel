@@ -22,8 +22,8 @@ use crate::parse::_helpers::tree::nodes::{
 use crate::parse::_helpers::values::expressions::is_condition;
 use crate::parse::constants::{
     AGGREGATES, BUILT_IN_FUNCTIONS, DATE_PARTS, DATEPART_FUNCTIONS, IIF_FUNCTION, MAX_NAME_PARTS,
-    MAX_TYPE_PARTS, MIN_COALESCE_ARGUMENTS, NILADIC_FUNCTIONS, NULLIF_ARGUMENTS, RESERVED_CALLS,
-    TRY_CONVERT_FUNCTION,
+    MAX_TYPE_PARTS, MIN_COALESCE_ARGUMENTS, NILADIC_FUNCTIONS, NULLIF_ARGUMENTS, PARSE_TARGETS,
+    RESERVED_CALLS, TRY_CONVERT_FUNCTION,
 };
 use crate::scan::models::{NumberKind, Token, TokenKind};
 
@@ -718,6 +718,14 @@ impl<'sql> Parser<'sql> {
         self.expect_char('(')?;
         let value = self.scalar()?;
         self.expect_kw("AS")?;
+        let valid_target = self.peek().is_some_and(|token| {
+            PARSE_TARGETS
+                .iter()
+                .any(|name| token.value.eq_ignore_ascii_case(name))
+        }) || (self.kw("DOUBLE") && self.kw_at(1, "PRECISION"));
+        if !valid_target || self.char_at(1, '.') {
+            return Err(self.error());
+        }
         let mut args = vec![value, Expression::DataType(self.data_type()?)];
         if self.eat_kw("USING") {
             args.push(self.scalar()?);

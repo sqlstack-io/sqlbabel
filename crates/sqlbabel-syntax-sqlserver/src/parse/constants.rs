@@ -85,6 +85,28 @@ pub(crate) const NILADIC_FUNCTIONS: [&str; 5] = [
     "USER",
 ];
 
+/// Numeric and date/time targets of PARSE and TRY_PARSE (10761).
+pub(crate) const PARSE_TARGETS: &[&str] = &[
+    "BIGINT",
+    "DATE",
+    "DATETIME",
+    "DATETIME2",
+    "DATETIMEOFFSET",
+    "DEC",
+    "DECIMAL",
+    "FLOAT",
+    "INT",
+    "INTEGER",
+    "MONEY",
+    "NUMERIC",
+    "REAL",
+    "SMALLDATETIME",
+    "SMALLINT",
+    "SMALLMONEY",
+    "TIME",
+    "TINYINT",
+];
+
 /// One-part names SQL Server 2022 reads as built-in function calls, probed under PARSEONLY and sorted.
 pub(crate) const BUILT_IN_FUNCTIONS: [&str; 260] = [
     "ABS",

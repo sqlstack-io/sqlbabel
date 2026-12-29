@@ -573,7 +573,7 @@ impl<'sql> Parser<'sql> {
         let first = self.at;
         let name = identifier(&self.advance()?);
         self.expect_char('(')?;
-        let mut args = vec![Expression::DataType(self.data_type()?)];
+        let mut args = vec![Expression::DataType(self.identity_type()?)];
         if self.is_char(',') {
             for _ in 0..2 {
                 self.expect_char(',')?;
@@ -1174,7 +1174,7 @@ impl<'sql> Parser<'sql> {
             self.at += 1;
             columns = self.parenthesized(|parser| {
                 let name: Identifier = identifier(&parser.expect_token(is_any_name)?);
-                let data_type: DataType = parser.data_type()?;
+                let data_type: DataType = parser.column_type()?;
                 if parser.kw("COLLATE") {
                     return Err(parser.gap("openjson_collate", parser.offset()));
                 }

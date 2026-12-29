@@ -14,6 +14,13 @@ enum Modifier {
     Max,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TypeContext {
+    Scalar,
+    Column,
+    Identity,
+}
+
 /// The shared-tree type for a built-in name and its modifiers; others keep their written text.
 fn built_in(name: &str, modifiers: &[Modifier], text: &str) -> DataType {
     let first: Option<u32> = match modifiers.first() {
@@ -94,10 +101,11 @@ impl<'sql> Parser<'sql> {
     }
 
     /// PARSEONLY allows a wider precision in column definitions than in variables and casts.
-    fn type_modifiers(&mut self, name: &str, column: bool) -> Parsing<Vec<Modifier>> {
+    fn type_modifiers(&mut self, name: &str, context: TypeContext) -> Parsing<Vec<Modifier>> {
         if self.eat_kw("MAX") {
-            if matches!(name, "CHAR" | "CHARACTER" | "NCHAR" | "BINARY")
-                || (!column && matches!(name, "DEC" | "DECIMAL" | "NUMERIC"))
+            if context == TypeContext::Identity
+                || matches!(name, "CHAR" | "CHARACTER" | "NCHAR" | "BINARY")
+                || (context == TypeContext::Scalar && matches!(name, "DEC" | "DECIMAL" | "NUMERIC"))
             {
                 return Err(self.error_at(self.at - 1));
             }
@@ -105,16 +113,21 @@ impl<'sql> Parser<'sql> {
         }
         let size = self.modifier_number()?;
         if self.eat_char(',') {
-            let negative = column && self.eat_char('-');
+            let negative = context == TypeContext::Column && self.eat_char('-');
             let scale = self.modifier_number()?;
-            let limit = if column { 8000 } else { 38 };
-            if !(1..=limit).contains(&size) || scale > size || (negative && scale != 0) {
+            let precision = match context {
+                TypeContext::Scalar => 1..=38,
+                TypeContext::Column => 1..=8000,
+                TypeContext::Identity => 0..=8000,
+            };
+            if !precision.contains(&size) || scale > size || (negative && scale != 0) {
                 return Err(self.error());
             }
             return Ok(vec![Modifier::Number(size), Modifier::Number(scale)]);
         }
-        let range = match name {
-            "TIME" | "DATETIME2" | "DATETIMEOFFSET" => 0..=7,
+        let range = match (context, name) {
+            (TypeContext::Identity, _) => 0..=8000,
+            (_, "TIME" | "DATETIME2" | "DATETIMEOFFSET") => 0..=7,
             _ => 1..=8000,
         };
         if !range.contains(&size) {
@@ -141,7 +154,7 @@ impl<'sql> Parser<'sql> {
         self.name()?;
         self.expect_char('(')?;
         if self.is(|token| token.kind == TokenKind::Number(NumberKind::Integer)) {
-            self.type_modifiers(XML_TYPE, false)?;
+            self.type_modifiers(XML_TYPE, TypeContext::Scalar)?;
         } else {
             if self.kw_in(0, &["CONTENT", "DOCUMENT"]) && !self.char_at(1, '.') {
                 self.at += 1;
@@ -155,15 +168,19 @@ impl<'sql> Parser<'sql> {
     }
 
     pub(crate) fn data_type(&mut self) -> Parsing<DataType> {
-        self.parse_type(false)
+        self.parse_type(TypeContext::Scalar)
     }
 
     pub(crate) fn column_type(&mut self) -> Parsing<DataType> {
-        self.parse_type(true)
+        self.parse_type(TypeContext::Column)
+    }
+
+    pub(crate) fn identity_type(&mut self) -> Parsing<DataType> {
+        self.parse_type(TypeContext::Identity)
     }
 
     /// A data type: `[schema.]name [( n [, m] | MAX )]`, with the two-word spellings.
-    fn parse_type(&mut self, column: bool) -> Parsing<DataType> {
+    fn parse_type(&mut self, context: TypeContext) -> Parsing<DataType> {
         let first: Token = self.expect_token(is_any_name)?;
         let quoted: bool = first.kind != TokenKind::Word;
         let mut name: String = first.value.to_ascii_uppercase();
@@ -208,7 +225,7 @@ impl<'sql> Parser<'sql> {
         }
         if self.is_char('(') {
             self.at += 1;
-            modifiers = self.type_modifiers(&name, column)?;
+            modifiers = self.type_modifiers(&name, context)?;
             self.expect_char(')')?;
             let rendered: Vec<String> = modifiers
                 .iter()
