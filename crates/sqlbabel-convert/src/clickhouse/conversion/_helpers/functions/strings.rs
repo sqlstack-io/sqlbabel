@@ -14,7 +14,7 @@ use crate::clickhouse::conversion::_helpers::functions::search::{
 use crate::clickhouse::conversion::_helpers::functions::urls::url_call;
 use crate::clickhouse::conversion::_helpers::support::integers::integer_literal;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
-use crate::clickhouse::conversion::_helpers::support::tree::{node_kind, outside_function, quoted};
+use crate::clickhouse::conversion::_helpers::support::tree::{list,node_kind, outside_function, quoted,understood};
 use crate::clickhouse::conversion::constants::{MAX_REPEAT, STRING_RULE};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
@@ -26,9 +26,14 @@ pub(crate) fn column_text(
 ) -> Result<Emitted, Refusal> {
     let form = name.strip_prefix("normalizeUTF8");
     let formatting = matches!(name, "format" | "printf");
+    let similarity = matches!(name,"jaroSimilarity"|"jaroWinklerSimilarity");
     let outside = || {
         let requirement = if form.is_some() {
             "proven input range and canonical order after decomposition"
+        } else if similarity {
+            "bounded ASCII and unique ordered window matches against a literal"
+        } else if name=="multiMatchAny" {
+            "bounded ASCII and a nonempty list of alphanumeric literal patterns"
         } else if formatting {
             "bounded text and a literal template with one placeholder per field"
         } else if name.starts_with("JSONExtract") {
@@ -97,6 +102,18 @@ pub(crate) fn column_text(
             .ok_or_else(outside)?;
         return Ok(Emitted::typed(sql, ClickHouseType::String, column.nullable));
     }
+    if name=="multiMatchAny" {
+        let [array] = options else {return Err(outside());};
+        let Some(("array", payload))=node_kind(array) else {return Err(outside());};
+        let mut patterns=Vec::new();
+        for arg in list(understood(payload,"array", &["expressions"])?,"expressions") {
+            if !matches!(node_kind(arg),Some(("literal",_))) {return Err(outside());}
+            let Some(Literal::Text(text))=expression(arg,site)?.literal else {return Err(outside());};
+            patterns.push(text);
+        }
+        let sql=ty.text_match(facts,&patterns,site.log).ok_or_else(outside)?;
+        return Ok(Emitted::typed(sql,ClickHouseType::integer(false,8),column.nullable));
+    }
     let key = match options {
         [] => None,
         [arg] if matches!(node_kind(arg), Some(("literal", _))) => {
@@ -107,6 +124,10 @@ pub(crate) fn column_text(
         }
         _ => return Err(outside()),
     };
+    if similarity {
+        let sql=ty.text_similarity(name,facts,key.as_deref().ok_or_else(outside)?,site.log).ok_or_else(outside)?;
+        return Ok(Emitted::typed(sql,ClickHouseType::Float64,column.nullable));
+    }
     if let Some(template) = template {
         let sql = ty
             .text_format(name, facts, (&template, key.as_deref()), site.log)

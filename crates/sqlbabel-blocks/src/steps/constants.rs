@@ -82,6 +82,10 @@ pub const DYNAMIC_VALUE_ID: &str = "clickhouse.dynamic_value";
 pub const JSON_FIELDS_ID: &str = "clickhouse.json_fields";
 /// Fixed literal fields with exact arity and NULL propagation.
 pub const TEXT_FORMAT_ID: &str = "clickhouse.text_format";
+/// Literal patterns with case-sensitive substring semantics.
+pub const TEXT_MATCH_ID: &str = "clickhouse.text_match";
+/// Byte similarity with an unambiguous ordered match for each window.
+pub const TEXT_SIMILARITY_ID: &str = "clickhouse.text_similarity";
 /// Bound each formatted value to one MiB before emitting concatenation.
 pub(crate) const FORMAT_BYTE_LIMIT: usize = 1 << 20;
 /// Maximum DNS presentation length without the trailing root dot.
@@ -94,6 +98,8 @@ pub(crate) const SPLIT_BY_CHAR: &str = "splitByChar";
 pub(crate) const REVERSE_BY_SEPARATOR: &str = "reverseBySeparator";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    TEXT_MATCH_ID,
+    TEXT_SIMILARITY_ID,
     JSON_FIELDS_ID,
     TEXT_FORMAT_ID,
     DYNAMIC_VALUE_ID,

@@ -18,6 +18,7 @@ pub(crate) mod shifts;
 pub(crate) mod spatial;
 pub(crate) mod temporal;
 pub(crate) mod text_format;
+pub(crate) mod text_match;
 pub(crate) mod text_split;
 pub(crate) mod tuple_math;
 pub(crate) mod tuples;

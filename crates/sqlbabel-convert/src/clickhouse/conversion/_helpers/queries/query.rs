@@ -276,6 +276,9 @@ fn column_call(
             name,
             "format"
                 | "printf"
+                | "multiMatchAny"
+                | "jaroSimilarity"
+                | "jaroWinklerSimilarity"
                 | "netloc"
                 | "cutToFirstSignificantSubdomain"
                 | "cutToFirstSignificantSubdomainRFC"

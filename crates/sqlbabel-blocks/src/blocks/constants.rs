@@ -14,6 +14,10 @@ pub const URL_COMPONENT: &str = "duckdb.url_component";
 pub const JSON_FIELDS: &str = "duckdb.json_fields";
 /// Insert literal strings and direct text operands into a fixed format.
 pub const TEXT_FORMAT: &str = "duckdb.text_format";
+/// Match literal strings without a regular expression engine.
+pub const TEXT_MATCH: &str = "duckdb.text_match";
+/// Count ordered character matches in bounded windows.
+pub const TEXT_SIMILARITY: &str = "duckdb.text_similarity";
 /// An array with each element cast to the resolved type.
 pub const TYPED_ARRAY: &str = "duckdb.typed_array";
 /// A unary list transformation retaining order and NULL elements.
