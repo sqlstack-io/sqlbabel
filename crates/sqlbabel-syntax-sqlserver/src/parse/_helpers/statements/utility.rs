@@ -12,6 +12,7 @@ use sqlbabel_syntax::tokens::models::SourceSpan;
 use crate::parse::_helpers::statements::entry::block;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_name};
 use crate::parse::_helpers::tree::nodes::var;
+use crate::parse::_helpers::values::primary::variable;
 use crate::parse::constants::{DBCC_MAXDOP, MAX_INTEGER_DIGITS, SHUTDOWN_STATEMENT};
 use crate::scan::models::{NumberKind, TokenKind};
 
@@ -48,8 +49,16 @@ impl Parser<'_> {
                     .push(*self.transaction_name()?.ok_or_else(|| self.error())?);
             }
             "KILL" => return self.kill(start),
-            "SETUSER" if self.is(|t| matches!(t.kind, TokenKind::String { .. })) => {
-                node.operands.push(self.rowset_string()?)
+            "SETUSER" => {
+                if self.is(|t| t.kind == TokenKind::Variable) {
+                    node.operands.push(variable(&self.advance()?));
+                } else if self.is(|t| matches!(t.kind, TokenKind::String { .. })) {
+                    node.operands.push(self.rowset_string()?);
+                }
+                if !node.operands.is_empty() && self.eat_kw("WITH") {
+                    self.expect_kw("NORESET")?;
+                    node.options.push(var("NORESET"));
+                }
             }
             "DBCC" => return self.dbcc(node, start),
             "CLOSE" if self.eat_kws(&["MASTER", "KEY"]) => {
@@ -212,8 +221,10 @@ impl Parser<'_> {
         let magnitude = self
             .peek()
             .filter(|t| t.value.len() <= MAX_INTEGER_DIGITS)
-            .and_then(|t| t.value.parse::<i64>().ok())
-            .ok_or_else(|| self.error())?;
+            .ok_or_else(|| self.error())?
+            .value
+            .parse::<i64>()
+            .map_err(|_| self.error())?;
         let number = if negative { -magnitude } else { magnitude };
         if !(i64::from(minimum)..=i64::from(i32::MAX)).contains(&number) {
             return Err(self.error());

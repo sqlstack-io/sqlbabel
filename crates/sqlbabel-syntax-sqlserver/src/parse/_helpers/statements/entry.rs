@@ -107,6 +107,7 @@ impl<'sql> Parser<'sql> {
                 if !statements.is_empty() {
                     return Err(self.batch_first_error());
                 }
+                self.has_executable = true;
                 let start: usize = self.offset();
                 let statement: Expression = self.ranged(|parser| match parser.kw("ALTER") {
                     true => parser.alter_statement(),
@@ -171,6 +172,7 @@ impl<'sql> Parser<'sql> {
             return Err(self.error());
         };
         if token.kind == TokenKind::Char('(') {
+            self.has_executable = true;
             return self.query_statement();
         }
         if token.kind != TokenKind::Word {
@@ -180,6 +182,14 @@ impl<'sql> Parser<'sql> {
             return Err(self.gap("label", start));
         }
         let word: String = token.value.to_ascii_uppercase();
+        self.has_executable |= match word.as_str() {
+            "BEGIN" => self.kw_in(1, &["TRY", "TRAN", "TRANSACTION"]),
+            "DECLARE" => !self
+                .peek_at(1)
+                .is_some_and(|t| t.kind == TokenKind::Variable),
+            "SET" => false,
+            _ => true,
+        };
         match word.as_str() {
             "SELECT" => self.query_statement(),
             "WITH" => {
@@ -603,6 +613,7 @@ impl<'sql> Parser<'sql> {
                     return Err(parser.error());
                 }
             } else if parser.eat_kw("TABLE") {
+                parser.has_executable = true;
                 if first != declaration_start {
                     return Err(parser.error());
                 }
@@ -618,6 +629,7 @@ impl<'sql> Parser<'sql> {
                 true => Some(Box::new(parser.scalar()?)),
                 false => None,
             };
+            parser.has_executable |= default.is_some();
             Ok(Expression::DeclareItem(Box::new(DeclareItem {
                 this: Box::new(variable(&name)),
                 kind: Some(kind),
@@ -639,6 +651,8 @@ impl<'sql> Parser<'sql> {
     fn set_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.expect_kw("SET")?;
+        let prior_statement = self.has_executable;
+        self.has_executable |= !self.kw("QUOTED_IDENTIFIER") || self.char_at(1, ',');
         if let Some(token) = self
             .peek()
             .cloned()
@@ -693,6 +707,13 @@ impl<'sql> Parser<'sql> {
             if !self.eat_char(',') {
                 break;
             }
+        }
+        if let Some(mode) = names.iter().find(|name| name.starts_with("SHOWPLAN_"))
+            && (prior_statement || names.iter().any(|name| name != mode))
+        {
+            return Err(self.error_with(
+                "The SET SHOWPLAN statements must be the only statements in the batch.",
+            ));
         }
         let value: String = match self.word_at(0).as_deref() {
             Some(value @ ("ON" | "OFF")) => value.to_owned(),
