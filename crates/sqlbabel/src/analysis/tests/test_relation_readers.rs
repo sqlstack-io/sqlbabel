@@ -178,9 +178,17 @@ fn given_pivot_in_from_when_converting_then_each_listed_key_aggregates_its_group
             expected_outcome: Err("alias column list"),
         },
         BuiltFirstValueTestCase {
-            description: "without an alias column list a key holding a quote stays refused",
-            sql: format!("SELECT * FROM {}", pivoted("SUM", "'it''s'", "")),
-            expected_outcome: Err("quote or backslash"),
+            description: "an automatic key heading doubles an embedded apostrophe",
+            sql: format!(
+                "SELECT COALESCE(TO_VARCHAR(p.\"'it''s'\"), 'null') AS v FROM {} WHERE p.customer_id = 1",
+                pivoted("SUM", "'it''s'", "")
+            ),
+            expected_outcome: Ok("null"),
+        },
+        BuiltFirstValueTestCase {
+            description: "without an alias column list a key holding a backslash stays refused",
+            sql: format!("SELECT * FROM {}", pivoted("SUM", r"'a\\b'", "")),
+            expected_outcome: Err("backslash"),
         },
         BuiltFirstValueTestCase {
             description: "another aggregate stays refused",
