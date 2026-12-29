@@ -70,6 +70,12 @@ impl Parser<'_> {
         if !alter && kind == RESOURCE_GOVERNOR {
             return Err(self.error());
         }
+        if alter && matches!(kind, "DATABASE") && self.eat_kw("CURRENT") {
+            if self.eat_kw("SET") {
+                self.comma_list(Self::database_setting)?;
+            }
+            return Err(self.gap("current_database", self.offset()));
+        }
         let limit = match kind {
             QUEUE => 3,
             "XML SCHEMA COLLECTION" | "DEFAULT" | "RULE" => 2,
@@ -132,7 +138,27 @@ impl Parser<'_> {
                         }
                         condition
                     }
-                    "DEFAULT" => self.scalar()?,
+                    "DEFAULT" => {
+                        let value = self.scalar()?;
+                        let mut pending = vec![&value];
+                        while let Some(expr) = pending.pop() {
+                            match expr {
+                                Expression::ScopeResolution(member) => {
+                                    pending.push(&member.expression);
+                                }
+                                Expression::Function(call) if !call.qualified_name.is_empty() => {
+                                    return Err(self.gap("default_qualified_call", self.offset()));
+                                }
+                                Expression::Select(_) | Expression::Column(_) => {
+                                    return Err(self.error_with(
+                                        "A default cannot reference columns or subqueries.",
+                                    ));
+                                }
+                                _ => pending.extend(expr.children()),
+                            }
+                        }
+                        value
+                    }
                     _ => self.schema_value()?,
                 }));
             }
@@ -196,8 +222,16 @@ impl Parser<'_> {
             "FULLTEXT CATALOG" if self.kw_in(0, &["ON", "IN", "WITH"]) => {
                 return Err(self.gap("catalog_options", self.offset()));
             }
-            QUEUE if self.kw("ON") => return Err(self.gap("queue_storage", self.offset())),
             _ => {}
+        }
+        if kind == QUEUE && self.eat_kw("ON") {
+            let start = self.offset();
+            if self.is(|t| matches!(t.kind, TokenKind::String { .. })) {
+                self.rowset_string()?;
+            } else {
+                self.name()?;
+            }
+            return Err(self.gap("queue_storage", start));
         }
         Ok(node)
     }
@@ -382,6 +416,12 @@ impl Parser<'_> {
                     self.rowset_string()?
                 }
                 (ROUTE, "LIFETIME") => self.setting_integer(i32::MAX)?,
+                ("USER", "DEFAULT_LANGUAGE")
+                    if self.is(|t| t.kind == TokenKind::Number(NumberKind::Integer)) =>
+                {
+                    self.setting_integer(i32::MAX)?
+                }
+                ("USER", "DEFAULT_SCHEMA") if alter && self.kw("NULL") => self.primary_value()?,
                 ("USER", "DEFAULT_SCHEMA")
                 | (LOGIN, "DEFAULT_DATABASE")
                 | (LOGIN | "USER", "DEFAULT_LANGUAGE") => Expression::Identifier(self.name()?),
@@ -571,6 +611,7 @@ impl Parser<'_> {
             self.expect_char(')')?;
             for (min, max) in [
                 ("MIN_CPU_PERCENT", "MAX_CPU_PERCENT"),
+                ("MIN_CPU_PERCENT", "CAP_CPU_PERCENT"),
                 ("MIN_MEMORY_PERCENT", "MAX_MEMORY_PERCENT"),
             ] {
                 if let (Some(low), Some(high)) = (percentages.get(min), percentages.get(max))

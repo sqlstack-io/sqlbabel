@@ -347,6 +347,26 @@ impl<'sql> Parser<'sql> {
                     generated_always: false,
                 }));
             if self.eat_kw("UNIQUE") {
+                if (self.is_char('(') && self.char_at(1, ')')) || (!persisted && self.kw("CHECK")) {
+                    return Err(self.error());
+                }
+                if self.is_char('(')
+                    || self.kw_in(
+                        0,
+                        &[
+                            "CLUSTERED",
+                            "NONCLUSTERED",
+                            "WITH",
+                            "ON",
+                            "CHECK",
+                            "CONSTRAINT",
+                            "PRIMARY",
+                            "REFERENCES",
+                        ],
+                    )
+                {
+                    return Err(self.gap("computed_unique_options", self.offset()));
+                }
                 column.unique = true;
                 column.constraints.push(ColumnConstraint::Unique);
             } else if self.kw_in(0, &["PRIMARY", "CONSTRAINT", "CHECK", "REFERENCES"]) {
@@ -451,6 +471,9 @@ impl<'sql> Parser<'sql> {
         if self.eat_kw("CHECK") {
             self.expect_char('(')?;
             let expression = self.condition()?;
+            if expression.contains(|expr| matches!(expr, Expression::Select(_))) {
+                return Err(self.error_with("Subqueries are not allowed in CHECK constraints."));
+            }
             self.expect_char(')')?;
             return Ok(TableConstraint::Check {
                 name,
