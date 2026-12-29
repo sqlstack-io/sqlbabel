@@ -138,7 +138,9 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
     let converting = !report.declared_convert_refusals.is_empty();
     let mut lines: Vec<String> = vec![
         format!(
-            "forms: {} of {} translatable catalogue forms translate with results matching \
+            "Forms over an inline fixture: matching rows are compared with source recordings. \
+             Recorded statement counts do not split out declared tables.\n\
+             forms: {} of {} translatable catalogue forms translate with results matching \
              the recordings ({}), and {} more whose floats' last digits may differ; {} \
              syntax only, {} refused, {} differ, {} unmeasured",
             report.forms.matching,

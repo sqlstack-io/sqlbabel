@@ -17,7 +17,8 @@ def route_credit(argv: list[str] | None = None) -> int:
     parser.add_argument("--base-cases", type=Path, help="route-credit-cases before the pin change")
     args: argparse.Namespace = parser.parse_args(argv)
     lines: list[str] = [
-        "Translation: forms over an inline fixture. Open-input credit concerns the writer only.",
+        "Translation: forms over an inline fixture. Rows are compared with recorded results.",
+        "Open-input credit concerns the writer only, not conversion over declared tables.",
         "",
         "| Writer | Open-input credit | Including test-input-only | Test-input-only | Mismatches |",
         "| --- | --- | --- | --- | --- |",

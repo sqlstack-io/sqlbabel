@@ -9,6 +9,10 @@ sidebar:
 file that doesn't convert, then a short summary. Its exit status tells CI whether everything
 converts.
 
+When a Snowflake project supplies table definitions, census checks **statements over declared
+tables**. It counts files that convert without running the SQL. The [translation catalogue](/docs/coverage/)
+measures **forms over an inline fixture** separately.
+
 ## Usage
 
 ```bash
@@ -106,10 +110,6 @@ Converts with a blocked upstream model: 1
 | `upstream` | With `--chain-models`, each file that converts but reads a blocked model: its `path`, and the blocked models' files in `reads`. |
 
 ## Coverage report
-
-For a Snowflake project, the report checks **statements over declared tables**. It counts files
-that convert without running the SQL. The [translation catalogue](/docs/coverage/) measures
-**forms over an inline fixture** separately.
 
 `--detailed` and `--anonymous` print a coverage report instead of diagnostics: construct counts,
 refusals by category and construct, and what blocks files through the model graph.

@@ -779,7 +779,12 @@ pub(crate) fn translation(
     });
     let _ = std::fs::remove_dir_all(&work);
     let report: TranslationReport = report.map_err(fail)?;
-    let mut text: Vec<String> = vec![tally_line("total", &report.total)];
+    let mut text: Vec<String> = vec![
+        "Conversion only, rows not compared. Mixed inputs: inline fixtures and statements over \
+         declared tables. In --json, cases[].census_schema identifies the latter."
+            .to_owned(),
+        tally_line("total", &report.total),
+    ];
     text.extend(
         report
             .families

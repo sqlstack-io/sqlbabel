@@ -1,7 +1,8 @@
 # Translation results measure
 
 The checker counts **forms over an inline fixture** against `coverage/syntax`. It compares
-DuckDB results with Snowflake recordings. Syntax verification measures parsing separately.
+DuckDB results with Snowflake recordings. Its statement totals do not distinguish reads of
+declared tables from inline values. Syntax verification measures parsing separately.
 For **statements over declared tables**, a Snowflake project census checks conversion, not rows.
 See [Compare compatibility offline](compatibility.md) to count matching row cases and forms
 with a direct example separately from this strict measure.

@@ -10,7 +10,7 @@ table supplies its input. The figures below cover Snowflake. See [Dialects](#dia
 
 | Translation measure | What it tells you |
 | --- | --- |
-| Forms over an inline fixture | A recorded example supplies its own inputs, such as `VALUES (1), (2)`. The catalogue counts documented forms, not the share of your queries that convert. |
+| Forms over an inline fixture | A recorded example supplies its own inputs, such as `VALUES (1), (2)`. Matching rows are compared with source recordings. The catalogue counts documented forms, not the share of your queries that convert. |
 | Statements over declared tables | A query reads tables described separately, such as `orders` in `sources/orders.yml`. Run [census](/docs/cli/census/) on a Snowflake project to check conversion without comparing rows. |
 
 <table>
@@ -27,8 +27,8 @@ table supplies its input. The figures below cover Snowflake. See [Dialects](#dia
 
 ## Dialects
 
-The translation catalogues measure **forms over an inline fixture**. Snowflake and DuckDB also
-accept project declarations. PostgreSQL, BigQuery, Databricks, ClickHouse and SQLite source
+The Snowflake replay does not separate statements reading declared tables from those using
+inline values. Snowflake and DuckDB accept project declarations. PostgreSQL, BigQuery, Databricks, ClickHouse and SQLite source
 queries must supply their own inputs. A `CREATE TABLE` inside a script is part of that fixture.
 
 | Dialect | Status |
