@@ -72,6 +72,12 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python -m scripts.check_route_shards --base "${BASE_SHA}"
 
+      # Every catalogued feature keeps a place in the form list, and the list keeps its approved
+      # totals. This runs here, in a protected workflow, so a branch cannot drop the check.
+      - name: Check the form list
+        if: github.event_name == 'pull_request'
+        run: python -m scripts.check_form_list
+
       # A pull request that changes a file coverage/protected-paths.toml lists, under its new or old
       # name, needs a comment from an account with write access opening with
       # "Approved at <head SHA>" (docs/coverage.md, Protected changes).

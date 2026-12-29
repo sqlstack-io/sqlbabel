@@ -30,7 +30,7 @@ PYTHON_TYPED := scripts tests/unit/scripts python/src $(PYTHON_API_TESTS)
 PYTHON_TESTS := tests/unit/scripts $(PYTHON_API_TESTS)
 endif
 
-.PHONY: distribution-notices python-runtime-copy format rust-lint python-check fensu syntax-coverage website-figures website-figures-update website-examples depth-probe depth-probe-debug allocation-budget instruction-counts instruction-baseline gate-build engine-free bundled-extensions crate-pins dialect-builds generate-cases generated-cases dialect-rule-codes dialect-rule-codes-check generate-syntax-cases syntax-obligations syntax-cases dialect-cases dialect-validate check-postgres-hand-receipts corpus-rerecord corpus-verdicts corpus-verdicts-baseline generate-referee-cases referee-cases referee-pending translation-files translation-results help pending check-syntax record-syntax check-convert record-convert sql-sizes sql-size-baseline sql-benchmark check-ci check-merge test test-rust test-python python-build python-module python-api python-wheel verify-recorded verify-dialect verify-changed replay-scope test-crate check-pr-metadata evidence-clone evidence-refresh evidence-pin evidence-pin-check route-shards route-credit clutter-guard census-duckshop fuzz-smoke gate gate-parallel census duckshop-compiled duckshop-measure
+.PHONY: distribution-notices python-runtime-copy format rust-lint python-check fensu syntax-coverage website-figures website-figures-update website-examples depth-probe depth-probe-debug allocation-budget instruction-counts instruction-baseline gate-build engine-free bundled-extensions crate-pins dialect-builds generate-cases generated-cases dialect-rule-codes dialect-rule-codes-check generate-syntax-cases syntax-obligations syntax-cases dialect-cases dialect-validate check-postgres-hand-receipts corpus-rerecord corpus-verdicts corpus-verdicts-baseline generate-referee-cases referee-cases referee-pending translation-files translation-results help pending check-syntax record-syntax check-convert record-convert sql-sizes sql-size-baseline sql-benchmark check-ci check-merge test test-rust test-python python-build python-module python-api python-wheel verify-recorded verify-dialect verify-changed replay-scope test-crate check-pr-metadata evidence-clone evidence-refresh evidence-pin evidence-pin-check route-shards route-credit clutter-guard form-list census-duckshop fuzz-smoke gate gate-parallel census duckshop-compiled duckshop-measure
 
 format:
 	cargo fmt --all
@@ -164,6 +164,11 @@ route-shards:
 # stream or reviewer references, home paths and secret-shaped variable names.
 clutter-guard:
 	uv run python -m scripts.check_clutter_guard
+
+# Fails when a catalogued feature has no place in coverage/forms, a form has nothing behind it, or
+# the list does not add up to its approved totals.
+form-list:
+	uv run python -m scripts.check_form_list
 
 # Fails when the conversion pipeline crate, which builds without DuckDB's engine, reaches it, or when
 # the printed-SQL check built without the engine passes SQL it was asked to bind. The workspace's
@@ -333,7 +338,7 @@ referee-pending:
 	uv run python -m scripts.write_referee_pending $(REFEREE_ARGS)
 
 # The static gate, the first step of `gate`, and the Python API's tests.
-check-ci: rust-lint python-check python-runtime-copy fensu syntax-coverage website-figures website-examples depth-probe instruction-counts corpus-verdicts evidence-pin-check route-shards clutter-guard engine-free bundled-extensions crate-pins dialect-builds generated-cases dialect-rule-codes-check syntax-obligations syntax-cases dialect-cases dialect-validate check-postgres-hand-receipts step-proofs referee-cases translation-files python-api distribution-notices replay-scope ## The static gate CI runs.
+check-ci: rust-lint python-check python-runtime-copy fensu syntax-coverage website-figures website-examples depth-probe instruction-counts corpus-verdicts evidence-pin-check route-shards clutter-guard form-list engine-free bundled-extensions crate-pins dialect-builds generated-cases dialect-rule-codes-check syntax-obligations syntax-cases dialect-cases dialect-validate check-postgres-hand-receipts step-proofs referee-cases translation-files python-api distribution-notices replay-scope ## The static gate CI runs.
 
 # The evidence crate compiles in a copy of the package's Python runtime, so the crate's packages and the
 # sqlbabel-cli source distribution carry it; replays must run exactly what the package ships.
