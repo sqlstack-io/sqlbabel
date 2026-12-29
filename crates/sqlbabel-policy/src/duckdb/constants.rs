@@ -383,6 +383,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "decimal_avg_rounding",
+        title: "A decimal average can round differently in the last place",
+        differs: "For a declared decimal column, BigQuery divides the scaled sum in double precision. DuckDB can round the last bit differently on different processors.",
+        details: None,
+        fine_when: "You can tolerate one unit in the last place of the average.",
+        wrong_when: "You need an exact match and the last bit differs, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "average_rounding_raise",
         title: "Integer and DECIMAL averages raise from 2,048 values or a sum of magnitude 2^53",
         differs: "DuckDB divides an integer list's or group's sum by its count in long double and \
