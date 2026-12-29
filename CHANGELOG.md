@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.171.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.170.0...v0.171.0) (2026-12-29)
+
+
+### Features
+
+* **clickhouse:** parse 172 more forms and separate Cloud syntax evidence ([#1108](https://github.com/sqlstack-io/sqlbabel/issues/1108)) ([c334263](https://github.com/sqlstack-io/sqlbabel/commit/c334263212fd47603cfb3b394aa0e377e083805f))
+* **parse:** expose identifier quoting, spelling and comparison by dialect ([#1113](https://github.com/sqlstack-io/sqlbabel/issues/1113)) ([024cc34](https://github.com/sqlstack-io/sqlbabel/commit/024cc34fdc6aa523a79ffa0991d1821d78607f27))
+* **parse:** identify row generators and plain relation names by dialect ([#1110](https://github.com/sqlstack-io/sqlbabel/issues/1110)) ([0501921](https://github.com/sqlstack-io/sqlbabel/commit/0501921f6a78272928e82e837a1c4f4d3a611461))
+* read calendar dates from projected offset timestamps ([#1114](https://github.com/sqlstack-io/sqlbabel/issues/1114)) ([206bde8](https://github.com/sqlstack-io/sqlbabel/commit/206bde89d3c0091db0916700eacf86c8d7b64f02))
+
+
+### Bug Fixes
+
+* read projected SHOW results from live DuckDB objects ([#1107](https://github.com/sqlstack-io/sqlbabel/issues/1107)) ([db0830f](https://github.com/sqlstack-io/sqlbabel/commit/db0830f02b533d486ae1002339c0a9255477c6fd))
+
 ## [0.170.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.169.0...v0.170.0) (2026-12-28)
 
 
