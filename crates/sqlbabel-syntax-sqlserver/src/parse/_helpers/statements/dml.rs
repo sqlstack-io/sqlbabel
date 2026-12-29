@@ -190,8 +190,15 @@ impl<'sql> Parser<'sql> {
             if !parser.is(is_name) {
                 return Err(parser.gap("update_set_target", parser.offset()));
             }
+            let first = parser.at;
             let parts: Vec<Identifier> = parser.multipart(4)?;
+            let mut target = crate::parse::_helpers::tree::nodes::joined(parts);
             let operator = if parser.assignment_at(0) {
+                target.span = Some(
+                    parser.tokens[first]
+                        .span
+                        .through(parser.tokens[parser.at - 1].span),
+                );
                 Some(parser.advance()?.value)
             } else if parser.eat_char('=') {
                 None
@@ -208,11 +215,7 @@ impl<'sql> Parser<'sql> {
                 }
                 false => parser.scalar()?,
             };
-            Ok(UpdateAssignment(
-                crate::parse::_helpers::tree::nodes::joined(parts),
-                value,
-                operator,
-            ))
+            Ok(UpdateAssignment(target, value, operator))
         })?;
         node.output = self.output_clause(false)?;
         if self.eat_kw("FROM") {

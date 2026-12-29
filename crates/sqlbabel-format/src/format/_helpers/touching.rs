@@ -78,7 +78,8 @@ fn separable_operator(
         || (neighbour.raw.starts_with(['@', '$']) && !whole_variable(neighbour, rules));
     let signed_modulo = operator.raw == MODULO_OPERATOR && end > operator.end;
     if COMPOUND_OPERATORS.contains(&operator.raw.as_str()) {
-        return !accessor && start == operator.start && !sql[start..end].contains(':');
+        let after_target = start == operator.start || sql[..operator.start].ends_with("*/");
+        return !accessor && after_target && !sql[operator.start..end].contains(':');
     }
     SEPARABLE_OPERATORS.contains(&operator.raw.as_str())
         && !exponent

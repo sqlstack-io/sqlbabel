@@ -140,13 +140,15 @@ impl<'sql> Parser<'sql> {
             && select.for_xml.is_empty()
             && select.for_json.is_empty()
             && !self.kw_in(0, &["OPTION", "FOR"])
-            && !query.contains(|item| {
-                matches!(
-                    item,
-                    Expression::AggregateFunction(_)
-                        | Expression::WindowFunction(_)
-                        | Expression::Subquery(_)
-                )
+            && !select.expressions.iter().any(|projection| {
+                projection.contains(|item| {
+                    matches!(
+                        item,
+                        Expression::AggregateFunction(_)
+                            | Expression::WindowFunction(_)
+                            | Expression::Select(_)
+                    )
+                })
             })
         {
             return Err(self.error_with("Common table expression defined but not used."));
