@@ -19,7 +19,7 @@ use crate::clickhouse::conversion::_helpers::expressions::strings::{concat_call,
 use crate::clickhouse::conversion::_helpers::functions::collections::{
     bitmap, element_type, list_operation, tuple_operation,
 };
-use crate::clickhouse::conversion::_helpers::functions::lambdas::{array_map, zip_lambda};
+use crate::clickhouse::conversion::_helpers::functions::lambdas::{array_map, binary_lambda};
 use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
 use crate::clickhouse::conversion::_helpers::functions::strings::{multi_search, string_call};
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
@@ -71,11 +71,11 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     {
         return array_map(payload, input, site);
     }
-    if name.starts_with("array")
-        && let [lambda, first, second] = args
+    if (name.starts_with("array") || name.starts_with("map"))
+        && let [lambda, inputs @ ..] = args
         && let Some(("lambda", payload)) = node_kind(lambda)
     {
-        return zip_lambda(&name, payload, [first, second], site);
+        return binary_lambda(&name, payload, inputs, site);
     }
     if name.starts_with("multiSearch")
         && let [input, needles] = args

@@ -41,7 +41,9 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
         ConstructorTestCase {
             description: "an explicit zero offset reads the nullable value on the same row",
             query: "SELECT lead(n, 0) OVER (ORDER BY ordinal DESC) AS r FROM input",
-            expected_signature: Ok("clickhouse.window(Window(lead,UInt32 DESC NULLS LAST,partition=false,position=0,default=omitted)->Nullable(Int8),Nullable(Int8))"),
+            expected_signature: Ok(
+                "clickhouse.window(Window(lead,UInt32 DESC NULLS LAST,partition=false,position=0,default=omitted)->Nullable(Int8),Nullable(Int8))",
+            ),
         },
         ConstructorTestCase {
             description: "zipping must not pad a shorter input",
@@ -137,6 +139,11 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
         ConstructorTestCase {
             description: "a later alias hides a map value",
             query: "SELECT map('k', x1) AS r, 9 AS x1 FROM input",
+            expected_signature: Err("forward alias"),
+        },
+        ConstructorTestCase {
+            description: "a later alias hides a map predicate's captured threshold",
+            query: "SELECT mapExists((k, v) -> v > x1, map('a', 1)) AS r, 9 AS x1 FROM input",
             expected_signature: Err("forward alias"),
         },
         ConstructorTestCase {

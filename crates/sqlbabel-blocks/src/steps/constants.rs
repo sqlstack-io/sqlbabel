@@ -50,8 +50,11 @@ pub const TUPLE_OPERATION_ID: &str = "clickhouse.tuple_operation";
 pub const INTEGER_WINDOW_ID: &str = "clickhouse.window";
 /// A two-input transform with positional integer binders.
 pub const ZIP_LAMBDA_ID: &str = "clickhouse.array_zip_lambda";
+/// Test each map value against an independent integer column.
+pub const MAP_PREDICATE_ID: &str = "clickhouse.map_predicate";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    MAP_PREDICATE_ID,
     ZIP_LAMBDA_ID,
     INTEGER_WINDOW_ID,
     TUPLE_OPERATION_ID,

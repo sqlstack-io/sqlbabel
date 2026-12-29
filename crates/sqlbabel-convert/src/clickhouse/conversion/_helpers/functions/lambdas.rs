@@ -1,7 +1,7 @@
-//! Bind a unary arrayMap parameter before looking up a free column in the outer query.
+//! Bind array and map parameters before looking up free columns in the outer query.
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::models::{ArrayLambda, ElementKind, ScalarOperand, ZipLambda};
+use sqlbabel_blocks::steps::models::{ArrayLambda, ElementKind, MapStep, ScalarOperand, ZipLambda};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::dispatch::expression;
@@ -13,19 +13,17 @@ use crate::clickhouse::conversion::_helpers::support::tree::{
 use crate::clickhouse::conversion::_helpers::support::typing::parsed_type;
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
 
-/// Resolve the binder positions separately from the array arguments.
-pub(crate) fn zip_lambda(
+/// Resolve the binder positions separately from the collection arguments.
+pub(crate) fn binary_lambda(
     name: &str,
     payload: &Value,
-    inputs: [&Value; 2],
+    inputs: &[Value],
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let unsupported = || {
         outside(
             "lambda",
-            format!(
-                "{name} requires a supported binary lambda and equal-length integer constructors"
-            ),
+            format!("{name} requires a supported binary lambda over a map or equal-length arrays"),
         )
     };
     let lambda = understood(
@@ -55,6 +53,55 @@ pub(crate) fn zip_lambda(
         identifier(field(column, "name"))
     };
     let (left, right) = (binder("left")?, binder("right")?);
+    if let [input] = inputs
+        && name.starts_with("map")
+    {
+        if !matches!(operator, "gt")
+            || left != b
+            || right == a
+            || right == b
+            || site.scope.alias(&right).is_some()
+            || site.scope.column(&right).is_none()
+            || [&a, &b]
+                .iter()
+                .any(|key| site.scope.column(key).is_some() || site.scope.alias(key).is_some())
+        {
+            return Err(unsupported());
+        }
+        let capture = expression(field(binary, "right"), site)?;
+        let ClickHouseType::Integer { signed, bits } = capture.data_type else {
+            return Err(unsupported());
+        };
+        let map = expression(input, site)?;
+        let ClickHouseType::Map(types) = &map.data_type else {
+            return Err(unsupported());
+        };
+        if map.nullable {
+            return Err(unsupported());
+        }
+        let ty = ScalarOperand {
+            kind: ElementKind::Integer { signed, bits },
+            nullable: capture.nullable,
+        };
+        let (sql, filtered) =
+            MapStep::predicate(name, (&map.sql, &types.0), (&capture.sql, ty), site.log)
+                .ok_or_else(unsupported)?;
+        return Ok(Emitted::typed(
+            sql,
+            if filtered {
+                map.data_type
+            } else {
+                ClickHouseType::Integer {
+                    signed: false,
+                    bits: 8,
+                }
+            },
+            false,
+        ));
+    }
+    let [first, second] = inputs else {
+        return Err(unsupported());
+    };
     if !(left == a && right == b || left == b && right == a) {
         return Err(unsupported());
     }
@@ -79,12 +126,12 @@ pub(crate) fn zip_lambda(
         }
         _ => None,
     };
-    let n = length(inputs[0]).ok_or_else(unsupported)?;
-    if length(inputs[1]) != Some(n) {
+    let n = length(first).ok_or_else(unsupported)?;
+    if length(second) != Some(n) {
         return Err(unsupported());
     }
-    let first = expression(inputs[0], site)?;
-    let second = expression(inputs[1], site)?;
+    let first = expression(first, site)?;
+    let second = expression(second, site)?;
     let step = ZipLambda {
         name,
         operator,

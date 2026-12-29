@@ -4,9 +4,10 @@ use std::collections::HashSet;
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
-use crate::blocks::constants::TYPED_MAP;
-use crate::steps::constants::CLICKHOUSE_MAP_ID;
-use crate::steps::models::{ArrayStep, ElementKind, MapStep, ScalarOperand, Signature};
+use crate::blocks::constants::{LIST_TRANSFORM, TYPED_MAP};
+use crate::steps::_helpers::sites::marking::closed;
+use crate::steps::constants::{CLICKHOUSE_MAP_ID, MAP_PREDICATE_ID};
+use crate::steps::models::{ArrayStep, ElementKind, MapStep, ScalarOperand, Signature, TypedStep};
 
 /// Accept only the canonical SQL emitted for a single literal of the declared type.
 fn identity(sql: &str, ty: ScalarOperand) -> Option<String> {
@@ -43,6 +44,58 @@ fn identity(sql: &str, ty: ScalarOperand) -> Option<String> {
 }
 
 impl MapStep {
+    /// Filter the original entries in order, counting NULL predicates as false.
+    pub fn predicate(
+        name: &str,
+        (map, family): (&str, &str),
+        (capture, ty): (&str, ScalarOperand),
+        log: &ProvenanceLog,
+    ) -> Option<(String, bool)> {
+        let value = family.strip_prefix("Map(String, ")?.strip_suffix(')')?;
+        let integer = value
+            .strip_prefix("Nullable(")
+            .and_then(|s| s.strip_suffix(')'))
+            .unwrap_or(value);
+        if !matches!(
+            integer,
+            "UInt8" | "UInt16" | "UInt32" | "Int8" | "Int16" | "Int32"
+        ) || ty.nullable
+            || !matches!(
+                ty.kind,
+                ElementKind::Integer {
+                    bits: 8 | 16 | 32,
+                    ..
+                }
+            )
+        {
+            return None;
+        }
+        let matches = "list_filter(map_entries(p[1]), lambda e: struct_extract(e, 'value')::BIGINT > p[2]::BIGINT)";
+        let (body, result) = match name {
+            "mapAll" => (
+                format!("(len({matches}) = cardinality(p[1]))::UTINYINT"),
+                "UInt8",
+            ),
+            "mapExists" => (format!("(len({matches}) > 0)::UTINYINT"), "UInt8"),
+            "mapFilter" => (format!("map_from_entries({matches})"), family),
+            _ => return None,
+        };
+        let step = TypedStep {
+            id: MAP_PREDICATE_ID,
+            block: LIST_TRANSFORM,
+        };
+        let families = vec![
+            format!("{name}({family},value>capture)->{result}"),
+            ty.family(),
+        ];
+        let (site, inputs) = step.open(families, &[map, capture], log);
+        let sql = format!(
+            "list_transform([row({}, {})], lambda p: {body})[1]",
+            inputs[0], inputs[1]
+        );
+        Some((closed(site, &sql, log), matches!(name, "mapFilter")))
+    }
+
     /// Resolve alternating pairs, retaining the exact key expressions for revalidation.
     pub fn resolve(operands: &[(&str, ScalarOperand)]) -> Result<Self, String> {
         let refused = || {
