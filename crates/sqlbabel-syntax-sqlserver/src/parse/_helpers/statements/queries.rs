@@ -129,15 +129,7 @@ impl<'sql> Parser<'sql> {
         self.deeper(|parser| {
             let mut query: Expression = parser.union_expression()?;
             if parser.kw("ORDER") && parser.kw_at(1, "BY") {
-                let keyword_span = parser.token_range(parser.at);
-                let order = parser.order_by_clause()?;
-                let order_by: OrderBy = OrderBy {
-                    keyword_span,
-                    expressions: order,
-                    siblings: false,
-                    comments: Vec::new(),
-                    all: None,
-                };
+                let order_by: OrderBy = parser.order_node()?;
                 let keyword: SourceSpan = match parser.kw("OFFSET") {
                     true => parser.token_range(parser.at),
                     false => SourceSpan::default(),
@@ -273,14 +265,21 @@ impl<'sql> Parser<'sql> {
             select.top = Some(self.top()?);
         }
         let mut item_head: usize = self.at;
+        let mut identity = false;
         let mut item_spans = sqlbabel_syntax::tokens::models::ItemSpans::default();
         select.expressions = self.comma_list(|parser| {
+            if parser.kw("IDENTITY") && parser.char_at(1, '(') {
+                identity = true;
+            }
             let item: Expression = parser.select_item()?;
             item_spans.0.extend(parser.item_range(item_head));
             item_head = parser.at + 1;
             Ok(item)
         })?;
         select.item_spans = item_spans;
+        if identity && !self.kw("INTO") {
+            return Err(self.error_with("The IDENTITY function can only be used when the SELECT statement has an INTO clause."));
+        }
         if self.eat_kw("INTO") {
             let name: Vec<Identifier> = self.multipart(4)?;
             if self.kw("ON") {
@@ -509,7 +508,12 @@ impl<'sql> Parser<'sql> {
             };
             return Ok(alias(value, name, false));
         }
-        let value: Expression = self.scalar()?;
+        let identity = self.kw("IDENTITY") && self.char_at(1, '(');
+        let value: Expression = if identity {
+            self.identity_column()?
+        } else {
+            self.scalar()?
+        };
         let explicit: bool = self.eat_kw("AS");
         let alias_name: Option<Identifier> = match self.peek() {
             Some(token) if matches!(token.kind, TokenKind::String { national: false }) => {
@@ -519,13 +523,41 @@ impl<'sql> Parser<'sql> {
             Some(token) if is_name(token) && (explicit || !self.not_alias()) => {
                 Some(identifier(&self.advance()?))
             }
-            _ if explicit => return Err(self.error()),
+            _ if explicit || identity => return Err(self.error()),
             _ => None,
         };
         Ok(match alias_name {
             Some(name) => alias(value, name, explicit),
             None => value,
         })
+    }
+
+    /// `IDENTITY(type [, seed, increment])` in a SELECT INTO projection.
+    fn identity_column(&mut self) -> Parsing<Expression> {
+        let first = self.at;
+        let name = identifier(&self.advance()?);
+        self.expect_char('(')?;
+        let mut args = vec![Expression::DataType(self.data_type()?)];
+        if self.is_char(',') {
+            for _ in 0..2 {
+                self.expect_char(',')?;
+                let sign = self.at;
+                let negative = self.eat_char('-');
+                let positive = !negative && self.eat_char('+');
+                let value = self.integer()?;
+                args.push(if negative {
+                    self.unary(sign, Expression::Neg, value)
+                } else if positive {
+                    self.unary(sign, Expression::Pos, value)
+                } else {
+                    value
+                });
+            }
+        }
+        self.expect_char(')')?;
+        let mut node = function(vec![name], args);
+        node.span = self.range_from(first);
+        Ok(Expression::Function(Box::new(node)))
     }
 
     /// Whether a compound assignment operator is `offset` tokens ahead.
@@ -736,17 +768,10 @@ impl<'sql> Parser<'sql> {
         if self.kw("PREDICT") && self.char_at(1, '(') {
             return Err(self.gap("predict", start));
         }
-        if self.kw_in(
-            0,
-            &[
-                "OPENROWSET",
-                "OPENQUERY",
-                "OPENXML",
-                "OPENDATASOURCE",
-                "CONTAINSTABLE",
-                "FREETEXTTABLE",
-            ],
-        ) {
+        if self.kw_in(0, &["OPENROWSET", "OPENQUERY", "OPENXML"]) && self.char_at(1, '(') {
+            return self.open_rowset();
+        }
+        if self.kw_in(0, &["OPENDATASOURCE", "CONTAINSTABLE", "FREETEXTTABLE"]) {
             return Err(self.gap("rowset_function", start));
         }
         let name: Vec<Identifier> = self.multipart(4)?;
@@ -1027,6 +1052,64 @@ impl<'sql> Parser<'sql> {
         node.column_aliases = columns;
         node.alias_explicit_as = explicit;
         Ok(Expression::Alias(Box::new(node)))
+    }
+
+    fn rowset_string(&mut self) -> Parsing<Expression> {
+        if !self.is(|token| matches!(token.kind, TokenKind::String { .. })) {
+            return Err(self.error());
+        }
+        self.primary_value()
+    }
+
+    /// Linked server queries, provider rowsets and schema-free XML rowsets.
+    fn open_rowset(&mut self) -> Parsing<Expression> {
+        let first = self.at;
+        let start = self.offset();
+        let name = identifier(&self.advance()?);
+        self.expect_char('(')?;
+        let xml = name.name.eq_ignore_ascii_case("OPENXML");
+        let args = if xml {
+            let handle = self.scalar()?;
+            self.expect_char(',')?;
+            let mut args = vec![handle, self.scalar()?];
+            if self.eat_char(',') {
+                args.push(self.scalar()?);
+            }
+            args
+        } else if name.name.eq_ignore_ascii_case("OPENQUERY") {
+            let server = self.name()?;
+            self.expect_char(',')?;
+            vec![Expression::Identifier(server), self.rowset_string()?]
+        } else {
+            if self.kw("BULK") {
+                return Err(self.gap("openrowset_bulk", start));
+            }
+            let provider = self.rowset_string()?;
+            self.expect_char(',')?;
+            let connection = self.rowset_string()?;
+            if self.is_char(';') {
+                return Err(self.gap("openrowset_credentials", start));
+            }
+            self.expect_char(',')?;
+            let source = if self.is(|token| matches!(token.kind, TokenKind::String { .. })) {
+                self.rowset_string()?
+            } else {
+                Expression::Table(Box::new(table(self.multipart(3)?)))
+            };
+            vec![provider, connection, source]
+        };
+        self.expect_char(')')?;
+        if xml && self.kw("WITH") {
+            return Err(self.gap("openxml_schema", start));
+        }
+        let mut node = function(vec![name], args);
+        node.span = self.range_from(first);
+        let call = Expression::Function(Box::new(node));
+        let explicit = self.kw("AS");
+        Ok(match self.table_alias()? {
+            Some(name) => alias(call, name, explicit),
+            None => call,
+        })
     }
 
     /// `OPENJSON ( json [, path] ) [WITH ( column type ['path'] [AS JSON], ... )] [[AS] alias]`.

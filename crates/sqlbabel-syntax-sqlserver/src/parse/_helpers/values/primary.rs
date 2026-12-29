@@ -5,7 +5,7 @@ use sqlbabel_syntax::expressions::functions::models::{Function, JSONArray, Withi
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, Star};
 use sqlbabel_syntax::expressions::operators::models::{MethodCall, Parameter, ParameterStyle};
 use sqlbabel_syntax::expressions::queries::models::{
-    Ordered, Over, WindowFrame, WindowFrameBound, WindowFrameKind,
+    OrderBy, Ordered, Over, WindowFrame, WindowFrameBound, WindowFrameKind,
 };
 use sqlbabel_syntax::expressions::statements::models::NextValueFor;
 use sqlbabel_syntax::expressions::typed_functions::models::{
@@ -142,9 +142,8 @@ impl<'sql> Parser<'sql> {
                 "CASE" => return self.case_expression(),
                 "CAST" | "TRY_CAST" if call => return self.cast_expression(&upper),
                 "CONVERT" | "TRY_CONVERT" if call => return self.convert_expression(&upper),
-                "PARSE" | "TRY_PARSE" if call => {
-                    return Err(self.gap("parse_function", token.start));
-                }
+                "PARSE" | "TRY_PARSE" if call => return self.parse_expression(),
+                "$PARTITION" => return self.partition_call(Vec::new()),
                 "NEXT" if self.kw_at(1, "VALUE") && self.kw_at(2, "FOR") => {
                     return self.next_value_for();
                 }
@@ -188,6 +187,9 @@ impl<'sql> Parser<'sql> {
             if self.is_char('.') {
                 parts.push(Identifier::empty());
                 continue;
+            }
+            if parts.len() == 1 && self.kw("$PARTITION") {
+                return self.partition_call(parts);
             }
             if self
                 .peek()
@@ -686,17 +688,62 @@ impl<'sql> Parser<'sql> {
         })))
     }
 
-    /// `NEXT VALUE FOR sequence`.
+    /// `PARSE` and `TRY_PARSE` keep the type and culture separate from the value.
+    fn parse_expression(&mut self) -> Parsing<Expression> {
+        let first = self.at;
+        let name = identifier(&self.advance()?);
+        self.expect_char('(')?;
+        let value = self.scalar()?;
+        self.expect_kw("AS")?;
+        let mut args = vec![value, Expression::DataType(self.data_type()?)];
+        if self.eat_kw("USING") {
+            args.push(self.scalar()?);
+        }
+        self.expect_char(')')?;
+        let mut node = function(vec![name], args);
+        node.span = self.range_from(first);
+        Ok(Expression::Function(Box::new(node)))
+    }
+
+    /// `[database.]$PARTITION.function_name(expression)`.
+    fn partition_call(&mut self, mut parts: Vec<Identifier>) -> Parsing<Expression> {
+        let first = self.at - parts.len() * 2;
+        parts.push(identifier(&self.advance()?));
+        self.expect_char('.')?;
+        parts.push(self.name()?);
+        self.expect_char('(')?;
+        let value = self.scalar()?;
+        self.expect_char(')')?;
+        let mut node = function(parts, vec![value]);
+        node.span = self.range_from(first);
+        Ok(Expression::Function(Box::new(node)))
+    }
+
+    /// `NEXT VALUE FOR sequence [OVER (ORDER BY ...)]`.
     fn next_value_for(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
         self.at += 3;
         let name: Vec<Identifier> = self.multipart(3)?;
-        if self.kw("OVER") {
-            return Err(self.gap("next_value_over", start));
-        }
+        let order = if self.eat_kw("OVER") {
+            self.expect_char('(')?;
+            let order = self.order_node()?;
+            self.expect_char(')')?;
+            Some(Box::new(Expression::OrderBy(Box::new(order))))
+        } else {
+            None
+        };
         Ok(Expression::NextValueFor(Box::new(NextValueFor {
             this: Box::new(column_from(name)),
-            order: None,
+            order,
         })))
+    }
+
+    pub(crate) fn order_node(&mut self) -> Parsing<OrderBy> {
+        Ok(OrderBy {
+            keyword_span: self.token_range(self.at),
+            expressions: self.order_by_clause()?,
+            siblings: false,
+            comments: Vec::new(),
+            all: None,
+        })
     }
 }
