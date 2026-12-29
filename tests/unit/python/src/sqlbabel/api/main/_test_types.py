@@ -56,6 +56,7 @@ class DuckdbSourceTestCase:
     expected_label: str
     expected_warning: bool
     quote: str = "`"
+    expected_mapping_errors: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
