@@ -7,11 +7,26 @@ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
 
+use crate::snowflake::conversion::_helpers::queries::query::OUTPUT_NAME_MAX_CHARS;
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_STRING, Payload, field, identifier_name, list, node_construct, node_kind,
     payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::PIVOT_AGGREGATES;
+
+/// Only automatic grouping labels keep delimiters. These quotes are data, not SQL escapes.
+fn grouping_label(name: &str) -> String {
+    let mut bytes = name.bytes();
+    if bytes
+        .next()
+        .is_some_and(|b| b.is_ascii_uppercase() || b == b'_')
+        && bytes.all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || matches!(b, b'_' | b'$'))
+    {
+        name.to_owned()
+    } else {
+        format!("\"{name}\"")
+    }
+}
 
 /// `pivot` over a source of `columns` as a subquery grouping its other columns, one aggregate per key.
 pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<Value, Refusal> {
@@ -65,7 +80,7 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
         };
         let text = text_literal(literal).ok_or_else(|| refuse("expected a PIVOT text literal"))?;
         literals.push(literal);
-        headings.push(alias.unwrap_or_else(|| format!("'{text}'")));
+        headings.push(alias.unwrap_or_else(|| format!("'{}'", text.replace('\'', "''"))));
     }
     let texts: BTreeSet<&str> = literals
         .iter()
@@ -90,15 +105,14 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
     }
     let listed = list(pivot, "alias_columns");
     let names: Vec<Value> = match listed.len() {
-        0 if texts.iter().any(|text| text.contains(['\'', '\\'])) => {
+        0 if texts.iter().any(|text| text.contains('\\')) => {
             return Err(refuse(
-                "a PIVOT key holding a quote or backslash without an alias column list, whose \
-                 column name no recording shows",
+                "a PIVOT key containing a backslash without an alias column list",
             ));
         }
         0 => groups
             .iter()
-            .map(|group| group.name.clone())
+            .map(|group| grouping_label(&group.name))
             .chain(headings)
             .map(|name| json!({ "name": name, "quoted": true }))
             .collect(),
@@ -109,6 +123,18 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
             ));
         }
     };
+    for identifier in &names {
+        let name = identifier_name(identifier).unwrap_or_default();
+        if name.is_empty()
+            || name.contains('\\')
+            || name.chars().any(char::is_control)
+            || name.chars().count() > OUTPUT_NAME_MAX_CHARS
+        {
+            return Err(refuse(
+                "unverified PIVOT output label; use a complete list of short column aliases",
+            ));
+        }
+    }
     let mut expressions: Vec<Value> = Vec::with_capacity(names.len());
     let mut grouping: Vec<Value> = Vec::with_capacity(groups.len());
     for (group, name) in groups.iter().zip(&names) {
