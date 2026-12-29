@@ -44,6 +44,7 @@ pub(crate) fn is_condition(expression: &Expression) -> bool {
             !call.quoted
                 && call.qualified_name.is_empty()
                 && (call.name.eq_ignore_ascii_case("CONTAINS")
+                    || call.name.eq_ignore_ascii_case("UPDATE")
                     || call.name.eq_ignore_ascii_case("FREETEXT"))
         }
         _ => false,
@@ -230,8 +231,22 @@ impl<'sql> Parser<'sql> {
         Ok(Expression::Function(Box::new(function(vec![name], args))))
     }
 
+    fn trigger_update(&mut self) -> Parsing<Expression> {
+        let name = identifier(&self.advance()?);
+        self.expect_char('(')?;
+        let column = column_from(vec![self.name()?]);
+        self.expect_char(')')?;
+        Ok(Expression::Function(Box::new(function(
+            vec![name],
+            vec![column],
+        ))))
+    }
+
     /// A value, then at most one comparison or predicate on it.
     fn predicate(&mut self) -> Parsing<Expression> {
+        if self.in_trigger && self.kw("UPDATE") && self.char_at(1, '(') {
+            return self.trigger_update();
+        }
         if self.kw_in(0, &["CONTAINS", "FREETEXT"]) && self.char_at(1, '(') {
             return self.full_text_predicate();
         }

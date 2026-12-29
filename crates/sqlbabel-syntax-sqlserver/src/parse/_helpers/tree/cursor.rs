@@ -33,6 +33,7 @@ pub(crate) struct Parser<'sql> {
     /// How many CATCH blocks enclose the statement being read, where a THROW without arguments may stand.
     pub(crate) catches: usize,
     pub(crate) return_value: ReturnValue,
+    pub(crate) in_trigger: bool,
     /// SHOWPLAN must precede executable statements in the batch (error 1067).
     pub(crate) has_executable: bool,
     /// Token positions of a `(` already refused as a subquery, so backtracking tries each reading once.
@@ -80,6 +81,7 @@ impl<'sql> Parser<'sql> {
             loops: 0,
             catches: 0,
             return_value: ReturnValue::Forbidden,
+            in_trigger: false,
             has_executable: false,
             not_subquery: std::collections::HashSet::new(),
         }

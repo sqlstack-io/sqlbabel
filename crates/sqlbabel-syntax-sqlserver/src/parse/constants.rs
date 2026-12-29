@@ -953,3 +953,6 @@ pub(crate) const PERMISSIONS: &[(&[&str], &[&str])] = &[
         ],
     ),
 ];
+
+/// TRIGGER_NESTLEVEL takes an object ID, trigger type and event category.
+pub(crate) const MAX_TRIGGER_ARGUMENTS: usize = 3;

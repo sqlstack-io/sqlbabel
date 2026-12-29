@@ -22,8 +22,8 @@ use crate::parse::_helpers::tree::nodes::{
 use crate::parse::_helpers::values::expressions::is_condition;
 use crate::parse::constants::{
     AGGREGATES, BUILT_IN_FUNCTIONS, DATE_PARTS, DATEPART_FUNCTIONS, IIF_FUNCTION, MAX_NAME_PARTS,
-    MAX_TYPE_PARTS, MIN_COALESCE_ARGUMENTS, NILADIC_FUNCTIONS, NULLIF_ARGUMENTS, PARSE_TARGETS,
-    RESERVED_CALLS, TRY_CONVERT_FUNCTION,
+    MAX_TRIGGER_ARGUMENTS, MAX_TYPE_PARTS, MIN_COALESCE_ARGUMENTS, NILADIC_FUNCTIONS,
+    NULLIF_ARGUMENTS, PARSE_TARGETS, RESERVED_CALLS, TRY_CONVERT_FUNCTION,
 };
 use crate::scan::models::{NumberKind, Token, TokenKind};
 
@@ -316,6 +316,13 @@ impl<'sql> Parser<'sql> {
         }
         self.expect_char('(')?;
         let aggregate_call: bool = bare && AGGREGATES.contains(&upper.as_str());
+        if !bare && self.kw_in(0, &["DISTINCT", "ALL"]) {
+            let start = self.offset();
+            self.at += 1;
+            self.comma_list(Self::scalar)?;
+            self.expect_char(')')?;
+            return Err(self.gap("qualified_call_modifier", start));
+        }
         let mut distinct: bool = false;
         let mut args: Vec<Expression> = Vec::new();
         let star_call: bool =
@@ -358,6 +365,8 @@ impl<'sql> Parser<'sql> {
         let arity_ok: bool = match (bare, upper.as_str()) {
             (true, "COALESCE") => args.len() >= MIN_COALESCE_ARGUMENTS,
             (true, "NULLIF") => args.len() == NULLIF_ARGUMENTS,
+            (true, "COLUMNS_UPDATED" | "EVENTDATA") => args.is_empty(),
+            (true, "TRIGGER_NESTLEVEL") => args.len() <= MAX_TRIGGER_ARGUMENTS,
             _ => true,
         };
         if !arity_ok {

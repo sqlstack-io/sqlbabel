@@ -237,7 +237,7 @@ impl Parser<'_> {
         })
     }
 
-    fn signed_number(&mut self, decimal_only: bool) -> Parsing<Expression> {
+    pub(crate) fn signed_number(&mut self, decimal_only: bool) -> Parsing<Expression> {
         let first = self.at;
         let negative = self.eat_char('-');
         let value = match self.peek().map(|t| t.kind) {
@@ -282,6 +282,7 @@ impl Parser<'_> {
         };
         self.at += 1;
         let value = match name.as_str() {
+            "ISOLATION" => return Err(self.error()),
             "TRANSACTION" => {
                 self.expect_kws(&["ISOLATION", "LEVEL"])?;
                 name = "TRANSACTION ISOLATION LEVEL".to_owned();

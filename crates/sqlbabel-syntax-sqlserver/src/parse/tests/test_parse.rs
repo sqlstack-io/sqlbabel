@@ -813,6 +813,18 @@ fn given_for_clauses_when_parsing_then_the_tree_keeps_them() {
             expected_json: r#""id""#,
         },
         ValueTestCase {
+            description: "a sequence restart keeps the signed value",
+            sql: "ALTER SEQUENCE seq RESTART WITH -5 NO CYCLE",
+            pointer: "/0/alter_sequence/restart",
+            expected_json: "-5",
+        },
+        ValueTestCase {
+            description: "a stoplist keeps the system source",
+            sql: "CREATE FULLTEXT STOPLIST [sample two] FROM SYSTEM STOPLIST;",
+            pointer: "/0/create_object/source",
+            expected_json: r#""FROM SYSTEM STOPLIST""#,
+        },
+        ValueTestCase {
             description: "a conditional procedure drop preserves the existence check",
             sql: "DROP PROCEDURE IF EXISTS dbo.p",
             pointer: "/0/drop_procedure/if_exists",
