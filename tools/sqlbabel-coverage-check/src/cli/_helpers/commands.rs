@@ -779,10 +779,17 @@ pub(crate) fn translation(
     });
     let _ = std::fs::remove_dir_all(&work);
     let report: TranslationReport = report.map_err(fail)?;
+    let declared = report
+        .cases
+        .iter()
+        .filter(|case| case.census_schema)
+        .count();
     let mut text: Vec<String> = vec![
-        "Conversion only, rows not compared. Mixed inputs: inline fixtures and statements over \
-         declared tables. In --json, cases[].census_schema identifies the latter."
-            .to_owned(),
+        format!(
+            "Conversion only, rows not compared. Cases with census table declarations: {declared}; \
+             without: {} (inline fixtures or syntax probes).",
+            report.cases.len() - declared
+        ),
         tally_line("total", &report.total),
     ];
     text.extend(

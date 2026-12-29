@@ -514,9 +514,9 @@ head's binary, then `diff BASE HEAD`.
 ## Translation
 
 `syntax-coverage translation --sqlbabel <binary> [--config sqlbabel.toml] [--family <family>]
-[--jobs 4] [--json]` measures conversion only. It combines **forms over an inline fixture**
-with forms exercised by **statements over declared tables** supplied by the census. It does
-not compare rows or change a coverage verdict. In the JSON output, `cases[].census_schema`
+[--jobs 4] [--json]` measures conversion only. It counts cases with and without census table
+declarations separately. Cases without declarations include inline fixtures and syntax probes
+that have no relation in scope. The command does not compare rows. In JSON, `cases[].census_schema`
 is true when the converter received a census declaration and false otherwise. The `sqlbabel`
 binary must find `libduckdb.so`, for example through `LD_LIBRARY_PATH`.
 

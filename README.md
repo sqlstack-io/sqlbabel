@@ -27,11 +27,11 @@
 
 SQL that runs on two engines doesn't always return the same answer. NULLs, decimal arithmetic and casts can behave differently.
 
-SQLBabel compares DuckDB results with source recordings where the case includes values. When it cannot convert a query, it tells you why.
+SQLBabel compares DuckDB rows with source recordings for result checks. Other checks cover parsing, conversion or errors. When it cannot convert a query, it tells you why.
 
 SQLBabel's original Snowflake tokenizer, parser and syntax tree started as a modified fork of [Polyglot](https://github.com/tobilg/polyglot), a Rust SQL transpiler inspired by [SQLGlot](https://github.com/tobymao/sqlglot). The other dialects' parsers, the translation to DuckDB, the typing and the recorded evidence behind them are SQLBabel's own.
 
-- **Recorded results.** Of 13,466 recorded Snowflake statements, 11,100 matched rows on DuckDB and 154 checked only column types and row counts. The checker does not separate reads of declared tables from inline values.
+- **Recorded results.** Of 13,466 recorded Snowflake statements, 11,100 matched rows on DuckDB. The 154 marked `shape_only` did not compare DuckDB rows. The checker does not separate reads of declared tables from inline values.
 - **A precise no.** When a query won't translate, you get a code, the exact span and the reason.
 - **Check early.** Catch invalid SQL before it reaches the warehouse.
 - **See what's blocking you.** Scan a SQL project to find what converts and what needs attention.

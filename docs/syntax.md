@@ -151,8 +151,8 @@ it, or whose located parse differs from its faithful parse once spans are remove
 moves a verdict on purpose records it with `make corpus-verdicts-baseline` and commits the file in
 the same pull request. Trees are not recorded: `crates/sqlbabel-syntax-snowflake/tests/parser/` pins
 the trees that matter. Parsing does not compare rows. In the separate Snowflake replay,
-11,100 of 13,466 recorded statements returned matching rows on DuckDB. Another 154 checked
-only column types and row counts, and 69 translatable forms had no measured statement.
+11,100 of 13,466 recorded statements returned matching rows on DuckDB. The 154 marked
+`shape_only` did not compare DuckDB rows, and 69 translatable forms had no measured statement.
 The report does not split reads of declared tables from inline values. BigQuery, ClickHouse,
 Databricks, PostgreSQL and SQLite source replays compare recorded results on inline fixtures only.
 
