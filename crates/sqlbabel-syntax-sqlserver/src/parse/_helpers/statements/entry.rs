@@ -651,13 +651,12 @@ impl<'sql> Parser<'sql> {
     fn set_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.expect_kw("SET")?;
-        let prior_statement = self.has_executable;
-        self.has_executable |= !self.kw("QUOTED_IDENTIFIER") || self.char_at(1, ',');
         if let Some(token) = self
             .peek()
             .cloned()
             .filter(|token| token.kind == TokenKind::Variable)
         {
+            self.has_executable = true;
             self.at += 1;
             let operator: String = match self.peek() {
                 Some(next) if next.kind == TokenKind::Char('=') => "=".to_owned(),
@@ -682,6 +681,7 @@ impl<'sql> Parser<'sql> {
             })));
         }
         if !self.kw_in(0, &SET_SWITCHES) {
+            self.has_executable = true;
             return self.session_setting(start);
         }
         let statistics = self.eat_kw(STATISTICS_SWITCH);
@@ -709,12 +709,13 @@ impl<'sql> Parser<'sql> {
             }
         }
         if let Some(mode) = names.iter().find(|name| name.starts_with("SHOWPLAN_"))
-            && (prior_statement || names.iter().any(|name| name != mode))
+            && (self.has_executable || names.iter().any(|name| name != mode))
         {
             return Err(self.error_with(
                 "The SET SHOWPLAN statements must be the only statements in the batch.",
             ));
         }
+        self.has_executable |= names.iter().any(|name| name != "QUOTED_IDENTIFIER");
         let value: String = match self.word_at(0).as_deref() {
             Some(value @ ("ON" | "OFF")) => value.to_owned(),
             _ => return Err(self.error()),
