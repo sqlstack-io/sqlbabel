@@ -50,10 +50,19 @@ pub const TUPLE_OPERATION_ID: &str = "clickhouse.tuple_operation";
 pub const INTEGER_WINDOW_ID: &str = "clickhouse.window";
 /// A two-input transform with positional integer binders.
 pub const ZIP_LAMBDA_ID: &str = "clickhouse.array_zip_lambda";
-/// Test each map value against an independent integer column.
+/// Compare bound entries to independent scalars.
 pub const MAP_PREDICATE_ID: &str = "clickhouse.map_predicate";
+/// Project ordered fields or look up a key with a typed miss.
+pub const MAP_ACCESS_ID: &str = "clickhouse.map_access";
+/// Construct an ordered map from equal-length arrays with unique keys.
+pub const MAP_ARRAYS_ID: &str = "clickhouse.map_from_arrays";
+/// Keep map keys and transform their corresponding integer values.
+pub const MAP_APPLY_ID: &str = "clickhouse.map_apply";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    MAP_APPLY_ID,
+    MAP_ARRAYS_ID,
+    MAP_ACCESS_ID,
     MAP_PREDICATE_ID,
     ZIP_LAMBDA_ID,
     INTEGER_WINDOW_ID,

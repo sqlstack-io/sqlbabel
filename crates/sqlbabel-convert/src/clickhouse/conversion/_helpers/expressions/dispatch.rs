@@ -13,6 +13,7 @@ use crate::clickhouse::conversion::_helpers::expressions::operators::{
 };
 use crate::clickhouse::conversion::_helpers::expressions::strings::{concat, like};
 use crate::clickhouse::conversion::_helpers::functions::calls::call;
+use crate::clickhouse::conversion::_helpers::functions::collections::map_access;
 use crate::clickhouse::conversion::_helpers::functions::dates::extract;
 use crate::clickhouse::conversion::_helpers::functions::numbers::may_be_nan;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
@@ -31,6 +32,16 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         ));
     };
     match kind {
+        "subscript" => {
+            let sub = understood(payload, kind, &["this", "index"])?;
+            let operands = [
+                expression(field(sub, "this"), site)?,
+                expression(field(sub, "index"), site)?,
+            ];
+            map_access(kind, &operands, site).ok_or_else(|| {
+                outside(kind, "expected a map and a key of the same type".to_owned())
+            })
+        }
         "array" | "tuple" => {
             let constructor_node = understood(payload, kind, &["expressions"])?;
             let items = list(constructor_node, "expressions")

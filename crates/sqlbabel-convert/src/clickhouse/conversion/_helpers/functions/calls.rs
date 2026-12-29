@@ -17,9 +17,11 @@ use crate::clickhouse::conversion::_helpers::expressions::operators::{
 };
 use crate::clickhouse::conversion::_helpers::expressions::strings::{concat_call, cut_to_zero};
 use crate::clickhouse::conversion::_helpers::functions::collections::{
-    bitmap, element_type, list_operation, tuple_operation,
+    bitmap, element_type, list_operation, map_access, map_arrays, tuple_operation,
 };
-use crate::clickhouse::conversion::_helpers::functions::lambdas::{array_map, binary_lambda};
+use crate::clickhouse::conversion::_helpers::functions::lambdas::{
+    binary_lambda, transform_values,
+};
 use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
 use crate::clickhouse::conversion::_helpers::functions::strings::{multi_search, string_call};
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
@@ -48,6 +50,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     let wrong = || outside_function(&name, "no rule takes these arguments".to_owned());
     let args = list(function, "args");
+    if matches!(name.as_str(), "mapFromArrays") {
+        return map_arrays(args, site);
+    }
     if args.is_empty()
         && let Some((sql, element, target)) = ArrayStep::empty(&name, site.log)
     {
@@ -66,10 +71,10 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     {
         return Ok(value);
     }
-    if let ("arrayMap", [lambda, input]) = (name.as_str(), args)
+    if let ("arrayMap" | "mapApply", [lambda, input]) = (name.as_str(), args)
         && let Some(("lambda", payload)) = node_kind(lambda)
     {
-        return array_map(payload, input, site);
+        return transform_values(&name, payload, input, site);
     }
     if (name.starts_with("array") || name.starts_with("map"))
         && let [lambda, inputs @ ..] = args
@@ -92,6 +97,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         .iter()
         .map(|argument| expression(argument, site))
         .collect::<Result<Vec<_>, _>>()?;
+    if matches!(name.as_str(), "mapKeys" | "mapValues" | "mapContains") {
+        return map_access(&name, &arguments, site).ok_or_else(wrong);
+    }
     if let Some(value) = list_operation(&name, &arguments, site) {
         return Ok(value);
     }

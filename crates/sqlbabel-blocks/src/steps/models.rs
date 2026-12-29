@@ -28,6 +28,19 @@ impl TypedStep {
     }
 }
 
+/// One comparison with a free scalar in a two-binder map predicate.
+#[derive(Debug)]
+pub struct MapComparison<'a> {
+    /// False binds the key; true binds the value.
+    pub value: bool,
+    /// The independent scalar is on the left.
+    pub reversed: bool,
+    /// Source comparison node kind.
+    pub operator: &'a str,
+    /// Bound scalar and its exact type.
+    pub capture: (String, ScalarOperand),
+}
+
 /// Two integer arrays of the same known length, in source order.
 #[derive(Debug)]
 pub struct ZipLambda<'a> {
@@ -39,7 +52,9 @@ pub struct ZipLambda<'a> {
     pub reversed: bool,
     /// Length proved by the constructors, before binding the lambda.
     pub length: usize,
-    /// Independent array expressions and their element types.
+    /// The second input is a captured scalar rather than a second list.
+    pub scalar: bool,
+    /// Independent expressions and their element types.
     pub inputs: [(&'a str, ScalarOperand); 2],
 }
 
@@ -239,16 +254,26 @@ pub struct IntegerWindow<'a> {
     pub name: &'a str,
     /// Value column, absent for ranking.
     pub value: Option<(&'a str, ScalarOperand)>,
-    /// A literal offset or one-based position. Explicit defaults are not supported.
+    /// A literal offset, one-based position or bucket count.
     pub position: Option<u32>,
+    /// A typed literal used only outside the navigation frame.
+    pub fallback: Option<(&'a str, ScalarOperand)>,
     /// Optional grouping column.
     pub partition: Option<(&'a str, ScalarOperand)>,
     /// Ordering column and whether it is unique including NULL.
     pub key: (&'a str, ScalarOperand, bool),
     /// Direction and NULL placement.
     pub order: SortOrder,
-    /// Explicit ROWS from unbounded preceding to unbounded following, otherwise omitted.
-    pub full_rows: bool,
+    /// An explicit frame containing the current row.
+    pub frame: Option<WindowFrame>,
+}
+
+/// Each absent distance is unbounded, and zero means the current row.
+#[derive(Clone, Copy, Debug)]
+pub struct WindowFrame {
+    pub range: bool,
+    pub preceding: Option<u32>,
+    pub following: Option<u32>,
 }
 
 /// The two independent choices on an ORDER BY key, after resolving source defaults.

@@ -1,14 +1,135 @@
 //! Bind typed collections. Bitmap states cannot escape as lists.
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand, TupleStep};
+use sqlbabel_blocks::steps::models::{ArrayStep, ElementKind, MapStep, ScalarOperand, TupleStep};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::dispatch::expression;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
-use crate::clickhouse::conversion::_helpers::support::tree::{field, list, node_kind, understood};
+use crate::clickhouse::conversion::_helpers::support::tree::{
+    field, list, node_kind, outside, understood,
+};
 use crate::clickhouse::conversion::_helpers::support::typing::parsed_type;
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
+
+fn scalar(ty: &ClickHouseType, nullable: bool) -> Option<ScalarOperand> {
+    let kind = match *ty {
+        ClickHouseType::String => ElementKind::String,
+        ClickHouseType::Integer { signed, bits } => ElementKind::Integer { signed, bits },
+        ClickHouseType::Nothing if nullable => ElementKind::Nothing,
+        _ => return None,
+    };
+    Some(ScalarOperand { kind, nullable })
+}
+
+pub(crate) fn map_arrays(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let invalid = || {
+        outside(
+            "mapFromArrays",
+            "expected distinct keys and equal-length typed arrays".to_owned(),
+        )
+    };
+    let [keys, values] = args else {
+        return Err(invalid());
+    };
+    let result = match (node_kind(keys), node_kind(values)) {
+        (Some(("array", keys)), Some(("array", values))) => {
+            let items = |array: &Value| {
+                list(understood(array, "array", &["expressions"])?, "expressions")
+                    .iter()
+                    .map(|item| expression(item, site))
+                    .collect::<Result<Vec<_>, _>>()
+            };
+            let keys = items(keys)?;
+            let values = items(values)?;
+            let operands = keys
+                .iter()
+                .chain(&values)
+                .map(|item| {
+                    Ok((
+                        item.sql.as_str(),
+                        scalar(&item.data_type, item.nullable).ok_or_else(invalid)?,
+                    ))
+                })
+                .collect::<Result<Vec<_>, Refusal>>()?;
+            let (keys, values) = operands.split_at(keys.len());
+            MapStep::from_arrays(keys, values, None, site.log)
+        }
+        (Some(("function", a)), Some(("function", b)))
+            if [a, b].iter().all(|f| {
+                f["name"]
+                    .as_str()
+                    .is_some_and(|n| n.starts_with("emptyArray"))
+                    && f["args"].as_array().is_some_and(Vec::is_empty)
+            }) =>
+        {
+            let keys = expression(keys, site)?;
+            let values = expression(values, site)?;
+            let element = |array: &Emitted| {
+                let ClickHouseType::Array {
+                    element,
+                    nullable: false,
+                    ..
+                } = array.data_type
+                else {
+                    return None;
+                };
+                scalar(&parsed_type(element)?.0, false)
+            };
+            MapStep::from_arrays(
+                &[],
+                &[],
+                Some([
+                    (&keys.sql, element(&keys).ok_or_else(invalid)?),
+                    (&values.sql, element(&values).ok_or_else(invalid)?),
+                ]),
+                site.log,
+            )
+        }
+        _ => return Err(invalid()),
+    };
+    let (sql, types) = result.map_err(|reason| outside("mapFromArrays", reason))?;
+    Ok(Emitted::typed(
+        sql,
+        ClickHouseType::Map(Box::new(types)),
+        false,
+    ))
+}
+
+pub(crate) fn map_access(name: &str, values: &[Emitted], site: Site<'_>) -> Option<Emitted> {
+    let [map, rest @ ..] = values else {
+        return None;
+    };
+    let ClickHouseType::Map(types) = &map.data_type else {
+        return None;
+    };
+    if map.nullable {
+        return None;
+    }
+    let lookup = match rest {
+        [] => None,
+        [key] => Some((key.sql.as_str(), scalar(&key.data_type, key.nullable)?)),
+        _ => return None,
+    };
+    let (sql, result, list) = MapStep::access(name, (&map.sql, &types.0), lookup, site.log)?;
+    let (ty, nullable) = parsed_type(result)?;
+    if !list {
+        return Some(Emitted::typed(sql, ty, nullable));
+    }
+    let Ok(array) = ArrayStep::resolve(&[scalar(&ty, nullable)?]) else {
+        return None;
+    };
+    let (element, nullable, target) = array.result();
+    Some(Emitted::typed(
+        sql,
+        ClickHouseType::Array {
+            element,
+            nullable,
+            target,
+        },
+        false,
+    ))
+}
 
 pub(crate) fn list_operation(name: &str, values: &[Emitted], site: Site<'_>) -> Option<Emitted> {
     let left = values.first()?;

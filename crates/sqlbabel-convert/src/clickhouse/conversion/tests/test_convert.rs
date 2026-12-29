@@ -39,6 +39,28 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
             expected_signature: Err("verified frame"),
         },
         ConstructorTestCase {
+            description: "the maximum signed offset is excluded even for a wider key",
+            query: "SELECT sum(x1) OVER (ORDER BY ordinal RANGE 2147483647 PRECEDING) AS r FROM input",
+            expected_signature: Err("verified frame"),
+        },
+        ConstructorTestCase {
+            description: "an omitted end still bounds a navigation default",
+            query: "SELECT leadInFrame(x1, 1, 7) OVER (PARTITION BY s ORDER BY ordinal ROWS 1 PRECEDING) AS r FROM input",
+            expected_signature: Ok(
+                "clickhouse.window(Window(leadInFrame,UInt32 ASC NULLS LAST ROWS BETWEEN 1 PRECEDING AND CURRENT ROW,partition=true,position=1,default=UInt8)->Int32,String,Int32,UInt8)",
+            ),
+        },
+        ConstructorTestCase {
+            description: "map construction must not discard the second value for a duplicate key",
+            query: "SELECT mapFromArrays(['a','a'], [1,2]) AS r",
+            expected_signature: Err("distinct literal keys"),
+        },
+        ConstructorTestCase {
+            description: "a transform cannot collapse distinct map keys",
+            query: "SELECT mapApply((k,v) -> (1,v), map(1,2,3,4)) AS r",
+            expected_signature: Err("unchanged map keys"),
+        },
+        ConstructorTestCase {
             description: "an explicit zero offset reads the nullable value on the same row",
             query: "SELECT lead(n, 0) OVER (ORDER BY ordinal DESC) AS r FROM input",
             expected_signature: Ok(
