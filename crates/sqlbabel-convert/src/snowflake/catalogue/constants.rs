@@ -1305,7 +1305,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: PIVOT_RULE,
         constructs: &["node:pivot", "node:unpivot"],
-        conditions: "UNPIVOT on fixed-point columns of one type in a subquery names each column and emits its value, skipping NULL unless INCLUDE NULLS is specified. PIVOT groups by the remaining source columns and applies SUM, MAX, MIN, AVG or COUNT to one unqualified column for each listed text or whole-number key. Missing values give zero for COUNT and NULL otherwise. DEFAULT ON NULL can replace NULL with a constant. A key alias replaces the literal heading, an aggregate alias adds a suffix, and an alias column list must name every output. Dynamic keys, computed keys or measures, and sources without a grouping column are refused.",
+        conditions: "UNPIVOT on fixed-point columns of one type in a subquery names each column and emits its value, skipping NULL unless INCLUDE NULLS is specified. PIVOT groups by the remaining source columns and applies SUM, MAX, MIN, AVG or COUNT to one unqualified column for each listed text or whole-number key (0 through 18446744073709551615). Missing values give zero for COUNT and NULL otherwise. DEFAULT ON NULL can replace NULL with a constant. A key alias replaces the literal heading and an aggregate alias adds a suffix. Use a complete list of simple column aliases when grouping names or aliases need delimiters or text keys contain quotes, control characters or backslashes. Final names must be distinct ignoring ASCII case and at most 255 characters. Dynamic keys, computed keys or measures, and sources without a grouping column are refused.",
         failures: &[],
     },
     RuleSpec {

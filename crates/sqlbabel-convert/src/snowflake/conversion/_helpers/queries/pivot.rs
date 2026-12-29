@@ -5,14 +5,27 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value, json};
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_parse::reserves_name;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
+use sqlbabel_syntax::Dialect;
 
+use crate::snowflake::conversion::_helpers::queries::query::OUTPUT_NAME_MAX_CHARS;
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_STRING, Payload, field, identifier_name, integer_literal, list, node_construct,
     node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::PIVOT_AGGREGATES;
+
+/// PIVOT can keep delimiters in a grouping heading. Only infer names that need no delimiters.
+fn plain_name(name: &str) -> bool {
+    let mut bytes = name.bytes();
+    bytes
+        .next()
+        .is_some_and(|b| b.is_ascii_uppercase() || b == b'_')
+        && bytes.all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || matches!(b, b'_' | b'$'))
+        && reserves_name(name, Dialect::Snowflake) == Some(false)
+}
 
 /// Snowflake accepts one aggregate, optionally named with a suffix for every pivoted key.
 fn pivot_aggregate(pivot: &Payload) -> Result<(&Payload, &Value, String), Refusal> {
@@ -63,6 +76,60 @@ fn constant_default(node: &Value) -> bool {
     }
 }
 
+/// Check the final headings after a complete alias list replaces any inferred names.
+fn pivot_names(
+    listed: &[Value],
+    groups: &[&ColumnSpec],
+    literals: &[&Value],
+    headings: Vec<String>,
+) -> Result<Vec<Value>, Refusal> {
+    let names: Vec<Value> = match listed.len() {
+        0 if groups.iter().any(|group| !plain_name(&group.name))
+            || literals
+                .iter()
+                .filter_map(|key| text_literal(key))
+                .any(|text| {
+                    text.contains(['\'', '"', '\\']) || text.chars().any(char::is_control)
+                }) =>
+        {
+            return Err(uncertain_names());
+        }
+        0 => groups
+            .iter()
+            .map(|group| group.name.clone())
+            .chain(headings)
+            .map(|name| json!({ "name": name, "quoted": true }))
+            .collect(),
+        count if count == groups.len() + literals.len() => listed.to_vec(),
+        _ => {
+            return Err(outside_conditions(
+                node_construct("pivot"),
+                "a PIVOT alias column list that does not name each of its columns".to_owned(),
+            ));
+        }
+    };
+    let mut distinct: BTreeSet<String> = BTreeSet::new();
+    for identifier in &names {
+        let name = identifier_name(identifier).ok_or_else(uncertain_names)?;
+        if (!listed.is_empty() && !plain_name(&name))
+            || name.chars().count() > OUTPUT_NAME_MAX_CHARS
+            || !distinct.insert(name.to_ascii_uppercase())
+        {
+            return Err(uncertain_names());
+        }
+    }
+    Ok(names)
+}
+
+/// Suggest explicit headings when inferred ones could change in DuckDB.
+fn uncertain_names() -> Refusal {
+    outside_conditions(
+        node_construct("pivot"),
+        "PIVOT output spelling is uncertain; use a complete list of simple column aliases"
+            .to_owned(),
+    )
+}
+
 /// `pivot` over a source of `columns` as a subquery grouping its other columns, one aggregate per key.
 pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<Value, Refusal> {
     let construct = node_construct("pivot");
@@ -102,6 +169,14 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
         ));
     }
     let (call, measured, suffix) = pivot_aggregate(pivot)?;
+    let listed = list(pivot, "alias_columns");
+    if listed.is_empty()
+        && suffix
+            .strip_prefix('_')
+            .is_some_and(|name| !plain_name(name))
+    {
+        return Err(uncertain_names());
+    }
     let default = pivot.get("default_on_null").filter(|v| !v.is_null());
     if default.is_some_and(|value| !constant_default(value)) {
         return Err(refuse(
@@ -123,6 +198,9 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
             require_understood(fields, &["this", "alias", "alias_explicit_as"], &construct)?;
             let heading = unqualified_column(&alias["alias"])
                 .ok_or_else(|| refuse("expected a simple PIVOT key alias"))?;
+            if listed.is_empty() && !plain_name(&heading) {
+                return Err(uncertain_names());
+            }
             (&alias["this"], Some(heading))
         } else {
             (key, None)
@@ -152,31 +230,7 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
     if groups.is_empty() {
         return Err(refuse("a PIVOT without a column to group by"));
     }
-    let listed = list(pivot, "alias_columns");
-    let names: Vec<Value> = match listed.len() {
-        0 if literals
-            .iter()
-            .filter_map(|key| text_literal(key))
-            .any(|text| text.contains(['\'', '\\'])) =>
-        {
-            return Err(refuse(
-                "a PIVOT key holding a quote or backslash without an alias column list, whose \
-                 column name no recording shows",
-            ));
-        }
-        0 => groups
-            .iter()
-            .map(|group| group.name.clone())
-            .chain(headings)
-            .map(|name| json!({ "name": name, "quoted": true }))
-            .collect(),
-        count if count == groups.len() + keys.len() => listed.to_vec(),
-        _ => {
-            return Err(refuse(
-                "a PIVOT alias column list that does not name each of its columns",
-            ));
-        }
-    };
+    let names = pivot_names(listed, &groups, &literals, headings)?;
     let mut expressions: Vec<Value> = Vec::with_capacity(names.len());
     let mut grouping: Vec<Value> = Vec::with_capacity(groups.len());
     for (group, name) in groups.iter().zip(&names) {
