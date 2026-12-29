@@ -8,8 +8,8 @@ use crate::duckdb::analysis::main::analyze_project::analyze_project;
 use crate::duckdb::conversion::main::open_input::open_input;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, InputFactsTestCase, MappingTestCase,
-    MetricTestCase, OpenInputTestCase, RefuseTestCase, StepCallTestCase,
+    ConvertTestCase, EffectRefuseTestCase, EffectTestCase, InputFactsTestCase, MetricTestCase,
+    OpenInputTestCase, RefuseTestCase, SourceMappingTestCase, StepCallTestCase,
 };
 use serde_json::{Map, json};
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
@@ -29,37 +29,37 @@ fn given_declared_sources_when_binding_then_only_explicit_unique_destinations_ar
     let columns = json!([["amount", "DECIMAL(12,2)"]]);
     let mapped = json!({"physical":["Reports","Orders"], "columns":columns});
     let test_cases = [
-        MappingTestCase {
+        SourceMappingTestCase {
             description: "physical spelling is case sensitive",
             tables: json!({"source.sales.orders":mapped}),
             expected_mention: "FROM \"Reports\".\"Orders\"",
         },
-        MappingTestCase {
+        SourceMappingTestCase {
             description: "no implicit catalogue removal",
             tables: json!({"source.sales.orders":columns}),
             expected_mention: "needs an explicit ClickHouse database",
         },
-        MappingTestCase {
+        SourceMappingTestCase {
             description: "a physical path shadows a mapping",
             tables: json!({"source.sales.orders":mapped,"Reports.Orders":columns}),
             expected_mention: "both map to",
         },
-        MappingTestCase {
+        SourceMappingTestCase {
             description: "a bare name might use the same database",
             tables: json!({"source.sales.orders":mapped,"Orders":columns}),
             expected_mention: "ambiguous default database",
         },
-        MappingTestCase {
+        SourceMappingTestCase {
             description: "two case variants are ambiguous",
             tables: json!({"source.sales.orders":mapped,"Source.sales.orders":mapped}),
             expected_mention: "ambiguous DuckDB declarations",
         },
-        MappingTestCase {
+        SourceMappingTestCase {
             description: "the logical name must match exactly",
             tables: json!({"Source.sales.orders":mapped}),
             expected_mention: "does not exactly match",
         },
-        MappingTestCase {
+        SourceMappingTestCase {
             description: "a dotted database cannot represent a catalogue",
             tables: json!({"source.sales.orders":{"physical":["source.sales","orders"],"columns":columns}}),
             expected_mention: "needs an explicit ClickHouse database",

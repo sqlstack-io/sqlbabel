@@ -160,15 +160,7 @@ impl Project<'_> {
                 })?;
             let (relation, columns) = match self.target {
                 #[cfg(feature = "clickhouse")]
-                Dialect::ClickHouse => {
-                    if declared != &path {
-                        return Err(unresolved_node(
-                            "table",
-                            format!("`{path}` does not exactly match `{declared}`"),
-                        ));
-                    }
-                    clickhouse_declared::binding(declared, columns)?
-                }
+                Dialect::ClickHouse => clickhouse_declared::binding(&path, declared, columns)?,
                 _ => (
                     declared
                         .split('.')
@@ -931,6 +923,13 @@ impl Project<'_> {
         }
         let op = if subtract { "-" } else { "+" };
         let mut sql = format!("({left} {op} {right})");
+        #[cfg(feature = "clickhouse")]
+        if precision == MAX_DECIMAL_PRECISION && self.target == Dialect::ClickHouse {
+            sql = clickhouse_declared::checked_decimal(
+                &format!("(toDecimal256({left},{scale}) {op} toDecimal256({right},{scale}))"),
+                scale,
+            );
+        }
         if precision == MAX_DECIMAL_PRECISION && self.target == Dialect::BigQuery {
             sql = format!(
                 "IF(ABS({sql}) >= BIGNUMERIC '1e{}', ERROR('Decimal overflow'), {sql})",

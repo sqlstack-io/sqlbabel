@@ -2,7 +2,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
 
 #[cfg(feature = "clickhouse")]
-pub(crate) struct MappingTestCase {
+pub(crate) struct SourceMappingTestCase {
     pub(crate) description: &'static str,
     pub(crate) tables: serde_json::Value,
     pub(crate) expected_mention: &'static str,

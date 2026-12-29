@@ -6,7 +6,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::support::tree::{Payload, outside};
+use crate::duckdb::conversion::_helpers::support::tree::{Payload, outside, unresolved_node};
 use crate::duckdb::conversion::models::DuckdbType;
 
 pub(super) fn quote(name: &str) -> Result<String, Refusal> {
@@ -41,7 +41,7 @@ pub(super) fn bindings(tables: &Payload) -> Result<(), Refusal> {
                 format!("invalid logical relation `{name}`"),
             ));
         }
-        let (target, columns) = binding(name, entry)?;
+        let (target, columns) = binding(name, name, entry)?;
         if !columns.as_array().is_some_and(|cols| {
             !cols.is_empty()
                 && cols.iter().all(|v| {
@@ -76,7 +76,17 @@ pub(super) fn bindings(tables: &Payload) -> Result<(), Refusal> {
     Ok(())
 }
 
-pub(super) fn binding<'a>(name: &str, entry: &'a Value) -> Result<(String, &'a Value), Refusal> {
+pub(super) fn binding<'a>(
+    path: &str,
+    name: &str,
+    entry: &'a Value,
+) -> Result<(String, &'a Value), Refusal> {
+    if path != name {
+        return Err(unresolved_node(
+            "table",
+            format!("`{path}` does not exactly match `{name}`"),
+        ));
+    }
     let invalid = || {
         outside(
             "table",
@@ -110,19 +120,26 @@ pub(super) fn binding<'a>(name: &str, entry: &'a Value) -> Result<(String, &'a V
     ))
 }
 
+/// ClickHouse checks the storage width, which admits some 39-digit coefficients.
+pub(super) fn checked_decimal(value: &str, scale: u8) -> String {
+    format!(
+        "if(throwIf(ifNull(isDecimalOverflow({value},38),0),'DECIMAL overflow'),NULL,\
+         accurateCast({value},'Nullable(Decimal(38,{scale}))'))"
+    )
+}
+
 /// Keep NULL on empty inputs and accumulate in a wider type before checking the DuckDB range.
 pub(super) fn sum(value: &str, result: DuckdbType) -> Result<String, Refusal> {
-    let (wide, narrow) = match result {
-        DuckdbType::Hugeint => ("Int256".to_owned(), "Int128".to_owned()),
-        DuckdbType::Decimal { scale, .. } => (
-            format!("Decimal(76,{scale})"),
-            format!("Decimal(38,{scale})"),
-        ),
-        _ => return Err(outside("sum", "expected exact input".to_owned())),
-    };
-    Ok(format!(
-        "accurateCast(sumOrNull(CAST({value} AS Nullable({wide}))), 'Nullable({narrow})')"
-    ))
+    match result {
+        DuckdbType::Hugeint => Ok(format!(
+            "accurateCast(sumOrNull(CAST({value} AS Nullable(Int256))), 'Nullable(Int128)')"
+        )),
+        DuckdbType::Decimal { scale, .. } => Ok(checked_decimal(
+            &format!("sumOrNull(CAST({value} AS Nullable(Decimal(76,{scale}))))"),
+            scale,
+        )),
+        _ => Err(outside("sum", "expected exact input".to_owned())),
+    }
 }
 
 /// DuckDB's scalar AVG rescales the sum before division; grouped AVG scales the count.
