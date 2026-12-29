@@ -704,6 +704,29 @@ def test_given_the_same_options_when_converting_then_the_report_is_the_command_l
     "test_case",
     (
         BindCheckTestCase(
+            "validated local year",
+            "WITH t AS (SELECT '2024-01-01 00:30:00 +14:00'::TIMESTAMP_TZ AS ts) "
+            "SELECT YEAR(ts) FROM t",
+            True,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_validated_offset_when_strict_then_read_the_local_year(
+    test_case: BindCheckTestCase,
+) -> None:
+    conversion: Conversion = sqlbabel.convert(
+        sql=test_case.sql, options=ConvertOptions(no_config=True, strict=True)
+    )
+    assert conversion.converted is test_case.expected_converted
+    with duckdb.connect() as connection:
+        assert connection.execute(conversion.sql).fetchall() == [(2024,)]
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BindCheckTestCase(
             "ClickHouse character position", "SELECT positionUTF8('éABC', 'B') AS r", True
         ),
     ),

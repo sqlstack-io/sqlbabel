@@ -15,7 +15,7 @@ use sqlbabel_blocks::steps::constants::{
     CHECK_AMOUNT_ID, DATE_FROM_PARTS_ID, DISK_ID, DISK_STRINGS_ID, OFFSET_TEXT_ID, POLYGONS,
 };
 use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
-use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
+use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, OFFSET_DATE_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::constants::{FLOAT_SUM_ID, STEP_CALL, WINDOW_FAMILY};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{OperandType, Step, StepTypes};
@@ -237,6 +237,9 @@ pub(crate) fn clickhouse_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
         let check = checked_zone("toString(throwIf(isNotNull(z),{guard.0}))");
         return Some(format!("arrayMap(z -> {check}, [{{zone}}])[1]"));
     }
+    if id == OFFSET_DATE_ID {
+        return Some("toDate32(if(throwIf(ifNull(toString(toDate32OrNull(left({stamp},10))) != left({stamp},10), isNotNull({stamp})), {guard.0}), NULL, left({stamp},10)))".to_owned());
+    }
     if id == OFFSET_TEXT_ID {
         return Some(offset_format());
     }
@@ -342,7 +345,9 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         _ if POLYGONS.iter().any(|(key, _)| *key == id) => Some(DuckdbType::Json),
         DISK_ID | DISK_STRINGS_ID => Some(DuckdbType::Json),
         OFFSET_TEXT_ID | RECORDED_ZONE_ID => Some(DuckdbType::Varchar),
-        DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
+        OFFSET_DATE_ID | DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => {
+            Some(DuckdbType::Date)
+        }
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
         _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
         "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
