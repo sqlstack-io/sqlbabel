@@ -1,0 +1,2 @@
+- Route direct `FROM values(...)` through the same typed fixture binder as a named CTE.
+- Preserve map-subscript attribution when the underlying map constructor refuses a potentially duplicate key.
