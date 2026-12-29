@@ -17,7 +17,7 @@ use sqlbabel_syntax::expressions::tables::models::{
 use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::keywords::main::is_reserved::is_reserved;
-use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier};
+use crate::parse::_helpers::tree::cursor::{Parser, Parsing, ReturnValue, identifier};
 use crate::parse::_helpers::tree::nodes::{column_from, table, var};
 use crate::scan::models::{Token, TokenKind};
 
@@ -89,6 +89,7 @@ impl<'sql> Parser<'sql> {
         if self.kw("EXTERNAL") {
             return Err(self.gap("clr_procedure", start));
         }
+        self.return_value = ReturnValue::Optional;
         let mut body: Vec<Expression> = Vec::new();
         loop {
             while self.eat_char(';') {}
@@ -434,6 +435,7 @@ impl<'sql> Parser<'sql> {
             return Err(self.error());
         }
         self.at += 1;
+        self.return_value = ReturnValue::Required;
         let body: Vec<Expression> = self.block_body(&["END"])?;
         node.body = Some(FunctionBody::Statements(body));
         Ok(Expression::CreateFunction(Box::new(node)))
@@ -673,25 +675,26 @@ impl<'sql> Parser<'sql> {
         Ok(Expression::AlterTable(Box::new(node)))
     }
 
-    /// `DROP { TABLE | VIEW | SCHEMA } [IF EXISTS] name, ...`; other kinds are gaps.
+    /// `DROP` of tables, views, schemas or another named object.
     pub(crate) fn drop_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.expect_kw("DROP")?;
         let kind: Option<String> = self.word_at(0);
         match kind.as_deref() {
             Some("TABLE" | "VIEW" | "SCHEMA") => self.at += 1,
-            _ => return Err(self.gap("drop_object", start)),
+            _ => return self.drop_named_object(start),
         }
         let if_exists: bool = self.eat_kws(&["IF", "EXISTS"]);
         match kind.as_deref() {
             Some("TABLE") => {
                 let mut node: DropTable = DropTable::new(String::new());
-                node.names = self.comma_list(Parser::object_name)?;
+                node.names = self.comma_list(|parser| Ok(table(parser.multipart(3)?)))?;
                 node.if_exists = if_exists;
                 Ok(Expression::DropTable(Box::new(node)))
             }
             Some("VIEW") => {
-                let names: Vec<TableRef> = self.comma_list(Parser::object_name)?;
+                let names: Vec<TableRef> =
+                    self.comma_list(|parser| Ok(table(parser.multipart(2)?)))?;
                 if names.len() > 1 {
                     return Err(self.gap("drop_views", start));
                 }

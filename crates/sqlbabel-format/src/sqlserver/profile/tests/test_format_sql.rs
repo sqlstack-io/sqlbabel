@@ -289,11 +289,11 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             ),
         },
         test_types::FormatSqlTestCase {
-            description: "PRINT is kept opaque by the parser and refused",
+            description: "PRINT preserves the string argument (CU28 receipt 3b2302291a08)",
             sql: "print 'x'",
             line_width: None,
             dialect: FormatDialect::SqlServer,
-            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+            expected_outcome: Ok("print 'x'"),
         },
         test_types::FormatSqlTestCase {
             description: "a procedure name keeps its case before its parameter list",

@@ -11,6 +11,13 @@ use crate::scan::models::{Token, TokenKind};
 
 pub(crate) type Parsing<T> = Result<T, ParseError>;
 
+#[derive(Clone, Copy)]
+pub(crate) enum ReturnValue {
+    Forbidden,
+    Optional,
+    Required,
+}
+
 pub(crate) struct Parser<'sql> {
     pub(crate) sql: &'sql str,
     pub(crate) tokens: Vec<Token>,
@@ -25,6 +32,7 @@ pub(crate) struct Parser<'sql> {
     pub(crate) loops: usize,
     /// How many CATCH blocks enclose the statement being read, where a THROW without arguments may stand.
     pub(crate) catches: usize,
+    pub(crate) return_value: ReturnValue,
     /// Token positions of a `(` already refused as a subquery, so backtracking tries each reading once.
     pub(crate) not_subquery: std::collections::HashSet<usize>,
 }
@@ -69,6 +77,7 @@ impl<'sql> Parser<'sql> {
             nesting: 0,
             loops: 0,
             catches: 0,
+            return_value: ReturnValue::Forbidden,
             not_subquery: std::collections::HashSet::new(),
         }
     }

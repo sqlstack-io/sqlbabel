@@ -422,8 +422,8 @@ impl<'sql> Parser<'sql> {
     }
 }
 
-/// One option of a result clause: its words, with the string it names when it takes one.
-fn option(text: &str, argument: Option<Expression>) -> Expression {
+/// A named option with its optional argument.
+pub(crate) fn option(text: &str, argument: Option<Expression>) -> Expression {
     Expression::QueryOption(Box::new(QueryOption {
         this: Box::new(var(text)),
         expression: argument.map(Box::new),

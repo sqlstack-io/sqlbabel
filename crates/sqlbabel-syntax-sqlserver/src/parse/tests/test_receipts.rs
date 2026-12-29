@@ -89,6 +89,11 @@ fn given_recorded_sql_server_verdicts_when_parsing_each_statement_then_the_parse
             receipts: include_str!("fixtures/type_modifiers_cu28_receipts.jsonl"),
             expected_disagreements: Vec::new(),
         },
+        ReceiptsTestCase {
+            description: "administration and utility syntax under SQL Server 2022 CU28 PARSEONLY, excluding binding and missing component errors",
+            receipts: include_str!("fixtures/administration_cu28_receipts.jsonl"),
+            expected_disagreements: Vec::new(),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

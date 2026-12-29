@@ -3,8 +3,9 @@
 use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::expressions::scripting::main::scripting_sql::scripting_sql;
 use sqlbabel_syntax::expressions::scripting::models::{
-    ScriptingBlock, ScriptingBranch, ScriptingElse, ScriptingIf, ScriptingJump,
-    ScriptingJumpKeyword, ScriptingLoopKeyword, ScriptingRaise, ScriptingStatement, ScriptingWhile,
+    ScriptingBlock, ScriptingBranch, ScriptingCursor, ScriptingCursorSource, ScriptingDeclaration,
+    ScriptingElse, ScriptingIf, ScriptingJump, ScriptingJumpKeyword, ScriptingLoopKeyword,
+    ScriptingRaise, ScriptingStatement, ScriptingWhile,
 };
 use sqlbabel_syntax::expressions::statements::models::{
     Commit, Declare, DeclareItem, ExecuteParameter, ExecuteStatement, Rollback, SetItem,
@@ -14,7 +15,9 @@ use sqlbabel_syntax::tokens::models::SourceSpan;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::parse::_helpers::statements::results::{has_browse, xml_or_json_clause_name};
-use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_any_name, is_name};
+use crate::parse::_helpers::tree::cursor::{
+    Parser, Parsing, ReturnValue, identifier, is_any_name, is_name,
+};
 use crate::parse::_helpers::tree::nodes::{column_from, paren, var};
 use crate::parse::_helpers::values::primary::variable;
 use crate::parse::constants::{
@@ -34,7 +37,7 @@ pub(crate) const BATCH_FIRST: [&str; 7] = [
 ];
 
 /// The `SET` options that take `ON` or `OFF`.
-const SET_SWITCHES: [&str; 22] = [
+const SET_SWITCHES: [&str; 24] = [
     "ANSI_DEFAULTS",
     "ANSI_NULL_DFLT_OFF",
     "ANSI_NULL_DFLT_ON",
@@ -55,6 +58,8 @@ const SET_SWITCHES: [&str; 22] = [
     "QUOTED_IDENTIFIER",
     "REMOTE_PROC_TRANSACTIONS",
     "SHOWPLAN_ALL",
+    "SHOWPLAN_TEXT",
+    "SHOWPLAN_XML",
     "STATISTICS",
     "XACT_ABORT",
 ];
@@ -76,7 +81,7 @@ const CURSOR_WORDS: [&str; 14] = [
     "TYPE_WARNING",
 ];
 
-fn block(body: Vec<ScriptingStatement>) -> ScriptingBlock {
+pub(crate) fn block(body: Vec<ScriptingStatement>) -> ScriptingBlock {
     ScriptingBlock {
         begin_label_clause: None,
         span: SourceSpan(None),
@@ -191,13 +196,15 @@ impl<'sql> Parser<'sql> {
             "CREATE" => self.create_statement(),
             "ALTER" => self.alter_statement(),
             "DROP" => self.drop_statement(),
+            "GRANT" | "REVOKE" => self.permission_statement(),
             "TRUNCATE" => self.truncate_statement(),
             "IF" => self.if_statement(),
             "WHILE" => self.while_statement(),
             "BEGIN" => self.begin_statement(),
             "COMMIT" => self.commit_statement(),
             "ROLLBACK" => self.rollback_statement(),
-            "SAVE" => Err(self.gap("save_transaction", start)),
+            "SAVE" | "PRINT" | "CHECKPOINT" | "KILL" | "SHUTDOWN" | "RECONFIGURE" | "SETUSER"
+            | "DEALLOCATE" | "OPEN" | "CLOSE" | "FETCH" | "DBCC" => self.utility_statement(&word),
             "DECLARE" => self.declare_statement(),
             "SET" => self.set_statement(),
             "EXEC" | "EXECUTE" => self.execute_statement(),
@@ -218,9 +225,11 @@ impl<'sql> Parser<'sql> {
             }
             "RETURN" => {
                 self.at += 1;
-                let value: Expression = match self.statement_ends() {
-                    true => var("RETURN"),
-                    false => self.scalar()?,
+                let value: Expression = match (self.return_value, self.statement_ends()) {
+                    (ReturnValue::Required, true) => return Err(self.error_with("A scalar function must return a value.")),
+                    (ReturnValue::Forbidden, false) => return Err(self.error_with("A RETURN with a value is only valid inside a procedure or scalar function.")),
+                    (_, true) => var("RETURN"),
+                    (_, false) => self.scalar()?,
                 };
                 Ok(Expression::ReturnStmt(Box::new(value)))
             }
@@ -245,7 +254,6 @@ impl<'sql> Parser<'sql> {
                     },
                 ]))))
             }
-            "PRINT" => Err(self.gap("print", start)),
             "THROW" => {
                 self.at += 1;
                 if !self.statement_ends() {
@@ -278,7 +286,8 @@ impl<'sql> Parser<'sql> {
                 0,
                 &[
                     "END", "ELSE", "SELECT", "INSERT", "UPDATE", "DELETE", "IF", "BEGIN", "SET",
-                    "DECLARE", "EXEC", "EXECUTE", "RETURN", "COMMIT", "ROLLBACK",
+                    "DECLARE", "EXEC", "EXECUTE", "RETURN", "COMMIT", "ROLLBACK", "PRINT", "WHILE",
+                    "FETCH", "OPEN", "CLOSE", "THROW", "BREAK", "CONTINUE",
                 ],
             )
     }
@@ -430,7 +439,7 @@ impl<'sql> Parser<'sql> {
     }
 
     /// A transaction name or `@variable`, when one follows.
-    fn transaction_name(&mut self) -> Parsing<Option<Box<Expression>>> {
+    pub(crate) fn transaction_name(&mut self) -> Parsing<Option<Box<Expression>>> {
         let Some(token) = self.peek().cloned() else {
             return Ok(None);
         };
@@ -549,19 +558,37 @@ impl<'sql> Parser<'sql> {
         let start: usize = self.offset();
         self.expect_kw("DECLARE")?;
         if self.is(is_name) && self.kw_in(1, &CURSOR_WORDS) {
-            if self.kw_at(1, "CURSOR") && self.kw_at(2, "FOR") && self.kw_at(3, "SELECT") {
-                self.at += 3;
+            if self.kw_at(1, "CURSOR") && self.kw_at(2, "FOR") {
+                let name = self.name()?;
+                self.at += 2;
+                if self.kw("WITH") {
+                    return Err(self.gap("declare_cursor", start));
+                }
                 let query: Expression = self.query_statement()?;
                 if has_browse(&query) {
                     return Err(
                         self.error_with("'FOR BROWSE' is not allowed in cursor statements.")
                     );
                 }
-                if xml_or_json_clause_name(&query) == Some("XML") {
-                    return Err(
-                        self.error_with("The FOR XML clause is not allowed in a CURSOR statement.")
-                    );
+                if let Some(mode) = xml_or_json_clause_name(&query) {
+                    return Err(self.error_with(&format!(
+                        "The FOR {mode} clause is not allowed in a CURSOR statement."
+                    )));
                 }
+                if self.kw("FOR") {
+                    return Err(self.gap("declare_cursor", start));
+                }
+                let cursor = ScriptingCursor {
+                    span: SourceSpan(None),
+                    name,
+                    source: ScriptingCursorSource::Query(query),
+                };
+                return Ok(Expression::ScriptingBlock(Box::new(block(vec![
+                    ScriptingStatement::Declare(ScriptingDeclaration::Cursor(cursor)),
+                ]))));
+            }
+            if self.kw_at(1, "CURSOR") && self.kw_at(2, "SELECT") {
+                return Err(self.error_at(self.at + 2));
             }
             return Err(self.gap("declare_cursor", start));
         }
@@ -570,11 +597,12 @@ impl<'sql> Parser<'sql> {
             let first: usize = parser.at;
             let name: Token = parser.expect_token(|token| token.kind == TokenKind::Variable)?;
             let has_as: bool = parser.eat_kw("AS");
-            if parser.kw("CURSOR") {
-                return Err(parser.gap("declare_cursor_or_table", start));
-            }
             let type_start: usize = parser.offset();
-            if parser.eat_kw("TABLE") {
+            if parser.eat_kw("CURSOR") {
+                if parser.is_char('(') || parser.is_char('=') {
+                    return Err(parser.error());
+                }
+            } else if parser.eat_kw("TABLE") {
                 if first != declaration_start {
                     return Err(parser.error());
                 }
@@ -639,17 +667,28 @@ impl<'sql> Parser<'sql> {
                 }],
             })));
         }
+        if !self.kw_in(0, &SET_SWITCHES) {
+            return self.session_setting(start);
+        }
+        let statistics = self.eat_kw(STATISTICS_SWITCH);
         let mut names: Vec<String> = Vec::new();
         loop {
             match self.word_at(0) {
-                Some(word) if SET_SWITCHES.contains(&word.as_str()) => {
+                Some(word)
+                    if statistics && matches!(word.as_str(), "IO" | "PROFILE" | "TIME" | "XML") =>
+                {
                     self.at += 1;
-                    if word == STATISTICS_SWITCH {
-                        return Err(self.gap("set_option", start));
-                    }
+                    names.push(format!("STATISTICS {word}"));
+                }
+                Some(word)
+                    if !statistics
+                        && word != STATISTICS_SWITCH
+                        && SET_SWITCHES.contains(&word.as_str()) =>
+                {
+                    self.at += 1;
                     names.push(word);
                 }
-                _ => return Err(self.gap("set_option", start)),
+                _ => return Err(self.error()),
             }
             if !self.eat_char(',') {
                 break;

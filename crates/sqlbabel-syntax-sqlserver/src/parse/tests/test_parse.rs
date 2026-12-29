@@ -211,9 +211,9 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
             expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
-            description: "an ordinary cursor is legal but its declaration is still opaque",
+            description: "a named cursor retains its query (CU28 receipt b59f78724b7e)",
             sql: "DECLARE c CURSOR FOR SELECT a FROM t",
-            expected_verdict: ExpectedVerdict::Gap("declare_cursor"),
+            expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
             description: "join hints can repeat",
@@ -799,6 +799,24 @@ fn given_for_clauses_when_parsing_then_the_tree_keeps_them() {
             sql: "SELECT t.id FROM items t WHERE t.id > 0 OPTION (MAXDOP 2, FAST 4, FORCE ORDER)",
             pointer: "/0/select/query_hints/1/query_option/expression/literal/value",
             expected_json: r#""4""#,
+        },
+        ValueTestCase {
+            description: "a cursor declaration keeps the selected column",
+            sql: "DECLARE c CURSOR FOR SELECT a FROM t",
+            pointer: "/0/scripting_block/body/0/declare/cursor/source/query/select/expressions/0/column/name/name",
+            expected_json: r#""a""#,
+        },
+        ValueTestCase {
+            description: "a column grant keeps the restricted column",
+            sql: "GRANT SELECT (id) ON OBJECT::dbo.items TO reader",
+            pointer: "/0/grant/privileges/0/columns/0",
+            expected_json: r#""id""#,
+        },
+        ValueTestCase {
+            description: "a conditional procedure drop preserves the existence check",
+            sql: "DROP PROCEDURE IF EXISTS dbo.p",
+            pointer: "/0/drop_procedure/if_exists",
+            expected_json: "true",
         },
         ValueTestCase {
             description: "the query hint keeps its degree after the result clause",
