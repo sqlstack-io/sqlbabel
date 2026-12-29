@@ -2,7 +2,7 @@
   "input_sha256": "b6435be9069fa9fefe3a7609f3ab7c7ef4ef0be14cb8716d7a800d65e2d1251f",
   "receipt_files": {
     "join_hint_receipts.jsonl": "dec51265844aff70a1fddcc802611a42d86516474f096323bf58d4b9d9ab46e7",
-    "query_forms_receipts.jsonl": "aa86f2e5e20b3c4083e4f73455798ca1c722d5009be0d0a45b0c8e074cc11c94",
+    "query_forms_receipts.jsonl": "82e8eac1d3cb6266de982ba498f5b232982b259b520b65bf82ed3aff2a998cca",
     "result_clause_receipts.jsonl": "8ba94e42101b7ff5a46a5b3037f7d0be05eee382593677049b8e71b2892d6b4e",
     "system_time_receipts.jsonl": "b4dcb32eb1b04b8f5b67299b2f3b9c0ff52fbaa3d019b0c4ed2a96477cac3e9b",
     "table_hint_receipts.jsonl": "bde1e0cd67d065fc682896ec6212104e7612397d78c25fa68ad7201d299a0982",
