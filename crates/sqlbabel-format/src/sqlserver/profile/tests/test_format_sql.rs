@@ -384,8 +384,15 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("SELECT go\nFROM t"),
         },
         test_types::FormatSqlTestCase {
-            description: "a SQL Server statement the parser keeps as opaque text is refused",
+            description: "a parsed MAXDOP query hint stays with its SELECT",
             sql: "SELECT * FROM t OPTION (MAXDOP 1)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Ok("SELECT *\nFROM t OPTION(MAXDOP 1)"),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a SQL Server statement the parser keeps as opaque text is refused",
+            sql: "SELECT * FROM t OPTION (OPTIMIZE FOR UNKNOWN)",
             line_width: None,
             dialect: FormatDialect::SqlServer,
             expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
