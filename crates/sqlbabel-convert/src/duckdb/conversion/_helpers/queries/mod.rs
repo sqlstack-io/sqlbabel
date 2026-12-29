@@ -52,6 +52,7 @@ pub(crate) mod declared;
 mod declared_decimal;
 pub(crate) mod direct;
 pub(crate) mod distinct_count;
+pub(crate) mod grammar;
 pub(crate) mod metric_input;
 pub(crate) mod nested_lists;
 pub(crate) mod ordered_mode;
