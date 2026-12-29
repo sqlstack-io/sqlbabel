@@ -21,7 +21,7 @@ use crate::duckdb::conversion::models::{
 };
 
 /// Target SQL, ordered result columns and any warning about a changed label.
-type Projection<T = Output> = (String, T, Option<String>);
+type Projection<T = Output> = ((String, String), T, Option<String>);
 type ColumnsByName = [Cte];
 
 #[derive(Clone)]
@@ -197,11 +197,11 @@ impl Project<'_> {
     }
 
     fn nested(&mut self, node: &Value, ctes: &ColumnsByName) -> Result<(String, Output), Refusal> {
-        let (sql, columns, warning) = self.query(node, ctes)?;
+        let ((sql, tail), columns, warning) = self.query(node, ctes)?;
         if let Some(reason) = warning {
             return Err(outside("alias", reason));
         }
-        Ok((sql, columns))
+        Ok((sql + &tail, columns))
     }
 
     fn query(&mut self, node: &Value, inherited: &ColumnsByName) -> Result<Projection, Refusal> {
@@ -218,6 +218,10 @@ impl Project<'_> {
                 "joins",
                 "where_clause",
                 "group_by",
+                "having",
+                "order_by",
+                "limit",
+                "offset",
                 "distinct",
             ],
         )?;
@@ -344,17 +348,9 @@ impl Project<'_> {
                 self.condition(field(filter, "this"), &inputs)?
             ));
         }
-        let group = field(select, "group_by");
-        if !group.is_null() {
-            understood(group, "group_by", &["all"])?;
-            if group["all"] != true {
-                return Err(refused("group_by", "expected GROUP BY ALL".to_owned()));
-            }
-        }
-        let (values, output, warning) = self.project(
-            list(select, "expressions"),
-            (&inputs, !group.is_null(), &mut relation),
-        )?;
+        let ((values, group), output, warning) = self.project(select, &inputs)?;
+        let having = Self::having(select)?;
+        let tail = self.row_clauses(select, &inputs, &output)?;
         let distinct = if field(select, "distinct") == true {
             if !output.rounding.is_empty() {
                 return Err(outside(
@@ -367,7 +363,10 @@ impl Project<'_> {
             ""
         };
         Ok((
-            format!("{prefix}SELECT {distinct}{values} FROM {relation}"),
+            (
+                format!("{prefix}SELECT {distinct}{values} FROM {relation}{group}{having}"),
+                tail,
+            ),
             output,
             warning,
         ))
@@ -458,13 +457,16 @@ impl Project<'_> {
                 ));
             }
         }
-        let mut relation = format!("{left} INNER JOIN {right} ON {on}");
-        let (values, columns, warning) = self.project(items, (&inputs, false, &mut relation))?;
+        let relation = format!("{left} INNER JOIN {right} ON {on}");
+        let ((values, _), columns, warning) = self.project(select, &inputs)?;
         let key = self.reference(&inputs[1], &id)?;
         let order = order.join(", ");
         Ok((
-            format!(
-                "SELECT {values} FROM {relation} QUALIFY ROW_NUMBER() OVER (PARTITION BY {key} ORDER BY {order}) = 1"
+            (
+                format!(
+                    "SELECT {values} FROM {relation} QUALIFY ROW_NUMBER() OVER (PARTITION BY {key} ORDER BY {order}) = 1"
+                ),
+                String::new(),
             ),
             columns,
             warning,
@@ -560,11 +562,9 @@ impl Project<'_> {
         Ok(())
     }
 
-    fn project(
-        &self,
-        items: &[Value],
-        (inputs, grouped, relation): (&[Input], bool, &mut String),
-    ) -> Result<Projection, Refusal> {
+    fn project(&self, select: &Payload, inputs: &[Input]) -> Result<Projection, Refusal> {
+        let items = list(select, "expressions");
+        let grouped = !field(select, "group_by").is_null();
         let target = self.target;
         let mut warning = None;
         let mut sql: Vec<String> = Vec::new();
@@ -636,7 +636,7 @@ impl Project<'_> {
                             .unwrap_or_default()
                             .to_ascii_lowercase()
                             .as_str(),
-                        "count" | "max" | "avg"
+                        "count" | "max" | "min" | "avg"
                     )
                 })
             }) {
@@ -689,15 +689,8 @@ impl Project<'_> {
             output.columns.push((result, ty));
         }
         unique(&output.columns)?;
-        if grouped && !keys.is_empty() {
-            relation.push_str(&format!(" GROUP BY {}", keys.join(", ")));
-        } else if aggregated && !keys.is_empty() {
-            return Err(outside(
-                "group_by",
-                "expected grouped keys or a scalar aggregate".to_owned(),
-            ));
-        }
-        Ok((sql.join(", "), output, warning))
+        let group = self.grouping(select, inputs, (&keys, aggregated))?;
+        Ok(((sql.join(", "), group), output, warning))
     }
 
     pub(super) fn exact_sum(
@@ -775,7 +768,9 @@ impl Project<'_> {
                 Ok((format!("COUNT(DISTINCT {sql})"), DuckdbType::BIGINT))
             }
             ("COUNT", Some("none")) => Ok((format!("COUNT({sql})"), DuckdbType::BIGINT)),
-            ("MAX", Some("none")) if ty != DuckdbType::Boolean => Ok((format!("MAX({sql})"), ty)),
+            ("MAX" | "MIN", Some("none")) if ty != DuckdbType::Boolean => {
+                Ok((format!("{op}({sql})"), ty))
+            }
             ("AVG", Some("none"))
                 if matches!(
                     ty,
@@ -1130,6 +1125,23 @@ impl Project<'_> {
         let arg = field(fields, "this");
         let (value, ty) = self.expression(arg, inputs)?;
         match (to["data_type"].as_str(), ty) {
+            (Some("text" | "varchar"), DuckdbType::Varchar) => Ok((value, ty)),
+            (Some("decimal"), DuckdbType::Decimal { scale: 0..=3, .. }) => {
+                let sql = if self.target == Dialect::BigQuery {
+                    format!(
+                        "IF(ABS({value}) >= BIGNUMERIC '1e15', ERROR('Overflow in DECIMAL(18,3)'), {value})"
+                    )
+                } else {
+                    format!("CAST({value} AS DECIMAL(18,3))")
+                };
+                Ok((
+                    sql,
+                    DuckdbType::Decimal {
+                        precision: 18,
+                        scale: 3,
+                    },
+                ))
+            }
             (Some("timestamp"), DuckdbType::Date) => {
                 Ok((self.midnight(&value), DuckdbType::Timestamp))
             }
@@ -1278,7 +1290,11 @@ impl Project<'_> {
         Ok((sql, DuckdbType::Double))
     }
 
-    fn expression(&self, node: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+    pub(super) fn expression(
+        &self,
+        node: &Value,
+        inputs: &[Input],
+    ) -> Result<(String, DuckdbType), Refusal> {
         let Some((kind, body)) = node_kind(node) else {
             return Err(refused("expression", "missing expression".to_owned()));
         };
@@ -1291,6 +1307,18 @@ impl Project<'_> {
             "extract" => self.calendar_part(body, inputs),
             "in" => self.integer_list(body, inputs),
             "concat" => self.concatenate(body, inputs),
+            "not" => {
+                let fields = understood(body, kind, &["this"])?;
+                let value = self.condition(field(fields, "this"), inputs)?;
+                Ok((format!("(NOT {value})"), DuckdbType::Boolean))
+            }
+            "function"
+                if body["name"]
+                    .as_str()
+                    .is_some_and(|name| name.eq_ignore_ascii_case("substring")) =>
+            {
+                self.substring(body, inputs)
+            }
             "mul" => self.weighted_decimal(body, inputs),
             _ => self.computed(node, (kind, body), inputs),
         }
@@ -1523,6 +1551,16 @@ impl Project<'_> {
         let (mut left, mut ty) = self.expression(field(fields, "left"), inputs)?;
         let (mut right, mut other) = self.expression(field(fields, "right"), inputs)?;
         match (ty, other) {
+            (DuckdbType::Decimal { .. }, DuckdbType::INTEGER)
+                if field(fields, "right").get("literal").is_some() =>
+            {
+                other = ty
+            }
+            (DuckdbType::INTEGER, DuckdbType::Decimal { .. })
+                if field(fields, "left").get("literal").is_some() =>
+            {
+                ty = other
+            }
             (DuckdbType::INTEGER, DuckdbType::BIGINT | DuckdbType::Hugeint) => ty = other,
             (DuckdbType::BIGINT | DuckdbType::Hugeint, DuckdbType::INTEGER) => other = ty,
             (DuckdbType::Timestamp, DuckdbType::Varchar)

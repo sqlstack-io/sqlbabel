@@ -27,8 +27,8 @@ pub(in crate::duckdb) fn convert_snowflake(
     let (sql, columns) =
         match tables.and_then(|tables| declared_query(&node, tables, (&log, Dialect::Snowflake))) {
             Some(result) => {
-                let (sql, columns, _) = result?;
-                (sql, columns)
+                let ((sql, tail), columns, _) = result?;
+                (sql + &tail, columns)
             }
             None => query(&node, &log)?,
         };

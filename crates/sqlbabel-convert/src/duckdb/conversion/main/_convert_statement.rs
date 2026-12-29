@@ -36,7 +36,7 @@ pub(crate) fn convert_statement(
     let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
     let log = ProvenanceLog::default();
-    let (sql, columns, warning) = match project
+    let ((sql, tail), columns, warning) = match project
         .and_then(|(tables, _)| declared_query(&node, tables, (&log, Dialect::BigQuery)))
     {
         Some(result) => result?,
@@ -48,13 +48,14 @@ pub(crate) fn convert_statement(
                     "output mappings require declared tables".to_owned(),
                 ));
             }
-            (sql, columns, None)
+            ((sql, String::new()), columns, None)
         }
     };
     let (sql, columns) = match project {
         Some((_, outputs)) => physical_outputs(sql, columns, outputs)?,
         None => (sql, columns),
     };
+    let sql = sql + &tail;
     let parsed = parse_strict(&sql).map_err(|failure| {
         refused(
             "statement",

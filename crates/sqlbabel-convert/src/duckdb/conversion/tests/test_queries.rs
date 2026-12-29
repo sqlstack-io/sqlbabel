@@ -1390,6 +1390,21 @@ fn given_declared_tables_when_a_result_is_ambiguous_then_conversion_refuses() {
             query: "SELECT id, ROW_NUMBER() OVER (ORDER BY amount) AS n FROM orders",
             expected_reason: "rank tie",
         },
+        RefuseTestCase {
+            description: "grouping by an unprojected key changes the number of groups",
+            query: "SELECT id, MIN(a) AS low FROM orders GROUP BY id, amount",
+            expected_reason: "projected key",
+        },
+        RefuseTestCase {
+            description: "an ordinal cannot read past the projection",
+            query: "SELECT id FROM orders ORDER BY 2 LIMIT 1",
+            expected_reason: "projected key",
+        },
+        RefuseTestCase {
+            description: "rounding cannot decide which group survives a limit",
+            query: "SELECT id, AVG(amount) AS mean FROM orders GROUP BY id ORDER BY mean LIMIT 1",
+            expected_reason: "rounded average",
+        },
     ];
     for test_case in test_cases {
         let refusal = analyze_project(
@@ -1410,7 +1425,8 @@ fn given_declared_tables_when_a_result_is_ambiguous_then_conversion_refuses() {
 #[test]
 fn given_declared_outputs_when_mapping_for_bigquery_then_require_distinct_exact_names() {
     let tables = Map::from_iter([("orders".to_owned(), json!([["id", "INTEGER"]]))]);
-    let query = "SELECT id AS \"Orders.id\", id AS other FROM orders";
+    let query =
+        "SELECT id AS \"Orders.id\", id AS other FROM orders ORDER BY 2 DESC NULLS FIRST LIMIT 3";
     let test_cases = [
         MappingTestCase {
             description: "exact label",
@@ -1443,6 +1459,13 @@ fn given_declared_outputs_when_mapping_for_bigquery_then_require_distinct_exact_
             },
             (Dialect::BigQuery, DuckdbOptions::default()),
         );
+        if let Ok(converted) = &result {
+            assert!(
+                converted
+                    .sql
+                    .ends_with("AS q ORDER BY 2 DESC NULLS FIRST LIMIT 3")
+            );
+        }
         assert_eq!(
             result
                 .map(|converted| converted.columns[0].0.clone())
@@ -1451,6 +1474,40 @@ fn given_declared_outputs_when_mapping_for_bigquery_then_require_distinct_exact_
             test_case.expected_name,
             "{}",
             test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_declared_rows_when_grouped_then_keep_the_requested_order_and_bounds() {
+    let tables = Map::from_iter([(
+        "orders".to_owned(),
+        json!([["id", "INTEGER"], ["amount", "DECIMAL(12,2)"]]),
+    )]);
+    let test_cases = [
+        ConvertTestCase {
+            description: "a grouped result sorts by its aggregate alias before the grouping key",
+            query: "SELECT id, MIN(amount) AS low FROM orders GROUP BY id HAVING COUNT(1) > 0 ORDER BY low DESC NULLS FIRST, id ASC NULLS LAST LIMIT 7 OFFSET 1",
+            expected_sql: "GROUP BY 1 HAVING COUNT(1) > 0 ORDER BY 2 DESC NULLS FIRST, 1 ASC NULLS LAST LIMIT 7 OFFSET 1",
+        },
+        ConvertTestCase {
+            description: "a preview without an order stays unordered",
+            query: "SELECT id FROM (SELECT id FROM orders) AS entries LIMIT 4",
+            expected_sql: "AS `entries` LIMIT 4",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze_project(
+            test_case.query,
+            &tables,
+            (Dialect::BigQuery, DuckdbOptions::default()),
+        )
+        .expect(test_case.description);
+        assert!(
+            converted.sql.ends_with(test_case.expected_sql),
+            "{}: {}",
+            test_case.description,
+            converted.sql
         );
     }
 }
