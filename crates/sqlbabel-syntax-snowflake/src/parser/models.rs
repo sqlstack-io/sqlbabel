@@ -287,6 +287,7 @@ impl DialectImpl for SnowflakeDialect {
     fn tokenizer_config(&self) -> TokenizerConfig {
         let mut config = TokenizerConfig::default();
         config.identifiers.insert('"', '"');
+        config.quotes.remove("\"\"\"");
         config.quotes.insert("$$".to_string(), "$$".to_string());
         config.string_escapes.push('\\');
         config.escape_follow_chars = vec![

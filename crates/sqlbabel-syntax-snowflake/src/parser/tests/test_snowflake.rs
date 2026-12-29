@@ -980,8 +980,36 @@ fn given_neighbours_of_rejected_snowflake_sql_when_parsing_then_they_parse() {
 }
 
 #[test]
-fn given_snowflake_string_escapes_when_tokenizing_then_they_decode_as_documented() {
+fn given_snowflake_escapes_when_tokenizing_then_they_decode_as_documented() {
     let test_cases = [
+        DialectTokenTestCase {
+            description: "escaped quotes at both ends and in the middle of an identifier",
+            dialect: DialectType::Snowflake,
+            sql: r#"SELECT """Mixed""Case""""#,
+            token_type: TokenType::QuotedIdentifier,
+            expected_text: "\"Mixed\"Case\"",
+        },
+        DialectTokenTestCase {
+            description: "leading quote without a trailing escaped quote",
+            dialect: DialectType::Snowflake,
+            sql: r#"SELECT """Name""#,
+            token_type: TokenType::QuotedIdentifier,
+            expected_text: "\"Name",
+        },
+        DialectTokenTestCase {
+            description: "single-quoted text keeps every double quote",
+            dialect: DialectType::Snowflake,
+            sql: r#"SELECT '"""Name"""'"#,
+            token_type: TokenType::String,
+            expected_text: r#""""Name""""#,
+        },
+        DialectTokenTestCase {
+            description: "dollar-quoted text keeps every double quote",
+            dialect: DialectType::Snowflake,
+            sql: r#"SELECT $$"""Name"""$$"#,
+            token_type: TokenType::DollarString,
+            expected_text: r#""""Name""""#,
+        },
         DialectTokenTestCase {
             description: "documented control escapes decode",
             dialect: DialectType::Snowflake,

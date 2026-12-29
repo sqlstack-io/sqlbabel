@@ -13,6 +13,14 @@ const LONG_NAME: &str = "X + 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12 + 
 fn given_unaliased_items_when_converted_and_run_on_duckdb_then_they_take_snowflakes_names() {
     let test_cases = [
         ColumnNameTestCase {
+            description: "a leading escaped quote survives binding through a CTE",
+            sql: r#"WITH p AS (SELECT 3 AS """MixedCase""", 7 AS "EastKey")
+                    SELECT p."""MixedCase""", "EastKey" FROM p
+                    WHERE """MixedCase""" = 3 ORDER BY p."""MixedCase""""#,
+            flags: &[],
+            expected_names: vec!["\"MixedCase\"".to_owned(), "EastKey".to_owned()],
+        },
+        ColumnNameTestCase {
             description: "aggregates and a literal, named as recorded",
             sql: "SELECT COUNT(*), 'MiXeD text', Count( DISTINCT n ) FROM (SELECT 1 AS n) AS input",
             flags: &[],

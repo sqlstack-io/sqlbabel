@@ -10,6 +10,13 @@ use crate::snowflake::profile::tests::test_types;
 fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_refused() {
     let test_cases = [
         test_types::FormatSqlTestCase {
+            description: "an escaped quote starts a qualified identifier, not a string",
+            sql: r#"select p."""Name" as "Last""" from p"#,
+            line_width: None,
+            dialect: FormatDialect::Snowflake,
+            expected_outcome: Ok("SELECT p.\"\"\"Name\" AS \"Last\"\"\"\nFROM p"),
+        },
+        test_types::FormatSqlTestCase {
             description: "a quoted TABLE name keeps the AT and UNPIVOT clauses together",
             sql: "SELECT * FROM \"table\" AT (TIMESTAMP => '2024-07-24') UNPIVOT(a FOR b IN (c)) AS pivot_table",
             line_width: None,
