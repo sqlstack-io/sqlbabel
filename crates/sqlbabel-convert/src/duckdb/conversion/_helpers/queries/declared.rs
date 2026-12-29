@@ -1,5 +1,7 @@
 //! Bind physical tables by their full declared path. Unlike inline fixtures, their rows are unknown.
 
+use std::collections::BTreeSet;
+
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -18,7 +20,7 @@ use crate::duckdb::conversion::models::DuckdbType;
 
 /// Target SQL, ordered result columns and any warning about a changed label.
 type Projection = (String, Columns, Option<String>);
-type ColumnsByName = [(String, Columns, Option<Vec<String>>)];
+type ColumnsByName = [(String, String, Columns, Option<Vec<String>>)];
 
 /// Keep self-contained fixtures and file readers on their original conversion paths.
 pub(crate) fn declared_query(
@@ -48,6 +50,7 @@ pub(crate) fn declared_query(
             tables,
             target,
             log,
+            reserved: BTreeSet::new(),
         }
         .query(node, &[]),
     )
@@ -57,6 +60,7 @@ pub(super) struct Project<'a> {
     tables: &'a Payload,
     pub(super) target: Dialect,
     log: &'a ProvenanceLog,
+    reserved: BTreeSet<String>,
 }
 
 pub(super) struct Input {
@@ -101,7 +105,7 @@ impl Project<'_> {
         }
     }
 
-    fn relation(&self, node: &Value, ctes: &ColumnsByName) -> Result<(String, Input), Refusal> {
+    fn relation(&mut self, node: &Value, ctes: &ColumnsByName) -> Result<(String, Input), Refusal> {
         if let Some(sub) = node.get("subquery") {
             let fields = understood(sub, "subquery", &["this", "alias"])?;
             let qualifier = name(field(fields, "alias"))?;
@@ -128,10 +132,10 @@ impl Project<'_> {
             .map(name)
             .collect::<Result<Vec<_>, _>>()?;
         let path = parts.join(".");
-        let (relation, columns, unique_key) = if let Some((key, columns, unique_key)) = ctes
-            .iter()
-            .rev()
-            .find(|(key, ..)| parts.len() == 1 && key.eq_ignore_ascii_case(&path))
+        let (relation, columns, unique_key) = if let Some((key, physical, columns, unique_key)) =
+            ctes.iter()
+                .rev()
+                .find(|(key, ..)| parts.len() == 1 && key.eq_ignore_ascii_case(&path))
         {
             if columns.is_empty() {
                 return Err(outside(
@@ -139,7 +143,7 @@ impl Project<'_> {
                     format!("ambiguous reference to shadowed CTE `{key}`"),
                 ));
             }
-            (self.quote(key)?, columns.clone(), unique_key.clone())
+            (self.quote(physical)?, columns.clone(), unique_key.clone())
         } else {
             let (declared, columns) = self
                 .tables
@@ -176,7 +180,7 @@ impl Project<'_> {
         ))
     }
 
-    fn nested(&self, node: &Value, ctes: &ColumnsByName) -> Result<(String, Columns), Refusal> {
+    fn nested(&mut self, node: &Value, ctes: &ColumnsByName) -> Result<(String, Columns), Refusal> {
         let (sql, columns, warning) = self.query(node, ctes)?;
         if let Some(reason) = warning {
             return Err(outside("alias", reason));
@@ -184,7 +188,7 @@ impl Project<'_> {
         Ok((sql, columns))
     }
 
-    fn query(&self, node: &Value, inherited: &ColumnsByName) -> Result<Projection, Refusal> {
+    fn query(&mut self, node: &Value, inherited: &ColumnsByName) -> Result<Projection, Refusal> {
         if !node["select"]["qualify"].is_null() {
             return self.latest(&node["select"], inherited);
         }
@@ -214,19 +218,34 @@ impl Project<'_> {
                 {
                     return Err(outside("cte", format!("repeated CTE `{key}`")));
                 }
+                // Snowflake can interpret a nested WITH as a recursive reference to its parent.
+                // Reserve the emitted name before binding the body, keeping lookup lexical.
+                let mut physical = key.clone();
+                if self.target == Dialect::Snowflake {
+                    let mut suffix = 0;
+                    while self
+                        .tables
+                        .keys()
+                        .any(|table| table.eq_ignore_ascii_case(&physical))
+                        || !self.reserved.insert(physical.to_ascii_lowercase())
+                    {
+                        suffix += 1;
+                        physical = format!("_cte_{suffix}");
+                    }
+                }
                 let shadows = inherited
                     .iter()
                     .any(|(prior, ..)| prior.eq_ignore_ascii_case(&key));
                 if shadows {
-                    ctes.push((key.clone(), Vec::new(), None));
+                    ctes.push((key.clone(), physical.clone(), Vec::new(), None));
                 }
                 let (body, columns) = self.nested(field(cte, "this"), &ctes)?;
                 if shadows {
                     ctes.pop();
                 }
-                definitions.push(format!("{} AS ({body})", self.quote(&key)?));
+                definitions.push(format!("{} AS ({body})", self.quote(&physical)?));
                 let unique_key = grouped_key(&field(cte, "this")["select"], &columns);
-                ctes.push((key, columns, unique_key));
+                ctes.push((key, physical, columns, unique_key));
             }
         }
         let prefix = if definitions.is_empty() {
@@ -325,7 +344,7 @@ impl Project<'_> {
     }
 
     /// The arbitrary row number only partitions matches. It cannot be selected, filtered or used in a join.
-    fn latest(&self, node: &Value, ctes: &ColumnsByName) -> Result<Projection, Refusal> {
+    fn latest(&mut self, node: &Value, ctes: &ColumnsByName) -> Result<Projection, Refusal> {
         let select = understood(node, "select", &["expressions", "from", "joins", "qualify"])?;
         let from = understood(field(select, "from"), "from", &["expressions"])?;
         let ([source], [join]) = (list(from, "expressions"), list(select, "joins")) else {
@@ -422,7 +441,7 @@ impl Project<'_> {
     }
 
     fn numbered(
-        &self,
+        &mut self,
         node: &Value,
         ctes: &ColumnsByName,
     ) -> Result<(String, Input, String), Refusal> {
@@ -1635,7 +1654,7 @@ fn spine_key(select: &Value, ctes: &ColumnsByName) -> Option<Vec<String>> {
             return None;
         }
         let key = table["name"]["name"].as_str()?;
-        let (_, _, keys) = ctes
+        let (_, _, _, keys) = ctes
             .iter()
             .rev()
             .find(|(k, ..)| k.eq_ignore_ascii_case(key))?;
