@@ -13,6 +13,7 @@ use sqlbabel_syntax::expressions::statements::models::{
 use sqlbabel_syntax::tokens::models::SourceSpan;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
+use crate::parse::_helpers::statements::results::{has_browse, xml_or_json_clause_name};
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_any_name, is_name};
 use crate::parse::_helpers::tree::nodes::{column_from, paren, var};
 use crate::parse::_helpers::values::primary::variable;
@@ -493,6 +494,20 @@ impl<'sql> Parser<'sql> {
         let start: usize = self.offset();
         self.expect_kw("DECLARE")?;
         if self.is(is_name) && self.kw_in(1, &CURSOR_WORDS) {
+            if self.kw_at(1, "CURSOR") && self.kw_at(2, "FOR") && self.kw_at(3, "SELECT") {
+                self.at += 3;
+                let query: Expression = self.query_statement()?;
+                if has_browse(&query) {
+                    return Err(
+                        self.error_with("'FOR BROWSE' is not allowed in cursor statements.")
+                    );
+                }
+                if xml_or_json_clause_name(&query) == Some("XML") {
+                    return Err(
+                        self.error_with("The FOR XML clause is not allowed in a CURSOR statement.")
+                    );
+                }
+            }
             return Err(self.gap("declare_cursor", start));
         }
         let expressions: Vec<Expression> = self.comma_list(|parser| {
@@ -593,7 +608,7 @@ impl<'sql> Parser<'sql> {
     }
 
     /// `EXEC [@status =] procedure [args]` or `EXEC ('text' [+ ...])`.
-    fn execute_statement(&mut self) -> Parsing<Expression> {
+    pub(crate) fn execute_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.at += 1;
         if self.kw("AS") {

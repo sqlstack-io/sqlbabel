@@ -78,8 +78,32 @@ impl<'sql> Parser<'sql> {
         Ok(query)
     }
 
+    /// Statement-level hints follow result clauses, including `FOR BROWSE`.
+    pub(crate) fn query_tail(&mut self, query: Expression) -> Parsing<Expression> {
+        let mut query: Expression = self.browse_clause(query)?;
+        if self.kw("OPTION") && self.char_at(1, '(') {
+            let start: usize = self.offset();
+            let Some(select) = result_select(&mut query) else {
+                return Err(self.gap("query_option", start));
+            };
+            self.at += 1;
+            select.query_hints = self.parenthesized(|parser| {
+                if parser.eat_kw("MAXDOP") {
+                    return Ok(option("MAXDOP", Some(parser.integer()?)));
+                }
+                if parser.kw_in(0, &["LOOP", "HASH", "MERGE"]) && parser.kw_at(1, "JOIN") {
+                    let join: String = parser.advance()?.value.to_ascii_uppercase();
+                    parser.at += 1;
+                    return Ok(option(&format!("{join} JOIN"), None));
+                }
+                Err(parser.gap("query_option", start))
+            })?;
+        }
+        Ok(query)
+    }
+
     /// `FOR BROWSE` after a statement's `query`, when it comes next.
-    pub(crate) fn browse_clause(&mut self, mut query: Expression) -> Parsing<Expression> {
+    fn browse_clause(&mut self, mut query: Expression) -> Parsing<Expression> {
         if !(self.kw("FOR") && self.kw_at(1, "BROWSE")) {
             return Ok(query);
         }

@@ -641,6 +641,30 @@ fn given_sqlbuild_type_markers_when_parsing_then_well_formed_ones_are_annotation
 fn given_for_clauses_when_parsing_then_the_tree_keeps_them() {
     let test_cases = [
         ValueTestCase {
+            description: "the query hint keeps its degree after the result clause",
+            sql: "SELECT * FROM t FOR XML PATH OPTION (MAXDOP 1)",
+            pointer: "/0/select/query_hints/0/query_option/expression/literal/value",
+            expected_json: r#""1""#,
+        },
+        ValueTestCase {
+            description: "the pivot keeps the delimited key in its IN list",
+            sql: "SELECT a FROM @t PIVOT (MAX(a) FOR b IN ([1])) p",
+            pointer: "/0/select/from/expressions/0/pivot/fields/0/in/expressions/0/identifier/name",
+            expected_json: r#""1""#,
+        },
+        ValueTestCase {
+            description: "the ODBC timestamp remains typed in the temporal bound",
+            sql: "SELECT x FROM t FOR SYSTEM_TIME AS OF {ts '2020-01-01 00:00:00'}",
+            pointer: "/0/select/from/expressions/0/table/version/expression/literal/literal_type",
+            expected_json: r#""timestamp""#,
+        },
+        ValueTestCase {
+            description: "the procedure supplies the rows of the insert",
+            sql: "INSERT INTO @t EXEC p",
+            pointer: "/0/insert/query/execute/this/column/name/name",
+            expected_json: r#""p""#,
+        },
+        ValueTestCase {
             description: "a FOR XML clause keeps its mode and each directive, with the name each takes",
             sql: "SELECT a FROM t FOR XML PATH('r'), TYPE",
             pointer: "/0/select/for_xml",

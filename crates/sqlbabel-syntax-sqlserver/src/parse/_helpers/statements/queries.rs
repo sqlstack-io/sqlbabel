@@ -6,8 +6,8 @@ use sqlbabel_syntax::expressions::names::models::{
 };
 use sqlbabel_syntax::expressions::operators::models::Alias;
 use sqlbabel_syntax::expressions::queries::models::{
-    Fetch, From, GroupBy, Having, Join, JoinKind, Offset, OrderBy, Sample, SampleMethod, Select,
-    SelectInto, Top, Where, With,
+    Fetch, From, GroupBy, Having, Join, JoinKind, Offset, OrderBy, Pivot, Sample, SampleMethod,
+    Select, SelectInto, Top, Where, With,
 };
 use sqlbabel_syntax::expressions::statements::models::Version;
 use sqlbabel_syntax::expressions::tables::models::{IndexTableHint, WithTableHint};
@@ -19,8 +19,8 @@ use sqlbabel_syntax::{DataType, Expression};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_any_name, is_name};
 use crate::parse::_helpers::tree::nodes::{
-    JoinConstraint, TableAlias, alias, cte, function, join, joined_table, literal, null, paren,
-    set_operation, subquery, table, values, var,
+    JoinConstraint, TableAlias, aggregate, alias, column_from, cte, function, in_list, join,
+    joined_table, literal, null, paren, set_operation, subquery, table, values, var,
 };
 use crate::parse::_helpers::values::primary::variable;
 use crate::parse::constants::{
@@ -79,17 +79,7 @@ impl<'sql> Parser<'sql> {
         if let Some(with) = with {
             set_with(&mut query, with);
         }
-        let query: Expression = self.browse_clause(query)?;
-        self.query_tail()?;
-        Ok(query)
-    }
-
-    /// The gap for a statement-level `OPTION (...)` after a query.
-    pub(crate) fn query_tail(&mut self) -> Parsing<()> {
-        if self.kw("OPTION") && self.char_at(1, '(') {
-            return Err(self.gap("query_option", self.offset()));
-        }
-        Ok(())
+        self.query_tail(query)
     }
 
     /// `WITH name [(columns)] AS (query), ...`, when it comes next.
@@ -493,14 +483,52 @@ impl<'sql> Parser<'sql> {
 
     /// A table source, then any `PIVOT` or `UNPIVOT`; only a table name takes `TABLESAMPLE` (156).
     fn table_source(&mut self) -> Parsing<Expression> {
-        let source: Expression = self.deeper(|parser| parser.table_primary())?;
-        if self.kw_in(0, &["PIVOT", "UNPIVOT"]) {
+        let mut source: Expression = self.deeper(|parser| parser.table_primary())?;
+        let depth: usize = self.depth();
+        while self.eat_kw("PIVOT") {
+            self.link()?;
+            source = self.pivot(source)?;
+        }
+        self.restore_depth(depth);
+        if self.kw("UNPIVOT") {
             return Err(self.gap("pivot", self.offset()));
         }
         if self.kw("TABLESAMPLE") {
             return Err(self.error());
         }
         Ok(source)
+    }
+
+    /// `PIVOT (aggregate(value_column) FOR key_column IN (names)) [AS] alias`.
+    fn pivot(&mut self, source: Expression) -> Parsing<Expression> {
+        self.expect_char('(')?;
+        let name: Vec<Identifier> = self.multipart(2)?;
+        self.expect_char('(')?;
+        let value: Expression = column_from(self.multipart(4)?);
+        self.expect_char(')')?;
+        self.expect_kw("FOR")?;
+        let key: Expression = column_from(self.multipart(4)?);
+        self.expect_kw("IN")?;
+        let names: Vec<Expression> =
+            self.parenthesized(|parser| Ok(Expression::Identifier(parser.name()?)))?;
+        self.expect_char(')')?;
+        let alias_explicit_as: bool = self.eat_kw("AS");
+        let alias: Identifier = self.name()?;
+        Ok(Expression::Pivot(Box::new(Pivot {
+            this: source,
+            expressions: vec![aggregate(function(name, vec![value]), false, None, None)],
+            fields: vec![in_list(key, names, None, false)],
+            using: Vec::new(),
+            group: None,
+            unpivot: false,
+            into: None,
+            alias: Some(alias),
+            alias_explicit_as,
+            alias_columns: Vec::new(),
+            include_nulls: None,
+            default_on_null: None,
+            with: None,
+        })))
     }
 
     /// Whether a derived table's alias follows one of these parentheses, as in `((SELECT 1 x) d JOIN t ON 1 = 1)`.
@@ -776,7 +804,7 @@ impl<'sql> Parser<'sql> {
     }
 
     /// An unsigned integer literal.
-    fn integer(&mut self) -> Parsing<Expression> {
+    pub(crate) fn integer(&mut self) -> Parsing<Expression> {
         match self.peek().map(|token| token.kind) {
             Some(TokenKind::Number(NumberKind::Integer)) => self.primary_value(),
             _ => Err(self.error()),
@@ -826,6 +854,22 @@ impl<'sql> Parser<'sql> {
 
     /// A `FOR SYSTEM_TIME` bound: a constant, `NULL` or a variable; SQL Server refuses an expression there (102).
     fn system_time_bound(&mut self) -> Parsing<Expression> {
+        if self.is_char('{') && self.kw_at(1, "FN") {
+            return Err(self.error());
+        }
+        if self.is_char('{') && self.kw_in(1, &["D", "TS"]) {
+            let date: bool = self.kw_at(1, "D");
+            self.at += 2;
+            let text: Token = self.expect_token(|token| {
+                matches!(token.kind, TokenKind::String { national: false })
+            })?;
+            self.expect_char('}')?;
+            return Ok(literal(if date {
+                Literal::Date(text.value)
+            } else {
+                Literal::Timestamp(text.value)
+            }));
+        }
         match self.peek().map(|token| token.kind) {
             Some(
                 TokenKind::String { .. }
