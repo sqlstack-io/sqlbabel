@@ -390,6 +390,24 @@ pub struct DuckdbOptions {
     pub steps: bool,
 }
 
+/// Project declarations and optional exact-case mappings of dotted BigQuery result labels.
+#[derive(Debug)]
+pub struct ProjectBindings<'a> {
+    /// Physical relations with ordered source columns.
+    pub tables: &'a serde_json::Map<String, serde_json::Value>,
+    /// Logical label to physical name, in the returned schema only.
+    pub outputs: Option<&'a std::collections::BTreeMap<String, String>>,
+}
+
+impl<'a> From<&'a serde_json::Map<String, serde_json::Value>> for ProjectBindings<'a> {
+    fn from(tables: &'a serde_json::Map<String, serde_json::Value>) -> Self {
+        Self {
+            tables,
+            outputs: None,
+        }
+    }
+}
+
 /// BigQuery SQL for one DuckDB statement, and what the conversion relied on.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Converted {

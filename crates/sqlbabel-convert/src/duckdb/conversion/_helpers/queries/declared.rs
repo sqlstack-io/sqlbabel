@@ -65,7 +65,7 @@ struct BoundColumn {
     sql: String,
 }
 
-fn plain(name: &str) -> bool {
+pub(crate) fn plain(name: &str) -> bool {
     let mut chars = name.chars();
     chars
         .next()
@@ -122,8 +122,15 @@ impl Project<'_> {
         let path = parts.join(".");
         let (relation, columns, unique_key) = if let Some((key, columns, unique_key)) = ctes
             .iter()
+            .rev()
             .find(|(key, ..)| parts.len() == 1 && key.eq_ignore_ascii_case(&path))
         {
+            if columns.is_empty() {
+                return Err(outside(
+                    "cte",
+                    format!("ambiguous reference to shadowed CTE `{key}`"),
+                ));
+            }
             (self.quote(key)?, columns.clone(), unique_key.clone())
         } else {
             let (declared, columns) = self
@@ -190,13 +197,22 @@ impl Project<'_> {
             for entry in list(with, "ctes") {
                 let cte = understood(entry, "cte", &["alias", "this"])?;
                 let key = name(field(cte, "alias"))?;
-                if ctes
+                if ctes[inherited.len()..]
                     .iter()
                     .any(|(prior, ..)| prior.eq_ignore_ascii_case(&key))
                 {
                     return Err(outside("cte", format!("repeated CTE `{key}`")));
                 }
+                let shadows = inherited
+                    .iter()
+                    .any(|(prior, ..)| prior.eq_ignore_ascii_case(&key));
+                if shadows {
+                    ctes.push((key.clone(), Vec::new(), None));
+                }
                 let (body, columns) = self.nested(field(cte, "this"), &ctes)?;
+                if shadows {
+                    ctes.pop();
+                }
                 definitions.push(format!("{} AS ({body})", self.quote(&key)?));
                 let unique_key = grouped_key(&field(cte, "this")["select"], &columns);
                 ctes.push((key, columns, unique_key));
@@ -915,6 +931,78 @@ impl Project<'_> {
                 Ok((column.sql, column.ty))
             }
             "paren" => self.expression(field(understood(body, kind, &["this"])?, "this"), inputs),
+            "extract" => self.calendar_part(body, inputs),
+            "in" => self.integer_list(body, inputs),
+            _ => self.computed(node, (kind, body), inputs),
+        }
+    }
+
+    fn calendar_part(
+        &self,
+        body: &Value,
+        inputs: &[Input],
+    ) -> Result<(String, DuckdbType), Refusal> {
+        let kind = "extract";
+        let fields = understood(body, kind, &["field", "this"])?;
+        let unit = field(fields, "field");
+        let part = unit
+            .as_str()
+            .or_else(|| unit["Custom"].as_str())
+            .unwrap_or_default();
+        let (value, ty) = self.expression(field(fields, "this"), inputs)?;
+        if !matches!(ty, DuckdbType::Date | DuckdbType::Timestamp) {
+            return Err(outside(kind, "expected a date or timestamp".to_owned()));
+        }
+        let sql = match part.to_ascii_lowercase().as_str() {
+            "month" => format!("EXTRACT(MONTH FROM {value})"),
+            "isodow" => match self.target {
+                Dialect::Snowflake => format!("DAYOFWEEKISO({value})"),
+                Dialect::BigQuery => {
+                    format!("(MOD(EXTRACT(DAYOFWEEK FROM {value}) + 5, 7) + 1)")
+                }
+                _ => format!("(WEEKDAY({value}) + 1)"),
+            },
+            _ => return Err(outside(kind, format!("unsupported calendar part {part}"))),
+        };
+        Ok((sql, DuckdbType::BIGINT))
+    }
+
+    fn integer_list(
+        &self,
+        body: &Value,
+        inputs: &[Input],
+    ) -> Result<(String, DuckdbType), Refusal> {
+        let kind = "in";
+        let fields = understood(body, kind, &["this", "expressions", "not"])?;
+        let (value, ty) = self.expression(field(fields, "this"), inputs)?;
+        let mut values: Vec<String> = Vec::new();
+        for item in list(fields, "expressions") {
+            let (literal, other) = self.expression(item, inputs)?;
+            if item.get("literal").is_none() || other != DuckdbType::INTEGER {
+                return Err(outside(kind, "expected integer literals".to_owned()));
+            }
+            values.push(literal);
+        }
+        if values.is_empty() || ty != DuckdbType::BIGINT {
+            return Err(outside(
+                kind,
+                "expected an integer and a nonempty list".to_owned(),
+            ));
+        }
+        let op = if body["not"] == true { "NOT IN" } else { "IN" };
+        Ok((
+            format!("({value} {op} ({}))", values.join(", ")),
+            DuckdbType::Boolean,
+        ))
+    }
+
+    fn computed(
+        &self,
+        node: &Value,
+        (kind, body): (&str, &Value),
+        inputs: &[Input],
+    ) -> Result<(String, DuckdbType), Refusal> {
+        match kind {
             "function"
                 if body["name"]
                     .as_str()
@@ -1052,6 +1140,8 @@ impl Project<'_> {
         let (mut left, mut ty) = self.expression(field(fields, "left"), inputs)?;
         let (mut right, mut other) = self.expression(field(fields, "right"), inputs)?;
         match (ty, other) {
+            (DuckdbType::INTEGER, DuckdbType::BIGINT | DuckdbType::Hugeint) => ty = other,
+            (DuckdbType::BIGINT | DuckdbType::Hugeint, DuckdbType::INTEGER) => other = ty,
             (DuckdbType::Timestamp, DuckdbType::Varchar)
                 if calendar_literal(field(fields, "right")) =>
             {
