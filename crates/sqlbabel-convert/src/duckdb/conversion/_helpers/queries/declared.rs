@@ -53,24 +53,24 @@ pub(crate) fn declared_query(
     )
 }
 
-struct Project<'a> {
+pub(super) struct Project<'a> {
     tables: &'a Payload,
-    target: Dialect,
+    pub(super) target: Dialect,
     log: &'a ProvenanceLog,
 }
 
-struct Input {
+pub(super) struct Input {
     qualifier: String,
     path: Option<Vec<String>>,
     columns: Columns,
     unique_key: Option<Vec<String>>,
 }
 
-struct BoundColumn {
+pub(super) struct BoundColumn {
     key: String,
-    ty: DuckdbType,
+    pub(super) ty: DuckdbType,
     spelling: String,
-    sql: String,
+    pub(super) sql: String,
 }
 
 pub(crate) fn plain(name: &str) -> bool {
@@ -503,17 +503,15 @@ impl Project<'_> {
                 }
                 continue;
             }
-            let (expr, alias) = match node_kind(item) {
-                Some(("alias", alias)) => {
-                    let fields = understood(alias, "alias", &["this", "alias"])?;
-                    (field(fields, "this"), Some(name(field(fields, "alias"))?))
-                }
-                _ => (item, None),
-            };
+            let (expr, alias) = projected_value(item)?;
             let function = expr
                 .get("function")
                 .or_else(|| expr.get("aggregate_function"));
-            let (value, key, ty) = if let Some(function) = function.filter(|f| {
+            let (value, key, ty) = if expr["cast"]["this"]["add"].is_object() && alias.is_some() {
+                let (value, ty) = self.interpolation(expr, inputs)?;
+                aggregated = true;
+                (value, String::new(), ty)
+            } else if let Some(function) = function.filter(|f| {
                 f["name"]
                     .as_str()
                     .is_some_and(|s| s.eq_ignore_ascii_case("sum"))
@@ -611,7 +609,11 @@ impl Project<'_> {
         Ok((sql.join(", "), output, warning))
     }
 
-    fn exact_sum(&self, reference: &str, ty: DuckdbType) -> Result<(String, DuckdbType), Refusal> {
+    pub(super) fn exact_sum(
+        &self,
+        reference: &str,
+        ty: DuckdbType,
+    ) -> Result<(String, DuckdbType), Refusal> {
         let target = self.target;
         let (scale, result) = match ty {
             DuckdbType::Decimal { scale, .. } => (
@@ -786,6 +788,9 @@ impl Project<'_> {
             &["partition_by", "order_by", "frame"],
         )?;
         let frame = field(over, "frame");
+        if frame.is_null() {
+            return self.ranked(call, over, input);
+        }
         understood(frame, "frame", &["kind", "kind_text", "start", "end"])?;
         if !matches!(
             (
@@ -867,6 +872,72 @@ impl Project<'_> {
             }
             _ => Err(outside("window", format!("unsupported window {name}"))),
         }
+    }
+
+    /// Tied ranks can be exchanged only when their entire input rows agree.
+    fn ranked(
+        &self,
+        call: &Payload,
+        over: &Payload,
+        input: &Input,
+    ) -> Result<(String, DuckdbType), Refusal> {
+        let inputs = std::slice::from_ref(input);
+        let mut parts: Vec<String> = Vec::new();
+        for item in list(over, "partition_by") {
+            parts.push(self.column(item, inputs)?.sql);
+        }
+        let partition = if parts.is_empty() {
+            String::new()
+        } else {
+            format!("PARTITION BY {}", parts.join(", "))
+        };
+        let op = field(call, "name")
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_uppercase();
+        if !matches!(field(call, "set_quantifier").as_str(), Some("none")) {
+            return Err(outside(
+                "window",
+                "expected ordinary ranking or count".to_owned(),
+            ));
+        }
+        let sql = match (op.as_str(), list(call, "args"), list(over, "order_by")) {
+            ("COUNT", [arg], []) => format!(
+                "COUNT({}) OVER ({partition})",
+                self.column(arg, inputs)?.sql
+            ),
+            ("ROW_NUMBER", [], [order]) => {
+                let sort = understood(order, "order_by", &["this", "explicit_asc"])?;
+                let value = self.column(field(sort, "this"), inputs)?;
+                if field(sort, "nulls_first") == true
+                    || !matches!(value.ty, DuckdbType::Decimal { .. })
+                {
+                    return Err(outside(
+                        "window",
+                        "expected ascending decimal order with NULLs last".to_owned(),
+                    ));
+                }
+                for (key, _) in &input.columns {
+                    if *key != value.key && !parts.contains(&self.reference(input, key)?) {
+                        return Err(outside(
+                            "window",
+                            "a rank tie could change another column".to_owned(),
+                        ));
+                    }
+                }
+                format!(
+                    "ROW_NUMBER() OVER ({partition} ORDER BY {} ASC NULLS LAST)",
+                    value.sql
+                )
+            }
+            _ => {
+                return Err(outside(
+                    "window",
+                    "expected a full-partition COUNT or an ordered ROW_NUMBER".to_owned(),
+                ));
+            }
+        };
+        Ok((sql, DuckdbType::BIGINT))
     }
 
     fn reference(&self, input: &Input, key: &str) -> Result<String, Refusal> {
@@ -1129,6 +1200,7 @@ impl Project<'_> {
             "extract" => self.calendar_part(body, inputs),
             "in" => self.integer_list(body, inputs),
             "concat" => self.concatenate(body, inputs),
+            "mul" => self.weighted_decimal(body, inputs),
             _ => self.computed(node, (kind, body), inputs),
         }
     }
@@ -1402,7 +1474,7 @@ impl Project<'_> {
         }
         Ok((format!("({left} {op} {right})"), DuckdbType::Boolean))
     }
-    fn column(&self, node: &Value, inputs: &[Input]) -> Result<BoundColumn, Refusal> {
+    pub(super) fn column(&self, node: &Value, inputs: &[Input]) -> Result<BoundColumn, Refusal> {
         let (key, prefix) = if let Some(full) = node.get("name_path") {
             let fields = understood(full, "name_path", &["parts"])?;
             let Some((last, parts)) = list(fields, "parts").split_last() else {
@@ -1512,6 +1584,16 @@ fn reads_input(node: &Value) -> bool {
         }
         Value::Array(items) => items.iter().any(reads_input),
         _ => false,
+    }
+}
+
+fn projected_value(item: &Value) -> Result<(&Value, Option<String>), Refusal> {
+    match node_kind(item) {
+        Some(("alias", alias)) => {
+            let fields = understood(alias, "alias", &["this", "alias"])?;
+            Ok((field(fields, "this"), Some(name(field(fields, "alias"))?)))
+        }
+        _ => Ok((item, None)),
     }
 }
 

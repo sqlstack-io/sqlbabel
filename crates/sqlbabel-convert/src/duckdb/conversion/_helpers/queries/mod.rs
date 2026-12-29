@@ -49,6 +49,7 @@ pub(crate) mod clickhouse_text;
 pub(crate) mod clickhouse_times;
 pub(crate) mod columns;
 pub(crate) mod declared;
+mod declared_decimal;
 pub(crate) mod direct;
 pub(crate) mod distinct_count;
 pub(crate) mod metric_input;
