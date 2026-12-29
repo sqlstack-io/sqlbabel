@@ -84,6 +84,11 @@ fn given_recorded_sql_server_verdicts_when_parsing_each_statement_then_the_parse
             receipts: include_str!("fixtures/use_hint_cu28_receipts.jsonl"),
             expected_disagreements: Vec::new(),
         },
+        ReceiptsTestCase {
+            description: "type modifiers in declarations, columns and casts under SQL Server 2022 CU28 PARSEONLY",
+            receipts: include_str!("fixtures/type_modifiers_cu28_receipts.jsonl"),
+            expected_disagreements: Vec::new(),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

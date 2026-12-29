@@ -497,7 +497,7 @@ impl<'sql> Parser<'sql> {
         let table_level = self.kw_in(0, &["PRIMARY", "UNIQUE", "CHECK"]);
         if !table_level {
             self.name()?;
-            self.data_type()?;
+            self.column_type()?;
         }
         loop {
             if self.eat_kw("CHECK") {

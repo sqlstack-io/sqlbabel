@@ -93,6 +93,36 @@ impl<'sql> Parser<'sql> {
         .map_err(|_| self.error_at(self.at - 1))
     }
 
+    /// PARSEONLY allows a wider precision in column definitions than in variables and casts.
+    fn type_modifiers(&mut self, name: &str, column: bool) -> Parsing<Vec<Modifier>> {
+        if self.eat_kw("MAX") {
+            if matches!(name, "CHAR" | "CHARACTER" | "NCHAR" | "BINARY")
+                || (!column && matches!(name, "DEC" | "DECIMAL" | "NUMERIC"))
+            {
+                return Err(self.error_at(self.at - 1));
+            }
+            return Ok(vec![Modifier::Max]);
+        }
+        let size = self.modifier_number()?;
+        if self.eat_char(',') {
+            let negative = column && self.eat_char('-');
+            let scale = self.modifier_number()?;
+            let limit = if column { 8000 } else { 38 };
+            if !(1..=limit).contains(&size) || scale > size || (negative && scale != 0) {
+                return Err(self.error());
+            }
+            return Ok(vec![Modifier::Number(size), Modifier::Number(scale)]);
+        }
+        let range = match name {
+            "TIME" | "DATETIME2" | "DATETIMEOFFSET" => 0..=7,
+            _ => 1..=8000,
+        };
+        if !range.contains(&size) {
+            return Err(self.error_at(self.at - 1));
+        }
+        Ok(vec![Modifier::Number(size)])
+    }
+
     /// DECLARE keeps the complete type spelling, including the XML collection and mode.
     pub(crate) fn declaration_type(&mut self) -> Parsing<()> {
         let offset = if self.char_at(1, '.') { 2 } else { 0 };
@@ -111,15 +141,7 @@ impl<'sql> Parser<'sql> {
         self.name()?;
         self.expect_char('(')?;
         if self.is(|token| token.kind == TokenKind::Number(NumberKind::Integer)) {
-            let size = self.modifier_number()?;
-            if self.eat_char(',') {
-                let scale = self.modifier_number()?;
-                if !(1..=38).contains(&size) || scale > size {
-                    return Err(self.error());
-                }
-            } else if !(1..=8000).contains(&size) {
-                return Err(self.error());
-            }
+            self.type_modifiers(XML_TYPE, false)?;
         } else {
             if self.kw_in(0, &["CONTENT", "DOCUMENT"]) && !self.char_at(1, '.') {
                 self.at += 1;
@@ -132,8 +154,16 @@ impl<'sql> Parser<'sql> {
         self.expect_char(')')
     }
 
-    /// A data type: `[schema.]name [( n [, m] | MAX )]`, with the two-word spellings.
     pub(crate) fn data_type(&mut self) -> Parsing<DataType> {
+        self.parse_type(false)
+    }
+
+    pub(crate) fn column_type(&mut self) -> Parsing<DataType> {
+        self.parse_type(true)
+    }
+
+    /// A data type: `[schema.]name [( n [, m] | MAX )]`, with the two-word spellings.
+    fn parse_type(&mut self, column: bool) -> Parsing<DataType> {
         let first: Token = self.expect_token(is_any_name)?;
         let quoted: bool = first.kind != TokenKind::Word;
         let mut name: String = first.value.to_ascii_uppercase();
@@ -145,7 +175,7 @@ impl<'sql> Parser<'sql> {
             self.at += 1;
             let second: Token = self.expect_token(is_name)?;
             written = format!("{written}.{}", &self.sql[second.start..second.end]);
-            name = written.clone();
+            name = second.value.to_ascii_uppercase();
         } else if !quoted {
             let two_words: Option<&str> = match (name.as_str(), self.word_at(0).as_deref()) {
                 ("DOUBLE", Some("PRECISION")) => Some("FLOAT"),
@@ -170,24 +200,15 @@ impl<'sql> Parser<'sql> {
             }
         }
         let mut modifiers: Vec<Modifier> = Vec::new();
-        if name == XML_TYPE && self.is_char('(') {
-            if self.char_at(1, ',') {
-                return Err(self.error_at(self.at + 1));
+        if name == XML_TYPE && self.is_char('(') && self.peek_at(1).is_some_and(is_name) {
+            if self.char_at(2, ',') {
+                return Err(self.error_at(self.at + 2));
             }
             return Err(self.gap("xml_schema_collection", self.offset()));
         }
         if self.is_char('(') {
             self.at += 1;
-            loop {
-                if self.eat_kw("MAX") {
-                    modifiers.push(Modifier::Max);
-                } else {
-                    modifiers.push(Modifier::Number(self.modifier_number()?));
-                }
-                if !self.eat_char(',') {
-                    break;
-                }
-            }
+            modifiers = self.type_modifiers(&name, column)?;
             self.expect_char(')')?;
             let rendered: Vec<String> = modifiers
                 .iter()
@@ -198,7 +219,7 @@ impl<'sql> Parser<'sql> {
                 .collect();
             written = format!("{written}({})", rendered.join(", "));
         }
-        Ok(match quoted || name.contains('.') {
+        Ok(match quoted || written.contains('.') {
             true => DataType::Custom { name: written },
             false => built_in(&name, &modifiers, &written),
         })

@@ -216,7 +216,7 @@ impl<'sql> Parser<'sql> {
         if self.kw("AS") {
             return Err(self.gap("computed_column", self.offset()));
         }
-        let data_type: DataType = self.data_type()?;
+        let data_type: DataType = self.column_type()?;
         let mut column: ColumnDef = ColumnDef::new(String::new(), data_type);
         column.name = name;
         loop {
@@ -623,7 +623,7 @@ impl<'sql> Parser<'sql> {
                 if self.kw_in(0, &["ADD", "DROP"]) {
                     return Err(self.gap("alter_column_option", start));
                 }
-                let data_type: DataType = self.data_type()?;
+                let data_type: DataType = self.column_type()?;
                 if self.kw_in(0, &["COLLATE", "SPARSE", "HIDDEN", "MASKED", "ENCRYPTED"]) {
                     return Err(self.gap("alter_column_option", start));
                 }
