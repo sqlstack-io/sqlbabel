@@ -489,7 +489,62 @@ impl<'sql> Parser<'sql> {
         })))
     }
 
-    /// `DECLARE @name [AS] type [= value], ...`; cursors and table variables are gaps.
+    /// A column or table constraint in the type text of a table variable.
+    fn table_variable_item(&mut self) -> Parsing<()> {
+        if self.kw_in(0, &["INDEX", "CONSTRAINT"]) || self.kw_at(1, "AS") {
+            return Err(self.gap("table_variable_constraint", self.offset()));
+        }
+        let table_level = self.kw_in(0, &["PRIMARY", "UNIQUE", "CHECK"]);
+        if !table_level {
+            self.name()?;
+            self.data_type()?;
+        }
+        loop {
+            if self.eat_kw("CHECK") {
+                self.expect_char('(')?;
+                self.condition()?;
+                self.expect_char(')')?;
+            } else if self.kw_in(0, &["PRIMARY", "UNIQUE"]) {
+                if !self.eat_kw("UNIQUE") {
+                    self.expect_kws(&["PRIMARY", "KEY"])?;
+                }
+                if self.kw_in(0, &["CLUSTERED", "NONCLUSTERED"]) {
+                    self.at += 1;
+                }
+                if table_level {
+                    self.parenthesized(|parser| {
+                        parser.name()?;
+                        if parser.kw_in(0, &["ASC", "DESC"]) {
+                            parser.at += 1;
+                        }
+                        Ok(())
+                    })?;
+                }
+            } else if self.kw_in(0, &["NOT", "NULL"]) {
+                self.eat_kw("NOT");
+                self.expect_kw("NULL")?;
+            } else if self.kw_in(
+                0,
+                &[
+                    "COLLATE",
+                    "DEFAULT",
+                    "IDENTITY",
+                    "INDEX",
+                    "ROWGUIDCOL",
+                    "WITH",
+                ],
+            ) {
+                return Err(self.gap("table_variable_option", self.offset()));
+            } else {
+                return Ok(());
+            }
+            if table_level {
+                return Ok(());
+            }
+        }
+    }
+
+    /// `DECLARE @name [AS] type [= value], ...`, including table variables.
     fn declare_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.expect_kw("DECLARE")?;
@@ -523,33 +578,7 @@ impl<'sql> Parser<'sql> {
                 if first != declaration_start {
                     return Err(parser.error());
                 }
-                parser.parenthesized(|parser| {
-                    if parser.kw_in(0, &["PRIMARY", "UNIQUE", "CHECK", "INDEX", "CONSTRAINT"])
-                        || parser.kw_at(1, "AS")
-                    {
-                        return Err(parser.gap("table_variable_constraint", parser.offset()));
-                    }
-                    parser.name()?;
-                    parser.data_type()?;
-                    if parser.kw_in(
-                        0,
-                        &[
-                            "COLLATE",
-                            "DEFAULT",
-                            "IDENTITY",
-                            "PRIMARY",
-                            "UNIQUE",
-                            "CHECK",
-                            "INDEX",
-                            "ROWGUIDCOL",
-                            "NOT",
-                            "NULL",
-                        ],
-                    ) {
-                        return Err(parser.gap("table_variable_option", parser.offset()));
-                    }
-                    Ok(())
-                })?;
+                parser.parenthesized(Self::table_variable_item)?;
                 if parser.is_char(',') || parser.is_char('=') {
                     return Err(parser.error());
                 }

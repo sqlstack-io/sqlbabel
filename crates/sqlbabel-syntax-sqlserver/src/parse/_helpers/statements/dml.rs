@@ -2,6 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{BooleanLiteral, Identifier, TableRef};
+use sqlbabel_syntax::expressions::operators::models::Returning;
 use sqlbabel_syntax::expressions::queries::models::{Where, With};
 use sqlbabel_syntax::expressions::statements::models::{
     Merge, OutputClause, Schema, UpdateAssignment, When, Whens,
@@ -32,11 +33,7 @@ impl<'sql> Parser<'sql> {
             Some("UPDATE") => self.update_statement()?,
             Some("DELETE") => self.delete_statement()?,
             Some("MERGE") => return Err(self.gap("merge_with", self.offset())),
-            _ => {
-                let mut query: Expression = self.query_expression()?;
-                set_with(&mut query, with);
-                return self.query_tail(query);
-            }
+            _ => return self.cte_query(with),
         };
         set_with(&mut statement, with);
         Ok(statement)
@@ -64,7 +61,7 @@ impl<'sql> Parser<'sql> {
     }
 
     /// `OUTPUT ...`, when it comes next.
-    fn output_clause(&mut self) -> Parsing<Option<OutputClause>> {
+    fn output_clause(&mut self, merge: bool) -> Parsing<Option<OutputClause>> {
         if !self.eat_kw("OUTPUT") {
             return Ok(None);
         }
@@ -74,13 +71,15 @@ impl<'sql> Parser<'sql> {
             {
                 return Err(parser.error());
             }
-            if !parser.kw_in(0, &["INSERTED", "DELETED"])
-                || !parser.char_at(1, '.')
-                || parser.char_at(2, '*')
+            if !(merge && parser.kw("$ACTION")
+                || parser.kw_in(0, &["INSERTED", "DELETED"]) && parser.char_at(1, '.'))
             {
                 return Err(parser.gap("output_expression", parser.offset()));
             }
-            let column = column_from(parser.multipart(2)?);
+            let column = parser.unranged_select_item()?;
+            if matches!(column, Expression::Star(_)) && parser.kw("AS") {
+                return Err(parser.error());
+            }
             if parser.peek().is_some()
                 && !parser.is_char(',')
                 && !parser.is_char(';')
@@ -96,13 +95,14 @@ impl<'sql> Parser<'sql> {
             Ok(column)
         })?;
         let into_table = if self.eat_kw("INTO") {
-            if self
+            let target = if self
                 .peek()
                 .is_some_and(|token| token.kind == crate::scan::models::TokenKind::Variable)
             {
-                return Err(self.gap("output_variable", self.offset()));
-            }
-            let target = Expression::Table(Box::new(table(self.multipart(4)?)));
+                crate::parse::_helpers::values::primary::variable(&self.advance()?)
+            } else {
+                Expression::Table(Box::new(table(self.multipart(4)?)))
+            };
             Some(if self.is_char('(') {
                 Expression::Schema(Box::new(Schema {
                     this: Some(Box::new(target)),
@@ -142,7 +142,7 @@ impl<'sql> Parser<'sql> {
                 parser.name()
             })?;
         }
-        node.output = self.output_clause()?;
+        node.output = self.output_clause(false)?;
         if self.eat_kw("VALUES") {
             node.values = self.comma_list(|parser| {
                 parser.parenthesized(|parser| match parser.kw("DEFAULT") {
@@ -214,7 +214,7 @@ impl<'sql> Parser<'sql> {
                 operator,
             ))
         })?;
-        node.output = self.output_clause()?;
+        node.output = self.output_clause(false)?;
         if self.eat_kw("FROM") {
             let (from, joins) = self.read_sources()?;
             node.from_clause = Some(from);
@@ -242,7 +242,7 @@ impl<'sql> Parser<'sql> {
         let mut node = delete(self.dml_target(&DML_TARGET_REFUSED_HINTS)?);
         node.keyword_span = keyword_span;
         node.no_from = no_from;
-        node.output = self.output_clause()?;
+        node.output = self.output_clause(false)?;
         if self.eat_kw("FROM") {
             let (from, joins) = self.read_sources()?;
             node.using = Vec::new();
@@ -366,9 +366,12 @@ impl<'sql> Parser<'sql> {
         if whens.is_empty() {
             return Err(self.error());
         }
-        if self.kw("OUTPUT") {
-            return Err(self.gap("output", self.offset()));
-        }
+        let returning = self.output_clause(true)?.map(|output| {
+            Box::new(Expression::Returning(Box::new(Returning {
+                expressions: output.columns,
+                into: output.into_table.map(Box::new),
+            })))
+        });
         if self.kw("OPTION") {
             return Err(self.gap("query_option", self.offset()));
         }
@@ -387,7 +390,7 @@ impl<'sql> Parser<'sql> {
                 expressions: whens,
             })))),
             with_: None,
-            returning: None,
+            returning,
             returning_aliases: Vec::new(),
             schema_evolution: false,
         })))

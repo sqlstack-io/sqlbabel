@@ -59,7 +59,30 @@ impl<'sql> Parser<'sql> {
 
     pub(crate) fn primary(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
-        let this: Expression = self.primary_value()?;
+        let mut this: Expression = self.primary_value()?;
+        let depth = self.depth();
+        while self.is_char('.')
+            && self.char_at(2, '(')
+            && matches!(
+                this,
+                Expression::Function(_)
+                    | Expression::ScopeResolution(_)
+                    | Expression::MethodCall(_)
+            )
+        {
+            if self.kw_at(1, "MODIFY") {
+                return Err(self.gap("method_call", start));
+            }
+            self.link()?;
+            self.at += 1;
+            let method = self.name()?;
+            this = Expression::MethodCall(Box::new(MethodCall::new(
+                this,
+                method,
+                self.method_arguments()?,
+            )));
+        }
+        self.restore_depth(depth);
         if self.is_char('.') && self.is_at(1, is_any_name) {
             return Err(self.gap("method_call", start));
         }
@@ -216,23 +239,10 @@ impl<'sql> Parser<'sql> {
                 return Err(self.gap("static_property", start));
             }
             let args = self.method_arguments()?;
-            let mut this = Expression::ScopeResolution(Box::new(ScopeResolution {
+            return Ok(Expression::ScopeResolution(Box::new(ScopeResolution {
                 this: Some(Box::new(column_from(parts))),
                 expression: Box::new(Expression::Function(Box::new(function(vec![method], args)))),
-            }));
-            let depth = self.depth();
-            while self.is_char('.') && self.char_at(2, '(') {
-                self.link()?;
-                self.at += 1;
-                let method = self.name()?;
-                this = Expression::MethodCall(Box::new(MethodCall::new(
-                    this,
-                    method,
-                    self.method_arguments()?,
-                )));
-            }
-            self.restore_depth(depth);
-            return Ok(this);
+            })));
         }
         if !self.is_char('(') {
             if parts.len() > MAX_NAME_PARTS {

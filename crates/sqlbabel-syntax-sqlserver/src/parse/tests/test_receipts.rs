@@ -59,6 +59,16 @@ fn given_recorded_sql_server_verdicts_when_parsing_each_statement_then_the_parse
             receipts: include_str!("fixtures/update_assignments_cu28_receipts.jsonl"),
             expected_disagreements: Vec::new(),
         },
+        ReceiptsTestCase {
+            description: "nested and combined forms under SQL Server 2022 CU28 PARSEONLY",
+            receipts: include_str!("fixtures/grammar_wave_cu28_receipts.jsonl"),
+            expected_disagreements: Vec::new(),
+        },
+        ReceiptsTestCase {
+            description: "CTE, ORDER BY, OUTPUT and table variable boundaries under SQL Server 2022 CU28 PARSEONLY",
+            receipts: include_str!("fixtures/grammar_edges_cu28_receipts.jsonl"),
+            expected_disagreements: Vec::new(),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

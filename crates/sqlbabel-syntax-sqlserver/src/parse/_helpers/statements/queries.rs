@@ -15,7 +15,7 @@ use sqlbabel_syntax::expressions::types::models::Tuple;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::{SourceSpan, Span};
 use sqlbabel_syntax::traversal::types::AstNode;
-use sqlbabel_syntax::{DataType, Expression};
+use sqlbabel_syntax::{DataType, Expression, ExpressionWalk};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_any_name, is_name};
 use crate::parse::_helpers::tree::nodes::{
@@ -124,6 +124,37 @@ impl<'sql> Parser<'sql> {
         }))
     }
 
+    /// A simple projection after WITH has no query operation that can consume the CTE (422).
+    pub(crate) fn cte_query(&mut self, with: With) -> Parsing<Expression> {
+        let mut query = self.query_expression()?;
+        if let Expression::Select(select) = &query
+            && select.from.is_none()
+            && select.into.is_none()
+            && !select.distinct
+            && select.top.is_none()
+            && select.where_clause.is_none()
+            && select.group_by.is_none()
+            && select.having.is_none()
+            && select.windows.is_none()
+            && select.order_by.is_none()
+            && select.for_xml.is_empty()
+            && select.for_json.is_empty()
+            && !self.kw_in(0, &["OPTION", "FOR"])
+            && !query.contains(|item| {
+                matches!(
+                    item,
+                    Expression::AggregateFunction(_)
+                        | Expression::WindowFunction(_)
+                        | Expression::Subquery(_)
+                )
+            })
+        {
+            return Err(self.error_with("Common table expression defined but not used."));
+        }
+        set_with(&mut query, with);
+        self.query_tail(query)
+    }
+
     /// A query expression with its `ORDER BY`, `OFFSET`/`FETCH` and `FOR XML` or `FOR JSON`.
     pub(crate) fn query_expression(&mut self) -> Parsing<Expression> {
         self.deeper(|parser| {
@@ -135,6 +166,9 @@ impl<'sql> Parser<'sql> {
                     false => SourceSpan::default(),
                 };
                 let (offset, fetch) = parser.offset_fetch()?;
+                if offset.is_none() && parser.is_char(')') && !ends_in_top(&query) {
+                    return Err(parser.error_with("The ORDER BY clause is invalid in views, inline functions, derived tables, subqueries, and common table expressions, unless TOP, OFFSET or FOR XML is also specified."));
+                }
                 let offset_node = |offset: Option<Offset>| {
                     offset.map(|found| Box::new(Expression::Offset(Box::new(found))))
                 };
@@ -461,7 +495,7 @@ impl<'sql> Parser<'sql> {
     }
 
     /// One select item: `*`, `t.*`, `expr [[AS] alias]`, `alias = expr` or `@v = expr`.
-    fn unranged_select_item(&mut self) -> Parsing<Expression> {
+    pub(crate) fn unranged_select_item(&mut self) -> Parsing<Expression> {
         if self.eat_char('*') {
             return Ok(Expression::Star(Box::new(empty_star(None))));
         }
@@ -1303,6 +1337,17 @@ impl<'sql> Parser<'sql> {
             node.keyword_span = keyword_span;
             joins.push(node);
         }
+    }
+}
+
+/// In a set operation, the final SELECT supplies TOP for a nested ORDER BY.
+fn ends_in_top(query: &Expression) -> bool {
+    match query {
+        Expression::Select(select) => select.top.is_some(),
+        Expression::Union(node) => ends_in_top(&node.right),
+        Expression::Except(node) => ends_in_top(&node.right),
+        Expression::Intersect(node) => ends_in_top(&node.right),
+        _ => false,
     }
 }
 
