@@ -3,13 +3,13 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, JSONArray, WithinGroup};
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, Star};
-use sqlbabel_syntax::expressions::operators::models::{Parameter, ParameterStyle};
+use sqlbabel_syntax::expressions::operators::models::{MethodCall, Parameter, ParameterStyle};
 use sqlbabel_syntax::expressions::queries::models::{
     Ordered, Over, WindowFrame, WindowFrameBound, WindowFrameKind,
 };
 use sqlbabel_syntax::expressions::statements::models::NextValueFor;
 use sqlbabel_syntax::expressions::typed_functions::models::{
-    ConvertFunc, IfFunc, JsonNullHandling, JsonObjectFunc, TrimFunc, TrimPosition,
+    ConvertFunc, IfFunc, JsonNullHandling, JsonObjectFunc, ScopeResolution, TrimFunc, TrimPosition,
 };
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::{SourceSpan, Span};
@@ -21,7 +21,7 @@ use crate::parse::_helpers::tree::nodes::{
 };
 use crate::parse::constants::{
     AGGREGATES, BUILT_IN_FUNCTIONS, DATE_PARTS, DATEPART_FUNCTIONS, IIF_FUNCTION, MAX_NAME_PARTS,
-    MIN_COALESCE_ARGUMENTS, NILADIC_FUNCTIONS, NULLIF_ARGUMENTS, RESERVED_CALLS,
+    MAX_TYPE_PARTS, MIN_COALESCE_ARGUMENTS, NILADIC_FUNCTIONS, NULLIF_ARGUMENTS, RESERVED_CALLS,
     TRY_CONVERT_FUNCTION,
 };
 use crate::scan::models::{NumberKind, Token, TokenKind};
@@ -198,7 +198,32 @@ impl<'sql> Parser<'sql> {
             parts.push(identifier(&self.expect_token(is_name)?));
         }
         if self.is_op("::") {
-            return Err(self.gap("static_method", start));
+            if parts.len() > MAX_TYPE_PARTS {
+                return Err(self.gap("static_method", start));
+            }
+            self.at += 1;
+            let method = self.name()?;
+            if !self.is_char('(') {
+                return Err(self.gap("static_property", start));
+            }
+            let args = self.method_arguments()?;
+            let mut this = Expression::ScopeResolution(Box::new(ScopeResolution {
+                this: Some(Box::new(column_from(parts))),
+                expression: Box::new(Expression::Function(Box::new(function(vec![method], args)))),
+            }));
+            let depth = self.depth();
+            while self.is_char('.') && self.char_at(2, '(') {
+                self.link()?;
+                self.at += 1;
+                let method = self.name()?;
+                this = Expression::MethodCall(Box::new(MethodCall::new(
+                    this,
+                    method,
+                    self.method_arguments()?,
+                )));
+            }
+            self.restore_depth(depth);
+            return Ok(this);
         }
         if !self.is_char('(') {
             if parts.len() > MAX_NAME_PARTS {
@@ -207,6 +232,16 @@ impl<'sql> Parser<'sql> {
             return Ok(column_from(parts));
         }
         self.call(parts)
+    }
+
+    fn method_arguments(&mut self) -> Parsing<Vec<Expression>> {
+        self.expect_char('(')?;
+        if self.eat_char(')') {
+            return Ok(Vec::new());
+        }
+        let args = self.comma_list(Self::scalar)?;
+        self.expect_char(')')?;
+        Ok(args)
     }
 
     /// A call of `name`, the cursor at its `(`.

@@ -4,10 +4,10 @@ use sqlbabel_syntax::expressions::functions::models::{Function, OpenJSON, OpenJS
 use sqlbabel_syntax::expressions::names::models::{
     BooleanLiteral, Identifier, Literal, Star, TableRef,
 };
-use sqlbabel_syntax::expressions::operators::models::Alias;
+use sqlbabel_syntax::expressions::operators::models::{Alias, Cube, GroupingSets, Rollup};
 use sqlbabel_syntax::expressions::queries::models::{
-    Fetch, From, GroupBy, Having, Join, JoinKind, Offset, OrderBy, Pivot, Sample, SampleMethod,
-    Select, SelectInto, Top, Where, With,
+    Fetch, From, GroupBy, Having, Join, JoinKind, NamedWindow, Offset, OrderBy, Pivot, Sample,
+    SampleMethod, Select, SelectInto, Top, Unpivot, Where, With,
 };
 use sqlbabel_syntax::expressions::statements::models::Version;
 use sqlbabel_syntax::expressions::tables::models::{IndexTableHint, WithTableHint};
@@ -58,7 +58,7 @@ const NOT_ALIASES: [&str; 22] = [
 /// The physical join hints that may stand between `INNER`, or a side and its `OUTER`, and `JOIN`; `REMOTE` only after `INNER` (1072).
 const JOIN_HINTS: [&str; 4] = ["LOOP", "HASH", "MERGE", "REMOTE"];
 
-fn empty_star(table: Option<Identifier>) -> Star {
+pub(crate) fn empty_star(table: Option<Identifier>) -> Star {
     Star {
         table,
         ilike: None,
@@ -312,12 +312,11 @@ impl<'sql> Parser<'sql> {
         if self.kw("GROUP") && self.kw_at(1, "BY") {
             let keyword_span = self.token_range(self.at);
             self.at += 2;
-            if self.kw_in(0, &["ROLLUP", "CUBE", "GROUPING", "ALL"])
-                || (self.is_char('(') && self.char_at(1, ')'))
-            {
+            if self.kw("ALL") {
                 return Err(self.gap("group_by_extension", self.offset()));
             }
-            let expressions: Vec<Expression> = self.comma_list(Self::scalar)?;
+            let expressions: Vec<Expression> =
+                self.comma_list(|parser| parser.group_item(false))?;
             if self.kw("WITH") && self.kw_in(1, &["CUBE", "ROLLUP"]) {
                 return Err(self.gap("group_by_extension", self.offset()));
             }
@@ -337,9 +336,76 @@ impl<'sql> Parser<'sql> {
             });
         }
         if self.kw("WINDOW") && self.is_at(1, is_name) {
-            return Err(self.gap("window_clause", self.offset()));
+            self.at += 1;
+            select.windows = Some(self.comma_list(|parser| {
+                let name: Identifier = parser.name()?;
+                parser.expect_kw("AS")?;
+                Ok(NamedWindow {
+                    name,
+                    spec: parser.window_spec()?,
+                })
+            })?);
         }
         Ok(Expression::Select(Box::new(select)))
+    }
+
+    /// A grouping set may contain a subtotal operation but not another GROUPING SETS.
+    fn group_item(&mut self, in_sets: bool) -> Parsing<Expression> {
+        if self.kw("GROUPING") && self.kw_at(1, "SETS") {
+            if in_sets {
+                return Err(self.error());
+            }
+            self.at += 2;
+            let expressions = self.parenthesized(|parser| parser.group_item(true))?;
+            return Ok(Expression::GroupingSets(Box::new(GroupingSets {
+                options: None,
+                expressions,
+            })));
+        }
+        if self.kw_in(0, &["ROLLUP", "CUBE"]) && self.char_at(1, '(') {
+            let cube = self.kw("CUBE");
+            self.at += 1;
+            let expressions = self.parenthesized(Self::group_column)?;
+            return Ok(if cube {
+                Expression::Cube(Box::new(Cube {
+                    options: None,
+                    expressions,
+                }))
+            } else {
+                Expression::Rollup(Box::new(Rollup {
+                    options: None,
+                    expressions,
+                }))
+            });
+        }
+        if self.is_char('(') && self.char_at(1, ')') {
+            self.at += 2;
+            return Ok(Expression::Tuple(Box::new(Tuple {
+                expressions: Vec::new(),
+            })));
+        }
+        if in_sets {
+            self.group_column()
+        } else {
+            self.scalar()
+        }
+    }
+
+    fn group_column(&mut self) -> Parsing<Expression> {
+        if self.is_char('(') {
+            match self.attempt(|parser| {
+                let columns = parser.parenthesized(Self::scalar)?;
+                if columns.len() == 1 {
+                    return Err(parser.error());
+                }
+                Ok(columns)
+            }) {
+                Ok(expressions) => return Ok(Expression::Tuple(Box::new(Tuple { expressions }))),
+                Err(error) if self.gapped() || !error.syntax => return Err(error),
+                Err(_) => {}
+            }
+        }
+        self.scalar()
     }
 
     /// `TOP (n) [PERCENT] [WITH TIES]`, or `TOP n` with a literal.
@@ -491,18 +557,44 @@ impl<'sql> Parser<'sql> {
     fn table_source(&mut self) -> Parsing<Expression> {
         let mut source: Expression = self.deeper(|parser| parser.table_primary())?;
         let depth: usize = self.depth();
-        while self.eat_kw("PIVOT") {
+        while self.kw_in(0, &["PIVOT", "UNPIVOT"]) {
             self.link()?;
-            source = self.pivot(source)?;
+            source = if self.eat_kw("PIVOT") {
+                self.pivot(source)?
+            } else {
+                self.at += 1;
+                self.unpivot(source)?
+            };
         }
         self.restore_depth(depth);
-        if self.kw("UNPIVOT") {
-            return Err(self.gap("pivot", self.offset()));
-        }
         if self.kw("TABLESAMPLE") {
             return Err(self.error());
         }
         Ok(source)
+    }
+
+    /// `UNPIVOT (value FOR name IN (columns)) [AS] alias`.
+    fn unpivot(&mut self, source: Expression) -> Parsing<Expression> {
+        self.expect_char('(')?;
+        let value_column = self.name()?;
+        self.expect_kw("FOR")?;
+        let name_column = self.name()?;
+        self.expect_kw("IN")?;
+        let columns = self.parenthesized(|parser| Ok(column_from(parser.multipart(4)?)))?;
+        self.expect_char(')')?;
+        let alias_explicit_as = self.eat_kw("AS");
+        Ok(Expression::Unpivot(Box::new(Unpivot {
+            this: source,
+            value_column,
+            name_column,
+            columns,
+            alias: Some(self.name()?),
+            alias_explicit_as,
+            alias_columns: Vec::new(),
+            value_column_parenthesized: false,
+            include_nulls: None,
+            extra_value_columns: Vec::new(),
+        })))
     }
 
     /// `PIVOT (aggregate(value_columns) FOR key_column IN (names)) [AS] alias`.

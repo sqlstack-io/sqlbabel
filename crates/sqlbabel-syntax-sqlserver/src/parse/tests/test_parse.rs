@@ -726,6 +726,24 @@ fn given_sqlbuild_type_markers_when_parsing_then_well_formed_ones_are_annotation
 fn given_for_clauses_when_parsing_then_the_tree_keeps_them() {
     let test_cases = [
         ValueTestCase {
+            description: "UNPIVOT keeps the name column separate from the value column",
+            sql: "SELECT * FROM items UNPIVOT (v FOR k IN (a,b)) u",
+            pointer: "/0/select/from/expressions/0/unpivot/name_column/name",
+            expected_json: r#""k""#,
+        },
+        ValueTestCase {
+            description: "the full-text language follows the column tuple and search text",
+            sql: "SELECT 1 FROM items WHERE CONTAINS((v,title),N'blue', LANGUAGE 1033) AND 2=2",
+            pointer: "/0/select/where_clause/this/and/left/function/args/2/literal/value",
+            expected_json: r#""1033""#,
+        },
+        ValueTestCase {
+            description: "an instance method retains the static call that supplies its receiver",
+            sql: "SELECT hierarchyid::Parse('/1/').GetLevel()",
+            pointer: "/0/select/expressions/0/method_call/this/scope_resolution/expression/function/name",
+            expected_json: r#""Parse""#,
+        },
+        ValueTestCase {
             description: "the query hint keeps its degree after the result clause",
             sql: "SELECT * FROM t FOR XML PATH OPTION (MAXDOP 1)",
             pointer: "/0/select/query_hints/0/query_option/expression/literal/value",

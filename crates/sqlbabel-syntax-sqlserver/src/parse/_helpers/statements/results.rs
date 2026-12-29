@@ -87,21 +87,42 @@ impl<'sql> Parser<'sql> {
                 return Err(self.gap("query_option", start));
             };
             self.at += 1;
-            let mut maxdop: bool = false;
+            let mut seen: Vec<String> = Vec::new();
             select.query_hints = self.parenthesized(|parser| {
-                if parser.eat_kw("MAXDOP") {
-                    if maxdop {
-                        return Err(parser.error());
-                    }
-                    maxdop = true;
-                    return Ok(option("MAXDOP", Some(parser.integer()?)));
+                if parser.is_char(',') || parser.is_char(')') {
+                    return Err(parser.error());
                 }
                 if parser.kw_in(0, &["LOOP", "HASH", "MERGE"]) && parser.kw_at(1, "JOIN") {
                     let join: String = parser.advance()?.value.to_ascii_uppercase();
                     parser.at += 1;
                     return Ok(option(&format!("{join} JOIN"), None));
                 }
-                Err(parser.gap("query_option", start))
+                let (name, argument) = match parser.word_at(0).as_deref() {
+                    Some("MAXDOP" | "MAXRECURSION") => {
+                        let name = parser.advance()?.value.to_ascii_uppercase();
+                        (name, Some(parser.integer()?))
+                    }
+                    Some("RECOMPILE") => {
+                        parser.at += 1;
+                        ("RECOMPILE".to_owned(), None)
+                    }
+                    Some("HASH" | "ORDER") if parser.kw_at(1, "GROUP") => {
+                        let kind = parser.advance()?.value.to_ascii_uppercase();
+                        parser.at += 1;
+                        (format!("{kind} GROUP"), None)
+                    }
+                    Some("FORCE") if parser.kw_at(1, "ORDER") => {
+                        parser.at += 2;
+                        ("FORCE ORDER".to_owned(), None)
+                    }
+                    _ => return Err(parser.gap("query_option", start)),
+                };
+                if seen.contains(&name) {
+                    return Err(parser.error());
+                }
+                let hint = option(&name, argument);
+                seen.push(name);
+                Ok(hint)
             })?;
         }
         Ok(query)

@@ -409,6 +409,9 @@ pub(crate) const XML_TYPE: &str = "XML";
 /// The most parts a qualified name may have.
 pub(crate) const MAX_NAME_PARTS: usize = 4;
 
+/// A static method's type may have a schema qualifier.
+pub(crate) const MAX_TYPE_PARTS: usize = 2;
+
 /// The built-in read as its own conditional form.
 pub(crate) const IIF_FUNCTION: &str = "IIF";
 

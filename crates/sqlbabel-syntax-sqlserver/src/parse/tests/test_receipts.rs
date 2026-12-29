@@ -34,6 +34,11 @@ fn given_recorded_sql_server_verdicts_when_parsing_each_statement_then_the_parse
             receipts: include_str!("fixtures/table_variable_receipts.jsonl"),
             expected_disagreements: Vec::new(),
         },
+        ReceiptsTestCase {
+            description: "query clauses, expressions and COLLATE boundaries under SQL Server 2022 PARSEONLY",
+            receipts: include_str!("fixtures/query_forms_receipts.jsonl"),
+            expected_disagreements: Vec::new(),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
