@@ -23,7 +23,7 @@ pub(in crate::duckdb) fn convert_metric(
     Some(match target {
         Dialect::BigQuery => convert_statement(&tree, options, None),
         #[cfg(feature = "clickhouse")]
-        Dialect::ClickHouse => convert_clickhouse(&tree, false),
+        Dialect::ClickHouse => convert_clickhouse(&tree, None, false),
         #[cfg(feature = "databricks")]
         Dialect::Databricks => convert_databricks(&tree, None, (None, false)),
         _ => Err(crate::duckdb::conversion::_helpers::support::tree::refused(

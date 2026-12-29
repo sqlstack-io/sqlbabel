@@ -23,7 +23,9 @@ pub fn analyze_project(
 ) -> Result<Converted, Refusal> {
     #[cfg(feature = "clickhouse")]
     if target == Dialect::ClickHouse {
-        return analyze_with(sql, |tree| convert_clickhouse(tree, options.steps));
+        return analyze_with(sql, |tree| {
+            convert_clickhouse(tree, Some(tables), options.steps)
+        });
     }
     #[cfg(feature = "databricks")]
     if target == Dialect::Databricks {

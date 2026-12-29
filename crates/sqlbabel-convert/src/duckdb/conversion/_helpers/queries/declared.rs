@@ -6,6 +6,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
 
 use crate::duckdb::conversion::_helpers::expressions::temporal::calendar_date;
+#[cfg(feature = "clickhouse")]
+use crate::duckdb::conversion::_helpers::queries::clickhouse_declared;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, refused, understood, unresolved_node,
@@ -43,12 +45,28 @@ pub(crate) fn declared_query(
         return None;
     }
     let _rule = log.rule(QUERY_RULE);
-    Some(Project { tables, target }.query(node, &[]))
+    #[cfg(feature = "clickhouse")]
+    if target == Dialect::ClickHouse
+        && let Err(error) = clickhouse_declared::bindings(tables)
+    {
+        return Some(Err(error));
+    }
+    Some(
+        Project {
+            tables,
+            target,
+            #[cfg(feature = "clickhouse")]
+            log,
+        }
+        .query(node, &[]),
+    )
 }
 
 struct Project<'a> {
     tables: &'a Payload,
     target: Dialect,
+    #[cfg(feature = "clickhouse")]
+    log: &'a ProvenanceLog,
 }
 
 struct Input {
@@ -87,6 +105,8 @@ fn name(node: &Value) -> Result<String, Refusal> {
 impl Project<'_> {
     fn quote(&self, key: &str) -> Result<String, Refusal> {
         match self.target {
+            #[cfg(feature = "clickhouse")]
+            Dialect::ClickHouse => clickhouse_declared::quote(key),
             Dialect::Snowflake => super::snowflake::quoted(key),
             Dialect::BigQuery if !plain(key) => Ok(super::super::support::text::quoted(key)),
             _ => Ok(format!("`{}`", key.replace('`', "``"))),
@@ -138,11 +158,26 @@ impl Project<'_> {
                         format!("`{path}` is not declared in the project's sources"),
                     )
                 })?;
-            let relation = declared
-                .split('.')
-                .map(|key| self.quote(key))
-                .collect::<Result<Vec<_>, _>>()?
-                .join(".");
+            let (relation, columns) = match self.target {
+                #[cfg(feature = "clickhouse")]
+                Dialect::ClickHouse => {
+                    if declared != &path {
+                        return Err(unresolved_node(
+                            "table",
+                            format!("`{path}` does not exactly match `{declared}`"),
+                        ));
+                    }
+                    clickhouse_declared::binding(declared, columns)?
+                }
+                _ => (
+                    declared
+                        .split('.')
+                        .map(|key| self.quote(key))
+                        .collect::<Result<Vec<_>, _>>()?
+                        .join("."),
+                    columns,
+                ),
+            };
             (relation, declared_columns(columns)?, None)
         };
         let qualifier = match field(table, "alias") {
@@ -408,7 +443,7 @@ impl Project<'_> {
                 let (value, ty) = if expr.get("within_group").is_some() {
                     self.percentile(call, inputs)?
                 } else {
-                    self.aggregate(call, inputs)?
+                    self.aggregate(call, (inputs, grouped))?
                 };
                 (value, key.clone(), ty)
             } else if let Some(key) = &alias {
@@ -460,6 +495,10 @@ impl Project<'_> {
             }
         };
         let wide = match target {
+            #[cfg(feature = "clickhouse")]
+            Dialect::ClickHouse => {
+                return Ok((clickhouse_declared::sum(reference, result)?, result));
+            }
             Dialect::BigQuery => "BIGNUMERIC".to_owned(),
             Dialect::Snowflake if scale == MAX_DECIMAL_PRECISION => {
                 return Err(outside(
@@ -486,7 +525,13 @@ impl Project<'_> {
         Ok((sum, result))
     }
 
-    fn aggregate(&self, call: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+    fn aggregate(
+        &self,
+        call: &Value,
+        (inputs, grouped): (&[Input], bool),
+    ) -> Result<(String, DuckdbType), Refusal> {
+        #[cfg(not(feature = "clickhouse"))]
+        let _ = grouped;
         let fields = understood(call, "aggregate", &["name", "args", "set_quantifier"])?;
         let [arg] = list(fields, "args") else {
             return Err(refused("aggregate", "expected one argument".to_owned()));
@@ -500,9 +545,20 @@ impl Project<'_> {
             && let Some(star) = arg.get("star")
         {
             understood(star, "star", &[])?;
+            if self.target == Dialect::ClickHouse {
+                return Ok(("toInt64(count())".to_owned(), DuckdbType::BIGINT));
+            }
             return Ok(("COUNT(*)".to_owned(), DuckdbType::BIGINT));
         }
         let (sql, ty) = self.expression(arg, inputs)?;
+        #[cfg(feature = "clickhouse")]
+        if self.target == Dialect::ClickHouse {
+            return clickhouse_declared::aggregate(
+                (&op, quantifier, grouped),
+                (&sql, ty),
+                self.log,
+            );
+        }
         match (op.as_str(), quantifier) {
             ("COUNT", Some("distinct")) => {
                 Ok((format!("COUNT(DISTINCT {sql})"), DuckdbType::BIGINT))
@@ -525,6 +581,12 @@ impl Project<'_> {
     }
 
     fn percentile(&self, body: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+        if self.target == Dialect::ClickHouse {
+            return Err(outside(
+                "within_group",
+                "unproved ClickHouse percentile interpolation".to_owned(),
+            ));
+        }
         let fields = understood(body, "within_group", &["this", "order_by"])?;
         let call = understood(
             &body["this"]["function"],
@@ -639,6 +701,10 @@ impl Project<'_> {
             .unwrap_or_default()
             .to_ascii_uppercase();
         match name.as_str() {
+            #[cfg(feature = "clickhouse")]
+            _ if self.target == Dialect::ClickHouse => {
+                clickhouse_declared::window(&name, (&value.sql, value.ty), &spec)
+            }
             "FIRST_VALUE" => Ok((format!("FIRST_VALUE({}) {spec}", value.sql), value.ty)),
             "AVG" if matches!(value.ty, DuckdbType::Signed { .. }) => {
                 let (wide, float) = match self.target {
@@ -698,6 +764,7 @@ impl Project<'_> {
 
     fn midnight(&self, value: &str) -> String {
         let ty = match self.target {
+            Dialect::ClickHouse => "Nullable(DateTime64(6, 'UTC'))",
             Dialect::BigQuery => "DATETIME",
             _ => "TIMESTAMP_NTZ",
         };
@@ -731,6 +798,9 @@ impl Project<'_> {
             }
         };
         let sql = match (self.target, unit.as_str()) {
+            (Dialect::ClickHouse, _) => {
+                self.midnight(&format!("dateTrunc('{unit}', {time}, 'UTC')"))
+            }
             (Dialect::BigQuery, "WEEK") => format!("DATETIME_TRUNC({time}, ISOWEEK)"),
             (Dialect::BigQuery, _) => format!("DATETIME_TRUNC({time}, {unit})"),
             (Dialect::Snowflake, "WEEK") => {
@@ -769,6 +839,9 @@ impl Project<'_> {
                 Some("double"),
                 DuckdbType::Signed { .. } | DuckdbType::Hugeint | DuckdbType::Decimal { .. },
             ) => {
+                if self.target == Dialect::ClickHouse {
+                    return Ok((format!("toFloat64({value})"), DuckdbType::Double));
+                }
                 let float = if self.target == Dialect::BigQuery {
                     "FLOAT64"
                 } else {
@@ -813,6 +886,10 @@ impl Project<'_> {
                 ));
             }
             let sql = match self.target {
+                Dialect::ClickHouse => {
+                    let op = if subtract { "-" } else { "+" };
+                    format!("({left} {op} INTERVAL {count} {unit})")
+                }
                 Dialect::BigQuery => {
                     let op = if subtract {
                         "DATETIME_SUB"
@@ -887,7 +964,9 @@ impl Project<'_> {
                 "expected exact inputs or a guarded floating ratio".to_owned(),
             ));
         }
-        let sql = if self.target == Dialect::BigQuery {
+        let sql = if self.target == Dialect::ClickHouse {
+            format!("(toFloat64({left}) / toFloat64({right}))")
+        } else if self.target == Dialect::BigQuery {
             format!("IEEE_DIVIDE(CAST({left} AS FLOAT64), CAST({right} AS FLOAT64))")
         } else {
             let infinity = if self.target == Dialect::Snowflake {
@@ -910,6 +989,24 @@ impl Project<'_> {
             return Err(refused("expression", "missing expression".to_owned()));
         };
         match kind {
+            "concat" if self.target == Dialect::ClickHouse => {
+                let fields = understood(body, kind, &["left", "right"])?;
+                let (left, a) = self.expression(field(fields, "left"), inputs)?;
+                let (right, b) = self.expression(field(fields, "right"), inputs)?;
+                if ![a, b]
+                    .iter()
+                    .all(|ty| matches!(ty, DuckdbType::Varchar | DuckdbType::Signed { .. }))
+                {
+                    return Err(outside(
+                        kind,
+                        "expected integer or text operands".to_owned(),
+                    ));
+                }
+                Ok((
+                    format!("concat(toString({left}),toString({right}))"),
+                    DuckdbType::Varchar,
+                ))
+            }
             "column" | "name_path" => {
                 let column = self.column(node, inputs)?;
                 Ok((column.sql, column.ty))
