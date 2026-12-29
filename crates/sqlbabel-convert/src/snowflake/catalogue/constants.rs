@@ -127,7 +127,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: COMMON_TABLE,
         constructs: &["clause:with"],
-        conditions: "A single recursive UNION ALL can grow named whole-number columns from an integer anchor. A column list renames the query's columns in order and must match their number.",
+        conditions: "WITH can mix ordinary queries and recursive UNION ALL queries, with or without RECURSIVE. Each recursive query names every column and reads itself once in the step. Numbers keep their scale. Text, binary, boolean, floating-point and temporal columns keep their type. A step such as DATEADD can widen a TIMESTAMP_NTZ column to nanosecond precision under timestamp_range. A column list renames the query's columns in order and must match their number.",
         failures: &[],
     },
     RuleSpec {
@@ -1305,7 +1305,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: PIVOT_RULE,
         constructs: &["node:pivot", "node:unpivot"],
-        conditions: "UNPIVOT on fixed-point columns of one type in a subquery names each column and emits its value, skipping NULL unless INCLUDE NULLS is specified. A FROM source PIVOT(SUM or MAX(an unqualified column) FOR an unqualified column IN (distinct text literals)), with an alias column list naming every output column or none: one row per distinct combination of the source's other columns, NULL a group like any value, then for each listed key the aggregate over that group's rows whose key equals it exactly, NULL when none do; rows whose key is NULL or not listed only form their group. Over no rows, no rows. Without an alias column list the other columns keep their names and each key column uses its explicit alias or is named by its text in single quotes, case and spaces as written, as recorded; a key holding a quote or backslash then refuses. With a partial alias list, with another aggregate, a computed key or measure, or no other column to group by, it is not converted.",
+        conditions: "UNPIVOT on fixed-point columns of one type in a subquery names each column and emits its value, skipping NULL unless INCLUDE NULLS is specified. PIVOT groups by the remaining source columns and applies SUM, MAX, MIN, AVG or COUNT to one unqualified column for each listed text or whole-number key. Missing values give zero for COUNT and NULL otherwise. DEFAULT ON NULL can replace NULL with a constant. A key alias replaces the literal heading, an aggregate alias adds a suffix, and an alias column list must name every output. Dynamic keys, computed keys or measures, and sources without a grouping column are refused.",
         failures: &[],
     },
     RuleSpec {

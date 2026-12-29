@@ -5,13 +5,63 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value, json};
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
 
 use crate::snowflake::conversion::_helpers::support::tree::{
-    LITERAL_STRING, Payload, field, identifier_name, list, node_construct, node_kind,
-    payload_object, require_understood,
+    LITERAL_STRING, Payload, field, identifier_name, integer_literal, list, node_construct,
+    node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::PIVOT_AGGREGATES;
+
+/// Snowflake accepts one aggregate, optionally named with a suffix for every pivoted key.
+fn pivot_aggregate(pivot: &Payload) -> Result<(&Payload, &Value, String), Refusal> {
+    let construct = node_construct("pivot");
+    let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
+    let [aggregate] = list(pivot, "expressions") else {
+        return Err(refuse("a PIVOT of other than one aggregate"));
+    };
+    let (aggregate, suffix) = if let Some(alias) = aggregate.get("alias") {
+        let fields = payload_object(alias, &construct)?;
+        require_understood(
+            fields,
+            &["this", "alias", "alias_explicit_as", "alias_keyword"],
+            &construct,
+        )?;
+        let name = identifier_name(&alias["alias"])
+            .ok_or_else(|| refuse("expected an aggregate alias"))?;
+        (&alias["this"], format!("_{name}"))
+    } else {
+        (aggregate, String::new())
+    };
+    let call = match node_kind(aggregate) {
+        Some(("aggregate_function", call)) => payload_object(call, &construct)?,
+        _ => return Err(refuse("expected a PIVOT aggregate")),
+    };
+    require_understood(call, &["name", "args"], &construct)?;
+    let name = call.get("name").and_then(Value::as_str).unwrap_or_default();
+    if !PIVOT_AGGREGATES.contains(&name.to_ascii_uppercase().as_str()) {
+        return Err(refuse(
+            "Snowflake PIVOT supports SUM, MAX, MIN, COUNT or AVG",
+        ));
+    }
+    let [measured] = list(call, "args") else {
+        return Err(refuse("a PIVOT aggregate of other than one column"));
+    };
+    Ok((call, measured, suffix))
+}
+
+/// A default is evaluated independently of the rows being grouped.
+fn constant_default(node: &Value) -> bool {
+    match node_kind(node) {
+        Some(("literal" | "null" | "boolean", _)) => true,
+        Some(("neg" | "paren" | "cast", inner)) => constant_default(&inner["this"]),
+        Some(("add" | "sub" | "mul" | "div", inner)) => {
+            constant_default(&inner["left"]) && constant_default(&inner["right"])
+        }
+        _ => false,
+    }
+}
 
 /// `pivot` over a source of `columns` as a subquery grouping its other columns, one aggregate per key.
 pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<Value, Refusal> {
@@ -19,26 +69,16 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
     require_understood(
         pivot,
-        &["this", "expressions", "fields", "alias", "alias_columns"],
+        &[
+            "this",
+            "expressions",
+            "fields",
+            "alias",
+            "alias_columns",
+            "default_on_null",
+        ],
         &construct,
     )?;
-    let [aggregate] = list(pivot, "expressions") else {
-        return Err(refuse("a PIVOT of other than one aggregate"));
-    };
-    let call = match node_kind(aggregate) {
-        Some(("aggregate_function", call)) => payload_object(call, &construct)?,
-        _ => return Err(refuse("a PIVOT aggregate other than SUM or MAX")),
-    };
-    require_understood(call, &["name", "args"], &construct)?;
-    let name = call.get("name").and_then(Value::as_str).unwrap_or_default();
-    if !PIVOT_AGGREGATES.contains(&name.to_ascii_uppercase().as_str()) {
-        return Err(refuse("a PIVOT aggregate other than SUM or MAX"));
-    }
-    let [measured] = list(call, "args") else {
-        return Err(refuse("a PIVOT aggregate of other than one column"));
-    };
-    let measured_name = unqualified_column(measured)
-        .ok_or_else(|| refuse("a PIVOT aggregate of other than an unqualified column"))?;
     let [spread] = list(pivot, "fields") else {
         return Err(refuse("a PIVOT with other than one FOR ... IN"));
     };
@@ -51,6 +91,30 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
     let key_name = unqualified_column(key)
         .ok_or_else(|| refuse("a PIVOT FOR other than an unqualified column"))?;
     let keys = list(spread, "expressions");
+    if keys.iter().any(|item| {
+        matches!(
+            node_kind(item),
+            Some(("pivot_any" | "select" | "subquery" | "union", _))
+        )
+    }) {
+        return Err(refuse(
+            "dynamic PIVOT is not supported: list the output keys explicitly",
+        ));
+    }
+    let (call, measured, suffix) = pivot_aggregate(pivot)?;
+    let default = pivot.get("default_on_null").filter(|v| !v.is_null());
+    if default.is_some_and(|value| !constant_default(value)) {
+        return Err(refuse(
+            "PIVOT DEFAULT ON NULL requires a constant expression",
+        ));
+    }
+    let measured_name = unqualified_column(measured)
+        .ok_or_else(|| refuse("a PIVOT aggregate of other than an unqualified column"))?;
+    let numeric = columns.iter().any(|column| {
+        column.name == key_name
+            && matches!(column.data_type, SnowflakeType::Number { scale: 0, .. })
+    });
+    let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut literals = Vec::with_capacity(keys.len());
     let mut headings = Vec::with_capacity(keys.len());
     for key in keys {
@@ -63,18 +127,18 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
         } else {
             (key, None)
         };
-        let text = text_literal(literal).ok_or_else(|| refuse("expected a PIVOT text literal"))?;
+        let heading = literal_heading(literal, numeric)
+            .ok_or_else(|| refuse("expected a text or whole-number PIVOT key"))?;
+        seen.insert(heading.clone());
         literals.push(literal);
-        headings.push(alias.unwrap_or_else(|| format!("'{text}'")));
+        headings.push(match alias {
+            Some(name) => format!("{name}{suffix}"),
+            None if numeric => format!("{heading}{suffix}"),
+            None => format!("'{heading}{suffix}'"),
+        });
     }
-    let texts: BTreeSet<&str> = literals
-        .iter()
-        .filter_map(|literal| text_literal(literal))
-        .collect();
-    if keys.is_empty() || texts.len() != keys.len() {
-        return Err(refuse(
-            "a PIVOT IN list of other than distinct text literals",
-        ));
+    if keys.is_empty() || seen.len() != keys.len() {
+        return Err(refuse("expected distinct PIVOT literals"));
     }
     let groups: Vec<&ColumnSpec> = columns
         .iter()
@@ -90,7 +154,11 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
     }
     let listed = list(pivot, "alias_columns");
     let names: Vec<Value> = match listed.len() {
-        0 if texts.iter().any(|text| text.contains(['\'', '\\'])) => {
+        0 if literals
+            .iter()
+            .filter_map(|key| text_literal(key))
+            .any(|text| text.contains(['\'', '\\'])) =>
+        {
             return Err(refuse(
                 "a PIVOT key holding a quote or backslash without an alias column list, whose \
                  column name no recording shows",
@@ -120,8 +188,11 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
         let case = json!({ "case": { "whens": [[{ "eq": { "left": key, "right": literal } }, measured]] } });
         let mut keyed = call.clone();
         keyed.insert("args".to_owned(), json!([case]));
-        expressions
-            .push(json!({ "alias": { "this": { "aggregate_function": keyed }, "alias": name } }));
+        let mut result = json!({"aggregate_function": keyed});
+        if let Some(default) = default {
+            result = json!({"coalesce": {"expressions": [result, default]}});
+        }
+        expressions.push(json!({ "alias": { "this": result, "alias": name } }));
     }
     let source = field(pivot, "this", &construct)?;
     let select = json!({ "select": {
@@ -145,6 +216,15 @@ fn unqualified_column(node: &Value) -> Option<String> {
         return None;
     }
     identifier_name(column.get("name")?)
+}
+
+/// Validate the raw key before appending the aggregate suffix and quoting text headings.
+fn literal_heading(node: &Value, numeric: bool) -> Option<String> {
+    if !numeric {
+        return text_literal(node).map(str::to_owned);
+    }
+    let digits = integer_literal(node)?.to_string();
+    (node["literal"]["value"] == digits).then_some(digits)
 }
 
 /// The text of a string literal node.
