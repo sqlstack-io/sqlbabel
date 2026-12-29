@@ -405,11 +405,12 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("SELECT *\nFROM t OPTION(MAXDOP 1)"),
         },
         test_types::FormatSqlTestCase {
-            description: "a SQL Server statement the parser keeps as opaque text is refused",
+            // SQL Server 2022 CU28: use_hint_cu28_receipts.jsonl, 549db7ff3ffa.
+            description: "OPTIMIZE FOR UNKNOWN stays with its SELECT",
             sql: "SELECT * FROM t OPTION (OPTIMIZE FOR UNKNOWN)",
             line_width: None,
             dialect: FormatDialect::SqlServer,
-            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+            expected_outcome: Ok("SELECT *\nFROM t OPTION(OPTIMIZE FOR UNKNOWN)"),
         },
     ];
     for test_case in test_cases {

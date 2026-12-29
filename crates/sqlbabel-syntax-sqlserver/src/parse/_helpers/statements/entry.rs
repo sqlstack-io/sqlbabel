@@ -583,7 +583,7 @@ impl<'sql> Parser<'sql> {
                     return Err(parser.error());
                 }
             } else {
-                parser.data_type()?;
+                parser.declaration_type()?;
             }
             let kind: String = parser.sql[type_start..parser.last_end()].to_owned();
             let default: Option<Box<Expression>> = match parser.eat_char('=') {

@@ -409,9 +409,9 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
             expected_verdict: ExpectedVerdict::Refused { syntax: true },
         },
         VerdictTestCase {
-            description: "a method of a value is a gap",
+            description: "a method can follow a cast value (CU28 member boundary receipts)",
             sql: "SELECT CAST(N'' AS XML).value('.', 'int')",
-            expected_verdict: ExpectedVerdict::Gap("method_call"),
+            expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
             description: "a procedure takes parameters with defaults and OUTPUT, and a BEGIN ... END body",
@@ -781,6 +781,24 @@ fn given_for_clauses_when_parsing_then_the_tree_keeps_them() {
             sql: "SELECT hierarchyid::Parse('/1/').GetLevel()",
             pointer: "/0/select/expressions/0/method_call/this/scope_resolution/expression/function/name",
             expected_json: r#""Parse""#,
+        },
+        ValueTestCase {
+            description: "a property after a call keeps the variable receiver",
+            sql: "DECLARE @v hierarchyid; SELECT @v.ReadValue(@v, 3).Code",
+            pointer: "/1/select/expressions/0/dot/this/method_call/this/parameter/name",
+            expected_json: r#""v""#,
+        },
+        ValueTestCase {
+            description: "a typed XML declaration retains its mode and qualified collection",
+            sql: "DECLARE @doc AS XML(DOCUMENT [data].[Item List]) = NULL",
+            pointer: "/0/declare/expressions/0/declare_item/kind",
+            expected_json: r#""XML(DOCUMENT [data].[Item List])""#,
+        },
+        ValueTestCase {
+            description: "the middle hint retains its FAST row count",
+            sql: "SELECT t.id FROM items t WHERE t.id > 0 OPTION (MAXDOP 2, FAST 4, FORCE ORDER)",
+            pointer: "/0/select/query_hints/1/query_option/expression/literal/value",
+            expected_json: r#""4""#,
         },
         ValueTestCase {
             description: "the query hint keeps its degree after the result clause",

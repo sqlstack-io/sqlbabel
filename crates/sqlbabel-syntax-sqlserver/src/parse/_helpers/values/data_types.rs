@@ -83,6 +83,51 @@ fn built_in(name: &str, modifiers: &[Modifier], text: &str) -> DataType {
 }
 
 impl<'sql> Parser<'sql> {
+    /// DECLARE keeps the complete type spelling, including the XML collection and mode.
+    pub(crate) fn declaration_type(&mut self) -> Parsing<()> {
+        let offset = if self.char_at(1, '.') { 2 } else { 0 };
+        if !self.char_at(offset + 1, '(')
+            || !self
+                .peek_at(offset)
+                .is_some_and(|token| token.value.eq_ignore_ascii_case(XML_TYPE) && is_name(token))
+        {
+            self.data_type()?;
+            return Ok(());
+        }
+        if offset != 0 {
+            self.name()?;
+            self.expect_char('.')?;
+        }
+        self.name()?;
+        self.expect_char('(')?;
+        if self.is(|token| token.kind == TokenKind::Number(NumberKind::Integer)) {
+            let size = self
+                .advance()?
+                .value
+                .parse::<u32>()
+                .map_err(|_| self.error())?;
+            if self.eat_char(',') {
+                let scale = self
+                    .expect_token(|token| token.kind == TokenKind::Number(NumberKind::Integer))?;
+                if !(1..=38).contains(&size) || !scale.value.parse::<u32>().is_ok_and(|n| n <= size)
+                {
+                    return Err(self.error());
+                }
+            } else if !(1..=8000).contains(&size) {
+                return Err(self.error());
+            }
+        } else {
+            if self.kw_in(0, &["CONTENT", "DOCUMENT"]) && !self.char_at(1, '.') {
+                self.at += 1;
+            }
+            self.name()?;
+            if self.eat_char('.') {
+                self.name()?;
+            }
+        }
+        self.expect_char(')')
+    }
+
     /// A data type: `[schema.]name [( n [, m] | MAX )]`, with the two-word spellings.
     pub(crate) fn data_type(&mut self) -> Parsing<DataType> {
         let first: Token = self.expect_token(is_any_name)?;

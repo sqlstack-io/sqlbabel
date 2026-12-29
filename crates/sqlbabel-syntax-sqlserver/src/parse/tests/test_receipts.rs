@@ -69,6 +69,21 @@ fn given_recorded_sql_server_verdicts_when_parsing_each_statement_then_the_parse
             receipts: include_str!("fixtures/grammar_edges_cu28_receipts.jsonl"),
             expected_disagreements: Vec::new(),
         },
+        ReceiptsTestCase {
+            description: "scalar receivers, combined hints and declarations under SQL Server 2022 CU28 PARSEONLY",
+            receipts: include_str!("fixtures/member_rules_cu28_receipts.jsonl"),
+            expected_disagreements: Vec::new(),
+        },
+        ReceiptsTestCase {
+            description: "member, query hint and XML type boundaries under SQL Server 2022 CU28 PARSEONLY",
+            receipts: include_str!("fixtures/member_boundaries_cu28_receipts.jsonl"),
+            expected_disagreements: Vec::new(),
+        },
+        ReceiptsTestCase {
+            description: "USE HINT names, pairs and OPTIMIZE FOR UNKNOWN under SQL Server 2022 CU28 PARSEONLY",
+            receipts: include_str!("fixtures/use_hint_cu28_receipts.jsonl"),
+            expected_disagreements: Vec::new(),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

@@ -794,7 +794,7 @@ impl<'sql> Parser<'sql> {
         {
             let token = self.advance()?;
             if self.is_char('.') && self.kw_at(1, "NODES") {
-                let call = self.xml_variable_method(&token)?;
+                let call = self.xml_nodes(&token)?;
                 let explicit = self.eat_kw("AS");
                 let mut node = Alias::new(call, self.name()?);
                 node.alias_explicit_as = explicit;

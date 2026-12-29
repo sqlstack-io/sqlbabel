@@ -14,11 +14,12 @@ use sqlbabel_syntax::expressions::typed_functions::models::{
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::{SourceSpan, Span};
 
-use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_any_name, is_name};
+use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_name};
 use crate::parse::_helpers::tree::nodes::{
-    aggregate, case, cast, column_from, function, literal, null, over, paren, subquery, var,
+    aggregate, case, cast, column_from, dot, function, literal, null, over, paren, subquery, var,
     window_function,
 };
+use crate::parse::_helpers::values::expressions::is_condition;
 use crate::parse::constants::{
     AGGREGATES, BUILT_IN_FUNCTIONS, DATE_PARTS, DATEPART_FUNCTIONS, IIF_FUNCTION, MAX_NAME_PARTS,
     MAX_TYPE_PARTS, MIN_COALESCE_ARGUMENTS, NILADIC_FUNCTIONS, NULLIF_ARGUMENTS, RESERVED_CALLS,
@@ -61,31 +62,25 @@ impl<'sql> Parser<'sql> {
         let start: usize = self.offset();
         let mut this: Expression = self.primary_value()?;
         let depth = self.depth();
-        while self.is_char('.')
-            && self.char_at(2, '(')
-            && matches!(
-                this,
-                Expression::Function(_)
-                    | Expression::ScopeResolution(_)
-                    | Expression::MethodCall(_)
-            )
-        {
-            if self.kw_at(1, "MODIFY") {
+        while self.eat_char('.') {
+            if is_condition(&this) {
+                return Err(self.error());
+            }
+            if self.kw("MODIFY") && self.char_at(1, '(') {
                 return Err(self.gap("method_call", start));
             }
             self.link()?;
-            self.at += 1;
-            let method = self.name()?;
-            this = Expression::MethodCall(Box::new(MethodCall::new(
-                this,
-                method,
-                self.method_arguments()?,
-            )));
+            let member = self.name()?;
+            this = match self.is_char('(') {
+                true => Expression::MethodCall(Box::new(MethodCall::new(
+                    this,
+                    member,
+                    self.method_arguments()?,
+                ))),
+                false => dot(this, member),
+            };
         }
         self.restore_depth(depth);
-        if self.is_char('.') && self.is_at(1, is_any_name) {
-            return Err(self.gap("method_call", start));
-        }
         Ok(this)
     }
 
@@ -111,12 +106,6 @@ impl<'sql> Parser<'sql> {
             }
             TokenKind::Variable => {
                 self.at += 1;
-                if self.is_char('.') {
-                    if self.kw_in(1, &["EXIST", "QUERY", "VALUE"]) {
-                        return self.xml_variable_method(&token);
-                    }
-                    return Err(self.gap("variable_method", token.start));
-                }
                 Ok(variable(&token))
             }
             TokenKind::Char('(') => self.parenthesized_primary(),
@@ -253,22 +242,17 @@ impl<'sql> Parser<'sql> {
         self.call(parts)
     }
 
-    /// Variable XML methods take a path literal and, for value(), a SQL type literal.
-    pub(crate) fn xml_variable_method(&mut self, receiver: &Token) -> Parsing<Expression> {
+    /// The table source `@x.nodes(path)` has its own grammar, unlike scalar members.
+    pub(crate) fn xml_nodes(&mut self, receiver: &Token) -> Parsing<Expression> {
         self.expect_char('.')?;
-        let with_type = self.kw("VALUE");
         let method = identifier(&self.advance()?);
         self.expect_char('(')?;
-        let mut args = vec![self.rowset_string()?];
-        if with_type {
-            self.expect_char(',')?;
-            args.push(self.rowset_string()?);
-        }
+        let path = self.rowset_string()?;
         self.expect_char(')')?;
         Ok(Expression::MethodCall(Box::new(MethodCall::new(
             variable(receiver),
             method,
-            args,
+            vec![path],
         ))))
     }
 
@@ -277,7 +261,10 @@ impl<'sql> Parser<'sql> {
         if self.eat_char(')') {
             return Ok(Vec::new());
         }
-        let args = self.comma_list(Self::scalar)?;
+        let args = self.comma_list(|parser| match parser.eat_kw("DEFAULT") {
+            true => Ok(var("DEFAULT")),
+            false => parser.scalar(),
+        })?;
         self.expect_char(')')?;
         Ok(args)
     }
