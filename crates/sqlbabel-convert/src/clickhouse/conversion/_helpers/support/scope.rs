@@ -17,6 +17,8 @@ pub(crate) struct Column {
     pub(crate) nullable: bool,
     /// The least and greatest of its non-NULL values truncated toward zero, when every one is a finite number.
     pub(crate) bounds: Option<(i128, i128)>,
+    /// Every stored integer is distinct and at most one row is NULL.
+    pub(crate) unique_integer: bool,
 }
 
 /// The relation a query block reads.

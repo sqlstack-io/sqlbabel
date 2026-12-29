@@ -146,7 +146,16 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
     if rows_sql.is_empty() {
         return Err(not_fixture());
     }
-    for (column, values) in columns.iter_mut().zip(bounds) {
+    for (column, mut values) in columns.iter_mut().zip(bounds) {
+        if let Some(numbers) = &mut values
+            && matches!(column.data_type, ClickHouseType::Integer { .. })
+            && numbers.len() + 1 >= rows_sql.len()
+        {
+            column.unique_integer = numbers.windows(2).all(|pair| pair[0] < pair[1]) || {
+                numbers.sort_unstable();
+                numbers.windows(2).all(|pair| pair[0] != pair[1])
+            };
+        }
         column.bounds =
             values.and_then(|values| Some((*values.iter().min()?, *values.iter().max()?)));
     }
@@ -220,6 +229,7 @@ fn structure_columns(structure: &str) -> Result<Vec<Column>, Refusal> {
             data_type,
             nullable,
             bounds: None,
+            unique_integer: false,
         });
     }
     Ok(columns)

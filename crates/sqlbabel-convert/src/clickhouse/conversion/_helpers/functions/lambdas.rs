@@ -1,16 +1,111 @@
 //! Bind a unary arrayMap parameter before looking up a free column in the outer query.
 
 use serde_json::Value;
-use sqlbabel_blocks::steps::models::{ArrayLambda, ElementKind, ScalarOperand};
+use sqlbabel_blocks::steps::models::{ArrayLambda, ElementKind, ScalarOperand, ZipLambda};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::dispatch::expression;
+use crate::clickhouse::conversion::_helpers::functions::collections::element_type;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, understood,
 };
 use crate::clickhouse::conversion::_helpers::support::typing::parsed_type;
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
+
+/// Resolve the binder positions separately from the array arguments.
+pub(crate) fn zip_lambda(
+    name: &str,
+    payload: &Value,
+    inputs: [&Value; 2],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let unsupported = || {
+        outside(
+            "lambda",
+            format!(
+                "{name} requires a supported binary lambda and equal-length integer constructors"
+            ),
+        )
+    };
+    let lambda = understood(
+        payload,
+        "lambda",
+        &["parameters", "parameter_types", "body"],
+    )?;
+    let [a, b] = list(lambda, "parameters") else {
+        return Err(unsupported());
+    };
+    let (a, b) = (identifier(a)?, identifier(b)?);
+    if a == b
+        || !matches!(
+            list(lambda, "parameter_types"),
+            [] | [Value::Null, Value::Null]
+        )
+    {
+        return Err(unsupported());
+    }
+    let (operator, binary) = node_kind(field(lambda, "body")).ok_or_else(unsupported)?;
+    let binary = understood(binary, operator, &["left", "right"])?;
+    let binder = |side| {
+        let Some(("column", column)) = node_kind(field(binary, side)) else {
+            return Err(unsupported());
+        };
+        let column = understood(column, "column", &["name"])?;
+        identifier(field(column, "name"))
+    };
+    let (left, right) = (binder("left")?, binder("right")?);
+    if !(left == a && right == b || left == b && right == a) {
+        return Err(unsupported());
+    }
+    let length = |node: &Value| match node_kind(node) {
+        Some(("array", array)) => {
+            let items = list(array.as_object()?, "expressions");
+            items
+                .iter()
+                .all(|item| {
+                    matches!(
+                        node_kind(item),
+                        Some(("column" | "literal" | "null", _))
+                    ) || matches!(node_kind(item), Some(("neg", neg)) if matches!(node_kind(&neg["this"]),Some(("literal",_))))
+                })
+                .then_some(items.len())
+        }
+        Some(("function", call))
+            if call["name"].as_str()?.starts_with("emptyArray")
+                && list(call.as_object()?, "args").is_empty() =>
+        {
+            Some(0)
+        }
+        _ => None,
+    };
+    let n = length(inputs[0]).ok_or_else(unsupported)?;
+    if length(inputs[1]) != Some(n) {
+        return Err(unsupported());
+    }
+    let first = expression(inputs[0], site)?;
+    let second = expression(inputs[1], site)?;
+    let step = ZipLambda {
+        name,
+        operator,
+        reversed: left == b,
+        length: n,
+        inputs: [
+            (&first.sql, element_type(&first).ok_or_else(unsupported)?),
+            (&second.sql, element_type(&second).ok_or_else(unsupported)?),
+        ],
+    };
+    let (sql, result) = step.marked(site.log).ok_or_else(unsupported)?;
+    let Some(result) = result else {
+        return Ok(Emitted::typed(sql, first.data_type, false));
+    };
+    let ty = match result.kind {
+        ElementKind::Integer { signed, bits } => ClickHouseType::Integer { signed, bits },
+        ElementKind::Float64 => ClickHouseType::Float64,
+        _ => return Err(unsupported()),
+    };
+    Ok(Emitted::typed(sql, ty, result.nullable))
+}
 
 /// Only the bound name may occur on the left. The right must be an independent integer.
 pub(crate) fn array_map(

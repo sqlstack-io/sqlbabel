@@ -16,3 +16,5 @@ pub(crate) mod temporal;
 pub(crate) mod tuple_math;
 pub(crate) mod tuples;
 pub(crate) mod variants;
+pub(crate) mod windows;
+pub(crate) mod zip_lambdas;

@@ -368,7 +368,6 @@ unregistered_blocks = [
     "VARIANT_TEXT",
     "VARIANT_TYPE_NAME",
     "VARIANT_WRITTEN",
-    "WINDOW_FRAME",
     "ZONE_CHECKED",
     "ZONE_TO_ZONE",
 ]

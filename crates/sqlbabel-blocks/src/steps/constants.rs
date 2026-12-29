@@ -46,8 +46,14 @@ pub const EMPTY_ARRAYS: &[(&str, &str, &str)] = &[
 pub const INTEGER_AGGREGATE_ID: &str = "clickhouse.integer_aggregate";
 /// Pointwise operations on positional integer fields.
 pub const TUPLE_OPERATION_ID: &str = "clickhouse.tuple_operation";
+/// Ranking and navigation over integer columns.
+pub const INTEGER_WINDOW_ID: &str = "clickhouse.window";
+/// A two-input transform with positional integer binders.
+pub const ZIP_LAMBDA_ID: &str = "clickhouse.array_zip_lambda";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    ZIP_LAMBDA_ID,
+    INTEGER_WINDOW_ID,
     TUPLE_OPERATION_ID,
     INTEGER_AGGREGATE_ID,
     ARRAY_PROJECT_ID,

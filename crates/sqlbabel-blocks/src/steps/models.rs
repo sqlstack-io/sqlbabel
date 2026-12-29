@@ -28,6 +28,21 @@ impl TypedStep {
     }
 }
 
+/// Two integer arrays of the same known length, in source order.
+#[derive(Debug)]
+pub struct ZipLambda<'a> {
+    /// Consumer of the predicate or mapped integer.
+    pub name: &'a str,
+    /// Binary operation on the two bound elements.
+    pub operator: &'a str,
+    /// The second binder occurs on the left of the operation.
+    pub reversed: bool,
+    /// Length proved by the constructors, before binding the lambda.
+    pub length: usize,
+    /// Independent array expressions and their element types.
+    pub inputs: [(&'a str, ScalarOperand); 2],
+}
+
 /// A unary array transformation with at most one independent scalar capture.
 #[derive(Clone, Copy, Debug)]
 pub enum ArrayLambda<'a> {
@@ -215,6 +230,25 @@ impl Signature {
         }
         Ok(())
     }
+}
+
+/// A window over direct integer columns. Navigation requires a proven unique ordering key.
+#[derive(Debug)]
+pub struct IntegerWindow<'a> {
+    /// Source operation, before translating frame-sensitive names.
+    pub name: &'a str,
+    /// Value column, absent for ranking.
+    pub value: Option<(&'a str, ScalarOperand)>,
+    /// A literal offset or one-based position. Explicit defaults are not supported.
+    pub position: Option<u32>,
+    /// Optional grouping column.
+    pub partition: Option<(&'a str, ScalarOperand)>,
+    /// Ordering column and whether it is unique including NULL.
+    pub key: (&'a str, ScalarOperand, bool),
+    /// Direction and NULL placement.
+    pub order: SortOrder,
+    /// Explicit ROWS from unbounded preceding to unbounded following, otherwise omitted.
+    pub full_rows: bool,
 }
 
 /// The two independent choices on an ORDER BY key, after resolving source defaults.

@@ -34,6 +34,26 @@ const UINT64: ClickHouseType = ClickHouseType::Integer {
 fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
     let test_cases = [
         ConstructorTestCase {
+            description: "a ROWS frame changes peer ranking",
+            query: "SELECT rank() OVER (ORDER BY n ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS r FROM input",
+            expected_signature: Err("verified frame"),
+        },
+        ConstructorTestCase {
+            description: "an explicit zero offset reads the nullable value on the same row",
+            query: "SELECT lead(n, 0) OVER (ORDER BY ordinal DESC) AS r FROM input",
+            expected_signature: Ok("clickhouse.window(Window(lead,UInt32 DESC NULLS LAST,partition=false,position=0,default=omitted)->Nullable(Int8),Nullable(Int8))"),
+        },
+        ConstructorTestCase {
+            description: "zipping must not pad a shorter input",
+            query: "SELECT arrayFilter((x,y) -> y > x, [1,2], [3]) AS r",
+            expected_signature: Err("equal-length"),
+        },
+        ConstructorTestCase {
+            description: "the second binder may not be replaced by an outer column",
+            query: "SELECT arrayFirstIndex((x,y) -> x > x1, [1], [2]) AS r FROM input",
+            expected_signature: Err("binary lambda"),
+        },
+        ConstructorTestCase {
             description: "a zero in just one denominator prevents row division",
             query: "SELECT tupleIntDiv((4, 5), (2, 0)) AS r",
             expected_signature: Err("tupleIntDiv"),

@@ -9,6 +9,7 @@ use crate::clickhouse::conversion::_helpers::expressions::literals::{
     condition, quoted_text, rendered,
 };
 use crate::clickhouse::conversion::_helpers::queries::fixture::fixture;
+use crate::clickhouse::conversion::_helpers::queries::windows::window;
 use crate::clickhouse::conversion::_helpers::support::scope::{Column, Scope, Site};
 use crate::clickhouse::conversion::_helpers::support::tree::{
     digits_value, field, identifier, list, node_kind, outside, quoted, refused, understood,
@@ -329,6 +330,17 @@ fn projected(
                 ));
             }
             let value = field(alias, "this");
+            if let Some(("window_function", payload)) = node_kind(value) {
+                if site.scope.column(&name).is_some()
+                    || filter.is_some_and(|node| references(node, &name))
+                {
+                    return Err(refused(
+                        "window_function",
+                        "a window alias hides an input or occurs in WHERE".to_owned(),
+                    ));
+                }
+                return Ok(vec![(name, window(payload, site)?)]);
+            }
             let reduced = match (single, node_kind(value)) {
                 (true, Some(("parameterized_agg", payload))) => Some(aggregate(payload, site)?),
                 (true, Some(("function", payload))) => reduction(payload, site)?,
