@@ -80,6 +80,13 @@ fn given_unaliased_items_when_converted_and_run_on_duckdb_then_they_take_snowfla
             ],
         },
         ColumnNameTestCase {
+            description: "PIVOT keeps delimiters on grouping labels but not on key aliases",
+            sql: "SELECT * FROM (SELECT 3 AS \"SalesArea\", 'east' AS k, 9 AS amount) \
+                  PIVOT(MAX(amount) FOR k IN ('east' AS \"EastTotal\"))",
+            flags: &[],
+            expected_names: names(&["\"SalesArea\"", "EastTotal"]),
+        },
+        ColumnNameTestCase {
             description: "a complete PIVOT alias list replaces delimited grouping and key names",
             sql: "SELECT * FROM (SELECT 3 AS \"Sales Area\", 'O''Brien' AS k, 9 AS amount) \
                   PIVOT(MAX(amount) FOR k IN ('O''Brien')) AS p(region, high)",
@@ -486,14 +493,6 @@ fn given_unaliased_items_no_receipt_names_when_converting_then_each_refuses_with
             sql: "SELECT SIGN(n) FROM input",
             flags: &["--project", UNALIASED_PROJECT],
             mention: "add an alias, such as `AS \"SIGN(N)\"`",
-            expected_outcome: convert_outcome(1, false),
-        },
-        ConvertTestCase {
-            description: "PIVOT cannot silently drop delimiters from a grouping name",
-            sql: "SELECT * FROM (SELECT 3 AS \"SalesArea\", 'east' AS k, 9 AS amount) \
-                  PIVOT(MAX(amount) FOR k IN ('east'))",
-            flags: &[],
-            mention: "PIVOT output spelling is uncertain",
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {

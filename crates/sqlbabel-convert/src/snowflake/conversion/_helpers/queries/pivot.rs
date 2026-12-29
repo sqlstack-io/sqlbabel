@@ -5,10 +5,8 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value, json};
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
-use sqlbabel_parse::reserves_name;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
-use sqlbabel_syntax::Dialect;
 
 use crate::snowflake::conversion::_helpers::queries::query::OUTPUT_NAME_MAX_CHARS;
 use crate::snowflake::conversion::_helpers::support::tree::{
@@ -17,14 +15,18 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::constants::PIVOT_AGGREGATES;
 
-/// PIVOT can keep delimiters in a grouping heading. Only infer names that need no delimiters.
-fn plain_name(name: &str) -> bool {
+/// Only automatic grouping labels keep delimiters. These quotes are data, not SQL escapes.
+fn grouping_label(name: &str) -> String {
     let mut bytes = name.bytes();
-    bytes
+    if bytes
         .next()
         .is_some_and(|b| b.is_ascii_uppercase() || b == b'_')
         && bytes.all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || matches!(b, b'_' | b'$'))
-        && reserves_name(name, Dialect::Snowflake) == Some(false)
+    {
+        name.to_owned()
+    } else {
+        format!("\"{name}\"")
+    }
 }
 
 /// Snowflake accepts one aggregate, optionally named with a suffix for every pivoted key.
@@ -84,19 +86,16 @@ fn pivot_names(
     headings: Vec<String>,
 ) -> Result<Vec<Value>, Refusal> {
     let names: Vec<Value> = match listed.len() {
-        0 if groups.iter().any(|group| !plain_name(&group.name))
-            || literals
-                .iter()
-                .filter_map(|key| text_literal(key))
-                .any(|text| {
-                    text.contains(['\'', '"', '\\']) || text.chars().any(char::is_control)
-                }) =>
+        0 if literals
+            .iter()
+            .filter_map(|key| text_literal(key))
+            .any(|text| text.contains('\\')) =>
         {
             return Err(uncertain_names());
         }
         0 => groups
             .iter()
-            .map(|group| group.name.clone())
+            .map(|group| grouping_label(&group.name))
             .chain(headings)
             .map(|name| json!({ "name": name, "quoted": true }))
             .collect(),
@@ -108,12 +107,12 @@ fn pivot_names(
             ));
         }
     };
-    let mut distinct: BTreeSet<String> = BTreeSet::new();
     for identifier in &names {
         let name = identifier_name(identifier).ok_or_else(uncertain_names)?;
-        if (!listed.is_empty() && !plain_name(&name))
+        if name.is_empty()
+            || name.contains('\\')
+            || name.chars().any(char::is_control)
             || name.chars().count() > OUTPUT_NAME_MAX_CHARS
-            || !distinct.insert(name.to_ascii_uppercase())
         {
             return Err(uncertain_names());
         }
@@ -170,13 +169,6 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
     }
     let (call, measured, suffix) = pivot_aggregate(pivot)?;
     let listed = list(pivot, "alias_columns");
-    if listed.is_empty()
-        && suffix
-            .strip_prefix('_')
-            .is_some_and(|name| !plain_name(name))
-    {
-        return Err(uncertain_names());
-    }
     let default = pivot.get("default_on_null").filter(|v| !v.is_null());
     if default.is_some_and(|value| !constant_default(value)) {
         return Err(refuse(
@@ -198,9 +190,6 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
             require_understood(fields, &["this", "alias", "alias_explicit_as"], &construct)?;
             let heading = unqualified_column(&alias["alias"])
                 .ok_or_else(|| refuse("expected a simple PIVOT key alias"))?;
-            if listed.is_empty() && !plain_name(&heading) {
-                return Err(uncertain_names());
-            }
             (&alias["this"], Some(heading))
         } else {
             (key, None)
@@ -212,7 +201,7 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
         headings.push(match alias {
             Some(name) => format!("{name}{suffix}"),
             None if numeric => format!("{heading}{suffix}"),
-            None => format!("'{heading}{suffix}'"),
+            None => format!("'{}{suffix}'", heading.replace('\'', "''")),
         });
     }
     if keys.is_empty() || seen.len() != keys.len() {
