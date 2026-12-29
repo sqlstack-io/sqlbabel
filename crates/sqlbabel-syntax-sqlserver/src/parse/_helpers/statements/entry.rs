@@ -510,15 +510,52 @@ impl<'sql> Parser<'sql> {
             }
             return Err(self.gap("declare_cursor", start));
         }
+        let declaration_start = self.at;
         let expressions: Vec<Expression> = self.comma_list(|parser| {
             let first: usize = parser.at;
             let name: Token = parser.expect_token(|token| token.kind == TokenKind::Variable)?;
             let has_as: bool = parser.eat_kw("AS");
-            if parser.kw_in(0, &["CURSOR", "TABLE"]) {
+            if parser.kw("CURSOR") {
                 return Err(parser.gap("declare_cursor_or_table", start));
             }
             let type_start: usize = parser.offset();
-            parser.data_type()?;
+            if parser.eat_kw("TABLE") {
+                if first != declaration_start {
+                    return Err(parser.error());
+                }
+                parser.parenthesized(|parser| {
+                    if parser.kw_in(0, &["PRIMARY", "UNIQUE", "CHECK", "INDEX", "CONSTRAINT"])
+                        || parser.kw_at(1, "AS")
+                    {
+                        return Err(parser.gap("table_variable_constraint", parser.offset()));
+                    }
+                    parser.name()?;
+                    parser.data_type()?;
+                    if parser.kw_in(
+                        0,
+                        &[
+                            "COLLATE",
+                            "DEFAULT",
+                            "IDENTITY",
+                            "PRIMARY",
+                            "UNIQUE",
+                            "CHECK",
+                            "INDEX",
+                            "ROWGUIDCOL",
+                            "NOT",
+                            "NULL",
+                        ],
+                    ) {
+                        return Err(parser.gap("table_variable_option", parser.offset()));
+                    }
+                    Ok(())
+                })?;
+                if parser.is_char(',') || parser.is_char('=') {
+                    return Err(parser.error());
+                }
+            } else {
+                parser.data_type()?;
+            }
             let kind: String = parser.sql[type_start..parser.last_end()].to_owned();
             let default: Option<Box<Expression>> = match parser.eat_char('=') {
                 true => Some(Box::new(parser.scalar()?)),

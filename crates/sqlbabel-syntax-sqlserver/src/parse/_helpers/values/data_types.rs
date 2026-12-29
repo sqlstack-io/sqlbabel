@@ -122,6 +122,9 @@ impl<'sql> Parser<'sql> {
         }
         let mut modifiers: Vec<Modifier> = Vec::new();
         if name == XML_TYPE && self.is_char('(') {
+            if self.char_at(1, ',') {
+                return Err(self.error_at(self.at + 1));
+            }
             return Err(self.gap("xml_schema_collection", self.offset()));
         }
         if self.is_char('(') {

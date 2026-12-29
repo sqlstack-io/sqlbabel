@@ -89,6 +89,9 @@ impl<'sql> Parser<'sql> {
             TokenKind::Variable => {
                 self.at += 1;
                 if self.is_char('.') {
+                    if self.kw_in(1, &["EXIST", "QUERY", "VALUE"]) {
+                        return self.xml_variable_method(&token);
+                    }
                     return Err(self.gap("variable_method", token.start));
                 }
                 Ok(variable(&token))
@@ -147,7 +150,7 @@ impl<'sql> Parser<'sql> {
                 "NEXT" if self.kw_at(1, "VALUE") && self.kw_at(2, "FOR") => {
                     return self.next_value_for();
                 }
-                "$ACTION" | "$IDENTITY" | "$ROWGUID" => {
+                "$ACTION" | "$IDENTITY" | "$ROWGUID" | "$NODE_ID" | "$FROM_ID" | "$TO_ID" => {
                     self.at += 1;
                     return Ok(column_from(vec![identifier(token)]));
                 }
@@ -190,6 +193,10 @@ impl<'sql> Parser<'sql> {
             }
             if parts.len() == 1 && self.kw("$PARTITION") {
                 return self.partition_call(parts);
+            }
+            if parts.len() == 1 && self.kw_in(0, &["$NODE_ID", "$FROM_ID", "$TO_ID"]) {
+                parts.push(identifier(&self.advance()?));
+                return Ok(column_from(parts));
             }
             if self
                 .peek()
@@ -234,6 +241,25 @@ impl<'sql> Parser<'sql> {
             return Ok(column_from(parts));
         }
         self.call(parts)
+    }
+
+    /// Variable XML methods take a path literal and, for value(), a SQL type literal.
+    pub(crate) fn xml_variable_method(&mut self, receiver: &Token) -> Parsing<Expression> {
+        self.expect_char('.')?;
+        let with_type = self.kw("VALUE");
+        let method = identifier(&self.advance()?);
+        self.expect_char('(')?;
+        let mut args = vec![self.rowset_string()?];
+        if with_type {
+            self.expect_char(',')?;
+            args.push(self.rowset_string()?);
+        }
+        self.expect_char(')')?;
+        Ok(Expression::MethodCall(Box::new(MethodCall::new(
+            variable(receiver),
+            method,
+            args,
+        ))))
     }
 
     fn method_arguments(&mut self) -> Parsing<Vec<Expression>> {

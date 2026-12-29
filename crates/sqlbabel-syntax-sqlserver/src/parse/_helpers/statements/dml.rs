@@ -3,7 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{BooleanLiteral, Identifier, TableRef};
 use sqlbabel_syntax::expressions::queries::models::{Where, With};
-use sqlbabel_syntax::expressions::statements::models::{Merge, OutputClause, When, Whens};
+use sqlbabel_syntax::expressions::statements::models::{Merge, OutputClause, Schema, When, Whens};
 use sqlbabel_syntax::expressions::types::models::Tuple;
 
 use crate::parse::_helpers::statements::queries::set_with;
@@ -63,10 +63,63 @@ impl<'sql> Parser<'sql> {
 
     /// `OUTPUT ...`, when it comes next.
     fn output_clause(&mut self) -> Parsing<Option<OutputClause>> {
-        match self.kw("OUTPUT") {
-            true => Err(self.gap("output", self.offset())),
-            false => Ok(None),
+        if !self.eat_kw("OUTPUT") {
+            return Ok(None);
         }
+        let columns = self.comma_list(|parser| {
+            if parser.kw_in(0, &["WHERE", "FROM", "INTO", "VALUES", "SELECT"])
+                || parser.peek().is_none()
+            {
+                return Err(parser.error());
+            }
+            if !parser.kw_in(0, &["INSERTED", "DELETED"])
+                || !parser.char_at(1, '.')
+                || parser.char_at(2, '*')
+            {
+                return Err(parser.gap("output_expression", parser.offset()));
+            }
+            let column = column_from(parser.multipart(2)?);
+            if parser.peek().is_some()
+                && !parser.is_char(',')
+                && !parser.is_char(';')
+                && !parser.kw_in(
+                    0,
+                    &[
+                        "INTO", "WHERE", "FROM", "VALUES", "SELECT", "DEFAULT", "OPTION",
+                    ],
+                )
+            {
+                return Err(parser.gap("output_expression", parser.offset()));
+            }
+            Ok(column)
+        })?;
+        let into_table = if self.eat_kw("INTO") {
+            if self
+                .peek()
+                .is_some_and(|token| token.kind == crate::scan::models::TokenKind::Variable)
+            {
+                return Err(self.gap("output_variable", self.offset()));
+            }
+            let target = Expression::Table(Box::new(table(self.multipart(4)?)));
+            Some(if self.is_char('(') {
+                Expression::Schema(Box::new(Schema {
+                    this: Some(Box::new(target)),
+                    expressions: self
+                        .parenthesized(|parser| parser.name().map(Expression::Identifier))?,
+                }))
+            } else {
+                target
+            })
+        } else {
+            None
+        };
+        if self.kw("OUTPUT") {
+            return Err(self.gap("second_output", self.offset()));
+        }
+        Ok(Some(OutputClause {
+            columns,
+            into_table,
+        }))
     }
 
     /// `INSERT [INTO] t [(columns)] { VALUES (...), ... | query | DEFAULT VALUES | EXEC ... }`.
@@ -80,7 +133,12 @@ impl<'sql> Parser<'sql> {
         let mut node = insert(self.dml_target(&DML_TARGET_REFUSED_HINTS)?);
         node.keyword_span = keyword_span;
         if self.is_char('(') {
-            node.columns = self.parenthesized(Parser::name)?;
+            node.columns = self.parenthesized(|parser| {
+                if parser.kw_in(0, &["$FROM_ID", "$TO_ID"]) {
+                    return Ok(identifier(&parser.advance()?));
+                }
+                parser.name()
+            })?;
         }
         node.output = self.output_clause()?;
         if self.eat_kw("VALUES") {

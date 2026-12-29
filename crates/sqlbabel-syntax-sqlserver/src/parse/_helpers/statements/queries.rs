@@ -756,7 +756,18 @@ impl<'sql> Parser<'sql> {
             .peek()
             .is_some_and(|token| token.kind == TokenKind::Variable)
         {
-            let mut reference: TableRef = table(vec![identifier(&self.advance()?)]);
+            let token = self.advance()?;
+            if self.is_char('.') && self.kw_at(1, "NODES") {
+                let call = self.xml_variable_method(&token)?;
+                let explicit = self.eat_kw("AS");
+                let mut node = Alias::new(call, self.name()?);
+                node.alias_explicit_as = explicit;
+                self.expect_char('(')?;
+                node.column_aliases.push(self.name()?);
+                self.expect_char(')')?;
+                return Ok(Expression::Alias(Box::new(node)));
+            }
+            let mut reference: TableRef = table(vec![identifier(&token)]);
             let explicit: bool = self.kw("AS");
             reference.alias = self.table_alias()?;
             reference.alias_explicit_as = explicit;
@@ -1054,7 +1065,7 @@ impl<'sql> Parser<'sql> {
         Ok(Expression::Alias(Box::new(node)))
     }
 
-    fn rowset_string(&mut self) -> Parsing<Expression> {
+    pub(crate) fn rowset_string(&mut self) -> Parsing<Expression> {
         if !self.is(|token| matches!(token.kind, TokenKind::String { .. })) {
             return Err(self.error());
         }
