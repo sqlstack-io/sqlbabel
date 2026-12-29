@@ -1,5 +1,9 @@
 # Evidence coverage
 
+Translation reports measure **forms over an inline fixture**. Each case supplies its inputs.
+The Snowflake project census checks **statements over declared tables** for conversion without
+running them. Neither a parser result nor a passing fixture predicts a project's conversion rate.
+
 A rule converts only what recorded cases prove. Every case passing is not enough: reviews kept
 finding rules that accepted shapes and values no case recorded, such as GET with a computed key
 starting with `$`, ARRAY_POSITION of `1` among elements written `1.0`, window aggregates over

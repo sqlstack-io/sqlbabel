@@ -1,8 +1,8 @@
 # Translation results measure
 
-How much documented Snowflake syntax SQLBabel translates to DuckDB with results matching
-Snowflake, measured over the syntax catalogue in `coverage/syntax`. It is reported
-separately from syntax coverage, and every figure comes from the checker.
+The checker counts **forms over an inline fixture** against `coverage/syntax`. It compares
+DuckDB results with Snowflake recordings. Syntax verification measures parsing separately.
+For **statements over declared tables**, a Snowflake project census checks conversion, not rows.
 See [Compare compatibility offline](compatibility.md) to count matching row cases and forms
 with a direct example separately from this strict measure.
 

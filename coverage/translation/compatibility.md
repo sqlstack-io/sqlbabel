@@ -23,6 +23,12 @@ hashes, row counts, reviewed exclusions and a supporting example for each credit
 
 ## The figures answer different questions
 
+The translation figures measure **forms over an inline fixture** and the recorded cases that
+exercise them. The route report uses the same basis. Its open-input column asks whether the
+writer depends on particular input values. It does not test whether the reader can resolve a
+table supplied by the caller. For **statements over declared tables**, a Snowflake project
+census checks conversion without executing the statements.
+
 | Figure | Numerator | Denominator |
 | --- | --- | --- |
 | Verified syntax | Forms the syntax checker marks `verified` | Catalogue forms except `absent` |

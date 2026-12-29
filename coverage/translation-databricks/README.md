@@ -1,5 +1,7 @@
 # Databricks translation results measure
 
+This catalogue counts **forms over an inline fixture**. It does not measure statements over declared tables.
+
 How much documented Databricks SQL syntax SQLBabel translates to DuckDB with results matching
 Databricks, measured over the syntax catalogue in `coverage/syntax-databricks`. The files, outcomes,
 form states and figures are the ones `coverage/translation/README.md` describes for Snowflake; this

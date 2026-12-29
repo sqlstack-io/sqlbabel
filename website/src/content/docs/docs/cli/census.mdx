@@ -107,6 +107,10 @@ Converts with a blocked upstream model: 1
 
 ## Coverage report
 
+For a Snowflake project, the report checks **statements over declared tables**. It counts files
+that convert without running the SQL. The [translation catalogue](/docs/coverage/) measures
+**forms over an inline fixture** separately.
+
 `--detailed` and `--anonymous` print a coverage report instead of diagnostics: construct counts,
 refusals by category and construct, and what blocks files through the model graph.
 

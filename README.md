@@ -11,7 +11,7 @@
 <h3 align="center">Evidence-backed SQL translation.</h3>
 
 <p align="center">
-  Translate Snowflake, Databricks, BigQuery and Postgres SQL to DuckDB. Every rule is proven against real warehouse results. When SQLBabel won't translate, it tells you exactly why.
+  Convert SQL to DuckDB and see which parts SQLBabel refuses. Check the coverage basis before applying a result to your own tables.
   <br>
   <a href="https://sqlbabel.io/">Website</a> ·
   <a href="https://sqlbabel.io/docs/">Docs</a> ·
@@ -37,6 +37,13 @@ SQLBabel's original Snowflake tokenizer, parser and syntax tree started as a mod
 - **See what's blocking you.** Scan a SQL project to find what converts and what needs attention.
 - **Choose what to accept.** Allow or refuse each known difference in `sqlbabel.toml`.
 - **Test locally.** Run converted queries on DuckDB against small fixtures, in tests and CI.
+
+## What coverage measures
+
+- **Forms over an inline fixture** count documented SQL features tested with inputs supplied by the case itself. For example, a matching `SUM` over `VALUES` does not show that `SELECT SUM(total) FROM orders` converts.
+- **Statements over declared tables** use table and column types supplied separately from the query. Run `sqlbabel census` on a Snowflake project to check which files convert. It does not compare rows.
+
+Syntax verification measures parsing only. The translation catalogues measure forms over an inline fixture, even for dialects that also accept project declarations.
 
 ## Get started
 
