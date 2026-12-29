@@ -45,18 +45,21 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::{
     convert_expression, convert_held,
 };
 use crate::snowflake::conversion::_helpers::expressions::temporal::temporal_cast;
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
 use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
 use crate::snowflake::conversion::_helpers::support::scope::{
     Context, Emitted, Literal, VariantRoot,
 };
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    LITERAL_NUMBER, field, node_construct, node_kind, payload_object, require_understood,
+    LITERAL_NUMBER, LITERAL_STRING, field, node_construct, node_kind, payload_object,
+    require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    GET_PATH_NAME, LITERAL_KIND, NEGATE_KIND, PARSE_JSON_RULE, PARSE_JSON_VARIANT, SUBSCRIPT_PAIR,
-    TRY_PARSE_JSON_NAME, VARIANT_CAST, VARIANT_COMPUTED_GET, VARIANT_HELD_UNREAD, VARIANT_INSPECT,
-    VARIANT_NAME, VARIANT_PATH, VARIANT_TYPE_NAME,
+    GET_PATH_NAME, KEEP_NULL_CONSTRUCTOR, LITERAL_KIND, NEGATE_KIND, OBJECT_CONSTRUCT_RULE,
+    PARSE_JSON_RULE, PARSE_JSON_VARIANT, SUBSCRIPT_PAIR, TRY_PARSE_JSON_NAME, VARIANT_CAST,
+    VARIANT_COMPUTED_GET, VARIANT_HELD_UNREAD, VARIANT_INSPECT, VARIANT_NAME, VARIANT_PATH,
+    VARIANT_TYPE_NAME,
 };
 use crate::snowflake::conversion::constants::{
     IS_INTEGER_NAME, KIND_CAST_TARGETS, VARIANT_KIND_CAST, VARIANT_KIND_RULE,
@@ -429,6 +432,23 @@ pub(crate) fn variant_inspect(
             format!("{name} takes one argument"),
         ));
     };
+    if matches!(name, "IS_NULL_VALUE")
+        && let Some([object, key]) = builtin(value, GET_NAME, site)
+        && let Some([written, column]) = builtin(object, KEEP_NULL_CONSTRUCTOR, site)
+        && key == written
+        && key["literal"]["literal_type"] == LITERAL_STRING
+        && column.get("column").is_some()
+        && let operand = convert_expression(column, site)?
+        && matches!(operand.data_type, SnowflakeType::TimestampTz { .. })
+    {
+        let _inspect = log.rule(VARIANT_INSPECT);
+        let _path = log.rule(VARIANT_PATH);
+        let _object = log.rule(OBJECT_CONSTRUCT_RULE);
+        return Ok(Emitted::new(
+            format!("({} IS NULL)", operand.sql),
+            SnowflakeType::Boolean,
+        ));
+    }
     let base = variant_operand(value, construct, site)?;
     let held = base.is_variant_held();
     match name {

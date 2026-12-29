@@ -66,7 +66,7 @@ fn snowflake_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertRe
             arguments.overrides.as_deref(),
         ),
     )?;
-    let (schema, warnings, choices) = (project.schema, project.warnings, project.choices);
+    let (schema, mut warnings, choices) = (project.schema, project.warnings, project.choices);
     let mut verified_overrides = project.verified_overrides;
     verified_overrides.extend_from_slice(&arguments.verified_overrides);
     let arguments = &ConvertArguments {
@@ -100,6 +100,15 @@ fn snowflake_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertRe
         (&schema, &options),
         (&choices, &parameters, profile),
     )?;
+    if report.converted {
+        for result in &analysis.conversions {
+            for column in result.lost_offsets() {
+                warnings.push(format!(
+                    "Column `{column}`: DuckDB keeps the TIMESTAMP_TZ instant but drops the original UTC offset."
+                ));
+            }
+        }
+    }
     with_warnings(
         (sql, analysis.parsed),
         (&project.bindings, stages),

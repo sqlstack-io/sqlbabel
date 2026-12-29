@@ -16,6 +16,7 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::{
     convert_expression, convert_held,
 };
 use crate::snowflake::conversion::_helpers::expressions::strings::as_text;
+use crate::snowflake::conversion::_helpers::expressions::temporal_functions::builtin;
 use crate::snowflake::conversion::_helpers::expressions::windows::{order_item, order_key};
 use crate::snowflake::conversion::_helpers::support::divergence::{allows, diverge};
 use crate::snowflake::conversion::_helpers::support::scope::{
@@ -30,7 +31,7 @@ use crate::snowflake::conversion::_helpers::support::typed_leaves::{built_kind, 
 use crate::snowflake::conversion::constants::DUPLICATE_VARIANTS;
 use crate::snowflake::conversion::constants::{
     ARRAY_AGG_ANY_ORDER, ARRAY_AGG_RULE, LISTAGG_ANY_ORDER, LISTAGG_RULE, MEDIAN_EXACT_DIGITS,
-    PERCENTILE_DECIMALS, PERCENTILE_EXTRA_DIGITS, PERCENTILE_FRACTION_DIGITS,
+    OBJECT_CONSTRUCTOR, PERCENTILE_DECIMALS, PERCENTILE_EXTRA_DIGITS, PERCENTILE_FRACTION_DIGITS,
     PERCENTILE_MAX_PRECISION, PERCENTILE_RULE,
 };
 use sqlbabel_policy::policy::constants::{
@@ -273,7 +274,8 @@ impl Ordered<'_> {
             ));
         }
         let present = emitted.sql.clone();
-        let variant_element = emitted.data_type == SnowflakeType::SemiStructured;
+        let variant_element = emitted.data_type == SnowflakeType::SemiStructured
+            && builtin(value, OBJECT_CONSTRUCTOR, self.site).is_none();
         let held = builds_held(std::slice::from_ref(&emitted));
         let leaf_kind = built_kind(std::slice::from_ref(&emitted));
         if self.by == Ordering::Unordered {

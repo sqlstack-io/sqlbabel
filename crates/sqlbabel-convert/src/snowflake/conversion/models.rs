@@ -157,6 +157,14 @@ pub struct Converted {
 }
 
 impl Converted {
+    /// Output columns whose original UTC offsets DuckDB cannot recover from the instant.
+    pub fn lost_offsets(&self) -> impl Iterator<Item = &str> {
+        self.columns.iter().filter_map(|column| {
+            (matches!(column.data_type, SnowflakeType::TimestampTz { .. }) && !column.utc_offset)
+                .then_some(column.name.as_str())
+        })
+    }
+
     /// The source locations of the expression whose raise produced the error `message`.
     pub fn raise_locations(&self, message: &str) -> &[SourceLocation] {
         raise_id(message)

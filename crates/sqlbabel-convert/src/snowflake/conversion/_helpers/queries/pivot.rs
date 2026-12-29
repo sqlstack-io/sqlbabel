@@ -5,11 +5,12 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value, json};
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
 
 use crate::snowflake::conversion::_helpers::support::tree::{
-    LITERAL_STRING, Payload, field, identifier_name, list, node_construct, node_kind,
-    payload_object, require_understood,
+    LITERAL_STRING, Payload, field, identifier_name, integer_literal, list, node_construct,
+    node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::PIVOT_AGGREGATES;
 
@@ -19,7 +20,14 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
     let refuse = |reason: &str| outside_conditions(construct.clone(), reason.to_owned());
     require_understood(
         pivot,
-        &["this", "expressions", "fields", "alias", "alias_columns"],
+        &[
+            "this",
+            "expressions",
+            "fields",
+            "alias",
+            "alias_columns",
+            "default_on_null",
+        ],
         &construct,
     )?;
     let [aggregate] = list(pivot, "expressions") else {
@@ -27,12 +35,19 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
     };
     let call = match node_kind(aggregate) {
         Some(("aggregate_function", call)) => payload_object(call, &construct)?,
-        _ => return Err(refuse("a PIVOT aggregate other than SUM or MAX")),
+        _ => return Err(refuse("expected a PIVOT aggregate")),
     };
     require_understood(call, &["name", "args"], &construct)?;
     let name = call.get("name").and_then(Value::as_str).unwrap_or_default();
     if !PIVOT_AGGREGATES.contains(&name.to_ascii_uppercase().as_str()) {
-        return Err(refuse("a PIVOT aggregate other than SUM or MAX"));
+        return Err(refuse(
+            "a PIVOT aggregate other than SUM, MAX, MIN or COUNT",
+        ));
+    }
+    if let Some(default) = pivot.get("default_on_null").filter(|v| !v.is_null())
+        && !(name.eq_ignore_ascii_case("count") && integer_literal(default) == Some(0))
+    {
+        return Err(refuse("only COUNT with DEFAULT ON NULL (0) is supported"));
     }
     let [measured] = list(call, "args") else {
         return Err(refuse("a PIVOT aggregate of other than one column"));
@@ -51,6 +66,11 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
     let key_name = unqualified_column(key)
         .ok_or_else(|| refuse("a PIVOT FOR other than an unqualified column"))?;
     let keys = list(spread, "expressions");
+    let numeric = columns.iter().any(|column| {
+        column.name == key_name
+            && matches!(column.data_type, SnowflakeType::Number { scale: 0, .. })
+    });
+    let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut literals = Vec::with_capacity(keys.len());
     let mut headings = Vec::with_capacity(keys.len());
     for key in keys {
@@ -63,18 +83,14 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
         } else {
             (key, None)
         };
-        let text = text_literal(literal).ok_or_else(|| refuse("expected a PIVOT text literal"))?;
+        let heading = literal_heading(literal, numeric)
+            .ok_or_else(|| refuse("expected a text or whole-number PIVOT key"))?;
+        seen.insert(heading.clone());
         literals.push(literal);
-        headings.push(alias.unwrap_or_else(|| format!("'{text}'")));
+        headings.push(alias.unwrap_or(heading));
     }
-    let texts: BTreeSet<&str> = literals
-        .iter()
-        .filter_map(|literal| text_literal(literal))
-        .collect();
-    if keys.is_empty() || texts.len() != keys.len() {
-        return Err(refuse(
-            "a PIVOT IN list of other than distinct text literals",
-        ));
+    if keys.is_empty() || seen.len() != keys.len() {
+        return Err(refuse("expected distinct PIVOT literals"));
     }
     let groups: Vec<&ColumnSpec> = columns
         .iter()
@@ -90,7 +106,11 @@ pub(crate) fn pivot_subquery(pivot: &Payload, columns: &[ColumnSpec]) -> Result<
     }
     let listed = list(pivot, "alias_columns");
     let names: Vec<Value> = match listed.len() {
-        0 if texts.iter().any(|text| text.contains(['\'', '\\'])) => {
+        0 if literals
+            .iter()
+            .filter_map(|key| text_literal(key))
+            .any(|text| text.contains(['\'', '\\'])) =>
+        {
             return Err(refuse(
                 "a PIVOT key holding a quote or backslash without an alias column list, whose \
                  column name no recording shows",
@@ -145,6 +165,15 @@ fn unqualified_column(node: &Value) -> Option<String> {
         return None;
     }
     identifier_name(column.get("name")?)
+}
+
+/// Snowflake quotes text headings but uses the digits alone for whole numbers.
+fn literal_heading(node: &Value, numeric: bool) -> Option<String> {
+    if !numeric {
+        return text_literal(node).map(|text| format!("'{text}'"));
+    }
+    let digits = integer_literal(node)?.to_string();
+    (node["literal"]["value"] == digits).then_some(digits)
 }
 
 /// The text of a string literal node.

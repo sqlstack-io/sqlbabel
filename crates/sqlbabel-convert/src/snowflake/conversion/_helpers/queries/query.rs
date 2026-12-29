@@ -1111,8 +1111,8 @@ fn window_reads(select: &Payload, key: &str) -> bool {
     seen
 }
 
-/// Widen recursive integer seeds because DuckDB fixes column types from the anchor.
-fn recursive_integers(
+/// DuckDB fixes column types from the anchor. Widen counters, but retain dates and fixed scales.
+fn recursive_union(
     cte: &Payload,
     name: &str,
     context: &Context<'_>,
@@ -1121,7 +1121,8 @@ fn recursive_integers(
     let refuse = || {
         outside_conditions(
             construct.clone(),
-            "expected a recursive UNION ALL with named whole-number columns".to_owned(),
+            "expected a recursive UNION ALL with named, compatible numeric or date columns"
+                .to_owned(),
         )
     };
     let union = cte
@@ -1149,9 +1150,13 @@ fn recursive_integers(
         let mut pending: Vec<_> = select.values().collect();
         while let Some(node) = pending.pop() {
             if let Some(fields) = node.as_object() {
-                if ["select", "window", "aggregate_function", "subquery"]
+                if ["select", "window", "subquery"]
                     .iter()
                     .any(|key| fields.contains_key(*key) && !fields[*key].is_null())
+                    || (matches!(side, "right")
+                        && fields
+                            .get("aggregate_function")
+                            .is_some_and(|v| !v.is_null()))
                 {
                     return Err(refuse());
                 }
@@ -1171,33 +1176,63 @@ fn recursive_integers(
             return Err(refuse());
         }
         let (sql, columns) = convert_query(query, None, scope, false)?;
-        if names.is_empty()
-            || names.len() != columns.len()
-            || !columns
-                .iter()
-                .all(|c| matches!(c.data_type, SnowflakeType::Number { scale: 0, .. }))
-        {
+        if names.is_empty() || names.len() != columns.len() {
             return Err(refuse());
         }
         Ok((sql, columns))
     };
     let (anchor, mut columns) = branch("left", context)?;
+    let mut seeds: Vec<String> = Vec::new();
+    let mut aliases: Vec<String> = Vec::new();
     for (column, alias) in columns.iter_mut().zip(names) {
-        *column = ColumnSpec::new(
-            identifier_name(alias).ok_or_else(refuse)?,
-            SnowflakeType::Number {
-                precision: sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION,
-                scale: 0,
-            },
-        );
+        let key = identifier_name(alias).ok_or_else(refuse)?;
+        let quoted = quoted_identifier(&key, context.log);
+        aliases.push(quoted.clone());
+        let ty = match column.data_type {
+            SnowflakeType::Number { scale: 0, .. } => {
+                seeds.push(format!("{quoted}::DECIMAL(38,0)"));
+                SnowflakeType::Number {
+                    precision: sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION,
+                    scale: 0,
+                }
+            }
+            ty @ (SnowflakeType::Date | SnowflakeType::Number { .. }) => {
+                seeds.push(quoted);
+                ty
+            }
+            _ => return Err(refuse()),
+        };
+        *column = ColumnSpec::new(key, ty);
     }
     let mut step = context.clone();
     step.ctes.push((name.to_owned(), columns.clone()));
-    let (recursive, _) = branch("right", &step)?;
-    Ok((
-        format!("SELECT COLUMNS(*)::DECIMAL(38,0) FROM ({anchor}) UNION ALL ({recursive})"),
-        columns,
-    ))
+    let (recursive, next) = branch("right", &step)?;
+    for (seed, value) in columns.iter().zip(next) {
+        if seed.data_type != value.data_type
+            && !matches!(
+                (seed.data_type, value.data_type),
+                (
+                    SnowflakeType::Number { scale: 0, .. },
+                    SnowflakeType::Number { scale: 0, .. }
+                )
+            )
+        {
+            return Err(refuse());
+        }
+    }
+    let widened = if columns
+        .iter()
+        .all(|c| matches!(c.data_type, SnowflakeType::Number { scale: 0, .. }))
+    {
+        format!("SELECT COLUMNS(*)::DECIMAL(38,0) FROM ({anchor})")
+    } else {
+        format!(
+            "SELECT {} FROM ({anchor}) AS seed({})",
+            seeds.join(", "),
+            aliases.join(", ")
+        )
+    };
+    Ok((format!("{widened} UNION ALL ({recursive})"), columns))
 }
 
 /// WITH: each CTE converted in turn, each visible to the ones after it.
@@ -1217,12 +1252,6 @@ pub(crate) fn convert_with<'a>(
     let with = payload_object(with, &construct)?;
     require_understood(with, &["ctes", "recursive"], &construct)?;
     let recursive = flag(with, "recursive");
-    if recursive && list(with, "ctes").len() != 1 {
-        return Err(outside_conditions(
-            construct,
-            "expected a single recursive CTE".to_owned(),
-        ));
-    }
     let fixture = |name: &str| {
         outer.is_none()
             && context
@@ -1245,8 +1274,8 @@ pub(crate) fn convert_with<'a>(
             .ok_or_else(|| missing(construct.clone(), "a CTE has no name".to_owned()))?;
         let _muted = fixture(&name).then(|| context.log.muted());
         let (delayed, clocks) = delayed_clocks(select).unzip();
-        let (sql, mut columns) = if recursive {
-            recursive_integers(cte, &name, &extended)?
+        let (sql, mut columns) = if recursive && index + 1 == names.len() {
+            recursive_union(cte, &name, &extended)?
         } else {
             convert_output(
                 delayed.as_ref().unwrap_or(field(cte, "this", &construct)?),
