@@ -1,6 +1,13 @@
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
 
+#[cfg(feature = "clickhouse")]
+pub(crate) struct SourceMappingTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) tables: serde_json::Value,
+    pub(crate) expected_mention: &'static str,
+}
+
 pub(crate) struct CatalogueTestCase {
     pub(crate) description: &'static str,
     pub(crate) statements: &'static [&'static str],

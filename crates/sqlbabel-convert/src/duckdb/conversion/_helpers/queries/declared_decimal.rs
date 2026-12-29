@@ -99,6 +99,9 @@ impl Project<'_> {
             ));
         }
         let result = match self.target {
+            Dialect::ClickHouse => format!(
+                "CAST(if(throwIf(ifNull(abs({sql}) >= 10000000000, 0), 'Overflow in DECIMAL(12,2)'), NULL, {sql}) AS Nullable(Decimal(12,2)))"
+            ),
             Dialect::BigQuery => format!(
                 "IF(ABS({sql}) >= BIGNUMERIC '1e10', ERROR('Overflow in DECIMAL(12,2)'), {sql})"
             ),
@@ -189,6 +192,10 @@ impl Project<'_> {
                         _ => return Err(invalid()),
                     };
                 let sql = match self.target {
+                    Dialect::ClickHouse if scale == 0 => {
+                        format!("CAST({value} AS Nullable(Decimal(38,0)))")
+                    }
+                    Dialect::ClickHouse => format!("toDecimal128('{value}', {scale})"),
                     Dialect::BigQuery if scale == 0 => format!("CAST({value} AS BIGNUMERIC)"),
                     Dialect::BigQuery => format!("BIGNUMERIC '{value}'"),
                     _ => format!("CAST({value} AS DECIMAL({width},{scale}))"),
@@ -228,7 +235,9 @@ impl Project<'_> {
                         if !matches!(scale, Term::Decimal(3)) {
                             return Err(invalid());
                         }
-                        let value = if self.target == Dialect::Databricks
+                        let value = if self.target == Dialect::ClickHouse {
+                            format!("CAST({op}({sql}, 2) AS Nullable(Decimal(38,2)))")
+                        } else if self.target == Dialect::Databricks
                             && matches!(op.as_str(), "TRUNC")
                         {
                             format!("CAST(({sql} - ({sql} % 0.01)) AS DECIMAL(38,2))")

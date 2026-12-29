@@ -9,9 +9,9 @@ use crate::duckdb::conversion::main::open_input::open_input;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{
     ConvertTestCase, EffectRefuseTestCase, EffectTestCase, InputFactsTestCase, MetricTestCase,
-    OpenInputTestCase, RefuseTestCase, StepCallTestCase,
+    OpenInputTestCase, RefuseTestCase, SourceMappingTestCase, StepCallTestCase,
 };
-use serde_json::Map;
+use serde_json::{Map, json};
 use sqlbabel_blocks::temporal::main::truncate_timestamp_to_date::truncate_timestamp_to_date;
 use sqlbabel_blocks::weekdays::main::weekday_shift::weekday_shift;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -22,6 +22,63 @@ const EFFECT_SETUP: [&str; 2] = [
     "CREATE TABLE t (a INTEGER, b VARCHAR)",
     "INSERT INTO t VALUES (1, 'x'), (2, 'y'), (3, NULL)",
 ];
+
+#[test]
+fn given_declared_sources_when_binding_then_only_explicit_unique_destinations_are_used() {
+    let query = "WITH totals AS (SELECT sum(amount) AS total FROM source.sales.orders) SELECT total FROM totals";
+    let columns = json!([["amount", "DECIMAL(12,2)"]]);
+    let mapped = json!({"physical":["Reports","Orders"], "columns":columns});
+    let test_cases = [
+        SourceMappingTestCase {
+            description: "physical spelling is case sensitive",
+            tables: json!({"source.sales.orders":mapped}),
+            expected_mention: "FROM \"Reports\".\"Orders\"",
+        },
+        SourceMappingTestCase {
+            description: "no implicit catalogue removal",
+            tables: json!({"source.sales.orders":columns}),
+            expected_mention: "needs an explicit ClickHouse database",
+        },
+        SourceMappingTestCase {
+            description: "a physical path shadows a mapping",
+            tables: json!({"source.sales.orders":mapped,"Reports.Orders":columns}),
+            expected_mention: "both map to",
+        },
+        SourceMappingTestCase {
+            description: "a bare name might use the same database",
+            tables: json!({"source.sales.orders":mapped,"Orders":columns}),
+            expected_mention: "ambiguous default database",
+        },
+        SourceMappingTestCase {
+            description: "two case variants are ambiguous",
+            tables: json!({"source.sales.orders":mapped,"Source.sales.orders":mapped}),
+            expected_mention: "ambiguous DuckDB declarations",
+        },
+        SourceMappingTestCase {
+            description: "the logical name must match exactly",
+            tables: json!({"Source.sales.orders":mapped}),
+            expected_mention: "does not exactly match",
+        },
+        SourceMappingTestCase {
+            description: "a dotted database cannot represent a catalogue",
+            tables: json!({"source.sales.orders":{"physical":["source.sales","orders"],"columns":columns}}),
+            expected_mention: "needs an explicit ClickHouse database",
+        },
+    ];
+    for test_case in test_cases {
+        let result = analyze_project(
+            query,
+            test_case.tables.as_object().expect("table declarations"),
+            (Dialect::ClickHouse, DuckdbOptions::default()),
+        )
+        .map_or_else(|error| error.reason, |result| result.sql);
+        assert!(
+            result.contains(test_case.expected_mention),
+            "{}: {result}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_plain_weekday_shifts_when_converting_then_clickhouse_and_bigquery_keep_the_guard() {
