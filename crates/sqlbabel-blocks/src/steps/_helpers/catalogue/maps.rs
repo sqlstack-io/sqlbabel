@@ -59,15 +59,13 @@ impl MapStep {
         if !matches!(
             integer,
             "UInt8" | "UInt16" | "UInt32" | "Int8" | "Int16" | "Int32"
-        ) || ty.nullable
-            || !matches!(
-                ty.kind,
-                ElementKind::Integer {
-                    bits: 8 | 16 | 32,
-                    ..
-                }
-            )
-        {
+        ) || !matches!(
+            ty.kind,
+            ElementKind::Integer {
+                bits: 8 | 16 | 32,
+                ..
+            }
+        ) {
             return None;
         }
         let matches = "list_filter(map_entries(p[1]), lambda e: struct_extract(e, 'value')::BIGINT > p[2]::BIGINT)";

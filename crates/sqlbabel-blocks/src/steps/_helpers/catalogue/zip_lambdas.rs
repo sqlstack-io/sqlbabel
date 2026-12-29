@@ -61,6 +61,13 @@ impl ZipLambda<'_> {
                 "arrayAvg" | "arrayProduct"
                     if !intermediate.nullable
                         && w1.max(w2) == u8::BITS as u8
+                        && self.length == 0 =>
+                {
+                    ("0.0::DOUBLE".to_owned(), Some(float))
+                }
+                "arrayAvg" | "arrayProduct"
+                    if !intermediate.nullable
+                        && w1.max(w2) == u8::BITS as u8
                         && (1..=5).contains(&self.length) =>
                 {
                     let agg = if matches!(self.name, "arrayAvg") {

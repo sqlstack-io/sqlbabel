@@ -604,6 +604,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
             expected_types: &[INT32],
         },
         ConvertTestCase {
+            description: "an empty paired product returns a non-null double zero",
+            query: "SELECT arrayProduct((x,y) -> x + y, emptyArrayUInt8(), emptyArrayInt8()) AS r",
+            expected_sql: &["0.0::DOUBLE"],
+            expected_types: &[ClickHouseType::Float64],
+        },
+        ConvertTestCase {
             description: "a whole float is written without DuckDB's .0",
             query: "SELECT toString(d) AS r FROM input ORDER BY ordinal",
             expected_sql: &["regexp_replace(CAST(\"d\" AS VARCHAR), '\\.0$', '')"],
