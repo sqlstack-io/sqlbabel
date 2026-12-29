@@ -10,6 +10,10 @@ pub const TEXT_SPLIT: &str = "duckdb.text_split";
 pub const NORMALIZE_TEXT: &str = "duckdb.normalize_text";
 /// Extract an authority, a suffix or named query fields from HTTP text.
 pub const URL_COMPONENT: &str = "duckdb.url_component";
+/// Ordered fields of compact JSON containers.
+pub const JSON_FIELDS: &str = "duckdb.json_fields";
+/// Insert literal strings and direct text operands into a fixed format.
+pub const TEXT_FORMAT: &str = "duckdb.text_format";
 /// An array with each element cast to the resolved type.
 pub const TYPED_ARRAY: &str = "duckdb.typed_array";
 /// A unary list transformation retaining order and NULL elements.

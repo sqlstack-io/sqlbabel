@@ -9,6 +9,7 @@ use crate::clickhouse::conversion::_helpers::expressions::literals::{
     condition, quoted_text, rendered,
 };
 use crate::clickhouse::conversion::_helpers::functions::calls::type_property;
+use crate::clickhouse::conversion::_helpers::functions::json::dynamic_value;
 use crate::clickhouse::conversion::_helpers::functions::rounding::round_down;
 use crate::clickhouse::conversion::_helpers::functions::strings::column_text;
 use crate::clickhouse::conversion::_helpers::queries::fixture::fixture;
@@ -263,10 +264,19 @@ fn column_call(
         return Ok(None);
     }
     let name = field(call, "name").as_str().unwrap_or_default();
-    if name.starts_with("normalizeUTF8")
+    let dynamic = matches!(
+        name,
+        "dynamicElement" | "dynamicType" | "isDynamicElementInSharedData"
+    );
+    if dynamic
+        || name.starts_with("normalizeUTF8")
+        || name.starts_with("JSONExtractKeys")
+        || name.starts_with("JSONExtractArrayRaw")
         || matches!(
             name,
-            "netloc"
+            "format"
+                | "printf"
+                | "netloc"
                 | "cutToFirstSignificantSubdomain"
                 | "cutToFirstSignificantSubdomainRFC"
                 | "cutToFirstSignificantSubdomainWithWWW"
@@ -282,6 +292,9 @@ fn column_call(
                 name,
                 format!("{name} requires a projection whose alias is not used in WHERE"),
             ));
+        }
+        if dynamic {
+            return dynamic_value(name, inputs, site).map(Some);
         }
         return column_text(name, inputs, site).map(Some);
     }

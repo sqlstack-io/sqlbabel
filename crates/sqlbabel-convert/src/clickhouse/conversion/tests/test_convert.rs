@@ -326,6 +326,36 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
 fn given_unproven_input_bounds_when_converting_then_the_query_is_refused() {
     let test_cases = [
         ConstructTestCase {
+            description: "a nested list must not expose its inner elements",
+            query: "WITH input AS (SELECT * FROM values('x String','[1,[2,3]]')) SELECT JSONExtractArrayRaw(x) AS r FROM input",
+            expected_construct: "fn:JSONEXTRACTARRAYRAW",
+        },
+        ConstructTestCase {
+            description: "a path argument changes the selected object",
+            query: "WITH input AS (SELECT * FROM values('x String','{}')) SELECT JSONExtractKeys(x,'a') AS r FROM input",
+            expected_construct: "fn:JSONEXTRACTKEYS",
+        },
+        ConstructTestCase {
+            description: "a second placeholder needs a second field",
+            query: "WITH input AS (SELECT * FROM values('x String','a')) SELECT format('{}{}',x) AS r FROM input",
+            expected_construct: "fn:FORMAT",
+        },
+        ConstructTestCase {
+            description: "printf may truncate embedded NUL bytes",
+            query: "WITH input AS (SELECT * FROM values('x String','a\\0b')) SELECT printf('%s',x) AS r FROM input",
+            expected_construct: "fn:PRINTF",
+        },
+        ConstructTestCase {
+            description: "the requested Dynamic type must agree with the source byte",
+            query: "WITH input AS (SELECT * FROM values('x UInt8',1)) SELECT dynamicElement(CAST(x AS Dynamic),'UInt16') AS r FROM input",
+            expected_construct: "fn:DYNAMICELEMENT",
+        },
+        ConstructTestCase {
+            description: "computed input is not a physical byte column",
+            query: "WITH input AS (SELECT * FROM values('x UInt8',1)) SELECT dynamicType(CAST(toUInt8(x) AS Dynamic)) AS r FROM input",
+            expected_construct: "fn:DYNAMICTYPE",
+        },
+        ConstructTestCase {
             description: "one fragment invalidates the entire authority proof",
             query: "WITH input AS (SELECT * FROM values('x String','https://a.test/','http://b.test/#c','http://c.test/')) SELECT netloc(x) AS r FROM input",
             expected_construct: "fn:NETLOC",

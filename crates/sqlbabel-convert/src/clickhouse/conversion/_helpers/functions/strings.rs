@@ -25,9 +25,14 @@ pub(crate) fn column_text(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let form = name.strip_prefix("normalizeUTF8");
+    let formatting = matches!(name, "format" | "printf");
     let outside = || {
         let requirement = if form.is_some() {
             "proven input range and canonical order after decomposition"
+        } else if formatting {
+            "bounded text and a literal template with one placeholder per field"
+        } else if name.starts_with("JSONExtract") {
+            "flat unsigned JSON and distinct unescaped keys"
         } else {
             "a verified HTTP authority and unescaped, distinct query fields"
         };
@@ -36,7 +41,21 @@ pub(crate) fn column_text(
             format!("{name} requires a direct String column with {requirement}"),
         )
     };
-    let [input, options @ ..] = inputs else {
+    let (template, args) = if formatting {
+        let Some((arg, args)) = inputs.split_first() else {
+            return Err(outside());
+        };
+        if !matches!(node_kind(arg), Some(("literal", _))) {
+            return Err(outside());
+        }
+        let Some(Literal::Text(text)) = expression(arg, site)?.literal else {
+            return Err(outside());
+        };
+        (Some(text), args)
+    } else {
+        (None, inputs)
+    };
+    let [input, options @ ..] = args else {
         return Err(outside());
     };
     if !matches!(node_kind(input), Some(("column", _))) {
@@ -88,6 +107,33 @@ pub(crate) fn column_text(
         }
         _ => return Err(outside()),
     };
+    if let Some(template) = template {
+        let sql = ty
+            .text_format(name, facts, (&template, key.as_deref()), site.log)
+            .ok_or_else(outside)?;
+        return Ok(Emitted::typed(sql, ClickHouseType::String, column.nullable));
+    }
+    if name.starts_with("JSONExtract") {
+        if name.starts_with("JSONExtractKeysAndValues") {
+            return Err(outside_function(
+                name,
+                "ordered arrays of key-value tuples have no verified type equality".to_owned(),
+            ));
+        }
+        if key.is_some() {
+            return Err(outside());
+        }
+        let sql = ty.json_fields(name, facts, site.log).ok_or_else(outside)?;
+        return Ok(Emitted::typed(
+            sql,
+            ClickHouseType::Array {
+                element: "String",
+                nullable: false,
+                target: "VARCHAR",
+            },
+            false,
+        ));
+    }
     let (sql, array) = ty
         .url_component(name, facts, key.as_deref(), site.log)
         .ok_or_else(outside)?;

@@ -1,8 +1,72 @@
 //! Flat compact JSON, with the first matching key and the original spelling of each scalar.
 
+use serde_json::Value;
+use sqlbabel_blocks::steps::models::{ElementKind, ScalarOperand};
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::clickhouse::conversion::_helpers::expressions::dispatch::expression;
 use crate::clickhouse::conversion::_helpers::expressions::literals::raise;
+use crate::clickhouse::conversion::_helpers::support::scope::Site;
+use crate::clickhouse::conversion::_helpers::support::tree::{
+    field as tree_field, node_kind, outside_function, understood,
+};
 use crate::clickhouse::conversion::constants::{JSON_SCALAR, UNREAD_TEXT_ERROR};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
+
+/// Bind only the explicit cast of a physical column, never a stored Dynamic or a computed expression.
+pub(crate) fn dynamic_value(
+    name: &str,
+    inputs: &[Value],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let outside = || {
+        outside_function(
+            name,
+            format!("{name} requires a direct UInt8 column cast to Dynamic"),
+        )
+    };
+    let [arg, options @ ..] = inputs else {
+        return Err(outside());
+    };
+    let Some(("cast", payload)) = node_kind(arg) else {
+        return Err(outside());
+    };
+    let cast = understood(payload, "cast", &["this", "to"])?;
+    let input = tree_field(cast, "this");
+    if tree_field(cast, "to")
+        != &serde_json::json!({"data_type":"clickhouse","clickhouse_type":{"name":"Dynamic"}})
+        || !matches!(node_kind(input), Some(("column", _)))
+    {
+        return Err(outside());
+    }
+    let value = expression(input, site)?;
+    let ClickHouseType::Integer { signed, bits } = value.data_type else {
+        return Err(outside());
+    };
+    let requested = match options {
+        [] => None,
+        [option] if matches!(node_kind(option), Some(("literal", _))) => {
+            let Some(Literal::Text(text)) = expression(option, site)?.literal else {
+                return Err(outside());
+            };
+            Some(text)
+        }
+        _ => return Err(outside()),
+    };
+    let ty = ScalarOperand {
+        kind: ElementKind::Integer { signed, bits },
+        nullable: value.nullable,
+    };
+    let sql = ty
+        .dynamic_value(name, &value.sql, requested.as_deref(), site.log)
+        .ok_or_else(outside)?;
+    let (result, nullable) = match name {
+        "dynamicElement" => (value.data_type, true),
+        "dynamicType" => (ClickHouseType::String, false),
+        _ => (ClickHouseType::Bool, false),
+    };
+    Ok(Emitted::typed(sql, result, nullable))
+}
 
 /// Restrict the input before extracting fields: simpleJSON searches nested objects too, unlike JSONExtract.
 pub(crate) fn json_call(name: &str, value: &Emitted, args: &[Emitted]) -> Option<Emitted> {

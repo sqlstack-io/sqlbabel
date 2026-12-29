@@ -76,6 +76,14 @@ pub const TEXT_SPLIT_ID: &str = "clickhouse.text_split";
 pub const NORMALIZE_TEXT_ID: &str = "clickhouse.normalize_text";
 /// HTTP components with unambiguous authorities and query parameters.
 pub const URL_COMPONENT_ID: &str = "clickhouse.url_component";
+/// Inspect one statically typed value freshly cast to Dynamic.
+pub const DYNAMIC_VALUE_ID: &str = "clickhouse.dynamic_value";
+/// Preserve exact integer spellings and case-sensitive key order.
+pub const JSON_FIELDS_ID: &str = "clickhouse.json_fields";
+/// Fixed literal fields with exact arity and NULL propagation.
+pub const TEXT_FORMAT_ID: &str = "clickhouse.text_format";
+/// Bound each formatted value to one MiB before emitting concatenation.
+pub(crate) const FORMAT_BYTE_LIMIT: usize = 1 << 20;
 /// Maximum DNS presentation length without the trailing root dot.
 pub(crate) const DNS_NAME_BYTES: usize = 253;
 /// Maximum size of one DNS label.
@@ -86,6 +94,9 @@ pub(crate) const SPLIT_BY_CHAR: &str = "splitByChar";
 pub(crate) const REVERSE_BY_SEPARATOR: &str = "reverseBySeparator";
 /// Steps whose sites carry every operand's concrete type in order.
 pub const TYPED_IDS: &[&str] = &[
+    JSON_FIELDS_ID,
+    TEXT_FORMAT_ID,
+    DYNAMIC_VALUE_ID,
     URL_COMPONENT_ID,
     NORMALIZE_TEXT_ID,
     TEXT_SPLIT_ID,
