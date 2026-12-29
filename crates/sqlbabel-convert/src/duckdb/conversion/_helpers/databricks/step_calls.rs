@@ -16,7 +16,7 @@ use sqlbabel_blocks::steps::constants::{
 };
 use sqlbabel_blocks::steps::constants::{CHILD_CONTAINS_ID, CHILD_COUNT_ID};
 use sqlbabel_blocks::steps::constants::{DATABRICKS_WRITER, FLOAT_SUM_ID, WINDOW_FAMILY};
-use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, TRY_DATE_YMD_ID};
+use sqlbabel_blocks::steps::constants::{DATE_YMD_ID, OFFSET_DATE_ID, TRY_DATE_YMD_ID};
 use sqlbabel_blocks::steps::main::all_steps::all_steps;
 use sqlbabel_blocks::steps::models::{Operand, OperandType, Step, StepTypes};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -139,12 +139,14 @@ pub(crate) fn databricks_step(id: &str, types: &[SnowflakeType]) -> Option<Strin
             "TRANSFORM(ARRAY(NAMED_STRUCT('c', CAST({{cell}} AS BIGINT), 'k', {{radius}})), p -> CASE WHEN p.c IS NULL OR p.k IS NULL THEN NULL WHEN p.k < 0 THEN CAST(RAISE_ERROR({{guard.0}}) AS STRING) WHEN p.k > 2 THEN CAST(RAISE_ERROR({{guard.1}}) AS STRING) ELSE TO_JSON({ring}) END)[0]"
         ));
     }
-    if id == RECORDED_ZONE_ID {
-        let check = checked_zone("CAST(RAISE_ERROR({guard.0}) AS STRING)");
-        return Some(format!("TRANSFORM(ARRAY({{zone}}), z -> {check})[0]"));
-    }
-    if id == OFFSET_TEXT_ID {
-        return Some(offset_format());
+    match id {
+        RECORDED_ZONE_ID => {
+            let check = checked_zone("CAST(RAISE_ERROR({guard.0}) AS STRING)");
+            return Some(format!("TRANSFORM(ARRAY({{zone}}), z -> {check})[0]"));
+        }
+        OFFSET_DATE_ID => return Some("IF(LEFT({stamp}, 4) = '0000', RAISE_ERROR({guard.0}), CAST(LEFT({stamp}, 10) AS DATE))".to_owned()),
+        OFFSET_TEXT_ID => return Some(offset_format()),
+        _ => {}
     }
     if let Some(sql) = clock_mask(
         id,
@@ -270,7 +272,9 @@ fn result_type(id: &str, types: &[SnowflakeType]) -> Option<DuckdbType> {
         }
         DISK_ID | DISK_STRINGS_ID => Some(DuckdbType::Json),
         OFFSET_TEXT_ID | RECORDED_ZONE_ID => Some(DuckdbType::Varchar),
-        DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => Some(DuckdbType::Date),
+        OFFSET_DATE_ID | DATE_YMD_ID | TRY_DATE_YMD_ID | DATE_FROM_PARTS_ID => {
+            Some(DuckdbType::Date)
+        }
         _ if date_shift(id).is_some() => Some(DuckdbType::Date),
         _ if matches!(date_boundary(id), Some((_, true))) => Some(DuckdbType::Date),
         "snowflake.next_day" | "snowflake.previous_day" => Some(DuckdbType::Date),
