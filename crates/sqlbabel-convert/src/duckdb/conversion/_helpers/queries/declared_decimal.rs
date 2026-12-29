@@ -3,12 +3,33 @@
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, node_kind, outside, understood,
 };
+use crate::duckdb::conversion::constants::MAX_DECIMAL_PRECISION;
 use crate::duckdb::conversion::models::{
     DeclaredInput as Input, DeclaredProject as Project, DuckdbType,
 };
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Term {
+    Integer,
+    Decimal(u8),
+    Predicate,
+}
+
+impl Term {
+    fn scale(self) -> Result<u8, Refusal> {
+        match self {
+            Self::Integer => Ok(0),
+            Self::Decimal(scale) => Ok(scale),
+            Self::Predicate => Err(outside(
+                "decimal",
+                "expected a numeric interpolation term".to_owned(),
+            )),
+        }
+    }
+}
 
 impl Project<'_> {
     /// Keep the whole cents and fractional cents separate until after summation.
@@ -28,7 +49,8 @@ impl Project<'_> {
         }
         let (value, scale) = self.exact_term(left, (inputs, false))?;
         let (factor, places) = self.exact_term(weight, (inputs, false))?;
-        if !matches!(scale, 2 | 3) || places != 0 {
+        let scale = scale.scale()?;
+        if !matches!(scale, 2 | 3) || places.scale()? != 0 {
             return Err(outside(
                 "mul",
                 "expected cents or tenths of cents and an integer weight".to_owned(),
@@ -70,7 +92,7 @@ impl Project<'_> {
             ));
         }
         let (sql, scale) = self.exact_term(arg, (inputs, true))?;
-        if !matches!(scale, 2) {
+        if !matches!(scale, Term::Decimal(2)) {
             return Err(outside(
                 "cast",
                 "round the fractional sum to cents".to_owned(),
@@ -92,7 +114,11 @@ impl Project<'_> {
     }
 
     /// Bind decimal arithmetic without passing through floating point or rounding a rank product.
-    fn exact_term(&self, node: &Value, context: (&[Input], bool)) -> Result<(String, u8), Refusal> {
+    fn exact_term(
+        &self,
+        node: &Value,
+        context: (&[Input], bool),
+    ) -> Result<(String, Term), Refusal> {
         let (inputs, aggregate) = context;
         let invalid = || {
             outside(
@@ -108,21 +134,26 @@ impl Project<'_> {
                     DuckdbType::Decimal {
                         precision: 12,
                         scale: 2,
-                    } => Ok((col.sql, 2)),
+                    } => Ok((col.sql, Term::Decimal(2))),
                     _ => Err(invalid()),
                 }
             }
             "literal" if matches!(body["literal_type"].as_str(), Some("number")) => {
                 let value = body["value"].as_str().ok_or_else(invalid)?;
                 match value.parse::<u8>() {
-                    Ok(n) => Ok((n.to_string(), 0)),
+                    Ok(n) => Ok((n.to_string(), Term::Integer)),
                     Err(_) => Err(invalid()),
                 }
             }
             "paren" | "neg" => {
                 let fields = understood(body, kind, &["this"])?;
                 let (value, scale) = self.exact_term(field(fields, "this"), context)?;
-                let sign = if matches!(kind, "neg") { "-" } else { "" };
+                let sign = if matches!(kind, "neg") {
+                    scale.scale()?;
+                    "-"
+                } else {
+                    ""
+                };
                 Ok((format!("({sign}{value})"), scale))
             }
             "cast" => {
@@ -162,7 +193,7 @@ impl Project<'_> {
                     Dialect::BigQuery => format!("BIGNUMERIC '{value}'"),
                     _ => format!("CAST({value} AS DECIMAL({width},{scale}))"),
                 };
-                Ok((sql, scale))
+                Ok((sql, Term::Decimal(scale)))
             }
             "function" => {
                 let call = understood(body, kind, &["name", "args", "set_quantifier"])?;
@@ -183,17 +214,18 @@ impl Project<'_> {
                         else {
                             return Err(invalid());
                         };
-                        Ok((self.exact_sum(&col.sql, col.ty)?.0, scale))
+                        Ok((self.exact_sum(&col.sql, col.ty)?.0, Term::Decimal(scale)))
                     }
                     ("ABS", [arg]) => {
                         let (sql, scale) = self.exact_term(arg, context)?;
+                        scale.scale()?;
                         Ok((format!("ABS({sql})"), scale))
                     }
                     ("ROUND" | "TRUNC", [arg, digits])
                         if matches!(digits["literal"]["value"].as_str(), Some("2")) =>
                     {
                         let (sql, scale) = self.exact_term(arg, context)?;
-                        if !matches!(scale, 3) {
+                        if !matches!(scale, Term::Decimal(3)) {
                             return Err(invalid());
                         }
                         let value = if self.target == Dialect::Databricks
@@ -203,7 +235,7 @@ impl Project<'_> {
                         } else {
                             format!("{op}({sql}, 2)")
                         };
-                        Ok((value, 2))
+                        Ok((value, Term::Decimal(2)))
                     }
                     _ => Err(invalid()),
                 }
@@ -213,9 +245,17 @@ impl Project<'_> {
                 let (other, mut scale) = self.exact_term(field(fields, "else_"), context)?;
                 let mut sql = String::from("CASE");
                 for pair in list(fields, "whens") {
-                    let (condition, _) = self.exact_term(&pair[0], context)?;
+                    let (condition, predicate) = self.exact_term(&pair[0], context)?;
+                    if predicate != Term::Predicate {
+                        return Err(outside(
+                            "case",
+                            "expected a Boolean interpolation condition".to_owned(),
+                        ));
+                    }
                     let (value, places) = self.exact_term(&pair[1], context)?;
-                    scale = scale.max(places);
+                    if places != Term::Integer || scale != Term::Integer {
+                        scale = Term::Decimal(scale.scale()?.max(places.scale()?));
+                    }
                     sql.push_str(&format!(" WHEN {condition} THEN {value}"));
                 }
                 Ok((format!("{sql} ELSE {other} END"), scale))
@@ -236,13 +276,37 @@ impl Project<'_> {
                 let fields = understood(body, kind, &["left", "right"])?;
                 let (left, a) = self.exact_term(field(fields, "left"), context)?;
                 let (right, b) = self.exact_term(field(fields, "right"), context)?;
-                let scale = match kind {
-                    "mul" => a.checked_add(b).ok_or_else(invalid)?,
-                    "add" | "sub" => a.max(b),
-                    _ => 0,
-                };
+                let scale = binary_term(kind, a, b)?;
                 Ok((format!("({left} {op} {right})"), scale))
             }
         }
+    }
+}
+
+/// DuckDB evaluates two integer operands at their original width before decimal promotion.
+fn binary_term(kind: &str, left: Term, right: Term) -> Result<Term, Refusal> {
+    if matches!(kind, "and") {
+        return if left == Term::Predicate && right == Term::Predicate {
+            Ok(Term::Predicate)
+        } else {
+            Err(outside(
+                "and",
+                "expected two Boolean interpolation conditions".to_owned(),
+            ))
+        };
+    }
+    let (a, b) = (left.scale()?, right.scale()?);
+    match kind {
+        "mul" | "add" | "sub" if left == Term::Integer && right == Term::Integer => Err(outside(
+            kind,
+            "integer interpolation arithmetic can overflow before promotion".to_owned(),
+        )),
+        "mul" => a
+            .checked_add(b)
+            .filter(|&s| s <= MAX_DECIMAL_PRECISION)
+            .map(Term::Decimal)
+            .ok_or_else(|| outside(kind, "decimal interpolation scale exceeds 38".to_owned())),
+        "add" | "sub" => Ok(Term::Decimal(a.max(b))),
+        _ => Ok(Term::Predicate),
     }
 }

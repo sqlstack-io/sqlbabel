@@ -1358,9 +1358,23 @@ fn given_declared_averages_when_reordered_then_only_decimal_results_allow_roundi
 fn given_declared_tables_when_a_result_is_ambiguous_then_conversion_refuses() {
     let tables = Map::from_iter([(
         "orders".to_owned(),
-        json!([["amount", "DECIMAL(38,2)"], ["id", "INTEGER"]]),
+        json!([
+            ["amount", "DECIMAL(38,2)"],
+            ["id", "INTEGER"],
+            ["a", "DECIMAL(12,2)"]
+        ]),
     )]);
     let test_cases = [
+        RefuseTestCase {
+            description: "a numeric weight cannot stand in for a Boolean predicate",
+            query: "SELECT a * (CASE WHEN 1 THEN 2 ELSE 0 END) AS r FROM orders",
+            expected_reason: "Boolean interpolation condition",
+        },
+        RefuseTestCase {
+            description: "the weight overflows INTEGER before multiplication by a decimal",
+            query: "SELECT a * (CASE WHEN a > 0 THEN 255*255*255*255 ELSE 0 END) AS r FROM orders",
+            expected_reason: "overflow before promotion",
+        },
         RefuseTestCase {
             description: "a shadowed self-reference could resolve to the wrong body",
             query: "WITH src AS (SELECT id FROM orders), nested AS (WITH src AS (SELECT id FROM src) SELECT id FROM src) SELECT id FROM nested",
