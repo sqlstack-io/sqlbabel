@@ -100,6 +100,31 @@ fn given_typed_steps_when_converted_then_each_proof_names_the_ordered_types() {
             expected_signature: Ok("clickhouse.array_identity(Array(Int32))"),
         },
         ConstructorTestCase {
+            description: "a later alias hides a captured input",
+            query: "SELECT arrayMap(x -> x + x1, [1]) AS r, 9 AS x1 FROM input",
+            expected_signature: Err("forward alias"),
+        },
+        ConstructorTestCase {
+            description: "a later alias hides an array element",
+            query: "SELECT [x1] AS r, 9 AS x1 FROM input",
+            expected_signature: Err("forward alias"),
+        },
+        ConstructorTestCase {
+            description: "a later alias hides a tuple field",
+            query: "SELECT tuple(x1, 1) AS r, 9 AS x1 FROM input",
+            expected_signature: Err("forward alias"),
+        },
+        ConstructorTestCase {
+            description: "a later alias hides a map value",
+            query: "SELECT map('k', x1) AS r, 9 AS x1 FROM input",
+            expected_signature: Err("forward alias"),
+        },
+        ConstructorTestCase {
+            description: "a later alias cannot hide a lambda parameter",
+            query: "SELECT arrayMap(x1 -> x1, a) AS r, 9 AS x1 FROM input",
+            expected_signature: Ok("clickhouse.array_identity(Array(Int32))"),
+        },
+        ConstructorTestCase {
             description: "a literal capture keeps its unsigned width",
             query: "SELECT arrayMap(x -> x + 1, a) AS r FROM input",
             expected_signature: Ok("clickhouse.array_add(Array(Int32),UInt8)"),

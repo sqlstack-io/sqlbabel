@@ -76,9 +76,9 @@ fn block(
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let items = list(select, "expressions");
     let filter = clause(select, "where_clause")?;
-    for item in items {
+    for (index, item) in items.iter().enumerate() {
         let site = Site { log, scope: &scope };
-        let projected = projected(item, site, items.len() == 1, filter)?;
+        let projected = projected(item, site, (&items[..index], items.len() == 1), filter)?;
         for (name, emitted) in &projected {
             if scope.alias(name).is_some() {
                 return Err(refused("alias", format!("`{name}` is defined twice")));
@@ -284,9 +284,17 @@ fn reduction(payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal
     )))
 }
 
-/// An aggregate alias hides even a same-named input. Check before a NULL test can fold away the reference.
+/// Aliases hide same-named inputs throughout a block, but a lambda binds its own parameter.
 fn references(node: &Value, name: &str) -> bool {
     match node {
+        Value::Object(_)
+            if node
+                .pointer("/lambda/parameters/0/name")
+                .and_then(Value::as_str)
+                == Some(name) =>
+        {
+            false
+        }
         Value::Object(fields) => {
             node.pointer("/column/name/name").and_then(Value::as_str) == Some(name)
                 || fields.values().any(|child| references(child, name))
@@ -300,7 +308,7 @@ fn references(node: &Value, name: &str) -> bool {
 fn projected(
     item: &Value,
     site: Site<'_>,
-    single: bool,
+    (earlier, single): (&[Value], bool),
     filter: Option<&Value>,
 ) -> Result<Vec<(String, Emitted)>, Refusal> {
     let mut item = item;
@@ -312,6 +320,14 @@ fn projected(
         Some(("alias", payload)) => {
             let alias = understood(payload, "alias", &["this", "alias"])?;
             let name = identifier(field(alias, "alias"))?;
+            if site.scope.column(&name).is_some()
+                && earlier.iter().any(|item| references(item, &name))
+            {
+                return Err(refused(
+                    "alias",
+                    format!("forward alias `{name}` hides an input column"),
+                ));
+            }
             let value = field(alias, "this");
             let reduced = match (single, node_kind(value)) {
                 (true, Some(("parameterized_agg", payload))) => Some(aggregate(payload, site)?),
