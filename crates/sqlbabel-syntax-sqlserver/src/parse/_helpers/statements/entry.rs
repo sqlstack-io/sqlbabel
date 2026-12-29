@@ -36,6 +36,8 @@ pub(crate) const BATCH_FIRST: [&str; 7] = [
     "DEFAULT",
 ];
 
+const QUOTED_IDENTIFIER: &str = "QUOTED_IDENTIFIER";
+
 /// The `SET` options that take `ON` or `OFF`.
 const SET_SWITCHES: [&str; 24] = [
     "ANSI_DEFAULTS",
@@ -55,7 +57,7 @@ const SET_SWITCHES: [&str; 24] = [
     "NOEXEC",
     "NUMERIC_ROUNDABORT",
     "PARSEONLY",
-    "QUOTED_IDENTIFIER",
+    QUOTED_IDENTIFIER,
     "REMOTE_PROC_TRANSACTIONS",
     "SHOWPLAN_ALL",
     "SHOWPLAN_TEXT",
@@ -715,7 +717,7 @@ impl<'sql> Parser<'sql> {
                 "The SET SHOWPLAN statements must be the only statements in the batch.",
             ));
         }
-        self.has_executable |= names.iter().any(|name| name != "QUOTED_IDENTIFIER");
+        self.has_executable |= names.iter().any(|name| name != QUOTED_IDENTIFIER);
         let value: String = match self.word_at(0).as_deref() {
             Some(value @ ("ON" | "OFF")) => value.to_owned(),
             _ => return Err(self.error()),
