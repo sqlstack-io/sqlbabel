@@ -68,3 +68,10 @@ required = ["type-combination"]
 [edge_cases.effect]
 description = "Keep effect cases visible when the target refuses them."
 required = ["effect"]
+
+[divergences.declared_calendar]
+constructs = ["node:cast"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "A declared text column casts to DATE or TIMESTAMP only for NULL or a valid YYYY-MM-DD in years 0001–9999, optionally followed by a space or T and HH:MM:SS with one to six optional fractional digits. A date alone means midnight. Other inputs raise, including forms DuckDB accepts: surrounding whitespace, extra spaces or a tab before the time, slash or space date separators, unpadded fields, short or extended years, year zero, negative and BC years, epoch, infinity and -infinity, missing seconds, 24:00, a bare decimal point, more than six fractional digits, Z, numeric offsets, UTC and named time zones."

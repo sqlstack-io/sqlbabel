@@ -9,6 +9,7 @@ use sqlbabel_syntax::tokens::models::Dialect;
 
 use crate::duckdb::conversion::_helpers::expressions::temporal::calendar_date;
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
+use crate::duckdb::conversion::_helpers::support::step_operands::declared_calendar;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, refused, understood, unresolved_node,
 };
@@ -1150,6 +1151,18 @@ impl Project<'_> {
                 self.midnight(&format!("DATE {value}")),
                 DuckdbType::Timestamp,
             )),
+            (Some(kind @ ("date" | "timestamp")), DuckdbType::Varchar)
+                if arg.get("column").is_some() =>
+            {
+                let clock = declared_calendar(&value, self.target)
+                    .ok_or_else(|| outside("cast", "unsupported calendar target".to_owned()))?;
+                self.log.divergence("declared_calendar", "node:cast");
+                if matches!(kind, "date") {
+                    Ok((format!("CAST({clock} AS DATE)"), DuckdbType::Date))
+                } else {
+                    Ok((clock, DuckdbType::Timestamp))
+                }
+            }
             (
                 Some("double"),
                 DuckdbType::Signed { .. } | DuckdbType::Hugeint | DuckdbType::Decimal { .. },

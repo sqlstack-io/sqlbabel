@@ -16,8 +16,22 @@ pub const CLICKHOUSE_POLICY_TEXT: &str = include_str!("../../policy-duckdb-click
 /// The DuckDB → Snowflake policy, compiled in.
 pub const SNOWFLAKE_POLICY_TEXT: &str = include_str!("../../policy-duckdb-snowflake.toml");
 
-/// Direct results for the Databricks target only.
+/// Declared text columns use the same calendar grammar on every target.
+pub const DECLARED_CALENDAR: KnownDifference = KnownDifference {
+    name: "declared_calendar",
+    title: "Text dates and timestamps require a fixed calendar format",
+    differs: "DuckDB accepts additional date and time spellings. The converted query rejects them rather than interpreting them in the warehouse session's time zone or format.",
+    details: Some(
+        "Use years 0001 through 9999 and a two-digit month and day. A date alone means midnight. Separate the clock with a space or T and write one to six digits after any decimal point.",
+    ),
+    fine_when: "Every non-NULL value is a valid YYYY-MM-DD with an optional HH:MM:SS clock and optional fractional seconds.",
+    wrong_when: "The spelling falls outside that format: the converted SQL raises an error where DuckDB returns a value, never a different value.",
+    failure: DivergenceFailure::Loud,
+};
+
+/// Known differences for Databricks results.
 pub const DATABRICKS_DIFFERENCES: &[KnownDifference] = &[
+    DECLARED_CALENDAR,
     KnownDifference {
         name: OPTIMIZER_STATISTICS,
         title: "Optimizer statistics can differ",
@@ -241,6 +255,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         wrong_when: "A sum or quotient needs more digits: the converted SQL raises an error, never a different value.",
         failure: DivergenceFailure::Loud,
     },
+    DECLARED_CALENDAR,
     KnownDifference {
         name: "text_raise",
         title: "BigQuery reads less text as a number or a boolean",

@@ -14,8 +14,48 @@ use sqlbabel_blocks::steps::main::class_dir::class_dir;
 use sqlbabel_blocks::steps::models::{Step, StepTypes};
 use sqlbabel_blocks::times::constants::TIME_DIFF;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
+use sqlbabel_syntax::tokens::models::Dialect;
 
+use crate::duckdb::conversion::constants::DECLARED_CALENDAR;
 use crate::duckdb::conversion::models::DuckdbType;
+
+/// Validate the whole timestamp even for DATE, raising on malformed non-NULL inputs.
+pub(crate) fn declared_calendar(value: &str, target: Dialect) -> Option<String> {
+    let text = format!("CONCAT({value}, '#')");
+    let clock = format!(
+        "CASE WHEN LENGTH({value}) = 10 THEN CONCAT({value}, ' 00:00:00') ELSE REPLACE({value}, 'T', ' ') END"
+    );
+    let (matches, parsed, error) = match target {
+        Dialect::BigQuery => (
+            format!("REGEXP_CONTAINS({text}, '{DECLARED_CALENDAR}')"),
+            format!("SAFE_CAST({clock} AS DATETIME)"),
+            "ERROR('declared_calendar: invalid date or timestamp')".to_owned(),
+        ),
+        Dialect::Databricks => (
+            format!("REGEXP_LIKE({text}, '{DECLARED_CALENDAR}')"),
+            format!("TRY_CAST({clock} AS TIMESTAMP_NTZ)"),
+            "RAISE_ERROR('declared_calendar: invalid date or timestamp')".to_owned(),
+        ),
+        Dialect::Snowflake => {
+            let parsed = format!(
+                "TRY_TO_TIMESTAMP_NTZ(RPAD(CASE WHEN LENGTH({clock}) = 19 THEN CONCAT({clock}, '.') ELSE {clock} END, 26, '0'), 'YYYY-MM-DD HH24:MI:SS.FF6')"
+            );
+            (
+                format!(
+                    "REGEXP_LIKE({text}, '{DECLARED_CALENDAR}') AND TO_CHAR({parsed}, 'YYYY-MM-DD') = SUBSTR({value}, 1, 10)"
+                ),
+                parsed,
+                format!(
+                    "TO_TIMESTAMP_NTZ(CONCAT('declared_calendar: invalid date or timestamp, length ', LENGTH({value})), 'YYYY-MM-DD')"
+                ),
+            )
+        }
+        _ => return None,
+    };
+    Some(format!(
+        "CASE WHEN {value} IS NULL THEN NULL WHEN SUBSTR({value}, 1, 4) <> '0000' AND {matches} AND {parsed} IS NOT NULL THEN {parsed} ELSE {error} END"
+    ))
+}
 
 /// Only the recorded zone spellings pass through to the writer's time zone operations.
 pub(crate) fn checked_zone(raise: &str) -> String {

@@ -1425,8 +1425,7 @@ fn given_declared_tables_when_a_result_is_ambiguous_then_conversion_refuses() {
 #[test]
 fn given_declared_outputs_when_mapping_for_bigquery_then_require_distinct_exact_names() {
     let tables = Map::from_iter([("orders".to_owned(), json!([["id", "INTEGER"]]))]);
-    let query =
-        "SELECT id AS \"Orders.id\", id AS other FROM orders ORDER BY 2 DESC NULLS FIRST LIMIT 3";
+    let query = "SELECT id AS \"Orders.id\", id AS other, id AS \"count:orders\" FROM orders ORDER BY 2 DESC NULLS FIRST LIMIT 3";
     let test_cases = [
         MappingTestCase {
             description: "exact label",
@@ -1459,19 +1458,63 @@ fn given_declared_outputs_when_mapping_for_bigquery_then_require_distinct_exact_
             },
             (Dialect::BigQuery, DuckdbOptions::default()),
         );
-        if let Ok(converted) = &result {
-            assert!(
-                converted
-                    .sql
-                    .ends_with("AS q ORDER BY 2 DESC NULLS FIRST LIMIT 3")
-            );
-        }
         assert_eq!(
             result
-                .map(|converted| converted.columns[0].0.clone())
+                .map(|converted| {
+                    assert_eq!(converted.columns[2].0, "count:orders");
+                    assert!(
+                        converted
+                            .sql
+                            .ends_with("AS q ORDER BY 2 DESC NULLS FIRST LIMIT 3")
+                    );
+                    converted.columns[0].0.clone()
+                })
                 .ok()
                 .as_deref(),
             test_case.expected_name,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_declared_text_when_cast_to_a_calendar_type_then_report_the_guard() {
+    let tables = Map::from_iter([("orders".to_owned(), json!([["created", "VARCHAR"]]))]);
+    let test_cases = [
+        ConvertTestCase {
+            description: "a date still validates the clock",
+            query: "SELECT CAST(created AS DATE) AS d FROM orders",
+            expected_sql: "AS DATETIME)",
+        },
+        ConvertTestCase {
+            description: "a timestamp preserves midnight on a date-only input",
+            query: "SELECT CAST(created AS TIMESTAMP) AS t FROM orders",
+            expected_sql: "' 00:00:00'",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze_project(
+            test_case.query,
+            &tables,
+            (Dialect::BigQuery, DuckdbOptions::default()),
+        )
+        .expect(test_case.description);
+        assert!(
+            converted.sql.contains(test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            converted.sql.contains("ERROR('declared_calendar:"),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            converted
+                .provenance
+                .divergences
+                .contains_key("declared_calendar"),
             "{}",
             test_case.description
         );

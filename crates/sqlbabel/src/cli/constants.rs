@@ -11,7 +11,7 @@ use sqlbabel_policy::bigquery::main::bigquery_policy::bigquery_policy;
 use sqlbabel_policy::clickhouse::main::clickhouse_policy::clickhouse_policy;
 use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
 use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
-use sqlbabel_policy::duckdb::constants::DATABRICKS_DIFFERENCES;
+use sqlbabel_policy::duckdb::constants::{DATABRICKS_DIFFERENCES, DECLARED_CALENDAR};
 use sqlbabel_policy::duckdb::main::duckdb_clickhouse_policy::duckdb_clickhouse_policy;
 use sqlbabel_policy::duckdb::main::duckdb_databricks_policy::duckdb_databricks_policy;
 use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
@@ -181,7 +181,7 @@ pub(crate) const DUCKDB_SNOWFLAKE_REPORTING: DialectReporting = DialectReporting
     profile: "snowflake-default-v1",
     policy: duckdb_snowflake_policy,
     declared: &[],
-    entry: |_| None,
+    entry: |name| (name == DECLARED_CALENDAR.name).then_some(&DECLARED_CALENDAR),
     ..DUCKDB_REPORTING
 };
 /// How `convert` reads SQLite, which declares no session parameter.

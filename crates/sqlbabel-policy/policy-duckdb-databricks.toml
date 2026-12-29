@@ -182,3 +182,10 @@ default = "refuse"
 failure = "value"
 float64_ulps = 1
 reason = "Direct CBRT, LOG2 and SIN results can differ by one unit in the last place. For finite inputs the query checks the neighboring doubles and raises outside that bound."
+
+[divergences.declared_calendar]
+constructs = ["node:cast"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "A declared text column casts to DATE or TIMESTAMP only for NULL or a valid YYYY-MM-DD in years 0001–9999, optionally followed by a space or T and HH:MM:SS with one to six optional fractional digits. A date alone means midnight. Other inputs raise, including forms DuckDB accepts: surrounding whitespace, extra spaces or a tab before the time, slash or space date separators, unpadded fields, short or extended years, year zero, negative and BC years, epoch, infinity and -infinity, missing seconds, 24:00, a bare decimal point, more than six fractional digits, Z, numeric offsets, UTC and named time zones."

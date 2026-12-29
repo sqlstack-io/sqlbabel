@@ -264,6 +264,14 @@ failure = "loud"
 reason = "DuckDB sums DECIMAL values into a DECIMAL(38, s) and divides DECIMAL(9,2) values to 12 decimal places. BigQuery NUMERIC holds 29 whole and nine fractional digits. The conversion raises rather than dropping digits."
 native_errors = ["numeric overflow*", "Error in SUM aggregation: numeric overflow*"]
 
+[divergences.declared_calendar]
+constructs = ["node:cast"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "A declared text column casts to DATE or TIMESTAMP only for NULL or a valid YYYY-MM-DD in years 0001–9999, optionally followed by a space or T and HH:MM:SS with one to six optional fractional digits. A date alone means midnight. Other inputs raise, including forms DuckDB accepts: surrounding whitespace, extra spaces or a tab before the time, slash or space date separators, unpadded fields, short or extended years, year zero, negative and BC years, epoch, infinity and -infinity, missing seconds, 24:00, a bare decimal point, more than six fractional digits, Z, numeric offsets, UTC and named time zones."
+native_errors = ["declared_calendar: *"]
+
 [divergences.text_raise]
 constructs = ["node:cast", "fn:strptime"]
 replay = "warn"
