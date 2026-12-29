@@ -651,6 +651,7 @@ impl<'sql> Parser<'sql> {
         }
         let mut parameters: Vec<ExecuteParameter> = Vec::new();
         if !self.statement_ends() && !self.kw("WITH") {
+            let mut named: bool = false;
             parameters = self.comma_list(|parser| {
                 let first: usize = parser.at;
                 let mut name: String = String::new();
@@ -661,6 +662,9 @@ impl<'sql> Parser<'sql> {
                 {
                     name = parser.advance()?.value;
                     parser.at += 1;
+                    named = true;
+                } else if named {
+                    return Err(parser.error());
                 }
                 let value: Expression = match parser.kw("DEFAULT") {
                     true => {

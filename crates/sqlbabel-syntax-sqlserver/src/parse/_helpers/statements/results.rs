@@ -87,8 +87,13 @@ impl<'sql> Parser<'sql> {
                 return Err(self.gap("query_option", start));
             };
             self.at += 1;
+            let mut maxdop: bool = false;
             select.query_hints = self.parenthesized(|parser| {
                 if parser.eat_kw("MAXDOP") {
+                    if maxdop {
+                        return Err(parser.error());
+                    }
+                    maxdop = true;
                     return Ok(option("MAXDOP", Some(parser.integer()?)));
                 }
                 if parser.kw_in(0, &["LOOP", "HASH", "MERGE"]) && parser.kw_at(1, "JOIN") {

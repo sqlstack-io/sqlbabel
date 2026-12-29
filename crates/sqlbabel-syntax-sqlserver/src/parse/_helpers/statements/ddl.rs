@@ -6,7 +6,6 @@ use sqlbabel_syntax::expressions::columns::models::{
     AlterColumnAction, AlterTable, AlterTableAction, ColumnConstraint, ColumnDef, TableConstraint,
 };
 use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
-use sqlbabel_syntax::expressions::queries::models::With;
 use sqlbabel_syntax::expressions::schema_objects::models::{
     AlterView, AlterViewAction, CreateFunction, CreateProcedure, CreateSchema, CreateView,
     DropSchema, DropView, FunctionBody, FunctionParameter, ParameterMode, ViewColumn,
@@ -18,11 +17,8 @@ use sqlbabel_syntax::expressions::tables::models::{
 use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::keywords::main::is_reserved::is_reserved;
-use crate::parse::_helpers::statements::queries::set_with;
-use crate::parse::_helpers::statements::results::has_browse;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier};
 use crate::parse::_helpers::tree::nodes::{column_from, table, var};
-use crate::parse::constants::BROWSE_NESTED;
 use crate::scan::models::{Token, TokenKind};
 
 impl<'sql> Parser<'sql> {
@@ -341,9 +337,10 @@ impl<'sql> Parser<'sql> {
             return Err(self.gap("view_options", self.offset()));
         }
         self.expect_kw("AS")?;
-        let query: Expression = self.query_statement()?;
-        if has_browse(&query) {
-            return Err(self.error_with(BROWSE_NESTED));
+        let query: Expression = self.query_with_ctes()?;
+        self.refuse_nested_browse()?;
+        if self.kw("OPTION") {
+            return Err(self.error());
         }
         if self.kw("WITH") && self.kw_at(1, "CHECK") {
             return Err(self.gap("view_check_option", self.offset()));
@@ -419,11 +416,7 @@ impl<'sql> Parser<'sql> {
             if wrapped {
                 self.at += 1;
             }
-            let with: Option<With> = self.with_clause()?;
-            let mut query: Expression = self.query_expression()?;
-            if let Some(with) = with {
-                set_with(&mut query, with);
-            }
+            let query: Expression = self.query_with_ctes()?;
             self.refuse_nested_browse()?;
             if wrapped {
                 self.expect_char(')')?;

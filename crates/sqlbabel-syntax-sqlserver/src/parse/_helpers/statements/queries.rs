@@ -74,12 +74,18 @@ fn empty_star(table: Option<Identifier>) -> Star {
 impl<'sql> Parser<'sql> {
     /// A whole query: `[WITH ...] body [ORDER BY ...] [OFFSET ... FETCH ...] [OPTION (...)]`.
     pub(crate) fn query_statement(&mut self) -> Parsing<Expression> {
+        let query: Expression = self.query_with_ctes()?;
+        self.query_tail(query)
+    }
+
+    /// A query including its CTEs, before statement-only clauses.
+    pub(crate) fn query_with_ctes(&mut self) -> Parsing<Expression> {
         let with: Option<With> = self.with_clause()?;
         let mut query: Expression = self.query_expression()?;
         if let Some(with) = with {
             set_with(&mut query, with);
         }
-        self.query_tail(query)
+        Ok(query)
     }
 
     /// `WITH name [(columns)] AS (query), ...`, when it comes next.
@@ -499,13 +505,12 @@ impl<'sql> Parser<'sql> {
         Ok(source)
     }
 
-    /// `PIVOT (aggregate(value_column) FOR key_column IN (names)) [AS] alias`.
+    /// `PIVOT (aggregate(value_columns) FOR key_column IN (names)) [AS] alias`.
     fn pivot(&mut self, source: Expression) -> Parsing<Expression> {
         self.expect_char('(')?;
         let name: Vec<Identifier> = self.multipart(2)?;
-        self.expect_char('(')?;
-        let value: Expression = column_from(self.multipart(4)?);
-        self.expect_char(')')?;
+        let columns: Vec<Expression> =
+            self.parenthesized(|parser| Ok(column_from(parser.multipart(4)?)))?;
         self.expect_kw("FOR")?;
         let key: Expression = column_from(self.multipart(4)?);
         self.expect_kw("IN")?;
@@ -516,7 +521,7 @@ impl<'sql> Parser<'sql> {
         let alias: Identifier = self.name()?;
         Ok(Expression::Pivot(Box::new(Pivot {
             this: source,
-            expressions: vec![aggregate(function(name, vec![value]), false, None, None)],
+            expressions: vec![aggregate(function(name, columns), false, None, None)],
             fields: vec![in_list(key, names, None, false)],
             using: Vec::new(),
             group: None,
@@ -860,9 +865,8 @@ impl<'sql> Parser<'sql> {
         if self.is_char('{') && self.kw_in(1, &["D", "TS"]) {
             let date: bool = self.kw_at(1, "D");
             self.at += 2;
-            let text: Token = self.expect_token(|token| {
-                matches!(token.kind, TokenKind::String { national: false })
-            })?;
+            let text: Token =
+                self.expect_token(|token| matches!(token.kind, TokenKind::String { .. }))?;
             self.expect_char('}')?;
             return Ok(literal(if date {
                 Literal::Date(text.value)
