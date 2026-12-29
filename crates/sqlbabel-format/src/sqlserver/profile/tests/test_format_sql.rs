@@ -317,6 +317,13 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("DELETE t FROM t JOIN s(nolock) ON t.a = s.a"),
         },
         test_types::FormatSqlTestCase {
+            description: "each UPDATE operator stays with its own target and value",
+            sql: "update t set x+=1,y=3,z^=2",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Ok("UPDATE t SET x += 1, y = 3, z ^= 2"),
+        },
+        test_types::FormatSqlTestCase {
             description: "an UPDATE's joined table keeps its case before an old-style hint",
             sql: "update t set a = 1 from t join s (nolock) on 1 = 1",
             line_width: None,

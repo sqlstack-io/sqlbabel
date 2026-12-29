@@ -1280,7 +1280,11 @@ impl Parser {
 
         self.expect_token(TokenType::Set)?;
 
-        let set = self.parse_update_assignments()?;
+        let set: Vec<sqlbabel_syntax::expressions::statements::models::UpdateAssignment> = self
+            .parse_update_assignments()?
+            .into_iter()
+            .map(Into::into)
+            .collect();
 
         let output = if self.match_token(TokenType::Output) {
             Some(self.parse_output_clause()?)

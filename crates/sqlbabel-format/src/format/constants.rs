@@ -205,6 +205,8 @@ pub(crate) const GUARD_OPERATORS: [&str; 22] = [
 ];
 /// The operator of an assignment the tree keeps outside a binary operator node, such as `SET @v = 1`.
 pub(crate) const ASSIGNMENT_OPERATOR: &str = "=";
+/// Operators carried by a compound UPDATE assignment.
+pub(crate) const COMPOUND_OPERATORS: &[&str] = &["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^="];
 /// Binary operators that whitespace may separate from a token they touch.
 pub(crate) const SEPARABLE_OPERATORS: [&str; 15] = [
     "=", "<>", "!=", "<", ">", "<=", ">=", "+", "-", "*", "/", "//", "%", "||", "->",

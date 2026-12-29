@@ -8,8 +8,8 @@ use crate::dialects::main::is_keyword::is_keyword;
 use crate::dialects::models::Lexeme;
 use crate::format::_helpers::token_layout::AuthoredSql;
 use crate::format::constants::{
-    GUARD_OPERATORS, JOIN_FAILURE, MODULO_OPERATOR, OPERATOR_BYTES, SEPARABLE_KEYWORDS,
-    SEPARABLE_OPERATORS, SEPARATION_FAILURE, UNSEPARABLE_NEIGHBOURS,
+    COMPOUND_OPERATORS, GUARD_OPERATORS, JOIN_FAILURE, MODULO_OPERATOR, OPERATOR_BYTES,
+    SEPARABLE_KEYWORDS, SEPARABLE_OPERATORS, SEPARATION_FAILURE, UNSEPARABLE_NEIGHBOURS,
 };
 
 /// Refuse output that separates touching tokens, or joins separated ones, where that could change their reading.
@@ -77,6 +77,9 @@ fn separable_operator(
     let accessor = UNSEPARABLE_NEIGHBOURS.contains(&neighbour.raw.as_str())
         || (neighbour.raw.starts_with(['@', '$']) && !whole_variable(neighbour, rules));
     let signed_modulo = operator.raw == MODULO_OPERATOR && end > operator.end;
+    if COMPOUND_OPERATORS.contains(&operator.raw.as_str()) {
+        return !accessor && start == operator.start && !sql[start..end].contains(':');
+    }
     SEPARABLE_OPERATORS.contains(&operator.raw.as_str())
         && !exponent
         && !signed_modulo

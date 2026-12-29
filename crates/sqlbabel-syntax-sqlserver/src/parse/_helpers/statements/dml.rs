@@ -3,7 +3,9 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{BooleanLiteral, Identifier, TableRef};
 use sqlbabel_syntax::expressions::queries::models::{Where, With};
-use sqlbabel_syntax::expressions::statements::models::{Merge, OutputClause, Schema, When, Whens};
+use sqlbabel_syntax::expressions::statements::models::{
+    Merge, OutputClause, Schema, UpdateAssignment, When, Whens,
+};
 use sqlbabel_syntax::expressions::types::models::Tuple;
 
 use crate::parse::_helpers::statements::queries::set_with;
@@ -182,22 +184,35 @@ impl<'sql> Parser<'sql> {
         node.keyword_span = keyword_span;
         self.expect_kw("SET")?;
         node.set = self.comma_list(|parser| {
+            if parser.at_end() || parser.is_char(';') || parser.is_char(',') {
+                return Err(parser.error());
+            }
             if !parser.is(is_name) {
                 return Err(parser.gap("update_set_target", parser.offset()));
             }
             let parts: Vec<Identifier> = parser.multipart(4)?;
-            if !parser.is_char('=') {
+            let operator = if parser.assignment_at(0) {
+                Some(parser.advance()?.value)
+            } else if parser.eat_char('=') {
+                None
+            } else if parser.is_char('(') {
                 return Err(parser.gap("update_set_operator", parser.offset()));
-            }
-            parser.at += 1;
+            } else {
+                return Err(parser.error());
+            };
             let value: Expression = match parser.kw("DEFAULT") {
+                true if operator.is_some() => return Err(parser.error()),
                 true => {
                     parser.at += 1;
                     var("DEFAULT")
                 }
                 false => parser.scalar()?,
             };
-            Ok((crate::parse::_helpers::tree::nodes::joined(parts), value))
+            Ok(UpdateAssignment(
+                crate::parse::_helpers::tree::nodes::joined(parts),
+                value,
+                operator,
+            ))
         })?;
         node.output = self.output_clause()?;
         if self.eat_kw("FROM") {

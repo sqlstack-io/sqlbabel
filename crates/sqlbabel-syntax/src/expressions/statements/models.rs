@@ -195,6 +195,22 @@ pub struct OutputClause {
     pub into_table: Option<Expression>,
 }
 
+/// An UPDATE target and value, with a third field only for a compound operator.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UpdateAssignment(
+    pub Identifier,
+    pub Expression,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ast(skip)]
+    pub Option<String>,
+);
+
+impl std::convert::From<(Identifier, Expression)> for UpdateAssignment {
+    fn from((target, value): (Identifier, Expression)) -> Self {
+        Self(target, value, None)
+    }
+}
+
 /// UPDATE statement
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Update {
@@ -215,7 +231,7 @@ pub struct Update {
     /// JOINs attached to the table list (MySQL multi-table syntax)
     #[serde(default)]
     pub table_joins: Vec<Join>,
-    pub set: Vec<(Identifier, Expression)>,
+    pub set: Vec<UpdateAssignment>,
     pub from_clause: Option<From>,
     /// JOINs after FROM clause (PostgreSQL, Snowflake, SQL Server syntax)
     #[serde(default)]

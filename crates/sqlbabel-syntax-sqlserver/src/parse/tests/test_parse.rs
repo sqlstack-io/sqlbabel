@@ -9,6 +9,45 @@ use crate::parse::tests::test_types::{
 };
 
 #[test]
+fn given_mixed_update_assignments_when_round_tripping_then_only_compounds_have_a_third_field() {
+    let test_cases = [ValueTestCase {
+        description: "a plain pair between two compound assignments",
+        sql: "UPDATE items SET x+=4, y=2, z^=3",
+        pointer: "/update/set",
+        expected_json: r#"["+=",null,"^="]"#,
+    }];
+    for test_case in test_cases {
+        let parsed = parse_strict(test_case.sql).expect(test_case.description);
+        let tree = serde_json::to_value(&parsed.statements[0]).expect(test_case.description);
+        let items = tree
+            .pointer(test_case.pointer)
+            .and_then(Value::as_array)
+            .expect(test_case.description);
+        let operators: Vec<_> = items.iter().map(|item| &item[2]).collect();
+        assert_eq!(
+            serde_json::to_string(&operators).unwrap(),
+            test_case.expected_json,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            items[1].as_array().unwrap().len(),
+            2,
+            "{}",
+            test_case.description
+        );
+        let decoded: sqlbabel_syntax::Expression =
+            serde_json::from_value(tree.clone()).expect(test_case.description);
+        assert_eq!(
+            serde_json::to_value(decoded).unwrap(),
+            tree,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
     let test_cases = [
         VerdictTestCase {

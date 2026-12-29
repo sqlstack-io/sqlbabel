@@ -54,6 +54,11 @@ fn given_recorded_sql_server_verdicts_when_parsing_each_statement_then_the_parse
             receipts: include_str!("fixtures/type_dml_xml_hierarchy_cu28_receipts.jsonl"),
             expected_disagreements: Vec::new(),
         },
+        ReceiptsTestCase {
+            description: "plain and compound UPDATE assignments under SQL Server 2022 CU28 PARSEONLY",
+            receipts: include_str!("fixtures/update_assignments_cu28_receipts.jsonl"),
+            expected_disagreements: Vec::new(),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
