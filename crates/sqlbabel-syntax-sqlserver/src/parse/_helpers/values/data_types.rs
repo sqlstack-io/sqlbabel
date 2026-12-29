@@ -3,7 +3,7 @@
 use sqlbabel_syntax::DataType;
 
 use crate::keywords::main::is_reserved::is_reserved;
-use crate::parse::constants::{INTEGER_SPELLING, NCHAR_TYPE, XML_TYPE};
+use crate::parse::constants::{INTEGER_SPELLING, MAX_INTEGER_DIGITS, NCHAR_TYPE, XML_TYPE};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_any_name, is_name};
 use crate::scan::models::{NumberKind, Token, TokenKind};
@@ -83,6 +83,16 @@ fn built_in(name: &str, modifiers: &[Modifier], text: &str) -> DataType {
 }
 
 impl<'sql> Parser<'sql> {
+    fn modifier_number(&mut self) -> Parsing<u32> {
+        self.expect_token(|token| {
+            token.kind == TokenKind::Number(NumberKind::Integer)
+                && token.value.len() <= MAX_INTEGER_DIGITS
+        })?
+        .value
+        .parse()
+        .map_err(|_| self.error_at(self.at - 1))
+    }
+
     /// DECLARE keeps the complete type spelling, including the XML collection and mode.
     pub(crate) fn declaration_type(&mut self) -> Parsing<()> {
         let offset = if self.char_at(1, '.') { 2 } else { 0 };
@@ -101,16 +111,10 @@ impl<'sql> Parser<'sql> {
         self.name()?;
         self.expect_char('(')?;
         if self.is(|token| token.kind == TokenKind::Number(NumberKind::Integer)) {
-            let size = self
-                .advance()?
-                .value
-                .parse::<u32>()
-                .map_err(|_| self.error())?;
+            let size = self.modifier_number()?;
             if self.eat_char(',') {
-                let scale = self
-                    .expect_token(|token| token.kind == TokenKind::Number(NumberKind::Integer))?;
-                if !(1..=38).contains(&size) || !scale.value.parse::<u32>().is_ok_and(|n| n <= size)
-                {
+                let scale = self.modifier_number()?;
+                if !(1..=38).contains(&size) || scale > size {
                     return Err(self.error());
                 }
             } else if !(1..=8000).contains(&size) {
@@ -175,16 +179,10 @@ impl<'sql> Parser<'sql> {
         if self.is_char('(') {
             self.at += 1;
             loop {
-                let token: Token = self.advance()?;
-                match token.kind {
-                    TokenKind::Number(NumberKind::Integer) => match token.value.parse::<u32>() {
-                        Ok(number) => modifiers.push(Modifier::Number(number)),
-                        Err(_) => return Err(self.error_at(self.at - 1)),
-                    },
-                    TokenKind::Word if token.value.eq_ignore_ascii_case("MAX") => {
-                        modifiers.push(Modifier::Max);
-                    }
-                    _ => return Err(self.error_at(self.at - 1)),
+                if self.eat_kw("MAX") {
+                    modifiers.push(Modifier::Max);
+                } else {
+                    modifiers.push(Modifier::Number(self.modifier_number()?));
                 }
                 if !self.eat_char(',') {
                     break;

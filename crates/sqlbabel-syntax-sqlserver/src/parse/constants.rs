@@ -406,6 +406,9 @@ pub(crate) const NCHAR_TYPE: &str = "NCHAR";
 /// Type with an optional schema collection in declarations.
 pub(crate) const XML_TYPE: &str = "XML";
 
+/// CU28 counts leading zeros in integer hints and type modifiers, but not grant percentages.
+pub(crate) const MAX_INTEGER_DIGITS: usize = 11;
+
 /// Largest trace flag accepted by SQL Server 2022 CU28 under PARSEONLY.
 pub(crate) const MAX_TRACE_FLAG: i32 = 17_899;
 pub(crate) const TRACE_HINT: &str = "QUERYTRACEON";

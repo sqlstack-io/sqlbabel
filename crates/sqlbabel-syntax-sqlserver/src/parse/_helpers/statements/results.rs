@@ -14,7 +14,7 @@ use crate::parse::_helpers::tree::nodes::{literal, var};
 use crate::parse::constants::{
     BROWSE_IN_SET_OPERATION, BROWSE_NESTED, BROWSE_WITH_WRITE, HINT_CONFLICTS, INDEPENDENT_HINTS,
     JSON_MODES, JSON_ROOT, JSON_ROOT_WITHOUT_WRAPPER, JSON_WITHOUT_ARRAY_WRAPPER, MAX_GRANT,
-    MAX_TRACE_FLAG, NAMED_XML_MODES, TRACE_HINT, XML_MODES,
+    MAX_INTEGER_DIGITS, MAX_TRACE_FLAG, NAMED_XML_MODES, TRACE_HINT, XML_MODES,
 };
 use crate::scan::models::{NumberKind, TokenKind};
 
@@ -132,6 +132,7 @@ impl<'sql> Parser<'sql> {
                 };
                 let value = self
                     .peek()
+                    .filter(|token| token.value.len() <= MAX_INTEGER_DIGITS)
                     .ok_or_else(|| self.error())?
                     .value
                     .parse::<i32>()
