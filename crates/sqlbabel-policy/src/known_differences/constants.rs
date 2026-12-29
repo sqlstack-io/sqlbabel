@@ -346,7 +346,9 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                        epoch count outside the years 1 to 9999, which Snowflake returns wrapped \
                        or beyond them, raises an error too.",
         ),
-        fine_when: "Timestamps stay within 1677-09-21 to 2262-04-11.",
+        fine_when: "Timestamps stay within 1677-09-21 to 2262-04-11. In a recursive WITH, \
+                    check the starting value too if a step such as DATEADD widens a TIMESTAMP_NTZ \
+                    column to 7 or more fractional digits.",
         wrong_when: "A value outside that range: DuckDB raises an error where Snowflake returns a \
                      value, never a different value.",
         failure: DivergenceFailure::Loud,

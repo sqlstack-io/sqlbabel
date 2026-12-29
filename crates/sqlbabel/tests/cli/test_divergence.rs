@@ -1,7 +1,79 @@
-use crate::helpers::{convert_outcome, run_convert, verify_overflow_case};
-use crate::test_types::{ConvertTestCase, DivergenceOutcome, DivergenceTestCase};
+use crate::helpers::{convert_outcome, python_report, run_convert, verify_overflow_case};
+use crate::test_types::{
+    ConvertTestCase, DivergenceOutcome, DivergenceTestCase, FailureKindTestCase,
+};
 
 const MARKED: &str = "expected_divergence = \"numeric_range\"\n";
+
+#[test]
+fn given_a_recursive_timestamp_when_widening_then_only_proven_steps_can_use_the_range_policy() {
+    let shift = "WITH RECURSIVE ticks(stamp,done) AS (SELECT '2024-01-02 00:00:00'::TIMESTAMP_NTZ(6),FALSE \
+                 UNION ALL SELECT DATEADD(hour,2,stamp),TRUE FROM ticks WHERE NOT done) SELECT stamp FROM ticks";
+    let swap = "WITH RECURSIVE ticks(stamp,later,done) AS (\
+                SELECT '2024-01-02 00:00:00'::TIMESTAMP_NTZ(6),'2025-01-01 00:00:00'::TIMESTAMP_NTZ(9),FALSE \
+                UNION ALL SELECT later,later,TRUE FROM ticks WHERE NOT done) SELECT stamp FROM ticks";
+    let test_cases = [
+        FailureKindTestCase {
+            description: "DATEADD widens the starting timestamp under the range policy",
+            sql: shift,
+            flags: &["--allow-differences"],
+            expected_converted: true,
+            expected_failures: &[("timestamp_range", "loud")],
+        },
+        FailureKindTestCase {
+            description: "strict mode refuses the narrower timestamp range",
+            sql: shift,
+            flags: &["--strict"],
+            expected_converted: false,
+            expected_failures: &[],
+        },
+        FailureKindTestCase {
+            description: "a different column has no widening operation to justify the cast",
+            sql: swap,
+            flags: &["--allow-differences"],
+            expected_converted: false,
+            expected_failures: &[],
+        },
+        FailureKindTestCase {
+            description: "strict mode also refuses the column swap",
+            sql: swap,
+            flags: &["--strict"],
+            expected_converted: false,
+            expected_failures: &[],
+        },
+    ];
+    for test_case in test_cases {
+        let report = python_report(test_case.sql, test_case.flags);
+        let uses: Vec<_> = report["known_differences"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|usage| {
+                usage["construct"] == "node:with"
+                    && usage["column"]
+                        == test_case.sql.find("stamp").expect("named anchor column") + 1
+            })
+            .map(|usage| {
+                let name = usage["name"].as_str().expect("named difference");
+                (
+                    name,
+                    report["divergence_failures"][name]
+                        .as_str()
+                        .expect("failure kind"),
+                )
+            })
+            .collect();
+        assert_eq!(
+            (report["converted"].as_bool(), uses.as_slice()),
+            (
+                Some(test_case.expected_converted),
+                test_case.expected_failures
+            ),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_recorded_overflow_when_verifying_then_only_a_declared_expected_divergence_is_accepted() {

@@ -297,7 +297,7 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 **Timestamps outside 1677 to 2262 raise an error in DuckDB.** Allowed by default.
 
 - **What differs:** DuckDB's nanosecond timestamps span 1677-09-21 to 2262-04-11, but Snowflake's go beyond.
-- **Fine when:** Timestamps stay within 1677-09-21 to 2262-04-11.
+- **Fine when:** Timestamps stay within 1677-09-21 to 2262-04-11. In a recursive WITH, check the starting value too if a step such as DATEADD widens a TIMESTAMP_NTZ column to 7 or more fractional digits.
 - **Wrong when:** A value outside that range.
 
 #### `timestamp_tz_submicro`

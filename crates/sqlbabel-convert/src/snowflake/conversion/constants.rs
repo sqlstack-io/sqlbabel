@@ -191,7 +191,7 @@ pub const RESAMPLE_RULE: &str = "rule.resample";
 /// Similarity endpoints without exporting Snowflake's sketch representation.
 pub const MINHASH_RULE: &str = "rule.minhash_endpoints";
 /// The aggregates a PIVOT converts, each as itself over the rows of one key.
-pub(crate) const PIVOT_AGGREGATES: &[&str] = &["SUM", "MAX", "MIN", "COUNT"];
+pub(crate) const PIVOT_AGGREGATES: &[&str] = &["SUM", "MAX", "MIN", "COUNT", "AVG"];
 /// TABLE(GENERATOR(ROWCOUNT => n)) and its sequence functions.
 pub const GENERATOR_RULE: &str = "rule.generator";
 /// The table function GENERATOR.
