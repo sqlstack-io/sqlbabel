@@ -4,6 +4,31 @@ use crate::duckdb::conversion::constants::{NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
+/// Statement-wide bindings and emitted names shared by declared query expressions.
+#[derive(Debug)]
+pub(crate) struct DeclaredProject<'a> {
+    pub(crate) tables: &'a serde_json::Map<String, serde_json::Value>,
+    pub(crate) target: sqlbabel_syntax::tokens::models::Dialect,
+    pub(crate) log: &'a sqlbabel_diagnostics::provenance::models::ProvenanceLog,
+    pub(crate) reserved: std::collections::BTreeSet<String>,
+}
+
+/// Names and types of a declared query, with rounding uses carried through direct projections.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct DeclaredOutput {
+    pub(crate) columns: Vec<(String, DuckdbType)>,
+    pub(crate) rounding: std::collections::BTreeMap<String, usize>,
+}
+
+/// A declared relation visible to expressions in the current SELECT.
+#[derive(Debug)]
+pub(crate) struct DeclaredInput {
+    pub(crate) qualifier: String,
+    pub(crate) path: Option<Vec<String>>,
+    pub(crate) output: DeclaredOutput,
+    pub(crate) unique_key: Option<Vec<String>>,
+}
+
 /// Typed rows available to a Databricks expression, identical across UNION ALL branches.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct DatabricksInput {

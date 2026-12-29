@@ -1,10 +1,11 @@
 //! Fixed-point terms used to interpolate ranked decimals without converting to double.
 
-use crate::duckdb::conversion::_helpers::queries::declared::{Input, Project};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, node_kind, outside, understood,
 };
-use crate::duckdb::conversion::models::DuckdbType;
+use crate::duckdb::conversion::models::{
+    DeclaredInput as Input, DeclaredProject as Project, DuckdbType,
+};
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::tokens::models::Dialect;
