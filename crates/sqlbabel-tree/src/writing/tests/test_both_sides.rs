@@ -1,9 +1,8 @@
-use crate::operations::models::Operation;
 use crate::tree::models::{DecimalConstant, Node, Value};
 use crate::writing::main::write_sql::write_sql;
 use crate::writing::models::Piece::{Operand, Sql};
 use crate::writing::models::{Recipes, Warehouse};
-use crate::writing::tests::helpers::{as_float, column, divide};
+use crate::writing::tests::helpers::{column, divide};
 use crate::writing::tests::test_types::BothSidesTestCase;
 
 #[test]
@@ -48,16 +47,6 @@ fn given_a_divide_that_can_fail_when_the_other_side_could_hide_it_then_both_are_
             expected_sql: Ok(r#"both(("a"/"b")/(2/2))"#),
         },
         BothSidesTestCase {
-            description: "beside a written number turned into floating point",
-            node: divide(fails(), as_float(number(100))),
-            expected_sql: Ok(r#"("a"/"b")/(100)"#),
-        },
-        BothSidesTestCase {
-            description: "beside a written zero turned into floating point",
-            node: divide(fails(), as_float(number(0))),
-            expected_sql: Ok(r#"both(("a"/"b")/(0))"#),
-        },
-        BothSidesTestCase {
             description: "a written divisor never fails",
             node: divide(divide(column("a"), number(-3)), column("c")),
             expected_sql: Ok(r#"("a"/(-3))/"c""#),
@@ -69,10 +58,7 @@ fn given_a_divide_that_can_fail_when_the_other_side_could_hide_it_then_both_are_
         },
     ];
     let recipes = Recipes {
-        operation: |operation| match operation {
-            Operation::ToFloat { .. } => Some(vec![Operand(0)]),
-            _ => Some(vec![Operand(0), Sql("/"), Operand(1)]),
-        },
+        operation: |_| Some(vec![Operand(0), Sql("/"), Operand(1)]),
         both_sides: Some(|_, recipe| {
             let mut pieces = vec![Sql("both(")];
             pieces.extend(recipe);

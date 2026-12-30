@@ -1,5 +1,7 @@
 //! `is_nonzero_number`: whether a node is a number written in the query, other than zero.
 
+use std::num::FpCategory;
+
 use crate::operations::models::Operation;
 use crate::tree::models::{Node, Value};
 
@@ -8,6 +10,9 @@ pub fn is_nonzero_number(node: &Node) -> bool {
     match node {
         Node::Value(Value::Integer(number)) => *number != 0,
         Node::Value(Value::Decimal(number)) => number.unscaled != 0,
+        Node::Value(Value::Double(number)) => {
+            f64::from_bits(number.bits).classify() != FpCategory::Zero
+        }
         Node::Operation {
             operation: Operation::WholeToDecimal { .. } | Operation::ToFloat { .. },
             operands,

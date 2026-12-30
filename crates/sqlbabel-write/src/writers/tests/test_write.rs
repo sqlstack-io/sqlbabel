@@ -13,7 +13,7 @@ use crate::writers::constants::{
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
-    DIGIT, as_float, bigquery_multiply, clickhouse_divide, column_times_divide,
+    DIGIT, as_float, bigquery_multiply, clickhouse_divide, column_times_divide, digit_divide,
     divide_to_one_decimal, float_divide, postgres_arithmetic, postgres_divide, whole_add,
 };
 use crate::writers::tests::test_types::{
@@ -412,32 +412,54 @@ fn given_a_floating_point_divide_when_writing_then_each_difference_is_named_only
 
 #[test]
 fn given_a_divide_beside_a_column_when_writing_then_a_null_column_cannot_hide_its_error() {
+    let digit = NumberType::Decimal(DIGIT);
+    let over = |number: i64| {
+        float_divide(
+            as_float(digit_divide(), digit, ToFloatRule::Nearest),
+            as_float(
+                Node::Value(Value::Integer(number)),
+                digit,
+                ToFloatRule::Nearest,
+            ),
+        )
+    };
     let test_cases = [
         HiddenErrorTestCase {
             description: "Snowflake",
+            node: column_times_divide(),
             warehouse: Warehouse::Snowflake,
             expected_sql: r#"CAST(GET(ARRAY_CONSTRUCT("n"), 0) AS NUMBER(1,0)) * CAST(GET(ARRAY_CONSTRUCT((CAST(ROUND(CAST("a" AS NUMBER(13,12)) / CAST("b" AS NUMBER(1,0)), 0, 'HALF_TO_EVEN') AS NUMBER(1,0)))), 0) AS NUMBER(1,0))"#,
         },
         HiddenErrorTestCase {
             description: "DuckDB",
+            node: column_times_divide(),
             warehouse: Warehouse::DuckDb,
             expected_sql: r#"list_transform([{l: "n", r: (CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0)))}], lambda z: z.l * z.r)[1]"#,
         },
         HiddenErrorTestCase {
             description: "Databricks never hides it",
+            node: column_times_divide(),
             warehouse: Warehouse::Databricks,
             expected_sql: "CAST(`n` * (CAST(BROUND(CAST(`a` AS DECIMAL(1,0)) / CAST(`b` AS DECIMAL(1,0)), 0) AS DECIMAL(1,0))) AS DECIMAL(2,0))",
+        },
+        HiddenErrorTestCase {
+            description: "a written number turned into floating point cannot hide it",
+            node: over(3),
+            warehouse: Warehouse::DuckDb,
+            expected_sql: r#"(CAST((CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0))) AS DOUBLE)) / 3e0"#,
+        },
+        HiddenErrorTestCase {
+            description: "a written zero turned into floating point can",
+            node: over(0),
+            warehouse: Warehouse::DuckDb,
+            expected_sql: r#"list_transform([{l: (CAST((CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0))) AS DOUBLE)), r: 0e0}], lambda z: z.l / z.r)[1]"#,
         },
     ];
 
     for test_case in test_cases {
         assert_eq!(
-            write(
-                &column_times_divide(),
-                test_case.warehouse,
-                Differences::Refused
-            )
-            .map(|written| written.sql),
+            write(&test_case.node, test_case.warehouse, Differences::Refused)
+                .map(|written| written.sql),
             Ok(test_case.expected_sql.to_owned()),
             "{}",
             test_case.description

@@ -163,15 +163,15 @@ pub(crate) fn clickhouse_divide(on_zero: OnZero, dividend: Node) -> Node {
     }
 }
 
-/// A column times a divide of two others, each a digit.
-pub(crate) fn column_times_divide() -> Node {
+/// A divide of two columns, each a digit, which fails on a zero.
+pub(crate) fn digit_divide() -> Node {
     let column = |name: &str| {
         Node::Column(Column {
             relation: None,
             name: name.to_owned(),
         })
     };
-    let divide = Node::Operation {
+    Node::Operation {
         operation: Operation::ExactDivide {
             dividend: DIGIT,
             divisor: DIGIT,
@@ -180,7 +180,15 @@ pub(crate) fn column_times_divide() -> Node {
             on_zero: OnZero::Error,
         },
         operands: vec![column("a"), column("b")],
-    };
+    }
+}
+
+/// A column times that divide.
+pub(crate) fn column_times_divide() -> Node {
+    let column = Node::Column(Column {
+        relation: None,
+        name: "n".to_owned(),
+    });
     Node::Operation {
         operation: Operation::Arithmetic {
             operator: Operator::Multiply,
@@ -192,6 +200,6 @@ pub(crate) fn column_times_divide() -> Node {
             },
             steps: Steps::Exact,
         },
-        operands: vec![column("n"), divide],
+        operands: vec![column, digit_divide()],
     }
 }
