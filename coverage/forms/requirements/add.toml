@@ -4,7 +4,6 @@
 form = "Add"
 
 [not_covered.columns]
-"whole-number columns" = "next, with their own types"
 "floating-point columns" = "next, with their own types"
 
 [[requirement]]
@@ -446,4 +445,419 @@ types = [
   { a = [10, 2], b = [5, 2], result = [11, 2] },
   { a = [5, 0], b = [9, 4], result = [10, 4] },
   { a = [38, 10], b = [38, 2], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + b"
+operation = "add whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int8", b = "int8", result = "int8" },
+  { a = "int16", b = "int64", result = "int64" },
+  { a = "int8", b = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = [10, 2], as_decimal = { a = [20, 0] }, result = [23, 2] },
+  { a = "int32", b = [5, 0], as_decimal = { a = [10, 0] }, result = [11, 0] },
+  { a = [38, 10], b = "int8", as_decimal = { b = [3, 0] }, result = [38, 9] },
+  { a = [38, 2], b = "int64", as_decimal = { b = [20, 0] }, result = [38, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + 5"
+operation = "add whole numbers"
+operands = ["a", "5"]
+constant_type = "int32"
+types = [
+  { a = "int8", result = "int32" },
+  { a = "int16", result = "int32" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + 1.50"
+operation = "add"
+operands = ["a", "1.50"]
+constant_type = [3, 2]
+types = [
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [13, 2] },
+  { a = "int64", as_decimal = { a = [20, 0] }, result = [23, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a * b + a"
+operation = "add whole numbers"
+operands = [{ operation = "multiply whole numbers", operands = ["a", "b"] }, "a"]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = "int32", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
+types = [
+  { a = "int64", b = [10, 2], as_decimal = { a = [20, 0] }, inner = [31, 2], inner_as_decimal = { a = [20, 0] }, result = [32, 2] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a + b"
+operation = "add whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = [10, 2], as_decimal = { a = [19, 0] }, result = [38, 9] },
+  { a = [38, 9], b = "int64", as_decimal = { b = [19, 0] }, result = [38, 9] },
+  { a = "int64", b = [38, 20], as_decimal = { a = [19, 0] }, result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a + 5"
+operation = "add whole numbers"
+operands = ["a", "5"]
+constant_type = "int64"
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a * b + a"
+operation = "add whole numbers"
+operands = [{ operation = "multiply whole numbers", operands = ["a", "b"] }, "a"]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
+types = [
+  { a = "int64", b = [10, 2], as_decimal = { a = [19, 0] }, inner = [38, 9], inner_as_decimal = { a = [19, 0] }, result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a + b"
+operation = "add whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int16", b = "int16", result = "int16" },
+  { a = "int16", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = [10, 2], as_decimal = { a = [19, 0] }, result = [22, 2], answer_type = "by value" },
+  { a = "int32", b = [38, 10], as_decimal = { a = [10, 0] }, result = [39, 10], answer_type = "by value" },
+  { a = [5, 0], b = "int16", as_decimal = { b = [5, 0] }, result = [6, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a + 5"
+operation = "add whole numbers"
+operands = ["a", "5"]
+constant_type = "int32"
+types = [
+  { a = "int16", result = "int32" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a + 1.50"
+operation = "add"
+operands = ["a", "1.50"]
+constant_type = [3, 2]
+types = [
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [13, 2], answer_type = "by value" },
+  { a = "int64", as_decimal = { a = [19, 0] }, result = [22, 2], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a * b + a"
+operation = "add whole numbers"
+operands = [{ operation = "multiply whole numbers", operands = ["a", "b"] }, "a"]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = "int32", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
+types = [
+  { a = "int64", b = [10, 2], as_decimal = { a = [19, 0] }, inner = [29, 2], inner_as_decimal = { a = [19, 0] }, result = [30, 2], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a + b"
+operation = "add whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = "int64", result = "int64", past = "wraps" },
+  { a = "uint64", b = "uint64", result = "uint64", past = "wraps" },
+  { a = "int64", b = "uint64", result = "int64", past = "wraps" },
+  { a = "int32", b = "int32", result = "int64" },
+  { a = "uint8", b = "int8", result = "int16" },
+  { a = "int128", b = "int128", result = "int128", past = "wraps" },
+  { a = "uint256", b = "uint256", result = "uint256", past = "wraps" },
+  { a = "int256", b = "int8", result = "int256", past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = [10, 2], as_decimal = { a = [18, 0] }, result = [18, 2], answer_type = [10, 2] },
+  { a = "int64", b = [9, 2], as_decimal = { a = [9, 0] }, result = [9, 2] },
+  { a = [20, 8], b = "uint256", as_decimal = { b = [38, 0] }, result = [38, 8], answer_type = [20, 8], steps = "signed 128-bit" },
+  { a = "int128", b = [38, 0], as_decimal = { a = [38, 0] }, result = [38, 0] },
+  { a = [5, 0], b = "int8", as_decimal = { b = [3, 0] }, result = [9, 0], answer_type = [5, 0] },
+  { a = "uint32", b = [18, 6], as_decimal = { a = [10, 0] }, result = [18, 6] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a + 5"
+operation = "add whole numbers"
+operands = ["a", "5"]
+constant_type = "uint8"
+types = [
+  { a = "int8", result = "int16" },
+  { a = "uint8", result = "uint16" },
+  { a = "int32", result = "int64" },
+  { a = "uint32", result = "uint64" },
+  { a = "int64", result = "int64", past = "wraps" },
+  { a = "uint64", result = "uint64", past = "wraps" },
+  { a = "int128", result = "int128", past = "wraps" },
+  { a = "uint256", result = "uint256", past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a * b + a"
+operation = "add whole numbers"
+operands = [{ operation = "multiply whole numbers", operands = ["a", "b"], past = "wraps" }, "a"]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64", past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a * b + a"
+operation = "add whole numbers"
+operands = [{ operation = "multiply whole numbers", operands = ["a", "b"] }, "a"]
+types = [
+  { a = "uint32", b = "int32", inner = "int64", result = "int64", past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
+types = [
+  { a = "int64", b = [10, 2], as_decimal = { a = [18, 0] }, inner = [18, 2], inner_as_decimal = { a = [18, 0] }, result = [18, 2], answer_type = [10, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"], steps = "signed 128-bit" }, "a"]
+types = [
+  { a = [38, 2], b = "uint64", inner = [38, 2], inner_as_decimal = { b = [20, 0] }, result = [38, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + b"
+operation = "add whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int8", b = "int8", result = "int8" },
+  { a = "uint8", b = "int8", result = "int64" },
+  { a = "uint32", b = "int64", result = "int64" },
+  { a = "uint64", b = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = [10, 2], as_decimal = { a = [19, 0] }, result = [22, 2] },
+  { a = "int8", b = [38, 10], as_decimal = { a = [3, 0] }, result = [38, 10] },
+  { a = [20, 8], b = "uint64", as_decimal = { b = [20, 0] }, result = [29, 8] },
+  { a = "int32", b = [5, 0], as_decimal = { a = [10, 0] }, result = [11, 0] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + 5"
+operation = "add whole numbers"
+operands = ["a", "5"]
+constant_type = "int8"
+types = [
+  { a = "int8", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + 5"
+operation = "add whole numbers"
+operands = ["a", "5"]
+constant_type = "uint8"
+types = [
+  { a = "uint8", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + 5"
+operation = "add whole numbers"
+operands = ["a", "5"]
+constant_type = "int32"
+types = [
+  { a = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + 5"
+operation = "add whole numbers"
+operands = ["a", "5"]
+constant_type = "uint32"
+types = [
+  { a = "uint32", result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + 5"
+operation = "add whole numbers"
+operands = ["a", "5"]
+constant_type = "int64"
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + 5"
+operation = "add whole numbers"
+operands = ["a", "5"]
+constant_type = "uint64"
+types = [
+  { a = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + 1.50"
+operation = "add"
+operands = ["a", "1.50"]
+constant_type = [3, 2]
+types = [
+  { a = "int64", as_decimal = { a = [19, 0] }, result = [22, 2] },
+  { a = "uint64", as_decimal = { a = [20, 0] }, result = [23, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a * b + a"
+operation = "add whole numbers"
+operands = [{ operation = "multiply whole numbers", operands = ["a", "b"] }, "a"]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = "int32", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
+types = [
+  { a = "int64", b = [10, 2], as_decimal = { a = [19, 0] }, inner = [29, 2], inner_as_decimal = { a = [19, 0] }, result = [30, 2] },
 ]

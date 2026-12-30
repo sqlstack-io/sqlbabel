@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from decimal import Decimal
 from fractions import Fraction
+from typing import Any
 
 from scripts.form_progress._helpers.held import is_too_large_elsewhere
 from scripts.form_progress._helpers.meaning import is_quotient_cut, is_wrapped, right_answer
+from scripts.form_progress._helpers.shown import stored_columns
 from scripts.form_progress.constants import (
     BOTH_DIFFER,
     DIVIDE,
@@ -35,7 +37,6 @@ from scripts.form_progress.models import (
     Worked,
 )
 from scripts.form_progress.types import Answer, Operand, Row
-from scripts.form_requirements.models import DecimalType
 
 
 def direction_outcome(
@@ -47,13 +48,16 @@ def direction_outcome(
     answers: dict[str, AnswerFile],
 ) -> str:
     """What the SQL written now for `target` is, judged by what `target` really answered."""
-    written: dict[str, object] = shown.written.get(target, {})
+    written: dict[str, Any] = shown.written.get(target, {})
     sql: object = written.get("sql")
     if not isinstance(sql, str):
         return REFUSED if shown.tree else NOT_READ
-    columns: tuple[tuple[str, DecimalType], ...] = tuple(requirement.columns.items())
-    own: SavedAnswers | None = answers[requirement.warehouse].saved.get((requirement.sql, columns))
-    theirs: SavedAnswers | None = answers[target].saved.get((sql, columns))
+    own: SavedAnswers | None = answers[requirement.warehouse].saved.get(
+        (requirement.sql, tuple(requirement.columns.items()))
+    )
+    theirs: SavedAnswers | None = answers[target].saved.get(
+        (sql, stored_columns(requirement=requirement, written=written))
+    )
     if own is None or theirs is None or not set(rows) <= own.answers.keys() & theirs.answers.keys():
         return NOT_TESTED
     named: object = written.get("differences")

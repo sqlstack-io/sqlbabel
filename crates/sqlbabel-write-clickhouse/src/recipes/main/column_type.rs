@@ -2,10 +2,10 @@
 
 use sqlbabel_tree::operations::models::{NumberType, WholeType};
 
-/// The most bits a ClickHouse whole number has.
-const MAX_BITS: u16 = 256;
-
-/// The same type. `None` when ClickHouse has no type that holds every value.
+/// The same type. `None` for a size ClickHouse does not have.
 pub fn column_type(kind: WholeType) -> Option<NumberType> {
-    (kind.bits <= MAX_BITS).then_some(NumberType::Whole(kind))
+    match kind.bits {
+        8 | 16 | 32 | 64 | 128 | 256 => Some(NumberType::Whole(kind)),
+        _ => None,
+    }
 }

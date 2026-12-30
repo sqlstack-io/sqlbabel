@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from scripts.form_requirements.models import DecimalType, NestedDivide
+from scripts.form_requirements.models import DecimalType, NestedDivide, WholeType
 
 
 @dataclass(frozen=True)
@@ -31,3 +31,29 @@ class StepPairsTestCase:
     right: DecimalType
     result: DecimalType
     expected_pairs: set[tuple[int, int]]
+
+
+@dataclass(frozen=True)
+class WholePairsTestCase:
+    description: str
+    operator: str
+    left: WholeType
+    right: WholeType
+    result: WholeType
+    written: tuple[int | None, int | None]
+    expected_pairs: set[tuple[int, int]]
+
+
+@dataclass(frozen=True)
+class WrittenTestCase:
+    description: str
+    written: tuple[int | None, int | None]
+    expected_side: int
+
+
+@dataclass(frozen=True)
+class ExtremesTestCase:
+    description: str
+    kind: WholeType
+    beside: tuple[DecimalType, ...]
+    expected_values: set[str | None]

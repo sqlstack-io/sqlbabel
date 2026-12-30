@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from fractions import Fraction
 
+from scripts.form_requirements.constants import ADD, MULTIPLY
+
 WAREHOUSES: tuple[str, ...] = (
     "snowflake",
     "databricks",
@@ -23,15 +25,25 @@ SHOW_FORMS: str = "target/debug/show-forms"
 
 BY_VALUE: str = "by value"
 OPERANDS: str = "operands"
+WHOLE: str = "whole"
+DECIMAL: str = "decimal"
 DIVIDE: str = "exact divide"
-ADD: str = "add"
 SUBTRACT: str = "subtract"
-MULTIPLY: str = "multiply"
 NEGATE: str = "negate"
 SAME_VALUE: str = "same value"
+NEGATE_WHOLE: str = "negate a whole number"
+AS_DECIMAL: str = "whole number as a decimal"
+WHOLE_OPERATIONS: dict[str, str] = {
+    "add whole numbers": ADD,
+    "subtract whole numbers": SUBTRACT,
+    "multiply whole numbers": MULTIPLY,
+}
 ROUNDING: str = "rounding"
 STEPS: str = "steps"
 EXACT_STEPS: str = "exact"
+PAST: str = "past"
+WRAPS: str = "wraps"
+DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: "error"}
 SIGNED_128: str = "signed 128-bit"
 SETTINGS: dict[str, tuple[str, ...]] = {
     DIVIDE: (ROUNDING, "on_zero"),
@@ -39,6 +51,9 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     SUBTRACT: (STEPS,),
     MULTIPLY: (STEPS,),
     NEGATE: (),
+    NEGATE_WHOLE: (PAST,),
+    AS_DECIMAL: (),
+    **dict.fromkeys(WHOLE_OPERATIONS, (PAST,)),
 }
 INTEGER: str = "integer"
 UNSCALED: str = "unscaled"

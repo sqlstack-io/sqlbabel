@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+from itertools import product
+
 from scripts.form_progress._helpers.operation_rows import (
     divide_rows,
+    extreme_values,
     nearest_values,
     rows_beside_a_constant,
     rows_between_columns,
 )
-from scripts.form_progress._helpers.steps import steps_of
-from scripts.form_progress.constants import ADD, DIVIDE, MULTIPLY, SUBTRACT
+from scripts.form_progress._helpers.steps import column_of, steps_of
+from scripts.form_progress.constants import ADD, DIVIDE, MULTIPLY, SUBTRACT, WHOLE_OPERATIONS
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
-from scripts.form_requirements.main.decimal_extremes import decimal_extremes
 from scripts.form_requirements.main.near_zero_values import near_zero_values
+from scripts.form_requirements.models import DecimalType
 
 
 def required_rows(requirement: Requirement) -> tuple[Row, ...]:
@@ -28,24 +31,28 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
 
 
 def _one_column(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[Row]:
-    (kind,) = requirement.columns.values()
-    rows: list[Row] = [(value,) for value in near_zero_values(kind)]
+    ((name, kind),) = requirement.columns.items()
+    values: tuple[str | None, ...] = extreme_values(requirement=requirement, name=name)
+    if isinstance(kind, DecimalType):
+        values = near_zero_values(kind)
+    rows: list[Row] = [(value,) for value in values]
     for step in steps:
         if step.operation == DIVIDE:
             rows += [(value,) for value in nearest_values(requirement=requirement, step=step)]
-        elif step.operation in (ADD, SUBTRACT, MULTIPLY):
+        elif step.operation in (ADD, SUBTRACT, MULTIPLY, *WHOLE_OPERATIONS):
             rows += rows_beside_a_constant(requirement=requirement, step=step)
     return rows
 
 
 def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[Row]:
-    first, second = requirement.columns.values()
+    first, second = (
+        extreme_values(requirement=requirement, name=name) for name in requirement.columns
+    )
     rows: list[Row] = []
     if any(step.operation != DIVIDE for step in steps):
-        for left in decimal_extremes(first):
-            rows += [(left.value, right.value) for right in decimal_extremes(second)]
+        rows += product(first, second)
     for step in steps:
-        if not all(operand in requirement.columns for operand in step.operands):
+        if None in [column_of(operand=one, requirement=requirement) for one in step.operands]:
             continue
         if step.operation == DIVIDE:
             rows += divide_rows(requirement=requirement, step=step)

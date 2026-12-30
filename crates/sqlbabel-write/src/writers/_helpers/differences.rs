@@ -108,7 +108,7 @@ fn settle_inside(
         None => written,
     };
     let smallest = on_constant_types(source, &operands, Warehouse::ClickHouse);
-    if can_be_too_large(smallest) && !used.contains(&TOO_LARGE) {
+    if !wraps(operation) && can_be_too_large(smallest) && !used.contains(&TOO_LARGE) {
         used.push(TOO_LARGE);
     }
     let settled = Node::Operation {
@@ -227,6 +227,20 @@ fn quotient_decimals(
     recipe(other).map(|_| (other, QUOTIENT_DECIMALS))
 }
 
+/// Whether a whole-number answer outside its type comes back wrong, so it never fails.
+fn wraps(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::WholeArithmetic {
+            past: PastType::Wraps,
+            ..
+        } | Operation::WholeNegate {
+            past: PastType::Wraps,
+            ..
+        }
+    )
+}
+
 /// Whether the types allow an answer with more digits than its own type holds.
 fn can_be_too_large(operation: Operation) -> bool {
     match operation {
@@ -257,19 +271,14 @@ fn can_be_too_large(operation: Operation) -> bool {
             left,
             right,
             result,
-            past: PastType::Error,
+            ..
         } => exact_whole(operator, left, right).is_none_or(|exact| !holds_whole(result, exact)),
-        Operation::WholeNegate {
-            value,
-            result,
-            past: PastType::Error,
-        } => exact_whole(Operator::Subtract, value, value)
-            .is_none_or(|exact| !holds_whole(result, exact)),
+        Operation::WholeNegate { value, result, .. } => {
+            exact_whole(Operator::Subtract, value, value)
+                .is_none_or(|exact| !holds_whole(result, exact))
+        }
         Operation::WholeToDecimal { value, result } => digits_of_whole(value)
             .is_none_or(|digits| digits > result.precision.saturating_sub(result.scale)),
-        Operation::ExactDivide { .. }
-        | Operation::Negate(_)
-        | Operation::WholeArithmetic { .. }
-        | Operation::WholeNegate { .. } => false,
+        Operation::ExactDivide { .. } | Operation::Negate(_) => false,
     }
 }

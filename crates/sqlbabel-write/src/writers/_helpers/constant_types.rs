@@ -37,7 +37,7 @@ pub(crate) fn on_constant_types(
 /// The type of `number` beside a value of type `other`.
 fn constant_type(number: i64, other: WholeType, warehouse: Warehouse) -> WholeType {
     let signed = |bits: u16| WholeType { bits, signed: true };
-    let by_size = if i32::try_from(number).is_ok() {
+    let by_size = if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&number) {
         signed(32)
     } else {
         signed(64)

@@ -8,6 +8,8 @@ use sqlbabel_tree::writing::models::Piece;
 
 /// The most bits a DuckDB whole number has.
 const MAX_BITS: u16 = 128;
+/// The bits of a BIGINT.
+const BIGINT_BITS: u16 = 64;
 
 /// DuckDB answers in the wider side's type and fails past it. The left side is widened first when the answer needs more, and the answer is put in the wanted type, which fails when it does not fit. `None` when no DuckDB type holds every step.
 pub(crate) fn whole_arithmetic(
@@ -68,7 +70,7 @@ pub(crate) fn whole_to_decimal(result: DecimalType) -> Vec<Piece> {
     ]
 }
 
-/// The type DuckDB answers in: the wider side's, or for a signed and an unsigned side the smallest signed type that holds both. `None` where that is floating point.
+/// The type DuckDB answers in: the wider side's. A signed side no wider than an unsigned one makes a BIGINT, or a HUGEINT beside a UBIGINT. `None` where that is floating point.
 fn own_type(left: WholeType, right: WholeType) -> Option<WholeType> {
     if left.signed == right.signed {
         return Some(WholeType {
@@ -81,7 +83,10 @@ fn own_type(left: WholeType, right: WholeType) -> Option<WholeType> {
     } else {
         (right, left)
     };
-    let bits = signed.bits.max(unsigned.bits.saturating_mul(2));
+    if signed.bits > unsigned.bits {
+        return Some(signed);
+    }
+    let bits = unsigned.bits.saturating_mul(2).max(BIGINT_BITS);
     (bits <= MAX_BITS).then_some(WholeType { bits, signed: true })
 }
 

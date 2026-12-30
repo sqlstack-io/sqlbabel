@@ -6,6 +6,9 @@ use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::main::column_type::column_type;
 
+/// The most bits of a whole number that DuckDB and ClickHouse turn into an exact decimal wherever a recipe needs one.
+const CONVERTED_BITS: u16 = 64;
+
 /// Whether `warehouse` uses a `value` beside a decimal as a `result`. PostgreSQL and BigQuery use every digit it has. ClickHouse puts it in the storage of the decimal it is `beside`, which must hold the wanted one.
 pub(crate) fn converts_itself(
     value: WholeType,
@@ -29,10 +32,12 @@ pub(crate) fn converts_itself(
             64 => own(20),
             _ => digits_of_whole(stored).is_some_and(own),
         },
-        (Some(NumberType::Whole(stored)), Warehouse::DuckDb) if stored.bits <= 64 => {
+        (Some(NumberType::Whole(stored)), Warehouse::DuckDb) if stored.bits <= CONVERTED_BITS => {
             digits_of_whole(stored).is_some_and(own)
         }
-        (Some(NumberType::Whole(stored)), Warehouse::ClickHouse) => {
+        (Some(NumberType::Whole(stored)), Warehouse::ClickHouse)
+            if stored.bits <= CONVERTED_BITS =>
+        {
             beside.is_some_and(|other| storage(other.precision) >= storage(result.precision))
                 && (result.precision == storage(result.precision)
                     || digits_of_whole(stored).is_some_and(own))

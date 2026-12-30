@@ -1,18 +1,18 @@
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, OnZero, Operation, Operator, Rounding,
+    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Rounding,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
-    NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE, TOO_LARGE_ELSEWHERE,
+    NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, bigquery_multiply, clickhouse_divide, divide_to_one_decimal, postgres_arithmetic,
-    postgres_divide,
+    postgres_divide, whole_add,
 };
 use crate::writers::tests::test_types::{DifferenceTestCase, MissingRecipeTestCase};
 
@@ -194,6 +194,37 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Refused,
             expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "a whole number that wraps round on ClickHouse does so on ClickHouse",
+            node: whole_add(PastType::Wraps),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "elsewhere it is right or fails, which is named",
+            node: whole_add(PastType::Wraps),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![WRAPPED, TOO_LARGE]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses it and names it",
+            node: whole_add(PastType::Wraps),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "add whole numbers",
+                difference: WRAPPED.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "a whole number that fails past its type is allowed in strict",
+            node: whole_add(PastType::Error),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![TOO_LARGE]),
         },
     ];
 

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import astuple, replace
 from typing import Any
 
+from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress.constants import WAREHOUSES
 from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.main.work_out import work_out
@@ -17,7 +18,8 @@ from scripts.form_progress.models import (
     Step,
 )
 from scripts.form_progress.types import Answer, Row
-from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements.models import DecimalType, WholeType
+from scripts.form_requirements.types import NumberType
 
 WRITTEN: str = "written"
 RESULT: DecimalType = DecimalType(16, 8)
@@ -129,6 +131,44 @@ SUM_LESS_A_SIDE: Requirement = Requirement(
 )
 
 
+_WHOLE_FILE: str = """
+form = "Add"
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["add"]
+sql = "a + b"
+operation = "add whole numbers"
+operands = ["a", "b"]
+types = [{ a = "int64", b = "uint8", result = "int64", past = "wraps" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["add"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [{ a = "int64", b = [9, 2], as_decimal = { a = [9, 0] }, result = [9, 2] }]
+"""
+WHOLE_NUMBERS, BESIDE_A_DECIMAL = parse_requirements(_WHOLE_FILE)
+BESIDE_TREE: dict[str, Any] = {
+    "operation": "add",
+    "left": [9, 0],
+    "right": [9, 2],
+    "result": [9, 2],
+    "steps": "exact",
+    "operands": [
+        {
+            "operation": "whole number as a decimal",
+            "value": "int64",
+            "result": [9, 0],
+            "operands": [{"column": "a"}],
+        },
+        {"column": "b"},
+    ],
+}
+
+
 def right_answers() -> dict[Row, Answer]:
     """A different answer for every required row, and NULL for NULL / 0."""
     rows: tuple[Row, ...] = required_rows(REQUIREMENT)
@@ -142,9 +182,10 @@ def progress(
     theirs: dict[Row, Answer],
     differences: list[str],
     requirement: Requirement = REQUIREMENT,
+    kept_as: dict[str, NumberType] | None = None,
 ) -> Progress:
     """The requirement, read as `tree` and written for DuckDB, with these saved answers."""
-    columns: tuple[tuple[str, DecimalType], ...] = tuple(requirement.columns.items())
+    columns: tuple[tuple[str, NumberType], ...] = tuple(requirement.columns.items())
     files: dict[str, AnswerFile] = {warehouse: AnswerFile(saved={}) for warehouse in WAREHOUSES}
     files[requirement.warehouse].saved[requirement.sql, columns] = SavedAnswers(
         own, requirement.answer_type
@@ -153,7 +194,14 @@ def progress(
     shown: Shown = Shown(
         tree=tree,
         unread=None,
-        written={"duckdb": {"sql": WRITTEN, "differences": differences, "refused": None}},
+        written={
+            "duckdb": {
+                "sql": WRITTEN,
+                "columns": [_shown(kind) for kind in (kept_as or requirement.columns).values()],
+                "differences": differences,
+                "refused": None,
+            }
+        },
     )
     return work_out(
         requirements=(requirement,),
@@ -161,3 +209,8 @@ def progress(
         shown=(shown,),
         answers=files,
     )
+
+
+def _shown(kind: NumberType) -> dict[str, Any]:
+    names: dict[type[object], str] = {WholeType: "whole", DecimalType: "decimal"}
+    return {names[type(kind)]: list(astuple(kind))}

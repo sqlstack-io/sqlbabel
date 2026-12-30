@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from fractions import Fraction
 
-from scripts.form_progress.constants import ADD, MULTIPLY, NEGATE
+from scripts.form_progress.constants import ADD, AS_DECIMAL, MULTIPLY, NEGATE
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
 from scripts.form_requirements.constants import SIGNED_128_LIMIT
-from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements.types import NumberType
 
 
 def steps_of(operand: Operand) -> tuple[Step, ...]:
@@ -21,13 +21,22 @@ def steps_of(operand: Operand) -> tuple[Step, ...]:
     return tuple(found)
 
 
-def kind_of(*, operand: Operand, requirement: Requirement) -> DecimalType | None:
+def kind_of(*, operand: Operand, requirement: Requirement) -> NumberType | None:
     """`None` when the values decide it."""
     if not isinstance(operand, Step):
         return requirement.columns.get(operand, requirement.constant_type)
     if operand.operation == NEGATE:
         return kind_of(operand=operand.operands[0], requirement=requirement)
     return operand.result
+
+
+def column_of(*, operand: Operand, requirement: Requirement) -> str | None:
+    """The column an operand is, on its own or as a decimal."""
+    if isinstance(operand, Step):
+        if operand.operation != AS_DECIMAL:
+            return None
+        return column_of(operand=operand.operands[0], requirement=requirement)
+    return operand if operand in requirement.columns else None
 
 
 def signed_128(*, step: Step, numbers: list[Fraction], scales: list[int]) -> Fraction:

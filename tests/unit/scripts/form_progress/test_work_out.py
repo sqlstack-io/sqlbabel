@@ -8,15 +8,19 @@ from scripts.form_progress._helpers.trees import is_expected
 from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.models import Progress
 from scripts.form_progress.types import Answer, Row
+from scripts.form_requirements.models import DecimalType
 from tests.unit.scripts.form_progress._test_types import (
     AnswersTestCase,
     DirectionTestCase,
     ElsewhereTestCase,
+    KeptAsTestCase,
     NestedTestCase,
     OverflowTestCase,
     ReaderTestCase,
 )
 from tests.unit.scripts.form_progress.helpers import (
+    BESIDE_A_DECIMAL,
+    BESIDE_TREE,
     BY_VALUE,
     NESTED,
     NESTED_TREE,
@@ -25,6 +29,7 @@ from tests.unit.scripts.form_progress.helpers import (
     SUM_LESS_A_SIDE,
     TREE,
     WHOLE,
+    WHOLE_NUMBERS,
     WRAPS,
     progress,
     right_answers,
@@ -47,6 +52,8 @@ _WRAPS_NAMED: list[str] = ["ClickHouse answer that wrapped round"]
 _LARGEST: str = "9" * 38
 _ELSEWHERE: list[str] = ["answer too large for the other warehouse"]
 _OUT_OF_RANGE: Answer = {"error": "out of range"}
+_PAST_64_BITS: Row = ("9223372036854775807", "1")
+_ROUND_64_BITS: str = "-9223372036854775808"
 _ZERO_ERROR: Answer = {"error": "division by zero"}
 
 
@@ -308,3 +315,105 @@ def test_given_a_target_that_fails_when_compared_then_one_of_the_sources_answers
         requirement=SUM_LESS_A_SIDE,
     )
     assert found.directions["postgres to duckdb"] == {test_case.expected_outcome: 1}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        NestedTestCase("the required tree", BESIDE_TREE, True),
+        NestedTestCase(
+            "the whole number used as it is",
+            BESIDE_TREE | {"operands": [{"column": "a"}, {"column": "b"}]},
+            False,
+        ),
+        NestedTestCase(
+            "every digit of the whole number kept",
+            BESIDE_TREE
+            | {
+                "operands": [BESIDE_TREE["operands"][0] | {"result": [19, 0]}, {"column": "b"}],
+            },
+            False,
+        ),
+        NestedTestCase(
+            "a smaller whole number",
+            BESIDE_TREE
+            | {
+                "operands": [BESIDE_TREE["operands"][0] | {"value": "int32"}, {"column": "b"}],
+            },
+            False,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_whole_number_beside_a_decimal_when_compared_then_its_conversion_is_required(
+    test_case: NestedTestCase,
+) -> None:
+    assert (
+        is_expected(tree=test_case.tree, requirement=BESIDE_A_DECIMAL) is test_case.expected_match
+    )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        AnswersTestCase(
+            "the right number",
+            _ROUND_64_BITS,
+            "9223372036854775808",
+            _WRAPS_NAMED,
+            "known_difference",
+        ),
+        AnswersTestCase(
+            "the right number, not named", _ROUND_64_BITS, "9223372036854775808", [], "wrong"
+        ),
+        AnswersTestCase(
+            "an error", _ROUND_64_BITS, _OUT_OF_RANGE, _WRAPS_NAMED, "known_difference"
+        ),
+        AnswersTestCase("a third number", _ROUND_64_BITS, "0", _WRAPS_NAMED, "wrong"),
+        AnswersTestCase(
+            "ClickHouse's answer is not the wrapped one",
+            "0",
+            "9223372036854775808",
+            _WRAPS_NAMED,
+            "wrong",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_whole_number_that_wrapped_when_compared_then_only_the_right_answer_may_differ(
+    test_case: AnswersTestCase,
+) -> None:
+    right: dict[Row, Answer] = dict.fromkeys(required_rows(WHOLE_NUMBERS), "0")
+    found: Progress = progress(
+        tree=TREE,
+        own=right | {_PAST_64_BITS: test_case.own},
+        theirs=right | {_PAST_64_BITS: test_case.theirs},
+        differences=test_case.differences,
+        requirement=WHOLE_NUMBERS,
+    )
+    assert found.directions["clickhouse to duckdb"] == {test_case.expected_outcome: 1}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        KeptAsTestCase("the types the answers were saved on", None, "exact"),
+        KeptAsTestCase(
+            "another type", {"a": DecimalType(19, 0), "b": DecimalType(3, 0)}, "not_tested"
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_the_targets_column_types_when_compared_then_only_answers_on_them_are_used(
+    test_case: KeptAsTestCase,
+) -> None:
+    right: dict[Row, Answer] = dict.fromkeys(required_rows(WHOLE_NUMBERS), "0")
+    found: Progress = progress(
+        tree=TREE,
+        own=right,
+        theirs=right,
+        differences=[],
+        requirement=WHOLE_NUMBERS,
+        kept_as=test_case.kept_as,
+    )
+    assert found.directions["clickhouse to duckdb"] == {test_case.expected_outcome: 1}

@@ -8,6 +8,8 @@ use sqlbabel_tree::writing::models::Piece;
 
 /// ClickHouse's own answers grow no further than this many bits.
 const LARGEST_GROWN: u16 = 64;
+/// The most bits of a whole number that ClickHouse casts to a decimal.
+const LARGEST_CAST: u16 = 64;
 
 /// ClickHouse's own operator wraps round to a wrong number, without an error, when its answer's type does not hold it. It is used alone only when no value can do that. Otherwise the left side is widened to a type that holds every answer, and `accurateCast` fails when the answer does not fit the wanted one. `None` when that needs more than 256 bits.
 pub(crate) fn whole_arithmetic(
@@ -76,17 +78,27 @@ pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Pi
     }
 }
 
-/// A whole number as an exact decimal.
-pub(crate) fn whole_to_decimal(result: DecimalType) -> Vec<Piece> {
-    vec![
-        Piece::Sql("CAST("),
-        Piece::Operand(0),
-        Piece::Sql(", 'Nullable(Decimal("),
+/// A whole number as an exact decimal. ClickHouse has no cast for one of more than 64 bits, but converts it itself beside a decimal, here zero, and fails when it does not fit.
+pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Vec<Piece> {
+    let mut pieces = if value.bits > LARGEST_CAST {
+        vec![
+            Piece::Operand(0),
+            Piece::Sql(" + CAST(0, 'Nullable(Decimal("),
+        ]
+    } else {
+        vec![
+            Piece::Sql("CAST("),
+            Piece::Operand(0),
+            Piece::Sql(", 'Nullable(Decimal("),
+        ]
+    };
+    pieces.extend([
         Piece::Number(result.precision.into()),
         Piece::Sql(","),
         Piece::Number(result.scale.into()),
         Piece::Sql("))')"),
-    ]
+    ]);
+    pieces
 }
 
 /// The type ClickHouse answers in: the next size up, to 64 bits, signed when either side is and for every subtract.

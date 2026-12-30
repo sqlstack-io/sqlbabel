@@ -7,7 +7,7 @@ from fractions import Fraction
 from typing import Any
 
 from scripts.form_progress.types import Answer, Operand, Row
-from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements.types import NumberType
 
 
 @dataclass(frozen=True)
@@ -16,7 +16,7 @@ class Step:
 
     operation: str
     operands: tuple[Operand, ...]
-    result: DecimalType | None
+    result: NumberType | None
     settings: dict[str, str] = field(hash=False)
 
 
@@ -29,9 +29,9 @@ class Requirement:
     features: tuple[str, ...]
     sql: str
     asks: Operand
-    columns: dict[str, DecimalType]
-    constant_type: DecimalType | None
-    answer_type: DecimalType | None
+    columns: dict[str, NumberType]
+    constant_type: NumberType | None
+    answer_type: NumberType | None
 
 
 @dataclass(frozen=True)
@@ -55,14 +55,14 @@ class SavedAnswers:
     """What one real warehouse answered for one expression, by its input row."""
 
     answers: dict[Row, Answer]
-    answer_type: DecimalType | None
+    answer_type: NumberType | None
 
 
 @dataclass(frozen=True)
 class AnswerFile:
     """Every saved answer of one warehouse for one form, by expression and columns."""
 
-    saved: dict[tuple[str, tuple[tuple[str, DecimalType], ...]], SavedAnswers]
+    saved: dict[tuple[str, tuple[tuple[str, NumberType], ...]], SavedAnswers]
 
 
 @dataclass(frozen=True)

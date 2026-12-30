@@ -53,7 +53,8 @@ Each `[[requirement]]` is one expression over a column `a`, and usually `b`, and
 as:
 
 - `operation`: `add`, `subtract`, `multiply`, `negate`, `same value` for a sign that changes nothing, or
-  an exact divide when there is none.
+  an exact divide when there is none. Between whole numbers they are `add whole numbers`, `subtract whole
+  numbers`, `multiply whole numbers` and `negate a whole number`.
 - `operands`: which input goes first. One that is a table is an operation of its own, and one that is a
   list of two is the same operation again. `inner` in `types` is the type the warehouse gives its answer.
 - `constant_type`: the type the warehouse gives the number written in the expression.
@@ -61,7 +62,12 @@ as:
 - `steps = "signed 128-bit"`: on ClickHouse, a number on the way or the answer can wrap round to a wrong
   one without an error.
 
-Each entry of `types` holds the columns' digits and decimals, and the answer's: `result` is what the
+- `past = "wraps"`: on ClickHouse, a whole-number answer outside its type wraps round to a wrong one
+  without an error. Without it, such an answer fails.
+
+Each entry of `types` holds the columns' digits and decimals, or a whole number's type such as `"int64"`
+or `"uint8"`, and the answer's. `as_decimal` holds the decimal each whole number, or `inner`, is turned
+into beside another decimal, and `inner_as_decimal` the same inside `inner`. `result` is what the
 operation asks for, or `"by value"` when the values decide the decimals. `answer_type` is the
 warehouse's own type where that differs, or `"by value"` where it has none.
 
@@ -73,7 +79,9 @@ shows both. A form is not finished while anything is left out.
 zero, the smallest and largest values, every sign, answers a third, a half and two thirds of the way
 between two last decimals, answers as close to a last decimal or a half as the types allow, and answers
 around the largest one the answer's type holds. An add, a subtract and a multiply are also tested
-around the largest number 128 bits hold, and on sides past the answer's type that cancel out. A divide
+around the largest number 128 bits hold, and on sides past the answer's type that cancel out. Whole numbers
+are tested at both ends of their type, on answers at both ends of the answer's type and just past them, and
+around the most digits of each decimal they are turned into. A divide
 inside another is tested on the inner one's rows, and on pairs whose answer changes if the inner one is
 not rounded first. For one column they are its extremes, the values nearest zero, and those that matter
 beside a constant. Nobody lists them, so none can be left out.
@@ -81,9 +89,11 @@ beside a constant. Nobody lists them, so none can be left out.
 ## Answers
 
 `expressions` holds each expression run on the warehouse: its own SQL, and the SQL the writers made for
-it. `inputs` is the position of its input rows in the file's `inputs`, and `answers` holds one answer for
+it. `columns` holds the types the columns had there, which the writers choose for another warehouse's whole
+numbers. `inputs` is the position of its input rows in the file's `inputs`, and `answers` holds one answer for
 each: text, `null`, or the kind of error. `statement` shows how the rows are given. An answer is only
-used for the exact SQL it was recorded with, so changing a recipe makes its directions untested.
+used for the exact SQL and column types it was recorded with, so changing a recipe or a column type makes
+its directions untested. A value that does not fit a column's type is an error of the test, never an answer.
 
 ## Progress
 

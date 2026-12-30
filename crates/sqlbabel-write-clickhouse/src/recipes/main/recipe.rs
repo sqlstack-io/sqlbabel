@@ -64,7 +64,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             past: PastType::Wraps,
             ..
         } => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
-        Operation::WholeToDecimal { result, .. } => Some(whole_to_decimal(result)),
+        Operation::WholeToDecimal { value, result } => Some(whole_to_decimal(value, result)),
         Operation::ExactDivide { .. } => None,
     }
 }

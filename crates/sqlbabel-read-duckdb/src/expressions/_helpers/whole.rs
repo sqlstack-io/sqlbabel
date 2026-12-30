@@ -7,6 +7,8 @@ use crate::expressions::models::Kind;
 
 /// The most bits a DuckDB whole number has.
 const MAX_BITS: u16 = 128;
+/// The bits of a BIGINT.
+const BIGINT_BITS: u16 = 64;
 /// Digits an INTEGER counts as beside a decimal.
 const INTEGER_DIGITS: u8 = 10;
 /// Digits a BIGINT counts as beside a decimal.
@@ -14,22 +16,17 @@ const BIGINT_DIGITS: u8 = 19;
 /// Digits a UBIGINT counts as beside a decimal.
 const UBIGINT_DIGITS: u8 = 20;
 
-/// `+`, `-` or `*` of two whole numbers, which fails past the answer's type. A signed and an unsigned side make the smallest signed type that holds both; where that is floating point it is not read.
+/// `+`, `-` or `*` of two whole numbers, which fails past the answer's type. A signed side no wider than an unsigned one makes a BIGINT, or a HUGEINT beside a UBIGINT; where that is floating point it is not read.
 pub(crate) fn whole_arithmetic(
     operator: Operator,
     (left, left_type): (Node, WholeType),
     (right, right_type): (Node, WholeType),
 ) -> Result<(Node, Kind), Unread> {
-    let bits = |side: WholeType| {
-        if left_type.signed == right_type.signed || side.signed {
-            side.bits
-        } else {
-            side.bits.saturating_mul(2)
-        }
-    };
-    let result = WholeType {
-        bits: bits(left_type).max(bits(right_type)),
-        signed: left_type.signed || right_type.signed,
+    let result = match (left_type.signed, right_type.signed) {
+        (true, false) => signed_beside_unsigned(left_type, right_type),
+        (false, true) => signed_beside_unsigned(right_type, left_type),
+        _ if left_type.bits < right_type.bits => right_type,
+        _ => left_type,
     };
     if result.bits > MAX_BITS {
         return Err(Unread::UnsupportedTypes);
@@ -45,6 +42,16 @@ pub(crate) fn whole_arithmetic(
         operands: vec![left, right],
     };
     Ok((node, Kind::Whole(result)))
+}
+
+fn signed_beside_unsigned(signed: WholeType, unsigned: WholeType) -> WholeType {
+    if signed.bits > unsigned.bits {
+        return signed;
+    }
+    WholeType {
+        bits: unsigned.bits.saturating_mul(2).max(BIGINT_BITS),
+        signed: true,
+    }
 }
 
 /// A minus sign, which keeps the type and fails past it.
@@ -75,7 +82,7 @@ pub(crate) fn as_decimal((node, kind): (Node, Kind)) -> Result<(Node, DecimalTyp
     match kind {
         Kind::Decimal(decimal) => Ok((node, decimal)),
         Kind::WholeNumber(number) => {
-            let precision = if i32::try_from(number).is_ok() {
+            let precision = if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&number) {
                 INTEGER_DIGITS
             } else {
                 BIGINT_DIGITS
@@ -115,7 +122,7 @@ fn beside(number: i64, other: WholeType) -> WholeType {
         return other;
     }
     WholeType {
-        bits: if i32::try_from(number).is_ok() {
+        bits: if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&number) {
             32
         } else {
             64

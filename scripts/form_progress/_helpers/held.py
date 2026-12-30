@@ -18,6 +18,8 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
+from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements.types import NumberType
 
 
 def is_too_large_elsewhere(
@@ -54,7 +56,8 @@ def _decimals(*, operand: Operand, requirement: Requirement) -> int | None:
     """The most decimals an answer can really have. `None` when the values decide."""
     if not isinstance(operand, Step):
         if operand in requirement.columns:
-            return requirement.columns[operand].scale
+            kind: NumberType = requirement.columns[operand]
+            return kind.scale if isinstance(kind, DecimalType) else 0
         return max(0, -int(Decimal(operand).as_tuple().exponent))
     found: list[int] = []
     for one in operand.operands:
@@ -64,8 +67,8 @@ def _decimals(*, operand: Operand, requirement: Requirement) -> int | None:
         found.append(decimals)
     if operand.operation == NEGATE:
         return found[0]
-    if operand.result is None:
-        return None
+    if not isinstance(operand.result, DecimalType):
+        return None if operand.result is None else 0
     if operand.operation == DIVIDE:
         return operand.result.scale
     exact: int = sum(found) if operand.operation == MULTIPLY else max(found)

@@ -1,8 +1,8 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, OnZero, Operation, Operator, Rounding, Steps,
+    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Rounding, Steps, WholeType,
 };
-use sqlbabel_tree::tree::models::{DecimalConstant, Node, Value};
+use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
 pub(crate) const DIGIT: DecimalType = DecimalType {
     precision: 1,
@@ -27,6 +27,30 @@ pub(crate) fn postgres_arithmetic(operator: Operator, left: u8, right: u8) -> No
             Node::Value(Value::Integer(1)),
             Node::Value(Value::Integer(3)),
         ],
+    }
+}
+
+/// Two 64-bit whole numbers added into 64 bits.
+pub(crate) fn whole_add(past: PastType) -> Node {
+    let kind = WholeType {
+        bits: 64,
+        signed: true,
+    };
+    let column = |name: &str| {
+        Node::Column(Column {
+            relation: None,
+            name: name.to_owned(),
+        })
+    };
+    Node::Operation {
+        operation: Operation::WholeArithmetic {
+            operator: Operator::Add,
+            left: kind,
+            right: kind,
+            result: kind,
+            past,
+        },
+        operands: vec![column("a"), column("b")],
     }
 }
 

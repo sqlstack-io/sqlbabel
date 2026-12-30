@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from scripts.form_progress.types import Answer
+from scripts.form_requirements.types import NumberType
 
 
 @dataclass(frozen=True)
@@ -62,4 +63,11 @@ class ElsewhereTestCase:
     row: tuple[str, str]
     theirs: Answer
     differences: list[str]
+    expected_outcome: str
+
+
+@dataclass(frozen=True)
+class KeptAsTestCase:
+    description: str
+    kept_as: dict[str, NumberType] | None
     expected_outcome: str

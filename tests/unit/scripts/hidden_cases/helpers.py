@@ -14,7 +14,12 @@ ATTEMPT: Recorded = Recorded("attempt", "seal", "first", "", "", "", "first sour
 
 
 def shown(sql: str) -> tuple[Shown, ...]:
-    written: dict[str, object] = {"sql": sql, "differences": [], "refused": None}
+    written: dict[str, object] = {
+        "sql": sql,
+        "columns": [{"decimal": [10, 2]}, {"decimal": [5, 0]}],
+        "differences": [],
+        "refused": None,
+    }
     return (Shown(tree=TREE, unread=None, written={"duckdb": written}),)
 
 

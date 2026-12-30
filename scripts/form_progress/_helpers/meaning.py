@@ -7,6 +7,7 @@ from fractions import Fraction
 from scripts.form_progress._helpers.steps import kind_of, signed_128
 from scripts.form_progress.constants import (
     ADD,
+    AS_DECIMAL,
     DIVIDE,
     FEWEST_DECIMALS,
     LARGEST_GAP,
@@ -14,17 +15,22 @@ from scripts.form_progress.constants import (
     MOST_DECIMALS,
     MULTIPLY,
     NEGATE,
+    NEGATE_WHOLE,
     OUT_OF_RANGE,
+    PAST,
     ROUNDING,
     SIGNED_128,
     STEPS,
     SUBTRACT,
+    WHOLE_OPERATIONS,
+    WRAPS,
 )
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.rounded import rounded
+from scripts.form_requirements._helpers.wholes import holds, wrapped
 from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
-from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements.models import DecimalType, WholeType
 
 
 def right_answer(*, requirement: Requirement, row: Row) -> Worked:
@@ -37,7 +43,7 @@ def right_answer(*, requirement: Requirement, row: Row) -> Worked:
 
 
 def is_wrapped(*, requirement: Requirement, row: Row, own: Answer) -> bool:
-    """Whether `own` is what ClickHouse's 128-bit steps give."""
+    """Whether `own` is what ClickHouse's steps give, which can wrap round."""
     values: Values = values_of(requirement=requirement, row=row)
     try:
         found: Worked = worked_out(
@@ -61,7 +67,7 @@ def kept_elsewhere(requirement: Requirement) -> DecimalType | None:
     dividend, divisor = (
         kind_of(operand=operand, requirement=requirement) for operand in step.operands
     )
-    if dividend is None or divisor is None:
+    if not isinstance(dividend, DecimalType) or not isinstance(divisor, DecimalType):
         return None
     for scale in range(MOST_DECIMALS, FEWEST_DECIMALS - 1, -1):
         rounds_up: bool = dividend.scale > divisor.scale + scale
@@ -117,6 +123,12 @@ def worked_out(
         return Worked(number=-numbers[0], too_large=too_large)
     if operand.result is None:
         return Worked(number=None, too_large=too_large)
+    if isinstance(operand.result, WholeType):
+        number: int = int(_whole(operation=operand.operation, numbers=numbers))
+        if wraps and operand.settings[PAST] == WRAPS:
+            number = wrapped(kind=operand.result, number=number)
+        fits: bool = holds(kind=operand.result, number=number)
+        return Worked(number=Fraction(number), too_large=too_large or not fits)
     if wraps and operand.settings.get(STEPS) == SIGNED_128:
         return Worked(
             number=signed_128(
@@ -125,12 +137,16 @@ def worked_out(
                 scales=[
                     kind.scale
                     for one in operand.operands
-                    if (kind := kind_of(operand=one, requirement=requirement))
+                    if isinstance(
+                        kind := kind_of(operand=one, requirement=requirement), DecimalType
+                    )
                 ],
             ),
             too_large=too_large,
         )
     limit: int = 10 ** (operand.result.precision - operand.result.scale)
+    if operand.operation == AS_DECIMAL:
+        return Worked(number=numbers[0], too_large=too_large or abs(numbers[0]) >= limit)
     if operand.operation in (ADD, SUBTRACT):
         too_large = too_large or any(abs(number) >= limit for number in numbers)
     answer: Fraction = _signed(
@@ -139,6 +155,12 @@ def worked_out(
         rounding=operand.settings.get(ROUNDING, HALF_AWAY_FROM_ZERO),
     )
     return Worked(number=answer, too_large=too_large or abs(answer) >= limit)
+
+
+def _whole(*, operation: str, numbers: list[Fraction]) -> Fraction:
+    if operation == NEGATE_WHOLE:
+        return -numbers[0]
+    return _exact(operation=WHOLE_OPERATIONS[operation], numbers=numbers)
 
 
 def _exact(*, operation: str, numbers: list[Fraction]) -> Fraction:
