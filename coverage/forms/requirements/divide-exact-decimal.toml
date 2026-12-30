@@ -3,6 +3,21 @@
 # reviewer's approval.
 form = "Divide, exact decimal"
 
+[not_covered.columns]
+"a ClickHouse dividend that can outgrow its storage, such as (a + b) / b on 16 digits" = "fails, or in 38 digits gives a wrong number; the tree cannot say that yet"
+
+[[left_out]]
+claim = "a ClickHouse dividend that can outgrow its storage, such as (a + b) / b on 16 digits"
+warehouse = "clickhouse"
+refused = [
+  { sql = "(a + b) / b", a = [16, 2], b = [5, 2] },
+  { sql = "(a + b) / b", a = [7, 2], b = [5, 2] },
+  { sql = "(a + b) / b", a = [36, 2], b = [5, 2] },
+  { sql = "(a * b) / b", a = [11, 2], b = [6, 2] },
+  { sql = "a / b", a = [17, 2], b = [5, 2] },
+]
+read = { sql = "(a + b) / b", a = [15, 2], b = [5, 2] }
+
 [[requirement]]
 warehouse = "snowflake"
 features = ["sf.expressions.operators-arithmetic.divide"]

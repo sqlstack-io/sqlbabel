@@ -105,6 +105,9 @@ duckdb = { read = 20 }
 "duckdb to clickhouse" = { exact = 19, overflow_differs = 1 }
 "duckdb to duckdb" = { exact = 20 }
 
+[divide-exact-decimal.not_covered]
+"a ClickHouse dividend that can outgrow its storage, such as (a + b) / b on 16 digits" = "fails, or in 38 digits gives a wrong number; the tree cannot say that yet"
+
 [divide-exact-decimal.readers]
 snowflake = { read = 41 }
 databricks = { read = 42 }
