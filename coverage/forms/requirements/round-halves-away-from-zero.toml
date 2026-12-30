@@ -1600,3 +1600,87 @@ types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
   { a = [10, 2], b = [10, 2], inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "float64" },
 ]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.round.round"]
+sql = "ROUND(a + b)"
+operation = "round a floating-point number"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+rounding = "half away from zero"
+zero = "has no sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.round.round"]
+sql = "ROUND(a / b)"
+operation = "round a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "infinity or zero" }]
+rounding = "half away from zero"
+zero = "has no sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a + b)"
+operation = "round a floating-point number"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+rounding = "half away from zero"
+zero = "has no sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a / b)"
+operation = "round a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "infinity or zero" }]
+rounding = "half away from zero"
+zero = "has no sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.round"]
+sql = "ROUND(a + b)"
+operation = "round a floating-point number"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "error or zero" }]
+rounding = "half away from zero"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.round"]
+sql = "ROUND(a / b)"
+operation = "round a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "error or zero" }]
+rounding = "half away from zero"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a + b)"
+operation = "round a floating-point number"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+rounding = "half away from zero"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]

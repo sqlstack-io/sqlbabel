@@ -817,3 +817,291 @@ past = "infinity or zero"
 types = [
   { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
 ]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "a / ROUND(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "half away from zero", zero = "has no sign" }]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "a / round(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "half away from zero", zero = "has no sign" }]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "a / ROUND(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "half away from zero", zero = "keeps its sign" }]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "a / round(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "half away from zero", zero = "keeps its sign" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "a / bround(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "half to even", zero = "has no sign" }]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "a / rint(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "half to even", zero = "keeps its sign" }]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / round(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "half to even", zero = "keeps its sign" }]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a / round(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "half to even", zero = "keeps its sign" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "a / round_even(b, 0)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "half to even", zero = "keeps its sign" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "a / FLOOR(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "down", zero = "has no sign" }]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "a / FLOOR(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "down", zero = "keeps its sign" }]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / floor(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "down", zero = "keeps its sign" }]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a / floor(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "down", zero = "keeps its sign" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "a / floor(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "down", zero = "keeps its sign" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "a / CEIL(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "up", zero = "has no sign" }]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "a / CEIL(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "up", zero = "keeps its sign" }]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / ceil(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "up", zero = "keeps its sign" }]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a / ceiling(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "up", zero = "keeps its sign" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "a / ceil(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "up", zero = "keeps its sign" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "a / TRUNC(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "toward zero", zero = "has no sign" }]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "a / TRUNC(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "toward zero", zero = "keeps its sign" }]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / trunc(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "toward zero", zero = "keeps its sign" }]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a / trunc(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "toward zero", zero = "keeps its sign" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "a / trunc(b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "toward zero", zero = "keeps its sign" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
