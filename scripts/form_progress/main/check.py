@@ -15,7 +15,7 @@ from scripts.form_progress._helpers.summary import progress_text
 from scripts.form_progress.constants import ANSWERS_DIRECTORY, PROGRESS_FILE, SHOW_FORMS
 from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.main.work_out import work_out
-from scripts.form_progress.models import Progress
+from scripts.form_progress.models import Progress, Requirement
 from scripts.hidden_cases.main.where_it_stands import where_it_stands
 
 
@@ -32,13 +32,10 @@ def run_form_progress(argv: list[str] | None = None) -> int:
     progress: dict[str, Progress] = {}
     for name, requirements in read_requirements(root=root).items():
         problems += feature_problems(form_list=form_list, name=name, requirements=requirements)
-        progress[name] = work_out(
+        progress[name] = _progress(
             requirements=requirements,
-            asked=tuple(required_rows(requirement) for requirement in requirements),
-            shown=show_requirements(
-                program=arguments.show_forms.resolve(), requirements=requirements
-            ),
-            answers=read_answers(directory=root / ANSWERS_DIRECTORY / name),
+            program=arguments.show_forms.resolve(),
+            answers=root / ANSWERS_DIRECTORY / name,
         )
         problems += progress[name].problems
     text: str = progress_text(forms=len(form_list.forms), progress=progress)
@@ -50,6 +47,15 @@ def run_form_progress(argv: list[str] | None = None) -> int:
     return _report(
         problems=problems,
         standings={name: where_it_stands(root=root, form=name) for name in progress},
+    )
+
+
+def _progress(*, requirements: tuple[Requirement, ...], program: Path, answers: Path) -> Progress:
+    return work_out(
+        requirements=requirements,
+        asked=tuple(required_rows(requirement) for requirement in requirements),
+        shown=show_requirements(program=program, requirements=requirements),
+        answers=read_answers(directory=answers),
     )
 
 
