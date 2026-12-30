@@ -43,6 +43,14 @@ jobs:
         if: github.event_name != 'merge_group'
         with:
           fetch-depth: 0
+      # The checks below import Python's standard library with the checkout first on the path, so a
+      # file here named like a standard module would replace what they run.
+      - name: Keep the checkout from replacing Python's own modules
+        if: github.event_name != 'merge_group'
+        run: >-
+          python -I -c 'import os, sys;
+          names = sorted(n for n in os.listdir(".") if n.split(".")[0] in sys.stdlib_module_names);
+          sys.exit(f"rename {names}: they replace Python modules" if names else 0)'
       - name: Resolve pull request metadata
         if: github.event_name != 'merge_group'
         env:
@@ -77,6 +85,11 @@ jobs:
       - name: Check the form list
         if: github.event_name == 'pull_request'
         run: python -m scripts.check_form_list
+
+      # The tree, reader and writer crates cannot reach the old translation code or each other's side.
+      - name: Check the walls around the tree, readers and writers
+        if: github.event_name == 'pull_request'
+        run: python -m scripts.check_tree_walls
 
       # A pull request that changes a file coverage/protected-paths.toml lists, under its new or old
       # name, needs a comment from an account with write access opening with

@@ -25,6 +25,19 @@ members = [
     "crates/sqlbabel-syntax-clickhouse",
     "crates/sqlbabel-syntax-sqlserver",
     "crates/sqlbabel-python",
+    "crates/sqlbabel-tree",
+    "crates/sqlbabel-read-snowflake",
+    "crates/sqlbabel-read-databricks",
+    "crates/sqlbabel-read-bigquery",
+    "crates/sqlbabel-read-postgres",
+    "crates/sqlbabel-read-clickhouse",
+    "crates/sqlbabel-read-duckdb",
+    "crates/sqlbabel-write-snowflake",
+    "crates/sqlbabel-write-databricks",
+    "crates/sqlbabel-write-bigquery",
+    "crates/sqlbabel-write-postgres",
+    "crates/sqlbabel-write-clickhouse",
+    "crates/sqlbabel-write-duckdb",
 ]
 exclude = ["fuzz"]
 resolver = "2"
@@ -86,6 +99,7 @@ sqlbabel-syntax-duckdb = { version = "=0.171.1", path = "crates/sqlbabel-syntax-
 sqlbabel-syntax-databricks = { version = "=0.171.1", path = "crates/sqlbabel-syntax-databricks" }
 sqlbabel-syntax-clickhouse = { version = "=0.171.1", path = "crates/sqlbabel-syntax-clickhouse" }
 sqlbabel-syntax-sqlserver = { version = "=0.171.1", path = "crates/sqlbabel-syntax-sqlserver" }
+sqlbabel-tree = { version = "=0.171.1", path = "crates/sqlbabel-tree" }
 # x-release-please-end
 stacker = "0.1"
 strsim = "0.11"

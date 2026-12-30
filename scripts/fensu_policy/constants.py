@@ -123,6 +123,9 @@ DEFAULT_ROLES: tuple[str, ...] = (
     "python",
     "core",
     "derive",
+    "tree",
+    "read",
+    "write",
 )
 
 ROLES: RuleOption[tuple[str, ...]] = RuleOption.string_list(

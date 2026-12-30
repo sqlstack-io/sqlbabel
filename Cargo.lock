@@ -1631,6 +1631,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "sqlbabel-read-bigquery"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
+]
+
+[[package]]
+name = "sqlbabel-read-clickhouse"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
+]
+
+[[package]]
+name = "sqlbabel-read-databricks"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
+]
+
+[[package]]
+name = "sqlbabel-read-duckdb"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
+]
+
+[[package]]
+name = "sqlbabel-read-postgres"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
+]
+
+[[package]]
+name = "sqlbabel-read-snowflake"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
+]
+
+[[package]]
 name = "sqlbabel-semantics"
 version = "0.171.1"
 dependencies = [
@@ -1751,6 +1793,52 @@ version = "0.171.1"
 dependencies = [
  "sqlbabel-syntax",
  "thiserror 1.0.69",
+]
+
+[[package]]
+name = "sqlbabel-tree"
+version = "0.171.1"
+
+[[package]]
+name = "sqlbabel-write-bigquery"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
+]
+
+[[package]]
+name = "sqlbabel-write-clickhouse"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
+]
+
+[[package]]
+name = "sqlbabel-write-databricks"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
+]
+
+[[package]]
+name = "sqlbabel-write-duckdb"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
+]
+
+[[package]]
+name = "sqlbabel-write-postgres"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
+]
+
+[[package]]
+name = "sqlbabel-write-snowflake"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
 ]
 
 [[package]]

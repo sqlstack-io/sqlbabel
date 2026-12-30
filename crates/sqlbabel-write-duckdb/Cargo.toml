@@ -1,0 +1,16 @@
+[package]
+name = "sqlbabel-write-duckdb"
+version.workspace = true
+description = "Turns SQLBabel's tree into DuckDB SQL."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+sqlbabel-tree.workspace = true
+
+[lints]
+workspace = true
