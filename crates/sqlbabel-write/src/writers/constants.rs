@@ -51,6 +51,10 @@ pub const MISSED_ZERO: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes, but NULL or 0 can become an error",
 };
 
+/// What is refused where a calculation would turn that 0 into another number, which `MISSED_ZERO` does not cover.
+pub(crate) const UNNOTICED_INSIDE: &str =
+    "calculating with a multiply that may miss a divide by zero";
+
 /// ClickHouse rounds a number of 20 digits or more twice on its way to floating point.
 pub const LONG_DIGITS: KnownDifference = KnownDifference {
     name: "last bit of a long ClickHouse number",

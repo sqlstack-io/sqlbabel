@@ -18,12 +18,13 @@ use crate::writers::_helpers::float_limits::{
     equal_operations, other_limits, rounded_once, shortest,
 };
 use crate::writers::_helpers::float_sides::without_conversions;
+use crate::writers::_helpers::hidden_zero::{can_hide_as_zero, changes_zero};
 use crate::writers::_helpers::narrowed::{narrowed, on_written_types, tightened};
 use crate::writers::_helpers::own_conversion::converts_itself;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, FLOAT_LIMITS, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS, NULL_OVER_ZERO,
-    QUOTIENT_DECIMALS, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED,
+    QUOTIENT_DECIMALS, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -46,6 +47,11 @@ fn settle_inside(
     else {
         return Ok((node.clone(), Vec::new()));
     };
+    if changes_zero(*operation) && operands.iter().any(can_hide_as_zero) {
+        return Err(Refusal::NoRecipe {
+            operation: UNNOTICED_INSIDE,
+        });
+    }
     let recipe = target.recipe;
     let alone = !inside
         && !operands

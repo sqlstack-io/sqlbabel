@@ -1,6 +1,6 @@
 use sqlbabel_tree::operations::models::{
     DecimalType, DivideResult, Hides, NumberType, OnZero, Operation, Operator, PastType, Rounding,
-    ToFloatRule,
+    Steps, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
@@ -413,6 +413,28 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
         operation: Operation::MayHideDivideByZero(Hides::BesideZeroOrNull),
         operands: vec![column_times_divide()],
     };
+    let two_digits = DecimalType {
+        precision: 2,
+        scale: 0,
+    };
+    let with_digit = |operator: Operator, node: Node| Node::Operation {
+        operation: Operation::Arithmetic {
+            operator,
+            left: two_digits,
+            right: DIGIT,
+            result: DecimalType {
+                precision: 3,
+                scale: 0,
+            },
+            steps: Steps::Exact,
+        },
+        operands: vec![node, digit_divide()],
+    };
+    let refused = || {
+        Err(Refusal::NoRecipe {
+            operation: "calculating with a multiply that may miss a divide by zero",
+        })
+    };
     let test_cases = [
         DifferenceTestCase {
             description: "another warehouse always notices it",
@@ -425,6 +447,55 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             description: "so does the SQL for the warehouse it came from",
             node: hidden(),
             warehouse: Warehouse::Snowflake,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![MISSED_ZERO]),
+        },
+        DifferenceTestCase {
+            description: "a multiply keeps the 0 it may have given",
+            node: with_digit(Operator::Multiply, hidden()),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![MISSED_ZERO]),
+        },
+        DifferenceTestCase {
+            description: "a subtract would make another number of it",
+            node: with_digit(Operator::Subtract, hidden()),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: refused(),
+        },
+        DifferenceTestCase {
+            description: "and so would an add further out, even in strict",
+            node: with_digit(
+                Operator::Add,
+                Node::Operation {
+                    operation: Operation::Negate(two_digits),
+                    operands: vec![hidden()],
+                },
+            ),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Refused,
+            expected_differences: refused(),
+        },
+        DifferenceTestCase {
+            description: "an add that may miss it gives NULL, which stays NULL",
+            node: with_digit(
+                Operator::Add,
+                Node::Operation {
+                    operation: Operation::MayHideDivideByZero(Hides::BesideZeroOrNull),
+                    operands: vec![Node::Operation {
+                        operation: Operation::Arithmetic {
+                            operator: Operator::Add,
+                            left: DIGIT,
+                            right: DIGIT,
+                            result: two_digits,
+                            steps: Steps::Exact,
+                        },
+                        operands: vec![digit_divide(), digit_divide()],
+                    }],
+                },
+            ),
+            warehouse: Warehouse::Databricks,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![MISSED_ZERO]),
         },
