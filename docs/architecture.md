@@ -54,6 +54,7 @@ Development tools live under `tools/`. No shipped crate depends on them:
 | Crate | Role |
 |---|---|
 | `sqlbabel-coverage-check` | The syntax catalogues of every dialect root under `coverage/` checked against the parsers (binary `syntax-coverage`), the translation-results measure, the nesting-depth probe, the instruction-count guard and the corpora's parse verdicts (`corpus-verdicts`). See [syntax-coverage.md](syntax-coverage.md). |
+| `sqlbabel-form-check` | Shows each reader's tree and every writer's SQL for it (binary `show-forms`), for `make form-progress` to compare with [the form requirements](../coverage/forms/README.md). It is the only crate outside the fourteen that may use the tree, and no crate may use it. |
 | `sqlbabel-format-check` | Proves that formatting DuckDB SQL leaves the output columns DuckDB binds it to unchanged, on the format corpus. |
 
 Fensu layer targets keep the rules out of every crate but the command line ones and

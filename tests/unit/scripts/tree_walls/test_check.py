@@ -187,6 +187,22 @@ _TREE_ENTRY: str = "sqlbabel-tree.workspace = true"
             "other uses sqlbabel-tree; only sqlbabel-write may write SQL",
         ),
         WallTestCase(
+            "a product crate uses the form check",
+            "Cargo.lock",
+            'name = "sqlbabel-tokenize"',
+            'name = "other"\nversion = "1.0.0"\ndependencies = ["sqlbabel-form-check"]\n'
+            '[[package]]\nname = "sqlbabel-tokenize"',
+            "other uses sqlbabel-form-check, which is only for checks",
+        ),
+        WallTestCase(
+            "the form check uses a writer",
+            "Cargo.lock",
+            'name = "sqlbabel-form-check"\nversion = "0.171.1"\ndependencies = [\n',
+            'name = "sqlbabel-form-check"\nversion = "0.171.1"\ndependencies = [\n'
+            ' "sqlbabel-write-duckdb",\n',
+            "sqlbabel-form-check uses sqlbabel-write-duckdb",
+        ),
+        WallTestCase(
             "a crate left out of the workspace",
             "Cargo.toml",
             '    "crates/sqlbabel-write-databricks",\n',

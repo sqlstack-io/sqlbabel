@@ -1,0 +1,27 @@
+[package]
+name = "sqlbabel-form-check"
+version.workspace = true
+description = "Development check that shows each reader's tree and every writer's SQL for it; never a runtime dependency."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sqlbabel-parse = { workspace = true, features = ["bigquery", "clickhouse", "databricks", "duckdb", "postgres"] }
+sqlbabel-syntax.workspace = true
+sqlbabel-tree.workspace = true
+sqlbabel-write.workspace = true
+sqlbabel-read-snowflake.workspace = true
+sqlbabel-read-databricks.workspace = true
+sqlbabel-read-bigquery.workspace = true
+sqlbabel-read-postgres.workspace = true
+sqlbabel-read-clickhouse.workspace = true
+sqlbabel-read-duckdb.workspace = true
+
+[lints]
+workspace = true

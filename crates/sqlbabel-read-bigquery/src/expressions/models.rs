@@ -1,0 +1,16 @@
+//! What BigQuery takes an expression's type to be.
+
+use sqlbabel_tree::operations::models::DecimalType;
+
+/// An expression's type, as far as a divide needs to know it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Kind {
+    /// An exact decimal.
+    Decimal(DecimalType),
+    /// A whole number written in the query, with this many digits.
+    WholeNumber(u8),
+    /// A number written with a decimal point: this type beside a NUMERIC, floating point otherwise.
+    DecimalNumber(DecimalType),
+    /// A type no form reads yet.
+    Other,
+}

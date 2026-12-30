@@ -1,9 +1,9 @@
-use crate::tree::models::{Column, Node, Value};
+use crate::tree::models::{Column, DecimalConstant, Node, Value};
 use crate::writing::errors::Refusal;
 use crate::writing::main::write_sql::write_sql;
 use crate::writing::models::Warehouse;
 use crate::writing::tests::helpers::column;
-use crate::writing::tests::test_types::{SpellingTestCase, UnwritableTestCase};
+use crate::writing::tests::test_types::{DecimalTestCase, SpellingTestCase, UnwritableTestCase};
 
 #[test]
 fn given_quotes_in_names_and_text_when_writing_then_they_cannot_end_the_quoting() {
@@ -84,12 +84,102 @@ fn given_unwritable_names_or_text_when_writing_then_refuses() {
             node: Node::Value(Value::Text("a\0b".to_owned())),
             expected_refusal: Refusal::Unwritable,
         },
+        UnwritableTestCase {
+            description: "a number of 39 digits",
+            node: Node::Value(Value::Decimal(DecimalConstant {
+                unscaled: 10_i128.pow(38),
+                scale: 2,
+            })),
+            expected_refusal: Refusal::Unwritable,
+        },
     ];
 
     for test_case in test_cases {
         assert_eq!(
             write_sql(&test_case.node, Warehouse::DuckDb, |_| None),
             Err(test_case.expected_refusal),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_decimal_when_writing_then_every_digit_and_its_type_are_kept() {
+    let test_cases = [
+        DecimalTestCase {
+            description: "a zero after the point stays",
+            warehouse: Warehouse::Databricks,
+            unscaled: 150,
+            scale: 2,
+            expected_sql: "1.50",
+        },
+        DecimalTestCase {
+            description: "zeros the digits lack are added",
+            warehouse: Warehouse::Snowflake,
+            unscaled: -5,
+            scale: 3,
+            expected_sql: "-0.005",
+        },
+        DecimalTestCase {
+            description: "no decimals, no point",
+            warehouse: Warehouse::Postgres,
+            unscaled: 7,
+            scale: 0,
+            expected_sql: "7",
+        },
+        DecimalTestCase {
+            description: "as many digits as decimals",
+            warehouse: Warehouse::DuckDb,
+            unscaled: 25,
+            scale: 2,
+            expected_sql: "0.25",
+        },
+        DecimalTestCase {
+            description: "the most a NUMERIC holds after the point",
+            warehouse: Warehouse::BigQuery,
+            unscaled: -15,
+            scale: 9,
+            expected_sql: "NUMERIC '-0.000000015'",
+        },
+        DecimalTestCase {
+            description: "one more is a BIGNUMERIC",
+            warehouse: Warehouse::BigQuery,
+            unscaled: 15,
+            scale: 10,
+            expected_sql: "BIGNUMERIC '0.0000000015'",
+        },
+        DecimalTestCase {
+            description: "the most a NUMERIC holds before the point",
+            warehouse: Warehouse::BigQuery,
+            unscaled: 10_i128.pow(28),
+            scale: 0,
+            expected_sql: "NUMERIC '10000000000000000000000000000'",
+        },
+        DecimalTestCase {
+            description: "one more before the point is a BIGNUMERIC",
+            warehouse: Warehouse::BigQuery,
+            unscaled: 10_i128.pow(29),
+            scale: 0,
+            expected_sql: "BIGNUMERIC '100000000000000000000000000000'",
+        },
+        DecimalTestCase {
+            description: "ClickHouse is never given a floating-point number",
+            warehouse: Warehouse::ClickHouse,
+            unscaled: 150,
+            scale: 2,
+            expected_sql: "toDecimal128('1.50', 2)",
+        },
+    ];
+
+    for test_case in test_cases {
+        let number = Node::Value(Value::Decimal(DecimalConstant {
+            unscaled: test_case.unscaled,
+            scale: test_case.scale,
+        }));
+        assert_eq!(
+            write_sql(&number, test_case.warehouse, |_| None),
+            Ok(test_case.expected_sql.to_owned()),
             "{}",
             test_case.description
         );

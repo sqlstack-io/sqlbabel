@@ -1,15 +1,13 @@
-use sqlbabel_tree::operations::models::{DecimalType, OnZero, Operation, Rounding};
+use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
+use crate::writers::constants::NULL_OVER_ZERO;
 use crate::writers::main::write::write;
-use crate::writers::tests::test_types::MissingRecipeTestCase;
-
-const DIGIT: DecimalType = DecimalType {
-    precision: 1,
-    scale: 0,
-};
+use crate::writers::models::Differences;
+use crate::writers::tests::helpers::{DIGIT, clickhouse_divide};
+use crate::writers::tests::test_types::{DifferenceTestCase, MissingRecipeTestCase};
 
 #[test]
 fn given_an_operation_without_a_recipe_when_writing_then_refuses() {
@@ -61,12 +59,12 @@ fn given_an_operation_without_a_recipe_when_writing_then_refuses() {
         operation: Operation::ExactDivide {
             dividend: DIGIT,
             divisor: DIGIT,
-            result: DecimalType {
+            result: DivideResult::Fixed(DecimalType {
                 precision: 7,
                 scale: 6,
-            },
-            rounding: Rounding::HalfAwayFromZero,
-            on_zero: OnZero::Error,
+            }),
+            rounding: Rounding::HalfToEven,
+            on_zero: OnZero::Null,
         },
         operands: vec![
             Node::Value(Value::Integer(1)),
@@ -76,8 +74,71 @@ fn given_an_operation_without_a_recipe_when_writing_then_refuses() {
 
     for test_case in test_cases {
         assert_eq!(
-            write(&divide, test_case.warehouse),
+            write(&divide, test_case.warehouse, Differences::Allowed),
             Err(test_case.expected_refusal),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_allowed() {
+    let one = || Node::Value(Value::Integer(1));
+    let own = || clickhouse_divide(OnZero::ErrorEvenIfDividendNull, one());
+    let test_cases = [
+        DifferenceTestCase {
+            description: "exact SQL is used where there is some",
+            node: own(),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "strict accepts exact SQL",
+            node: own(),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "the difference is named",
+            node: own(),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![NULL_OVER_ZERO]),
+        },
+        DifferenceTestCase {
+            description: "a difference used twice is named once",
+            node: clickhouse_divide(OnZero::ErrorEvenIfDividendNull, own()),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![NULL_OVER_ZERO]),
+        },
+        DifferenceTestCase {
+            description: "one inside an exact divide is still named",
+            node: clickhouse_divide(OnZero::Error, own()),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![NULL_OVER_ZERO]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses and names it",
+            node: clickhouse_divide(OnZero::Error, own()),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "exact divide",
+                difference: NULL_OVER_ZERO.name,
+            }),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
             "{}",
             test_case.description
         );

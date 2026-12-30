@@ -12,6 +12,13 @@ pub enum Refusal {
         /// The operation.
         operation: &'static str,
     },
+    /// The warehouse has no exact SQL for this, only SQL with a known difference, and those are not allowed here.
+    OnlyWithDifference {
+        /// The operation.
+        operation: &'static str,
+        /// The difference's name.
+        difference: &'static str,
+    },
     /// The recipe adds more characters than one operation may.
     TooLong {
         /// The operation.
@@ -38,7 +45,7 @@ pub enum Refusal {
         /// Which one, from 0.
         operand: usize,
     },
-    /// A name is empty, or a name or text holds a NUL character.
+    /// A name is empty, a name or text holds a NUL character, or a number has too many digits.
     Unwritable,
 }
 
@@ -51,6 +58,13 @@ impl Display for Refusal {
                     "{operation} is not written for this warehouse yet"
                 )
             }
+            Self::OnlyWithDifference {
+                operation,
+                difference,
+            } => write!(
+                formatter,
+                "{operation} can only be written with a known difference: {difference}"
+            ),
             Self::TooLong { operation, added } => write!(
                 formatter,
                 "{operation} adds {added} characters, over the limit of {MAX_ADDED_CHARACTERS}"
@@ -70,9 +84,9 @@ impl Display for Refusal {
                     "{operation}'s recipe leaves out operand {operand}"
                 )
             }
-            Self::Unwritable => {
-                formatter.write_str("a name is empty, or a name or text holds a NUL character")
-            }
+            Self::Unwritable => formatter.write_str(
+                "a name is empty, a name or text holds a NUL character, or a number has too many digits",
+            ),
         }
     }
 }

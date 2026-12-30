@@ -10,6 +10,8 @@ from scripts.tree_walls.constants import (
     CARGO_ENVIRONMENT_KEYS,
     CARGO_SETTINGS,
     CARGO_SETTINGS_KEYS,
+    CHECK_CRATE,
+    CHECK_DIRECTORY,
     CRATES_DIRECTORY,
     DEPENDENCY_KEYS,
     FRONT_CRATE,
@@ -24,6 +26,7 @@ from scripts.tree_walls.constants import (
     PRODUCT_PREFIX,
     REPLACING_TABLES,
     SOURCE_KEY,
+    TREE_CRATE,
     WALLED_NAMES,
     WORKSPACE_DEPENDENCY_KEYS,
 )
@@ -100,6 +103,10 @@ def package_problems(*, root: Path, crates: tuple[WalledCrate, ...]) -> list[str
         if name.startswith(WALLED_NAMES):
             problems.append(f"{LOCK_FILE}: {name} is named like a walled crate but is not one")
         used: set[str] = {entry.split()[0] for entry in package.get("dependencies", [])}
+        if CHECK_CRATE in used:
+            problems.append(f"{LOCK_FILE}: {name} uses {CHECK_CRATE}, which is only for checks")
+        if name == CHECK_CRATE and package.get(SOURCE_KEY) is None:
+            used.discard(TREE_CRATE)
         problems += [
             f"{LOCK_FILE}: {name} uses {crate}; only {FRONT_CRATE} may write SQL from the tree"
             for crate in sorted(used & FRONT_DEPENDENCIES)
@@ -112,6 +119,8 @@ def package_problems(*, root: Path, crates: tuple[WalledCrate, ...]) -> list[str
         packaged: str = _toml(path)["package"]["name"] if path.is_file() else ""
         if packaged.startswith(WALLED_NAMES) and member != f"{CRATES_DIRECTORY}/{packaged}":
             problems.append(f"{member}: {packaged} must be in {CRATES_DIRECTORY}/{packaged}")
+        if packaged == CHECK_CRATE and member != CHECK_DIRECTORY:
+            problems.append(f"{member}: {packaged} must be in {CHECK_DIRECTORY}")
     return problems
 
 

@@ -1,4 +1,4 @@
-//! Turns the tree into PostgreSQL SQL. No form is written yet.
+//! Turns the tree into PostgreSQL SQL.
 
 #![forbid(unsafe_code)]
 

@@ -1,4 +1,4 @@
-//! Turns the tree into Databricks SQL. No form is written yet.
+//! Turns the tree into Databricks SQL.
 
 #![forbid(unsafe_code)]
 

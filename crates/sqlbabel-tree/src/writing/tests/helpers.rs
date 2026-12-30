@@ -1,4 +1,4 @@
-use crate::operations::models::{DecimalType, OnZero, Operation, Rounding};
+use crate::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
 use crate::tree::models::{Column, Node};
 
 pub(crate) fn column(name: &str) -> Node {
@@ -17,7 +17,7 @@ pub(crate) fn divide(left: Node, right: Node) -> Node {
         operation: Operation::ExactDivide {
             dividend: decimal,
             divisor: decimal,
-            result: decimal,
+            result: DivideResult::Fixed(decimal),
             rounding: Rounding::HalfAwayFromZero,
             on_zero: OnZero::Error,
         },
