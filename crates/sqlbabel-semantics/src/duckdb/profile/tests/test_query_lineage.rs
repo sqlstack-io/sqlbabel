@@ -157,8 +157,19 @@ fn given_a_query_when_tracing_lineage_then_each_output_names_its_sources_and_tra
             expected_open_star: false,
         },
         QueryLineageTestCase {
-            description: "a struct without traced fields does not promise a column named by its alias",
+            description: "a CTE preserves the fields of a literal struct",
             sql: "WITH t AS (SELECT {'a': 1, 'b': 2} AS items) SELECT UNNEST(items) AS opened FROM t",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[
+                ("a", TransformKind::Constant, &[]),
+                ("b", TransformKind::Constant, &[]),
+            ],
+            expected_open_star: false,
+        },
+        QueryLineageTestCase {
+            description: "an untyped CTE field leaves the entire expansion open",
+            sql: "WITH t AS (SELECT {'a': 1, 'b': col} AS items FROM untyped) SELECT UNNEST(items) AS opened FROM t",
             dialect: Dialect::DuckDB,
             profile: &DUCKDB,
             expected_outputs: &[],
@@ -299,18 +310,72 @@ fn given_duckdb_expansions_when_tracing_outputs_then_only_known_positions_are_na
         ExpansionTestCase {
             description: "a declared struct is not one aliased output",
             sql: "SELECT UNNEST(st) AS item FROM src",
+            expected_outputs: &[("z", true, &["st"]), ("a", true, &["st"])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "an unknown nested field leaves even known siblings open",
+            sql: "SELECT UNNEST(st) AS item FROM incomplete",
             expected_outputs: &[],
             expected_open: true,
         },
         ExpansionTestCase {
             description: "recursive struct expansion does not claim the alias",
             sql: "SELECT UNNEST({'s': {'a': 1, 'b': 2}}, recursive := true) AS opened",
+            expected_outputs: &[("a", true, &[]), ("b", true, &[])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "a recursive struct with an untyped child stays open",
+            sql: "SELECT UNNEST({'s': {'a': 1, 'b': col}}, recursive := true) AS opened FROM untyped",
             expected_outputs: &[],
             expected_open: true,
         },
         ExpansionTestCase {
             description: "depth-limited struct expansion does not claim an unnamed output",
             sql: "SELECT UNNEST({'s': {'a': 1, 'b': 2}}, max_depth := 2)",
+            expected_outputs: &[("a", true, &[]), ("b", true, &[])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "a depth-limited struct with a computed child stays open",
+            sql: "SELECT UNNEST({'s': {'a': 1, 'b': 2 + 3}}, max_depth := 2)",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "a computed constant behind a CTE alias is not a literal field",
+            sql: "WITH q AS (SELECT 1+2 AS i), t AS (SELECT {'a': i, 'b': 1} AS st FROM q) SELECT UNNEST(st) FROM t",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "recursive list expansion follows field order",
+            sql: "SELECT UNNEST([{'v': 1, 'u': 2}], recursive := true) AS elem",
+            expected_outputs: &[("v", true, &[]), ("u", true, &[])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "an unknown list element prevents recursive expansion",
+            sql: "SELECT UNNEST([{'v': 1, 'u': col}], recursive := true) FROM untyped",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "one level of a list of structs returns a single struct",
+            sql: "SELECT UNNEST(items) AS elem FROM upstream",
+            expected_outputs: &[("elem", true, &["items"])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "a subquery retains the list element fields at depth two",
+            sql: "SELECT UNNEST(items, max_depth := 2) FROM (SELECT items FROM upstream) t",
+            expected_outputs: &[("v", true, &["items"]), ("u", true, &["items"])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "an untyped CTE list field prevents expansion",
+            sql: "WITH t AS (SELECT [{'a': col}] AS items FROM untyped) SELECT UNNEST(items, recursive := true) FROM t",
             expected_outputs: &[],
             expected_open: true,
         },
@@ -350,8 +415,14 @@ fn given_duckdb_expansions_when_tracing_outputs_then_only_known_positions_are_na
             expected_open: false,
         },
         ExpansionTestCase {
-            description: "an unknown width cannot move id into the first slot",
+            description: "the first positional alias reads the first struct field",
             sql: "WITH t(x,y,z) AS (SELECT UNNEST(st), id FROM src) SELECT x FROM t",
+            expected_outputs: &[("x", true, &["st"])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "an unknown width cannot move id into the first slot",
+            sql: "WITH t(x,y,z) AS (SELECT UNNEST(st), id FROM incomplete) SELECT x FROM t",
             expected_outputs: &[("x", false, &[])],
             expected_open: false,
         },
@@ -363,15 +434,28 @@ fn given_duckdb_expansions_when_tracing_outputs_then_only_known_positions_are_na
         },
     ];
     let schema = TypedShopSchema {
-        closed: HashMap::from([(
-            "src".to_owned(),
-            vec![
-                typed_column("st", "STRUCT(z INT, a INT)"),
-                typed_column("id", "INT"),
-                typed_column("amount", "INT"),
-                typed_column("ls", "INT[]"),
-            ],
-        )]),
+        closed: HashMap::from([
+            (
+                "incomplete".to_owned(),
+                vec![
+                    typed_column("st", "STRUCT(z INT, a STRUCT(x UNKNOWN))"),
+                    typed_column("id", "INT"),
+                ],
+            ),
+            (
+                "upstream".to_owned(),
+                vec![typed_column("items", "STRUCT(v INT, u VARCHAR)[]")],
+            ),
+            (
+                "src".to_owned(),
+                vec![
+                    typed_column("st", "STRUCT(z INT, a INT)"),
+                    typed_column("id", "INT"),
+                    typed_column("amount", "INT"),
+                    typed_column("ls", "INT[]"),
+                ],
+            ),
+        ]),
         ..TypedShopSchema::default()
     };
     for test_case in test_cases {

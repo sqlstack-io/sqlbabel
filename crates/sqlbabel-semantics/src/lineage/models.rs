@@ -133,6 +133,8 @@ pub(crate) enum ValueEvidence {
     JsonNullFree,
     /// A struct constructor, possibly reached through an earlier query level.
     Struct,
+    /// A list constructor whose elements may themselves expand under recursive UNNEST.
+    List,
     /// A COLUMNS slot awaiting a positional alias.
     Unnamed,
     UnnamedStruct,
