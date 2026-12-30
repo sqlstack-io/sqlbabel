@@ -8,20 +8,14 @@ from pathlib import Path
 
 from scripts.form_list._helpers.read import read_form_list
 from scripts.form_list.models import FormList
-from scripts.form_progress._helpers.problems import feature_problems
-from scripts.form_progress._helpers.read import (
-    read_answers,
-    read_left_out,
-    read_not_covered,
-    read_requirements,
-)
+from scripts.form_progress._helpers.read import read_answers, read_not_covered, read_requirements
 from scripts.form_progress._helpers.shown import show_requirements
 from scripts.form_progress._helpers.summary import progress_text
 from scripts.form_progress.constants import ANSWERS_DIRECTORY, PROGRESS_FILE, SHOW_FORMS
-from scripts.form_progress.main.left_out_problems import left_out_problems
 from scripts.form_progress.main.required_rows import required_rows
+from scripts.form_progress.main.requirement_problems import requirement_problems
 from scripts.form_progress.main.work_out import work_out
-from scripts.form_progress.models import LeftOutExample, NotCovered, Progress, Requirement
+from scripts.form_progress.models import NotCovered, Progress, Requirement
 from scripts.hidden_cases.main.where_it_stands import where_it_stands
 
 
@@ -39,18 +33,12 @@ def run_form_progress(argv: list[str] | None = None) -> int:
     not_covered: dict[str, NotCovered] = {}
     for name, requirements in read_requirements(root=root).items():
         not_covered[name] = read_not_covered(root=root, name=name)
-        problems += feature_problems(
+        problems += requirement_problems(
+            root=root,
+            program=arguments.show_forms.resolve(),
             form_list=form_list,
             name=name,
             requirements=requirements,
-            left_out=not_covered[name].features,
-        )
-        examples: tuple[LeftOutExample, ...] = read_left_out(root=root, name=name)
-        problems += left_out_problems(
-            name=name,
-            not_covered=not_covered[name],
-            examples=examples,
-            shown=show_requirements(program=arguments.show_forms.resolve(), requirements=examples),
         )
         progress[name] = _progress(
             requirements=requirements,
