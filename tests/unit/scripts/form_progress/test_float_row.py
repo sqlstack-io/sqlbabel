@@ -36,8 +36,28 @@ operands = ["a", "b"]
 on_zero = "error unless NaN"
 past = "error"
 types = [{ a = "float32", b = "float32", result = "float32" }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["rint"]
+sql = "rint(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "half to even"
+zero = "keeps its sign"
+types = [{ a = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["round"]
+sql = "ROUND(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "half away from zero"
+zero = "has no sign"
+types = [{ a = "float64", result = "float64" }]
 """
-_FLOATS, _LONG_DECIMAL, _SINGLES = parse_requirements(_FILE)
+_FLOATS, _LONG_DECIMAL, _SINGLES, _RINT, _ROUND = parse_requirements(_FILE)
 _LIMITS: list[str] = ["outside what floating point holds"]
 _LAST_BIT: list[str] = ["last bit of a long ClickHouse number"]
 _OUT_OF_RANGE: Answer = {"error": "out of range"}
@@ -71,6 +91,9 @@ _ROUNDED_ONCE: str = "1.2089258196146294e+24"
         ),
         FloatRowTestCase(
             "zero without its sign", _FLOATS, ("-0.0", "3"), "-0", "0", _LIMITS, "wrong"
+        ),
+        FloatRowTestCase(
+            "rounded to zero without its sign", _RINT, ("-0.4",), "-0", "0", _LIMITS, "wrong"
         ),
         FloatRowTestCase("two ways to write NaN", _FLOATS, ("0", "0"), "nan", "NaN", [], "exact"),
         FloatRowTestCase(
@@ -207,6 +230,20 @@ def test_given_two_answers_when_compared_then_only_a_named_limit_on_that_row_exc
         OwnFloatTestCase(
             "digits rounded once", _LONG_DECIMAL, (_PAST_HALFWAY, "1"), _ROUNDED_ONCE, False
         ),
+        OwnFloatTestCase("a zero that keeps its sign", _RINT, ("-0.4",), "-0.0", True),
+        OwnFloatTestCase("a zero that lost its sign", _RINT, ("-0.4",), "0.0", False),
+        OwnFloatTestCase("a zero without a sign", _ROUND, ("-0.4",), "0.0", True),
+        OwnFloatTestCase("a zero that should have none", _ROUND, ("-0.4",), "-0.0", False),
+        OwnFloatTestCase("a half to the even number", _RINT, ("-2.5",), "-2.0", True),
+        OwnFloatTestCase("a half away from zero", _ROUND, ("-2.5",), "-3.0", True),
+        OwnFloatTestCase(
+            "just below a half, which adding a half gets wrong",
+            _ROUND,
+            ("0.49999999999999994",),
+            "0.0",
+            True,
+        ),
+        OwnFloatTestCase("infinity stays", _ROUND, ("-Infinity",), "-inf", True),
     ),
     ids=lambda case: case.description,
 )

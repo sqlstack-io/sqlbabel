@@ -60,6 +60,13 @@ class WholeRoundingTestCase:
 
 
 @dataclass(frozen=True)
+class FloatRoundingTestCase:
+    description: str
+    kind: FloatType
+    expected_numbers: set[str]
+
+
+@dataclass(frozen=True)
 class ExtremesTestCase:
     description: str
     kind: WholeType
