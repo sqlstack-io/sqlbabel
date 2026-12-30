@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.171.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.171.0...v0.171.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **snowflake:** preserve literal quotes in PIVOT grouping labels ([#1122](https://github.com/sqlstack-io/sqlbabel/issues/1122)) ([17a3309](https://github.com/sqlstack-io/sqlbabel/commit/17a3309e9a3e8eb2d906faa24742917376e58726))
+
 ## [0.171.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.170.0...v0.171.0) (2026-12-29)
 
 

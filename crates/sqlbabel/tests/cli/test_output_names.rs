@@ -80,6 +80,13 @@ fn given_unaliased_items_when_converted_and_run_on_duckdb_then_they_take_snowfla
             ],
         },
         ColumnNameTestCase {
+            description: "PIVOT keeps delimiters on grouping labels but not on key aliases",
+            sql: "SELECT * FROM (SELECT 3 AS \"SalesArea\", 'east' AS k, 9 AS amount) \
+                  PIVOT(MAX(amount) FOR k IN ('east' AS \"EastTotal\"))",
+            flags: &[],
+            expected_names: names(&["\"SalesArea\"", "EastTotal"]),
+        },
+        ColumnNameTestCase {
             description: "a PIVOT without an alias list names each key column by its quoted text",
             sql: "SELECT * FROM (SELECT * FROM (VALUES (1, 'web', 2.5), (1, 'Store B', 1.0)) \
                   AS v(order_id, channel, total)) PIVOT(SUM(total) FOR channel IN ('web', 'Store B'))",
