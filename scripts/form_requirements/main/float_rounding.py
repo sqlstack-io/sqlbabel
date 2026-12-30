@@ -23,4 +23,7 @@ def float_rounding(kind: FloatType) -> tuple[str, ...]:
             math.nextafter(whole + 1, 0),
         ]
     found += [float(last), float(last + 1)]
-    return tuple(dict.fromkeys(repr(sign * number) for number in found for sign in (1, -1)))
+    signed: list[str] = []
+    for number in found:
+        signed += [repr(number), repr(-number)]
+    return tuple(dict.fromkeys(signed))

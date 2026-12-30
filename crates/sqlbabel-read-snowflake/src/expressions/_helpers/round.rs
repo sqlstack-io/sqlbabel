@@ -45,7 +45,7 @@ pub(crate) fn round(
     let (node, kind) = typed(value, columns)?;
     let decimal = match kind {
         ColumnType::Decimal(decimal) => decimal,
-        ColumnType::Float(width) if digits == 0 && call.args.len() < 3 => {
+        ColumnType::Float(width) if digits == 0 && matches!(call.args.as_slice(), [_] | [_, _]) => {
             return float_round(node, width, rounding);
         }
         _ => return Err(Unread::UnsupportedTypes),
