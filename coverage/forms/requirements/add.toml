@@ -933,6 +933,18 @@ types = [
 [[requirement]]
 warehouse = "snowflake"
 features = ["sf.expressions.operators-arithmetic.add"]
+sql = "-(1e-58) + a"
+operation = "add floating-point numbers"
+operands = [{ operation = "negate a floating-point number", operands = ["1e-58"] }, "a"]
+constant_type = "float64"
+past = "infinity or zero"
+types = [
+  { a = [10, 2], inner = "float64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
 sql = "a + b"
 operation = "add floating-point numbers"
 operands = ["a", "b"]

@@ -38,9 +38,16 @@ pub(crate) fn without_conversions(operands: Vec<Node>, warehouse: Warehouse) -> 
     sides
 }
 
-/// Whether `warehouse` takes `node` to be floating point. Beside an exact number, BigQuery takes a number written in the query to be exact too.
+/// Whether `warehouse` takes `node` to be floating point. Beside an exact number, BigQuery takes a number written in the query to be exact too, whatever its sign.
 fn is_float(node: &Node, warehouse: Warehouse) -> bool {
-    !is_conversion(node) && !(warehouse == Warehouse::BigQuery && matches!(node, Node::Value(_)))
+    match node {
+        Node::Value(_) => warehouse != Warehouse::BigQuery,
+        Node::Operation {
+            operation: Operation::FloatNegate(_),
+            operands,
+        } => operands.iter().all(|operand| is_float(operand, warehouse)),
+        _ => !is_conversion(node),
+    }
 }
 
 fn is_conversion(node: &Node) -> bool {

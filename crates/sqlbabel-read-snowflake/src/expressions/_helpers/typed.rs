@@ -1,5 +1,7 @@
 //! An expression's meaning together with the type Snowflake gives it.
 
+use std::num::FpCategory;
+
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, Operator};
@@ -86,7 +88,8 @@ fn decimal_number(text: &str, sign: i64) -> Result<(Node, ColumnType), Unread> {
 /// A number with an exponent that no 38 digits hold, which is floating point. Nearer the edge Snowflake counts the zeros as written, so those are not read.
 fn float_number(text: &str, sign: i64) -> Result<(Node, ColumnType), Unread> {
     let value = f64::from_bits(read_double(text)?.bits);
-    if value == 0.0 || (LEAST_EXACT..MOST_EXACT).contains(&value) {
+    let is_zero = value.classify() == FpCategory::Zero;
+    if is_zero || (LEAST_EXACT..MOST_EXACT).contains(&value) {
         return Err(Unread::Unsupported);
     }
     let bits = if sign < 0 { -value } else { value }.to_bits();

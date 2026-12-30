@@ -5,7 +5,7 @@ forms_with_requirements = 7
 forms_finished = 0
 
 [add.readers]
-snowflake = { read = 34 }
+snowflake = { read = 35 }
 databricks = { read = 58 }
 bigquery = { read = 40 }
 postgres = { read = 53 }
@@ -13,12 +13,12 @@ clickhouse = { read = 66 }
 duckdb = { read = 64 }
 
 [add.directions]
-"snowflake to snowflake" = { exact = 34 }
-"snowflake to databricks" = { exact = 28, overflow_differs = 6 }
-"snowflake to bigquery" = { exact = 18, known_difference = 10, overflow_differs = 6 }
-"snowflake to postgres" = { exact = 17, known_difference = 10, overflow_differs = 7 }
-"snowflake to clickhouse" = { exact = 29, overflow_differs = 5 }
-"snowflake to duckdb" = { exact = 28, overflow_differs = 6 }
+"snowflake to snowflake" = { exact = 35 }
+"snowflake to databricks" = { exact = 29, overflow_differs = 6 }
+"snowflake to bigquery" = { exact = 18, known_difference = 11, overflow_differs = 6 }
+"snowflake to postgres" = { exact = 17, known_difference = 11, overflow_differs = 7 }
+"snowflake to clickhouse" = { exact = 30, overflow_differs = 5 }
+"snowflake to duckdb" = { exact = 29, overflow_differs = 6 }
 "databricks to snowflake" = { exact = 34, overflow_differs = 16, refused = 8 }
 "databricks to databricks" = { exact = 58 }
 "databricks to bigquery" = { exact = 27, known_difference = 14, overflow_differs = 15, refused = 2 }
