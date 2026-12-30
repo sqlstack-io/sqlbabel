@@ -44,9 +44,11 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
     let floors = matches!(rounding, Rounding::Down | Rounding::Up);
     let (node, decimal) = match kind {
         Kind::Decimal(decimal) => (node, decimal),
-        Kind::Whole(whole) if !floors => return whole_round(node, whole, digits, rounding, whole),
+        Kind::Whole(whole) if !floors => {
+            return whole_round((node, whole), digits, rounding, whole);
+        }
         Kind::Whole(whole) if call.args.len() == 1 => {
-            return whole_round(node, whole, digits, rounding, BIGINT);
+            return whole_round((node, whole), digits, rounding, BIGINT);
         }
         Kind::Whole(whole) => whole_as_decimal(node, whole)?,
         _ => return Err(Unread::UnsupportedTypes),

@@ -152,8 +152,18 @@ sql = "a + b"
 operation = "add"
 operands = ["a", "b"]
 types = [{ a = "int64", b = [9, 2], as_decimal = { a = [9, 0] }, result = [9, 2] }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["round"]
+sql = "round(a, -1)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -1
+rounding = "half away from zero"
+types = [{ a = "uint8", result = "uint8", past = "multiple below" }]
 """
-WHOLE_NUMBERS, BESIDE_A_DECIMAL = parse_requirements(_WHOLE_FILE)
+WHOLE_NUMBERS, BESIDE_A_DECIMAL, ROUNDED = parse_requirements(_WHOLE_FILE)
 BESIDE_TREE: dict[str, Any] = {
     "operation": "add",
     "left": [9, 0],

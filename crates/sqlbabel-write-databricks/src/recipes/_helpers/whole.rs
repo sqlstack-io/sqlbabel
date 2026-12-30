@@ -133,7 +133,7 @@ pub(crate) fn whole_round(
         let keeps = matches!(rounding, Rounding::HalfAwayFromZero | Rounding::HalfToEven);
         (
             rounded(operand, digits, rounding),
-            Some(kind).filter(|_| keeps && is_whole),
+            (keeps && is_whole).then_some(kind),
         )
     };
     if answers_in == Some(wanted) {

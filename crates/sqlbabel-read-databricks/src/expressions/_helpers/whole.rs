@@ -47,8 +47,7 @@ pub(crate) fn whole_negate(value: Node, kind: WholeType) -> (Node, Kind) {
 
 /// Rounding to `result`, which fails past it. More zeros than the type can round to are not read.
 pub(crate) fn whole_round(
-    node: Node,
-    value: WholeType,
+    (node, value): (Node, WholeType),
     digits: i8,
     rounding: Rounding,
     result: WholeType,

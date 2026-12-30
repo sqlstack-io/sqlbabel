@@ -54,12 +54,13 @@ as:
 
 - `operation`: `add`, `subtract`, `multiply`, `negate`, `round`, `same value` for a sign that changes nothing, or
   an exact divide when there is none. Between whole numbers they are `add whole numbers`, `subtract whole
-  numbers`, `multiply whole numbers` and `negate a whole number`.
+  numbers`, `multiply whole numbers`, `negate a whole number`
+  and `round a whole number`.
 - `operands`: which input goes first. One that is a table is an operation of its own, and one that is a
   list of two is the same operation again. `inner` in `types` is the type the warehouse gives its answer.
 - `constant_type`: the type the warehouse gives the number written in the expression.
 - `rounding` and `on_zero`: how a divide ends. An add, a subtract and a multiply round halves away from zero.
-- `digits` and `rounding` of a `round`: the decimals it keeps, or below zero how many digits before the point
+- `digits` and `rounding` of a `round` or a `round a whole number`: the decimals it keeps, or below zero how many digits before the point
   become zeros, and which way: `half away from zero`, `half to even`, `toward zero`, `down` or `up`. Floor is
   `down`, ceiling is `up` and truncate is `toward zero`.
 - `steps = "signed 128-bit"`: on ClickHouse, a number on the way or the answer can wrap round to a wrong
@@ -73,7 +74,9 @@ as:
   NULL or 0, and only where a divide inside the marked operand is over zero. An add or subtract around a marked
   multiply would make another number of that 0, and floating point can make NaN of it, so both are refused.
 - `past = "wraps"`: on ClickHouse, a whole-number answer outside its type wraps round to a wrong one
-  without an error. Without it, such an answer fails.
+  without an error. `past = "multiple below"` is what it does when it rounds an unsigned number: 255 to tens is
+  250, not 260. Other warehouses must then give the right number, which is the known difference "ClickHouse
+  rounded down on unsigned overflow". Without `past`, such an answer fails.
 
 Between floating-point numbers the operations are `add floating-point numbers` and so on, `divide
 floating-point numbers` and `negate a floating-point number`. Each one's answer is rounded once, to the
