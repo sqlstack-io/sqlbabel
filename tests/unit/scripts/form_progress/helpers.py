@@ -2,31 +2,42 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import astuple, replace
 from typing import Any
 
+from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress.constants import WAREHOUSES
 from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.main.work_out import work_out
-from scripts.form_progress.models import AnswerFile, Progress, Requirement, SavedAnswers, Shown
+from scripts.form_progress.models import (
+    AnswerFile,
+    Progress,
+    Requirement,
+    SavedAnswers,
+    Shown,
+    Step,
+)
 from scripts.form_progress.types import Answer, Row
-from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements.models import DecimalType, WholeType
+from scripts.form_requirements.types import NumberType
 
 WRITTEN: str = "written"
 RESULT: DecimalType = DecimalType(16, 8)
+DIVIDE_STEP: Step = Step(
+    operation="exact divide",
+    operands=("A", "B"),
+    result=RESULT,
+    settings={"rounding": "half away from zero", "on_zero": "error"},
+)
 REQUIREMENT: Requirement = Requirement(
     form="Divide, exact decimal",
     warehouse="snowflake",
     features=("divide",),
     sql="a / b",
-    operands=("A", "B"),
-    inner=None,
+    asks=DIVIDE_STEP,
     columns={"A": DecimalType(10, 2), "B": DecimalType(5, 0)},
     constant_type=None,
-    result=RESULT,
     answer_type=RESULT,
-    rounding="half away from zero",
-    on_zero="error",
 )
 TREE: dict[str, Any] = {
     "operation": "exact divide",
@@ -40,17 +51,124 @@ TREE: dict[str, Any] = {
 
 
 WHOLE: Requirement = replace(REQUIREMENT, columns={"A": DecimalType(12, 0), "B": DecimalType(5, 0)})
-NESTED: Requirement = replace(
+BY_VALUE: Requirement = replace(
     REQUIREMENT,
-    sql="(a / b) / b",
-    operands=(("A", "B"), "B"),
-    inner=RESULT,
-    result=DecimalType(21, 12),
+    columns={"A": DecimalType(1, 0), "B": DecimalType(1, 0)},
+    asks=replace(DIVIDE_STEP, result=None),
+    answer_type=None,
 )
+NESTED_STEP: Step = replace(DIVIDE_STEP, operands=(DIVIDE_STEP, "B"), result=DecimalType(21, 12))
+NESTED: Requirement = replace(REQUIREMENT, sql="(a / b) / b", asks=NESTED_STEP)
 NESTED_TREE: dict[str, Any] = TREE | {
     "dividend": [16, 8],
     "result": [21, 12],
     "operands": [TREE, {"column": "B"}],
+}
+HIDING: Requirement = replace(NESTED, asks=replace(NESTED_STEP, hides="beside zero or NULL"))
+HIDING_TREE: dict[str, Any] = {
+    "operation": "divide by zero that may go unnoticed",
+    "hides": "beside zero or NULL",
+    "operands": [NESTED_TREE],
+}
+SUBTRACT: Requirement = Requirement(
+    form="Subtract",
+    warehouse="snowflake",
+    features=("subtract",),
+    sql="a - b",
+    asks=Step(
+        operation="subtract",
+        operands=("A", "B"),
+        result=DecimalType(11, 2),
+        settings={"steps": "exact"},
+    ),
+    columns={"A": DecimalType(10, 2), "B": DecimalType(5, 0)},
+    constant_type=None,
+    answer_type=DecimalType(11, 2),
+)
+SUBTRACT_TREE: dict[str, Any] = {
+    "operation": "subtract",
+    "left": [10, 2],
+    "right": [5, 0],
+    "result": [11, 2],
+    "steps": "exact",
+    "operands": [{"column": "A"}, {"column": "B"}],
+}
+WRAPS: Requirement = Requirement(
+    form="Multiply",
+    warehouse="clickhouse",
+    features=("multiply",),
+    sql="a * b",
+    asks=Step(
+        operation="multiply",
+        operands=("a", "b"),
+        result=DecimalType(38, 0),
+        settings={"steps": "signed 128-bit"},
+    ),
+    columns={"a": DecimalType(38, 0), "b": DecimalType(38, 0)},
+    constant_type=None,
+    answer_type=DecimalType(38, 0),
+)
+_INTEGER: DecimalType = DecimalType(38, 0)
+SUM_LESS_A_SIDE: Requirement = Requirement(
+    form="Subtract",
+    warehouse="postgres",
+    features=("subtract",),
+    sql="a + b - b",
+    asks=Step(
+        operation="subtract",
+        operands=(
+            Step(
+                operation="add",
+                operands=("a", "b"),
+                result=DecimalType(39, 0),
+                settings={"steps": "exact"},
+            ),
+            "b",
+        ),
+        result=DecimalType(40, 0),
+        settings={"steps": "exact"},
+    ),
+    columns={"a": _INTEGER, "b": _INTEGER},
+    constant_type=None,
+    answer_type=None,
+)
+
+
+_WHOLE_FILE: str = """
+form = "Add"
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["add"]
+sql = "a + b"
+operation = "add whole numbers"
+operands = ["a", "b"]
+types = [{ a = "int64", b = "uint8", result = "int64", past = "wraps" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["add"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [{ a = "int64", b = [9, 2], as_decimal = { a = [9, 0] }, result = [9, 2] }]
+"""
+WHOLE_NUMBERS, BESIDE_A_DECIMAL = parse_requirements(_WHOLE_FILE)
+BESIDE_TREE: dict[str, Any] = {
+    "operation": "add",
+    "left": [9, 0],
+    "right": [9, 2],
+    "result": [9, 2],
+    "steps": "exact",
+    "operands": [
+        {
+            "operation": "whole number as a decimal",
+            "value": "int64",
+            "result": [9, 0],
+            "operands": [{"column": "a"}],
+        },
+        {"column": "b"},
+    ],
 }
 
 
@@ -67,16 +185,26 @@ def progress(
     theirs: dict[Row, Answer],
     differences: list[str],
     requirement: Requirement = REQUIREMENT,
+    kept_as: dict[str, NumberType] | None = None,
 ) -> Progress:
     """The requirement, read as `tree` and written for DuckDB, with these saved answers."""
-    columns: tuple[tuple[str, DecimalType], ...] = tuple(requirement.columns.items())
+    columns: tuple[tuple[str, NumberType], ...] = tuple(requirement.columns.items())
     files: dict[str, AnswerFile] = {warehouse: AnswerFile(saved={}) for warehouse in WAREHOUSES}
-    files["snowflake"].saved[requirement.sql, columns] = SavedAnswers(own, RESULT)
+    files[requirement.warehouse].saved[requirement.sql, columns] = SavedAnswers(
+        own, requirement.answer_type
+    )
     files["duckdb"].saved[WRITTEN, columns] = SavedAnswers(theirs, None)
     shown: Shown = Shown(
         tree=tree,
         unread=None,
-        written={"duckdb": {"sql": WRITTEN, "differences": differences, "refused": None}},
+        written={
+            "duckdb": {
+                "sql": WRITTEN,
+                "columns": [_shown(kind) for kind in (kept_as or requirement.columns).values()],
+                "differences": differences,
+                "refused": None,
+            }
+        },
     )
     return work_out(
         requirements=(requirement,),
@@ -84,3 +212,8 @@ def progress(
         shown=(shown,),
         answers=files,
     )
+
+
+def _shown(kind: NumberType) -> dict[str, Any]:
+    names: dict[type[object], str] = {WholeType: "whole", DecimalType: "decimal"}
+    return {names[type(kind)]: list(astuple(kind))}

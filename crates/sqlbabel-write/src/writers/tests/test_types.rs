@@ -17,3 +17,9 @@ pub(crate) struct DifferenceTestCase {
     pub(crate) allowed: Differences,
     pub(crate) expected_differences: Result<Vec<KnownDifference>, Refusal>,
 }
+
+pub(crate) struct HiddenErrorTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) warehouse: Warehouse,
+    pub(crate) expected_sql: &'static str,
+}

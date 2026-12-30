@@ -8,3 +8,40 @@ pub const NULL_OVER_ZERO: KnownDifference = KnownDifference {
     reason: "ClickHouse's `/` fails when NULL is divided by zero. Other warehouses return NULL. Any other number divided by zero still fails.",
     largest_gap: "none: no number changes",
 };
+
+/// PostgreSQL's `/` picks its decimals from the two values, which no other warehouse can do.
+pub const QUOTIENT_DECIMALS: KnownDifference = KnownDifference {
+    name: "decimals of a PostgreSQL divide",
+    reason: "PostgreSQL picks how many decimals a divide keeps from the two values. The answer here keeps as many as fit, from 16 to 20, for every row.",
+    largest_gap: "5e-17 of the exact answer, plus 5e-17",
+};
+
+/// ClickHouse works out 38-digit adds, subtracts and multiplies in 128 bits without checking every step.
+pub const WRAPPED: KnownDifference = KnownDifference {
+    name: "ClickHouse answer that wrapped round",
+    reason: "ClickHouse returns a wrong number, with no error, when a step of a 38-digit calculation does not fit in 128 bits. The answer here is the right number, or an error when it is too large for its type.",
+    largest_gap: "any size, but only where ClickHouse's own answer is wrong",
+};
+
+/// Warehouses fail at different sizes when an answer does not fit its type. Named even where only exact SQL is allowed: no number changes.
+pub const TOO_LARGE: KnownDifference = KnownDifference {
+    name: "answer too large for its type",
+    reason: "The types allow an answer with more digits than its own type holds. For such an answer one warehouse may fail where another returns the right number.",
+    largest_gap: "none: no number changes",
+};
+
+/// PostgreSQL and BigQuery answer in types wider than 38 digits, which other warehouses do not have. Named even where only exact SQL is allowed: no number changes.
+pub const TOO_LARGE_ELSEWHERE: KnownDifference = KnownDifference {
+    name: "answer too large for the other warehouse",
+    reason: "The source's type holds more digits than the other warehouse has. Every decimal is kept, and an answer with too many digits before the point fails there.",
+    largest_gap: "none: no number changes",
+};
+
+/// The most digits every warehouse's decimal holds.
+pub(crate) const MAX_PRECISION: u8 = 38;
+/// The fewest digits before the point an answer may be narrowed to: what a 64-bit whole number holds.
+pub(crate) const FEWEST_WHOLE: u8 = 18;
+/// The fewest decimals that may stand in for PostgreSQL's.
+pub(crate) const FEWEST_DECIMALS: u8 = 16;
+/// The most: as many as PostgreSQL keeps for `1 / 3`.
+pub(crate) const MOST_DECIMALS: u8 = 20;

@@ -49,39 +49,69 @@ In the others it has `x` and `y`.
 
 ## Requirement fields
 
-Each `[[requirement]]` is one expression over a column `a`, and usually `b`. `operands` says which input
-goes first. An operand that is a list of two is a divide of its own, and `inner` in `types` is the type
-the warehouse gives that divide's answer. `constant_type` is the type the warehouse gives the number written in the expression. Each
-entry of `types` holds the columns' digits and decimals, and the answer's: `result` is what the
+Each `[[requirement]]` is one expression over a column `a`, and usually `b`, and what it must be read
+as:
+
+- `operation`: `add`, `subtract`, `multiply`, `negate`, `same value` for a sign that changes nothing, or
+  an exact divide when there is none. Between whole numbers they are `add whole numbers`, `subtract whole
+  numbers`, `multiply whole numbers` and `negate a whole number`.
+- `operands`: which input goes first. One that is a table is an operation of its own, and one that is a
+  list of two is the same operation again. `inner` in `types` is the type the warehouse gives its answer.
+- `constant_type`: the type the warehouse gives the number written in the expression.
+- `rounding` and `on_zero`: how a divide ends. Other operations round halves away from zero.
+- `steps = "signed 128-bit"`: on ClickHouse, a number on the way or the answer can wrap round to a wrong
+  one without an error.
+
+- `hides`: the warehouse may answer without noticing a divide by zero inside one operand. `"beside zero or
+  NULL"` is Snowflake's: it does so beside a value it knows to be NULL in every row or, in a multiply, zero
+  in every row. `"after NULL"` is DuckDB's: it does so after an operand that is NULL for a whole block of
+  rows. It depends on how the table is stored, so the saved answers cannot show it.
+- `past = "wraps"`: on ClickHouse, a whole-number answer outside its type wraps round to a wrong one
+  without an error. Without it, such an answer fails.
+
+Each entry of `types` holds the columns' digits and decimals, or a whole number's type such as `"int64"`
+or `"uint8"`, and the answer's. `as_decimal` holds the decimal each whole number, or `inner`, is turned
+into beside another decimal, and `inner_as_decimal` the same inside `inner`. `result` is what the
 operation asks for, or `"by value"` when the values decide the decimals. `answer_type` is the
-warehouse's own type where that is wider.
+warehouse's own type where that differs, or `"by value"` where it has none.
+
+`[not_covered.features]` names the features listed under the form that its requirements leave out, by
+their exact ids, and `[not_covered.columns]` the kinds of column, each with the reason. `progress.toml`
+shows both. A form is not finished while anything is left out.
 
 `scripts/form_requirements` works out the input rows from the types. For two columns they are NULL,
 zero, the smallest and largest values, every sign, answers a third, a half and two thirds of the way
 between two last decimals, answers as close to a last decimal or a half as the types allow, and answers
-around the largest one the answer's type holds. A divide inside another
-is tested on the inner one's rows, and on pairs whose answer changes if the inner one is not rounded
-first. For one column they are its extremes and the values nearest zero. Nobody lists
-them, so none can be left out.
+around the largest one the answer's type holds. An add, a subtract and a multiply are also tested
+around the largest number 128 bits hold, and on sides past the answer's type that cancel out. Whole numbers
+are tested at both ends of their type, on answers at both ends of the answer's type and just past them, and
+around the most digits of each decimal they are turned into. A divide
+inside another is tested on the inner one's rows, and on pairs whose answer changes if the inner one is
+not rounded first. For one column they are its extremes, the values nearest zero, and those that matter
+beside a constant. Nobody lists them, so none can be left out.
 
 ## Answers
 
 `expressions` holds each expression run on the warehouse: its own SQL, and the SQL the writers made for
-it. `inputs` is the position of its input rows in the file's `inputs`, and `answers` holds one answer for
+it. `columns` holds the types the columns had there, which the writers choose for another warehouse's whole
+numbers. `inputs` is the position of its input rows in the file's `inputs`, and `answers` holds one answer for
 each: text, `null`, or the kind of error. `statement` shows how the rows are given. An answer is only
-used for the exact SQL it was recorded with, so changing a recipe makes its directions untested.
+used for the exact SQL and column types it was recorded with, so changing a recipe or a column type makes
+its directions untested. A value that does not fit a column's type is an error of the test, never an answer.
 
 ## Progress
 
-`make form-progress` fails on a wrong tree, a wrong answer, a feature no requirement covers, or a
-`progress.toml` that is out of date. Its words:
+`make form-progress` fails on a wrong tree, a wrong answer, a feature no requirement covers or leaves
+out in writing, or a `progress.toml` that is out of date. Its words:
 
 - `read`: read as the required operation, with every required row answered by the real warehouse.
 - `not_read`: the reader refused it.
 - `exact`: every answer is the source warehouse's.
 - `known_difference`: they differ only where the writer names an approved difference.
-- `overflow_differs`: the right answer has more digits than its type holds, and one warehouse fails
-  where the other still returns it. No number is wrong. Such a direction is not exact.
+- `overflow_differs`: the right answer has more digits than its type, or than the other warehouse,
+  holds, and one warehouse fails where the other still returns it. No number is wrong. Such a direction is not exact, and the
+  writer must name the difference. Naming one the answers never show changes nothing.
+- `known_difference_and_overflow_differs`: both of the above.
 - `refused`: the writer has no SQL for it.
 - `not_tested`: an answer is missing. Never a pass.
 - `wrong`: a tree or an answer that does not match.

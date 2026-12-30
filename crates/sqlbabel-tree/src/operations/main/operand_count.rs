@@ -5,6 +5,12 @@ use crate::operations::models::Operation;
 /// How many operands `operation` takes.
 pub fn operand_count(operation: Operation) -> usize {
     match operation {
-        Operation::ExactDivide { .. } => 2,
+        Operation::ExactDivide { .. }
+        | Operation::Arithmetic { .. }
+        | Operation::WholeArithmetic { .. } => 2,
+        Operation::Negate(_)
+        | Operation::WholeNegate { .. }
+        | Operation::WholeToDecimal { .. }
+        | Operation::MayHideDivideByZero(_) => 1,
     }
 }

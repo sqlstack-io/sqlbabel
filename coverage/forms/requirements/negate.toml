@@ -1,0 +1,377 @@
+# What a minus sign means on each warehouse, and the types it must be tested on. README.md describes the
+# fields. Result types are the ones the real warehouse gave its own answer; PostgreSQL has none, so
+# its hold every digit. A change here needs a reviewer's approval.
+form = "Negate"
+
+[not_covered.columns]
+"floating-point columns" = "next, with their own types"
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.unary-minus"]
+sql = "-a"
+operation = "negate"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [1, 0] },
+  { a = [10, 2], answer_type = [10, 2] },
+  { a = [18, 6], answer_type = [18, 6] },
+  { a = [38, 0], answer_type = [38, 0] },
+  { a = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.unary-minus"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], answer_type = [11, 2] },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], answer_type = [10, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussignunary"]
+sql = "-a"
+operation = "negate"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [1, 0] },
+  { a = [10, 2], answer_type = [10, 2] },
+  { a = [18, 6], answer_type = [18, 6] },
+  { a = [38, 0], answer_type = [38, 0] },
+  { a = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussignunary"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], answer_type = [11, 2] },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], answer_type = [10, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 6], answer_type = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "-a"
+operation = "negate"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [38, 9] },
+  { a = [10, 2], answer_type = [38, 9] },
+  { a = [18, 6], answer_type = [38, 9] },
+  { a = [38, 0], answer_type = [76, 38] },
+  { a = [38, 10], answer_type = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], answer_type = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], answer_type = [38, 9] },
+  { a = [38, 10], b = [38, 2], inner = [76, 38], answer_type = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-minus"]
+sql = "-a"
+operation = "negate"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = "by value" },
+  { a = [10, 2], answer_type = "by value" },
+  { a = [18, 6], answer_type = "by value" },
+  { a = [38, 0], answer_type = "by value" },
+  { a = [38, 10], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-minus"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], answer_type = "by value" },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], answer_type = "by value" },
+  { a = [38, 10], b = [38, 2], inner = [47, 10], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-a"
+operation = "negate"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [1, 0] },
+  { a = [10, 2], answer_type = [10, 2] },
+  { a = [18, 6], answer_type = [18, 6] },
+  { a = [38, 0], answer_type = [38, 0] },
+  { a = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], answer_type = [18, 2] },
+  { a = [5, 0], b = [9, 4], inner = [9, 4], answer_type = [9, 4] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"], steps = "signed 128-bit" }]
+types = [
+  { a = [38, 10], b = [38, 2], inner = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "-a"
+operation = "negate"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [1, 0] },
+  { a = [10, 2], answer_type = [10, 2] },
+  { a = [18, 6], answer_type = [18, 6] },
+  { a = [38, 0], answer_type = [38, 0] },
+  { a = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], answer_type = [11, 2] },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], answer_type = [10, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.negative"]
+sql = "negative(a)"
+operation = "negate"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [1, 0] },
+  { a = [10, 2], answer_type = [10, 2] },
+  { a = [18, 6], answer_type = [18, 6] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.negate"]
+sql = "negate(a)"
+operation = "negate"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [1, 0] },
+  { a = [10, 2], answer_type = [10, 2] },
+  { a = [18, 6], answer_type = [18, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussignunary"]
+sql = "-a"
+operation = "negate a whole number"
+operands = ["a"]
+types = [
+  { a = "int8", result = "int8" },
+  { a = "int16", result = "int16" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussignunary"]
+sql = "-(a - b)"
+operation = "negate a whole number"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "b"] }]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = "int32", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussignunary"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = "int64", b = [10, 2], inner = [23, 2], inner_as_decimal = { a = [20, 0] }, answer_type = [23, 2] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "-a"
+operation = "negate a whole number"
+operands = ["a"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "-(a - b)"
+operation = "negate a whole number"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "b"] }]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = "int64", b = [10, 2], inner = [38, 9], inner_as_decimal = { a = [19, 0] }, answer_type = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-minus"]
+sql = "-a"
+operation = "negate a whole number"
+operands = ["a"]
+types = [
+  { a = "int16", result = "int16" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-minus"]
+sql = "-(a - b)"
+operation = "negate a whole number"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "b"] }]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = "int32", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-minus"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = "int64", b = [10, 2], inner = [22, 2], inner_as_decimal = { a = [19, 0] }, answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-a"
+operation = "negate a whole number"
+operands = ["a"]
+types = [
+  { a = "int8", result = "int8", past = "wraps" },
+  { a = "uint8", result = "int16" },
+  { a = "int32", result = "int32", past = "wraps" },
+  { a = "uint32", result = "int64" },
+  { a = "int64", result = "int64", past = "wraps" },
+  { a = "uint64", result = "int64", past = "wraps" },
+  { a = "int128", result = "int128", past = "wraps" },
+  { a = "uint256", result = "int256", past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-(a - b)"
+operation = "negate a whole number"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "b"], past = "wraps" }]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64", past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-(a - b)"
+operation = "negate a whole number"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "b"] }]
+types = [
+  { a = "uint32", b = "int32", inner = "int64", result = "int64", past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = "int64", b = [10, 2], inner = [18, 2], inner_as_decimal = { a = [18, 0] }, answer_type = [10, 2] },
+  { a = [38, 2], b = "uint64", inner = [38, 2], inner_as_decimal = { b = [20, 0] }, answer_type = [38, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "-a"
+operation = "negate a whole number"
+operands = ["a"]
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint8", result = "uint8" },
+  { a = "int32", result = "int32" },
+  { a = "uint32", result = "uint32" },
+  { a = "int64", result = "int64" },
+  { a = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "-(a - b)"
+operation = "negate a whole number"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "b"] }]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+  { a = "int32", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = "int64", b = [10, 2], inner = [22, 2], inner_as_decimal = { a = [19, 0] }, answer_type = [22, 2] },
+]

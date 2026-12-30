@@ -1,0 +1,61 @@
+//! `+`, `-` and `*` between two decimals, and a minus sign before one.
+
+use sqlbabel_tree::operations::main::exact_result::exact_result;
+use sqlbabel_tree::operations::models::{Operation, Operator, Steps};
+use sqlbabel_tree::tree::models::{Node, Unread};
+
+use crate::expressions::_helpers::divide::decimal;
+use crate::expressions::_helpers::whole::{
+    beside_decimal, whole_arithmetic, whole_negate, whole_sides,
+};
+use crate::expressions::models::Kind;
+
+/// PostgreSQL keeps every digit, so no answer is too large.
+pub(crate) fn arithmetic(
+    operator: Operator,
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+) -> Result<(Node, Kind), Unread> {
+    if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
+        return Ok(whole_arithmetic(
+            operator,
+            (left, left_type),
+            (right, right_type),
+        ));
+    }
+    let other = left_kind;
+    let (left, left_kind) = beside_decimal((left, left_kind), right_kind)?;
+    let (right, right_kind) = beside_decimal((right, right_kind), other)?;
+    let (Some(left_type), Some(right_type)) = (
+        decimal(left_kind, right_kind),
+        decimal(right_kind, left_kind),
+    ) else {
+        return Err(Unread::UnsupportedTypes);
+    };
+    let result = exact_result(operator, left_type, right_type).ok_or(Unread::UnsupportedTypes)?;
+    let node = Node::Operation {
+        operation: Operation::Arithmetic {
+            operator,
+            left: left_type,
+            right: right_type,
+            result,
+            steps: Steps::Exact,
+        },
+        operands: vec![left, right],
+    };
+    Ok((node, Kind::Decimal(result)))
+}
+
+pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
+    if let Kind::Whole(whole) = kind {
+        return Ok(whole_negate(value, whole));
+    }
+    let Kind::Decimal(decimal) = kind else {
+        return Err(Unread::UnsupportedTypes);
+    };
+    let node = Node::Operation {
+        operation: Operation::Negate(decimal),
+        operands: vec![value],
+    };
+    Ok((node, kind))
+}

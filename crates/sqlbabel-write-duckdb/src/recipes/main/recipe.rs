@@ -1,10 +1,12 @@
 //! `recipe`: DuckDB's SQL for each operation.
 
-use sqlbabel_tree::operations::models::{DivideResult, OnZero, Operation};
+use sqlbabel_tree::operations::models::{DivideResult, OnZero, Operation, PastType, Steps};
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::arithmetic::arithmetic;
 use crate::recipes::_helpers::exact_divide::exact_divide;
 use crate::recipes::_helpers::long_divide::long_divide;
+use crate::recipes::_helpers::whole::{whole_arithmetic, whole_negate, whole_to_decimal};
 
 /// DuckDB's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
@@ -17,6 +19,31 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             on_zero: OnZero::Error,
         } => exact_divide(dividend, divisor, result, rounding)
             .or_else(|| long_divide(dividend, divisor, result, rounding)),
-        Operation::ExactDivide { .. } => None,
+        Operation::Arithmetic {
+            operator,
+            left,
+            right,
+            result,
+            steps: Steps::Exact,
+        } => arithmetic(operator, left, right, result),
+        Operation::Negate(_) => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
+        Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            past: PastType::Error,
+        } => whole_arithmetic(operator, left, right, result),
+        Operation::WholeNegate {
+            value,
+            result,
+            past: PastType::Error,
+        } => whole_negate(value, result),
+        Operation::WholeToDecimal { result, .. } => Some(whole_to_decimal(result)),
+        Operation::ExactDivide { .. }
+        | Operation::Arithmetic { .. }
+        | Operation::WholeArithmetic { .. }
+        | Operation::WholeNegate { .. }
+        | Operation::MayHideDivideByZero(_) => None,
     }
 }

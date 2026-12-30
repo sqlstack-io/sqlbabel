@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from scripts.form_progress.types import Answer
+from scripts.form_requirements.types import NumberType
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,15 @@ class DirectionTestCase:
 
 
 @dataclass(frozen=True)
+class AnswersTestCase:
+    description: str
+    own: Answer
+    theirs: Answer
+    differences: list[str]
+    expected_outcome: str
+
+
+@dataclass(frozen=True)
 class NestedTestCase:
     description: str
     tree: dict[str, Any]
@@ -36,4 +46,28 @@ class OverflowTestCase:
     description: str
     row: tuple[str, str]
     answer: str | None
+    differences: list[str]
+    expected_outcome: str
+
+
+@dataclass(frozen=True)
+class FeatureTestCase:
+    description: str
+    left_out: dict[str, str]
+    expected_problems: list[str]
+
+
+@dataclass(frozen=True)
+class ElsewhereTestCase:
+    description: str
+    row: tuple[str, str]
+    theirs: Answer
+    differences: list[str]
+    expected_outcome: str
+
+
+@dataclass(frozen=True)
+class KeptAsTestCase:
+    description: str
+    kept_as: dict[str, NumberType] | None
     expected_outcome: str

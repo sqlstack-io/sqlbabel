@@ -3,7 +3,9 @@
 use sqlbabel_syntax::expressions::names::models::{Column as Name, Identifier};
 use sqlbabel_tree::tree::models::{ColumnType, Node, TypedColumn, Unread};
 
-pub(crate) fn column(name: &Name, columns: &[TypedColumn]) -> Result<(Node, ColumnType), Unread> {
+use crate::expressions::models::Kind;
+
+pub(crate) fn column(name: &Name, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
     let mut matches = columns.iter().filter(|known| {
         same(&name.name, &known.column.name)
             && name.table.as_ref().is_none_or(|table| {
@@ -15,7 +17,14 @@ pub(crate) fn column(name: &Name, columns: &[TypedColumn]) -> Result<(Node, Colu
             })
     });
     match (matches.next(), matches.next()) {
-        (Some(found), None) => Ok((Node::Column(found.column.clone()), found.kind)),
+        (Some(found), None) => {
+            let kind = match found.kind {
+                ColumnType::Decimal(decimal) => Kind::Decimal(decimal),
+                ColumnType::Whole(whole) => Kind::Whole(whole),
+                ColumnType::Other => Kind::Other,
+            };
+            Ok((Node::Column(found.column.clone()), kind))
+        }
         (None, _) => Err(Unread::UnknownColumn(name.name.name.clone())),
         (Some(_), Some(_)) => Err(Unread::AmbiguousColumn(name.name.name.clone())),
     }

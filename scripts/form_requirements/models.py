@@ -14,6 +14,14 @@ class DecimalType:
 
 
 @dataclass(frozen=True)
+class WholeType:
+    """A whole number of `bits` bits, one of them the sign when `signed`."""
+
+    bits: int
+    signed: bool
+
+
+@dataclass(frozen=True)
 class Extreme:
     """A value a type must be tested on, as text; `None` is NULL."""
 

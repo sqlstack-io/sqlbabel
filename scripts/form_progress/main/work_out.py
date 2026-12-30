@@ -10,6 +10,8 @@ from scripts.form_progress._helpers.trees import is_expected
 from scripts.form_progress.constants import NOT_READ, NOT_TESTED, READ, WAREHOUSES, WRONG
 from scripts.form_progress.models import AnswerFile, Progress, Requirement, SavedAnswers, Shown
 from scripts.form_progress.types import Row
+from scripts.form_requirements._helpers.wholes import whole_name
+from scripts.form_requirements.models import WholeType
 
 
 def work_out(
@@ -67,5 +69,8 @@ def _reader_outcome(
 
 def _types(requirement: Requirement) -> str:
     return ", ".join(
-        f"{name} ({kind.precision},{kind.scale})" for name, kind in requirement.columns.items()
+        f"{name} {whole_name(kind)}"
+        if isinstance(kind, WholeType)
+        else f"{name} ({kind.precision},{kind.scale})"
+        for name, kind in requirement.columns.items()
     )

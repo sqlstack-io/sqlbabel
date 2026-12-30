@@ -17,7 +17,7 @@ pub(crate) fn value(value: &Value, warehouse: Warehouse) -> Result<String, Refus
     }
 }
 
-/// BigQuery and ClickHouse read a bare `1.5` as a floating-point number, so there its type is written too.
+/// BigQuery and ClickHouse read a bare `1.5` as a floating-point number, so there its type is written too. Databricks, PostgreSQL and DuckDB read `5` as a whole number and `5.` as a decimal.
 fn decimal(number: DecimalConstant, warehouse: Warehouse) -> Result<String, Refusal> {
     let scale = usize::from(number.scale);
     let digits = number.unscaled.unsigned_abs().to_string();
@@ -30,6 +30,9 @@ fn decimal(number: DecimalConstant, warehouse: Warehouse) -> Result<String, Refu
     let point = if fraction.is_empty() { "" } else { "." };
     let text = format!("{sign}{whole}{point}{fraction}");
     Ok(match warehouse {
+        Warehouse::Databricks | Warehouse::Postgres | Warehouse::DuckDb if scale == 0 => {
+            format!("{text}.")
+        }
         Warehouse::Snowflake | Warehouse::Databricks | Warehouse::Postgres | Warehouse::DuckDb => {
             text
         }

@@ -3,26 +3,24 @@
 use crate::operations::main::operand_count::operand_count;
 use crate::operations::main::operation_name::operation_name;
 use crate::operations::models::Operation;
+use crate::tree::main::can_divide_by_zero::can_divide_by_zero;
+use crate::tree::main::is_nonzero_number::is_nonzero_number;
 use crate::tree::main::needs_parentheses::needs_parentheses;
 use crate::tree::models::Node;
 use crate::writing::_helpers::spelling::{column, value};
 use crate::writing::constants::MAX_ADDED_CHARACTERS;
 use crate::writing::errors::Refusal;
-use crate::writing::models::{Piece, Warehouse};
+use crate::writing::models::{Piece, Recipes, Warehouse};
 
 /// The SQL for `node`.
-pub(crate) fn emit(
-    node: &Node,
-    warehouse: Warehouse,
-    recipe: fn(Operation) -> Option<Vec<Piece>>,
-) -> Result<String, Refusal> {
+pub(crate) fn emit(node: &Node, warehouse: Warehouse, recipes: Recipes) -> Result<String, Refusal> {
     match node {
         Node::Value(constant) => value(constant, warehouse),
         Node::Column(read) => column(read, warehouse),
         Node::Operation {
             operation,
             operands,
-        } => operation_sql(*operation, operands, warehouse, recipe),
+        } => operation_sql(*operation, operands, warehouse, recipes),
     }
 }
 
@@ -30,7 +28,7 @@ fn operation_sql(
     operation: Operation,
     operands: &[Node],
     warehouse: Warehouse,
-    recipe: fn(Operation) -> Option<Vec<Piece>>,
+    recipes: Recipes,
 ) -> Result<String, Refusal> {
     let name = operation_name(operation);
     if operands.len() != operand_count(operation) {
@@ -39,10 +37,17 @@ fn operation_sql(
             given: operands.len(),
         });
     }
-    let pieces = recipe(operation).ok_or(Refusal::NoRecipe { operation: name })?;
+    let recipe = (recipes.operation)(operation);
+    let pieces = match recipes.both_sides {
+        Some(both_sides) if can_hide_an_error(operands) => {
+            recipe.and_then(|pieces| both_sides(operation, pieces))
+        }
+        _ => recipe,
+    }
+    .ok_or(Refusal::NoRecipe { operation: name })?;
     let written = operands
         .iter()
-        .map(|operand| Ok(enclosed(operand, emit(operand, warehouse, recipe)?)))
+        .map(|operand| Ok(enclosed(operand, emit(operand, warehouse, recipes)?)))
         .collect::<Result<Vec<String>, Refusal>>()?;
     check_size(name, &pieces, operands, &written)?;
     let mut sql = String::new();
@@ -54,6 +59,15 @@ fn operation_sql(
         }
     }
     Ok(sql)
+}
+
+/// Whether an operand can divide by zero while the other one could be zero or NULL. Some warehouses then answer without working the divide out. A written number other than zero hides nothing.
+fn can_hide_an_error(operands: &[Node]) -> bool {
+    let [left, right] = operands else {
+        return false;
+    };
+    (can_divide_by_zero(left) && !is_nonzero_number(right))
+        || (can_divide_by_zero(right) && !is_nonzero_number(left))
 }
 
 /// Refuses a recipe that adds too much, before its SQL is built. Each operand's own text is taken off once; every further use, and any parentheses put around it, counts.

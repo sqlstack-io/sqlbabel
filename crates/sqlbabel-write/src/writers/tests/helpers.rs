@@ -1,10 +1,124 @@
-use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
-use sqlbabel_tree::tree::models::{Node, Value};
+use sqlbabel_tree::operations::main::exact_result::exact_result;
+use sqlbabel_tree::operations::models::{
+    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Rounding, Steps, WholeType,
+};
+use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
 pub(crate) const DIGIT: DecimalType = DecimalType {
     precision: 1,
     scale: 0,
 };
+
+/// PostgreSQL's `+`, `-` or `*`, which keeps every digit of two 38-digit sides with these decimals.
+pub(crate) fn postgres_arithmetic(operator: Operator, left: u8, right: u8) -> Node {
+    let kind = |scale: u8| DecimalType {
+        precision: 38,
+        scale,
+    };
+    Node::Operation {
+        operation: Operation::Arithmetic {
+            operator,
+            left: kind(left),
+            right: kind(right),
+            result: exact_result(operator, kind(left), kind(right)).unwrap_or(DIGIT),
+            steps: Steps::Exact,
+        },
+        operands: vec![
+            Node::Value(Value::Integer(1)),
+            Node::Value(Value::Integer(3)),
+        ],
+    }
+}
+
+/// Two 64-bit whole numbers added into 64 bits.
+pub(crate) fn whole_add(past: PastType) -> Node {
+    let kind = WholeType {
+        bits: 64,
+        signed: true,
+    };
+    let column = |name: &str| {
+        Node::Column(Column {
+            relation: None,
+            name: name.to_owned(),
+        })
+    };
+    Node::Operation {
+        operation: Operation::WholeArithmetic {
+            operator: Operator::Add,
+            left: kind,
+            right: kind,
+            result: kind,
+            past,
+        },
+        operands: vec![column("a"), column("b")],
+    }
+}
+
+/// BigQuery's multiply of a BIGNUMERIC and a digit. Its answer's type has 76 digits, but no answer needs more than 20.
+pub(crate) fn bigquery_multiply() -> Node {
+    Node::Operation {
+        operation: Operation::Arithmetic {
+            operator: Operator::Multiply,
+            left: DecimalType {
+                precision: 19,
+                scale: 18,
+            },
+            right: DIGIT,
+            result: DecimalType {
+                precision: 76,
+                scale: 38,
+            },
+            steps: Steps::Exact,
+        },
+        operands: vec![
+            Node::Value(Value::Integer(1)),
+            Node::Value(Value::Integer(3)),
+        ],
+    }
+}
+
+/// PostgreSQL's own divide, whose values decide its decimals.
+pub(crate) fn postgres_divide(dividend: Node) -> Node {
+    Node::Operation {
+        operation: Operation::ExactDivide {
+            dividend: DIGIT,
+            divisor: DIGIT,
+            result: DivideResult::NumericQuotientScale,
+            rounding: Rounding::HalfAwayFromZero,
+            on_zero: OnZero::Error,
+        },
+        operands: vec![dividend, Node::Value(Value::Integer(3))],
+    }
+}
+
+/// A divide of 99999.9999 at most, kept to one decimal and `whole` digits before the point.
+pub(crate) fn divide_to_one_decimal(whole: u8) -> Node {
+    Node::Operation {
+        operation: Operation::ExactDivide {
+            dividend: DecimalType {
+                precision: 9,
+                scale: 4,
+            },
+            divisor: DecimalType {
+                precision: 5,
+                scale: 0,
+            },
+            result: DivideResult::Fixed(DecimalType {
+                precision: whole + 1,
+                scale: 1,
+            }),
+            rounding: Rounding::HalfToEven,
+            on_zero: OnZero::Error,
+        },
+        operands: vec![
+            Node::Value(Value::Decimal(DecimalConstant {
+                unscaled: 999_999_999,
+                scale: 4,
+            })),
+            Node::Value(Value::Integer(1)),
+        ],
+    }
+}
 
 /// ClickHouse's own divide, two decimals cut off.
 pub(crate) fn clickhouse_divide(on_zero: OnZero, dividend: Node) -> Node {
@@ -21,5 +135,38 @@ pub(crate) fn clickhouse_divide(on_zero: OnZero, dividend: Node) -> Node {
             on_zero,
         },
         operands: vec![dividend, Node::Value(Value::Integer(3))],
+    }
+}
+
+/// A column times a divide of two others, each a digit.
+pub(crate) fn column_times_divide() -> Node {
+    let column = |name: &str| {
+        Node::Column(Column {
+            relation: None,
+            name: name.to_owned(),
+        })
+    };
+    let divide = Node::Operation {
+        operation: Operation::ExactDivide {
+            dividend: DIGIT,
+            divisor: DIGIT,
+            result: DivideResult::Fixed(DIGIT),
+            rounding: Rounding::HalfToEven,
+            on_zero: OnZero::Error,
+        },
+        operands: vec![column("a"), column("b")],
+    };
+    Node::Operation {
+        operation: Operation::Arithmetic {
+            operator: Operator::Multiply,
+            left: DIGIT,
+            right: DIGIT,
+            result: DecimalType {
+                precision: 2,
+                scale: 0,
+            },
+            steps: Steps::Exact,
+        },
+        operands: vec![column("n"), divide],
     }
 }

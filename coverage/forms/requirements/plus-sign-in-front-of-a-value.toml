@@ -1,0 +1,170 @@
+# What a plus sign means on each warehouse, and the types it must be tested on. README.md describes the
+# fields. Result types are the ones the real warehouse gave its own answer; PostgreSQL has none, so
+# its hold every digit. A change here needs a reviewer's approval.
+form = "Plus sign in front of a value"
+
+[not_covered.columns]
+"floating-point columns" = "next, with their own types"
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.unary-plus"]
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [2, 0] },
+  { a = [10, 2], answer_type = [10, 2] },
+  { a = [18, 6], answer_type = [18, 6] },
+  { a = [38, 0], answer_type = [38, 0] },
+  { a = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussignunary"]
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [1, 0] },
+  { a = [10, 2], answer_type = [10, 2] },
+  { a = [18, 6], answer_type = [18, 6] },
+  { a = [38, 0], answer_type = [38, 0] },
+  { a = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [38, 9] },
+  { a = [10, 2], answer_type = [38, 9] },
+  { a = [18, 6], answer_type = [38, 9] },
+  { a = [38, 0], answer_type = [76, 38] },
+  { a = [38, 10], answer_type = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = "by value" },
+  { a = [10, 2], answer_type = "by value" },
+  { a = [18, 6], answer_type = "by value" },
+  { a = [38, 0], answer_type = "by value" },
+  { a = [38, 10], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = []
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [1, 0] },
+  { a = [10, 2], answer_type = [10, 2] },
+  { a = [18, 6], answer_type = [18, 6] },
+  { a = [38, 0], answer_type = [38, 0] },
+  { a = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = []
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [1, 0] },
+  { a = [10, 2], answer_type = [10, 2] },
+  { a = [18, 6], answer_type = [18, 6] },
+  { a = [38, 0], answer_type = [38, 0] },
+  { a = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.positive"]
+sql = "positive(a)"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = [1, 0], answer_type = [1, 0] },
+  { a = [10, 2], answer_type = [10, 2] },
+  { a = [18, 6], answer_type = [18, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussignunary"]
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = "int8", answer_type = "int8" },
+  { a = "int16", answer_type = "int16" },
+  { a = "int32", answer_type = "int32" },
+  { a = "int64", answer_type = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = "int64", answer_type = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = "int16", answer_type = "int16" },
+  { a = "int32", answer_type = "int32" },
+  { a = "int64", answer_type = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = []
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = "int8", answer_type = "int8" },
+  { a = "uint8", answer_type = "uint8" },
+  { a = "int32", answer_type = "int32" },
+  { a = "uint32", answer_type = "uint32" },
+  { a = "int64", answer_type = "int64" },
+  { a = "uint64", answer_type = "uint64" },
+  { a = "int128", answer_type = "int128" },
+  { a = "uint256", answer_type = "uint256" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = []
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = "int8", answer_type = "int8" },
+  { a = "uint8", answer_type = "uint8" },
+  { a = "int32", answer_type = "int32" },
+  { a = "uint32", answer_type = "uint32" },
+  { a = "int64", answer_type = "int64" },
+  { a = "uint64", answer_type = "uint64" },
+]

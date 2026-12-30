@@ -8,15 +8,24 @@ from pathlib import Path
 from typing import Any
 
 from scripts.form_progress.constants import (
+    AS_DECIMAL,
     BY_VALUE,
+    DEFAULTS,
+    DIVIDE,
+    HIDES,
     REQUIREMENTS_DIRECTORY,
+    ROUNDING,
+    SAME_VALUE,
+    SETTINGS,
     UPPER_CASE_NAMES,
     WAREHOUSES,
 )
 from scripts.form_progress.exceptions import ConflictingAnswersError
-from scripts.form_progress.models import AnswerFile, Requirement, SavedAnswers
+from scripts.form_progress.models import AnswerFile, NotCovered, Requirement, SavedAnswers, Step
 from scripts.form_progress.types import Operand
+from scripts.form_requirements._helpers.wholes import whole_type
 from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements.types import NumberType
 
 
 def read_requirements(*, root: Path) -> dict[str, tuple[Requirement, ...]]:
@@ -25,6 +34,13 @@ def read_requirements(*, root: Path) -> dict[str, tuple[Requirement, ...]]:
         path.stem: parse_requirements(path.read_text(encoding="utf-8"))
         for path in sorted((root / REQUIREMENTS_DIRECTORY).glob("*.toml"))
     }
+
+
+def read_not_covered(*, root: Path, name: str) -> NotCovered:
+    """What a form's requirements say they leave out, and why."""
+    text: str = (root / REQUIREMENTS_DIRECTORY / f"{name}.toml").read_text(encoding="utf-8")
+    left_out: dict[str, dict[str, str]] = tomllib.loads(text).get("not_covered", {})
+    return NotCovered(features=left_out.get("features", {}), columns=left_out.get("columns", {}))
 
 
 def read_answers(*, directory: Path) -> dict[str, AnswerFile]:
@@ -38,7 +54,6 @@ def parse_requirements(text: str) -> tuple[Requirement, ...]:
     found: list[Requirement] = []
     for entry in document["requirement"]:
         for types in entry["types"]:
-            left, right = entry["operands"]
             upper: bool = entry["warehouse"] in UPPER_CASE_NAMES
             found.append(
                 Requirement(
@@ -46,31 +61,97 @@ def parse_requirements(text: str) -> tuple[Requirement, ...]:
                     warehouse=entry["warehouse"],
                     features=tuple(entry["features"]),
                     sql=entry["sql"],
-                    operands=(
-                        _operand(value=left, upper=upper),
-                        _operand(value=right, upper=upper),
-                    ),
-                    inner=_decimal(types.get("inner")),
+                    asks=_asks(entry=entry, types=types, upper=upper),
                     columns={
-                        _stored(name=name, upper=upper): DecimalType(*types[name])
+                        _stored(name=name, upper=upper): kind
                         for name in ("a", "b")
-                        if name in types
+                        if (kind := number_type(types.get(name)))
                     },
-                    constant_type=_decimal(entry.get("constant_type")),
-                    result=_decimal(types["result"]),
-                    answer_type=_decimal(types.get("answer_type", types["result"])),
-                    rounding=entry["rounding"],
-                    on_zero=entry["on_zero"],
+                    constant_type=number_type(entry.get("constant_type")),
+                    answer_type=number_type(types.get("answer_type", types.get("result"))),
                 )
             )
     return tuple(found)
 
 
-def _operand(*, value: Any, upper: bool) -> Operand:
+def number_type(value: Any) -> NumberType | None:
+    """Digits and decimals, or a whole number's name. `None` when the values decide."""
+    if value in (None, BY_VALUE):
+        return None
+    return whole_type(value) if isinstance(value, str) else DecimalType(*value)
+
+
+def _asks(*, entry: dict[str, Any], types: dict[str, Any], upper: bool) -> Operand:
+    """What the whole expression must be read as."""
+    operation: str = entry.get("operation", DIVIDE)
+    operands: tuple[Operand, ...] = tuple(
+        _as_decimal(
+            operand=_operand(value=value, outer=operation, entry=entry, types=types, upper=upper),
+            decimal=types.get("as_decimal", {}).get(value if isinstance(value, str) else "inner"),
+        )
+        for value in entry["operands"]
+    )
+    if operation == SAME_VALUE:
+        (value,) = operands
+        return value
+    return _step(
+        operation=operation,
+        operands=operands,
+        result=types.get("result"),
+        settings=entry | types,
+        hides=entry.get(HIDES),
+    )
+
+
+def _operand(
+    *, value: Any, outer: str, entry: dict[str, Any], types: dict[str, Any], upper: bool
+) -> Operand:
+    """A name or a constant, or a list, which is the outer operation, or a table naming its own."""
     if isinstance(value, str):
         return _stored(name=value, upper=upper)
-    left, right = value
-    return _stored(name=left, upper=upper), _stored(name=right, upper=upper)
+    table: dict[str, Any] = {"operands": value} if isinstance(value, list) else value
+    return _step(
+        operation=table.get("operation", outer),
+        operands=tuple(
+            _as_decimal(
+                operand=_stored(name=name, upper=upper),
+                decimal=types.get("inner_as_decimal", {}).get(name),
+            )
+            for name in table["operands"]
+        ),
+        result=types.get("inner"),
+        settings=entry | table,
+        hides=table.get(HIDES),
+    )
+
+
+def _as_decimal(*, operand: Operand, decimal: list[int] | None) -> Operand:
+    """The operand turned into this decimal first, where the types say so."""
+    if decimal is None:
+        return operand
+    return _step(operation=AS_DECIMAL, operands=(operand,), result=decimal, settings={})
+
+
+def _step(
+    *,
+    operation: str,
+    operands: tuple[Operand, ...],
+    result: Any,
+    settings: dict[str, Any],
+    hides: str | None = None,
+) -> Step:
+    names: tuple[str, ...] = SETTINGS[operation]
+    return Step(
+        operation=operation,
+        operands=operands,
+        result=number_type(result),
+        settings={
+            name: settings.get(name, DEFAULTS.get(name))
+            for name in (*names, ROUNDING)
+            if name in names or name in settings
+        },
+        hides=hides,
+    )
 
 
 def _stored(*, name: str, upper: bool) -> str:
@@ -78,20 +159,16 @@ def _stored(*, name: str, upper: bool) -> str:
     return name.upper() if upper else name
 
 
-def _decimal(value: Any) -> DecimalType | None:
-    return None if value in (None, BY_VALUE) else DecimalType(*value)
-
-
 def _answers(*, path: Path) -> AnswerFile:
     if not path.is_file():
         return AnswerFile(saved={})
     document: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    saved: dict[tuple[str, tuple[tuple[str, DecimalType], ...]], SavedAnswers] = {}
+    saved: dict[tuple[str, tuple[tuple[str, NumberType], ...]], SavedAnswers] = {}
     for entry in document["expressions"]:
-        columns: tuple[tuple[str, DecimalType], ...] = tuple(
-            (name, DecimalType(*kind)) for name, kind in entry["columns"]
+        columns: tuple[tuple[str, NumberType], ...] = tuple(
+            (name, kind) for name, value in entry["columns"] if (kind := number_type(value))
         )
-        key: tuple[str, tuple[tuple[str, DecimalType], ...]] = (entry["sql"], columns)
+        key: tuple[str, tuple[tuple[str, NumberType], ...]] = (entry["sql"], columns)
         rows: list[tuple[str | None, ...]] = [
             tuple(row) for row in document["inputs"][entry["inputs"]]
         ]
@@ -99,6 +176,6 @@ def _answers(*, path: Path) -> AnswerFile:
             raise ConflictingAnswersError(f"{path}: two answers for {entry['sql']} on {columns}")
         saved[key] = SavedAnswers(
             answers=dict(zip(rows, entry["answers"], strict=True)),
-            answer_type=_decimal(entry.get("answer_type")),
+            answer_type=number_type(entry.get("answer_type")),
         )
     return AnswerFile(saved=saved)

@@ -2,7 +2,7 @@ use crate::tree::models::{Column, DecimalConstant, Node, Value};
 use crate::writing::errors::Refusal;
 use crate::writing::main::write_sql::write_sql;
 use crate::writing::models::Warehouse;
-use crate::writing::tests::helpers::column;
+use crate::writing::tests::helpers::{column, only};
 use crate::writing::tests::test_types::{DecimalTestCase, SpellingTestCase, UnwritableTestCase};
 
 #[test]
@@ -50,8 +50,8 @@ fn given_quotes_in_names_and_text_when_writing_then_they_cannot_end_the_quoting(
         let text = Node::Value(Value::Text("a'b\\\n".to_owned()));
         assert_eq!(
             (
-                write_sql(&column("a\"b`c\\"), test_case.warehouse, |_| None),
-                write_sql(&text, test_case.warehouse, |_| None)
+                write_sql(&column("a\"b`c\\"), test_case.warehouse, only(|_| None)),
+                write_sql(&text, test_case.warehouse, only(|_| None))
             ),
             (
                 Ok(test_case.expected_name.to_owned()),
@@ -96,7 +96,7 @@ fn given_unwritable_names_or_text_when_writing_then_refuses() {
 
     for test_case in test_cases {
         assert_eq!(
-            write_sql(&test_case.node, Warehouse::DuckDb, |_| None),
+            write_sql(&test_case.node, Warehouse::DuckDb, only(|_| None)),
             Err(test_case.expected_refusal),
             "{}",
             test_case.description
@@ -122,8 +122,15 @@ fn given_a_decimal_when_writing_then_every_digit_and_its_type_are_kept() {
             expected_sql: "-0.005",
         },
         DecimalTestCase {
-            description: "no decimals, no point",
+            description: "no decimals, but still a decimal",
             warehouse: Warehouse::Postgres,
+            unscaled: 7,
+            scale: 0,
+            expected_sql: "7.",
+        },
+        DecimalTestCase {
+            description: "every number is a decimal on Snowflake",
+            warehouse: Warehouse::Snowflake,
             unscaled: 7,
             scale: 0,
             expected_sql: "7",
@@ -178,7 +185,7 @@ fn given_a_decimal_when_writing_then_every_digit_and_its_type_are_kept() {
             scale: test_case.scale,
         }));
         assert_eq!(
-            write_sql(&number, test_case.warehouse, |_| None),
+            write_sql(&number, test_case.warehouse, only(|_| None)),
             Ok(test_case.expected_sql.to_owned()),
             "{}",
             test_case.description

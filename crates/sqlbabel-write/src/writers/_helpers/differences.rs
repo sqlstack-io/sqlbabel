@@ -1,19 +1,38 @@
 //! Where a known difference stands in for an operation a warehouse has no exact SQL for.
 
+use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
+use sqlbabel_tree::operations::main::exact_result::exact_result;
+use sqlbabel_tree::operations::main::exact_whole::exact_whole;
+use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operation_name::operation_name;
-use sqlbabel_tree::operations::models::{OnZero, Operation};
+use sqlbabel_tree::operations::models::{
+    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Steps,
+};
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
-use sqlbabel_tree::writing::models::Piece;
+use sqlbabel_tree::writing::models::{Piece, Warehouse};
 
-use crate::writers::constants::NULL_OVER_ZERO;
-use crate::writers::models::{Differences, KnownDifference};
+use crate::writers::_helpers::constant_types::{as_decimals, on_constant_types};
+use crate::writers::_helpers::narrowed::{narrowed, on_written_types, tightened};
+use crate::writers::_helpers::own_conversion::converts_itself;
+use crate::writers::_helpers::whole_digits::whole_digits;
+use crate::writers::constants::{
+    FEWEST_DECIMALS, MAX_PRECISION, MOST_DECIMALS, NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE,
+    TOO_LARGE_ELSEWHERE, WRAPPED,
+};
+use crate::writers::models::{Differences, KnownDifference, Target};
 
-/// `node` with each operation `recipe` cannot write replaced by its approved stand-in, if it has one, and each difference that makes, once.
-pub(crate) fn settle(
+/// `node` with each operation `target` cannot write replaced by its approved stand-in, if it has one, and each difference that makes, once.
+pub(crate) fn settle(node: &Node, target: Target) -> Result<(Node, Vec<KnownDifference>), Refusal> {
+    settle_inside(node, target, None, false)
+}
+
+/// `beside` is the type of the other side of the operation that uses the answer, and `inside` is whether there is such an operation.
+fn settle_inside(
     node: &Node,
-    recipe: fn(Operation) -> Option<Vec<Piece>>,
-    differences: Differences,
+    target: Target,
+    beside: Option<DecimalType>,
+    inside: bool,
 ) -> Result<(Node, Vec<KnownDifference>), Refusal> {
     let Node::Operation {
         operation,
@@ -22,9 +41,17 @@ pub(crate) fn settle(
     else {
         return Ok((node.clone(), Vec::new()));
     };
+    let recipe = target.recipe;
+    let alone = !inside
+        && !operands
+            .iter()
+            .any(|operand| matches!(operand, Node::Operation { .. }));
     let (operands, inner): (Vec<Node>, Vec<Vec<KnownDifference>>) = operands
         .iter()
-        .map(|operand| settle(operand, recipe, differences))
+        .enumerate()
+        .map(|(position, operand)| {
+            settle_inside(operand, target, other_side(*operation, position), true)
+        })
         .collect::<Result<Vec<_>, _>>()?
         .into_iter()
         .unzip();
@@ -34,21 +61,57 @@ pub(crate) fn settle(
             used.push(difference);
         }
     }
-    let operation = match stand_in(*operation) {
-        Some((other, difference)) if recipe(*operation).is_none() && recipe(other).is_some() => {
-            if differences == Differences::Refused {
-                return Err(Refusal::OnlyWithDifference {
-                    operation: operation_name(*operation),
-                    difference: difference.name,
-                });
-            }
+    let source = *operation;
+    if let Operation::WholeToDecimal { value, result } = source
+        && converts_itself(value, result, target.warehouse, beside)
+        && let [alone] = operands.as_slice()
+    {
+        return Ok((alone.clone(), used));
+    }
+    let operands = as_decimals(source, operands, target.warehouse);
+    let mut written = on_constant_types(
+        on_written_types(source, &operands),
+        &operands,
+        target.warehouse,
+    );
+    if recipe(written).is_none()
+        && let Some(other) = tightened(written)
+        && recipe(other).is_some()
+    {
+        written = other;
+    }
+    let stand_in = if recipe(written).is_some() {
+        None
+    } else {
+        null_over_zero(written, recipe)
+            .or_else(|| unwrapped(written, recipe))
+            .or_else(|| quotient_decimals(written, recipe).filter(|_| alone))
+            .or_else(|| {
+                let other = narrowed(written, target.warehouse)?;
+                recipe(other).map(|_| (other, TOO_LARGE_ELSEWHERE))
+            })
+    };
+    let operation = match stand_in {
+        Some((_, difference))
+            if target.differences == Differences::Refused && difference != TOO_LARGE_ELSEWHERE =>
+        {
+            return Err(Refusal::OnlyWithDifference {
+                operation: operation_name(source),
+                difference: difference.name,
+            });
+        }
+        Some((other, difference)) => {
             if !used.contains(&difference) {
                 used.push(difference);
             }
             other
         }
-        _ => *operation,
+        None => written,
     };
+    let smallest = on_constant_types(source, &operands, Warehouse::ClickHouse);
+    if !wraps(operation) && can_be_too_large(smallest) && !used.contains(&TOO_LARGE) {
+        used.push(TOO_LARGE);
+    }
     let settled = Node::Operation {
         operation,
         operands,
@@ -56,25 +119,169 @@ pub(crate) fn settle(
     Ok((settled, used))
 }
 
-/// The operation that may stand in for this one, and how its answers differ.
-fn stand_in(operation: Operation) -> Option<(Operation, KnownDifference)> {
+/// The type of the side of an add, a subtract or a multiply that is not at `position`.
+fn other_side(operation: Operation, position: usize) -> Option<DecimalType> {
+    match operation {
+        Operation::Arithmetic { left, right, .. } => Some(if position == 0 { right } else { left }),
+        _ => None,
+    }
+}
+
+/// The same divide with an ordinary error on zero, when `recipe` writes that.
+fn null_over_zero(
+    operation: Operation,
+    recipe: fn(Operation) -> Option<Vec<Piece>>,
+) -> Option<(Operation, KnownDifference)> {
+    let Operation::ExactDivide {
+        dividend,
+        divisor,
+        result,
+        rounding,
+        on_zero: OnZero::ErrorEvenIfDividendNull,
+    } = operation
+    else {
+        return None;
+    };
+    let other = Operation::ExactDivide {
+        dividend,
+        divisor,
+        result,
+        rounding,
+        on_zero: OnZero::Error,
+    };
+    recipe(other).map(|_| (other, NULL_OVER_ZERO))
+}
+
+/// The same calculation with every step exact, when `recipe` writes that.
+fn unwrapped(
+    operation: Operation,
+    recipe: fn(Operation) -> Option<Vec<Piece>>,
+) -> Option<(Operation, KnownDifference)> {
+    let other = match operation {
+        Operation::Arithmetic {
+            operator,
+            left,
+            right,
+            result,
+            steps: Steps::Signed128,
+        } => Operation::Arithmetic {
+            operator,
+            left,
+            right,
+            result,
+            steps: Steps::Exact,
+        },
+        Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            past: PastType::Wraps,
+        } => Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            past: PastType::Error,
+        },
+        Operation::WholeNegate {
+            value,
+            result,
+            past: PastType::Wraps,
+        } => Operation::WholeNegate {
+            value,
+            result,
+            past: PastType::Error,
+        },
+        _ => return None,
+    };
+    recipe(other).map(|_| (other, WRAPPED))
+}
+
+/// A PostgreSQL divide with the most decimals that fit, if `recipe` writes that. The caller uses it only for a divide on its own: rounding a small divisor to zero would turn an answer into an error.
+fn quotient_decimals(
+    operation: Operation,
+    recipe: fn(Operation) -> Option<Vec<Piece>>,
+) -> Option<(Operation, KnownDifference)> {
+    let Operation::ExactDivide {
+        dividend,
+        divisor,
+        result: DivideResult::NumericQuotientScale,
+        rounding,
+        on_zero,
+    } = operation
+    else {
+        return None;
+    };
+    let (precision, scale) = (FEWEST_DECIMALS..=MOST_DECIMALS).rev().find_map(|scale| {
+        let whole = whole_digits(dividend, divisor, scale, rounding)?;
+        let precision = whole.checked_add(scale)?;
+        (precision <= MAX_PRECISION).then_some((precision, scale))
+    })?;
+    let other = Operation::ExactDivide {
+        dividend,
+        divisor,
+        result: DivideResult::Fixed(DecimalType { precision, scale }),
+        rounding,
+        on_zero,
+    };
+    recipe(other).map(|_| (other, QUOTIENT_DECIMALS))
+}
+
+/// Whether a whole-number answer outside its type comes back wrong, so it never fails.
+fn wraps(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::WholeArithmetic {
+            past: PastType::Wraps,
+            ..
+        } | Operation::WholeNegate {
+            past: PastType::Wraps,
+            ..
+        }
+    )
+}
+
+/// Whether the types allow an answer with more digits than its own type holds.
+fn can_be_too_large(operation: Operation) -> bool {
     match operation {
         Operation::ExactDivide {
             dividend,
             divisor,
-            result,
+            result: DivideResult::Fixed(result),
             rounding,
-            on_zero: OnZero::ErrorEvenIfDividendNull,
-        } => Some((
-            Operation::ExactDivide {
-                dividend,
-                divisor,
-                result,
-                rounding,
-                on_zero: OnZero::Error,
-            },
-            NULL_OVER_ZERO,
-        )),
-        Operation::ExactDivide { .. } => None,
+            ..
+        } => whole_digits(dividend, divisor, result.scale, rounding)
+            .is_none_or(|whole| whole > result.precision.saturating_sub(result.scale)),
+        Operation::Arithmetic {
+            operator,
+            left,
+            right,
+            result,
+            ..
+        } => exact_result(operator, left, right).is_none_or(|exact| {
+            let carried = u8::from(result.scale < exact.scale);
+            exact
+                .precision
+                .saturating_sub(exact.scale)
+                .saturating_add(carried)
+                > result.precision.saturating_sub(result.scale)
+        }),
+        Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            ..
+        } => exact_whole(operator, left, right).is_none_or(|exact| !holds_whole(result, exact)),
+        Operation::WholeNegate { value, result, .. } => {
+            exact_whole(Operator::Subtract, value, value)
+                .is_none_or(|exact| !holds_whole(result, exact))
+        }
+        Operation::WholeToDecimal { value, result } => digits_of_whole(value)
+            .is_none_or(|digits| digits > result.precision.saturating_sub(result.scale)),
+        Operation::ExactDivide { .. }
+        | Operation::Negate(_)
+        | Operation::MayHideDivideByZero(_) => false,
     }
 }

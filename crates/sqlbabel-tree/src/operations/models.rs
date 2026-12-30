@@ -16,6 +16,108 @@ pub enum Operation {
         /// What dividing by zero does.
         on_zero: OnZero,
     },
+    /// Two decimals added, subtracted or multiplied, exactly, then rounded once to the result's decimals, halves away from zero. A side of an add or subtract, or an answer, with more digits before the point than the result holds may fail or be exact.
+    Arithmetic {
+        /// Which of the three.
+        operator: Operator,
+        /// The first operand's type.
+        left: DecimalType,
+        /// The second operand's type.
+        right: DecimalType,
+        /// The answer's type.
+        result: DecimalType,
+        /// What happens on the way to the answer.
+        steps: Steps,
+    },
+    /// A decimal of this type with the other sign.
+    Negate(DecimalType),
+    /// Two whole numbers added, subtracted or multiplied, exactly.
+    WholeArithmetic {
+        /// Which of the three.
+        operator: Operator,
+        /// The first operand's type.
+        left: WholeType,
+        /// The second operand's type.
+        right: WholeType,
+        /// The answer's type.
+        result: WholeType,
+        /// What an answer outside that type does.
+        past: PastType,
+    },
+    /// A whole number with the other sign.
+    WholeNegate {
+        /// Its type.
+        value: WholeType,
+        /// The answer's type.
+        result: WholeType,
+        /// What an answer outside that type does.
+        past: PastType,
+    },
+    /// A whole number as an exact decimal, which is how it is used beside one. The type may have fewer digits than the largest values, which may then fail or be exact.
+    WholeToDecimal {
+        /// Its type.
+        value: WholeType,
+        /// The decimal it becomes.
+        result: DecimalType,
+    },
+    /// An operation on two values, as a warehouse works it out that can answer without noticing a divide by zero in one of them. Whether it does depends on how the table is stored.
+    MayHideDivideByZero(Hides),
+}
+
+/// Beside what a warehouse may not notice a divide by zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Hides {
+    /// A value it knows to be NULL in every row or, in a multiply, zero in every row, as Snowflake does.
+    BesideZeroOrNull,
+    /// A first value that is NULL in every row of a block, as DuckDB does.
+    AfterNull,
+}
+
+/// A whole-number type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct WholeType {
+    /// Bits in all: 8, 16, 32, 64, 128 or 256.
+    pub bits: u16,
+    /// Whether it holds numbers below zero.
+    pub signed: bool,
+}
+
+/// The type a warehouse keeps a number in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NumberType {
+    /// An exact decimal.
+    Decimal(DecimalType),
+    /// A whole number.
+    Whole(WholeType),
+}
+
+/// What a whole-number answer outside its type does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PastType {
+    /// The query fails.
+    Error,
+    /// The answer wraps round to a wrong number without an error, as ClickHouse's does.
+    Wraps,
+}
+
+/// What `Arithmetic` does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Operator {
+    /// The first plus the second.
+    Add,
+    /// The first less the second.
+    Subtract,
+    /// The first times the second.
+    Multiply,
+}
+
+/// How `Arithmetic` gets to its answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Steps {
+    /// Every step is exact.
+    Exact,
+    /// In signed 128-bit whole numbers of last decimals, as ClickHouse does. Writing a side of an add or subtract with the result's decimals wraps round without an error, then adding or subtracting them fails when it does not fit. A product wraps round without an error.
+    Signed128,
 }
 
 /// An exact decimal type.

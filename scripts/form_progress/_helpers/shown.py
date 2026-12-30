@@ -7,8 +7,11 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from scripts.form_progress.constants import DECIMAL, WHOLE
 from scripts.form_progress.exceptions import ShowFormsError
 from scripts.form_progress.models import Requirement, Shown
+from scripts.form_requirements.models import DecimalType, WholeType
+from scripts.form_requirements.types import NumberType
 
 
 def show_requirements(*, program: Path, requirements: tuple[Requirement, ...]) -> tuple[Shown, ...]:
@@ -24,11 +27,20 @@ def show_requirements(*, program: Path, requirements: tuple[Requirement, ...]) -
     return tuple(Shown(**answer) for answer in answers)
 
 
+def stored_columns(
+    *, requirement: Requirement, written: dict[str, Any]
+) -> tuple[tuple[str, NumberType], ...]:
+    """The types the writer counts on the columns having on its warehouse."""
+    return tuple(
+        (name, WholeType(*kind[WHOLE]) if WHOLE in kind else DecimalType(*kind[DECIMAL]))
+        for name, kind in zip(requirement.columns, written["columns"], strict=True)
+    )
+
+
 def _question(requirement: Requirement) -> str:
     """The requirement as one line of the program's input."""
     columns: list[dict[str, Any]] = [
-        {"name": name, "decimal": [kind.precision, kind.scale]}
-        for name, kind in requirement.columns.items()
+        {"name": name, **_kind(kind)} for name, kind in requirement.columns.items()
     ]
     question: dict[str, Any] = {
         "warehouse": requirement.warehouse,
@@ -36,3 +48,9 @@ def _question(requirement: Requirement) -> str:
         "columns": columns,
     }
     return json.dumps(question) + "\n"
+
+
+def _kind(kind: NumberType) -> dict[str, Any]:
+    if isinstance(kind, WholeType):
+        return {WHOLE: [kind.bits, kind.signed]}
+    return {DECIMAL: [kind.precision, kind.scale]}

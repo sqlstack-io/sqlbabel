@@ -3,10 +3,10 @@
 use sqlbabel_parse::Dialect;
 use sqlbabel_parse::parse_native;
 use sqlbabel_syntax::Expression;
-use sqlbabel_tree::operations::models::DecimalType;
+use sqlbabel_tree::operations::models::{DecimalType, WholeType};
 use sqlbabel_tree::tree::models::{Column, ColumnType, Node, TypedColumn, Unread};
 
-use crate::forms::models::Asked;
+use crate::forms::models::{Asked, Kind};
 
 /// A reader's entry.
 type Reader = fn(&Expression, &[TypedColumn]) -> Result<Node, Unread>;
@@ -30,10 +30,12 @@ pub(crate) fn read(asked: &Asked) -> Result<Node, String> {
                 relation: None,
                 name: column.name.clone(),
             },
-            kind: ColumnType::Decimal(DecimalType {
-                precision: column.decimal.0,
-                scale: column.decimal.1,
-            }),
+            kind: match column.kind {
+                Kind::Decimal(precision, scale) => {
+                    ColumnType::Decimal(DecimalType { precision, scale })
+                }
+                Kind::Whole(bits, signed) => ColumnType::Whole(WholeType { bits, signed }),
+            },
         })
         .collect();
     reader(expression, &columns).map_err(|unread| format!("{unread:?}"))

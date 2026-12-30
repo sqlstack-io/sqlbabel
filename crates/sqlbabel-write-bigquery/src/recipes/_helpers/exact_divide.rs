@@ -68,6 +68,6 @@ pub(crate) fn fits_bignumeric(kind: DecimalType) -> bool {
 }
 
 /// Whether a NUMERIC holds every value of `kind`.
-fn fits_numeric(kind: DecimalType) -> bool {
+pub(crate) fn fits_numeric(kind: DecimalType) -> bool {
     kind.scale <= NUMERIC_SCALE && kind.precision.saturating_sub(kind.scale) <= NUMERIC_WHOLE
 }

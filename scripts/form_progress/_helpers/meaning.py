@@ -1,49 +1,177 @@
-"""What a requirement's operation gives, worked out without any warehouse."""
+"""What a requirement's expression gives, worked out without any warehouse."""
 
 from __future__ import annotations
 
 from fractions import Fraction
 
-from scripts.form_progress.models import Requirement
-from scripts.form_progress.types import Operand, Row
+from scripts.form_progress._helpers.steps import kind_of, signed_128
+from scripts.form_progress.constants import (
+    ADD,
+    AS_DECIMAL,
+    DIVIDE,
+    FEWEST_DECIMALS,
+    LARGEST_GAP,
+    MAX_PRECISION,
+    MOST_DECIMALS,
+    MULTIPLY,
+    NEGATE,
+    NEGATE_WHOLE,
+    OUT_OF_RANGE,
+    PAST,
+    ROUNDING,
+    SIGNED_128,
+    STEPS,
+    SUBTRACT,
+    WHOLE_OPERATIONS,
+    WRAPS,
+)
+from scripts.form_progress.models import Requirement, Step, Worked
+from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.rounded import rounded
-from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements._helpers.wholes import holds, wrapped
+from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
+from scripts.form_requirements.models import DecimalType, WholeType
 
 
-def too_large_answer(*, requirement: Requirement, row: Row) -> Fraction | None:
-    """The right answer when it has more digits than its type holds."""
-    values: dict[str, str | None] = dict(zip(requirement.columns, row, strict=True))
-    result: DecimalType | None = requirement.result
-    answer: Fraction | None = _divide(
-        operands=requirement.operands, result=result, values=values, requirement=requirement
-    )
-    if answer is None or result is None:
-        return None
-    return answer if abs(answer) >= 10 ** (result.precision - result.scale) else None
+def right_answer(*, requirement: Requirement, row: Row) -> Worked:
+    """The answer with every step exact. An engine may work on the zero stored under a NULL."""
+    values: Values = values_of(requirement=requirement, row=row)
+    found: Worked = worked_out(operand=requirement.asks, values=values, requirement=requirement)
+    zeros: Values = {name: text or "0" for name, text in values.items()}
+    stored: Worked = worked_out(operand=requirement.asks, values=zeros, requirement=requirement)
+    return Worked(number=found.number, too_large=found.too_large or stored.too_large)
 
 
-def _divide(
-    *,
-    operands: tuple[Operand, Operand],
-    result: DecimalType | None,
-    values: dict[str, str | None],
-    requirement: Requirement,
-) -> Fraction | None:
-    left, right = (_value(operand=one, values=values, requirement=requirement) for one in operands)
-    if left is None or not right or result is None:
-        return None
-    size: Fraction = rounded(
-        value=abs(left / right), decimals=result.scale, rounding=requirement.rounding
-    )
-    return size if (left < 0) == (right < 0) else -size
-
-
-def _value(
-    *, operand: Operand, values: dict[str, str | None], requirement: Requirement
-) -> Fraction | None:
-    if isinstance(operand, tuple):
-        return _divide(
-            operands=operand, result=requirement.inner, values=values, requirement=requirement
+def is_wrapped(*, requirement: Requirement, row: Row, own: Answer) -> bool:
+    """Whether `own` is what ClickHouse's steps give, which can wrap round."""
+    values: Values = values_of(requirement=requirement, row=row)
+    try:
+        found: Worked = worked_out(
+            operand=requirement.asks, values=values, requirement=requirement, wraps=True
         )
-    text: str | None = values.get(operand, operand)
-    return None if text is None else Fraction(text)
+    except OverflowError:
+        return own == {"error": OUT_OF_RANGE}
+    return isinstance(own, str) and Fraction(own) == found.number
+
+
+def kept_elsewhere(requirement: Requirement) -> DecimalType | None:
+    """What other warehouses keep of a divide whose values decide its decimals: 20 or what fits."""
+    step: Operand = requirement.asks
+    if (
+        not isinstance(step, Step)
+        or step.operation != DIVIDE
+        or step.result is not None
+        or any(isinstance(operand, Step) for operand in step.operands)
+    ):
+        return None
+    dividend, divisor = (
+        kind_of(operand=operand, requirement=requirement) for operand in step.operands
+    )
+    if not isinstance(dividend, DecimalType) or not isinstance(divisor, DecimalType):
+        return None
+    for scale in range(MOST_DECIMALS, FEWEST_DECIMALS - 1, -1):
+        rounds_up: bool = dividend.scale > divisor.scale + scale
+        precision: int = dividend.precision - dividend.scale + divisor.scale + rounds_up + scale
+        if precision <= MAX_PRECISION:
+            return DecimalType(precision, scale)
+    return None
+
+
+def is_quotient_cut(*, requirement: Requirement, row: Row, own: str, theirs: str) -> bool:
+    """Whether `theirs` is the exact answer to the decimals kept, and `own` is as near as stated."""
+    kept: DecimalType | None = kept_elsewhere(requirement)
+    step: Operand = requirement.asks
+    if kept is None or not isinstance(step, Step):
+        return False
+    values: Values = values_of(requirement=requirement, row=row)
+    left, right = (
+        worked_out(operand=one, values=values, requirement=requirement).number
+        for one in step.operands
+    )
+    if left is None or not right:
+        return False
+    exact: Fraction = left / right
+    gap: Fraction = abs(Fraction(own) - Fraction(theirs))
+    return (
+        Fraction(theirs)
+        == _signed(value=exact, decimals=kept.scale, rounding=step.settings[ROUNDING])
+        and gap <= LARGEST_GAP * abs(exact) + LARGEST_GAP
+    )
+
+
+def values_of(*, requirement: Requirement, row: Row) -> Values:
+    """The row's values by column."""
+    return dict(zip(requirement.columns, row, strict=True))
+
+
+def worked_out(
+    *, operand: Operand, values: Values, requirement: Requirement, wraps: bool = False
+) -> Worked:
+    """The answer of one part of the expression."""
+    if not isinstance(operand, Step):
+        text: str | None = values.get(operand, operand)
+        return Worked(number=None if text is None else Fraction(text), too_large=False)
+    sides: list[Worked] = [
+        worked_out(operand=one, values=values, requirement=requirement, wraps=wraps)
+        for one in operand.operands
+    ]
+    too_large: bool = any(side.too_large for side in sides)
+    numbers: list[Fraction] = [side.number for side in sides if side.number is not None]
+    if len(numbers) != len(sides) or (operand.operation == DIVIDE and not numbers[1]):
+        return Worked(number=None, too_large=too_large)
+    if operand.operation == NEGATE:
+        return Worked(number=-numbers[0], too_large=too_large)
+    if operand.result is None:
+        return Worked(number=None, too_large=too_large)
+    if isinstance(operand.result, WholeType):
+        number: int = int(_whole(operation=operand.operation, numbers=numbers))
+        if wraps and operand.settings[PAST] == WRAPS:
+            number = wrapped(kind=operand.result, number=number)
+        fits: bool = holds(kind=operand.result, number=number)
+        return Worked(number=Fraction(number), too_large=too_large or not fits)
+    if wraps and operand.settings.get(STEPS) == SIGNED_128:
+        return Worked(
+            number=signed_128(
+                step=operand,
+                numbers=numbers,
+                scales=[
+                    kind.scale
+                    for one in operand.operands
+                    if isinstance(
+                        kind := kind_of(operand=one, requirement=requirement), DecimalType
+                    )
+                ],
+            ),
+            too_large=too_large,
+        )
+    limit: int = 10 ** (operand.result.precision - operand.result.scale)
+    if operand.operation == AS_DECIMAL:
+        return Worked(number=numbers[0], too_large=too_large or abs(numbers[0]) >= limit)
+    if operand.operation in (ADD, SUBTRACT):
+        too_large = too_large or any(abs(number) >= limit for number in numbers)
+    answer: Fraction = _signed(
+        value=_exact(operation=operand.operation, numbers=numbers),
+        decimals=operand.result.scale,
+        rounding=operand.settings.get(ROUNDING, HALF_AWAY_FROM_ZERO),
+    )
+    return Worked(number=answer, too_large=too_large or abs(answer) >= limit)
+
+
+def _whole(*, operation: str, numbers: list[Fraction]) -> Fraction:
+    if operation == NEGATE_WHOLE:
+        return -numbers[0]
+    return _exact(operation=WHOLE_OPERATIONS[operation], numbers=numbers)
+
+
+def _exact(*, operation: str, numbers: list[Fraction]) -> Fraction:
+    left, right = numbers
+    if operation == ADD:
+        return left + right
+    if operation == SUBTRACT:
+        return left - right
+    return left * right if operation == MULTIPLY else left / right
+
+
+def _signed(*, value: Fraction, decimals: int, rounding: str) -> Fraction:
+    size: Fraction = rounded(value=abs(value), decimals=decimals, rounding=rounding)
+    return size if value >= 0 else -size
