@@ -74,7 +74,7 @@ fn as_decimal(operand: Node) -> Node {
     }
 }
 
-/// The type of `number` beside a value of type `other`.
+/// The type of `number` beside a value of type `other`. DuckDB picks it before the minus sign, so `-2147483648` is a BIGINT there.
 fn constant_type(number: i64, other: WholeType, warehouse: Warehouse) -> WholeType {
     let signed = |bits: u16| WholeType { bits, signed: true };
     let by_size = if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&number) {
@@ -84,6 +84,7 @@ fn constant_type(number: i64, other: WholeType, warehouse: Warehouse) -> WholeTy
     };
     match warehouse {
         Warehouse::DuckDb if holds(other, number) => other,
+        Warehouse::DuckDb if number == i64::from(i32::MIN) => signed(64),
         Warehouse::ClickHouse => [8, 16, 32, 64]
             .into_iter()
             .map(|bits| WholeType {

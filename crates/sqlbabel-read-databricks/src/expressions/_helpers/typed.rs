@@ -98,7 +98,7 @@ fn whole_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
     }
     let number: i64 = text.parse().map_err(|_| Unread::Unsupported)?;
     let digits = u8::try_from(number.to_string().len()).map_err(|_| Unread::Unsupported)?;
-    let bits = if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&number) {
+    let bits = if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&(number * sign)) {
         32
     } else {
         64

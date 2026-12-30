@@ -9,11 +9,11 @@ forms_finished = 0
 
 [add.readers]
 snowflake = { read = 24 }
-databricks = { read = 40 }
+databricks = { read = 42 }
 bigquery = { read = 30 }
-postgres = { read = 35 }
+postgres = { read = 37 }
 clickhouse = { read = 48 }
-duckdb = { read = 44 }
+duckdb = { read = 48 }
 
 [add.directions]
 "snowflake to snowflake" = { exact = 24 }
@@ -22,36 +22,36 @@ duckdb = { read = 44 }
 "snowflake to postgres" = { exact = 17, overflow_differs = 7 }
 "snowflake to clickhouse" = { exact = 19, overflow_differs = 5 }
 "snowflake to duckdb" = { exact = 18, overflow_differs = 6 }
-"databricks to snowflake" = { exact = 20, overflow_differs = 14, refused = 6 }
-"databricks to databricks" = { exact = 40 }
-"databricks to bigquery" = { exact = 27, overflow_differs = 13 }
-"databricks to postgres" = { exact = 39, overflow_differs = 1 }
-"databricks to clickhouse" = { exact = 31, overflow_differs = 9 }
-"databricks to duckdb" = { exact = 33, overflow_differs = 1, refused = 6 }
+"databricks to snowflake" = { exact = 20, overflow_differs = 16, refused = 6 }
+"databricks to databricks" = { exact = 42 }
+"databricks to bigquery" = { exact = 27, overflow_differs = 15 }
+"databricks to postgres" = { exact = 41, overflow_differs = 1 }
+"databricks to clickhouse" = { exact = 33, overflow_differs = 9 }
+"databricks to duckdb" = { exact = 35, overflow_differs = 1, refused = 6 }
 "bigquery to snowflake" = { exact = 18, overflow_differs = 7, refused = 5 }
 "bigquery to databricks" = { exact = 21, overflow_differs = 4, refused = 5 }
 "bigquery to bigquery" = { exact = 30 }
 "bigquery to postgres" = { exact = 25, overflow_differs = 5 }
 "bigquery to clickhouse" = { exact = 26, overflow_differs = 2, refused = 2 }
 "bigquery to duckdb" = { exact = 21, overflow_differs = 4, refused = 5 }
-"postgres to snowflake" = { exact = 22, overflow_differs = 9, refused = 4 }
-"postgres to databricks" = { exact = 27, overflow_differs = 4, refused = 4 }
-"postgres to bigquery" = { exact = 31, overflow_differs = 4 }
-"postgres to postgres" = { exact = 35 }
-"postgres to clickhouse" = { exact = 34, refused = 1 }
-"postgres to duckdb" = { exact = 27, overflow_differs = 4, refused = 4 }
+"postgres to snowflake" = { exact = 22, overflow_differs = 11, refused = 4 }
+"postgres to databricks" = { exact = 29, overflow_differs = 4, refused = 4 }
+"postgres to bigquery" = { exact = 31, overflow_differs = 6 }
+"postgres to postgres" = { exact = 37 }
+"postgres to clickhouse" = { exact = 36, refused = 1 }
+"postgres to duckdb" = { exact = 29, overflow_differs = 4, refused = 4 }
 "clickhouse to snowflake" = { exact = 17, known_difference = 8, overflow_differs = 11, known_difference_and_overflow_differs = 5, refused = 7 }
 "clickhouse to databricks" = { exact = 14, known_difference = 6, overflow_differs = 14, known_difference_and_overflow_differs = 7, refused = 7 }
 "clickhouse to bigquery" = { exact = 21, known_difference = 9, overflow_differs = 8, known_difference_and_overflow_differs = 6, refused = 4 }
 "clickhouse to postgres" = { exact = 14, known_difference = 11, overflow_differs = 15, known_difference_and_overflow_differs = 8 }
 "clickhouse to clickhouse" = { exact = 48 }
 "clickhouse to duckdb" = { exact = 14, known_difference = 8, overflow_differs = 15, known_difference_and_overflow_differs = 7, refused = 4 }
-"duckdb to snowflake" = { exact = 24, overflow_differs = 20 }
-"duckdb to databricks" = { exact = 39, overflow_differs = 5 }
-"duckdb to bigquery" = { exact = 28, overflow_differs = 16 }
-"duckdb to postgres" = { exact = 34, overflow_differs = 10 }
-"duckdb to clickhouse" = { exact = 36, overflow_differs = 8 }
-"duckdb to duckdb" = { exact = 44 }
+"duckdb to snowflake" = { exact = 27, overflow_differs = 21 }
+"duckdb to databricks" = { exact = 43, overflow_differs = 5 }
+"duckdb to bigquery" = { exact = 31, overflow_differs = 17 }
+"duckdb to postgres" = { exact = 38, overflow_differs = 10 }
+"duckdb to clickhouse" = { exact = 40, overflow_differs = 8 }
+"duckdb to duckdb" = { exact = 48 }
 
 [divide-exact-decimal.readers]
 snowflake = { read = 27 }
