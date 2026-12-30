@@ -24,8 +24,10 @@ use sqlbabel_diagnostics::diagnostics::main::unplaced_diagnostic::unplaced_diagn
 use sqlbabel_diagnostics::diagnostics::main::warning_at::warning_at;
 use sqlbabel_diagnostics::diagnostics::models::{Diagnostic, Palette};
 use sqlbabel_diagnostics::provenance::main::merge_provenance::merge_provenance;
+use sqlbabel_diagnostics::refusals::main::refuse_unparsed::refuse_unparsed;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_format::FormatDialect;
+use sqlbabel_parse::parse_native;
 use sqlbabel_policy::config::constants::CONFIG_FILE_NAME;
 use sqlbabel_policy::config::main::load_config::load_config;
 use sqlbabel_policy::config::models::UserConfig;
@@ -39,7 +41,8 @@ use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
 use sqlbabel_policy::policy::models::{DivergenceFailure, Policy};
 use sqlbabel_policy::postgres::main::known_difference::known_difference as postgres_difference;
 use sqlbabel_semantics::snowflake::typing::types::Schema;
-use sqlbabel_syntax::tokens::models::SourceLocation;
+use sqlbabel_syntax::tokens::errors::ParseFailure;
+use sqlbabel_syntax::tokens::models::{SourceLines, SourceLocation};
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::analysis::constants::{CATALOGUE_ATTRIBUTES, STAGE_SCHEMA};
@@ -58,7 +61,6 @@ use crate::analysis::main::stage_script::stage_script;
 use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
 use crate::analysis::models::{ExternalView, PipelineConverter, RuleDialect};
-use crate::cli::_helpers::check_sqlserver_source::check_sqlserver_source;
 use crate::cli::_helpers::project::{
     dialect_choices, duckdb_sources, every_policy, project_choices, refused_uses,
     unconfirmed_assumptions,
@@ -733,6 +735,34 @@ fn codes() -> String {
         })
         .collect();
     format!("Diagnostic codes:\n\n{lines}\n`sqlbabel explain <code>` describes one.\n")
+}
+
+/// Report the first parse failure or the point where the parser stopped reading the batch.
+fn check_sqlserver_source(sql: &str) -> Result<Vec<Diagnostic>, String> {
+    let lines = SourceLines::new(sql);
+    let failure = match parse_native(sql, Dialect::SqlServer) {
+        Err(failure) => failure,
+        Ok(parsed) => {
+            if parsed.statements.is_empty() {
+                return Err("the input holds no SQL statement".to_owned());
+            }
+            let Some(gap) = parsed.gaps.first() else {
+                return Ok(Vec::new());
+            };
+            let character_offset = sql
+                .char_indices()
+                .take_while(|(offset, _)| *offset < gap.start)
+                .count();
+            ParseFailure {
+                message: format!(
+                    "SQLBabel cannot check this SQL Server syntax: {}",
+                    gap.construct
+                ),
+                location: Some(lines.location(character_offset, character_offset)),
+            }
+        }
+    };
+    Ok(diagnose(&[refuse_unparsed(&failure, &lines)], sql))
 }
 
 pub(crate) fn check_command(
