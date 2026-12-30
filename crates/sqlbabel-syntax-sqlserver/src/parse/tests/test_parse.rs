@@ -107,6 +107,91 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
             expected_verdict: ExpectedVerdict::Refused { syntax: true },
         },
         VerdictTestCase {
+            description: "a view definition takes no OPTION clause (156)",
+            sql: "CREATE VIEW v AS SELECT a FROM t OPTION (MAXDOP 1)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a query cannot specify MAXDOP twice (1042)",
+            sql: "SELECT * FROM t FOR XML PATH OPTION (MAXDOP 1, MAXDOP 2)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "MAXDOP needs a degree after FOR BROWSE (102)",
+            sql: "SELECT * FROM t FOR BROWSE OPTION (MAXDOP)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "MAXDOP needs an integer (102)",
+            sql: "SELECT x FROM t FOR SYSTEM_TIME ALL OPTION (MAXDOP 1.5)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a join hint takes no argument (102)",
+            sql: "SELECT x FROM a INNER JOIN b ON 1 = 1 OPTION (LOOP JOIN 1)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "PIVOT needs a nonempty list (102)",
+            sql: "SELECT * FROM t TABLESAMPLE (10 PERCENT) PIVOT (MAX(x) FOR y IN ()) p",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "PIVOT needs IN before the column list (102)",
+            sql: "SELECT a FROM @t PIVOT (MAX(a) FOR b ([1])) p",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "the PIVOT list takes no trailing comma (102)",
+            sql: "SELECT x FROM t FOR SYSTEM_TIME ALL PIVOT (MAX(x) FOR y IN ([a],)) p",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "PIVOT needs an alias (102)",
+            sql: "SELECT * FROM t PIVOT (MAX(x) FOR y IN ([a]))",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "PARSEONLY allows multiple aggregate columns before binding",
+            sql: "SELECT * FROM t PIVOT (MAX(x,y) FOR z IN ([a])) p",
+            expected_verdict: ExpectedVerdict::Tree,
+        },
+        VerdictTestCase {
+            description: "a temporal date escape needs its closing brace (102)",
+            sql: "SELECT x FROM t FOR SYSTEM_TIME AS OF {d '2020-01-01'",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a timestamp escape takes a single string (102)",
+            sql: "SELECT x FROM t FOR SYSTEM_TIME AS OF {ts '2020-01-01 00:00:00' 1}",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "the date escape accepts a national string",
+            sql: "SELECT * FROM t FOR SYSTEM_TIME AS OF {d N'2020-01-01'}",
+            expected_verdict: ExpectedVerdict::Tree,
+        },
+        VerdictTestCase {
+            description: "an ordinary cursor is legal but its declaration is still opaque",
+            sql: "DECLARE c CURSOR FOR SELECT a FROM t",
+            expected_verdict: ExpectedVerdict::Gap("declare_cursor"),
+        },
+        VerdictTestCase {
+            description: "join hints can repeat",
+            sql: "SELECT a FROM t OPTION (HASH JOIN, HASH JOIN)",
+            expected_verdict: ExpectedVerdict::Tree,
+        },
+        VerdictTestCase {
+            description: "positional arguments cannot follow named procedure arguments (119)",
+            sql: "INSERT INTO t EXEC p @a=1, 2",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "an inserted procedure result can use two positional arguments",
+            sql: "INSERT INTO t EXEC p 1, 2",
+            expected_verdict: ExpectedVerdict::Tree,
+        },
+        VerdictTestCase {
             description: "a date part may be a quoted identifier",
             sql: "SELECT DATEPART(\"dd\", a), DATEADD([dd], 1, a) FROM t",
             expected_verdict: ExpectedVerdict::Tree,
@@ -640,6 +725,30 @@ fn given_sqlbuild_type_markers_when_parsing_then_well_formed_ones_are_annotation
 #[test]
 fn given_for_clauses_when_parsing_then_the_tree_keeps_them() {
     let test_cases = [
+        ValueTestCase {
+            description: "the query hint keeps its degree after the result clause",
+            sql: "SELECT * FROM t FOR XML PATH OPTION (MAXDOP 1)",
+            pointer: "/0/select/query_hints/0/query_option/expression/literal/value",
+            expected_json: r#""1""#,
+        },
+        ValueTestCase {
+            description: "the pivot keeps the delimited key in its IN list",
+            sql: "SELECT a FROM @t PIVOT (MAX(a) FOR b IN ([1])) p",
+            pointer: "/0/select/from/expressions/0/pivot/fields/0/in/expressions/0/identifier/name",
+            expected_json: r#""1""#,
+        },
+        ValueTestCase {
+            description: "the ODBC timestamp remains typed in the temporal bound",
+            sql: "SELECT x FROM t FOR SYSTEM_TIME AS OF {ts '2020-01-01 00:00:00'}",
+            pointer: "/0/select/from/expressions/0/table/version/expression/literal/literal_type",
+            expected_json: r#""timestamp""#,
+        },
+        ValueTestCase {
+            description: "the procedure supplies the rows of the insert",
+            sql: "INSERT INTO @t EXEC p",
+            pointer: "/0/insert/query/execute/this/column/name/name",
+            expected_json: r#""p""#,
+        },
         ValueTestCase {
             description: "a FOR XML clause keeps its mode and each directive, with the name each takes",
             sql: "SELECT a FROM t FOR XML PATH('r'), TYPE",

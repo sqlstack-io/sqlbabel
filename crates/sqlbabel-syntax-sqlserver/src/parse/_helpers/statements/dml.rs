@@ -33,9 +33,7 @@ impl<'sql> Parser<'sql> {
             _ => {
                 let mut query: Expression = self.query_expression()?;
                 set_with(&mut query, with);
-                let query: Expression = self.browse_clause(query)?;
-                self.query_tail()?;
-                return Ok(query);
+                return self.query_tail(query);
             }
         };
         set_with(&mut statement, with);
@@ -99,7 +97,7 @@ impl<'sql> Parser<'sql> {
             self.at += 2;
             node.default_values = true;
         } else if self.kw_in(0, &["EXEC", "EXECUTE"]) {
-            return Err(self.gap("insert_exec", self.offset()));
+            node.query = Some(self.execute_statement()?);
         } else {
             let query: Expression = self.query_statement()?;
             if has_browse(&query) {
