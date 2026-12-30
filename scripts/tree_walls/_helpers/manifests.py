@@ -85,8 +85,15 @@ def workspace_problems(*, root: Path, crates: tuple[WalledCrate, ...]) -> list[s
 def package_problems(*, root: Path, crates: tuple[WalledCrate, ...]) -> list[str]:
     """Packages named like a walled crate that are not one, and crates that go round the front."""
     names: frozenset[str] = frozenset(crate.name for crate in crates)
+    packages: list[dict[str, Any]] = _toml(root / LOCK_FILE)["package"]
     problems: list[str] = []
-    for package in _toml(root / LOCK_FILE)["package"]:
+    for walled in sorted(names):
+        sources: list[object] = [
+            package.get(SOURCE_KEY) for package in packages if package["name"] == walled
+        ]
+        if sources != [None]:
+            problems.append(f"{LOCK_FILE}: {walled} must be one package, from this workspace")
+    for package in packages:
         name: str = package["name"]
         if name in names:
             continue
