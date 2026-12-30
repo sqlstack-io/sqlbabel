@@ -21,6 +21,11 @@ pub(crate) fn round(
     if i16::from(digits) >= i16::from(value.scale) {
         return Some(cast(own, result));
     }
+    let own = if value.precision == MAX_PRECISION && rounding != Rounding::TowardZero {
+        cast(as_text(vec![Piece::Operand(0)]), value)
+    } else {
+        own
+    };
     let rounded = match rounding {
         Rounding::HalfAwayFromZero => called("ROUND(", own, digits, ")"),
         Rounding::HalfToEven => called("ROUND(", own, digits, ", 'HALF_TO_EVEN')"),
@@ -38,6 +43,14 @@ fn called(function: &'static str, value: Vec<Piece>, digits: i8, end: &'static s
     pieces.push(Piece::Sql(", "));
     pieces.extend(digits_sql(digits));
     pieces.push(Piece::Sql(end));
+    pieces
+}
+
+/// `value` as text. A calculated number can be past 38 digits while its type says 38, and Snowflake then rounds it to one of the other sign without an error. Reading it back from text fails instead.
+fn as_text(value: Vec<Piece>) -> Vec<Piece> {
+    let mut pieces = vec![Piece::Sql("CAST(")];
+    pieces.extend(value);
+    pieces.push(Piece::Sql(" AS VARCHAR)"));
     pieces
 }
 

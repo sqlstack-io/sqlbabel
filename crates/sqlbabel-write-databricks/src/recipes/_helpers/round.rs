@@ -7,7 +7,7 @@ use sqlbabel_tree::writing::models::Piece;
 /// The most digits a decimal holds.
 const MAX_PRECISION: u8 = 38;
 
-/// Databricks has a function for each way of rounding but cutting off, which is down above zero and up below it. Digits past the value's own change nothing.
+/// Databricks has a function for each way of rounding but cutting off, which is down above zero and up below it. `SIGN` is there because a comparison with 0 drops the 38th decimal, so `v < 0` misses the smallest negative number. Digits past the value's own change nothing.
 pub(crate) fn round(
     value: DecimalType,
     digits: i8,
@@ -29,7 +29,7 @@ pub(crate) fn round(
         Rounding::TowardZero => joined([
             vec![Piece::Sql("TRANSFORM(ARRAY(")],
             own,
-            vec![Piece::Sql("), v -> IF(v < 0, ")],
+            vec![Piece::Sql("), v -> IF(SIGN(v) < 0, ")],
             called("CEIL(", vec![Piece::Sql("v")], digits),
             vec![Piece::Sql(", ")],
             called("FLOOR(", vec![Piece::Sql("v")], digits),

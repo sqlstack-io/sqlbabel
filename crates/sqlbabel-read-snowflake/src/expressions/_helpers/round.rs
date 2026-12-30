@@ -5,6 +5,7 @@ use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, Rounding};
+use sqlbabel_tree::tree::main::may_pass_digits::may_pass_digits;
 use sqlbabel_tree::tree::models::{ColumnType, Node, TypedColumn, Unread};
 
 use crate::expressions::_helpers::typed::typed;
@@ -23,7 +24,7 @@ const FUNCTIONS: [(&str, Rounding); 6] = [
     ("TRUNCATE", Rounding::TowardZero),
 ];
 
-/// `ROUND` with a third argument says how it treats halves.
+/// `ROUND` with a third argument says how it treats halves. Snowflake can turn a calculated number past 38 digits into one of the other sign when it rounds it, without an error, so a calculation that allows one is not read. `TRUNC` does not.
 pub(crate) fn round(
     call: &Function,
     columns: &[TypedColumn],
@@ -45,6 +46,10 @@ pub(crate) fn round(
         return Err(Unread::UnsupportedTypes);
     };
     exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
+    let cuts = i16::from(digits) < i16::from(decimal.scale);
+    if cuts && rounding != Rounding::TowardZero && may_pass_digits(&node, MAX_PRECISION) {
+        return Err(Unread::UnsupportedTypes);
+    }
     let result = answer_type(decimal, digits);
     let node = Node::Operation {
         operation: Operation::Round {

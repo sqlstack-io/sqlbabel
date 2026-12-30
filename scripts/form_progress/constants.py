@@ -30,6 +30,8 @@ DECIMAL: str = "decimal"
 FLOAT: str = "float"
 DIVIDE: str = "exact divide"
 NEGATE: str = "negate"
+ROUND: str = "round"
+DIGITS: str = "digits"
 SAME_VALUE: str = "same value"
 NEGATE_WHOLE: str = "negate a whole number"
 AS_DECIMAL: str = "whole number as a decimal"
@@ -69,6 +71,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     SUBTRACT: (STEPS,),
     MULTIPLY: (STEPS,),
     NEGATE: (),
+    ROUND: (DIGITS, ROUNDING),
     NEGATE_WHOLE: (PAST,),
     AS_DECIMAL: (),
     **dict.fromkeys(WHOLE_OPERATIONS, (PAST,)),

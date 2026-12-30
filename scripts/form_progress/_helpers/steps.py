@@ -12,12 +12,13 @@ from scripts.form_progress.constants import (
     NEGATE,
     NEGATE_FLOAT,
 )
+from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
 from scripts.form_requirements._helpers.floats import float_name
 from scripts.form_requirements._helpers.wholes import whole_name
 from scripts.form_requirements.constants import SIGNED_128_LIMIT
-from scripts.form_requirements.models import FloatType, WholeType
+from scripts.form_requirements.models import DecimalType, FloatType, WholeType
 from scripts.form_requirements.types import NumberType
 
 
@@ -38,6 +39,14 @@ def kind_of(*, operand: Operand, requirement: Requirement) -> NumberType | None:
     if operand.operation in (NEGATE, NEGATE_FLOAT):
         return kind_of(operand=operand.operands[0], requirement=requirement)
     return operand.result
+
+
+def decimal_of(*, operand: Operand, requirement: Requirement) -> DecimalType:
+    """The operand's type, which must be a decimal's."""
+    kind: NumberType | None = kind_of(operand=operand, requirement=requirement)
+    if not isinstance(kind, DecimalType):
+        raise UnsupportedColumnsError(requirement.sql)
+    return kind
 
 
 def shape_of(kind: NumberType) -> list[int] | str:

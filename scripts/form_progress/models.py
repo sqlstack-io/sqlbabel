@@ -17,7 +17,7 @@ class Step:
     operation: str
     operands: tuple[Operand, ...]
     result: NumberType | None
-    settings: dict[str, str] = field(hash=False)
+    settings: dict[str, Any] = field(hash=False)
     hides: str | None = None
 
 

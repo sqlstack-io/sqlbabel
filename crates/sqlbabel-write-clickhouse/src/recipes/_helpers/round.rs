@@ -6,8 +6,10 @@ use sqlbabel_tree::writing::models::Piece;
 
 /// The most digits a decimal holds.
 const MAX_PRECISION: u8 = 76;
+/// The digits of 128 bits.
+const NARROW_PRECISION: u8 = 38;
 
-/// ClickHouse has a function for each way of rounding. Digits past the value's own change nothing.
+/// ClickHouse has a function for each way of rounding. Digits past the value's own change nothing. A calculated number can be past 38 digits while its type says 38, and in 128 bits it then rounds to one of the other sign without an error, so 38 digits are rounded in 256.
 pub(crate) fn round(
     value: DecimalType,
     digits: i8,
@@ -27,6 +29,15 @@ pub(crate) fn round(
         Rounding::TowardZero => "trunc(",
         Rounding::Down => "floor(",
         Rounding::Up => "ceiling(",
+    };
+    let own = if value.precision == NARROW_PRECISION && rounding != Rounding::TowardZero {
+        let wide = DecimalType {
+            precision: MAX_PRECISION,
+            scale: value.scale,
+        };
+        cast(vec![Piece::Operand(0)], wide)
+    } else {
+        own
     };
     Some(cast(called(function, own, digits), result))
 }

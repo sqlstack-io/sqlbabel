@@ -23,6 +23,12 @@ const FUNCTIONS: [(&str, Rounding); 5] = [
     ("TRUNC", Rounding::TowardZero),
 ];
 
+/// Each third argument of `ROUND`, which must be in capitals.
+const HALVES: [(&str, Rounding); 2] = [
+    ("ROUND_HALF_EVEN", Rounding::HalfToEven),
+    ("ROUND_HALF_AWAY_FROM_ZERO", Rounding::HalfAwayFromZero),
+];
+
 /// `ROUND` with a third argument says how it treats halves. A BIGNUMERIC loses its decimals before its halves are rounded to even before the point.
 pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
     let (_, rounding) = FUNCTIONS
@@ -68,13 +74,14 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
 }
 
 fn halves(mode: &Literal) -> Result<Rounding, Unread> {
-    match mode {
-        Literal::String(name) if name == "ROUND_HALF_EVEN" => Ok(Rounding::HalfToEven),
-        Literal::String(name) if name == "ROUND_HALF_AWAY_FROM_ZERO" => {
-            Ok(Rounding::HalfAwayFromZero)
-        }
-        _ => Err(Unread::Unsupported),
-    }
+    let Literal::String(written) = mode else {
+        return Err(Unread::Unsupported);
+    };
+    HALVES
+        .into_iter()
+        .find(|(name, _)| written == name)
+        .map(|(_, rounding)| rounding)
+        .ok_or(Unread::Unsupported)
 }
 
 /// A number of digits written in the query. Past 38 either way some warehouses fail.
