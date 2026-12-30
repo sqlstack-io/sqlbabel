@@ -2,19 +2,29 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from scripts.form_progress.models import Requirement
 from scripts.form_progress.types import Row
+from scripts.form_requirements._helpers.decimals import decimal_text
+from scripts.form_requirements._helpers.nearest import nearest_to
 from scripts.form_requirements.main.divide_cases import divide_cases
 from scripts.form_requirements.main.inner_rounding_cases import inner_rounding_cases
 from scripts.form_requirements.main.near_zero_values import near_zero_values
-from scripts.form_requirements.models import DecimalType, DivideCase, NestedDivide
+from scripts.form_requirements.models import (
+    DecimalType,
+    DivideCase,
+    NestedDivide,
+    RoundingPair,
+)
 
 
 def required_rows(requirement: Requirement) -> tuple[Row, ...]:
     """One value for each column, in the columns' order. Nobody writes these down by hand."""
     if len(requirement.columns) == 1:
         (kind,) = requirement.columns.values()
-        return tuple((value,) for value in near_zero_values(kind))
+        values: tuple[str | None, ...] = (*near_zero_values(kind), *_nearest(requirement))
+        return tuple((value,) for value in dict.fromkeys(values))
     left, right = requirement.operands
     kept: DecimalType | None = requirement.result
     if isinstance(left, tuple):
@@ -24,7 +34,7 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
     cases: tuple[DivideCase, ...] = divide_cases(
         dividend=requirement.columns[left],
         divisor=requirement.columns[str(right)],
-        decimals=kept.scale if kept else None,
+        result=kept,
     )
     nested: NestedDivide | None = _nested(requirement)
     if nested:
@@ -35,6 +45,24 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
         for case in cases
     ]
     return tuple(dict.fromkeys(rows))
+
+
+def _nearest(requirement: Requirement) -> list[str]:
+    """For a column over a constant, the values whose answers come closest to a rounding point."""
+    left, right = requirement.operands
+    constant: DecimalType | None = requirement.constant_type
+    if left not in requirement.columns or constant is None or requirement.result is None:
+        return []
+    kind: DecimalType = requirement.columns[str(left)]
+    pairs: tuple[RoundingPair, ...] = nearest_to(
+        dividend=kind,
+        divisor_steps=abs(int(Decimal(str(right)).scaleb(constant.scale))),
+        shift=requirement.result.scale + constant.scale - kind.scale,
+    )
+    values: list[str] = []
+    for pair in pairs:
+        values += [decimal_text(steps=sign * pair.dividend, kind=kind) for sign in (1, -1)]
+    return values
 
 
 def _nested(requirement: Requirement) -> NestedDivide | None:

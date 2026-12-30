@@ -1,12 +1,13 @@
 //! `exact_divide`: ClickHouse's SQL for an exact divide.
 
+use sqlbabel_tree::operations::main::settled_decimals::settled_decimals;
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
 /// The most digits `divideDecimal` answers in.
 const MAX_PRECISION: u8 = 76;
 
-/// `divideDecimal` drops the decimals past the ones asked for. One extra decimal is enough to round halves away from zero. Halves to even need one more than the divisor has digits, to tell a half from just past it. `None` when that needs more than 76 digits.
+/// `divideDecimal` drops the decimals past the ones asked for. One extra decimal is enough to round halves away from zero. Halves to even need one more than settles them, to tell a half from just past it. `None` when that needs more than 76 digits.
 pub(crate) fn exact_divide(
     dividend: DecimalType,
     divisor: DecimalType,
@@ -17,7 +18,9 @@ pub(crate) fn exact_divide(
         Rounding::HalfAwayFromZero => (1, "round(divideDecimal(", true),
         Rounding::TowardZero => (0, "divideDecimal(", false),
         Rounding::HalfToEven => (
-            divisor.precision.checked_add(1)?,
+            settled_decimals(dividend, divisor, result.scale)?
+                .checked_sub(result.scale)?
+                .checked_add(1)?,
             "roundBankers(divideDecimal(",
             true,
         ),

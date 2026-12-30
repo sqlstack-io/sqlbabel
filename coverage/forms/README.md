@@ -57,8 +57,9 @@ operation asks for, or `"by value"` when the values decide the decimals. `answer
 warehouse's own type where that is wider.
 
 `scripts/form_requirements` works out the input rows from the types. For two columns they are NULL,
-zero, the smallest and largest values, every sign, and answers a third, a half and two thirds of the way
-between two last decimals. A divide inside another
+zero, the smallest and largest values, every sign, answers a third, a half and two thirds of the way
+between two last decimals, answers as close to a last decimal or a half as the types allow, and answers
+around the largest one the answer's type holds. A divide inside another
 is tested on the inner one's rows, and on pairs whose answer changes if the inner one is not rounded
 first. For one column they are its extremes and the values nearest zero. Nobody lists
 them, so none can be left out.
@@ -79,6 +80,8 @@ used for the exact SQL it was recorded with, so changing a recipe makes its dire
 - `not_read`: the reader refused it.
 - `exact`: every answer is the source warehouse's.
 - `known_difference`: they differ only where the writer names an approved difference.
+- `overflow_differs`: the right answer has more digits than its type holds, and one warehouse fails
+  where the other still returns it. No number is wrong. Such a direction is not exact.
 - `refused`: the writer has no SQL for it.
 - `not_tested`: an answer is missing. Never a pass.
 - `wrong`: a tree or an answer that does not match.

@@ -24,12 +24,22 @@ INTEGER: str = "integer"
 UNSCALED: str = "unscaled"
 DIVIDE_BY_ZERO: str = "division by zero"
 NULL_OVER_ZERO: str = "NULL divided by zero"
+OUT_OF_RANGE: str = "out of range"
 
 EXACT: str = "exact"
 KNOWN_DIFFERENCE: str = "known_difference"
+OVERFLOW_DIFFERS: str = "overflow_differs"
 REFUSED: str = "refused"
 NOT_TESTED: str = "not_tested"
 WRONG: str = "wrong"
 READ: str = "read"
 NOT_READ: str = "not_read"
-OUTCOMES: tuple[str, ...] = (EXACT, KNOWN_DIFFERENCE, REFUSED, NOT_READ, NOT_TESTED, WRONG)
+OUTCOMES: tuple[str, ...] = (
+    EXACT,
+    KNOWN_DIFFERENCE,
+    OVERFLOW_DIFFERS,
+    REFUSED,
+    NOT_READ,
+    NOT_TESTED,
+    WRONG,
+)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from scripts.form_requirements._helpers.decimals import largest_steps
+from scripts.form_requirements._helpers.nearest import nearest_pairs
 from scripts.form_requirements._helpers.quotients import postgres_decimals
 from scripts.form_requirements.constants import BY_VALUE_DECIMALS
 from scripts.form_requirements.models import DecimalType, RoundingPair
@@ -11,7 +12,7 @@ from scripts.form_requirements.models import DecimalType, RoundingPair
 def rounding_pairs(
     *, dividend: DecimalType, divisor: DecimalType, decimals: int
 ) -> tuple[RoundingPair, ...]:
-    """Answers a third and two thirds past a decimal, and exactly half when the types allow one."""
+    """Answers a third, half and two thirds past a decimal, and as close to one as can be."""
     shift: int = decimals + divisor.scale - dividend.scale
     one: int = 10 ** max(-shift, 0)
     pairs: list[RoundingPair] = [
@@ -26,6 +27,7 @@ def rounding_pairs(
     pairs += [
         half,
         RoundingPair("half past an odd digit", 3 * half.dividend, half.divisor),
+        *nearest_pairs(dividend=dividend, divisor=divisor, decimals=decimals),
     ]
     return tuple(
         pair

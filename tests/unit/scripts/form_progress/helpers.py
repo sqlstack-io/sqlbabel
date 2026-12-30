@@ -39,6 +39,7 @@ TREE: dict[str, Any] = {
 }
 
 
+WHOLE: Requirement = replace(REQUIREMENT, columns={"A": DecimalType(12, 0), "B": DecimalType(5, 0)})
 NESTED: Requirement = replace(
     REQUIREMENT,
     sql="(a / b) / b",
@@ -65,15 +66,16 @@ def progress(
     own: dict[Row, Answer],
     theirs: dict[Row, Answer],
     differences: list[str],
+    requirement: Requirement = REQUIREMENT,
 ) -> Progress:
     """The requirement, read as `tree` and written for DuckDB, with these saved answers."""
-    columns: tuple[tuple[str, DecimalType], ...] = tuple(REQUIREMENT.columns.items())
+    columns: tuple[tuple[str, DecimalType], ...] = tuple(requirement.columns.items())
     files: dict[str, AnswerFile] = {warehouse: AnswerFile(saved={}) for warehouse in WAREHOUSES}
-    files["snowflake"].saved[REQUIREMENT.sql, columns] = SavedAnswers(own, RESULT)
+    files["snowflake"].saved[requirement.sql, columns] = SavedAnswers(own, RESULT)
     files["duckdb"].saved[WRITTEN, columns] = SavedAnswers(theirs, None)
     shown: Shown = Shown(
         tree=tree,
         unread=None,
         written={"duckdb": {"sql": WRITTEN, "differences": differences, "refused": None}},
     )
-    return work_out(requirements=(REQUIREMENT,), shown=(shown,), answers=files)
+    return work_out(requirements=(requirement,), shown=(shown,), answers=files)

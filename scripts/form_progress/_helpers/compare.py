@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from fractions import Fraction
 
+from scripts.form_progress._helpers.meaning import too_large_answer
 from scripts.form_progress.constants import (
     DIVIDE_BY_ZERO,
     EXACT,
@@ -11,6 +13,8 @@ from scripts.form_progress.constants import (
     NOT_READ,
     NOT_TESTED,
     NULL_OVER_ZERO,
+    OUT_OF_RANGE,
+    OVERFLOW_DIFFERS,
     REFUSED,
     WRONG,
 )
@@ -38,6 +42,7 @@ def direction_outcome(
         return NOT_TESTED
     differences: object = written.get("differences")
     allowed: bool = isinstance(differences, list) and NULL_OVER_ZERO in differences
+    overflows: bool = False
     for row in rows:
         if _same(
             left=own.answers[row],
@@ -45,13 +50,19 @@ def direction_outcome(
             every_digit=requirement.warehouse == target,
         ):
             continue
-        if not (
+        if _is_overflow(
+            requirement=requirement, row=row, pair=(own.answers[row], theirs.answers[row])
+        ):
+            overflows = True
+        elif not (
             allowed
             and own.answers[row] == {"error": DIVIDE_BY_ZERO}
             and theirs.answers[row] is None
             and _is_null_over_zero(requirement=requirement, row=row)
         ):
             return WRONG
+    if overflows:
+        return OVERFLOW_DIFFERS
     return KNOWN_DIFFERENCE if differences else EXACT
 
 
@@ -60,6 +71,14 @@ def _same(*, left: Answer, right: Answer, every_digit: bool) -> bool:
     if isinstance(left, str) and isinstance(right, str) and not every_digit:
         return Decimal(left) == Decimal(right)
     return left == right
+
+
+def _is_overflow(*, requirement: Requirement, row: Row, pair: tuple[Answer, Answer]) -> bool:
+    """One side fails and the other gives the right number, which the answer's type cannot hold."""
+    numbers: list[Fraction] = [Fraction(answer) for answer in pair if isinstance(answer, str)]
+    return {"error": OUT_OF_RANGE} in pair and numbers == [
+        too_large_answer(requirement=requirement, row=row)
+    ]
 
 
 def _is_null_over_zero(*, requirement: Requirement, row: Row) -> bool:
