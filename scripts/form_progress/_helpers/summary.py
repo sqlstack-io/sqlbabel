@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from scripts.form_progress.constants import NOT_READ, NOT_TESTED, OUTCOMES, READ, WRONG
-from scripts.form_progress.models import Progress
+from scripts.form_progress.models import NotCovered, Progress
 
 
 def progress_text(
-    *, forms: int, progress: dict[str, Progress], not_covered: dict[str, dict[str, str]]
+    *, forms: int, progress: dict[str, Progress], not_covered: dict[str, NotCovered]
 ) -> str:
     """Every count. Hidden cases are not recorded yet, so no form can be finished."""
     lines: list[str] = [
@@ -18,10 +18,10 @@ def progress_text(
         "forms_finished = 0",
     ]
     for name, one in progress.items():
-        if not_covered[name]:
-            lines += ["", f"[{name}]", "not_covered = ["]
-            lines += [f'  "{what}",' for what in sorted(not_covered[name])]
-            lines += ["]"]
+        left_out: dict[str, str] = not_covered[name].features | not_covered[name].columns
+        if left_out:
+            lines += ["", f"[{name}.not_covered]"]
+            lines += [f'"{what}" = "{why}"' for what, why in left_out.items()]
         lines += ["", f"[{name}.readers]"]
         lines += [
             f"{warehouse} = {_counts(counts=counts, order=(READ, NOT_READ, NOT_TESTED, WRONG))}"

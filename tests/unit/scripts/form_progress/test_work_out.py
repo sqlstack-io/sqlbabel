@@ -9,18 +9,21 @@ from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.models import Progress
 from scripts.form_progress.types import Answer, Row
 from tests.unit.scripts.form_progress._test_types import (
+    AnswersTestCase,
     DirectionTestCase,
     NestedTestCase,
     OverflowTestCase,
-    QuotientTestCase,
     ReaderTestCase,
 )
 from tests.unit.scripts.form_progress.helpers import (
     BY_VALUE,
     NESTED,
     NESTED_TREE,
+    SUBTRACT,
+    SUBTRACT_TREE,
     TREE,
     WHOLE,
+    WRAPS,
     progress,
     right_answers,
 )
@@ -34,6 +37,12 @@ _LONG: str = "-0.666666666666666666666667"
 _TWENTY: str = "-0.66666666666666666667"
 _QUOTIENT: list[str] = ["decimals of a PostgreSQL divide"]
 _NAMED: list[str] = ["answer too large for its type"]
+# 7 times this is 5 more than 2 to the power 127, which signed 128 bits hold as 5 more than its negative.
+_PAST_128_BITS: Row = ("24305883351495604533098186245126300819", "7")
+_WRAPPED: str = "-170141183460469231731687303715884105723"
+_UNWRAPPED: str = "170141183460469231731687303715884105733"
+_WRAPS_NAMED: list[str] = ["ClickHouse answer that wrapped round"]
+_OUT_OF_RANGE: Answer = {"error": "out of range"}
 _ZERO_ERROR: Answer = {"error": "division by zero"}
 
 
@@ -149,13 +158,13 @@ def test_given_one_side_out_of_range_when_compared_then_only_the_right_large_num
 @pytest.mark.parametrize(
     "test_case",
     (
-        QuotientTestCase("more decimals", _LONG, _TWENTY, _QUOTIENT, "known_difference"),
-        QuotientTestCase("more decimals, not named", _LONG, _TWENTY, [], "wrong"),
-        QuotientTestCase("cut one decimal early", _LONG, _TWENTY[:-1], _QUOTIENT, "wrong"),
-        QuotientTestCase("the last decimal cut off", _LONG, _TWENTY[:-1] + "6", _QUOTIENT, "wrong"),
-        QuotientTestCase("the sign lost", _LONG, _TWENTY[1:], _QUOTIENT, "wrong"),
-        QuotientTestCase("NULL", _LONG, None, _QUOTIENT, "wrong"),
-        QuotientTestCase(
+        AnswersTestCase("more decimals", _LONG, _TWENTY, _QUOTIENT, "known_difference"),
+        AnswersTestCase("more decimals, not named", _LONG, _TWENTY, [], "wrong"),
+        AnswersTestCase("cut one decimal early", _LONG, _TWENTY[:-1], _QUOTIENT, "wrong"),
+        AnswersTestCase("the last decimal cut off", _LONG, _TWENTY[:-1] + "6", _QUOTIENT, "wrong"),
+        AnswersTestCase("the sign lost", _LONG, _TWENTY[1:], _QUOTIENT, "wrong"),
+        AnswersTestCase("NULL", _LONG, None, _QUOTIENT, "wrong"),
+        AnswersTestCase(
             "PostgreSQL's own answer further off than stated",
             "-0.6666666666666",
             _TWENTY,
@@ -166,7 +175,7 @@ def test_given_one_side_out_of_range_when_compared_then_only_the_right_large_num
     ids=lambda case: case.description,
 )
 def test_given_decimals_the_values_decide_when_compared_then_only_the_right_cut_is_allowed(
-    test_case: QuotientTestCase,
+    test_case: AnswersTestCase,
 ) -> None:
     right: dict[Row, Answer] = dict.fromkeys(required_rows(BY_VALUE), "0")
     found: Progress = progress(
@@ -202,3 +211,56 @@ def test_given_a_divide_inside_a_divide_when_compared_then_both_must_be_the_requ
     test_case: NestedTestCase,
 ) -> None:
     assert is_expected(tree=test_case.tree, requirement=NESTED) is test_case.expected_match
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        NestedTestCase("the required tree", SUBTRACT_TREE, True),
+        NestedTestCase(
+            "the sides swapped",
+            SUBTRACT_TREE | {"operands": SUBTRACT_TREE["operands"][::-1]},
+            False,
+        ),
+        NestedTestCase("another operation", SUBTRACT_TREE | {"operation": "add"}, False),
+        NestedTestCase("steps that wrap", SUBTRACT_TREE | {"steps": "signed 128-bit"}, False),
+        NestedTestCase("another answer type", SUBTRACT_TREE | {"result": [38, 2]}, False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_subtract_when_compared_then_every_part_must_be_the_required_one(
+    test_case: NestedTestCase,
+) -> None:
+    assert is_expected(tree=test_case.tree, requirement=SUBTRACT) is test_case.expected_match
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        AnswersTestCase("the same wrong number", _WRAPPED, _WRAPPED, [], "exact"),
+        AnswersTestCase("an error", _WRAPPED, _OUT_OF_RANGE, _WRAPS_NAMED, "known_difference"),
+        AnswersTestCase("the right number", _WRAPPED, _UNWRAPPED, _WRAPS_NAMED, "known_difference"),
+        AnswersTestCase("the right number, not named", _WRAPPED, _UNWRAPPED, [], "wrong"),
+        AnswersTestCase(
+            "a wrong number called an overflow", _WRAPPED, _OUT_OF_RANGE, _NAMED, "wrong"
+        ),
+        AnswersTestCase("a third number", _WRAPPED, "5", _WRAPS_NAMED, "wrong"),
+        AnswersTestCase("NULL", _WRAPPED, None, _WRAPS_NAMED, "wrong"),
+        AnswersTestCase(
+            "ClickHouse's answer is not the wrapped one", "5", _UNWRAPPED, _WRAPS_NAMED, "wrong"
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_number_that_wrapped_round_when_compared_then_only_the_right_answer_may_differ(
+    test_case: AnswersTestCase,
+) -> None:
+    right: dict[Row, Answer] = dict.fromkeys(required_rows(WRAPS), "0")
+    found: Progress = progress(
+        tree=TREE,
+        own=right | {_PAST_128_BITS: test_case.own},
+        theirs=right | {_PAST_128_BITS: test_case.theirs},
+        differences=test_case.differences,
+        requirement=WRAPS,
+    )
+    assert found.directions["clickhouse to duckdb"] == {test_case.expected_outcome: 1}

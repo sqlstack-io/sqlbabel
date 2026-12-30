@@ -3,11 +3,13 @@
 # its hold every digit. A change here needs a reviewer's approval.
 form = "Multiply"
 
-[not_covered]
-"whole-number columns" = "next, with their own types"
-"floating-point columns" = "next, with their own types"
+[not_covered.features]
 "ch.functions.distance.l2squarednorm" = "writes a vector length elsewhere with a multiply; waits for vectors"
 "ch.functions.arithmetic.multiplydecimal" = "answers in 76 digits and cuts decimals off; its meaning is not measured yet"
+
+[not_covered.columns]
+"whole-number columns" = "next, with their own types"
+"floating-point columns" = "next, with their own types"
 
 [[requirement]]
 warehouse = "snowflake"

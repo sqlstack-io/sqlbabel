@@ -15,7 +15,7 @@ from scripts.form_progress._helpers.summary import progress_text
 from scripts.form_progress.constants import ANSWERS_DIRECTORY, PROGRESS_FILE, SHOW_FORMS
 from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.main.work_out import work_out
-from scripts.form_progress.models import Progress, Requirement
+from scripts.form_progress.models import NotCovered, Progress, Requirement
 from scripts.hidden_cases.main.where_it_stands import where_it_stands
 
 
@@ -30,14 +30,14 @@ def run_form_progress(argv: list[str] | None = None) -> int:
     form_list: FormList = read_form_list(root=root)
     problems: list[str] = []
     progress: dict[str, Progress] = {}
-    not_covered: dict[str, dict[str, str]] = {}
+    not_covered: dict[str, NotCovered] = {}
     for name, requirements in read_requirements(root=root).items():
         not_covered[name] = read_not_covered(root=root, name=name)
         problems += feature_problems(
             form_list=form_list,
             name=name,
             requirements=requirements,
-            not_covered=not_covered[name],
+            left_out=not_covered[name].features,
         )
         progress[name] = _progress(
             requirements=requirements,

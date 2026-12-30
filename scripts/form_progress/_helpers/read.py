@@ -19,7 +19,7 @@ from scripts.form_progress.constants import (
     WAREHOUSES,
 )
 from scripts.form_progress.exceptions import ConflictingAnswersError
-from scripts.form_progress.models import AnswerFile, Requirement, SavedAnswers, Step
+from scripts.form_progress.models import AnswerFile, NotCovered, Requirement, SavedAnswers, Step
 from scripts.form_progress.types import Operand
 from scripts.form_requirements.models import DecimalType
 
@@ -32,11 +32,11 @@ def read_requirements(*, root: Path) -> dict[str, tuple[Requirement, ...]]:
     }
 
 
-def read_not_covered(*, root: Path, name: str) -> dict[str, str]:
+def read_not_covered(*, root: Path, name: str) -> NotCovered:
     """What a form's requirements say they leave out, and why."""
     text: str = (root / REQUIREMENTS_DIRECTORY / f"{name}.toml").read_text(encoding="utf-8")
-    left_out: dict[str, str] = tomllib.loads(text).get("not_covered", {})
-    return left_out
+    left_out: dict[str, dict[str, str]] = tomllib.loads(text).get("not_covered", {})
+    return NotCovered(features=left_out.get("features", {}), columns=left_out.get("columns", {}))
 
 
 def read_answers(*, directory: Path) -> dict[str, AnswerFile]:

@@ -3,12 +3,14 @@
 # its hold every digit. A change here needs a reviewer's approval.
 form = "Subtract"
 
-[not_covered]
-"whole-number columns" = "next, with their own types"
-"floating-point columns" = "next, with their own types"
+[not_covered.features]
 "ch.functions.date-time.dayofweek" = "writes a day of the week elsewhere with a subtract; waits for dates"
 "ch.functions.date-time.todayofweek" = "writes a day of the week elsewhere with a subtract; waits for dates"
 "db.functions.weekday" = "writes a day of the week elsewhere with a subtract; waits for dates"
+
+[not_covered.columns]
+"whole-number columns" = "next, with their own types"
+"floating-point columns" = "next, with their own types"
 
 [[requirement]]
 warehouse = "snowflake"

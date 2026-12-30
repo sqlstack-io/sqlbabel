@@ -25,7 +25,7 @@ class DirectionTestCase:
 
 
 @dataclass(frozen=True)
-class QuotientTestCase:
+class AnswersTestCase:
     description: str
     own: Answer
     theirs: Answer
@@ -47,3 +47,10 @@ class OverflowTestCase:
     answer: str | None
     differences: list[str]
     expected_outcome: str
+
+
+@dataclass(frozen=True)
+class FeatureTestCase:
+    description: str
+    left_out: dict[str, str]
+    expected_problems: list[str]

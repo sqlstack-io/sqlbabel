@@ -65,6 +65,44 @@ NESTED_TREE: dict[str, Any] = TREE | {
     "result": [21, 12],
     "operands": [TREE, {"column": "B"}],
 }
+SUBTRACT: Requirement = Requirement(
+    form="Subtract",
+    warehouse="snowflake",
+    features=("subtract",),
+    sql="a - b",
+    asks=Step(
+        operation="subtract",
+        operands=("A", "B"),
+        result=DecimalType(11, 2),
+        settings={"steps": "exact"},
+    ),
+    columns={"A": DecimalType(10, 2), "B": DecimalType(5, 0)},
+    constant_type=None,
+    answer_type=DecimalType(11, 2),
+)
+SUBTRACT_TREE: dict[str, Any] = {
+    "operation": "subtract",
+    "left": [10, 2],
+    "right": [5, 0],
+    "result": [11, 2],
+    "steps": "exact",
+    "operands": [{"column": "A"}, {"column": "B"}],
+}
+WRAPS: Requirement = Requirement(
+    form="Multiply",
+    warehouse="clickhouse",
+    features=("multiply",),
+    sql="a * b",
+    asks=Step(
+        operation="multiply",
+        operands=("a", "b"),
+        result=DecimalType(38, 0),
+        settings={"steps": "signed 128-bit"},
+    ),
+    columns={"a": DecimalType(38, 0), "b": DecimalType(38, 0)},
+    constant_type=None,
+    answer_type=DecimalType(38, 0),
+)
 
 
 def right_answers() -> dict[Row, Answer]:
@@ -84,7 +122,9 @@ def progress(
     """The requirement, read as `tree` and written for DuckDB, with these saved answers."""
     columns: tuple[tuple[str, DecimalType], ...] = tuple(requirement.columns.items())
     files: dict[str, AnswerFile] = {warehouse: AnswerFile(saved={}) for warehouse in WAREHOUSES}
-    files["snowflake"].saved[requirement.sql, columns] = SavedAnswers(own, RESULT)
+    files[requirement.warehouse].saved[requirement.sql, columns] = SavedAnswers(
+        own, requirement.answer_type
+    )
     files["duckdb"].saved[WRITTEN, columns] = SavedAnswers(theirs, None)
     shown: Shown = Shown(
         tree=tree,

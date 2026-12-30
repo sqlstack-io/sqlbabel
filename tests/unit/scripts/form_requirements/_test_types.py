@@ -22,3 +22,12 @@ class InnerRoundingTestCase:
     description: str
     nested: NestedDivide
     expected_pairs: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class StepPairsTestCase:
+    description: str
+    left: DecimalType
+    right: DecimalType
+    result: DecimalType
+    expected_pairs: set[tuple[int, int]]

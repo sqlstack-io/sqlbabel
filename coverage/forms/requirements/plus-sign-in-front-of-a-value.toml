@@ -3,7 +3,7 @@
 # its hold every digit. A change here needs a reviewer's approval.
 form = "Plus sign in front of a value"
 
-[not_covered]
+[not_covered.columns]
 "whole-number columns" = "next, with their own types"
 "floating-point columns" = "next, with their own types"
 

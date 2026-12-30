@@ -35,6 +35,14 @@ class Requirement:
 
 
 @dataclass(frozen=True)
+class NotCovered:
+    """What a form's requirements leave out, each with its reason."""
+
+    features: dict[str, str]
+    columns: dict[str, str]
+
+
+@dataclass(frozen=True)
 class Worked:
     """An answer worked out by hand, and whether it or a number on the way is past its type."""
 

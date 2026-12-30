@@ -49,20 +49,34 @@ In the others it has `x` and `y`.
 
 ## Requirement fields
 
-Each `[[requirement]]` is one expression over a column `a`, and usually `b`. `operands` says which input
-goes first. An operand that is a list of two is a divide of its own, and `inner` in `types` is the type
-the warehouse gives that divide's answer. `constant_type` is the type the warehouse gives the number written in the expression. Each
-entry of `types` holds the columns' digits and decimals, and the answer's: `result` is what the
+Each `[[requirement]]` is one expression over a column `a`, and usually `b`, and what it must be read
+as:
+
+- `operation`: `add`, `subtract`, `multiply`, `negate`, `same value` for a sign that changes nothing, or
+  an exact divide when there is none.
+- `operands`: which input goes first. One that is a table is an operation of its own, and one that is a
+  list of two is the same operation again. `inner` in `types` is the type the warehouse gives its answer.
+- `constant_type`: the type the warehouse gives the number written in the expression.
+- `rounding` and `on_zero`: how a divide ends. Other operations round halves away from zero.
+- `steps = "signed 128-bit"`: on ClickHouse, a number on the way or the answer can wrap round to a wrong
+  one without an error.
+
+Each entry of `types` holds the columns' digits and decimals, and the answer's: `result` is what the
 operation asks for, or `"by value"` when the values decide the decimals. `answer_type` is the
-warehouse's own type where that is wider.
+warehouse's own type where that differs, or `"by value"` where it has none.
+
+`[not_covered.features]` names the features listed under the form that its requirements leave out, by
+their exact ids, and `[not_covered.columns]` the kinds of column, each with the reason. `progress.toml`
+shows both. A form is not finished while anything is left out.
 
 `scripts/form_requirements` works out the input rows from the types. For two columns they are NULL,
 zero, the smallest and largest values, every sign, answers a third, a half and two thirds of the way
 between two last decimals, answers as close to a last decimal or a half as the types allow, and answers
-around the largest one the answer's type holds. A divide inside another
-is tested on the inner one's rows, and on pairs whose answer changes if the inner one is not rounded
-first. For one column they are its extremes and the values nearest zero. Nobody lists
-them, so none can be left out.
+around the largest one the answer's type holds. An add, a subtract and a multiply are also tested
+around the largest number 128 bits hold, and on sides past the answer's type that cancel out. A divide
+inside another is tested on the inner one's rows, and on pairs whose answer changes if the inner one is
+not rounded first. For one column they are its extremes, the values nearest zero, and those that matter
+beside a constant. Nobody lists them, so none can be left out.
 
 ## Answers
 
@@ -73,8 +87,8 @@ used for the exact SQL it was recorded with, so changing a recipe makes its dire
 
 ## Progress
 
-`make form-progress` fails on a wrong tree, a wrong answer, a feature no requirement covers, or a
-`progress.toml` that is out of date. Its words:
+`make form-progress` fails on a wrong tree, a wrong answer, a feature no requirement covers or leaves
+out in writing, or a `progress.toml` that is out of date. Its words:
 
 - `read`: read as the required operation, with every required row answered by the real warehouse.
 - `not_read`: the reader refused it.
