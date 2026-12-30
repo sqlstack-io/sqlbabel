@@ -7,7 +7,7 @@ use sqlbabel_tree::writing::main::write_sql::write_sql;
 use sqlbabel_tree::writing::models::{Piece, Warehouse};
 
 use crate::writers::_helpers::differences::settle;
-use crate::writers::models::{Differences, Written};
+use crate::writers::models::{Differences, Target, Written};
 
 /// Writes `node` for `warehouse` with that warehouse's recipes, or refuses. An exact recipe is always used when there is one.
 pub fn write(
@@ -23,7 +23,12 @@ pub fn write(
         Warehouse::ClickHouse => sqlbabel_write_clickhouse::recipes::main::recipe::recipe,
         Warehouse::DuckDb => sqlbabel_write_duckdb::recipes::main::recipe::recipe,
     };
-    let (settled, used) = settle(node, warehouse, recipe, differences)?;
+    let target = Target {
+        warehouse,
+        recipe,
+        differences,
+    };
+    let (settled, used) = settle(node, target)?;
     Ok(Written {
         sql: write_sql(&settled, warehouse, recipe)?,
         differences: used,

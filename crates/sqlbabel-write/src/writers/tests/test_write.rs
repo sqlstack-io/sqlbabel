@@ -11,7 +11,8 @@ use crate::writers::constants::{
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
-    DIGIT, clickhouse_divide, divide_to_one_decimal, postgres_arithmetic, postgres_divide,
+    DIGIT, bigquery_multiply, clickhouse_divide, divide_to_one_decimal, postgres_arithmetic,
+    postgres_divide,
 };
 use crate::writers::tests::test_types::{DifferenceTestCase, MissingRecipeTestCase};
 
@@ -249,6 +250,13 @@ fn given_an_answer_wider_than_the_warehouse_holds_when_writing_then_only_whole_d
             expected_differences: Err(Refusal::NoRecipe {
                 operation: "subtract",
             }),
+        },
+        DifferenceTestCase {
+            description: "a wide type whose answers always fit needs no difference",
+            node: bigquery_multiply(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
         },
         DifferenceTestCase {
             description: "ClickHouse holds 76 digits",

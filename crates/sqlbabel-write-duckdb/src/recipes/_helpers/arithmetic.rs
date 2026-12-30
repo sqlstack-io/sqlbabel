@@ -25,6 +25,9 @@ pub(crate) fn arithmetic(
         precision: whole(result).checked_add(scale)?,
         scale,
     };
+    if result.precision > MAX_PRECISION {
+        return None;
+    }
     let small = operator == Operator::Multiply
         && left.precision.max(right.precision) <= SMALL_PRECISION
         && exact.scale < SMALL_PRECISION;

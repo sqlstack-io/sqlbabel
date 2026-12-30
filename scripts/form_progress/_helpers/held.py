@@ -31,7 +31,6 @@ def is_too_large_elsewhere(
     right: Worked = worked_out(operand=requirement.asks, values=values, requirement=requirement)
     if right.number != Fraction(own):
         return False
-    # Only the expression's own operations count, never a number the written SQL makes on the way.
     for step in steps_of(requirement.asks):
         number: Fraction | None = worked_out(
             operand=step, values=values, requirement=requirement

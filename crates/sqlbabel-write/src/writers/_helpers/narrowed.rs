@@ -28,9 +28,8 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
         Warehouse::BigQuery => MAX_PRECISION,
         Warehouse::Postgres | Warehouse::ClickHouse => return None,
     };
-    let fits = whole(result).min(whole(exact)) <= held;
     let sides_fit = operator == Operator::Multiply || whole(left).max(whole(right)) <= held;
-    if fits || held < FEWEST_WHOLE || !sides_fit {
+    if whole(result) <= held || held < FEWEST_WHOLE || !sides_fit {
         return None;
     }
     Some(Operation::Arithmetic {
@@ -42,6 +41,32 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
             scale,
         },
         steps: Steps::Exact,
+    })
+}
+
+/// The same calculation in the smallest type that holds every answer the operands' types allow, when that has at most 38 digits. BigQuery answers in 76 even for small numbers.
+pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
+    let Operation::Arithmetic {
+        operator,
+        left,
+        right,
+        result,
+        steps,
+    } = operation
+    else {
+        return None;
+    };
+    let exact = exact_result(operator, left, right)?;
+    let scale = result.scale.min(exact.scale);
+    let carried = u8::from(result.scale < exact.scale);
+    let needed = whole(exact).checked_add(carried)?.min(whole(result));
+    let precision = needed.checked_add(scale)?;
+    (precision <= MAX_PRECISION).then_some(Operation::Arithmetic {
+        operator,
+        left,
+        right,
+        result: DecimalType { precision, scale },
+        steps,
     })
 }
 

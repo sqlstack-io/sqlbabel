@@ -30,6 +30,29 @@ pub(crate) fn postgres_arithmetic(operator: Operator, left: u8, right: u8) -> No
     }
 }
 
+/// BigQuery's multiply of a BIGNUMERIC and a digit. Its answer's type has 76 digits, but no answer needs more than 20.
+pub(crate) fn bigquery_multiply() -> Node {
+    Node::Operation {
+        operation: Operation::Arithmetic {
+            operator: Operator::Multiply,
+            left: DecimalType {
+                precision: 19,
+                scale: 18,
+            },
+            right: DIGIT,
+            result: DecimalType {
+                precision: 76,
+                scale: 38,
+            },
+            steps: Steps::Exact,
+        },
+        operands: vec![
+            Node::Value(Value::Integer(1)),
+            Node::Value(Value::Integer(3)),
+        ],
+    }
+}
+
 /// PostgreSQL's own divide, whose values decide its decimals.
 pub(crate) fn postgres_divide(dividend: Node) -> Node {
     Node::Operation {

@@ -25,6 +25,9 @@ pub(crate) fn arithmetic(
         precision: whole(result).checked_add(scale)?,
         scale,
     };
+    if result.precision > MAX_PRECISION {
+        return None;
+    }
     let own = own_type(operator, exact)?;
     let plain = || {
         vec![

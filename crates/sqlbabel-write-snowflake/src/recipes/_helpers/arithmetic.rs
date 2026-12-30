@@ -29,6 +29,9 @@ pub(crate) fn arithmetic(
         precision: whole(result).checked_add(scale)?,
         scale,
     };
+    if result.precision > MAX_PRECISION {
+        return None;
+    }
     let own = own_scale(operator, left, right, exact.scale);
     let fewest = if operator != Operator::Multiply && left.scale != right.scale {
         FEWEST_WHOLE
