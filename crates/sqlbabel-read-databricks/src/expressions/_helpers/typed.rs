@@ -3,7 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{DecimalType, Operator};
+use sqlbabel_tree::operations::models::{DecimalType, Operator, WholeType};
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::models::{DecimalConstant, Node, TypedColumn, Unread, Value};
 
@@ -98,8 +98,14 @@ fn whole_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
     }
     let number: i64 = text.parse().map_err(|_| Unread::Unsupported)?;
     let digits = u8::try_from(number.to_string().len()).map_err(|_| Unread::Unsupported)?;
+    let bits = if i32::try_from(number).is_ok() {
+        32
+    } else {
+        64
+    };
+    let kind = WholeType { bits, signed: true };
     Ok((
         Node::Value(Value::Integer(number * sign)),
-        Kind::WholeNumber(digits),
+        Kind::WholeNumber(digits, kind),
     ))
 }

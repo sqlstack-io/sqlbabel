@@ -1,13 +1,20 @@
 //! Where a known difference stands in for an operation a warehouse has no exact SQL for.
 
+use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::main::exact_result::exact_result;
+use sqlbabel_tree::operations::main::exact_whole::exact_whole;
+use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operation_name::operation_name;
-use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Steps};
+use sqlbabel_tree::operations::models::{
+    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Steps,
+};
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
-use sqlbabel_tree::writing::models::Piece;
+use sqlbabel_tree::writing::models::{Piece, Warehouse};
 
+use crate::writers::_helpers::constant_types::on_constant_types;
 use crate::writers::_helpers::narrowed::{narrowed, on_written_types, tightened};
+use crate::writers::_helpers::own_conversion::converts_itself;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, MAX_PRECISION, MOST_DECIMALS, NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE,
@@ -51,7 +58,17 @@ fn settle_inside(
         }
     }
     let source = *operation;
-    let mut written = on_written_types(source, &operands);
+    if let Operation::WholeToDecimal { value, result } = source
+        && converts_itself(value, result, target.warehouse)
+        && let [alone] = operands.as_slice()
+    {
+        return Ok((alone.clone(), used));
+    }
+    let mut written = on_constant_types(
+        on_written_types(source, &operands),
+        &operands,
+        target.warehouse,
+    );
     if recipe(written).is_none()
         && let Some(other) = tightened(written)
         && recipe(other).is_some()
@@ -86,7 +103,8 @@ fn settle_inside(
         }
         None => written,
     };
-    if can_be_too_large(source) && !used.contains(&TOO_LARGE) {
+    let smallest = on_constant_types(source, &operands, Warehouse::ClickHouse);
+    if can_be_too_large(smallest) && !used.contains(&TOO_LARGE) {
         used.push(TOO_LARGE);
     }
     let settled = Node::Operation {
@@ -126,22 +144,43 @@ fn unwrapped(
     operation: Operation,
     recipe: fn(Operation) -> Option<Vec<Piece>>,
 ) -> Option<(Operation, KnownDifference)> {
-    let Operation::Arithmetic {
-        operator,
-        left,
-        right,
-        result,
-        steps: Steps::Signed128,
-    } = operation
-    else {
-        return None;
-    };
-    let other = Operation::Arithmetic {
-        operator,
-        left,
-        right,
-        result,
-        steps: Steps::Exact,
+    let other = match operation {
+        Operation::Arithmetic {
+            operator,
+            left,
+            right,
+            result,
+            steps: Steps::Signed128,
+        } => Operation::Arithmetic {
+            operator,
+            left,
+            right,
+            result,
+            steps: Steps::Exact,
+        },
+        Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            past: PastType::Wraps,
+        } => Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            past: PastType::Error,
+        },
+        Operation::WholeNegate {
+            value,
+            result,
+            past: PastType::Wraps,
+        } => Operation::WholeNegate {
+            value,
+            result,
+            past: PastType::Error,
+        },
+        _ => return None,
     };
     recipe(other).map(|_| (other, WRAPPED))
 }
@@ -201,6 +240,24 @@ fn can_be_too_large(operation: Operation) -> bool {
                 .saturating_add(carried)
                 > result.precision.saturating_sub(result.scale)
         }),
-        Operation::ExactDivide { .. } | Operation::Negate(_) => false,
+        Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            past: PastType::Error,
+        } => exact_whole(operator, left, right).is_none_or(|exact| !holds_whole(result, exact)),
+        Operation::WholeNegate {
+            value,
+            result,
+            past: PastType::Error,
+        } => exact_whole(Operator::Subtract, value, value)
+            .is_none_or(|exact| !holds_whole(result, exact)),
+        Operation::WholeToDecimal { value, result } => digits_of_whole(value)
+            .is_none_or(|digits| digits > result.precision.saturating_sub(result.scale)),
+        Operation::ExactDivide { .. }
+        | Operation::Negate(_)
+        | Operation::WholeArithmetic { .. }
+        | Operation::WholeNegate { .. } => false,
     }
 }

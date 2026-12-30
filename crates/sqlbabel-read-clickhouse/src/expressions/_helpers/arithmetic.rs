@@ -5,6 +5,7 @@ use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, Steps}
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::divide::stored_digits;
+use crate::expressions::_helpers::whole::{whole_arithmetic, whole_negate, whole_sides};
 use crate::expressions::models::Kind;
 
 /// The most digits a decimal has in signed 128 bits. One more can wrap round.
@@ -16,6 +17,13 @@ pub(crate) fn arithmetic(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
 ) -> Result<(Node, Kind), Unread> {
+    if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
+        return Ok(whole_arithmetic(
+            operator,
+            (left, left_type),
+            (right, right_type),
+        ));
+    }
     let (Some(left_type), Some(right_type)) = (
         decimal(left_kind, right_kind),
         decimal(right_kind, left_kind),
@@ -37,6 +45,9 @@ pub(crate) fn arithmetic(
 }
 
 pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
+    if let Kind::Whole(whole) = kind {
+        return Ok(whole_negate(value, whole));
+    }
     let Kind::Decimal(decimal) = kind else {
         return Err(Unread::UnsupportedTypes);
     };
@@ -54,8 +65,8 @@ fn answer_type(
     (right, right_kind): (DecimalType, Kind),
 ) -> Result<DecimalType, Unread> {
     let precision = match (left_kind, right_kind) {
-        (Kind::WholeNumber(_), _) => right.precision,
-        (_, Kind::WholeNumber(_)) => left.precision,
+        (Kind::WholeNumber(..), _) => right.precision,
+        (_, Kind::WholeNumber(..)) => left.precision,
         _ => stored_digits(left.precision.max(right.precision))?,
     };
     let exact = exact_result(operator, left, right).ok_or(Unread::UnsupportedTypes)?;
@@ -101,7 +112,7 @@ fn steps(
 fn decimal(kind: Kind, other: Kind) -> Option<DecimalType> {
     match (kind, other) {
         (Kind::Decimal(kind), _) => Some(kind),
-        (Kind::WholeNumber(digits), Kind::Decimal(_)) => Some(DecimalType {
+        (Kind::WholeNumber(digits, _), Kind::Decimal(_)) => Some(DecimalType {
             precision: digits,
             scale: 0,
         }),

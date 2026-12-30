@@ -1,6 +1,6 @@
 //! The tree's nodes. None holds SQL: names and values are data, which the tree itself escapes.
 
-use crate::operations::models::{DecimalType, Operation};
+use crate::operations::models::{DecimalType, Operation, WholeType};
 
 /// One expression.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,6 +65,8 @@ pub struct TypedColumn {
 pub enum ColumnType {
     /// An exact decimal.
     Decimal(DecimalType),
+    /// A whole number.
+    Whole(WholeType),
     /// A type no form reads yet.
     Other,
 }

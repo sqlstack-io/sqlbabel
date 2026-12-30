@@ -12,17 +12,28 @@ pub struct Asked {
     pub warehouse: String,
     /// The expression.
     pub sql: String,
-    /// The columns, each an exact decimal.
+    /// The columns.
     pub columns: Vec<AskedColumn>,
 }
 
-/// A decimal column.
+/// A column.
 #[derive(Debug, Deserialize)]
 pub struct AskedColumn {
     /// Its name, as the warehouse stores it.
     pub name: String,
-    /// Its digits in all, then after the point.
-    pub decimal: (u8, u8),
+    /// Its type.
+    #[serde(flatten)]
+    pub kind: Kind,
+}
+
+/// A column's type.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    /// An exact decimal: its digits in all, then after the point.
+    Decimal(u8, u8),
+    /// A whole number: its bits, and whether it holds numbers below zero.
+    Whole(u16, bool),
 }
 
 /// The reader's tree and each writer's SQL, or why there is none.
@@ -41,6 +52,8 @@ pub struct Shown {
 pub struct ShownSql {
     /// The SQL, or `null` when the writer refused.
     pub sql: Option<String>,
+    /// The type each column must have there, in order.
+    pub columns: Vec<Kind>,
     /// The known differences in it, by name.
     pub differences: Vec<&'static str>,
     /// Why the writer refused.

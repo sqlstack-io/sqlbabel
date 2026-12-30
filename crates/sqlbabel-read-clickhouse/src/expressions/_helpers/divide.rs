@@ -21,7 +21,7 @@ pub(crate) fn divide(
             let stored = stored_digits(dividend.precision.max(divisor.precision))?;
             (divisor, stored, stored)
         }
-        Kind::WholeNumber(digits) => (
+        Kind::WholeNumber(digits, _) => (
             DecimalType {
                 precision: digits,
                 scale: 0,
@@ -29,7 +29,7 @@ pub(crate) fn divide(
             stored_digits(dividend.precision)?,
             dividend.precision,
         ),
-        Kind::Other => return Err(Unread::UnsupportedTypes),
+        Kind::Whole(_) | Kind::Other => return Err(Unread::UnsupportedTypes),
     };
     if divisor.scale > dividend.scale
         || divisor.precision > stored

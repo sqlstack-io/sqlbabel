@@ -2,7 +2,12 @@
 
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, Steps};
-use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
+use sqlbabel_tree::tree::models::{Node, Unread};
+
+use crate::expressions::_helpers::whole::{
+    as_decimal, whole_arithmetic, whole_negate, whole_sides,
+};
+use crate::expressions::models::Kind;
 
 /// The most digits a DuckDB decimal holds.
 const MAX_PRECISION: u8 = 38;
@@ -11,13 +16,17 @@ const SMALL_PRECISION: u8 = 18;
 
 pub(crate) fn arithmetic(
     operator: Operator,
-    (left, left_kind): (Node, ColumnType),
-    (right, right_kind): (Node, ColumnType),
-) -> Result<(Node, ColumnType), Unread> {
-    let (ColumnType::Decimal(left_type), ColumnType::Decimal(right_type)) = (left_kind, right_kind)
-    else {
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+) -> Result<(Node, Kind), Unread> {
+    if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
+        return whole_arithmetic(operator, (left, left_type), (right, right_type));
+    }
+    if !matches!(left_kind, Kind::Decimal(_)) && !matches!(right_kind, Kind::Decimal(_)) {
         return Err(Unread::UnsupportedTypes);
-    };
+    }
+    let (left, left_type) = as_decimal((left, left_kind))?;
+    let (right, right_type) = as_decimal((right, right_kind))?;
     let result = answer_type(operator, left_type, right_type).ok_or(Unread::UnsupportedTypes)?;
     let node = Node::Operation {
         operation: Operation::Arithmetic {
@@ -29,11 +38,14 @@ pub(crate) fn arithmetic(
         },
         operands: vec![left, right],
     };
-    Ok((node, ColumnType::Decimal(result)))
+    Ok((node, Kind::Decimal(result)))
 }
 
-pub(crate) fn negate((value, kind): (Node, ColumnType)) -> Result<(Node, ColumnType), Unread> {
-    let ColumnType::Decimal(decimal) = kind else {
+pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
+    if let Kind::Whole(whole) = kind {
+        return Ok(whole_negate(value, whole));
+    }
+    let Kind::Decimal(decimal) = kind else {
         return Err(Unread::UnsupportedTypes);
     };
     let node = Node::Operation {

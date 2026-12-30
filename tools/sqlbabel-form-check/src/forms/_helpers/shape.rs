@@ -3,7 +3,7 @@
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, OnZero, Operation, Rounding, Steps,
+    DecimalType, DivideResult, OnZero, Operation, PastType, Rounding, Steps, WholeType,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -75,6 +75,30 @@ fn operation_shape(operation: Operation) -> Json {
             },
         }),
         Operation::Negate(kind) => json!({"value": decimal(kind)}),
+        Operation::WholeArithmetic {
+            operator: _,
+            left,
+            right,
+            result,
+            past,
+        } => json!({
+            "left": whole(left),
+            "right": whole(right),
+            "result": whole(result),
+            "past": past_name(past),
+        }),
+        Operation::WholeNegate {
+            value,
+            result,
+            past,
+        } => json!({
+            "value": whole(value),
+            "result": whole(result),
+            "past": past_name(past),
+        }),
+        Operation::WholeToDecimal { value, result } => {
+            json!({"value": whole(value), "result": decimal(result)})
+        }
     }
 }
 
@@ -88,6 +112,19 @@ fn constant(value: &Value) -> Json {
         }
         Value::Text(text) => json!({"text": text}),
     }
+}
+
+fn past_name(past: PastType) -> &'static str {
+    match past {
+        PastType::Error => "error",
+        PastType::Wraps => "wraps",
+    }
+}
+
+/// A whole-number type, such as `int64` or `uint8`.
+fn whole(kind: WholeType) -> Json {
+    let sign = if kind.signed { "" } else { "u" };
+    json!(format!("{sign}int{}", kind.bits))
 }
 
 fn decimal(kind: DecimalType) -> Json {

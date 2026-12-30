@@ -1,11 +1,12 @@
 //! `recipe`: Databricks's SQL for each operation.
 
-use sqlbabel_tree::operations::models::{DivideResult, OnZero, Operation, Steps};
+use sqlbabel_tree::operations::models::{DivideResult, OnZero, Operation, PastType, Steps};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::arithmetic::arithmetic;
 use crate::recipes::_helpers::exact_divide::exact_divide;
 use crate::recipes::_helpers::long_divide::long_divide;
+use crate::recipes::_helpers::whole::{whole_arithmetic, whole_negate, whole_to_decimal};
 
 /// Databricks's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
@@ -26,6 +27,22 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             steps: Steps::Exact,
         } => arithmetic(operator, left, right, result),
         Operation::Negate(_) => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
-        Operation::ExactDivide { .. } | Operation::Arithmetic { .. } => None,
+        Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            past: PastType::Error,
+        } => whole_arithmetic(operator, left, right, result),
+        Operation::WholeNegate {
+            value,
+            result,
+            past: PastType::Error,
+        } => whole_negate(value, result),
+        Operation::WholeToDecimal { value, result } => whole_to_decimal(value, result),
+        Operation::ExactDivide { .. }
+        | Operation::Arithmetic { .. }
+        | Operation::WholeArithmetic { .. }
+        | Operation::WholeNegate { .. } => None,
     }
 }

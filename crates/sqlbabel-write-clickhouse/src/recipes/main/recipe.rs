@@ -1,10 +1,13 @@
 //! `recipe`: ClickHouse's SQL for each operation.
 
-use sqlbabel_tree::operations::models::{DivideResult, OnZero, Operation, Rounding, Steps};
+use sqlbabel_tree::operations::models::{
+    DivideResult, OnZero, Operation, PastType, Rounding, Steps,
+};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::arithmetic::{arithmetic, wrapping_arithmetic};
 use crate::recipes::_helpers::exact_divide::{exact_divide, own_divide};
+use crate::recipes::_helpers::whole::{own_operator, whole_arithmetic, whole_negate};
 
 /// ClickHouse's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
@@ -38,6 +41,27 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             steps: Steps::Signed128,
         } => wrapping_arithmetic(operator, left, right, result),
         Operation::Negate(_) => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
-        Operation::ExactDivide { .. } => None,
+        Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            past: PastType::Error,
+        } => whole_arithmetic(operator, left, right, result),
+        Operation::WholeNegate {
+            value,
+            result,
+            past: PastType::Error,
+        } => whole_negate(value, result),
+        Operation::WholeArithmetic {
+            operator,
+            past: PastType::Wraps,
+            ..
+        } => Some(own_operator(operator)),
+        Operation::WholeNegate {
+            past: PastType::Wraps,
+            ..
+        } => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
+        Operation::ExactDivide { .. } | Operation::WholeToDecimal { .. } => None,
     }
 }

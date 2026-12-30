@@ -6,18 +6,18 @@ use crate::operations::models::{Operation, Operator};
 pub fn operation_name(operation: Operation) -> &'static str {
     match operation {
         Operation::ExactDivide { .. } => "exact divide",
-        Operation::Arithmetic {
-            operator: Operator::Add,
-            ..
-        } => "add",
-        Operation::Arithmetic {
-            operator: Operator::Subtract,
-            ..
-        } => "subtract",
-        Operation::Arithmetic {
-            operator: Operator::Multiply,
-            ..
-        } => "multiply",
+        Operation::Arithmetic { operator, .. } => match operator {
+            Operator::Add => "add",
+            Operator::Subtract => "subtract",
+            Operator::Multiply => "multiply",
+        },
         Operation::Negate(_) => "negate",
+        Operation::WholeArithmetic { operator, .. } => match operator {
+            Operator::Add => "add whole numbers",
+            Operator::Subtract => "subtract whole numbers",
+            Operator::Multiply => "multiply whole numbers",
+        },
+        Operation::WholeNegate { .. } => "negate a whole number",
+        Operation::WholeToDecimal { .. } => "whole number as a decimal",
     }
 }

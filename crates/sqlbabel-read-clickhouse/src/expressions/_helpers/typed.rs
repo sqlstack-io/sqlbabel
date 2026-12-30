@@ -3,7 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::Operator;
+use sqlbabel_tree::operations::models::{Operator, WholeType};
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread, Value};
 
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
@@ -111,8 +111,15 @@ fn whole_number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {
     }
     let number: i64 = text.parse().map_err(|_| Unread::Unsupported)?;
     let digits = u8::try_from(number.to_string().len()).map_err(|_| Unread::Unsupported)?;
+    let signed = sign < 0;
+    let needed = i64::BITS - (number - i64::from(signed)).leading_zeros() + u32::from(signed);
+    let bits = [8, 16, 32, 64]
+        .into_iter()
+        .find(|bits| needed <= u32::from(*bits))
+        .ok_or(Unread::Unsupported)?;
+    let kind = WholeType { bits, signed };
     Ok((
         Node::Value(Value::Integer(number * sign)),
-        Kind::WholeNumber(digits),
+        Kind::WholeNumber(digits, kind),
     ))
 }

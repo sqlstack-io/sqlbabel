@@ -4,6 +4,9 @@ use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, Steps}
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::divide::{NUMERIC, decimal, is_numeric};
+use crate::expressions::_helpers::whole::{
+    beside_decimal, whole_arithmetic, whole_negate, whole_sides,
+};
 use crate::expressions::models::Kind;
 
 /// What a BIGNUMERIC answers in.
@@ -18,6 +21,16 @@ pub(crate) fn arithmetic(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
 ) -> Result<(Node, Kind), Unread> {
+    if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
+        return Ok(whole_arithmetic(
+            operator,
+            (left, left_type),
+            (right, right_type),
+        ));
+    }
+    let other = left_kind;
+    let (left, left_kind) = beside_decimal((left, left_kind), right_kind)?;
+    let (right, right_kind) = beside_decimal((right, right_kind), other)?;
     let (Some(left_type), Some(right_type)) = (
         decimal(left_kind, right_kind),
         decimal(right_kind, left_kind),
@@ -43,6 +56,9 @@ pub(crate) fn arithmetic(
 }
 
 pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
+    if let Kind::Whole(whole) = kind {
+        return Ok(whole_negate(value, whole));
+    }
     let Kind::Decimal(decimal) = kind else {
         return Err(Unread::UnsupportedTypes);
     };

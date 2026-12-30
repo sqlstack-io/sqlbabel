@@ -31,6 +31,53 @@ pub enum Operation {
     },
     /// A decimal of this type with the other sign.
     Negate(DecimalType),
+    /// Two whole numbers added, subtracted or multiplied, exactly.
+    WholeArithmetic {
+        /// Which of the three.
+        operator: Operator,
+        /// The first operand's type.
+        left: WholeType,
+        /// The second operand's type.
+        right: WholeType,
+        /// The answer's type.
+        result: WholeType,
+        /// What an answer outside that type does.
+        past: PastType,
+    },
+    /// A whole number with the other sign.
+    WholeNegate {
+        /// Its type.
+        value: WholeType,
+        /// The answer's type.
+        result: WholeType,
+        /// What an answer outside that type does.
+        past: PastType,
+    },
+    /// A whole number as an exact decimal, which is how it is used beside one. The type may have fewer digits than the largest values, which may then fail or be exact.
+    WholeToDecimal {
+        /// Its type.
+        value: WholeType,
+        /// The decimal it becomes.
+        result: DecimalType,
+    },
+}
+
+/// A whole-number type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct WholeType {
+    /// Bits in all: 8, 16, 32, 64, 128 or 256.
+    pub bits: u16,
+    /// Whether it holds numbers below zero.
+    pub signed: bool,
+}
+
+/// What a whole-number answer outside its type does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PastType {
+    /// The query fails.
+    Error,
+    /// The answer wraps round to a wrong number without an error, as ClickHouse's does.
+    Wraps,
 }
 
 /// What `Arithmetic` does.

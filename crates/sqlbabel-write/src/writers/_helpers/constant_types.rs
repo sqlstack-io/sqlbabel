@@ -1,0 +1,74 @@
+//! `constant_types`: a whole number written in the query has the warehouse's own type, not the source's.
+
+use sqlbabel_tree::operations::models::{Operation, WholeType};
+use sqlbabel_tree::tree::models::{Node, Value};
+use sqlbabel_tree::writing::models::Warehouse;
+
+/// `operation` with the type `warehouse` gives each constant in `operands`. Only whole-number arithmetic depends on it.
+pub(crate) fn on_constant_types(
+    operation: Operation,
+    operands: &[Node],
+    warehouse: Warehouse,
+) -> Operation {
+    let Operation::WholeArithmetic {
+        operator,
+        left,
+        right,
+        result,
+        past,
+    } = operation
+    else {
+        return operation;
+    };
+    let kind = |position: usize, declared: WholeType, other: WholeType| match operands.get(position)
+    {
+        Some(Node::Value(Value::Integer(number))) => constant_type(*number, other, warehouse),
+        _ => declared,
+    };
+    Operation::WholeArithmetic {
+        operator,
+        left: kind(0, left, right),
+        right: kind(1, right, left),
+        result,
+        past,
+    }
+}
+
+/// The type of `number` beside a value of type `other`.
+fn constant_type(number: i64, other: WholeType, warehouse: Warehouse) -> WholeType {
+    let signed = |bits: u16| WholeType { bits, signed: true };
+    let by_size = if i32::try_from(number).is_ok() {
+        signed(32)
+    } else {
+        signed(64)
+    };
+    match warehouse {
+        Warehouse::DuckDb if holds(other, number) => other,
+        Warehouse::ClickHouse => [8, 16, 32, 64]
+            .into_iter()
+            .map(|bits| WholeType {
+                bits,
+                signed: number < 0,
+            })
+            .find(|kind| holds(*kind, number))
+            .unwrap_or(signed(64)),
+        Warehouse::BigQuery => signed(64),
+        Warehouse::DuckDb | Warehouse::Databricks | Warehouse::Postgres | Warehouse::Snowflake => {
+            by_size
+        }
+    }
+}
+
+/// Whether `kind` holds `number`.
+fn holds(kind: WholeType, number: i64) -> bool {
+    let needed = 64
+        - if number < 0 {
+            number.leading_ones()
+        } else {
+            number.leading_zeros()
+        };
+    if number < 0 && !kind.signed {
+        return false;
+    }
+    needed + u32::from(kind.signed) <= u32::from(kind.bits)
+}
