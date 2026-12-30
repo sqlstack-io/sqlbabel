@@ -218,6 +218,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
+        | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => operation,
     }
@@ -244,6 +245,7 @@ fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
+        | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => None,
     }
