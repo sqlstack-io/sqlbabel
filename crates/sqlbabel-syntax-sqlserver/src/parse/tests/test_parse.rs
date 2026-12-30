@@ -69,6 +69,31 @@ fn given_statement_operands_when_parsing_then_arguments_and_options_keep_their_r
 fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
     let test_cases = [
         VerdictTestCase {
+            description: "a write requires parentheses around the TOP amount (102)",
+            sql: "UPDATE TOP 2 items SET v=0",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a write cannot include ties (156)",
+            sql: "UPDATE TOP (2) WITH TIES items SET v=0",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a qualified call with ALL can take a window",
+            sql: "SELECT dbo.f(ALL 1) OVER ()",
+            expected_verdict: ExpectedVerdict::Tree,
+        },
+        VerdictTestCase {
+            description: "a qualified call with DISTINCT cannot take a window (102)",
+            sql: "SELECT dbo.f(DISTINCT 1) OVER ()",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "qualified ALL cannot take WITHIN GROUP (102)",
+            sql: "SELECT dbo.f(ALL 1) WITHIN GROUP (ORDER BY a)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
             description: "TRIM takes a position and characters before FROM",
             sql: "SELECT TRIM(LEADING 'a' + 'b' FROM 'c' + 'd')",
             expected_verdict: ExpectedVerdict::Tree,
@@ -154,9 +179,24 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
             expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
-            description: "a set operation's FOR XML is not read, as the tree keeps it only on a SELECT",
+            description: "FOR XML applies to the whole union",
             sql: "SELECT a FROM t UNION SELECT a FROM u FOR XML PATH",
-            expected_verdict: ExpectedVerdict::Gap("set_operation_for_xml_json"),
+            expected_verdict: ExpectedVerdict::Tree,
+        },
+        VerdictTestCase {
+            description: "a set cannot both write a table and serialize JSON (13602)",
+            sql: "SELECT a INTO x FROM t UNION SELECT b FROM u FOR JSON PATH",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a nested union cannot serialize its result (1086)",
+            sql: "SELECT (SELECT 1 UNION SELECT 2 FOR JSON PATH)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a set cannot overwrite an inner result clause (156)",
+            sql: "(SELECT 1 UNION SELECT 2 FOR XML RAW) FOR XML PATH",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
         },
         VerdictTestCase {
             description: "a subquery takes no OPTION clause (156)",
@@ -910,6 +950,60 @@ fn given_type_arguments_and_query_clauses_when_parsing_then_the_tree_keeps_them(
             sql: "CREATE TABLE sample_types (item bigint(MAX))",
             pointer: "/0/create_table/columns/0/data_type",
             expected_json: r#"{"data_type":"custom","name":"BIGINT(MAX)"}"#,
+        },
+        ValueTestCase {
+            description: "UNION result clause belongs to the whole statement",
+            sql: "SELECT a FROM t UNION SELECT a FROM u FOR XML PATH",
+            pointer: "/0/union/result_clause",
+            expected_json: r#"{"xml":[{"query_option":{"expression":null,"this":{"var":{"this":"PATH"}}}}]}"#,
+        },
+        ValueTestCase {
+            description: "EXCEPT result clause belongs to the whole statement",
+            sql: "SELECT a FROM t EXCEPT SELECT a FROM u FOR JSON PATH",
+            pointer: "/0/except/result_clause",
+            expected_json: r#"{"json":[{"query_option":{"expression":null,"this":{"var":{"this":"PATH"}}}}]}"#,
+        },
+        ValueTestCase {
+            description: "INTERSECT result clause belongs to the whole statement",
+            sql: "SELECT a FROM t INTERSECT SELECT a FROM u FOR JSON AUTO",
+            pointer: "/0/intersect/result_clause",
+            expected_json: r#"{"json":[{"query_option":{"expression":null,"this":{"var":{"this":"AUTO"}}}}]}"#,
+        },
+        ValueTestCase {
+            description: "INSERT TOP belongs to the whole statement",
+            sql: "INSERT TOP (2) INTO items(id,v) SELECT id,v FROM parts",
+            pointer: "/0/insert/top",
+            expected_json: r#"{"parenthesized":true,"percent":false,"this":{"literal":{"literal_type":"number","value":"2"}},"with_ties":false}"#,
+        },
+        ValueTestCase {
+            description: "UPDATE TOP belongs to the whole statement",
+            sql: "UPDATE TOP (2) PERCENT items SET v=0",
+            pointer: "/0/update/top",
+            expected_json: r#"{"parenthesized":true,"percent":true,"this":{"literal":{"literal_type":"number","value":"2"}},"with_ties":false}"#,
+        },
+        ValueTestCase {
+            description: "DELETE TOP belongs to the whole statement",
+            sql: "DELETE TOP (2) FROM items WHERE v=0",
+            pointer: "/0/delete/top",
+            expected_json: r#"{"parenthesized":true,"percent":false,"this":{"literal":{"literal_type":"number","value":"2"}},"with_ties":false}"#,
+        },
+        ValueTestCase {
+            description: "qualified DISTINCT keeps its spelling",
+            sql: "SELECT dbo.f(DISTINCT 1,2)",
+            pointer: "/0/select/expressions/0/modified_call/modifier",
+            expected_json: r#""distinct""#,
+        },
+        ValueTestCase {
+            description: "qualified DISTINCT makes no duplicate removal claim",
+            sql: "SELECT dbo.f(DISTINCT 1,2)",
+            pointer: "/0/select/expressions/0/modified_call/call/set_quantifier",
+            expected_json: r#""none""#,
+        },
+        ValueTestCase {
+            description: "qualified ALL keeps its spelling on a quoted name",
+            sql: "SELECT dbo.[f](ALL a,b)",
+            pointer: "/0/select/expressions/0/modified_call/modifier",
+            expected_json: r#""all""#,
         },
         ValueTestCase {
             description: "a FOR XML clause keeps its mode and each directive, with the name each takes",

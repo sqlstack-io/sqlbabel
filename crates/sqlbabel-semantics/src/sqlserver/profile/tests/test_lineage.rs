@@ -1,4 +1,5 @@
 use crate::dialects::constants::SQL_SERVER;
+use crate::lineage::models::{LineageContext, QueryLineage};
 use crate::lineage::tests::helpers::duckdb_shop_schema;
 use crate::lineage::tests::helpers::output_ranges;
 use crate::lineage::tests::helpers::owned_findings;
@@ -8,7 +9,147 @@ use crate::lineage::tests::test_types::StrictRangeTestCase;
 use crate::sqlserver::profile::tests::helpers::sqlserver_findings;
 use crate::sqlserver::profile::tests::helpers::sqlserver_outputs;
 use crate::sqlserver::profile::tests::helpers::sqlserver_shop_schema;
+use crate::sqlserver::profile::tests::helpers::sqlserver_statement;
+use crate::sqlserver::profile::tests::test_types::OutputResolutionTestCase;
 use crate::sqlserver::profile::tests::test_types::SqlServerOutputsTestCase;
+use crate::statement_lineage_and_findings;
+
+#[test]
+fn given_parse_only_clauses_when_tracing_then_neither_rows_nor_outputs_are_claimed() {
+    let test_cases = [
+        QueryFindingsTestCase {
+            description: "UNION result clause belongs to the whole statement",
+            sql: "SELECT a FROM t UNION SELECT a FROM u FOR XML PATH",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for UNION result clause",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "EXCEPT result clause belongs to the whole statement",
+            sql: "SELECT a FROM t EXCEPT SELECT a FROM u FOR JSON PATH",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for EXCEPT result clause",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "INTERSECT result clause belongs to the whole statement",
+            sql: "SELECT a FROM t INTERSECT SELECT a FROM u FOR JSON AUTO",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for INTERSECT result clause",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "INSERT TOP belongs to the whole statement",
+            sql: "INSERT TOP (2) INTO items(id,v) SELECT id,v FROM parts",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for INSERT TOP",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "UPDATE TOP belongs to the whole statement",
+            sql: "UPDATE TOP (2) PERCENT items SET v=0",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for UPDATE TOP",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "DELETE TOP belongs to the whole statement",
+            sql: "DELETE TOP (2) FROM items WHERE v=0",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for DELETE TOP",
+                0,
+            )],
+        },
+    ];
+    for test_case in test_cases {
+        let schema = sqlserver_shop_schema();
+        let context = LineageContext {
+            profile: &SQL_SERVER,
+            schema: &schema,
+            sql: Some(test_case.sql),
+        };
+        let (lineage, findings) =
+            statement_lineage_and_findings(&sqlserver_statement(test_case.sql), context);
+        assert_eq!(
+            lineage,
+            QueryLineage {
+                open_star: true,
+                ..QueryLineage::default()
+            },
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            findings.len(),
+            test_case.expected_findings.len(),
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            sqlserver_findings(&schema, test_case.sql),
+            owned_findings(test_case.expected_findings),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_modified_calls_when_tracing_then_only_independent_outputs_resolve() {
+    let test_cases = [
+        OutputResolutionTestCase {
+            description: "qualified ALL does not imply ordinary function semantics",
+            sql: "SELECT dbo.f(ALL id) FROM orders",
+            expected_resolved: &[false],
+        },
+        OutputResolutionTestCase {
+            description: "arithmetic depends on the modified call",
+            sql: "SELECT id, dbo.f(DISTINCT id) + 1 FROM orders",
+            expected_resolved: &[true, false],
+        },
+        OutputResolutionTestCase {
+            description: "a window depends on the modified call",
+            sql: "SELECT id, dbo.f(ALL id) OVER (ORDER BY id) FROM orders",
+            expected_resolved: &[true, false],
+        },
+        OutputResolutionTestCase {
+            description: "an outer reference depends on the modified call",
+            sql: "SELECT id, x FROM (SELECT id, dbo.f(ALL id) AS x FROM orders) AS t",
+            expected_resolved: &[true, false],
+        },
+    ];
+    for test_case in test_cases {
+        let schema = sqlserver_shop_schema();
+        let context = LineageContext {
+            profile: &SQL_SERVER,
+            schema: &schema,
+            sql: Some(test_case.sql),
+        };
+        let (lineage, _) =
+            statement_lineage_and_findings(&sqlserver_statement(test_case.sql), context);
+        let resolved: Vec<bool> = lineage
+            .outputs
+            .iter()
+            .map(|output| output.resolved)
+            .collect();
+        assert_eq!(
+            resolved, test_case.expected_resolved,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_sql_server_query_the_engine_rejects_when_checking_then_the_broken_rule_is_found() {

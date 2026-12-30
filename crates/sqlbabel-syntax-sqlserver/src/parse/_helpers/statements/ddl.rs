@@ -541,7 +541,7 @@ impl<'sql> Parser<'sql> {
             return Err(self.gap("view_options", self.offset()));
         }
         self.expect_kw("AS")?;
-        let query: Expression = self.query_with_ctes()?;
+        let query: Expression = self.query_with_ctes(false)?;
         self.refuse_nested_browse()?;
         if self.kw("OPTION") {
             return Err(self.error());
@@ -620,7 +620,7 @@ impl<'sql> Parser<'sql> {
             if wrapped {
                 self.at += 1;
             }
-            let query: Expression = self.query_with_ctes()?;
+            let query: Expression = self.query_with_ctes(false)?;
             self.refuse_nested_browse()?;
             if wrapped {
                 self.expect_char(')')?;

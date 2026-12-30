@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_syntax::expressions::queries::models::Select;
+use sqlbabel_syntax::expressions::queries::models::ResultClause;
 use sqlbabel_syntax::expressions::statements::models::Lock;
 use sqlbabel_syntax::expressions::tables::models::QueryOption;
 use sqlbabel_syntax::expressions::types::models::Tuple;
@@ -28,29 +28,50 @@ struct HintLimits {
     plan: bool,
 }
 
-/// Which select of `query` a result clause belongs to: the query's own, or the one it parenthesises.
-fn result_select(query: &mut Expression) -> Option<&mut Select> {
+/// A result clause belongs to the complete query inside any surrounding parentheses.
+fn result_owner(query: &mut Expression) -> &mut Expression {
     match query {
-        Expression::Select(select) => Some(select),
-        Expression::Paren(paren) => result_select(&mut paren.this),
-        Expression::Subquery(subquery) if subquery.alias.is_none() => {
-            result_select(&mut subquery.this)
-        }
-        _ => None,
+        Expression::Paren(paren) => result_owner(&mut paren.this),
+        Expression::Subquery(subquery) => result_owner(&mut subquery.this),
+        owner => owner,
     }
+}
+
+/// Check only set operands, not subqueries in a projection or a source.
+fn writes_table(query: &Expression) -> bool {
+    let mut pending = vec![query];
+    while let Some(node) = pending.pop() {
+        match node {
+            Expression::Select(select) if select.into.is_some() => return true,
+            Expression::Union(set) => pending.extend([&set.left, &set.right]),
+            Expression::Intersect(set) => pending.extend([&set.left, &set.right]),
+            Expression::Except(set) => pending.extend([&set.left, &set.right]),
+            Expression::Paren(paren) => pending.push(&paren.this),
+            Expression::Subquery(subquery) => pending.push(&subquery.this),
+            _ => {}
+        }
+    }
+    false
 }
 
 /// The result clause `query` ends in, `XML` or `JSON`; absent when it ends in neither.
 pub(crate) fn xml_or_json_clause_name(query: &Expression) -> Option<&'static str> {
-    match query {
-        Expression::Select(select) if !select.for_xml.is_empty() => Some("XML"),
-        Expression::Select(select) if !select.for_json.is_empty() => Some("JSON"),
-        Expression::Paren(paren) => xml_or_json_clause_name(&paren.this),
+    let clause = match query {
+        Expression::Select(select) if !select.for_xml.is_empty() => return Some("XML"),
+        Expression::Select(select) if !select.for_json.is_empty() => return Some("JSON"),
+        Expression::Union(set) => set.result_clause.as_deref(),
+        Expression::Intersect(set) => set.result_clause.as_deref(),
+        Expression::Except(set) => set.result_clause.as_deref(),
+        Expression::Paren(paren) => return xml_or_json_clause_name(&paren.this),
         Expression::Subquery(subquery) if subquery.alias.is_none() => {
-            xml_or_json_clause_name(&subquery.this)
+            return xml_or_json_clause_name(&subquery.this);
         }
         _ => None,
-    }
+    };
+    clause.map(|value| match value {
+        ResultClause::Xml(_) => "XML",
+        ResultClause::Json(_) => "JSON",
+    })
 }
 
 /// Whether `query` ends in `FOR BROWSE`.
@@ -65,7 +86,11 @@ pub(crate) fn has_browse(query: &Expression) -> bool {
 
 impl<'sql> Parser<'sql> {
     /// `FOR XML mode [, directive ...]` or `FOR JSON mode [, option ...]` after `query`, when it comes next.
-    pub(crate) fn xml_or_json_clause(&mut self, mut query: Expression) -> Parsing<Expression> {
+    pub(crate) fn xml_or_json_clause(
+        &mut self,
+        mut query: Expression,
+        outer: bool,
+    ) -> Parsing<Expression> {
         if !(self.kw("FOR") && self.kw_in(1, &["XML", "JSON"])) {
             return Ok(query);
         }
@@ -76,18 +101,33 @@ impl<'sql> Parser<'sql> {
             true => self.json_options()?,
             false => self.xml_options()?,
         };
-        let Some(select) = result_select(&mut query) else {
-            return Err(self.gap("set_operation_for_xml_json", start));
-        };
-        if select.into.is_some() {
+        if xml_or_json_clause_name(&query).is_some() {
+            return Err(self.error());
+        }
+        if writes_table(&query) {
             let clause: &str = if json { "JSON" } else { "XML" };
             return Err(self.error_with(&format!(
                 "The FOR {clause} clause is not allowed in a SELECT INTO statement."
             )));
         }
-        match json {
-            true => select.for_json = options,
-            false => select.for_xml = options,
+        let clause = if json {
+            ResultClause::Json(options)
+        } else {
+            ResultClause::Xml(options)
+        };
+        match result_owner(&mut query) {
+            Expression::Select(select) => match clause {
+                ResultClause::Json(options) => select.for_json = options,
+                ResultClause::Xml(options) => select.for_xml = options,
+            },
+            _ if !outer => {
+                return Err(self
+                    .error_with("FOR XML and FOR JSON cannot serialize a nested set operation."));
+            }
+            Expression::Union(set) => set.result_clause = Some(Box::new(clause)),
+            Expression::Intersect(set) => set.result_clause = Some(Box::new(clause)),
+            Expression::Except(set) => set.result_clause = Some(Box::new(clause)),
+            _ => return Err(self.gap("set_operation_for_xml_json", start)),
         }
         Ok(query)
     }
@@ -97,7 +137,7 @@ impl<'sql> Parser<'sql> {
         let mut query: Expression = self.browse_clause(query)?;
         if self.kw("OPTION") && self.char_at(1, '(') {
             let start: usize = self.offset();
-            let Some(select) = result_select(&mut query) else {
+            let Expression::Select(select) = result_owner(&mut query) else {
                 return Err(self.gap("query_option", start));
             };
             self.at += 2;
@@ -274,7 +314,7 @@ impl<'sql> Parser<'sql> {
         if xml_or_json_clause_name(&query).is_some() {
             return Err(self.error());
         }
-        let Some(select) = result_select(&mut query) else {
+        let Expression::Select(select) = result_owner(&mut query) else {
             return Err(self.error_with(BROWSE_IN_SET_OPERATION));
         };
         if select.into.is_some() {

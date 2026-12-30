@@ -1,7 +1,9 @@
 //! Primaries: literals, variables, names, calls, `CASE`, casts, subqueries and windows.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_syntax::expressions::functions::models::{Function, JSONArray, WithinGroup};
+use sqlbabel_syntax::expressions::functions::models::{
+    ArgumentModifier, Function, JSONArray, ModifiedCall, WithinGroup,
+};
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, Star};
 use sqlbabel_syntax::expressions::operators::models::{MethodCall, Parameter, ParameterStyle};
 use sqlbabel_syntax::expressions::queries::models::{
@@ -316,13 +318,7 @@ impl<'sql> Parser<'sql> {
         }
         self.expect_char('(')?;
         let aggregate_call: bool = bare && AGGREGATES.contains(&upper.as_str());
-        if !bare && self.kw_in(0, &["DISTINCT", "ALL"]) {
-            let start = self.offset();
-            self.at += 1;
-            self.comma_list(Self::scalar)?;
-            self.expect_char(')')?;
-            return Err(self.gap("qualified_call_modifier", start));
-        }
+        let mut modifier = None;
         let mut distinct: bool = false;
         let mut args: Vec<Expression> = Vec::new();
         let star_call: bool =
@@ -345,6 +341,10 @@ impl<'sql> Parser<'sql> {
                 if !distinct {
                     self.eat_kw("ALL");
                 }
+            } else if !bare && self.eat_kw("DISTINCT") {
+                modifier = Some(ArgumentModifier::Distinct);
+            } else if !bare && self.eat_kw("ALL") {
+                modifier = Some(ArgumentModifier::All);
             }
             if bare && DATEPART_FUNCTIONS.contains(&upper.as_str()) {
                 let part: Token = self.expect_token(|token| {
@@ -384,12 +384,41 @@ impl<'sql> Parser<'sql> {
             line: 0,
             column: 0,
         }));
+        self.call_tail(node, aggregate_call, distinct, modifier)
+    }
+
+    /// Validate the suffix before choosing a scalar or aggregate node.
+    fn call_tail(
+        &mut self,
+        node: Function,
+        aggregate_call: bool,
+        distinct: bool,
+        modifier: Option<ArgumentModifier>,
+    ) -> Parsing<Expression> {
         let ignore_nulls: Option<bool> = match (self.word_at(0).as_deref(), self.kw_at(1, "NULLS"))
         {
             (Some("IGNORE"), true) => Some(true),
             (Some("RESPECT"), true) => Some(false),
             _ => None,
         };
+        if let Some(modifier) = modifier {
+            if self.kw("WITHIN") && self.kw_at(1, "GROUP")
+                || modifier == ArgumentModifier::Distinct
+                    && (self.kw("OVER") || ignore_nulls.is_some())
+            {
+                return Err(self.error());
+            }
+            if ignore_nulls.is_some() {
+                if !self.kw_at(2, "OVER") {
+                    return Err(self.error());
+                }
+                return Err(self.gap("qualified_null_treatment", self.offset()));
+            }
+            return self.window_tail(Expression::ModifiedCall(Box::new(ModifiedCall {
+                modifier,
+                call: node,
+            })));
+        }
         if ignore_nulls.is_some() {
             self.at += 2;
         }

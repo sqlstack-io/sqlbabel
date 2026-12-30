@@ -176,7 +176,7 @@ impl<'sql> Parser<'sql> {
         };
         if token.kind == TokenKind::Char('(') {
             self.has_executable = true;
-            return self.query_statement();
+            return self.query_statement(true);
         }
         if token.kind != TokenKind::Word {
             return Err(self.error());
@@ -203,7 +203,7 @@ impl<'sql> Parser<'sql> {
             "EXEC" | "EXECUTE" if self.kw_at(1, "AS") => self.impersonation(),
             "REVERT" => self.revert(),
             "WAITFOR" if self.kw_in(1, &["DELAY", "TIME"]) => self.wait_for(),
-            "SELECT" => self.query_statement(),
+            "SELECT" => self.query_statement(true),
             "WITH" => {
                 let with = self.with_clause()?;
                 match with {
@@ -603,7 +603,7 @@ impl<'sql> Parser<'sql> {
                 if self.kw("WITH") {
                     return Err(self.gap("declare_cursor", start));
                 }
-                let query: Expression = self.query_statement()?;
+                let query: Expression = self.query_statement(true)?;
                 if has_browse(&query) {
                     return Err(
                         self.error_with("'FOR BROWSE' is not allowed in cursor statements.")

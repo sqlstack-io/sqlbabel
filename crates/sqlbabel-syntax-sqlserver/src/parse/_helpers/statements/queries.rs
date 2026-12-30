@@ -73,15 +73,15 @@ pub(crate) fn empty_star(table: Option<Identifier>) -> Star {
 
 impl<'sql> Parser<'sql> {
     /// A whole query: `[WITH ...] body [ORDER BY ...] [OFFSET ... FETCH ...] [OPTION (...)]`.
-    pub(crate) fn query_statement(&mut self) -> Parsing<Expression> {
-        let query: Expression = self.query_with_ctes()?;
+    pub(crate) fn query_statement(&mut self, outer: bool) -> Parsing<Expression> {
+        let query: Expression = self.query_with_ctes(outer)?;
         self.query_tail(query)
     }
 
     /// A query including its CTEs, before statement-only clauses.
-    pub(crate) fn query_with_ctes(&mut self) -> Parsing<Expression> {
+    pub(crate) fn query_with_ctes(&mut self, outer: bool) -> Parsing<Expression> {
         let with: Option<With> = self.with_clause()?;
-        let mut query: Expression = self.query_expression()?;
+        let mut query: Expression = self.query_body(outer)?;
         if let Some(with) = with {
             set_with(&mut query, with);
         }
@@ -126,7 +126,7 @@ impl<'sql> Parser<'sql> {
 
     /// A simple projection after WITH has no query operation that can consume the CTE (422).
     pub(crate) fn cte_query(&mut self, with: With) -> Parsing<Expression> {
-        let mut query = self.query_expression()?;
+        let mut query = self.query_body(true)?;
         if let Expression::Select(select) = &query
             && select.from.is_none()
             && select.into.is_none()
@@ -159,6 +159,11 @@ impl<'sql> Parser<'sql> {
 
     /// A query expression with its `ORDER BY`, `OFFSET`/`FETCH` and `FOR XML` or `FOR JSON`.
     pub(crate) fn query_expression(&mut self) -> Parsing<Expression> {
+        self.query_body(false)
+    }
+
+    /// A query expression with its `ORDER BY`, `OFFSET`/`FETCH` and `FOR XML` or `FOR JSON`.
+    pub(super) fn query_body(&mut self, outer: bool) -> Parsing<Expression> {
         self.deeper(|parser| {
             let mut query: Expression = parser.union_expression()?;
             if parser.kw("ORDER") && parser.kw_at(1, "BY") {
@@ -199,7 +204,7 @@ impl<'sql> Parser<'sql> {
                     _ => return Err(parser.gap("set_operation_order", parser.offset())),
                 }
             }
-            parser.xml_or_json_clause(query)
+            parser.xml_or_json_clause(query, outer)
         })
     }
 
@@ -444,7 +449,7 @@ impl<'sql> Parser<'sql> {
     }
 
     /// `TOP (n) [PERCENT] [WITH TIES]`, or `TOP n` with a literal.
-    fn top(&mut self) -> Parsing<Top> {
+    pub(super) fn top(&mut self) -> Parsing<Top> {
         let (this, parenthesized) = match self.eat_char('(') {
             true => {
                 let open: usize = self.at - 1;

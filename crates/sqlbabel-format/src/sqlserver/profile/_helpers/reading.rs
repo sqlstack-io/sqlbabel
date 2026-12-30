@@ -58,11 +58,48 @@ fn lacks_layout(node: &Expression) -> bool {
     }
 }
 
-/// Read statement spans, refusing opaque or unsupported layouts even inside a block.
+/// Keep the original refusal, including the authored case of a qualified call's modifier.
+fn layout_refusal(sql: &str, statement: &Expression) -> Option<String> {
+    statement.parse_only_clause()?;
+    for node in statement.dfs() {
+        match node {
+            Expression::Insert(write) if write.top.is_some() => break,
+            Expression::Update(write) if write.top.is_some() => break,
+            Expression::Delete(write) if write.top.is_some() => break,
+            Expression::ModifiedCall(call) => {
+                if let Some(span) = call.call.span.0
+                    && let Some(word) = scan(sql)
+                        .into_iter()
+                        .skip_while(|token| {
+                            token.span.start < span.start || token.kind != TokenKind::Char('(')
+                        })
+                        .nth(1)
+                {
+                    return Some(format!(
+                        "{PARSE_FAILURE}: Incorrect syntax near '{}'.",
+                        word.value
+                    ));
+                }
+                break;
+            }
+            _ => {}
+        }
+    }
+    Some(OPAQUE_STATEMENT_FAILURE.to_string())
+}
+
+/// Read statement spans, refusing opaque or parse-only statements even inside a block.
 pub(crate) fn parse_sqlserver(sql: &str) -> Result<(Vec<Expression>, Vec<StatementSpan>), String> {
     let parsed = parse_strict(sql).map_err(|failure| match failure {
         StrictFailure::Parse(error) => format!("{PARSE_FAILURE}: {}", error.message),
     })?;
+    if let Some(reason) = parsed
+        .statements
+        .iter()
+        .find_map(|tree| layout_refusal(sql, tree))
+    {
+        return Err(reason);
+    }
     if !parsed.gaps.is_empty()
         || parsed
             .statements
