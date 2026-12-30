@@ -3,12 +3,10 @@
 # its hold every digit. A change here needs a reviewer's approval.
 form = "Round, halves to even"
 
-[not_covered.features]
-"db.functions.rint" = "answers in floating point; waits for floating-point columns"
-
 [not_covered.columns]
 "a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"
-"floating-point columns" = "next, with their own types"
+"a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
+"a 32-bit floating-point column" = "next, with its own rows"
 "a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
 "a DuckDB divide inside the rounding" = "answers in floating point; waits for floating-point columns"
 
@@ -1135,4 +1133,214 @@ operands = [{ operation = "round a whole number", operands = ["a"], digits = -1,
 types = [
   { a = "int8", inner = "int8", result = "int8" },
   { a = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "half to even"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "-bround(a)"
+operation = "negate a floating-point number"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half to even", zero = "has no sign" }]
+types = [
+  { a = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bround"]
+sql = "bround(a) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half to even", zero = "has no sign" }, "a"]
+past = "infinity or zero"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.rint"]
+sql = "rint(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "half to even"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.rint"]
+sql = "-rint(a)"
+operation = "negate a floating-point number"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half to even", zero = "keeps its sign" }]
+types = [
+  { a = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.rint"]
+sql = "rint(a) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half to even", zero = "keeps its sign" }, "a"]
+past = "infinity or zero"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "half to even"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "-round(a)"
+operation = "negate a floating-point number"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half to even", zero = "keeps its sign" }]
+types = [
+  { a = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half to even", zero = "keeps its sign" }, "a"]
+past = "error"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "half to even"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "-round(a)"
+operation = "negate a floating-point number"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half to even", zero = "keeps its sign" }]
+types = [
+  { a = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half to even", zero = "keeps its sign" }, "a"]
+past = "infinity or zero"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, 0)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "half to even"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.roundbankers"]
+sql = "roundBankers(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "half to even"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.roundbankers"]
+sql = "-roundBankers(a)"
+operation = "negate a floating-point number"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half to even", zero = "keeps its sign" }]
+types = [
+  { a = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.roundbankers"]
+sql = "roundBankers(a) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half to even", zero = "keeps its sign" }, "a"]
+past = "infinity or zero"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, 0)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "half to even"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "-round_even(a, 0)"
+operation = "negate a floating-point number"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half to even", zero = "keeps its sign" }]
+types = [
+  { a = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, 0) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "half to even", zero = "keeps its sign" }, "a"]
+past = "infinity or zero"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
 ]

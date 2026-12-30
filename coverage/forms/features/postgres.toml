@@ -884,7 +884,7 @@
 "pg.functions.math.radians" = ["Degrees to radians"]
 "pg.functions.math.random" = ["Random numbers and text"]
 "pg.functions.math.random-normal" = ["Random numbers and text"]
-"pg.functions.math.round" = ["Round, halves away from zero"]
+"pg.functions.math.round" = ["Round, halves away from zero", "Round, halves to even"]
 "pg.functions.math.scale" = ["Decimal places in use, and dropping trailing zeros"]
 "pg.functions.math.setseed" = ["Set the random seed for the session"]
 "pg.functions.math.sign" = ["Sign"]

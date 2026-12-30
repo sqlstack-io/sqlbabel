@@ -51,6 +51,9 @@ FLOAT_OPERATIONS: dict[str, str] = {
     FLOAT_DIVIDE: QUOTIENT,
 }
 NEGATE_FLOAT: str = "negate a floating-point number"
+ROUND_FLOAT: str = "round a floating-point number"
+ZERO: str = "zero"
+KEEPS_SIGN: str = "keeps its sign"
 AS_FLOAT: str = "number as floating point"
 RULE: str = "rule"
 ON_ZERO: str = "on_zero"
@@ -81,6 +84,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(FLOAT_OPERATIONS, (PAST,)),
     FLOAT_DIVIDE: (ON_ZERO, PAST),
     NEGATE_FLOAT: (),
+    ROUND_FLOAT: (ROUNDING, ZERO),
     AS_FLOAT: (RULE,),
 }
 INTEGER: str = "integer"

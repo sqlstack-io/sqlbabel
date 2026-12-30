@@ -13,6 +13,7 @@ from scripts.form_progress.constants import (
     DIVIDE,
     FLOAT_OPERATIONS,
     MULTIPLY,
+    ROUND_FLOAT,
     ROUNDING,
     WHOLE_OPERATIONS,
 )
@@ -28,6 +29,7 @@ from scripts.form_requirements.main.decimal_extremes import decimal_extremes
 from scripts.form_requirements.main.divide_cases import divide_cases
 from scripts.form_requirements.main.float_extremes import float_extremes
 from scripts.form_requirements.main.float_pairs import float_pairs
+from scripts.form_requirements.main.float_rounding import float_rounding
 from scripts.form_requirements.main.halfway_steps import halfway_steps
 from scripts.form_requirements.main.inner_rounding_cases import inner_rounding_cases
 from scripts.form_requirements.main.product_pairs import product_pairs
@@ -72,6 +74,9 @@ def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     ]
     if step.operation == AS_FLOAT:
         return _halfway_rows(requirement=requirement, step=step, place=places[0])
+    if step.operation == ROUND_FLOAT and len(names) == 1 and places == [0]:
+        kind: NumberType = requirement.columns[names[0]]
+        return [(value,) for value in float_rounding(kind)] if isinstance(kind, FloatType) else []
     operator: str = FLOAT_OPERATIONS.get(step.operation, "")
     floats: bool = all(isinstance(kind, FloatType) for kind in requirement.columns.values())
     if not operator or not floats or not isinstance(step.result, FloatType):
