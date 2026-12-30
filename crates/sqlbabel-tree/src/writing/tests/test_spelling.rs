@@ -122,8 +122,15 @@ fn given_a_decimal_when_writing_then_every_digit_and_its_type_are_kept() {
             expected_sql: "-0.005",
         },
         DecimalTestCase {
-            description: "no decimals, no point",
+            description: "no decimals, but still a decimal",
             warehouse: Warehouse::Postgres,
+            unscaled: 7,
+            scale: 0,
+            expected_sql: "7.",
+        },
+        DecimalTestCase {
+            description: "every number is a decimal on Snowflake",
+            warehouse: Warehouse::Snowflake,
             unscaled: 7,
             scale: 0,
             expected_sql: "7",

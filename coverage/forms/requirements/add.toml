@@ -77,6 +77,17 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "9000000000000000000 + 9000000000000000000 + a"
+operation = "add"
+operands = [{ operation = "add", operands = ["9000000000000000000", "9000000000000000000"] }, "a"]
+constant_type = [19, 0]
+types = [
+  { a = [10, 2], inner = [20, 0], result = [23, 2] },
+]
+
+[[requirement]]
 warehouse = "databricks"
 features = ["db.functions.plussign"]
 sql = "a + b"

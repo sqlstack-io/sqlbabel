@@ -82,6 +82,28 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.multiply"]
+sql = "a * 9000000000000000000"
+operation = "multiply"
+operands = ["a", "9000000000000000000"]
+constant_type = [19, 0]
+types = [
+  { a = [10, 2], result = [29, 2] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.multiply"]
+sql = "5000000000 * 5000000000 * a"
+operation = "multiply"
+operands = [{ operation = "multiply", operands = ["5000000000", "5000000000"] }, "a"]
+constant_type = [10, 0]
+types = [
+  { a = [10, 2], inner = [20, 0], result = [30, 2] },
+]
+
+[[requirement]]
 warehouse = "databricks"
 features = ["db.functions.asterisksign"]
 sql = "a * b"
@@ -542,6 +564,17 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "databricks"
+features = ["db.functions.asterisksign"]
+sql = "a * 2147483647."
+operation = "multiply"
+operands = ["a", "2147483647."]
+constant_type = [10, 0]
+types = [
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [21, 0] },
+]
+
+[[requirement]]
 warehouse = "bigquery"
 features = ["bq.expressions.operators.op-multiply"]
 sql = "a * b"
@@ -663,6 +696,17 @@ operation = "multiply"
 operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
 types = [
   { a = "int64", b = [10, 2], inner = [22, 2], inner_as_decimal = { a = [19, 0] }, result = [32, 4], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-star"]
+sql = "a * 2147483647."
+operation = "multiply"
+operands = ["a", "2147483647."]
+constant_type = [10, 0]
+types = [
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [20, 0], answer_type = "by value" },
 ]
 
 [[requirement]]
@@ -871,4 +915,15 @@ operation = "multiply"
 operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
 types = [
   { a = "int64", b = [10, 2], inner = [22, 2], inner_as_decimal = { a = [19, 0] }, result = [32, 4] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-star"]
+sql = "a * 2147483647."
+operation = "multiply"
+operands = ["a", "2147483647."]
+constant_type = [10, 0]
+types = [
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [18, 0] },
 ]

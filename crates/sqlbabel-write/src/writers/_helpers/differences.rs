@@ -12,7 +12,7 @@ use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::{Piece, Warehouse};
 
-use crate::writers::_helpers::constant_types::on_constant_types;
+use crate::writers::_helpers::constant_types::{as_decimals, on_constant_types};
 use crate::writers::_helpers::narrowed::{narrowed, on_written_types, tightened};
 use crate::writers::_helpers::own_conversion::converts_itself;
 use crate::writers::_helpers::whole_digits::whole_digits;
@@ -68,6 +68,7 @@ fn settle_inside(
     {
         return Ok((alone.clone(), used));
     }
+    let operands = as_decimals(source, operands, target.warehouse);
     let mut written = on_constant_types(
         on_written_types(source, &operands),
         &operands,

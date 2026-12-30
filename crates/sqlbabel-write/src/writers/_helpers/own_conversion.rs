@@ -47,7 +47,7 @@ pub(crate) fn converts_itself(
 }
 
 /// The digits of the storage ClickHouse keeps a decimal of `digits` digits in.
-fn storage(digits: u8) -> u8 {
+pub(crate) fn storage(digits: u8) -> u8 {
     [9, 18, 38]
         .into_iter()
         .find(|stored| digits <= *stored)

@@ -1,8 +1,10 @@
 //! `constant_types`: a whole number written in the query has the warehouse's own type, not the source's.
 
 use sqlbabel_tree::operations::models::{Operation, WholeType};
-use sqlbabel_tree::tree::models::{Node, Value};
+use sqlbabel_tree::tree::models::{DecimalConstant, Node, Value};
 use sqlbabel_tree::writing::models::Warehouse;
+
+use crate::writers::_helpers::own_conversion::storage;
 
 /// `operation` with the type `warehouse` gives each constant in `operands`. Only whole-number arithmetic depends on it.
 pub(crate) fn on_constant_types(
@@ -31,6 +33,44 @@ pub(crate) fn on_constant_types(
         right: kind(1, right, left),
         result,
         past,
+    }
+}
+
+/// `operands` of a decimal operation, with a whole number written as a decimal where `warehouse` would not make it one. With no decimal beside it, it would be worked out in whole numbers, which hold fewer digits. ClickHouse also squeezes it into the storage of the decimal beside it.
+pub(crate) fn as_decimals(
+    operation: Operation,
+    operands: Vec<Node>,
+    warehouse: Warehouse,
+) -> Vec<Node> {
+    let squeezed = match operation {
+        Operation::Arithmetic { left, right, .. } => {
+            warehouse == Warehouse::ClickHouse
+                && operands.iter().zip([(left, right), (right, left)]).any(
+                    |(operand, (own, other))| {
+                        is_whole(operand) && storage(own.precision) > storage(other.precision)
+                    },
+                )
+        }
+        Operation::Negate(_) => false,
+        _ => return operands,
+    };
+    if !squeezed && !operands.iter().all(is_whole) {
+        return operands;
+    }
+    operands.into_iter().map(as_decimal).collect()
+}
+
+fn is_whole(operand: &Node) -> bool {
+    matches!(operand, Node::Value(Value::Integer(_)))
+}
+
+fn as_decimal(operand: Node) -> Node {
+    match operand {
+        Node::Value(Value::Integer(number)) => Node::Value(Value::Decimal(DecimalConstant {
+            unscaled: number.into(),
+            scale: 0,
+        })),
+        other => other,
     }
 }
 
