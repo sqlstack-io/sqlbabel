@@ -65,7 +65,7 @@ def kept_elsewhere(requirement: Requirement) -> DecimalType | None:
         not isinstance(step, Step)
         or step.operation != DIVIDE
         or step.result is not None
-        or any(inner.operation == DIVIDE for one in step.operands for inner in steps_of(one))
+        or any(inner.operation == DIVIDE for inner in steps_of(step)[1:])
     ):
         return None
     dividend, divisor = (
