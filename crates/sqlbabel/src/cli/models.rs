@@ -70,7 +70,7 @@ pub enum Command {
     Convert(ConvertArguments),
     /// Convert a query and run it on DuckDB over small fixtures, optionally checking its rows.
     Run(RunArguments),
-    /// Check that Snowflake SQL parses and holds nothing Snowflake rejects, without converting it.
+    /// Check SQL syntax and available dialect rules without converting the SQL.
     Check(CheckArguments),
     /// Replay converted SQL over a DuckDB inputs database and compare with recorded results.
     Compare(CompareArguments),
@@ -223,7 +223,7 @@ pub struct CompareArguments {
 pub struct CheckArguments {
     /// The SQL file; standard input when absent or `-`.
     pub path: Option<PathBuf>,
-    /// The dialect the SQL is written in, whose own rules are checked.
+    /// The dialect the SQL is written in. SQL Server checks syntax only.
     #[arg(long, value_enum, default_value_t = CheckDialect::Snowflake)]
     pub dialect: CheckDialect,
     /// How to print the report on standard output.
@@ -700,7 +700,7 @@ pub enum TargetDialect {
     Snowflake,
 }
 
-/// The dialect `check` reads: Snowflake, PostgreSQL and SQLite have rules; the others are named so `check` can say it has none for them yet.
+/// The dialect `check` reads, including named dialects it cannot check yet.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
 pub enum CheckDialect {
     /// Snowflake SQL.
@@ -710,6 +710,8 @@ pub enum CheckDialect {
     Postgres,
     /// SQLite.
     Sqlite,
+    /// SQL Server (syntax only).
+    Sqlserver,
     /// Databricks SQL, which `check` has no rules for yet.
     Databricks,
     /// DuckDB SQL, which `check` has no rules for yet.
