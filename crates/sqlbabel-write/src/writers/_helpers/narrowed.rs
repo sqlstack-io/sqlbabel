@@ -1,0 +1,105 @@
+//! `narrowed`: an answer with more digits than the warehouse holds, in the widest type it has.
+
+use sqlbabel_tree::operations::main::exact_result::exact_result;
+use sqlbabel_tree::operations::models::{DecimalType, DivideResult, Operation, Operator, Steps};
+use sqlbabel_tree::tree::models::Node;
+use sqlbabel_tree::writing::models::Warehouse;
+
+use crate::writers::constants::{FEWEST_WHOLE, MAX_PRECISION};
+
+/// The same calculation in `warehouse`'s widest type that keeps every decimal the answer has. Only digits before the point are given up, and `FEWEST_WHOLE` must be left. Each side of an add or subtract must fit that type: 38-digit warehouses line up the sides first, and would fail on two large ones even when their sum is small. `None` when the type is not too wide, or that cannot be done.
+pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Operation> {
+    let Operation::Arithmetic {
+        operator,
+        left,
+        right,
+        result,
+        steps: Steps::Exact,
+    } = operation
+    else {
+        return None;
+    };
+    let exact = exact_result(operator, left, right)?;
+    let scale = result.scale.min(exact.scale);
+    let held = match warehouse {
+        Warehouse::Snowflake | Warehouse::Databricks | Warehouse::DuckDb => {
+            MAX_PRECISION.checked_sub(scale)?
+        }
+        Warehouse::BigQuery => MAX_PRECISION,
+        Warehouse::Postgres | Warehouse::ClickHouse => return None,
+    };
+    let fits = whole(result).min(whole(exact)) <= held;
+    let sides_fit = operator == Operator::Multiply || whole(left).max(whole(right)) <= held;
+    if fits || held < FEWEST_WHOLE || !sides_fit {
+        return None;
+    }
+    Some(Operation::Arithmetic {
+        operator,
+        left,
+        right,
+        result: DecimalType {
+            precision: held.checked_add(scale)?,
+            scale,
+        },
+        steps: Steps::Exact,
+    })
+}
+
+/// `operation` on the types its operands were written in, which are narrower where one was narrowed.
+pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Operation {
+    let written = |position: usize, declared: DecimalType| {
+        operands
+            .get(position)
+            .and_then(written_type)
+            .unwrap_or(declared)
+    };
+    match operation {
+        Operation::Arithmetic {
+            operator,
+            left,
+            right,
+            result,
+            steps,
+        } => Operation::Arithmetic {
+            operator,
+            left: written(0, left),
+            right: written(1, right),
+            result,
+            steps,
+        },
+        Operation::ExactDivide {
+            dividend,
+            divisor,
+            result,
+            rounding,
+            on_zero,
+        } => Operation::ExactDivide {
+            dividend: written(0, dividend),
+            divisor: written(1, divisor),
+            result,
+            rounding,
+            on_zero,
+        },
+        Operation::Negate(value) => Operation::Negate(written(0, value)),
+    }
+}
+
+/// The type of an operation's answer. `None` for a column, a constant, or an answer without one type.
+fn written_type(node: &Node) -> Option<DecimalType> {
+    let Node::Operation { operation, .. } = node else {
+        return None;
+    };
+    match *operation {
+        Operation::Arithmetic { result, .. }
+        | Operation::ExactDivide {
+            result: DivideResult::Fixed(result),
+            ..
+        } => Some(result),
+        Operation::Negate(value) => Some(value),
+        Operation::ExactDivide { .. } => None,
+    }
+}
+
+fn whole(kind: DecimalType) -> u8 {
+    kind.precision.saturating_sub(kind.scale)
+}

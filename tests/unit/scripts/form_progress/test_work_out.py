@@ -11,6 +11,7 @@ from scripts.form_progress.types import Answer, Row
 from tests.unit.scripts.form_progress._test_types import (
     AnswersTestCase,
     DirectionTestCase,
+    ElsewhereTestCase,
     NestedTestCase,
     OverflowTestCase,
     ReaderTestCase,
@@ -21,6 +22,7 @@ from tests.unit.scripts.form_progress.helpers import (
     NESTED_TREE,
     SUBTRACT,
     SUBTRACT_TREE,
+    SUM_LESS_A_SIDE,
     TREE,
     WHOLE,
     WRAPS,
@@ -42,6 +44,8 @@ _PAST_128_BITS: Row = ("24305883351495604533098186245126300819", "7")
 _WRAPPED: str = "-170141183460469231731687303715884105723"
 _UNWRAPPED: str = "170141183460469231731687303715884105733"
 _WRAPS_NAMED: list[str] = ["ClickHouse answer that wrapped round"]
+_LARGEST: str = "9" * 38
+_ELSEWHERE: list[str] = ["answer too large for the other warehouse"]
 _OUT_OF_RANGE: Answer = {"error": "out of range"}
 _ZERO_ERROR: Answer = {"error": "division by zero"}
 
@@ -264,3 +268,43 @@ def test_given_a_number_that_wrapped_round_when_compared_then_only_the_right_ans
         requirement=WRAPS,
     )
     assert found.directions["clickhouse to duckdb"] == {test_case.expected_outcome: 1}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ElsewhereTestCase(
+            "a sum inside reaches 39 digits",
+            (_LARGEST, "1"),
+            _OUT_OF_RANGE,
+            _ELSEWHERE,
+            "overflow_differs",
+        ),
+        ElsewhereTestCase("the same, not named", (_LARGEST, "1"), _OUT_OF_RANGE, [], "wrong"),
+        ElsewhereTestCase("NULL for it", (_LARGEST, "1"), None, _ELSEWHERE, "wrong"),
+        ElsewhereTestCase("another number for it", (_LARGEST, "1"), "1", _ELSEWHERE, "wrong"),
+        ElsewhereTestCase(
+            "38 digits are held", (_LARGEST, "0"), _OUT_OF_RANGE, _ELSEWHERE, "wrong"
+        ),
+        ElsewhereTestCase(
+            "two large sides cancel out",
+            (_LARGEST, f"-{_LARGEST}"),
+            _OUT_OF_RANGE,
+            _ELSEWHERE,
+            "wrong",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_target_that_fails_when_compared_then_one_of_the_sources_answers_must_not_fit_it(
+    test_case: ElsewhereTestCase,
+) -> None:
+    right: dict[Row, Answer] = {row: row[0] for row in required_rows(SUM_LESS_A_SIDE)}
+    found: Progress = progress(
+        tree=TREE,
+        own=right,
+        theirs=right | {test_case.row: test_case.theirs},
+        differences=test_case.differences,
+        requirement=SUM_LESS_A_SIDE,
+    )
+    assert found.directions["postgres to duckdb"] == {test_case.expected_outcome: 1}

@@ -5,6 +5,8 @@ use sqlbabel_tree::operations::main::operator_sql::operator_sql;
 use sqlbabel_tree::operations::models::{DecimalType, Operator};
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::product_in_parts::product_in_parts;
+
 /// The most digits a Snowflake number holds.
 const MAX_PRECISION: u8 = 38;
 /// The most of them after the point.
@@ -53,6 +55,7 @@ pub(crate) fn arithmetic(
     }
     let fits = |scale: u8| {
         whole(result)
+            .min(whole(exact))
             .checked_add(scale)
             .is_some_and(|digits| digits <= MAX_PRECISION)
     };
@@ -63,8 +66,12 @@ pub(crate) fn arithmetic(
         precision: left.precision.checked_add(right.scale)?,
         scale: exact.scale,
     };
-    (wide.precision <= MAX_PRECISION && wide.scale <= MAX_SCALE && fits(wide.scale))
-        .then(|| cast(widened(operator, wide), result))
+    if wide.precision <= MAX_PRECISION && wide.scale <= MAX_SCALE && fits(wide.scale) {
+        return Some(cast(widened(operator, wide), result));
+    }
+    (operator == Operator::Multiply)
+        .then(|| product_in_parts(left, right, result))
+        .flatten()
 }
 
 /// The decimals Snowflake's own operator keeps.

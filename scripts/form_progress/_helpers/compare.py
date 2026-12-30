@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from fractions import Fraction
 
+from scripts.form_progress._helpers.held import is_too_large_elsewhere
 from scripts.form_progress._helpers.meaning import is_quotient_cut, is_wrapped, right_answer
 from scripts.form_progress.constants import (
     BOTH_DIFFER,
@@ -17,9 +18,11 @@ from scripts.form_progress.constants import (
     NULL_OVER_ZERO,
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
+    OVERFLOWS,
     QUOTIENT_DECIMALS,
     REFUSED,
     TOO_LARGE,
+    TOO_LARGE_ELSEWHERE,
     WRAPPED,
     WRONG,
 )
@@ -68,9 +71,13 @@ def direction_outcome(
             if requirement.warehouse == target or TOO_LARGE not in differences:
                 return WRONG
             overflows = True
+        elif TOO_LARGE_ELSEWHERE in differences and is_too_large_elsewhere(
+            requirement=requirement, row=row, pair=pair, target=target
+        ):
+            overflows = True
         elif not _is_allowed(requirement=requirement, row=row, pair=pair, differences=differences):
             return WRONG
-    others: bool = any(name != TOO_LARGE for name in differences)
+    others: bool = any(name not in OVERFLOWS for name in differences)
     if overflows:
         return BOTH_DIFFER if others else OVERFLOW_DIFFERS
     return KNOWN_DIFFERENCE if others else EXACT

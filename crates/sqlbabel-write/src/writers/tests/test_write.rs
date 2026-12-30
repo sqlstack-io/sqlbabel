@@ -1,13 +1,17 @@
-use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
+use sqlbabel_tree::operations::models::{
+    DecimalType, DivideResult, OnZero, Operation, Operator, Rounding,
+};
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
-use crate::writers::constants::{NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE};
+use crate::writers::constants::{
+    NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE, TOO_LARGE_ELSEWHERE,
+};
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
-    DIGIT, clickhouse_divide, divide_to_one_decimal, postgres_divide,
+    DIGIT, clickhouse_divide, divide_to_one_decimal, postgres_arithmetic, postgres_divide,
 };
 use crate::writers::tests::test_types::{DifferenceTestCase, MissingRecipeTestCase};
 
@@ -187,6 +191,69 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             description: "one its type always holds is not",
             node: divide_to_one_decimal(6),
             warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_answer_wider_than_the_warehouse_holds_when_writing_then_only_whole_digits_are_given_up()
+{
+    let test_cases = [
+        DifferenceTestCase {
+            description: "PostgreSQL holds it",
+            node: postgres_arithmetic(Operator::Add, 0, 0),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "39 digits elsewhere, named even in strict",
+            node: postgres_arithmetic(Operator::Add, 0, 0),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![TOO_LARGE_ELSEWHERE]),
+        },
+        DifferenceTestCase {
+            description: "18 digits left before the point",
+            node: postgres_arithmetic(Operator::Multiply, 10, 10),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![TOO_LARGE_ELSEWHERE]),
+        },
+        DifferenceTestCase {
+            description: "17 are too few",
+            node: postgres_arithmetic(Operator::Multiply, 10, 11),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "multiply",
+            }),
+        },
+        DifferenceTestCase {
+            description: "two large sides can be close, and one does not fit",
+            node: postgres_arithmetic(Operator::Subtract, 10, 2),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "subtract",
+            }),
+        },
+        DifferenceTestCase {
+            description: "ClickHouse holds 76 digits",
+            node: postgres_arithmetic(Operator::Multiply, 10, 2),
+            warehouse: Warehouse::ClickHouse,
             allowed: Differences::Refused,
             expected_differences: Ok(vec![]),
         },

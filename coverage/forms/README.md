@@ -94,8 +94,8 @@ out in writing, or a `progress.toml` that is out of date. Its words:
 - `not_read`: the reader refused it.
 - `exact`: every answer is the source warehouse's.
 - `known_difference`: they differ only where the writer names an approved difference.
-- `overflow_differs`: the right answer has more digits than its type holds, and one warehouse fails
-  where the other still returns it. No number is wrong. Such a direction is not exact, and the
+- `overflow_differs`: the right answer has more digits than its type, or than the other warehouse,
+  holds, and one warehouse fails where the other still returns it. No number is wrong. Such a direction is not exact, and the
   writer must name the difference. Naming one the answers never show changes nothing.
 - `known_difference_and_overflow_differs`: both of the above.
 - `refused`: the writer has no SQL for it.

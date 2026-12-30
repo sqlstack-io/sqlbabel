@@ -5,6 +5,8 @@ use sqlbabel_tree::operations::main::operator_sql::operator_sql;
 use sqlbabel_tree::operations::models::{DecimalType, Operator};
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::product_in_parts::product_in_parts;
+
 /// The most digits a Databricks decimal holds.
 const MAX_PRECISION: u8 = 38;
 /// The decimals an answer past that many digits still keeps, when it has them.
@@ -36,14 +38,17 @@ pub(crate) fn arithmetic(
     }
     let fits = |scale: u8| {
         whole(result)
+            .min(whole(exact))
             .checked_add(scale)
             .is_some_and(|digits| digits <= MAX_PRECISION)
     };
     if (own.scale == exact.scale || own.scale == result.scale) && fits(own.scale) {
         return Some(cast(plain(), result));
     }
-    if !fits(exact.scale) || (operator == Operator::Multiply && exact.precision > MAX_PRECISION) {
-        return None;
+    if !fits(exact.scale) {
+        return (operator == Operator::Multiply)
+            .then(|| product_in_parts(left, right, result))
+            .flatten();
     }
     let (left_shift, right_shift) = if operator == Operator::Multiply {
         (left.scale, right.scale)

@@ -5,27 +5,30 @@ use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Steps};
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
-use sqlbabel_tree::writing::models::Piece;
+use sqlbabel_tree::writing::models::{Piece, Warehouse};
 
+use crate::writers::_helpers::narrowed::{narrowed, on_written_types};
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, MAX_PRECISION, MOST_DECIMALS, NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE,
-    WRAPPED,
+    TOO_LARGE_ELSEWHERE, WRAPPED,
 };
 use crate::writers::models::{Differences, KnownDifference};
 
 /// `node` with each operation `recipe` cannot write replaced by its approved stand-in, if it has one, and each difference that makes, once.
 pub(crate) fn settle(
     node: &Node,
+    warehouse: Warehouse,
     recipe: fn(Operation) -> Option<Vec<Piece>>,
     differences: Differences,
 ) -> Result<(Node, Vec<KnownDifference>), Refusal> {
-    settle_inside(node, recipe, differences, false)
+    settle_inside(node, warehouse, recipe, differences, false)
 }
 
 /// `inside` is whether another operation uses the answer.
 fn settle_inside(
     node: &Node,
+    warehouse: Warehouse,
     recipe: fn(Operation) -> Option<Vec<Piece>>,
     differences: Differences,
     inside: bool,
@@ -43,7 +46,7 @@ fn settle_inside(
             .any(|operand| matches!(operand, Node::Operation { .. }));
     let (operands, inner): (Vec<Node>, Vec<Vec<KnownDifference>>) = operands
         .iter()
-        .map(|operand| settle_inside(operand, recipe, differences, true))
+        .map(|operand| settle_inside(operand, warehouse, recipe, differences, true))
         .collect::<Result<Vec<_>, _>>()?
         .into_iter()
         .unzip();
@@ -53,17 +56,25 @@ fn settle_inside(
             used.push(difference);
         }
     }
-    let stand_in = if recipe(*operation).is_some() {
+    let source = *operation;
+    let written = on_written_types(source, &operands);
+    let stand_in = if recipe(written).is_some() {
         None
     } else {
-        null_over_zero(*operation, recipe)
-            .or_else(|| unwrapped(*operation, recipe))
-            .or_else(|| quotient_decimals(*operation, recipe).filter(|_| alone))
+        null_over_zero(written, recipe)
+            .or_else(|| unwrapped(written, recipe))
+            .or_else(|| quotient_decimals(written, recipe).filter(|_| alone))
+            .or_else(|| {
+                let other = narrowed(written, warehouse)?;
+                recipe(other).map(|_| (other, TOO_LARGE_ELSEWHERE))
+            })
     };
     let operation = match stand_in {
-        Some((_, difference)) if differences == Differences::Refused => {
+        Some((_, difference))
+            if differences == Differences::Refused && difference != TOO_LARGE_ELSEWHERE =>
+        {
             return Err(Refusal::OnlyWithDifference {
-                operation: operation_name(*operation),
+                operation: operation_name(source),
                 difference: difference.name,
             });
         }
@@ -73,9 +84,9 @@ fn settle_inside(
             }
             other
         }
-        None => *operation,
+        None => written,
     };
-    if can_be_too_large(operation) && !used.contains(&TOO_LARGE) {
+    if can_be_too_large(source) && !used.contains(&TOO_LARGE) {
         used.push(TOO_LARGE);
     }
     let settled = Node::Operation {

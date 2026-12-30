@@ -23,7 +23,7 @@ pub fn write(
         Warehouse::ClickHouse => sqlbabel_write_clickhouse::recipes::main::recipe::recipe,
         Warehouse::DuckDb => sqlbabel_write_duckdb::recipes::main::recipe::recipe,
     };
-    let (settled, used) = settle(node, recipe, differences)?;
+    let (settled, used) = settle(node, warehouse, recipe, differences)?;
     Ok(Written {
         sql: write_sql(&settled, warehouse, recipe)?,
         differences: used,

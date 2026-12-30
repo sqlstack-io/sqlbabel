@@ -12,6 +12,7 @@ WAREHOUSES: tuple[str, ...] = (
     "clickhouse",
     "duckdb",
 )
+BIGQUERY: str = "bigquery"
 UPPER_CASE_NAMES: frozenset[str] = frozenset({"snowflake"})
 FORM_DIRECTORY: str = "coverage/forms"
 REQUIREMENTS_DIRECTORY: str = "coverage/forms/requirements"
@@ -46,9 +47,13 @@ NULL_OVER_ZERO: str = "NULL divided by zero"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
 WRAPPED: str = "ClickHouse answer that wrapped round"
 TOO_LARGE: str = "answer too large for its type"
+TOO_LARGE_ELSEWHERE: str = "answer too large for the other warehouse"
+OVERFLOWS: frozenset[str] = frozenset({TOO_LARGE, TOO_LARGE_ELSEWHERE})
 FEWEST_DECIMALS: int = 16
 MOST_DECIMALS: int = 20
 MAX_PRECISION: int = 38
+DIGITS_HELD: dict[str, int] = {"snowflake": 38, "databricks": 38, "duckdb": 38}
+BIGNUMERIC_LIMIT: Fraction = Fraction(2**255, 10**38)
 LARGEST_GAP: Fraction = Fraction(5, 10**17)
 OUT_OF_RANGE: str = "out of range"
 

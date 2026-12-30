@@ -3,7 +3,7 @@
 /// Whether SQL may differ from the source in an approved way.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Differences {
-    /// Only exact SQL. Anything else is refused. An answer too large for its type is still named.
+    /// Only exact SQL. Anything else is refused. An answer too large for its type, or for the warehouse, is still named.
     Refused,
     /// An approved known difference, where the warehouse has no exact SQL.
     Allowed,

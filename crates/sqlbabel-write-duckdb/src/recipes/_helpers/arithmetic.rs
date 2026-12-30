@@ -5,6 +5,8 @@ use sqlbabel_tree::operations::main::operator_sql::operator_sql;
 use sqlbabel_tree::operations::models::{DecimalType, Operator};
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::product_in_parts::product_in_parts;
+
 /// The most digits a DuckDB decimal holds.
 const MAX_PRECISION: u8 = 38;
 /// The most digits DuckDB multiplies in 64 bits, which it stays in when both sides fit.
@@ -34,9 +36,11 @@ pub(crate) fn arithmetic(
         }),
         scale: exact.scale,
     };
-    let needed = whole(result).checked_add(exact.scale)?;
+    let needed = whole(result).min(whole(exact)).checked_add(exact.scale)?;
     if needed > MAX_PRECISION {
-        return None;
+        return (operator == Operator::Multiply)
+            .then(|| product_in_parts(left, right, result))
+            .flatten();
     }
     let plain = || {
         vec![

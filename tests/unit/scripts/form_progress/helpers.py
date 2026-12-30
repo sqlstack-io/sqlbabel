@@ -103,6 +103,30 @@ WRAPS: Requirement = Requirement(
     constant_type=None,
     answer_type=DecimalType(38, 0),
 )
+_INTEGER: DecimalType = DecimalType(38, 0)
+SUM_LESS_A_SIDE: Requirement = Requirement(
+    form="Subtract",
+    warehouse="postgres",
+    features=("subtract",),
+    sql="a + b - b",
+    asks=Step(
+        operation="subtract",
+        operands=(
+            Step(
+                operation="add",
+                operands=("a", "b"),
+                result=DecimalType(39, 0),
+                settings={"steps": "exact"},
+            ),
+            "b",
+        ),
+        result=DecimalType(40, 0),
+        settings={"steps": "exact"},
+    ),
+    columns={"a": _INTEGER, "b": _INTEGER},
+    constant_type=None,
+    answer_type=None,
+)
 
 
 def right_answers() -> dict[Row, Answer]:

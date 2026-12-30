@@ -54,3 +54,12 @@ class FeatureTestCase:
     description: str
     left_out: dict[str, str]
     expected_problems: list[str]
+
+
+@dataclass(frozen=True)
+class ElsewhereTestCase:
+    description: str
+    row: tuple[str, str]
+    theirs: Answer
+    differences: list[str]
+    expected_outcome: str

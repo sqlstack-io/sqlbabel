@@ -1,0 +1,73 @@
+"""Whether an answer has more digits than another warehouse can hold."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from fractions import Fraction
+
+from scripts.form_progress._helpers.meaning import values_of, worked_out
+from scripts.form_progress._helpers.steps import steps_of
+from scripts.form_progress.constants import (
+    BIGNUMERIC_LIMIT,
+    BIGQUERY,
+    DIGITS_HELD,
+    DIVIDE,
+    MULTIPLY,
+    NEGATE,
+    OUT_OF_RANGE,
+)
+from scripts.form_progress.models import Requirement, Step, Worked
+from scripts.form_progress.types import Answer, Operand, Row, Values
+
+
+def is_too_large_elsewhere(
+    *, requirement: Requirement, row: Row, pair: tuple[Answer, Answer], target: str
+) -> bool:
+    """The source gives the right number, and one of its own answers does not fit `target`."""
+    own, theirs = pair
+    if theirs != {"error": OUT_OF_RANGE} or not isinstance(own, str):
+        return False
+    values: Values = values_of(requirement=requirement, row=row)
+    right: Worked = worked_out(operand=requirement.asks, values=values, requirement=requirement)
+    if right.number != Fraction(own):
+        return False
+    # Only the expression's own operations count, never a number the written SQL makes on the way.
+    for step in steps_of(requirement.asks):
+        number: Fraction | None = worked_out(
+            operand=step, values=values, requirement=requirement
+        ).number
+        decimals: int | None = _decimals(operand=step, requirement=requirement)
+        if number is not None and decimals is not None:
+            limit: Fraction | None = _limit(target=target, decimals=decimals)
+            if limit is not None and abs(number) >= limit:
+                return True
+    return False
+
+
+def _limit(*, target: str, decimals: int) -> Fraction | None:
+    """The smallest number `target` cannot hold with that many decimals."""
+    if target in DIGITS_HELD:
+        return Fraction(10) ** (DIGITS_HELD[target] - decimals)
+    return BIGNUMERIC_LIMIT if target == BIGQUERY else None
+
+
+def _decimals(*, operand: Operand, requirement: Requirement) -> int | None:
+    """The most decimals an answer can really have. `None` when the values decide."""
+    if not isinstance(operand, Step):
+        if operand in requirement.columns:
+            return requirement.columns[operand].scale
+        return max(0, -int(Decimal(operand).as_tuple().exponent))
+    found: list[int] = []
+    for one in operand.operands:
+        decimals: int | None = _decimals(operand=one, requirement=requirement)
+        if decimals is None:
+            return None
+        found.append(decimals)
+    if operand.operation == NEGATE:
+        return found[0]
+    if operand.result is None:
+        return None
+    if operand.operation == DIVIDE:
+        return operand.result.scale
+    exact: int = sum(found) if operand.operation == MULTIPLY else max(found)
+    return min(operand.result.scale, exact)

@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 
-from scripts.form_progress._helpers.steps import kind_of
-from scripts.form_progress._helpers.wrapping import signed_128
+from scripts.form_progress._helpers.steps import kind_of, signed_128
 from scripts.form_progress.constants import (
     ADD,
     DIVIDE,
@@ -30,18 +29,18 @@ from scripts.form_requirements.models import DecimalType
 
 def right_answer(*, requirement: Requirement, row: Row) -> Worked:
     """The answer with every step exact. An engine may work on the zero stored under a NULL."""
-    values: Values = _values(requirement=requirement, row=row)
-    found: Worked = _work(operand=requirement.asks, values=values, requirement=requirement)
+    values: Values = values_of(requirement=requirement, row=row)
+    found: Worked = worked_out(operand=requirement.asks, values=values, requirement=requirement)
     zeros: Values = {name: text or "0" for name, text in values.items()}
-    stored: Worked = _work(operand=requirement.asks, values=zeros, requirement=requirement)
+    stored: Worked = worked_out(operand=requirement.asks, values=zeros, requirement=requirement)
     return Worked(number=found.number, too_large=found.too_large or stored.too_large)
 
 
 def is_wrapped(*, requirement: Requirement, row: Row, own: Answer) -> bool:
     """Whether `own` is what ClickHouse's 128-bit steps give."""
-    values: Values = _values(requirement=requirement, row=row)
+    values: Values = values_of(requirement=requirement, row=row)
     try:
-        found: Worked = _work(
+        found: Worked = worked_out(
             operand=requirement.asks, values=values, requirement=requirement, wraps=True
         )
     except OverflowError:
@@ -78,9 +77,10 @@ def is_quotient_cut(*, requirement: Requirement, row: Row, own: str, theirs: str
     step: Operand = requirement.asks
     if kept is None or not isinstance(step, Step):
         return False
-    values: Values = _values(requirement=requirement, row=row)
+    values: Values = values_of(requirement=requirement, row=row)
     left, right = (
-        _work(operand=one, values=values, requirement=requirement).number for one in step.operands
+        worked_out(operand=one, values=values, requirement=requirement).number
+        for one in step.operands
     )
     if left is None or not right:
         return False
@@ -93,18 +93,20 @@ def is_quotient_cut(*, requirement: Requirement, row: Row, own: str, theirs: str
     )
 
 
-def _values(*, requirement: Requirement, row: Row) -> Values:
+def values_of(*, requirement: Requirement, row: Row) -> Values:
+    """The row's values by column."""
     return dict(zip(requirement.columns, row, strict=True))
 
 
-def _work(
+def worked_out(
     *, operand: Operand, values: Values, requirement: Requirement, wraps: bool = False
 ) -> Worked:
+    """The answer of one part of the expression."""
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)
         return Worked(number=None if text is None else Fraction(text), too_large=False)
     sides: list[Worked] = [
-        _work(operand=one, values=values, requirement=requirement, wraps=wraps)
+        worked_out(operand=one, values=values, requirement=requirement, wraps=wraps)
         for one in operand.operands
     ]
     too_large: bool = any(side.too_large for side in sides)

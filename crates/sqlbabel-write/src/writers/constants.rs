@@ -30,8 +30,17 @@ pub const TOO_LARGE: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes",
 };
 
+/// PostgreSQL and BigQuery answer in types wider than 38 digits, which other warehouses do not have. Named even where only exact SQL is allowed: no number changes.
+pub const TOO_LARGE_ELSEWHERE: KnownDifference = KnownDifference {
+    name: "answer too large for the other warehouse",
+    reason: "The source's type holds more digits than the other warehouse has. Every decimal is kept, and an answer with too many digits before the point fails there.",
+    largest_gap: "none: no number changes",
+};
+
 /// The most digits every warehouse's decimal holds.
 pub(crate) const MAX_PRECISION: u8 = 38;
+/// The fewest digits before the point an answer may be narrowed to: what a 64-bit whole number holds.
+pub(crate) const FEWEST_WHOLE: u8 = 18;
 /// The fewest decimals that may stand in for PostgreSQL's.
 pub(crate) const FEWEST_DECIMALS: u8 = 16;
 /// The most: as many as PostgreSQL keeps for `1 / 3`.

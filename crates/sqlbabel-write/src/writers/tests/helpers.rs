@@ -1,10 +1,34 @@
-use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
+use sqlbabel_tree::operations::main::exact_result::exact_result;
+use sqlbabel_tree::operations::models::{
+    DecimalType, DivideResult, OnZero, Operation, Operator, Rounding, Steps,
+};
 use sqlbabel_tree::tree::models::{DecimalConstant, Node, Value};
 
 pub(crate) const DIGIT: DecimalType = DecimalType {
     precision: 1,
     scale: 0,
 };
+
+/// PostgreSQL's `+`, `-` or `*`, which keeps every digit of two 38-digit sides with these decimals.
+pub(crate) fn postgres_arithmetic(operator: Operator, left: u8, right: u8) -> Node {
+    let kind = |scale: u8| DecimalType {
+        precision: 38,
+        scale,
+    };
+    Node::Operation {
+        operation: Operation::Arithmetic {
+            operator,
+            left: kind(left),
+            right: kind(right),
+            result: exact_result(operator, kind(left), kind(right)).unwrap_or(DIGIT),
+            steps: Steps::Exact,
+        },
+        operands: vec![
+            Node::Value(Value::Integer(1)),
+            Node::Value(Value::Integer(3)),
+        ],
+    }
+}
 
 /// PostgreSQL's own divide, whose values decide its decimals.
 pub(crate) fn postgres_divide(dividend: Node) -> Node {
