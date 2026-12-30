@@ -1,8 +1,7 @@
 //! `converts_itself`: where a warehouse makes the wanted decimal of a whole number without being told.
 
 use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
-use sqlbabel_tree::operations::models::{DecimalType, WholeType};
-use sqlbabel_tree::tree::models::ColumnType;
+use sqlbabel_tree::operations::models::{DecimalType, NumberType, WholeType};
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::main::column_type::column_type;
@@ -17,15 +16,15 @@ pub(crate) fn converts_itself(value: WholeType, result: DecimalType, warehouse: 
             }
     };
     match (column_type(value, warehouse), warehouse) {
-        (Some(ColumnType::Decimal(stored)), _) => stored == result,
-        (Some(ColumnType::Whole(_)), Warehouse::Postgres | Warehouse::BigQuery) => {
+        (Some(NumberType::Decimal(stored)), _) => stored == result,
+        (Some(NumberType::Whole(_)), Warehouse::Postgres | Warehouse::BigQuery) => {
             digits_of_whole(value).is_some_and(own)
         }
-        (Some(ColumnType::Whole(stored)), Warehouse::Databricks) => match stored.bits {
+        (Some(NumberType::Whole(stored)), Warehouse::Databricks) => match stored.bits {
             64 => own(20),
             _ => digits_of_whole(stored).is_some_and(own),
         },
-        (Some(ColumnType::Whole(stored)), Warehouse::DuckDb) if stored.bits <= 64 => {
+        (Some(NumberType::Whole(stored)), Warehouse::DuckDb) if stored.bits <= 64 => {
             digits_of_whole(stored).is_some_and(own)
         }
         _ => false,

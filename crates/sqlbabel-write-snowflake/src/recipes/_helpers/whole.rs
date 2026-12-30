@@ -1,8 +1,7 @@
 //! `whole`: Snowflake's SQL for whole numbers, which it holds as numbers without decimals.
 
 use sqlbabel_tree::operations::main::exact_result::exact_result;
-use sqlbabel_tree::operations::models::{DecimalType, Operator, WholeType};
-use sqlbabel_tree::tree::models::ColumnType;
+use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::arithmetic::arithmetic;
@@ -47,7 +46,7 @@ pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Option<
 
 fn stored(kind: WholeType) -> Option<DecimalType> {
     match column_type(kind)? {
-        ColumnType::Decimal(decimal) => Some(decimal),
-        ColumnType::Whole(_) | ColumnType::Other => None,
+        NumberType::Decimal(decimal) => Some(decimal),
+        NumberType::Whole(_) => None,
     }
 }

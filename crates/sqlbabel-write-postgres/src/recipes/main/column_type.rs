@@ -1,10 +1,9 @@
 //! `column_type`: the PostgreSQL column type each whole-number type becomes.
 
-use sqlbabel_tree::operations::models::{DecimalType, WholeType};
-use sqlbabel_tree::tree::models::ColumnType;
+use sqlbabel_tree::operations::models::{DecimalType, NumberType, WholeType};
 
 /// The smallest type that holds every value of `kind`. `None` when PostgreSQL has no type that holds every value.
-pub fn column_type(kind: WholeType) -> Option<ColumnType> {
+pub fn column_type(kind: WholeType) -> Option<NumberType> {
     Some(match (kind.bits, kind.signed) {
         (8, _) | (16, true) => whole(16),
         (16, false) | (32, true) => whole(32),
@@ -16,12 +15,12 @@ pub fn column_type(kind: WholeType) -> Option<ColumnType> {
     })
 }
 
-fn whole(bits: u16) -> ColumnType {
-    ColumnType::Whole(WholeType { bits, signed: true })
+fn whole(bits: u16) -> NumberType {
+    NumberType::Whole(WholeType { bits, signed: true })
 }
 
-fn decimal(precision: u8) -> ColumnType {
-    ColumnType::Decimal(DecimalType {
+fn decimal(precision: u8) -> NumberType {
+    NumberType::Decimal(DecimalType {
         precision,
         scale: 0,
     })

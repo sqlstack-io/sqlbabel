@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use sqlbabel_tree::operations::models::WholeType;
-use sqlbabel_tree::tree::models::{ColumnType, Node};
+use sqlbabel_tree::operations::models::{NumberType, WholeType};
+use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
 use sqlbabel_write::writers::main::column_type::column_type;
 use sqlbabel_write::writers::main::write::write;
@@ -65,8 +65,7 @@ fn stored(kind: Kind, warehouse: Warehouse) -> Option<Kind> {
         return Some(kind);
     };
     match column_type(WholeType { bits, signed }, warehouse)? {
-        ColumnType::Whole(whole) => Some(Kind::Whole(whole.bits, whole.signed)),
-        ColumnType::Decimal(decimal) => Some(Kind::Decimal(decimal.precision, decimal.scale)),
-        ColumnType::Other => None,
+        NumberType::Whole(whole) => Some(Kind::Whole(whole.bits, whole.signed)),
+        NumberType::Decimal(decimal) => Some(Kind::Decimal(decimal.precision, decimal.scale)),
     }
 }

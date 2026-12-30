@@ -5,8 +5,7 @@ use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operator_sql::operator_sql;
-use sqlbabel_tree::operations::models::{DecimalType, Operator, WholeType};
-use sqlbabel_tree::tree::models::ColumnType;
+use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::main::column_type::column_type;
@@ -38,7 +37,7 @@ pub(crate) fn whole_arithmetic(
             if every.precision > MAX_PRECISION {
                 return None;
             }
-            ColumnType::Decimal(every)
+            NumberType::Decimal(every)
         }
     };
     let plain = vec![
@@ -46,7 +45,7 @@ pub(crate) fn whole_arithmetic(
         Piece::Sql(operator_sql(operator)),
         Piece::Operand(1),
     ];
-    let (ColumnType::Whole(left_type), ColumnType::Whole(right_type)) =
+    let (NumberType::Whole(left_type), NumberType::Whole(right_type)) =
         (column_type(left)?, column_type(right)?)
     else {
         return cast(plain, wanted);
@@ -56,7 +55,7 @@ pub(crate) fn whole_arithmetic(
     } else {
         right_type
     };
-    if ColumnType::Whole(own) == wanted {
+    if NumberType::Whole(own) == wanted {
         return Some(plain);
     }
     let exact = exact_whole(operator, left, right)?;
@@ -64,9 +63,9 @@ pub(crate) fn whole_arithmetic(
         return cast(plain, wanted);
     }
     let wide = if holds_whole(LARGEST, exact) {
-        ColumnType::Whole(LARGEST)
+        NumberType::Whole(LARGEST)
     } else {
-        ColumnType::Decimal(DecimalType {
+        NumberType::Decimal(DecimalType {
             precision: digits_of_whole(left)?,
             scale: 0,
         })
@@ -97,37 +96,37 @@ pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Pi
 /// A whole number as an exact decimal.
 pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Option<Vec<Piece>> {
     column_type(value)?;
-    cast(vec![Piece::Operand(0)], ColumnType::Decimal(result))
+    cast(vec![Piece::Operand(0)], NumberType::Decimal(result))
 }
 
-fn cast(value: Vec<Piece>, kind: ColumnType) -> Option<Vec<Piece>> {
+fn cast(value: Vec<Piece>, kind: NumberType) -> Option<Vec<Piece>> {
     let mut pieces = vec![Piece::Sql("CAST(")];
     pieces.extend(value);
     match kind {
-        ColumnType::Whole(WholeType {
+        NumberType::Whole(WholeType {
             bits: 8,
             signed: true,
         }) => pieces.push(Piece::Sql(" AS TINYINT)")),
-        ColumnType::Whole(WholeType {
+        NumberType::Whole(WholeType {
             bits: 16,
             signed: true,
         }) => pieces.push(Piece::Sql(" AS SMALLINT)")),
-        ColumnType::Whole(WholeType {
+        NumberType::Whole(WholeType {
             bits: 32,
             signed: true,
         }) => pieces.push(Piece::Sql(" AS INT)")),
-        ColumnType::Whole(WholeType {
+        NumberType::Whole(WholeType {
             bits: 64,
             signed: true,
         }) => pieces.push(Piece::Sql(" AS BIGINT)")),
-        ColumnType::Decimal(kind) => pieces.extend([
+        NumberType::Decimal(kind) => pieces.extend([
             Piece::Sql(" AS DECIMAL("),
             Piece::Number(kind.precision.into()),
             Piece::Sql(","),
             Piece::Number(kind.scale.into()),
             Piece::Sql("))"),
         ]),
-        ColumnType::Whole(_) | ColumnType::Other => return None,
+        NumberType::Whole(_) => return None,
     }
     Some(pieces)
 }

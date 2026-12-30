@@ -71,6 +71,15 @@ pub struct WholeType {
     pub signed: bool,
 }
 
+/// The type a warehouse keeps a number in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NumberType {
+    /// An exact decimal.
+    Decimal(DecimalType),
+    /// A whole number.
+    Whole(WholeType),
+}
+
 /// What a whole-number answer outside its type does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PastType {

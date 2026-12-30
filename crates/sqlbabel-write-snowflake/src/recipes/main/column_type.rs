@@ -1,10 +1,9 @@
 //! `column_type`: the Snowflake column type each whole-number type becomes.
 
-use sqlbabel_tree::operations::models::{DecimalType, WholeType};
-use sqlbabel_tree::tree::models::ColumnType;
+use sqlbabel_tree::operations::models::{DecimalType, NumberType, WholeType};
 
 /// Snowflake has no whole-number types, so a NUMBER with enough digits. `None` when Snowflake has no type that holds every value.
-pub fn column_type(kind: WholeType) -> Option<ColumnType> {
+pub fn column_type(kind: WholeType) -> Option<NumberType> {
     Some(match (kind.bits, kind.signed) {
         (8, _) => decimal(3),
         (16, _) => decimal(5),
@@ -15,8 +14,8 @@ pub fn column_type(kind: WholeType) -> Option<ColumnType> {
     })
 }
 
-fn decimal(precision: u8) -> ColumnType {
-    ColumnType::Decimal(DecimalType {
+fn decimal(precision: u8) -> NumberType {
+    NumberType::Decimal(DecimalType {
         precision,
         scale: 0,
     })

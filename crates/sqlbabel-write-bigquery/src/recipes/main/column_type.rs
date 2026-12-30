@@ -1,10 +1,9 @@
 //! `column_type`: the BigQuery column type each whole-number type becomes.
 
-use sqlbabel_tree::operations::models::{DecimalType, WholeType};
-use sqlbabel_tree::tree::models::ColumnType;
+use sqlbabel_tree::operations::models::{DecimalType, NumberType, WholeType};
 
 /// INT64 where it holds every value of `kind`, then a NUMERIC or a BIGNUMERIC. A BIGNUMERIC holds every 128-bit number. `None` when BigQuery has no type that holds every value.
-pub fn column_type(kind: WholeType) -> Option<ColumnType> {
+pub fn column_type(kind: WholeType) -> Option<NumberType> {
     Some(match (kind.bits, kind.signed) {
         (8 | 16 | 32, _) | (64, true) => whole(64),
         (64, false) => decimal(20),
@@ -13,12 +12,12 @@ pub fn column_type(kind: WholeType) -> Option<ColumnType> {
     })
 }
 
-fn whole(bits: u16) -> ColumnType {
-    ColumnType::Whole(WholeType { bits, signed: true })
+fn whole(bits: u16) -> NumberType {
+    NumberType::Whole(WholeType { bits, signed: true })
 }
 
-fn decimal(precision: u8) -> ColumnType {
-    ColumnType::Decimal(DecimalType {
+fn decimal(precision: u8) -> NumberType {
+    NumberType::Decimal(DecimalType {
         precision,
         scale: 0,
     })
