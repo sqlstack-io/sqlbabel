@@ -8,6 +8,7 @@ use sqlbabel_tree::operations::models::{DecimalType, Operation, Rounding};
 use sqlbabel_tree::tree::main::may_pass_digits::may_pass_digits;
 use sqlbabel_tree::tree::models::{ColumnType, Node, TypedColumn, Unread};
 
+use crate::expressions::_helpers::float::float_round;
 use crate::expressions::_helpers::typed::typed;
 
 /// The most digits a number holds.
@@ -42,8 +43,12 @@ pub(crate) fn round(
         _ => return Err(Unread::Unsupported),
     };
     let (node, kind) = typed(value, columns)?;
-    let ColumnType::Decimal(decimal) = kind else {
-        return Err(Unread::UnsupportedTypes);
+    let decimal = match kind {
+        ColumnType::Decimal(decimal) => decimal,
+        ColumnType::Float(width) if digits == 0 && call.args.len() < 3 => {
+            return float_round(node, width, rounding);
+        }
+        _ => return Err(Unread::UnsupportedTypes),
     };
     exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
     let cuts = i16::from(digits) < i16::from(decimal.scale);

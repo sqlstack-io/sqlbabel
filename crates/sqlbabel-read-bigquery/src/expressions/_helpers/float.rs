@@ -1,7 +1,8 @@
 //! Floating point: `+`, `-`, `*`, `/` and a minus sign.
 
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, Operator, PastFloat, ToFloatRule,
+    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, Operator, PastFloat, Rounding,
+    ToFloatRule, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
@@ -54,6 +55,26 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
         operands: vec![value],
     };
     (node, Kind::Float(width))
+}
+
+/// Rounding to a whole number. Zero keeps its sign. 32-bit numbers are not read yet.
+pub(crate) fn float_round(
+    value: Node,
+    width: FloatWidth,
+    rounding: Rounding,
+) -> Result<(Node, Kind), Unread> {
+    if width != FloatWidth::Double {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let node = Node::Operation {
+        operation: Operation::FloatRound {
+            width,
+            rounding,
+            zero: ZeroSign::Kept,
+        },
+        operands: vec![value],
+    };
+    Ok((node, Kind::Float(width)))
 }
 
 /// `node` in this width.
