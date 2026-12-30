@@ -150,6 +150,21 @@ _TREE_ENTRY: str = "sqlbabel-tree.workspace = true"
             "sqlbabel-write-oracle is named like a walled crate but is not one",
         ),
         WallTestCase(
+            "a second package under a reader's name, outside the workspace",
+            "Cargo.lock",
+            'name = "sqlbabel-tree"',
+            'name = "sqlbabel-read-duckdb"\nversion = "0.0.0"\ndependencies = ["sqlbabel-tree"]\n'
+            '[[package]]\nname = "sqlbabel-tree"',
+            "sqlbabel-read-duckdb must be one package, from this workspace",
+        ),
+        WallTestCase(
+            "a published package under a writer's name",
+            "Cargo.lock",
+            'name = "sqlbabel-write-duckdb"\n',
+            'name = "sqlbabel-write-duckdb"\nsource = "registry+https://example.com"\n',
+            "sqlbabel-write-duckdb must be one package, from this workspace",
+        ),
+        WallTestCase(
             "a writer's name in another folder",
             "crates/sqlbabel-tree/Cargo.toml",
             'name = "sqlbabel-tree"',
