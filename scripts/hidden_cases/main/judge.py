@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections import Counter
 from pathlib import Path
-from typing import Any
 
 from scripts.form_progress._helpers.read import read_answers
-from scripts.form_progress.constants import NOT_TESTED, WAREHOUSES
+from scripts.form_progress.constants import NOT_TESTED
 from scripts.form_progress.main.work_out import work_out
 from scripts.form_progress.models import Progress, Shown
+from scripts.hidden_cases._helpers.digest import answers_digest, made_digest
 from scripts.hidden_cases.constants import ATTEMPT, FAILED, PASSED, RESULT
 from scripts.hidden_cases.exceptions import HiddenCasesError
 from scripts.hidden_cases.models import Code, Recorded, Sealed
@@ -40,8 +38,8 @@ def judge(
         shown=shown,
         answers=read_answers(directory=answers),
     )
-    made: str = _digest([[one.tree, one.unread, one.written] for one in shown])
-    given: str = _digest([_file_digest(answers / f"{name}.json") for name in WAREHOUSES])
+    made: str = made_digest(shown)
+    given: str = answers_digest(answers)
     counts: Counter[str] = Counter()
     for one in (*progress.readers.values(), *progress.directions.values()):
         counts.update(one)
@@ -59,14 +57,6 @@ def judge(
         "readers": _table(progress.readers),
         "directions": _table(progress.directions),
     }
-
-
-def _digest(value: list[Any]) -> str:
-    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
-
-
-def _file_digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
 
 
 def _table(counts: dict[str, dict[str, int]]) -> str:

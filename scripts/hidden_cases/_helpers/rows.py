@@ -15,10 +15,12 @@ from scripts.hidden_cases.constants import NULL_IN, RANDOM_ROWS, ZERO_IN
 def hidden_rows(*, requirement: Requirement, random: Random) -> tuple[Row, ...]:
     """The rows its types require, then random ones of every size."""
     kinds: tuple[DecimalType, ...] = tuple(requirement.columns.values())
-    drawn: list[Row] = [
-        tuple(_value(kind=kind, random=random) for kind in kinds) for _ in range(RANDOM_ROWS)
-    ]
+    drawn: list[Row] = [_row(kinds=kinds, random=random) for _ in range(RANDOM_ROWS)]
     return tuple(dict.fromkeys((*required_rows(requirement), *drawn)))
+
+
+def _row(*, kinds: tuple[DecimalType, ...], random: Random) -> Row:
+    return tuple(_value(kind=kind, random=random) for kind in kinds)
 
 
 def _value(*, kind: DecimalType, random: Random) -> str | None:

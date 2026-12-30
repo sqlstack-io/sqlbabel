@@ -20,3 +20,11 @@ class RenewalTestCase:
     sql: str
     answer: str
     expected_outcome: str
+
+
+@dataclass(frozen=True)
+class FirstRunTestCase:
+    description: str
+    digest: str
+    source: str
+    expected_reason: str

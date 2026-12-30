@@ -33,3 +33,7 @@ WAREHOUSE_SOURCES: tuple[str, ...] = (
     "crates/sqlbabel-syntax-{}/src",
     "crates/sqlbabel-write-{}/src",
 )
+
+SEAL: str = "seal"
+ASK: str = "ask"
+JUDGE: str = "judge"

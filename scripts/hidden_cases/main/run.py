@@ -14,7 +14,7 @@ from scripts.form_progress.models import Shown
 from scripts.hidden_cases._helpers.record import append_entry, read_record
 from scripts.hidden_cases._helpers.sealed import read_sealed, sealed_text
 from scripts.hidden_cases._helpers.source import head, source_digest
-from scripts.hidden_cases.constants import ATTEMPT
+from scripts.hidden_cases.constants import ASK, ATTEMPT, JUDGE, SEAL
 from scripts.hidden_cases.exceptions import HiddenCasesError
 from scripts.hidden_cases.main.ask import ask
 from scripts.hidden_cases.main.judge import judge
@@ -24,7 +24,7 @@ from scripts.hidden_cases.models import Code, Sealed
 def run_hidden_cases(argv: list[str] | None = None) -> int:
     """`seal` before a run, `ask` for what to run, `judge` once every warehouse has answered."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("step", choices=("seal", "ask", "judge"))
+    parser.add_argument("step", choices=(SEAL, ASK, JUDGE))
     parser.add_argument("--private", type=Path, required=True, help="a directory outside the repo")
     parser.add_argument("--form", required=True, help="the requirement file's name")
     parser.add_argument("--root", type=Path, default=Path.cwd())
@@ -53,7 +53,7 @@ def _step(*, step: str, root: Path, form: str, private: Path, program: Path) -> 
     if form != Path(form).name:
         raise HiddenCasesError("--form is a file name, not a path")
     path: Path = private / "sealed.json"
-    if step == "seal":
+    if step == SEAL:
         if path.exists():
             raise HiddenCasesError(f"{path} exists: every attempt needs its own directory")
         cases: str = (private / "cases.toml").read_text(encoding="utf-8")
@@ -71,7 +71,7 @@ def _step(*, step: str, root: Path, form: str, private: Path, program: Path) -> 
     if sealed.form != form:
         raise HiddenCasesError(f"these cases are for {sealed.form}")
     shown: tuple[Shown, ...] = show_requirements(program=program, requirements=sealed.requirements)
-    if step == "ask":
+    if step == ASK:
         asked: str = json.dumps(ask(sealed=sealed, shown=shown), ensure_ascii=False)
         (private / "asked.json").write_text(asked, encoding="utf-8")
         return "wrote asked.json"

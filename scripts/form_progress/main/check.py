@@ -16,9 +16,7 @@ from scripts.form_progress.constants import ANSWERS_DIRECTORY, PROGRESS_FILE, SH
 from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.main.work_out import work_out
 from scripts.form_progress.models import Progress
-from scripts.hidden_cases._helpers.record import read_record
-from scripts.hidden_cases._helpers.source import source_digest
-from scripts.hidden_cases.main.standing import standing
+from scripts.hidden_cases.main.where_it_stands import where_it_stands
 
 
 def run_form_progress(argv: list[str] | None = None) -> int:
@@ -49,18 +47,18 @@ def run_form_progress(argv: list[str] | None = None) -> int:
         path.write_text(text, encoding="utf-8")
     elif not path.is_file() or path.read_text(encoding="utf-8") != text:
         problems.append(f"{PROGRESS_FILE} is out of date: run `make form-progress-update`")
-    for problem in problems:
-        print(f"form progress: {problem}", file=sys.stderr)
-    for name in progress:
-        print(
-            f"form progress: {name}: hidden cases {_hidden(root=root, name=name)}", file=sys.stderr
-        )
-    print(f"form progress: {'FAILED' if problems else 'passed'}", file=sys.stderr)
-    return 1 if problems else 0
-
-
-def _hidden(*, root: Path, name: str) -> str:
-    """Shown and never failed on, so other work does not wait for hidden cases to run again."""
-    return standing(
-        record=read_record(root=root, form=name), source=source_digest(root=root, form=name)
+    return _report(
+        problems=problems,
+        standings={name: where_it_stands(root=root, form=name) for name in progress},
     )
+
+
+def _report(*, problems: list[str], standings: dict[str, str]) -> int:
+    lines: list[str] = [
+        *problems,
+        *(f"{name}: hidden cases {standing}" for name, standing in standings.items()),
+        "FAILED" if problems else "passed",
+    ]
+    for line in lines:
+        print(f"form progress: {line}", file=sys.stderr)
+    return 1 if problems else 0

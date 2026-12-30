@@ -8,8 +8,7 @@ from scripts.form_progress.constants import WAREHOUSES
 from scripts.form_progress.models import Requirement, Shown
 from scripts.form_progress.types import Row
 from scripts.hidden_cases.models import Sealed
-
-type Question = tuple[str, tuple[tuple[str, tuple[int, int]], ...]]
+from scripts.hidden_cases.types import Question
 
 
 def ask(*, sealed: Sealed, shown: tuple[Shown, ...]) -> dict[str, list[dict[str, Any]]]:
@@ -24,8 +23,9 @@ def ask(*, sealed: Sealed, shown: tuple[Shown, ...]) -> dict[str, list[dict[str,
             if written["sql"]:
                 question: Question = _question(sql=written["sql"], requirement=requirement)
                 rows[name].setdefault(question, {}).update(dict.fromkeys(asked))
-    return {
-        name: [
+    asked_of: dict[str, list[dict[str, Any]]] = {}
+    for name, questions in rows.items():
+        asked_of[name] = [
             {
                 "sql": question[0],
                 "columns": question[1],
@@ -34,8 +34,7 @@ def ask(*, sealed: Sealed, shown: tuple[Shown, ...]) -> dict[str, list[dict[str,
             }
             for question, asked in questions.items()
         ]
-        for name, questions in rows.items()
-    }
+    return asked_of
 
 
 def _question(*, sql: str, requirement: Requirement) -> Question:

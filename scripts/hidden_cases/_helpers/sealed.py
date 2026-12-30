@@ -10,6 +10,7 @@ from typing import Any
 
 from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress.models import Requirement
+from scripts.form_progress.types import Row
 from scripts.hidden_cases._helpers.rows import hidden_rows
 from scripts.hidden_cases.models import Sealed
 
@@ -36,5 +37,9 @@ def read_sealed(path: Path) -> Sealed:
         digest=hashlib.sha256(content).hexdigest(),
         form=document["form"],
         requirements=parse_requirements(document["cases"]),
-        rows=tuple(tuple(tuple(row) for row in rows) for rows in document["rows"]),
+        rows=tuple(_rows(rows) for rows in document["rows"]),
     )
+
+
+def _rows(rows: list[list[str | None]]) -> tuple[Row, ...]:
+    return tuple(tuple(row) for row in rows)
