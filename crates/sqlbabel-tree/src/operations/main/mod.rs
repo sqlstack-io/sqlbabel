@@ -7,5 +7,6 @@ pub mod holds_whole;
 pub mod operand_count;
 pub mod operation_name;
 pub mod operator_sql;
+pub mod rounds_past;
 pub mod settled_decimals;
 pub mod step_sql;

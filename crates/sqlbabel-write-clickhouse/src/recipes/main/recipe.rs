@@ -1,16 +1,16 @@
 //! `recipe`: ClickHouse's SQL for each operation.
 
 use sqlbabel_tree::operations::models::{
-    DivideResult, OnZero, Operation, PastType, Rounding, Steps,
+    DivideResult, OnZero, Operation, PastRounding, PastType, Rounding, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::arithmetic::{arithmetic, wrapping_arithmetic};
 use crate::recipes::_helpers::exact_divide::{exact_divide, own_divide};
 use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
-use crate::recipes::_helpers::round::round;
+use crate::recipes::_helpers::round::{round, rounded};
 use crate::recipes::_helpers::whole::{
-    own_operator, whole_arithmetic, whole_negate, whole_to_decimal,
+    own_operator, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
 
 /// ClickHouse's SQL for `operation`, or `None` when it is not written yet.
@@ -85,6 +85,19 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             past: PastType::Wraps,
             ..
         } => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
+        Operation::WholeRound {
+            value,
+            digits,
+            rounding,
+            result,
+            past: PastRounding::Error,
+        } => whole_round(value, digits, rounding, result),
+        Operation::WholeRound {
+            digits,
+            rounding,
+            past: PastRounding::Wraps | PastRounding::MultipleBelow,
+            ..
+        } => Some(rounded(vec![Piece::Operand(0)], digits, rounding)),
         Operation::WholeToDecimal { value, result } => Some(whole_to_decimal(value, result)),
         Operation::ExactDivide { .. } | Operation::MayHideDivideByZero(_) => None,
     }

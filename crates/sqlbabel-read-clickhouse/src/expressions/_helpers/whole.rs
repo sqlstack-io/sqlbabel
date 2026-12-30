@@ -3,7 +3,10 @@
 use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
-use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, WholeType};
+use sqlbabel_tree::operations::main::rounds_past::rounds_past;
+use sqlbabel_tree::operations::models::{
+    DecimalType, Operation, Operator, PastRounding, PastType, Rounding, WholeType,
+};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::divide::stored_digits;
@@ -54,6 +57,35 @@ pub(crate) fn whole_negate(value: Node, kind: WholeType) -> (Node, Kind) {
         operands: vec![value],
     };
     (node, Kind::Whole(result))
+}
+
+/// Rounding, which keeps the type. An answer it does not hold is wrong, without an error: a signed one wraps round, and an unsigned one is the multiple below. More zeros than the type can round to are not read: ClickHouse then answers 0.
+pub(crate) fn whole_round(
+    node: Node,
+    value: WholeType,
+    digits: i8,
+    rounding: Rounding,
+) -> Result<(Node, Kind), Unread> {
+    let most = digits_of_whole(value).ok_or(Unread::UnsupportedTypes)?;
+    if digits < 0 && digits.unsigned_abs() >= most {
+        return Err(Unread::Unsupported);
+    }
+    let past = match (rounds_past(value, digits, rounding), value.signed) {
+        (false, _) => PastRounding::Error,
+        (true, true) => PastRounding::Wraps,
+        (true, false) => PastRounding::MultipleBelow,
+    };
+    let node = Node::Operation {
+        operation: Operation::WholeRound {
+            value,
+            digits,
+            rounding,
+            result: value,
+            past,
+        },
+        operands: vec![node],
+    };
+    Ok((node, Kind::Whole(value)))
 }
 
 /// The two types when both sides are whole numbers and one is a column or an answer.

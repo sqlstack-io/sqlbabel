@@ -4,9 +4,10 @@ use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operator_sql::operator_sql;
-use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, WholeType};
+use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, Rounding, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::round::rounded;
 use crate::recipes::main::column_type::column_type;
 
 /// The largest whole number type.
@@ -73,6 +74,24 @@ pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Pi
         return Some(plain);
     }
     cast(plain, wanted)
+}
+
+/// Rounding to tens and up. PostgreSQL answers in numeric, which is put in the wanted type and fails past it.
+pub(crate) fn whole_round(
+    value: WholeType,
+    digits: i8,
+    rounding: Rounding,
+    result: WholeType,
+) -> Option<Vec<Piece>> {
+    let wanted = column_type(result)?;
+    let operand = vec![Piece::Operand(0)];
+    if digits < 0 {
+        return cast(rounded(operand, digits, rounding)?, wanted);
+    }
+    if column_type(value)? == wanted {
+        return Some(operand);
+    }
+    cast(operand, wanted)
 }
 
 /// A whole number as an exact decimal.

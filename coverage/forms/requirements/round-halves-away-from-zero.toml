@@ -4,7 +4,8 @@
 form = "Round, halves away from zero"
 
 [not_covered.columns]
-"whole-number columns" = "next, with their own types"
+"a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"
+"a PostgreSQL whole-number column without digits, such as round(a)" = "answers in floating point; next, with floating-point columns"
 "floating-point columns" = "next, with their own types"
 "a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
 "a DuckDB divide inside the rounding" = "answers in floating point; waits for floating-point columns"
@@ -859,4 +860,472 @@ digits = -1
 rounding = "half away from zero"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, -1)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -1
+rounding = "half away from zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "int16", result = "int16" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a)"
+operation = "round a whole number"
+operands = ["a"]
+digits = 0
+rounding = "half away from zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, 1)"
+operation = "round a whole number"
+operands = ["a"]
+digits = 1
+rounding = "half away from zero"
+types = [
+  { a = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, -2)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -2
+rounding = "half away from zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "int16", result = "int16" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, -9)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -9
+rounding = "half away from zero"
+types = [
+  { a = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, -18)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -18
+rounding = "half away from zero"
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, -1) + a"
+operation = "add whole numbers"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "half away from zero" }, "a"]
+types = [
+  { a = "int8", inner = "int8", result = "int8" },
+  { a = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "-round(a, -2)"
+operation = "negate a whole number"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -2, rounding = "half away from zero" }]
+types = [
+  { a = "int32", inner = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a, -1)"
+operation = "round"
+operands = ["a"]
+digits = -1
+rounding = "half away from zero"
+types = [
+  { a = "int16", as_decimal = { a = [5, 0] }, result = [6, 0], answer_type = "by value" },
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [11, 0], answer_type = "by value" },
+  { a = "int64", as_decimal = { a = [19, 0] }, result = [20, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a, 0)"
+operation = "round"
+operands = ["a"]
+digits = 0
+rounding = "half away from zero"
+types = [
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [10, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a, 2)"
+operation = "round"
+operands = ["a"]
+digits = 2
+rounding = "half away from zero"
+types = [
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [12, 2], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a, -4)"
+operation = "round"
+operands = ["a"]
+digits = -4
+rounding = "half away from zero"
+types = [
+  { a = "int16", as_decimal = { a = [5, 0] }, result = [6, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a, -5)"
+operation = "round"
+operands = ["a"]
+digits = -5
+rounding = "half away from zero"
+types = [
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [11, 0], answer_type = "by value" },
+  { a = "int64", as_decimal = { a = [19, 0] }, result = [20, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a, -18)"
+operation = "round"
+operands = ["a"]
+digits = -18
+rounding = "half away from zero"
+types = [
+  { a = "int64", as_decimal = { a = [19, 0] }, result = [20, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -1)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -1
+rounding = "half away from zero"
+types = [
+  { a = "int8", result = "int8", past = "wraps" },
+  { a = "uint8", result = "uint8", past = "multiple below" },
+  { a = "int16", result = "int16", past = "wraps" },
+  { a = "uint16", result = "uint16", past = "multiple below" },
+  { a = "int32", result = "int32", past = "wraps" },
+  { a = "uint32", result = "uint32", past = "multiple below" },
+  { a = "int64", result = "int64", past = "wraps" },
+  { a = "uint64", result = "uint64", past = "multiple below" },
+  { a = "int128", result = "int128", past = "wraps" },
+  { a = "uint128", result = "uint128", past = "multiple below" },
+  { a = "int256", result = "int256", past = "wraps" },
+  { a = "uint256", result = "uint256", past = "multiple below" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a)"
+operation = "round a whole number"
+operands = ["a"]
+digits = 0
+rounding = "half away from zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, 1)"
+operation = "round a whole number"
+operands = ["a"]
+digits = 1
+rounding = "half away from zero"
+types = [
+  { a = "int16", result = "int16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -2)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -2
+rounding = "half away from zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint8", result = "uint8", past = "multiple below" },
+  { a = "uint16", result = "uint16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -5)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -5
+rounding = "half away from zero"
+types = [
+  { a = "int32", result = "int32", past = "wraps" },
+  { a = "uint32", result = "uint32", past = "multiple below" },
+  { a = "int64", result = "int64", past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -9)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -9
+rounding = "half away from zero"
+types = [
+  { a = "uint32", result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -18)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -18
+rounding = "half away from zero"
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -19)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -19
+rounding = "half away from zero"
+types = [
+  { a = "uint64", result = "uint64", past = "multiple below" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -38)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -38
+rounding = "half away from zero"
+types = [
+  { a = "int128", result = "int128", past = "wraps" },
+  { a = "uint128", result = "uint128" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -1) + a"
+operation = "add whole numbers"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "half away from zero", past = "wraps" }, "a"]
+types = [
+  { a = "int8", inner = "int8", result = "int16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -1) * 2"
+operation = "multiply whole numbers"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "half away from zero", past = "wraps" }, "2"]
+constant_type = "uint8"
+types = [
+  { a = "int8", inner = "int8", result = "int16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -1) + a"
+operation = "add whole numbers"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "half away from zero", past = "multiple below" }, "a"]
+types = [
+  { a = "uint8", inner = "uint8", result = "uint16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -1) * 2"
+operation = "multiply whole numbers"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "half away from zero", past = "multiple below" }, "2"]
+constant_type = "uint8"
+types = [
+  { a = "uint8", inner = "uint8", result = "uint16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -1) * b"
+operation = "multiply"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "half away from zero", past = "multiple below" }, "b"]
+types = [
+  { a = "uint8", b = [10, 2], inner = "uint8", as_decimal = { inner = [3, 0] }, result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, -1)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -1
+rounding = "half away from zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "int16", result = "int16" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+  { a = "int128", result = "int128" },
+  { a = "uint8", result = "int64" },
+  { a = "uint16", result = "int64" },
+  { a = "uint32", result = "int64" },
+  { a = "uint64", result = "int128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a)"
+operation = "round a whole number"
+operands = ["a"]
+digits = 0
+rounding = "half away from zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, 1)"
+operation = "round a whole number"
+operands = ["a"]
+digits = 1
+rounding = "half away from zero"
+types = [
+  { a = "int16", result = "int16" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, -2)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -2
+rounding = "half away from zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint8", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, -9)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -9
+rounding = "half away from zero"
+types = [
+  { a = "uint32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, -18)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -18
+rounding = "half away from zero"
+types = [
+  { a = "int64", result = "int64" },
+  { a = "uint64", result = "int128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, -19)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -19
+rounding = "half away from zero"
+types = [
+  { a = "uint64", result = "int128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, -38)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -38
+rounding = "half away from zero"
+types = [
+  { a = "int128", result = "int128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, -1) + a"
+operation = "add whole numbers"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "half away from zero" }, "a"]
+types = [
+  { a = "int8", inner = "int8", result = "int8" },
+  { a = "int64", inner = "int64", result = "int64" },
 ]

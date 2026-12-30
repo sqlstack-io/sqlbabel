@@ -1,4 +1,4 @@
-//! Rounding functions on a decimal.
+//! Rounding functions on a decimal or a whole number.
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::Function;
@@ -10,6 +10,7 @@ use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
 use crate::expressions::_helpers::divide::stored_digits;
 use crate::expressions::_helpers::typed::{is_plain, typed};
+use crate::expressions::_helpers::whole::whole_round;
 use crate::expressions::models::Kind;
 
 /// The digits of 128 bits, the largest storage read here.
@@ -39,8 +40,10 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         _ => return Err(Unread::Unsupported),
     };
     let (node, kind) = typed(value, columns)?;
-    let Kind::Decimal(decimal) = kind else {
-        return Err(Unread::UnsupportedTypes);
+    let decimal = match kind {
+        Kind::Decimal(decimal) => decimal,
+        Kind::Whole(whole) => return whole_round(node, whole, digits, rounding),
+        _ => return Err(Unread::UnsupportedTypes),
     };
     exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
     let cuts = i16::from(digits) < i16::from(decimal.scale);

@@ -34,6 +34,7 @@ ROUND: str = "round"
 DIGITS: str = "digits"
 SAME_VALUE: str = "same value"
 NEGATE_WHOLE: str = "negate a whole number"
+ROUND_WHOLE: str = "round a whole number"
 AS_DECIMAL: str = "whole number as a decimal"
 HIDES: str = "hides"
 MAY_HIDE: str = "divide by zero that may go unnoticed"
@@ -63,6 +64,7 @@ STEPS: str = "steps"
 EXACT_STEPS: str = "exact"
 PAST: str = "past"
 WRAPS: str = "wraps"
+MULTIPLE_BELOW: str = "multiple below"
 DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: ERROR}
 SIGNED_128: str = "signed 128-bit"
 SETTINGS: dict[str, tuple[str, ...]] = {
@@ -73,6 +75,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     NEGATE: (),
     ROUND: (DIGITS, ROUNDING),
     NEGATE_WHOLE: (PAST,),
+    ROUND_WHOLE: (DIGITS, ROUNDING, PAST),
     AS_DECIMAL: (),
     **dict.fromkeys(WHOLE_OPERATIONS, (PAST,)),
     **dict.fromkeys(FLOAT_OPERATIONS, (PAST,)),
@@ -88,6 +91,7 @@ NULL_OVER_ZERO: str = "NULL divided by zero"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
 MISSED_ZERO: str = "divide by zero that went unnoticed"
 WRAPPED: str = "ClickHouse answer that wrapped round"
+ROUNDED_DOWN: str = "ClickHouse rounded down on unsigned overflow"
 TOO_LARGE: str = "answer too large for its type"
 TOO_LARGE_ELSEWHERE: str = "answer too large for the other warehouse"
 FLOAT_LIMITS: str = "outside what floating point holds"

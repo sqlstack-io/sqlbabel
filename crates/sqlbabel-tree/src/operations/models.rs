@@ -64,6 +64,19 @@ pub enum Operation {
         /// What an answer outside that type does.
         past: PastType,
     },
+    /// A whole number rounded once to a written number of digits.
+    WholeRound {
+        /// Its type.
+        value: WholeType,
+        /// Below zero, how many digits before the point become zeros. Otherwise nothing changes but the type.
+        digits: i8,
+        /// How the last digit kept is rounded.
+        rounding: Rounding,
+        /// The answer's type.
+        result: WholeType,
+        /// What an answer outside that type does.
+        past: PastRounding,
+    },
     /// A whole number as an exact decimal, which is how it is used beside one. The type may have fewer digits than the largest values, which may then fail or be exact.
     WholeToDecimal {
         /// Its type.
@@ -189,6 +202,17 @@ pub enum PastType {
     Error,
     /// The answer wraps round to a wrong number without an error, as ClickHouse's does.
     Wraps,
+}
+
+/// What a whole number rounded to one outside its type does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PastRounding {
+    /// The query fails.
+    Error,
+    /// The answer wraps round to a wrong number without an error, as ClickHouse's signed ones do.
+    Wraps,
+    /// The answer is the next multiple below, which is wrong, without an error, as ClickHouse's unsigned ones are.
+    MultipleBelow,
 }
 
 /// What `Arithmetic` does.

@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, Operation, Operator, Rounding, Steps,
+    DecimalType, DivideResult, Operation, Operator, Rounding, Steps, WholeType,
 };
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
@@ -123,12 +123,18 @@ pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
     })
 }
 
-/// `operation` on the types its operands were written in, which are narrower where one was narrowed.
+/// `operation` on the types its operands were written in, which are narrower where one was narrowed, and wider where a whole number was widened.
 pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Operation {
     let written = |position: usize, declared: DecimalType| {
         operands
             .get(position)
             .and_then(written_type)
+            .unwrap_or(declared)
+    };
+    let whole_written = |position: usize, declared: WholeType| {
+        operands
+            .get(position)
+            .and_then(written_whole)
             .unwrap_or(declared)
     };
     match operation {
@@ -170,10 +176,46 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             rounding,
             result,
         },
-        Operation::WholeArithmetic { .. }
-        | Operation::WholeNegate { .. }
-        | Operation::WholeToDecimal { .. }
-        | Operation::FloatArithmetic { .. }
+        Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            past,
+        } => Operation::WholeArithmetic {
+            operator,
+            left: whole_written(0, left),
+            right: whole_written(1, right),
+            result,
+            past,
+        },
+        Operation::WholeNegate {
+            value,
+            result,
+            past,
+        } => Operation::WholeNegate {
+            value: whole_written(0, value),
+            result,
+            past,
+        },
+        Operation::WholeRound {
+            value,
+            digits,
+            rounding,
+            result,
+            past,
+        } => Operation::WholeRound {
+            value: whole_written(0, value),
+            digits,
+            rounding,
+            result,
+            past,
+        },
+        Operation::WholeToDecimal { value, result } => Operation::WholeToDecimal {
+            value: whole_written(0, value),
+            result,
+        },
+        Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
         | Operation::ToFloat { .. }
@@ -198,11 +240,23 @@ fn written_type(node: &Node) -> Option<DecimalType> {
         Operation::ExactDivide { .. }
         | Operation::WholeArithmetic { .. }
         | Operation::WholeNegate { .. }
+        | Operation::WholeRound { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
         | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => None,
+    }
+}
+
+/// The type of a rounded whole number. Nothing else widens one.
+fn written_whole(node: &Node) -> Option<WholeType> {
+    match node {
+        Node::Operation {
+            operation: Operation::WholeRound { result, .. },
+            ..
+        } => Some(*result),
+        _ => None,
     }
 }
 

@@ -1,17 +1,23 @@
-//! Rounding functions on a decimal.
+//! Rounding functions on a decimal or a whole number.
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::Function;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
-use sqlbabel_tree::operations::models::{DecimalType, Operation, Rounding};
+use sqlbabel_tree::operations::models::{DecimalType, Operation, Rounding, WholeType};
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
 use crate::expressions::_helpers::typed::{is_plain, typed};
+use crate::expressions::_helpers::whole::{whole_as_decimal, whole_round};
 use crate::expressions::models::Kind;
 
 /// The most digits a decimal holds.
 const MAX_PRECISION: u8 = 38;
+/// What `floor` and `ceil` make of a whole number.
+const BIGINT: WholeType = WholeType {
+    bits: 64,
+    signed: true,
+};
 /// The most digits a rounding is read with.
 const MOST_DIGITS: i8 = 38;
 /// Each function and how it rounds.
@@ -23,7 +29,7 @@ const FUNCTIONS: [(&str, Rounding); 5] = [
     ("ceiling", Rounding::Up),
 ];
 
-/// Databricks has no function that cuts a number off.
+/// Databricks has no function that cuts a number off. `round` and `bround` keep a whole number's type. `floor` and `ceil` make a BIGINT of it, or a decimal when they are given digits.
 pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
     let (_, rounding) = FUNCTIONS
         .into_iter()
@@ -35,11 +41,18 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         _ => return Err(Unread::Unsupported),
     };
     let (node, kind) = typed(value, columns)?;
-    let Kind::Decimal(decimal) = kind else {
-        return Err(Unread::UnsupportedTypes);
+    let floors = matches!(rounding, Rounding::Down | Rounding::Up);
+    let (node, decimal) = match kind {
+        Kind::Decimal(decimal) => (node, decimal),
+        Kind::Whole(whole) if !floors => return whole_round(node, whole, digits, rounding, whole),
+        Kind::Whole(whole) if call.args.len() == 1 => {
+            return whole_round(node, whole, digits, rounding, BIGINT);
+        }
+        Kind::Whole(whole) => whole_as_decimal(node, whole)?,
+        _ => return Err(Unread::UnsupportedTypes),
     };
     exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
-    let keeps_type = call.args.len() == 1 && matches!(rounding, Rounding::Down | Rounding::Up);
+    let keeps_type = call.args.len() == 1 && floors;
     let result = answer_type(decimal, digits, keeps_type);
     let node = Node::Operation {
         operation: Operation::Round {

@@ -8,7 +8,11 @@ from typing import Any
 
 from scripts.form_progress._helpers.meaning import is_quotient_cut, is_wrapped, right_answer
 from scripts.form_progress._helpers.shown import stored_columns
-from scripts.form_progress._helpers.steps import kind_of
+from scripts.form_progress._helpers.steps import (
+    is_rounded_down,
+    kind_of,
+    names_of_wrong_answers,
+)
 from scripts.form_progress.constants import (
     BOTH_DIFFER,
     DIVIDE,
@@ -26,7 +30,6 @@ from scripts.form_progress.constants import (
     REFUSED,
     TOO_LARGE,
     TOO_LARGE_ELSEWHERE,
-    WRAPPED,
     WRONG,
 )
 from scripts.form_progress.main.float_row import float_row
@@ -123,10 +126,11 @@ def _is_allowed(
         return NULL_OVER_ZERO in differences and _is_null_over_zero(
             operand=requirement.asks, values=dict(zip(requirement.columns, row, strict=True))
         )
-    if WRAPPED in differences:
+    wrong_past: set[str] = names_of_wrong_answers(requirement)
+    if wrong_past and wrong_past <= set(differences):
         right: Worked = right_answer(requirement=requirement, row=row)
         return is_wrapped(requirement=requirement, row=row, own=own) and (
-            right.too_large
+            right.too_large and not is_rounded_down(requirement)
             if theirs == {"error": OUT_OF_RANGE}
             else isinstance(theirs, str) and Fraction(theirs) == right.number
         )

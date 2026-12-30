@@ -1,10 +1,11 @@
 //! `whole`: Snowflake's SQL for whole numbers, which it holds as numbers without decimals.
 
 use sqlbabel_tree::operations::main::exact_result::exact_result;
-use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, WholeType};
+use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, Rounding, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::arithmetic::arithmetic;
+use crate::recipes::_helpers::round::round;
 use crate::recipes::main::column_type::column_type;
 
 /// The same calculation on numbers without decimals. An answer whose own type has no equal here takes a number that holds every answer. `None` when that needs more than 38 digits.
@@ -26,6 +27,20 @@ pub(crate) fn whole_arithmetic(
 pub(crate) fn whole_negate(value: WholeType) -> Option<Vec<Piece>> {
     stored(value)?;
     Some(vec![Piece::Sql("-"), Piece::Operand(0)])
+}
+
+/// Rounding to tens and up, as for a number without decimals. The answer never has more digits than the value's type.
+pub(crate) fn whole_round(
+    value: WholeType,
+    digits: i8,
+    rounding: Rounding,
+    result: WholeType,
+) -> Option<Vec<Piece>> {
+    let own = stored(value)?;
+    if digits >= 0 {
+        return Some(vec![Piece::Operand(0)]);
+    }
+    round(own, digits, rounding, stored(result).unwrap_or(own))
 }
 
 /// A whole number as an exact decimal. One that already has that type is left alone.

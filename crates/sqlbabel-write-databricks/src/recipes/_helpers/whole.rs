@@ -5,9 +5,11 @@ use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operator_sql::operator_sql;
-use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, WholeType};
+use sqlbabel_tree::operations::main::step_sql::step_sql;
+use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, Rounding, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::round::rounded;
 use crate::recipes::main::column_type::column_type;
 
 /// The most digits a Databricks decimal holds.
@@ -91,6 +93,53 @@ pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Pi
         return Some(plain);
     }
     cast(plain, wanted)
+}
+
+/// Rounding to tens and up. `ROUND` and `BROUND` keep a whole number's type and fail past it, so a value that becomes a wider type is widened first. `FLOOR` and `CEIL` give a decimal. Cutting off is a whole divide. An answer whose own type has no equal here takes a decimal, and never has more digits than the value's type.
+pub(crate) fn whole_round(
+    value: WholeType,
+    digits: i8,
+    rounding: Rounding,
+    result: WholeType,
+) -> Option<Vec<Piece>> {
+    let own = column_type(value)?;
+    let wanted = match column_type(result) {
+        Some(kind) => kind,
+        None => NumberType::Decimal(DecimalType {
+            precision: digits_of_whole(value)?,
+            scale: 0,
+        }),
+    };
+    let widens = matches!(
+        (own, wanted),
+        (NumberType::Whole(own), NumberType::Whole(wanted)) if own != wanted && holds_whole(wanted, own)
+    );
+    let (operand, kind) = if widens {
+        (cast(vec![Piece::Operand(0)], wanted)?, wanted)
+    } else {
+        (vec![Piece::Operand(0)], own)
+    };
+    let is_whole = matches!(kind, NumberType::Whole(_));
+    let (answer, answers_in) = if digits >= 0 {
+        (operand, Some(kind))
+    } else if rounding == Rounding::TowardZero && is_whole {
+        let mut pieces = operand;
+        pieces.push(Piece::Sql(" DIV "));
+        pieces.extend(step_sql(1, digits)?);
+        pieces.push(Piece::Sql(" * "));
+        pieces.extend(step_sql(1, digits)?);
+        (pieces, Some(NumberType::Whole(LARGEST)))
+    } else {
+        let keeps = matches!(rounding, Rounding::HalfAwayFromZero | Rounding::HalfToEven);
+        (
+            rounded(operand, digits, rounding),
+            Some(kind).filter(|_| keeps && is_whole),
+        )
+    };
+    if answers_in == Some(wanted) {
+        return Some(answer);
+    }
+    cast(answer, wanted)
 }
 
 /// A whole number as an exact decimal.

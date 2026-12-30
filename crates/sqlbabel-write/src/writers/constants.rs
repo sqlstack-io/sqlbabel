@@ -19,8 +19,15 @@ pub const QUOTIENT_DECIMALS: KnownDifference = KnownDifference {
 /// ClickHouse works out 38-digit adds, subtracts and multiplies in 128 bits without checking every step.
 pub const WRAPPED: KnownDifference = KnownDifference {
     name: "ClickHouse answer that wrapped round",
-    reason: "ClickHouse returns a wrong number, with no error, when a step of a 38-digit calculation does not fit in 128 bits. The answer here is the right number, or an error when it is too large for its type.",
+    reason: "ClickHouse returns a wrong number, with no error, when a step of a 38-digit calculation does not fit in 128 bits, or when a whole number passes the end of its type. The answer here is the right number, or an error when it is too large for its type.",
     largest_gap: "any size, but only where ClickHouse's own answer is wrong",
+};
+
+/// ClickHouse rounds an unsigned whole number down when the right answer does not fit its type.
+pub const ROUNDED_DOWN: KnownDifference = KnownDifference {
+    name: "ClickHouse rounded down on unsigned overflow",
+    reason: "ClickHouse rounds an unsigned whole number down, with no error, when rounding it up would not fit its type: 255 to tens is 250. The answer here is the right number, such as 260.",
+    largest_gap: "one step of the rounding, such as 10 for tens, before a calculation uses it, and only where ClickHouse's own answer is wrong",
 };
 
 /// Warehouses fail at different sizes when an answer does not fit its type. Named even where only exact SQL is allowed: no number changes.
@@ -70,3 +77,5 @@ pub(crate) const FEWEST_WHOLE: u8 = 18;
 pub(crate) const FEWEST_DECIMALS: u8 = 16;
 /// The most: as many as PostgreSQL keeps for `1 / 3`.
 pub(crate) const MOST_DECIMALS: u8 = 20;
+/// The most bits a whole number has on any warehouse.
+pub(crate) const LARGEST_WHOLE: u16 = 256;

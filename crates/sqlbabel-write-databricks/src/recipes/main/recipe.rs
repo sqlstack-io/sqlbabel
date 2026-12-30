@@ -1,6 +1,8 @@
 //! `recipe`: Databricks's SQL for each operation.
 
-use sqlbabel_tree::operations::models::{DivideResult, OnZero, Operation, PastType, Steps};
+use sqlbabel_tree::operations::models::{
+    DivideResult, OnZero, Operation, PastRounding, PastType, Steps,
+};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::arithmetic::arithmetic;
@@ -8,7 +10,9 @@ use crate::recipes::_helpers::exact_divide::exact_divide;
 use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::long_divide::long_divide;
 use crate::recipes::_helpers::round::round;
-use crate::recipes::_helpers::whole::{whole_arithmetic, whole_negate, whole_to_decimal};
+use crate::recipes::_helpers::whole::{
+    whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
+};
 
 /// Databricks's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
@@ -56,11 +60,19 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
             past: PastType::Error,
         } => whole_negate(value, result),
+        Operation::WholeRound {
+            value,
+            digits,
+            rounding,
+            result,
+            past: PastRounding::Error,
+        } => whole_round(value, digits, rounding, result),
         Operation::WholeToDecimal { value, result } => whole_to_decimal(value, result),
         Operation::ExactDivide { .. }
         | Operation::Arithmetic { .. }
         | Operation::WholeArithmetic { .. }
         | Operation::WholeNegate { .. }
+        | Operation::WholeRound { .. }
         | Operation::MayHideDivideByZero(_) => None,
     }
 }
