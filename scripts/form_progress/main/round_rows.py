@@ -44,10 +44,9 @@ def round_rows(*, requirement: Requirement, step: Step) -> list[Row]:
                 decimal_text(steps=steps, kind=kind)
                 for steps in rounding_steps(kind=kind, digits=digits)
             ]
-        return [
-            tuple(text if name == operand else "1" for name in requirement.columns)
-            for text in texts
-        ]
+        before: int = list(requirement.columns).index(operand)
+        after: int = len(requirement.columns) - before - 1
+        return [("1",) * before + (text,) + ("1",) * after for text in texts]
     if isinstance(column, WholeType):
         raise UnsupportedColumnsError(requirement.sql)
     if all(one in requirement.columns for one in operand.operands):
