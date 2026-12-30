@@ -2,7 +2,9 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread, Value};
+use sqlbabel_tree::operations::models::DecimalType;
+use sqlbabel_tree::tree::main::read_decimal::read_decimal;
+use sqlbabel_tree::tree::models::{DecimalConstant, Node, TypedColumn, Unread, Value};
 
 use crate::expressions::_helpers::divide::divide;
 use crate::expressions::_helpers::names::column;
@@ -15,9 +17,9 @@ pub(crate) fn typed(
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),
         Expression::Column(name) if !name.join_mark => column(name, columns),
-        Expression::Literal(literal) => whole_number(literal, 1),
+        Expression::Literal(literal) => number(literal, 1),
         Expression::Neg(inner) => match &inner.this {
-            Expression::Literal(literal) => whole_number(literal, -1),
+            Expression::Literal(literal) => number(literal, -1),
             _ => Err(Unread::Unsupported),
         },
         Expression::Div(sides) => {
@@ -27,10 +29,33 @@ pub(crate) fn typed(
     }
 }
 
-fn whole_number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {
-    let Literal::Number(text) = literal else {
-        return Err(Unread::Unsupported);
-    };
+fn number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {
+    match literal {
+        Literal::Number(text) if text.contains('.') => decimal_number(text, sign),
+        Literal::Number(text) => whole_number(text, sign),
+        _ => Err(Unread::Unsupported),
+    }
+}
+
+/// A number with a decimal point, whose type keeps the zeros at its end but not the ones at its start.
+fn decimal_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
+    let constant = read_decimal(text)?;
+    let digits = constant.unscaled.to_string().len();
+    let precision = u8::try_from(digits)
+        .map_err(|_| Unread::Unsupported)?
+        .max(constant.scale);
+    let kind = Kind::Decimal(DecimalType {
+        precision,
+        scale: constant.scale,
+    });
+    let value = Value::Decimal(DecimalConstant {
+        unscaled: constant.unscaled * i128::from(sign),
+        scale: constant.scale,
+    });
+    Ok((Node::Value(value), kind))
+}
+
+fn whole_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
     if !text.bytes().all(|byte| byte.is_ascii_digit()) {
         return Err(Unread::Unsupported);
     }

@@ -1,6 +1,8 @@
 //! Names and values as each warehouse reads them. Nothing else puts a query's own text into SQL.
 
-use crate::tree::models::{Column, Value};
+use crate::tree::constants::{MAX_DIGITS, MAX_SCALE};
+use crate::tree::models::{Column, DecimalConstant, Value};
+use crate::writing::constants::{NUMERIC_SCALE, NUMERIC_WHOLE};
 use crate::writing::errors::Refusal;
 use crate::writing::models::Warehouse;
 
@@ -10,8 +12,33 @@ pub(crate) fn value(value: &Value, warehouse: Warehouse) -> Result<String, Refus
         Value::Boolean(true) => Ok("TRUE".to_owned()),
         Value::Boolean(false) => Ok("FALSE".to_owned()),
         Value::Integer(number) => Ok(number.to_string()),
+        Value::Decimal(number) => decimal(*number, warehouse),
         Value::Text(text) => quoted(text, '\'', text_escape(warehouse)),
     }
+}
+
+/// BigQuery and ClickHouse read a bare `1.5` as a floating-point number, so there its type is written too.
+fn decimal(number: DecimalConstant, warehouse: Warehouse) -> Result<String, Refusal> {
+    let scale = usize::from(number.scale);
+    let digits = number.unscaled.unsigned_abs().to_string();
+    if digits.len() > MAX_DIGITS || number.scale > MAX_SCALE {
+        return Err(Refusal::Unwritable);
+    }
+    let digits = format!("{digits:0>width$}", width = scale + 1);
+    let (whole, fraction) = digits.split_at(digits.len() - scale);
+    let sign = if number.unscaled < 0 { "-" } else { "" };
+    let point = if fraction.is_empty() { "" } else { "." };
+    let text = format!("{sign}{whole}{point}{fraction}");
+    Ok(match warehouse {
+        Warehouse::Snowflake | Warehouse::Databricks | Warehouse::Postgres | Warehouse::DuckDb => {
+            text
+        }
+        Warehouse::BigQuery if scale <= NUMERIC_SCALE && whole.len() <= NUMERIC_WHOLE => {
+            format!("NUMERIC '{text}'")
+        }
+        Warehouse::BigQuery => format!("BIGNUMERIC '{text}'"),
+        Warehouse::ClickHouse => format!("toDecimal128('{text}', {scale})"),
+    })
 }
 
 pub(crate) fn column(column: &Column, warehouse: Warehouse) -> Result<String, Refusal> {

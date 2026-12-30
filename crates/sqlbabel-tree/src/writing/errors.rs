@@ -38,7 +38,7 @@ pub enum Refusal {
         /// Which one, from 0.
         operand: usize,
     },
-    /// A name is empty, or a name or text holds a NUL character.
+    /// A name is empty, a name or text holds a NUL character, or a number has too many digits.
     Unwritable,
 }
 
@@ -70,9 +70,9 @@ impl Display for Refusal {
                     "{operation}'s recipe leaves out operand {operand}"
                 )
             }
-            Self::Unwritable => {
-                formatter.write_str("a name is empty, or a name or text holds a NUL character")
-            }
+            Self::Unwritable => formatter.write_str(
+                "a name is empty, a name or text holds a NUL character, or a number has too many digits",
+            ),
         }
     }
 }

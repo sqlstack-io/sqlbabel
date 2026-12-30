@@ -45,10 +45,11 @@ fn is_numeric(kind: DecimalType) -> bool {
     kind.scale <= NUMERIC.scale && kind.precision.saturating_sub(kind.scale) <= NUMERIC_WHOLE
 }
 
-/// The type `kind` is divided as beside `other`. A whole number has as many digits as it needs, but two of them do not make an exact divide.
+/// The type `kind` is divided as beside `other`. A whole number has as many digits as it needs, but only a NUMERIC beside a number written in the query makes the divide exact.
 fn decimal(kind: Kind, other: Kind) -> Option<DecimalType> {
     match (kind, other) {
         (Kind::Decimal(kind), _) => Some(kind),
+        (Kind::DecimalNumber(kind), Kind::Decimal(_)) => Some(kind),
         (Kind::WholeNumber(digits), Kind::Decimal(_)) => Some(DecimalType {
             precision: digits,
             scale: 0,

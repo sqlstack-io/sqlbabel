@@ -9,6 +9,8 @@ pub(crate) enum Kind {
     Decimal(DecimalType),
     /// A whole number written in the query, with this many digits.
     WholeNumber(u8),
+    /// A number written with a decimal point: this type beside a NUMERIC, floating point otherwise.
+    DecimalNumber(DecimalType),
     /// A type no form reads yet.
     Other,
 }

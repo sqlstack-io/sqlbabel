@@ -27,8 +27,19 @@ pub enum Value {
     Boolean(bool),
     /// A whole number.
     Integer(i64),
+    /// A number written with a decimal point.
+    Decimal(DecimalConstant),
     /// Text, as the characters it holds.
     Text(String),
+}
+
+/// An exact decimal: `unscaled` with its point moved `scale` places to the left. `1.50` is 150 and 2.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DecimalConstant {
+    /// Every digit, as a whole number.
+    pub unscaled: i128,
+    /// How many of the digits come after the point.
+    pub scale: u8,
 }
 
 /// A column by its exact name.
