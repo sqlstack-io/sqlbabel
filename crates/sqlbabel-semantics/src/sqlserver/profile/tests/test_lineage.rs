@@ -141,6 +141,20 @@ fn given_a_sql_server_query_when_typing_then_outputs_take_the_engines_types() {
             ],
         },
         SqlServerOutputsTestCase {
+            description: "lineage preserves unsupported cast targets and types the CU28 real casts",
+            sql: "SELECT CAST(id AS bigint(1,0)) AS a, CAST(id AS bit(1)) AS b, \
+                  CAST(id AS float(MAX)) AS c, CAST(id AS real(8000)) AS d, \
+                  CAST(id AS real(MAX)) AS e, CAST(id AS real(1,0)) AS f FROM orders",
+            expected_outputs: &[
+                ("a", Some("BIGINT(1,0)")),
+                ("b", Some("BIT(1)")),
+                ("c", Some("REAL")),
+                ("d", Some("REAL")),
+                ("e", Some("REAL")),
+                ("f", Some("REAL(1,0)")),
+            ],
+        },
+        SqlServerOutputsTestCase {
             description: "a cast to TIME keeps the precision it states",
             sql: "SELECT CAST(created_at AS TIME(3)) AS a, CAST(created_at AS TIME(0)) AS b, \
                   CAST(created_at AS TIME) AS c FROM orders",
