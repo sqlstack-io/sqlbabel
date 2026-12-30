@@ -22,8 +22,8 @@ use crate::writers::_helpers::narrowed::{narrowed, on_written_types, tightened};
 use crate::writers::_helpers::own_conversion::converts_itself;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
-    FEWEST_DECIMALS, MAX_PRECISION, MOST_DECIMALS, NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE,
-    TOO_LARGE_ELSEWHERE, WRAPPED,
+    FEWEST_DECIMALS, FLOAT_LIMITS, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS, NULL_OVER_ZERO,
+    QUOTIENT_DECIMALS, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -67,6 +67,20 @@ fn settle_inside(
         }
     }
     let source = *operation;
+    if let Operation::MayHideDivideByZero(_) = source
+        && let [noticing] = operands.as_slice()
+    {
+        if target.differences == Differences::Refused {
+            return Err(Refusal::OnlyWithDifference {
+                operation: operation_name(source),
+                difference: MISSED_ZERO.name,
+            });
+        }
+        if !used.contains(&MISSED_ZERO) {
+            used.push(MISSED_ZERO);
+        }
+        return Ok((noticing.clone(), used));
+    }
     if let Operation::WholeToDecimal { value, result } = source
         && converts_itself(value, result, target.warehouse, beside)
         && let [alone] = operands.as_slice()
@@ -114,7 +128,9 @@ fn settle_inside(
     };
     let operation = match stand_in {
         Some((_, difference))
-            if target.differences == Differences::Refused && difference != TOO_LARGE_ELSEWHERE =>
+            if target.differences == Differences::Refused
+                && difference != TOO_LARGE_ELSEWHERE
+                && difference != FLOAT_LIMITS =>
         {
             return Err(Refusal::OnlyWithDifference {
                 operation: operation_name(source),

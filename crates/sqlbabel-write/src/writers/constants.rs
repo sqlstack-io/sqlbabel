@@ -37,11 +37,18 @@ pub const TOO_LARGE_ELSEWHERE: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes",
 };
 
-/// Warehouses do different things with an answer outside what floating point holds.
+/// Warehouses do different things with an answer outside what floating point holds. Named even where only exact SQL is allowed: no other number changes.
 pub const FLOAT_LIMITS: KnownDifference = KnownDifference {
     name: "outside what floating point holds",
     reason: "An answer too large for floating point is infinity on some warehouses and an error on others. One too close to zero is zero, except on PostgreSQL, where it is an error. Every other answer is the same.",
-    largest_gap: "none: one side fails",
+    largest_gap: "none: at least one side fails",
+};
+
+/// Snowflake and DuckDB can answer without noticing a divide by zero.
+pub const MISSED_ZERO: KnownDifference = KnownDifference {
+    name: "divide by zero that went unnoticed",
+    reason: "Snowflake can return NULL or 0 without noticing a divide by zero beside a value that is NULL or zero in every row, and DuckDB can return NULL without noticing one beside a value that is NULL for a whole block of rows. It depends on how the table is stored. The SQL here always fails on a divide by zero.",
+    largest_gap: "none: no number changes, but NULL or 0 can become an error",
 };
 
 /// ClickHouse rounds a number of 20 digits or more twice on its way to floating point.

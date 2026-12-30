@@ -1,5 +1,5 @@
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, NumberType, OnZero, Operation, Operator, PastType, Rounding,
+    DecimalType, DivideResult, Hides, NumberType, OnZero, Operation, Operator, PastType, Rounding,
     ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Column, Node, Value};
@@ -7,8 +7,8 @@ use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
-    FLOAT_LIMITS, LONG_DIGITS, NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE, TOO_LARGE_ELSEWHERE,
-    WRAPPED,
+    FLOAT_LIMITS, LONG_DIGITS, MISSED_ZERO, NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE,
+    TOO_LARGE_ELSEWHERE, WRAPPED,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
@@ -357,14 +357,11 @@ fn given_a_floating_point_divide_when_writing_then_each_difference_is_named_only
             expected_differences: Ok(vec![FLOAT_LIMITS]),
         },
         DifferenceTestCase {
-            description: "strict refuses that and names it",
+            description: "strict allows that and still names it",
             node: floats(),
             warehouse: Warehouse::Postgres,
             allowed: Differences::Refused,
-            expected_differences: Err(Refusal::OnlyWithDifference {
-                operation: "divide floating-point numbers",
-                difference: FLOAT_LIMITS.name,
-            }),
+            expected_differences: Ok(vec![FLOAT_LIMITS]),
         },
         DifferenceTestCase {
             description: "a decimal over a number that is not zero never comes near them",
@@ -395,6 +392,50 @@ fn given_a_floating_point_divide_when_writing_then_each_difference_is_named_only
             expected_differences: Err(Refusal::OnlyWithDifference {
                 operation: "number as floating point",
                 difference: LONG_DIGITS.name,
+            }),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or_refused() {
+    let hidden = || Node::Operation {
+        operation: Operation::MayHideDivideByZero(Hides::BesideZeroOrNull),
+        operands: vec![column_times_divide()],
+    };
+    let test_cases = [
+        DifferenceTestCase {
+            description: "another warehouse always notices it",
+            node: hidden(),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![MISSED_ZERO]),
+        },
+        DifferenceTestCase {
+            description: "so does the SQL for the warehouse it came from",
+            node: hidden(),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![MISSED_ZERO]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses it and names it",
+            node: hidden(),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "divide by zero that may go unnoticed",
+                difference: MISSED_ZERO.name,
             }),
         },
     ];
