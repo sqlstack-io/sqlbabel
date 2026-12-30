@@ -12,7 +12,8 @@ from scripts.form_progress._helpers.problems import feature_problems
 from scripts.form_progress._helpers.read import read_answers, read_requirements
 from scripts.form_progress._helpers.shown import show_requirements
 from scripts.form_progress._helpers.summary import progress_text
-from scripts.form_progress.constants import PROGRESS_FILE, SHOW_FORMS
+from scripts.form_progress.constants import ANSWERS_DIRECTORY, PROGRESS_FILE, SHOW_FORMS
+from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.main.work_out import work_out
 from scripts.form_progress.models import Progress
 
@@ -32,10 +33,11 @@ def run_form_progress(argv: list[str] | None = None) -> int:
         problems += feature_problems(form_list=form_list, name=name, requirements=requirements)
         progress[name] = work_out(
             requirements=requirements,
+            asked=tuple(required_rows(requirement) for requirement in requirements),
             shown=show_requirements(
                 program=arguments.show_forms.resolve(), requirements=requirements
             ),
-            answers=read_answers(root=root, name=name),
+            answers=read_answers(directory=root / ANSWERS_DIRECTORY / name),
         )
         problems += progress[name].problems
     text: str = progress_text(forms=len(form_list.forms), progress=progress)

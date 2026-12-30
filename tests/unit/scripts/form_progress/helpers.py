@@ -76,4 +76,9 @@ def progress(
         unread=None,
         written={"duckdb": {"sql": WRITTEN, "differences": differences, "refused": None}},
     )
-    return work_out(requirements=(REQUIREMENT,), shown=(shown,), answers=files)
+    return work_out(
+        requirements=(REQUIREMENT,),
+        asked=(required_rows(REQUIREMENT),),
+        shown=(shown,),
+        answers=files,
+    )

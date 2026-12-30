@@ -14,7 +14,6 @@ from scripts.form_progress.constants import (
     REFUSED,
     WRONG,
 )
-from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.models import AnswerFile, Requirement, SavedAnswers, Shown
 from scripts.form_progress.types import Answer, Operand, Row
 
@@ -22,6 +21,7 @@ from scripts.form_progress.types import Answer, Operand, Row
 def direction_outcome(
     *,
     requirement: Requirement,
+    rows: tuple[Row, ...],
     shown: Shown,
     target: str,
     own: SavedAnswers | None,
@@ -32,7 +32,6 @@ def direction_outcome(
     sql: object = written.get("sql")
     if not isinstance(sql, str):
         return REFUSED if shown.tree else NOT_READ
-    rows: tuple[Row, ...] = required_rows(requirement)
     theirs: SavedAnswers | None = saved.saved.get((sql, tuple(requirement.columns.items())))
     if own is None or theirs is None or not set(rows) <= own.answers.keys() & theirs.answers.keys():
         return NOT_TESTED

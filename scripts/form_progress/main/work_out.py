@@ -8,7 +8,6 @@ from itertools import product
 from scripts.form_progress._helpers.compare import direction_outcome
 from scripts.form_progress._helpers.trees import is_expected
 from scripts.form_progress.constants import NOT_READ, NOT_TESTED, READ, WAREHOUSES, WRONG
-from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.models import AnswerFile, Progress, Requirement, SavedAnswers, Shown
 from scripts.form_progress.types import Row
 
@@ -16,19 +15,19 @@ from scripts.form_progress.types import Row
 def work_out(
     *,
     requirements: tuple[Requirement, ...],
+    asked: tuple[tuple[Row, ...], ...],
     shown: tuple[Shown, ...],
     answers: dict[str, AnswerFile],
 ) -> Progress:
-    """Every requirement through its reader and to every warehouse, its own included."""
+    """Every requirement, on the rows it is asked on, to every warehouse, its own included."""
     readers: dict[str, Counter[str]] = {warehouse: Counter() for warehouse in WAREHOUSES}
     directions: dict[str, Counter[str]] = {
         f"{source} to {target}": Counter() for source, target in product(WAREHOUSES, repeat=2)
     }
     problems: list[str] = []
-    for requirement, one in zip(requirements, shown, strict=True):
+    for requirement, rows, one in zip(requirements, asked, shown, strict=True):
         source: str = requirement.warehouse
         where: str = f"{source}: {requirement.sql} on {_types(requirement)}"
-        rows: tuple[Row, ...] = required_rows(requirement)
         own: SavedAnswers | None = answers[source].saved.get(
             (requirement.sql, tuple(requirement.columns.items()))
         )
@@ -41,6 +40,7 @@ def work_out(
         for target in WAREHOUSES:
             result: str = direction_outcome(
                 requirement=requirement,
+                rows=rows,
                 shown=one,
                 target=target,
                 own=own,

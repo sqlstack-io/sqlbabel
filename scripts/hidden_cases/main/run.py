@@ -1,0 +1,86 @@
+"""Hidden cases entry point."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import secrets
+import sys
+from pathlib import Path
+
+from scripts.form_progress._helpers.shown import show_requirements
+from scripts.form_progress.constants import SHOW_FORMS
+from scripts.hidden_cases._helpers.record import append_entry, read_record
+from scripts.hidden_cases._helpers.sealed import read_sealed, sealed_text
+from scripts.hidden_cases._helpers.source import head
+from scripts.hidden_cases.constants import ATTEMPT
+from scripts.hidden_cases.exceptions import HiddenCasesError
+from scripts.hidden_cases.main.ask import ask
+from scripts.hidden_cases.main.judge import judge
+from scripts.hidden_cases.models import Sealed
+
+
+def run_hidden_cases(argv: list[str] | None = None) -> int:
+    """`seal` before a run, `ask` for what to run, `judge` once every warehouse has answered."""
+    parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("step", choices=("seal", "ask", "judge"))
+    parser.add_argument("--private", type=Path, required=True, help="a directory outside the repo")
+    parser.add_argument("--form", required=True, help="the requirement file's name")
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--show-forms", type=Path, default=Path(SHOW_FORMS))
+    arguments: argparse.Namespace = parser.parse_args(argv)
+    private: Path = arguments.private.resolve()
+    try:
+        if private.is_relative_to(arguments.root.resolve()):
+            raise HiddenCasesError("keep hidden cases outside the repository")
+        done: str = _step(
+            step=arguments.step,
+            root=arguments.root.resolve(),
+            form=arguments.form,
+            private=private,
+            program=arguments.show_forms.resolve(),
+        )
+    except HiddenCasesError as error:
+        print(f"hidden cases: {error}", file=sys.stderr)
+        return 1
+    print(f"hidden cases: {done}", file=sys.stderr)
+    return 0
+
+
+def _step(*, step: str, root: Path, form: str, private: Path, program: Path) -> str:
+    current: str = head(root)
+    path: Path = private / "sealed.json"
+    if step == "seal":
+        if path.exists():
+            raise HiddenCasesError(f"{path} exists: every attempt needs its own directory")
+        cases: str = (private / "cases.toml").read_text(encoding="utf-8")
+        text: str = sealed_text(form=form, head=current, cases=cases, seed=secrets.token_hex(32))
+        path.write_text(text, encoding="utf-8")
+        entry: dict[str, str] = {
+            "kind": f'"{ATTEMPT}"',
+            "sealed": f'"{read_sealed(path).digest}"',
+            "head": f'"{current}"',
+        }
+        append_entry(root=root, form=form, lines=entry)
+        return "sealed"
+    sealed: Sealed = read_sealed(path)
+    if step == "ask":
+        asked: str = json.dumps(
+            ask(
+                sealed=sealed,
+                shown=show_requirements(program=program, requirements=sealed.requirements),
+            ),
+            ensure_ascii=False,
+        )
+        (private / "asked.json").write_text(asked, encoding="utf-8")
+        return "wrote asked.json"
+    result: dict[str, str] = judge(
+        root=root,
+        sealed=sealed,
+        head=current,
+        answers=private / "answers",
+        program=program,
+        record=read_record(root=root, form=form),
+    )
+    append_entry(root=root, form=form, lines=result)
+    return result["outcome"].strip('"')

@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 from scripts.form_progress.constants import (
-    ANSWERS_DIRECTORY,
     BY_VALUE,
     REQUIREMENTS_DIRECTORY,
     UPPER_CASE_NAMES,
@@ -23,20 +22,19 @@ from scripts.form_requirements.models import DecimalType
 def read_requirements(*, root: Path) -> dict[str, tuple[Requirement, ...]]:
     """The requirements of every form that has a file, by the file's name."""
     return {
-        path.stem: _requirements(tomllib.loads(path.read_text(encoding="utf-8")))
+        path.stem: parse_requirements(path.read_text(encoding="utf-8"))
         for path in sorted((root / REQUIREMENTS_DIRECTORY).glob("*.toml"))
     }
 
 
-def read_answers(*, root: Path, name: str) -> dict[str, AnswerFile]:
-    """The saved answers of every warehouse for one form. A missing file holds none."""
-    return {
-        warehouse: _answers(path=root / ANSWERS_DIRECTORY / name / f"{warehouse}.json")
-        for warehouse in WAREHOUSES
-    }
+def read_answers(*, directory: Path) -> dict[str, AnswerFile]:
+    """Every warehouse's answers in one form's directory. A missing file holds none."""
+    return {warehouse: _answers(path=directory / f"{warehouse}.json") for warehouse in WAREHOUSES}
 
 
-def _requirements(document: dict[str, Any]) -> tuple[Requirement, ...]:
+def parse_requirements(text: str) -> tuple[Requirement, ...]:
+    """The requirements one file holds, once for each set of types."""
+    document: dict[str, Any] = tomllib.loads(text)
     found: list[Requirement] = []
     for entry in document["requirement"]:
         for types in entry["types"]:
