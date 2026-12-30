@@ -3,8 +3,8 @@
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation,
-    PastFloat, PastType, Rounding, Steps, ToFloatRule, WholeType,
+    DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, Hides, NumberType, OnZero,
+    Operation, PastFloat, PastType, Rounding, Steps, ToFloatRule, WholeType,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -130,6 +130,12 @@ fn operation_shape(operation: Operation) -> Json {
                 ToFloatRule::Nearest => "nearest",
                 ToFloatRule::DigitsThenDivide => "digits, then divide",
                 ToFloatRule::LongDigitsThenDivide => "digits to 64 bits, then divide",
+            },
+        }),
+        Operation::MayHideDivideByZero(hides) => json!({
+            "hides": match hides {
+                Hides::BesideZeroOrNull => "beside zero or NULL",
+                Hides::AfterNull => "after NULL",
             },
         }),
     }

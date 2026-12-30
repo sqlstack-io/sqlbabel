@@ -79,6 +79,6 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         } => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
         Operation::WholeToDecimal { value, result } => Some(whole_to_decimal(value, result)),
-        Operation::ExactDivide { .. } => None,
+        Operation::ExactDivide { .. } | Operation::MayHideDivideByZero(_) => None,
     }
 }

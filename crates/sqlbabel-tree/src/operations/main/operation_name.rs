@@ -27,5 +27,6 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::FloatDivide { .. } => "divide floating-point numbers",
         Operation::FloatNegate(_) => "negate a floating-point number",
         Operation::ToFloat { .. } => "number as floating point",
+        Operation::MayHideDivideByZero(_) => "divide by zero that may go unnoticed",
     }
 }

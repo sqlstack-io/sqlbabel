@@ -5,6 +5,7 @@ use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, Steps}
 use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
 
 use crate::expressions::_helpers::float::{float_negate, float_operation, is_float};
+use crate::expressions::_helpers::hidden::between;
 
 /// The most digits a Snowflake number holds.
 const MAX_PRECISION: u8 = 38;
@@ -26,16 +27,17 @@ pub(crate) fn arithmetic(
         return Err(Unread::UnsupportedTypes);
     };
     let result = answer_type(operator, left_type, right_type).ok_or(Unread::UnsupportedTypes)?;
-    let node = Node::Operation {
-        operation: Operation::Arithmetic {
+    let node = between(
+        Operation::Arithmetic {
             operator,
             left: left_type,
             right: right_type,
             result,
             steps: Steps::Exact,
         },
-        operands: vec![left, right],
-    };
+        left,
+        right,
+    );
     Ok((node, ColumnType::Decimal(result)))
 }
 

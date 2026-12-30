@@ -13,7 +13,9 @@ from scripts.form_progress.constants import (
     DIVIDE,
     DOUBLE,
     FLOAT_OPERATIONS,
+    HIDES,
     INTEGER,
+    MAY_HIDE,
     NEGATE,
     NEGATE_FLOAT,
     NEGATE_WHOLE,
@@ -32,6 +34,14 @@ def is_expected(*, tree: dict[str, Any], requirement: Requirement) -> bool:
 
 def _is_operand(*, node: dict[str, Any], operand: Operand, requirement: Requirement) -> bool:
     if isinstance(operand, Step):
+        if operand.hides:
+            if len(node.get(OPERANDS, [])) != 1:
+                return False
+            (inside,) = node[OPERANDS]
+            marked: dict[str, Any] = {"operation": MAY_HIDE, HIDES: operand.hides}
+            if node != {**marked, OPERANDS: [inside]}:
+                return False
+            node = inside
         return _is_step(node=node, step=operand, requirement=requirement)
     if operand in requirement.columns:
         return node == {"column": operand}

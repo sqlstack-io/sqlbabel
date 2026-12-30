@@ -106,6 +106,7 @@ warehouse = "snowflake"
 features = ["sf.expressions.operators-arithmetic.divide"]
 sql = "a / (b / a)"
 operation = "divide floating-point numbers"
+hides = "beside zero or NULL"
 operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "a"] }]
 on_zero = "error"
 past = "infinity or zero"

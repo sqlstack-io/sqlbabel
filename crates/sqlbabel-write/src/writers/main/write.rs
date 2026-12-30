@@ -4,7 +4,8 @@ use sqlbabel_tree::operations::models::Operation;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::main::write_sql::write_sql;
-use sqlbabel_tree::writing::models::{Piece, Warehouse};
+use sqlbabel_tree::writing::models::{Piece, Recipes, Warehouse};
+use sqlbabel_tree::writing::types::BothSides;
 
 use crate::writers::_helpers::differences::settle;
 use crate::writers::models::{Differences, Target, Written};
@@ -23,6 +24,20 @@ pub fn write(
         Warehouse::ClickHouse => sqlbabel_write_clickhouse::recipes::main::recipe::recipe,
         Warehouse::DuckDb => sqlbabel_write_duckdb::recipes::main::recipe::recipe,
     };
+    let both_sides: Option<BothSides> = match warehouse {
+        Warehouse::Snowflake => {
+            Some(sqlbabel_write_snowflake::recipes::main::both_sides::both_sides)
+        }
+        Warehouse::DuckDb => Some(sqlbabel_write_duckdb::recipes::main::both_sides::both_sides),
+        Warehouse::Databricks
+        | Warehouse::BigQuery
+        | Warehouse::Postgres
+        | Warehouse::ClickHouse => None,
+    };
+    let recipes = Recipes {
+        operation: recipe,
+        both_sides,
+    };
     let target = Target {
         warehouse,
         recipe,
@@ -30,7 +45,7 @@ pub fn write(
     };
     let (settled, used) = settle(node, target)?;
     Ok(Written {
-        sql: write_sql(&settled, warehouse, recipe)?,
+        sql: write_sql(&settled, warehouse, recipes)?,
         differences: used,
     })
 }

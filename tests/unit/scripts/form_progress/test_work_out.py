@@ -22,6 +22,8 @@ from tests.unit.scripts.form_progress.helpers import (
     BESIDE_A_DECIMAL,
     BESIDE_TREE,
     BY_VALUE,
+    HIDING,
+    HIDING_TREE,
     NESTED,
     NESTED_TREE,
     SUBTRACT,
@@ -215,6 +217,7 @@ def test_given_decimals_the_values_decide_when_compared_then_only_the_right_cut_
             False,
         ),
         NestedTestCase("the inner divide missing", TREE, False),
+        NestedTestCase("a warning the warehouse does not need", HIDING_TREE, False),
     ),
     ids=lambda case: case.description,
 )
@@ -222,6 +225,22 @@ def test_given_a_divide_inside_a_divide_when_compared_then_both_must_be_the_requ
     test_case: NestedTestCase,
 ) -> None:
     assert is_expected(tree=test_case.tree, requirement=NESTED) is test_case.expected_match
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        NestedTestCase("the required tree", HIDING_TREE, True),
+        NestedTestCase("no warning", NESTED_TREE, False),
+        NestedTestCase("another warehouse's", HIDING_TREE | {"hides": "after NULL"}, False),
+        NestedTestCase("another expression", HIDING_TREE | {"operands": [TREE]}, False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_error_that_can_be_hidden_when_compared_then_the_reader_must_say_so(
+    test_case: NestedTestCase,
+) -> None:
+    assert is_expected(tree=test_case.tree, requirement=HIDING) is test_case.expected_match
 
 
 @pytest.mark.parametrize(

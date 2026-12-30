@@ -1487,3 +1487,181 @@ types = [
   { a = "float32", b = "float32", inner = "float32", result = "float32" },
   { a = "float32", b = "float64", inner = "float64", as_float = { a = "nearest" }, result = "float64" },
 ]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.subtract"]
+sql = "(a / b) - a"
+operation = "subtract"
+hides = "beside zero or NULL"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [15, 6], result = [16, 6] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.subtract"]
+sql = "a - (a / b)"
+operation = "subtract"
+hides = "beside zero or NULL"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [15, 6], result = [16, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussign"]
+sql = "(a / b) - a"
+operation = "subtract"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [20, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussign"]
+sql = "a - (a / b)"
+operation = "subtract"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [20, 10] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-minus"]
+sql = "(a / b) - a"
+operation = "subtract"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-minus"]
+sql = "a - (a / b)"
+operation = "subtract"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "(a / b) - a"
+operation = "subtract"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error even for NULL" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a - (a / b)"
+operation = "subtract"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error even for NULL" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "decimal_division(a, b) - a"
+operation = "subtract"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half to even", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [20, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "a - decimal_division(a, b)"
+operation = "subtract"
+hides = "after NULL"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half to even", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [20, 10] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.subtract"]
+sql = "a - (a / b)"
+operation = "subtract floating-point numbers"
+hides = "beside zero or NULL"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error" }]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussign"]
+sql = "a - (a / b)"
+operation = "subtract floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error" }]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-minus"]
+sql = "a - (a / b)"
+operation = "subtract floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error" }]
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-minus"]
+sql = "a - (a / b)"
+operation = "subtract floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error unless NaN" }]
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a - (a / b)"
+operation = "subtract floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN" }]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "a - (a / b)"
+operation = "subtract floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN" }]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]

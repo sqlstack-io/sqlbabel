@@ -14,6 +14,7 @@ from scripts.form_progress.constants import (
     DEFAULTS,
     DIVIDE,
     FLOAT,
+    HIDES,
     REQUIREMENTS_DIRECTORY,
     ROUNDING,
     RULE,
@@ -105,6 +106,7 @@ def _asks(*, entry: dict[str, Any], types: dict[str, Any], upper: bool) -> Opera
         operands=operands,
         result=types.get("result"),
         settings=entry | types,
+        hides=entry.get(HIDES),
     )
 
 
@@ -128,6 +130,7 @@ def _operand(
         ),
         result=types.get("inner"),
         settings=entry | table,
+        hides=table.get(HIDES),
     )
 
 
@@ -143,7 +146,12 @@ def _converted(
 
 
 def _step(
-    *, operation: str, operands: tuple[Operand, ...], result: Any, settings: dict[str, Any]
+    *,
+    operation: str,
+    operands: tuple[Operand, ...],
+    result: Any,
+    settings: dict[str, Any],
+    hides: str | None = None,
 ) -> Step:
     names: tuple[str, ...] = SETTINGS[operation]
     return Step(
@@ -155,6 +163,7 @@ def _step(
             for name in (*names, ROUNDING)
             if name in names or name in settings
         },
+        hides=hides,
     )
 
 

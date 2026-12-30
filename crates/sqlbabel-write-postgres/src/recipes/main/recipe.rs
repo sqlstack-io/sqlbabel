@@ -60,6 +60,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::ExactDivide { .. }
         | Operation::Arithmetic { .. }
         | Operation::WholeArithmetic { .. }
-        | Operation::WholeNegate { .. } => None,
+        | Operation::WholeNegate { .. }
+        | Operation::MayHideDivideByZero(_) => None,
     }
 }

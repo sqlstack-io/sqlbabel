@@ -305,6 +305,7 @@ fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
-        | Operation::ToFloat { .. } => false,
+        | Operation::ToFloat { .. }
+        | Operation::MayHideDivideByZero(_) => false,
     }
 }

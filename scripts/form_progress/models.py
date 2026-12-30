@@ -12,12 +12,13 @@ from scripts.form_requirements.types import NumberType
 
 @dataclass(frozen=True)
 class Step:
-    """One operation. An operand is a column, a constant or a step of its own."""
+    """One operation. `hides` is beside what it may not notice a divide by zero in an operand."""
 
     operation: str
     operands: tuple[Operand, ...]
     result: NumberType | None
     settings: dict[str, str] = field(hash=False)
+    hides: str | None = None
 
 
 @dataclass(frozen=True)
