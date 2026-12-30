@@ -1,0 +1,70 @@
+//! `/` between two numbers.
+
+use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
+use sqlbabel_tree::tree::models::{Node, Unread};
+
+use crate::expressions::models::Kind;
+
+/// The most digits a Databricks decimal holds.
+const MAX_PRECISION: u8 = 38;
+/// The fewest decimals a divide keeps.
+const MIN_SCALE: u8 = 6;
+
+pub(crate) fn divide(
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+) -> Result<(Node, Kind), Unread> {
+    let (Some(dividend), Some(divisor)) = (
+        decimal(left_kind, right_kind),
+        decimal(right_kind, left_kind),
+    ) else {
+        return Err(Unread::UnsupportedTypes);
+    };
+    let result = quotient(dividend, divisor);
+    let node = Node::Operation {
+        operation: Operation::ExactDivide {
+            dividend,
+            divisor,
+            result: DivideResult::Fixed(result),
+            rounding: Rounding::HalfAwayFromZero,
+            on_zero: OnZero::Error,
+        },
+        operands: vec![left, right],
+    };
+    Ok((node, Kind::Decimal(result)))
+}
+
+fn quotient(dividend: DecimalType, divisor: DecimalType) -> DecimalType {
+    let whole = dividend
+        .precision
+        .saturating_sub(dividend.scale)
+        .saturating_add(divisor.scale);
+    let scale = dividend
+        .scale
+        .saturating_add(divisor.precision)
+        .saturating_add(1)
+        .max(MIN_SCALE);
+    if whole.saturating_add(scale) <= MAX_PRECISION {
+        DecimalType {
+            precision: whole.saturating_add(scale),
+            scale,
+        }
+    } else {
+        DecimalType {
+            precision: MAX_PRECISION,
+            scale: MAX_PRECISION.saturating_sub(whole).max(MIN_SCALE),
+        }
+    }
+}
+
+/// The type `kind` is divided as beside `other`. A whole number has as many digits as it needs, but two of them do not make an exact divide.
+fn decimal(kind: Kind, other: Kind) -> Option<DecimalType> {
+    match (kind, other) {
+        (Kind::Decimal(kind), _) => Some(kind),
+        (Kind::WholeNumber(digits), Kind::Decimal(_)) => Some(DecimalType {
+            precision: digits,
+            scale: 0,
+        }),
+        _ => None,
+    }
+}

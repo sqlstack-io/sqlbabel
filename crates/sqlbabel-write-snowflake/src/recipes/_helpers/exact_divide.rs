@@ -3,6 +3,8 @@
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
+/// The decimals Snowflake does not widen a whole number to before a divide.
+const DROPPED_SCALE: u8 = 6;
 /// The most digits a Snowflake number holds.
 const MAX_PRECISION: u8 = 38;
 /// The most of them after the point.
@@ -18,7 +20,7 @@ pub(crate) fn exact_divide(
     let whole = dividend.precision.checked_sub(dividend.scale)?;
     if rounding == Rounding::HalfAwayFromZero {
         let own = (dividend.scale..=MAX_PRECISION.checked_sub(whole)?.min(MAX_SCALE))
-            .find(|scale| own_scale(*scale) == result.scale);
+            .find(|scale| own_scale(*scale) == result.scale && !is_dropped(dividend.scale, *scale));
         if let Some(scale) = own {
             let divide = divided(whole.checked_add(scale)?, scale, divisor);
             return Some(cast(divide, result.precision, result.scale));
@@ -48,6 +50,11 @@ pub(crate) fn exact_divide(
         Rounding::HalfToEven => return None,
     };
     Some(cast(rounded, result.precision, result.scale))
+}
+
+/// Whether Snowflake ignores the cast that widens a dividend from `declared` decimals to `scale`. It does so when a whole number is cast to 6 decimals and divided by another whole number.
+fn is_dropped(declared: u8, scale: u8) -> bool {
+    declared == 0 && scale == DROPPED_SCALE
 }
 
 /// The decimals Snowflake's own divide keeps when the dividend has `scale` of them.

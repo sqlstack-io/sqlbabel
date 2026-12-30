@@ -75,7 +75,7 @@ fn rounded(result: DecimalType) -> [Piece; 7] {
 
 /// An operand without its point, then with `zeros` more zeros.
 fn whole(operand: usize, kind: DecimalType, zeros: u8) -> Vec<Piece> {
-    let mut pieces = Vec::new();
+    let mut pieces: Vec<Piece> = Vec::new();
     if zeros > 0 {
         pieces.push(Piece::Sql("CAST("));
     }
