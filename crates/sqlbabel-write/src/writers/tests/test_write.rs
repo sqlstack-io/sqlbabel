@@ -3,10 +3,12 @@ use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
-use crate::writers::constants::{NULL_OVER_ZERO, QUOTIENT_DECIMALS};
+use crate::writers::constants::{NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE};
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
-use crate::writers::tests::helpers::{DIGIT, clickhouse_divide, postgres_divide};
+use crate::writers::tests::helpers::{
+    DIGIT, clickhouse_divide, divide_to_one_decimal, postgres_divide,
+};
 use crate::writers::tests::test_types::{DifferenceTestCase, MissingRecipeTestCase};
 
 #[test]
@@ -173,6 +175,20 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             expected_differences: Err(Refusal::NoRecipe {
                 operation: "exact divide",
             }),
+        },
+        DifferenceTestCase {
+            description: "an answer rounding can carry past its type is named, even in strict",
+            node: divide_to_one_decimal(5),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![TOO_LARGE]),
+        },
+        DifferenceTestCase {
+            description: "one its type always holds is not",
+            node: divide_to_one_decimal(6),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
         },
     ];
 

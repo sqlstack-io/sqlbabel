@@ -7,6 +7,7 @@ from fractions import Fraction
 
 from scripts.form_progress._helpers.meaning import is_quotient_cut, too_large_answer
 from scripts.form_progress.constants import (
+    BOTH_DIFFER,
     DIVIDE_BY_ZERO,
     EXACT,
     KNOWN_DIFFERENCE,
@@ -17,6 +18,7 @@ from scripts.form_progress.constants import (
     OVERFLOW_DIFFERS,
     QUOTIENT_DECIMALS,
     REFUSED,
+    TOO_LARGE,
     WRONG,
 )
 from scripts.form_progress.models import AnswerFile, Requirement, SavedAnswers, Shown
@@ -54,12 +56,15 @@ def direction_outcome(
             continue
         pair: tuple[Answer, Answer] = (own.answers[row], theirs.answers[row])
         if _is_overflow(requirement=requirement, row=row, pair=pair):
+            if requirement.warehouse == target or TOO_LARGE not in differences:
+                return WRONG
             overflows = True
         elif not _is_allowed(requirement=requirement, row=row, pair=pair, differences=differences):
             return WRONG
+    others: bool = any(name != TOO_LARGE for name in differences)
     if overflows:
-        return OVERFLOW_DIFFERS
-    return KNOWN_DIFFERENCE if differences else EXACT
+        return BOTH_DIFFER if others else OVERFLOW_DIFFERS
+    return KNOWN_DIFFERENCE if others else EXACT
 
 
 def _same(*, left: Answer, right: Answer, every_digit: bool) -> bool:

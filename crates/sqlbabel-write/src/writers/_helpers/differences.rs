@@ -6,8 +6,9 @@ use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
-    FEWEST_DECIMALS, MAX_PRECISION, MOST_DECIMALS, NULL_OVER_ZERO, QUOTIENT_DECIMALS,
+    FEWEST_DECIMALS, MAX_PRECISION, MOST_DECIMALS, NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE,
 };
 use crate::writers::models::{Differences, KnownDifference};
 
@@ -71,6 +72,9 @@ fn settle_inside(
         }
         None => *operation,
     };
+    if can_be_too_large(operation) && !used.contains(&TOO_LARGE) {
+        used.push(TOO_LARGE);
+    }
     let settled = Node::Operation {
         operation,
         operands,
@@ -103,7 +107,7 @@ fn null_over_zero(
     recipe(other).map(|_| (other, NULL_OVER_ZERO))
 }
 
-/// A PostgreSQL divide with the most decimals that fit and that `recipe` writes. The caller uses it only for a divide on its own: rounding a small divisor to zero would turn an answer into an error.
+/// A PostgreSQL divide with the most decimals that fit, if `recipe` writes that. The caller uses it only for a divide on its own: rounding a small divisor to zero would turn an answer into an error.
 fn quotient_decimals(
     operation: Operation,
     recipe: fn(Operation) -> Option<Vec<Piece>>,
@@ -118,21 +122,32 @@ fn quotient_decimals(
     else {
         return None;
     };
-    let whole = dividend
-        .precision
-        .checked_sub(dividend.scale)?
-        .checked_add(divisor.scale)?;
-    (FEWEST_DECIMALS..=MOST_DECIMALS).rev().find_map(|scale| {
-        let rounds_up = u8::from(dividend.scale > divisor.scale.saturating_add(scale));
-        let precision = whole.checked_add(rounds_up)?.checked_add(scale)?;
-        let other = Operation::ExactDivide {
+    let (precision, scale) = (FEWEST_DECIMALS..=MOST_DECIMALS).rev().find_map(|scale| {
+        let whole = whole_digits(dividend, divisor, scale, rounding)?;
+        let precision = whole.checked_add(scale)?;
+        (precision <= MAX_PRECISION).then_some((precision, scale))
+    })?;
+    let other = Operation::ExactDivide {
+        dividend,
+        divisor,
+        result: DivideResult::Fixed(DecimalType { precision, scale }),
+        rounding,
+        on_zero,
+    };
+    recipe(other).map(|_| (other, QUOTIENT_DECIMALS))
+}
+
+/// Whether the types allow an answer with more digits than its own type holds.
+fn can_be_too_large(operation: Operation) -> bool {
+    match operation {
+        Operation::ExactDivide {
             dividend,
             divisor,
-            result: DivideResult::Fixed(DecimalType { precision, scale }),
+            result: DivideResult::Fixed(result),
             rounding,
-            on_zero,
-        };
-        (precision <= MAX_PRECISION && recipe(other).is_some())
-            .then_some((other, QUOTIENT_DECIMALS))
-    })
+            ..
+        } => whole_digits(dividend, divisor, result.scale, rounding)
+            .is_none_or(|whole| whole > result.precision.saturating_sub(result.scale)),
+        Operation::ExactDivide { .. } => false,
+    }
 }

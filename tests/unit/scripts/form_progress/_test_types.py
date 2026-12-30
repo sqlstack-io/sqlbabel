@@ -45,4 +45,5 @@ class OverflowTestCase:
     description: str
     row: tuple[str, str]
     answer: str | None
+    differences: list[str]
     expected_outcome: str

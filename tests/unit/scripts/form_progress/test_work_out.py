@@ -33,6 +33,7 @@ _TWO_THIRDS: Row = ("-2", "3")
 _LONG: str = "-0.666666666666666666666667"
 _TWENTY: str = "-0.66666666666666666667"
 _QUOTIENT: list[str] = ["decimals of a PostgreSQL divide"]
+_NAMED: list[str] = ["answer too large for its type"]
 _ZERO_ERROR: Answer = {"error": "division by zero"}
 
 
@@ -63,6 +64,7 @@ def test_given_a_tree_when_its_answers_all_match_then_it_must_still_be_the_requi
     "test_case",
     (
         DirectionTestCase("every answer matches", _RIGHT, _RIGHT, [], "exact"),
+        DirectionTestCase("a large answer named but never seen", _RIGHT, _RIGHT, _NAMED, "exact"),
         DirectionTestCase("one answer is off", _RIGHT, _RIGHT | {_ROW: "-1"}, [], "wrong"),
         DirectionTestCase(
             "a required row has no answer",
@@ -108,12 +110,24 @@ def test_given_saved_answers_when_compared_then_only_a_full_match_is_exact(
     "test_case",
     (
         OverflowTestCase(
-            "the right number, too large for its type", _TOO_LARGE, "100000000", "overflow_differs"
+            "the right number, too large for its type",
+            _TOO_LARGE,
+            "100000000",
+            _NAMED,
+            "overflow_differs",
         ),
-        OverflowTestCase("another number", _TOO_LARGE, "100000001", "wrong"),
-        OverflowTestCase("NULL", _TOO_LARGE, None, "wrong"),
+        OverflowTestCase("the same, not named", _TOO_LARGE, "100000000", [], "wrong"),
         OverflowTestCase(
-            "the right number, which its type holds", ("99999999", "1"), "99999999", "wrong"
+            "the same, with another difference named too",
+            _TOO_LARGE,
+            "100000000",
+            [*_NAMED, "NULL divided by zero"],
+            "known_difference_and_overflow_differs",
+        ),
+        OverflowTestCase("another number", _TOO_LARGE, "100000001", _NAMED, "wrong"),
+        OverflowTestCase("NULL", _TOO_LARGE, None, _NAMED, "wrong"),
+        OverflowTestCase(
+            "the right number, which its type holds", ("99999999", "1"), "99999999", _NAMED, "wrong"
         ),
     ),
     ids=lambda case: case.description,
@@ -126,7 +140,7 @@ def test_given_one_side_out_of_range_when_compared_then_only_the_right_large_num
         tree=TREE,
         own=right | {test_case.row: {"error": "out of range"}},
         theirs=right | {test_case.row: test_case.answer},
-        differences=[],
+        differences=test_case.differences,
         requirement=WHOLE,
     )
     assert found.directions["snowflake to duckdb"] == {test_case.expected_outcome: 1}

@@ -3,7 +3,7 @@
 /// Whether SQL may differ from the source in an approved way.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Differences {
-    /// Only exact SQL. Anything else is refused.
+    /// Only exact SQL. Anything else is refused. An answer too large for its type is still named.
     Refused,
     /// An approved known difference, where the warehouse has no exact SQL.
     Allowed,
@@ -25,6 +25,6 @@ pub struct KnownDifference {
 pub struct Written {
     /// The SQL.
     pub sql: String,
-    /// The known differences, each once. Empty when the SQL is exact.
+    /// The known differences, each once. Empty when the SQL is exact for every value.
     pub differences: Vec<KnownDifference>,
 }

@@ -16,6 +16,13 @@ pub const QUOTIENT_DECIMALS: KnownDifference = KnownDifference {
     largest_gap: "5e-17 of the exact answer, plus 5e-17",
 };
 
+/// Warehouses fail at different sizes when an answer does not fit its type. Named even where only exact SQL is allowed: no number changes.
+pub const TOO_LARGE: KnownDifference = KnownDifference {
+    name: "answer too large for its type",
+    reason: "The types allow an answer with more digits than its own type holds. For such an answer one warehouse may fail where another returns the right number.",
+    largest_gap: "none: no number changes",
+};
+
 /// The most digits every warehouse's decimal holds.
 pub(crate) const MAX_PRECISION: u8 = 38;
 /// The fewest decimals that may stand in for PostgreSQL's.

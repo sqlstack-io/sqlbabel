@@ -27,6 +27,7 @@ UNSCALED: str = "unscaled"
 DIVIDE_BY_ZERO: str = "division by zero"
 NULL_OVER_ZERO: str = "NULL divided by zero"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
+TOO_LARGE: str = "answer too large for its type"
 FEWEST_DECIMALS: int = 16
 MOST_DECIMALS: int = 20
 MAX_PRECISION: int = 38
@@ -36,6 +37,7 @@ OUT_OF_RANGE: str = "out of range"
 EXACT: str = "exact"
 KNOWN_DIFFERENCE: str = "known_difference"
 OVERFLOW_DIFFERS: str = "overflow_differs"
+BOTH_DIFFER: str = "known_difference_and_overflow_differs"
 REFUSED: str = "refused"
 NOT_TESTED: str = "not_tested"
 WRONG: str = "wrong"
@@ -45,6 +47,7 @@ OUTCOMES: tuple[str, ...] = (
     EXACT,
     KNOWN_DIFFERENCE,
     OVERFLOW_DIFFERS,
+    BOTH_DIFFER,
     REFUSED,
     NOT_READ,
     NOT_TESTED,
