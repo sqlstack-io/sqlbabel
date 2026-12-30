@@ -38,6 +38,7 @@ pub(crate) fn exact_divide(
     }
     let mut divide = divided(dividend, precision, divisor.scale);
     let rounded = match rounding {
+        Rounding::Down | Rounding::Up => return None,
         Rounding::HalfAwayFromZero => divide,
         Rounding::TowardZero => cut_off(divide, result.scale),
         Rounding::HalfToEven => {

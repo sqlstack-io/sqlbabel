@@ -16,6 +16,7 @@ pub(crate) fn exact_divide(
 ) -> Option<Vec<Piece>> {
     let (extra, start, end) = match rounding {
         Rounding::HalfAwayFromZero => (1, "round(divideDecimal(", true),
+        Rounding::Down | Rounding::Up => return None,
         Rounding::TowardZero => (0, "divideDecimal(", false),
         Rounding::HalfToEven => (
             settled_decimals(dividend, divisor, result.scale)?

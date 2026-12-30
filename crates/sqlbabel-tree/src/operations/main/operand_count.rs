@@ -11,6 +11,7 @@ pub fn operand_count(operation: Operation) -> usize {
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. } => 2,
         Operation::Negate(_)
+        | Operation::Round { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeToDecimal { .. }
         | Operation::FloatNegate(_)

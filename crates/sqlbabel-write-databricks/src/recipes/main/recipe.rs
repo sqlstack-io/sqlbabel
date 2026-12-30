@@ -7,6 +7,7 @@ use crate::recipes::_helpers::arithmetic::arithmetic;
 use crate::recipes::_helpers::exact_divide::exact_divide;
 use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::long_divide::long_divide;
+use crate::recipes::_helpers::round::round;
 use crate::recipes::_helpers::whole::{whole_arithmetic, whole_negate, whole_to_decimal};
 
 /// Databricks's SQL for `operation`, or `None` when it is not written yet.
@@ -27,6 +28,12 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
             steps: Steps::Exact,
         } => arithmetic(operator, left, right, result),
+        Operation::Round {
+            value,
+            digits,
+            rounding,
+            result,
+        } => round(value, digits, rounding, result),
         Operation::Negate(_) | Operation::FloatNegate(_) => {
             Some(vec![Piece::Sql("-"), Piece::Operand(0)])
         }

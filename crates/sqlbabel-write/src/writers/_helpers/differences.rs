@@ -6,7 +6,7 @@ use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Steps,
+    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Rounding, Steps,
 };
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
@@ -287,6 +287,20 @@ fn can_be_too_large(operation: Operation) -> bool {
                 .saturating_add(carried)
                 > result.precision.saturating_sub(result.scale)
         }),
+        Operation::Round {
+            value,
+            digits,
+            rounding,
+            result,
+        } => {
+            let carries =
+                rounding != Rounding::TowardZero && i16::from(digits) < i16::from(value.scale);
+            value
+                .precision
+                .saturating_sub(value.scale)
+                .saturating_add(u8::from(carries))
+                > result.precision.saturating_sub(result.scale)
+        }
         Operation::WholeArithmetic {
             operator,
             left,

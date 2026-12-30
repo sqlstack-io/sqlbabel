@@ -39,6 +39,7 @@ pub(crate) fn exact_divide(
                 vec![Piece::Sql(")")],
             )
         }
+        Rounding::Down | Rounding::Up => return None,
         Rounding::TowardZero => (
             "trunc(decimal_division(",
             cast(vec![Piece::Operand(0)], dividend.precision, dividend.scale),

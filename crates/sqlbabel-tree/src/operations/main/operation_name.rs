@@ -12,6 +12,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
             Operator::Multiply => "multiply",
         },
         Operation::Negate(_) => "negate",
+        Operation::Round { .. } => "round",
         Operation::WholeArithmetic { operator, .. } => match operator {
             Operator::Add => "add whole numbers",
             Operator::Subtract => "subtract whole numbers",

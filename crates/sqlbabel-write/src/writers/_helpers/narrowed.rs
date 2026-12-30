@@ -106,6 +106,17 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             on_zero,
         },
         Operation::Negate(value) => Operation::Negate(written(0, value)),
+        Operation::Round {
+            value,
+            digits,
+            rounding,
+            result,
+        } => Operation::Round {
+            value: written(0, value),
+            digits,
+            rounding,
+            result,
+        },
         Operation::WholeArithmetic { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeToDecimal { .. }
@@ -128,6 +139,7 @@ fn written_type(node: &Node) -> Option<DecimalType> {
             result: DivideResult::Fixed(result),
             ..
         }
+        | Operation::Round { result, .. }
         | Operation::WholeToDecimal { result, .. } => Some(result),
         Operation::Negate(value) => Some(value),
         Operation::ExactDivide { .. }

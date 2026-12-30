@@ -27,6 +27,7 @@ pub(crate) fn exact_divide(
     let scale = Piece::Number(result.scale.into());
     let divide = match rounding {
         Rounding::HalfAwayFromZero => rounded("ROUND(", own, scale),
+        Rounding::Down | Rounding::Up => return None,
         Rounding::TowardZero => rounded("TRUNC(", own, scale),
         Rounding::HalfToEven => {
             let mut pieces = vec![
