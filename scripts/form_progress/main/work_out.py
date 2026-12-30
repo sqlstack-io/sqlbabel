@@ -6,12 +6,13 @@ from collections import Counter
 from itertools import product
 
 from scripts.form_progress._helpers.compare import direction_outcome
+from scripts.form_progress._helpers.steps import kind_of, shape_of
 from scripts.form_progress._helpers.trees import is_expected
 from scripts.form_progress.constants import NOT_READ, NOT_TESTED, READ, WAREHOUSES, WRONG
+from scripts.form_progress.main.true_to_tree import is_true_to_tree
 from scripts.form_progress.models import AnswerFile, Progress, Requirement, SavedAnswers, Shown
 from scripts.form_progress.types import Row
-from scripts.form_requirements._helpers.wholes import whole_name
-from scripts.form_requirements.models import WholeType
+from scripts.form_requirements.models import FloatType
 
 
 def work_out(
@@ -64,13 +65,17 @@ def _reader_outcome(
         return NOT_READ
     if not is_expected(tree=shown.tree, requirement=requirement):
         return WRONG
-    return READ if own and set(rows) <= own.answers.keys() else NOT_TESTED
+    if own is None or not set(rows) <= own.answers.keys():
+        return NOT_TESTED
+    if isinstance(kind_of(operand=requirement.asks, requirement=requirement), FloatType) and any(
+        not is_true_to_tree(requirement=requirement, row=row, own=own.answers[row]) for row in rows
+    ):
+        return WRONG
+    return READ
 
 
 def _types(requirement: Requirement) -> str:
     return ", ".join(
-        f"{name} {whole_name(kind)}"
-        if isinstance(kind, WholeType)
-        else f"{name} ({kind.precision},{kind.scale})"
+        f"{name} {shape if isinstance(shape := shape_of(kind), str) else tuple(shape)}"
         for name, kind in requirement.columns.items()
     )

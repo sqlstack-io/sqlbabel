@@ -14,6 +14,9 @@ use crate::forms::_helpers::shape::shape;
 use crate::forms::_helpers::warehouses::WAREHOUSES;
 use crate::forms::models::{Asked, Kind, Shown, ShownSql};
 
+/// The most decimals a Snowflake number has. Every other warehouse here takes 38.
+const SNOWFLAKE_DECIMALS: u8 = 37;
+
 /// The tree `asked` is read as and what each warehouse's writer makes of it.
 pub(crate) fn show(asked: &Asked) -> Shown {
     match read(asked) {
@@ -59,8 +62,18 @@ fn written(asked: &Asked, node: &Node, warehouse: Warehouse) -> ShownSql {
     }
 }
 
-/// The type a column has on `warehouse`.
+/// The type a column has on `warehouse`. One without 32-bit numbers keeps them in 64 bits, which holds each of them exactly.
 fn stored(kind: Kind, warehouse: Warehouse) -> Option<Kind> {
+    if matches!(kind, Kind::Float(32))
+        && matches!(warehouse, Warehouse::Snowflake | Warehouse::BigQuery)
+    {
+        return Some(Kind::Float(64));
+    }
+    if warehouse == Warehouse::Snowflake
+        && matches!(kind, Kind::Decimal(_, scale) if scale > SNOWFLAKE_DECIMALS)
+    {
+        return None;
+    }
     let Kind::Whole(bits, signed) = kind else {
         return Some(kind);
     };

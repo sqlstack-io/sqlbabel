@@ -2,4 +2,4 @@
 
 from __future__ import annotations
 
-type Question = tuple[str, tuple[tuple[str, tuple[int, int] | str], ...]]
+type Question = tuple[str, tuple[tuple[str, tuple[int, ...] | str], ...]]

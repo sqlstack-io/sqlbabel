@@ -109,6 +109,10 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         Operation::WholeArithmetic { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeToDecimal { .. }
+        | Operation::FloatArithmetic { .. }
+        | Operation::FloatDivide { .. }
+        | Operation::FloatNegate(_)
+        | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => operation,
     }
 }
@@ -129,6 +133,10 @@ fn written_type(node: &Node) -> Option<DecimalType> {
         Operation::ExactDivide { .. }
         | Operation::WholeArithmetic { .. }
         | Operation::WholeNegate { .. }
+        | Operation::FloatArithmetic { .. }
+        | Operation::FloatDivide { .. }
+        | Operation::FloatNegate(_)
+        | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => None,
     }
 }

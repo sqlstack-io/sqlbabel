@@ -19,6 +19,14 @@ pub fn operation_name(operation: Operation) -> &'static str {
         },
         Operation::WholeNegate { .. } => "negate a whole number",
         Operation::WholeToDecimal { .. } => "whole number as a decimal",
+        Operation::FloatArithmetic { operator, .. } => match operator {
+            Operator::Add => "add floating-point numbers",
+            Operator::Subtract => "subtract floating-point numbers",
+            Operator::Multiply => "multiply floating-point numbers",
+        },
+        Operation::FloatDivide { .. } => "divide floating-point numbers",
+        Operation::FloatNegate(_) => "negate a floating-point number",
+        Operation::ToFloat { .. } => "number as floating point",
         Operation::MayHideDivideByZero(_) => "divide by zero that may go unnoticed",
     }
 }

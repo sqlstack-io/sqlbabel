@@ -13,6 +13,10 @@ use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::{Piece, Warehouse};
 
 use crate::writers::_helpers::constant_types::{as_decimals, on_constant_types};
+use crate::writers::_helpers::float_limits::{
+    equal_operations, other_limits, rounded_once, shortest,
+};
+use crate::writers::_helpers::float_sides::without_conversions;
 use crate::writers::_helpers::narrowed::{narrowed, on_written_types, tightened};
 use crate::writers::_helpers::own_conversion::converts_itself;
 use crate::writers::_helpers::whole_digits::whole_digits;
@@ -68,6 +72,15 @@ fn settle_inside(
     {
         return Ok((alone.clone(), used));
     }
+    let equal = equal_operations(source, &operands);
+    let operands = if matches!(
+        source,
+        Operation::FloatArithmetic { .. } | Operation::FloatDivide { .. }
+    ) {
+        without_conversions(operands, target.warehouse)
+    } else {
+        operands
+    };
     let operands = as_decimals(source, operands, target.warehouse);
     let mut written = on_constant_types(
         on_written_types(source, &operands),
@@ -80,11 +93,18 @@ fn settle_inside(
     {
         written = other;
     }
+    if let Some(short) = shortest(&equal, recipe)
+        && equal.len() > 1
+    {
+        written = short;
+    }
     let stand_in = if recipe(written).is_some() {
         None
     } else {
         null_over_zero(written, recipe)
             .or_else(|| unwrapped(written, recipe))
+            .or_else(|| other_limits(&equal, recipe))
+            .or_else(|| rounded_once(written, recipe))
             .or_else(|| quotient_decimals(written, recipe).filter(|_| alone))
             .or_else(|| {
                 let other = narrowed(written, target.warehouse)?;
@@ -282,6 +302,10 @@ fn can_be_too_large(operation: Operation) -> bool {
             .is_none_or(|digits| digits > result.precision.saturating_sub(result.scale)),
         Operation::ExactDivide { .. }
         | Operation::Negate(_)
+        | Operation::FloatArithmetic { .. }
+        | Operation::FloatDivide { .. }
+        | Operation::FloatNegate(_)
+        | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => false,
     }
 }

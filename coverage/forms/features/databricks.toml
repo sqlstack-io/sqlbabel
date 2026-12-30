@@ -673,7 +673,7 @@
 "db.functions.sinh" = ["Hyperbolic functions"]
 "db.functions.size" = ["Number of items"]
 "db.functions.skewness" = ["Skewness", "Skewness and kurtosis of a whole population"]
-"db.functions.slashsign" = ["Divide, exact decimal"]
+"db.functions.slashsign" = ["Divide, exact decimal", "Divide, floating point"]
 "db.functions.slice" = ["Part of an array"]
 "db.functions.smallint" = ["To whole number, cutting off", "Text to number"]
 "db.functions.some" = ["Any true"]

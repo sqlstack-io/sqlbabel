@@ -3,8 +3,9 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{Operator, WholeType};
-use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread, Value};
+use sqlbabel_tree::operations::models::{FloatWidth, Operator, WholeType};
+use sqlbabel_tree::tree::main::read_double::read_double;
+use sqlbabel_tree::tree::models::{DoubleConstant, Node, TypedColumn, Unread, Value};
 
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::{divide, divide_decimal};
@@ -18,9 +19,9 @@ pub(crate) fn typed(
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),
         Expression::Column(name) if !name.join_mark => column(name, columns),
-        Expression::Literal(literal) => whole_number(literal, 1),
+        Expression::Literal(literal) => number(literal, 1),
         Expression::Neg(inner) => match &inner.this {
-            Expression::Literal(literal) => whole_number(literal, -1),
+            Expression::Literal(literal) => number(literal, -1),
             other => negate(typed(other, columns)?),
         },
         Expression::Pos(inner) => typed(&inner.this, columns),
@@ -43,6 +44,10 @@ pub(crate) fn typed(
         Expression::Div(sides) => {
             divide(typed(&sides.left, columns)?, typed(&sides.right, columns)?)
         }
+        Expression::Function(call) if is_plain(call, "divide") => match call.args.as_slice() {
+            [left, right] => divide(typed(left, columns)?, typed(right, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
         Expression::Function(call) if is_plain(call, "divideDecimal") => {
             match call.args.as_slice() {
                 [left, right] => {
@@ -102,10 +107,13 @@ fn decimals(literal: &Literal) -> Result<u8, Unread> {
     }
 }
 
-fn whole_number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {
+fn number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {
     let Literal::Number(text) = literal else {
         return Err(Unread::Unsupported);
     };
+    if text.contains(['.', 'e', 'E']) {
+        return float_number(text, sign);
+    }
     if !text.bytes().all(|byte| byte.is_ascii_digit()) {
         return Err(Unread::Unsupported);
     }
@@ -121,5 +129,16 @@ fn whole_number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {
     Ok((
         Node::Value(Value::Integer(number * sign)),
         Kind::WholeNumber(digits, kind),
+    ))
+}
+
+/// A number with a point or an exponent, which is floating point.
+fn float_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
+    let constant = read_double(text)?;
+    let value = f64::from_bits(constant.bits);
+    let bits = if sign < 0 { -value } else { value }.to_bits();
+    Ok((
+        Node::Value(Value::Double(DoubleConstant { bits })),
+        Kind::Float(FloatWidth::Double),
     ))
 }

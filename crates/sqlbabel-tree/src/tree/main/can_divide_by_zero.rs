@@ -1,6 +1,6 @@
 //! `can_divide_by_zero`: whether working a node out can fail on a divide by zero.
 
-use crate::operations::models::{OnZero, Operation};
+use crate::operations::models::{FloatOnZero, OnZero, Operation};
 use crate::tree::main::is_nonzero_number::is_nonzero_number;
 use crate::tree::models::Node;
 
@@ -17,6 +17,9 @@ pub fn can_divide_by_zero(node: &Node) -> bool {
         operation,
         Operation::ExactDivide {
             on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
+            ..
+        } | Operation::FloatDivide {
+            on_zero: FloatOnZero::Error | FloatOnZero::ErrorUnlessNan,
             ..
         }
     );

@@ -1,14 +1,24 @@
 //! An expression's meaning together with the type Snowflake gives it.
 
+use std::num::FpCategory;
+
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{DecimalType, Operator};
+use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, Operator};
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
-use sqlbabel_tree::tree::models::{ColumnType, DecimalConstant, Node, TypedColumn, Unread, Value};
+use sqlbabel_tree::tree::main::read_double::read_double;
+use sqlbabel_tree::tree::models::{
+    ColumnType, DecimalConstant, DoubleConstant, Node, TypedColumn, Unread, Value,
+};
 
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
 use crate::expressions::_helpers::names::column;
+
+/// A number other than zero smaller than this needs more than 38 decimals.
+const LEAST_EXACT: f64 = 1e-39;
+/// A number of this size or more needs more than 38 digits before the point.
+const MOST_EXACT: f64 = 1e39;
 
 pub(crate) fn typed(
     expression: &Expression,
@@ -44,13 +54,16 @@ fn between(
 
 fn number(literal: &Literal, sign: i64) -> Result<(Node, ColumnType), Unread> {
     match literal {
+        Literal::Number(text) if text.contains(['e', 'E']) => {
+            decimal_number(text, sign).or_else(|_| float_number(text, sign))
+        }
         Literal::Number(text) if text.contains('.') => decimal_number(text, sign),
         Literal::Number(text) => whole_number(text, sign),
         _ => Err(Unread::Unsupported),
     }
 }
 
-/// A number with a decimal point. Snowflake drops the zeros at its end and counts one digit before the point even when there is none.
+/// A number with a decimal point or an exponent. Snowflake drops the zeros at its end and counts one digit before the point even when there is none.
 fn decimal_number(text: &str, sign: i64) -> Result<(Node, ColumnType), Unread> {
     let mut constant = read_decimal(text)?;
     while constant.scale > 0 && constant.unscaled % 10 == 0 {
@@ -70,6 +83,18 @@ fn decimal_number(text: &str, sign: i64) -> Result<(Node, ColumnType), Unread> {
         scale: constant.scale,
     });
     Ok((Node::Value(value), kind))
+}
+
+/// A number with an exponent that no 38 digits hold, which is floating point. Nearer the edge Snowflake counts the zeros as written, so those are not read.
+fn float_number(text: &str, sign: i64) -> Result<(Node, ColumnType), Unread> {
+    let value = f64::from_bits(read_double(text)?.bits);
+    let is_zero = value.classify() == FpCategory::Zero;
+    if is_zero || (LEAST_EXACT..MOST_EXACT).contains(&value) {
+        return Err(Unread::Unsupported);
+    }
+    let bits = if sign < 0 { -value } else { value }.to_bits();
+    let kind = ColumnType::Float(FloatWidth::Double);
+    Ok((Node::Value(Value::Double(DoubleConstant { bits })), kind))
 }
 
 /// A whole number, whose type has as many digits as it needs.

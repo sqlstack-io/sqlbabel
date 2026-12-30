@@ -4,6 +4,7 @@ use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, Steps};
 use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
 
+use crate::expressions::_helpers::float::{float_negate, float_operation, is_float};
 use crate::expressions::_helpers::hidden::between;
 
 /// The most digits a Snowflake number holds.
@@ -18,6 +19,9 @@ pub(crate) fn arithmetic(
     (left, left_kind): (Node, ColumnType),
     (right, right_kind): (Node, ColumnType),
 ) -> Result<(Node, ColumnType), Unread> {
+    if is_float(left_kind, right_kind) {
+        return float_operation(Some(operator), (left, left_kind), (right, right_kind));
+    }
     let (ColumnType::Decimal(left_type), ColumnType::Decimal(right_type)) = (left_kind, right_kind)
     else {
         return Err(Unread::UnsupportedTypes);
@@ -38,6 +42,9 @@ pub(crate) fn arithmetic(
 }
 
 pub(crate) fn negate((value, kind): (Node, ColumnType)) -> Result<(Node, ColumnType), Unread> {
+    if let ColumnType::Float(width) = kind {
+        return Ok(float_negate(value, width));
+    }
     let ColumnType::Decimal(decimal) = kind else {
         return Err(Unread::UnsupportedTypes);
     };

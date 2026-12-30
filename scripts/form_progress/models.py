@@ -52,6 +52,16 @@ class Worked:
 
 
 @dataclass(frozen=True)
+class WorkedFloat:
+    """A floating-point answer worked out by hand, how the source fails, and why others may."""
+
+    number: float | None
+    errors: frozenset[str]
+    past: bool
+    too_large: bool
+
+
+@dataclass(frozen=True)
 class SavedAnswers:
     """What one real warehouse answered for one expression, by its input row."""
 

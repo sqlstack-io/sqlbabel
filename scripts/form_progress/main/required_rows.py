@@ -7,12 +7,21 @@ from itertools import product
 from scripts.form_progress._helpers.operation_rows import (
     divide_rows,
     extreme_values,
+    float_rows,
     nearest_values,
     rows_beside_a_constant,
     rows_between_columns,
 )
 from scripts.form_progress._helpers.steps import column_of, steps_of
-from scripts.form_progress.constants import ADD, DIVIDE, MULTIPLY, SUBTRACT, WHOLE_OPERATIONS
+from scripts.form_progress.constants import (
+    ADD,
+    AS_FLOAT,
+    DIVIDE,
+    FLOAT_OPERATIONS,
+    MULTIPLY,
+    SUBTRACT,
+    WHOLE_OPERATIONS,
+)
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
 from scripts.form_requirements.main.near_zero_values import near_zero_values
@@ -27,6 +36,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
         if len(requirement.columns) == 1
         else _two_columns(requirement=requirement, steps=steps)
     )
+    for step in steps:
+        rows += float_rows(requirement=requirement, step=step)
     return tuple(dict.fromkeys(rows))
 
 
@@ -53,6 +64,8 @@ def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[R
         rows += product(first, second)
     for step in steps:
         if None in [column_of(operand=one, requirement=requirement) for one in step.operands]:
+            continue
+        if step.operation in (*FLOAT_OPERATIONS, AS_FLOAT):
             continue
         if step.operation == DIVIDE:
             rows += divide_rows(requirement=requirement, step=step)

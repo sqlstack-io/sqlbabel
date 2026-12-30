@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from fractions import Fraction
 
 from scripts.form_progress._helpers.meaning import kept_elsewhere
-from scripts.form_progress._helpers.steps import column_of, kind_of, steps_of
+from scripts.form_progress._helpers.steps import column_of, constant_of, kind_of, steps_of
 from scripts.form_progress.constants import (
     AS_DECIMAL,
+    AS_FLOAT,
     DIVIDE,
+    FLOAT_OPERATIONS,
     MULTIPLY,
     ROUNDING,
     WHOLE_OPERATIONS,
@@ -17,18 +20,25 @@ from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand, Row
 from scripts.form_requirements._helpers.decimals import decimal_text
+from scripts.form_requirements._helpers.floats import float_of, is_same_float
 from scripts.form_requirements._helpers.nearest import nearest_to
-from scripts.form_requirements._helpers.wholes import holds
+from scripts.form_requirements._helpers.wholes import holds, whole_limits
+from scripts.form_requirements.constants import QUOTIENT
 from scripts.form_requirements.main.decimal_extremes import decimal_extremes
 from scripts.form_requirements.main.divide_cases import divide_cases
+from scripts.form_requirements.main.float_extremes import float_extremes
+from scripts.form_requirements.main.float_pairs import float_pairs
+from scripts.form_requirements.main.halfway_steps import halfway_steps
 from scripts.form_requirements.main.inner_rounding_cases import inner_rounding_cases
 from scripts.form_requirements.main.product_pairs import product_pairs
 from scripts.form_requirements.main.sum_pairs import sum_pairs
+from scripts.form_requirements.main.turning_points import turning_points
 from scripts.form_requirements.main.whole_extremes import whole_extremes
 from scripts.form_requirements.main.whole_pairs import whole_pairs
 from scripts.form_requirements.models import (
     DecimalType,
     DivideCase,
+    FloatType,
     NestedDivide,
     RoundingPair,
     WholeType,
@@ -39,6 +49,8 @@ from scripts.form_requirements.types import NumberType
 def extreme_values(*, requirement: Requirement, name: str) -> tuple[str | None, ...]:
     """The values one column must be tested on whatever it is used for."""
     kind: NumberType = requirement.columns[name]
+    if isinstance(kind, FloatType):
+        return float_extremes(kind)
     if isinstance(kind, DecimalType):
         return tuple(extreme.value for extreme in decimal_extremes(kind))
     beside: tuple[DecimalType, ...] = tuple(
@@ -49,6 +61,63 @@ def extreme_values(*, requirement: Requirement, name: str) -> tuple[str | None, 
         and isinstance(step.result, DecimalType)
     )
     return tuple(extreme.value for extreme in whole_extremes(kind=kind, beside=beside))
+
+
+def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
+    """The rows of a floating-point operation, or of a number turned into floating point."""
+    names: list[str] = list(requirement.columns)
+    places: list[int | None] = [
+        names.index(name) if (name := column_of(operand=one, requirement=requirement)) else None
+        for one in step.operands
+    ]
+    if step.operation == AS_FLOAT:
+        return _halfway_rows(requirement=requirement, step=step, place=places[0])
+    operator: str = FLOAT_OPERATIONS.get(step.operation, "")
+    floats: bool = all(isinstance(kind, FloatType) for kind in requirement.columns.values())
+    if not operator or not floats or not isinstance(step.result, FloatType):
+        return []
+    rows: list[Row] = []
+    if len(names) == 1 and None in places and places != [None, None]:
+        written: str | None = constant_of(step.operands[places.index(None)])
+        if written and operator in (MULTIPLY, QUOTIENT):
+            rows = [
+                (value,)
+                for value in turning_points(
+                    operator=operator, constant=Fraction(written), kind=step.result
+                )
+            ]
+    elif len(names) > 1 and None not in places:
+        rows = [
+            pair if places == [0, 1] else (pair[1], pair[0])
+            for pair in float_pairs(operator=operator, kind=step.result)
+        ]
+    return [row for row in rows if _are_held(requirement=requirement, row=row)]
+
+
+def _halfway_rows(*, requirement: Requirement, step: Step, place: int | None) -> list[Row]:
+    """The values that show how a column is rounded, beside a number that changes none of them."""
+    if place is None or not isinstance(step.result, FloatType):
+        return []
+    kind: NumberType = tuple(requirement.columns.values())[place]
+    if isinstance(kind, FloatType) or isinstance(step.operands[0], Step):
+        return []
+    exact: DecimalType = (
+        kind if isinstance(kind, DecimalType) else DecimalType(len(str(whole_limits(kind)[1])), 0)
+    )
+    values: list[str] = [
+        decimal_text(steps=-steps if number % 2 else steps, kind=exact)
+        for number, steps in enumerate(
+            halfway_steps(digits=exact.precision, decimals=exact.scale, kind=step.result)
+        )
+    ]
+    rows: list[Row] = [(value,) for value in values]
+    if len(requirement.columns) > 1:
+        operators: set[str] = {
+            FLOAT_OPERATIONS.get(one.operation, "") for one in steps_of(requirement.asks)
+        }
+        beside: str = "1" if operators & {MULTIPLY, QUOTIENT} else "0"
+        rows = [(value, beside) if place == 0 else (beside, value) for value in values]
+    return [row for row in rows if _are_held(requirement=requirement, row=row)]
 
 
 def rows_between_columns(*, requirement: Requirement, step: Step) -> list[Row]:
@@ -203,9 +272,17 @@ def _decimals(*kinds: NumberType | None) -> list[DecimalType | None]:
 
 
 def _are_held(*, requirement: Requirement, row: Row) -> bool:
-    """Whether each whole-number column's type has the value given for it."""
+    """Whether each column's type has the value given for it. Decimals are given their own."""
     return all(
-        holds(kind=kind, number=int(value))
+        _is_held(kind=kind, value=value)
         for kind, value in zip(requirement.columns.values(), row, strict=True)
-        if isinstance(kind, WholeType) and value is not None
+        if value is not None
     )
+
+
+def _is_held(*, kind: NumberType, value: str) -> bool:
+    if isinstance(kind, FloatType):
+        return is_same_float(left=float(value), right=float_of(text=value, kind=kind))
+    if isinstance(kind, DecimalType):
+        return abs(Fraction(value)) < 10 ** (kind.precision - kind.scale)
+    return holds(kind=kind, number=int(value))

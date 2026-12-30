@@ -20,6 +20,7 @@ pub(crate) struct DifferenceTestCase {
 
 pub(crate) struct HiddenErrorTestCase {
     pub(crate) description: &'static str,
+    pub(crate) node: Node,
     pub(crate) warehouse: Warehouse,
     pub(crate) expected_sql: &'static str,
 }

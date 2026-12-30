@@ -1,6 +1,6 @@
 //! The tree's nodes. None holds SQL: names and values are data, which the tree itself escapes.
 
-use crate::operations::models::{DecimalType, Operation, WholeType};
+use crate::operations::models::{DecimalType, FloatWidth, Operation, WholeType};
 
 /// One expression.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,6 +29,8 @@ pub enum Value {
     Integer(i64),
     /// A number written with a decimal point.
     Decimal(DecimalConstant),
+    /// A 64-bit floating-point number that is not infinite or NaN.
+    Double(DoubleConstant),
     /// Text, as the characters it holds.
     Text(String),
 }
@@ -40,6 +42,13 @@ pub struct DecimalConstant {
     pub unscaled: i128,
     /// How many of the digits come after the point.
     pub scale: u8,
+}
+
+/// A 64-bit floating-point number, by its bits, so two are equal only when every bit is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DoubleConstant {
+    /// Its bits, as `f64::to_bits` gives them.
+    pub bits: u64,
 }
 
 /// A column by its exact name.
@@ -67,6 +76,8 @@ pub enum ColumnType {
     Decimal(DecimalType),
     /// A whole number.
     Whole(WholeType),
+    /// A floating-point number.
+    Float(FloatWidth),
     /// A type no form reads yet.
     Other,
 }

@@ -3,7 +3,8 @@
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, Hides, OnZero, Operation, PastType, Rounding, Steps, WholeType,
+    DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, Hides, NumberType, OnZero,
+    Operation, PastFloat, PastType, Rounding, Steps, ToFloatRule, WholeType,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -99,6 +100,38 @@ fn operation_shape(operation: Operation) -> Json {
         Operation::WholeToDecimal { value, result } => {
             json!({"value": whole(value), "result": decimal(result)})
         }
+        Operation::FloatArithmetic {
+            operator: _,
+            width,
+            past,
+        } => json!({"result": float(width), "past": past_float(past)}),
+        Operation::FloatDivide {
+            width,
+            on_zero,
+            past,
+        } => json!({
+            "result": float(width),
+            "on_zero": match on_zero {
+                FloatOnZero::InfinityOrNan => "infinity or NaN",
+                FloatOnZero::Error => "error",
+                FloatOnZero::ErrorUnlessNan => "error unless NaN",
+            },
+            "past": past_float(past),
+        }),
+        Operation::FloatNegate(width) => json!({"value": float(width)}),
+        Operation::ToFloat { value, width, rule } => json!({
+            "value": match value {
+                FloatSource::Exact(NumberType::Decimal(kind)) => decimal(kind),
+                FloatSource::Exact(NumberType::Whole(kind)) => whole(kind),
+                FloatSource::Single => float(FloatWidth::Single),
+            },
+            "result": float(width),
+            "rule": match rule {
+                ToFloatRule::Nearest => "nearest",
+                ToFloatRule::DigitsThenDivide => "digits, then divide",
+                ToFloatRule::LongDigitsThenDivide => "digits to 64 bits, then divide",
+            },
+        }),
         Operation::MayHideDivideByZero(hides) => json!({
             "hides": match hides {
                 Hides::BesideZeroOrNull => "beside zero or NULL",
@@ -116,6 +149,7 @@ fn constant(value: &Value) -> Json {
         Value::Decimal(number) => {
             json!({"unscaled": number.unscaled.to_string(), "scale": number.scale})
         }
+        Value::Double(number) => json!({"double": format!("{:e}", f64::from_bits(number.bits))}),
         Value::Text(text) => json!({"text": text}),
     }
 }
@@ -125,6 +159,22 @@ fn past_name(past: PastType) -> &'static str {
         PastType::Error => "error",
         PastType::Wraps => "wraps",
     }
+}
+
+fn past_float(past: PastFloat) -> &'static str {
+    match past {
+        PastFloat::InfinityOrZero => "infinity or zero",
+        PastFloat::ErrorOrZero => "error or zero",
+        PastFloat::Error => "error",
+    }
+}
+
+/// A floating-point type: `float32` or `float64`.
+fn float(width: FloatWidth) -> Json {
+    json!(match width {
+        FloatWidth::Single => "float32",
+        FloatWidth::Double => "float64",
+    })
 }
 
 /// A whole-number type, such as `int64` or `uint8`.

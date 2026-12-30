@@ -30,7 +30,7 @@ from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.rounded import rounded
 from scripts.form_requirements._helpers.wholes import holds, wrapped
 from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
-from scripts.form_requirements.models import DecimalType, WholeType
+from scripts.form_requirements.models import DecimalType, FloatType, WholeType
 
 
 def right_answer(*, requirement: Requirement, row: Row) -> Worked:
@@ -121,7 +121,7 @@ def worked_out(
         return Worked(number=None, too_large=too_large)
     if operand.operation == NEGATE:
         return Worked(number=-numbers[0], too_large=too_large)
-    if operand.result is None:
+    if operand.result is None or isinstance(operand.result, FloatType):
         return Worked(number=None, too_large=too_large)
     if isinstance(operand.result, WholeType):
         number: int = int(_whole(operation=operand.operation, numbers=numbers))

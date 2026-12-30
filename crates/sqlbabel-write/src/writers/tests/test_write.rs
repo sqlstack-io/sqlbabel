@@ -1,18 +1,20 @@
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Rounding,
+    DecimalType, DivideResult, NumberType, OnZero, Operation, Operator, PastType, Rounding,
+    ToFloatRule,
 };
-use sqlbabel_tree::tree::models::{Node, Value};
+use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
-    NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED,
+    FLOAT_LIMITS, LONG_DIGITS, NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE, TOO_LARGE_ELSEWHERE,
+    WRAPPED,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
-    DIGIT, bigquery_multiply, clickhouse_divide, column_times_divide, divide_to_one_decimal,
-    postgres_arithmetic, postgres_divide, whole_add,
+    DIGIT, as_float, bigquery_multiply, clickhouse_divide, column_times_divide, digit_divide,
+    divide_to_one_decimal, float_divide, postgres_arithmetic, postgres_divide, whole_add,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -312,33 +314,152 @@ fn given_an_answer_wider_than_the_warehouse_holds_when_writing_then_only_whole_d
 }
 
 #[test]
-fn given_a_divide_beside_a_column_when_writing_then_a_null_column_cannot_hide_its_error() {
+fn given_a_floating_point_divide_when_writing_then_each_difference_is_named_only_where_it_can_show()
+{
+    let column = |name: &str| {
+        Node::Column(Column {
+            relation: None,
+            name: name.to_owned(),
+        })
+    };
+    let floats = || float_divide(column("a"), column("b"));
+    let digits = |precision: u8, rule: ToFloatRule| {
+        let kind = NumberType::Decimal(DecimalType {
+            precision,
+            scale: 2,
+        });
+        as_float(column("b"), kind, rule)
+    };
+    let long = || float_divide(column("a"), digits(38, ToFloatRule::LongDigitsThenDivide));
+    let exact = || {
+        float_divide(
+            digits(10, ToFloatRule::Nearest),
+            as_float(
+                Node::Value(Value::Integer(3)),
+                NumberType::Decimal(DIGIT),
+                ToFloatRule::Nearest,
+            ),
+        )
+    };
     let test_cases = [
-        HiddenErrorTestCase {
-            description: "Snowflake",
-            warehouse: Warehouse::Snowflake,
-            expected_sql: r#"CAST(GET(ARRAY_CONSTRUCT("n"), 0) AS NUMBER(1,0)) * CAST(GET(ARRAY_CONSTRUCT((CAST(ROUND(CAST("a" AS NUMBER(13,12)) / CAST("b" AS NUMBER(1,0)), 0, 'HALF_TO_EVEN') AS NUMBER(1,0)))), 0) AS NUMBER(1,0))"#,
-        },
-        HiddenErrorTestCase {
-            description: "DuckDB",
+        DifferenceTestCase {
+            description: "DuckDB has the same limits",
+            node: floats(),
             warehouse: Warehouse::DuckDb,
-            expected_sql: r#"list_transform([{l: "n", r: (CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0)))}], lambda z: z.l * z.r)[1]"#,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
         },
-        HiddenErrorTestCase {
-            description: "Databricks never hides it",
-            warehouse: Warehouse::Databricks,
-            expected_sql: "CAST(`n` * (CAST(BROUND(CAST(`a` AS DECIMAL(1,0)) / CAST(`b` AS DECIMAL(1,0)), 0) AS DECIMAL(1,0))) AS DECIMAL(2,0))",
+        DifferenceTestCase {
+            description: "PostgreSQL fails past them, which is named",
+            node: floats(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![FLOAT_LIMITS]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that and names it",
+            node: floats(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "divide floating-point numbers",
+                difference: FLOAT_LIMITS.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "a decimal over a number that is not zero never comes near them",
+            node: exact(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "ClickHouse rounds a long decimal its own way",
+            node: long(),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "elsewhere its last bit can differ, which is named",
+            node: long(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![LONG_DIGITS]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that and names it",
+            node: long(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "number as floating point",
+                difference: LONG_DIGITS.name,
+            }),
         },
     ];
 
     for test_case in test_cases {
         assert_eq!(
-            write(
-                &column_times_divide(),
-                test_case.warehouse,
-                Differences::Refused
-            )
-            .map(|written| written.sql),
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_divide_beside_a_column_when_writing_then_a_null_column_cannot_hide_its_error() {
+    let digit = NumberType::Decimal(DIGIT);
+    let over = |number: i64| {
+        float_divide(
+            as_float(digit_divide(), digit, ToFloatRule::Nearest),
+            as_float(
+                Node::Value(Value::Integer(number)),
+                digit,
+                ToFloatRule::Nearest,
+            ),
+        )
+    };
+    let test_cases = [
+        HiddenErrorTestCase {
+            description: "Snowflake",
+            node: column_times_divide(),
+            warehouse: Warehouse::Snowflake,
+            expected_sql: r#"CAST(GET(ARRAY_CONSTRUCT("n"), 0) AS NUMBER(1,0)) * CAST(GET(ARRAY_CONSTRUCT((CAST(ROUND(CAST("a" AS NUMBER(13,12)) / CAST("b" AS NUMBER(1,0)), 0, 'HALF_TO_EVEN') AS NUMBER(1,0)))), 0) AS NUMBER(1,0))"#,
+        },
+        HiddenErrorTestCase {
+            description: "DuckDB",
+            node: column_times_divide(),
+            warehouse: Warehouse::DuckDb,
+            expected_sql: r#"list_transform([{l: "n", r: (CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0)))}], lambda z: z.l * z.r)[1]"#,
+        },
+        HiddenErrorTestCase {
+            description: "Databricks never hides it",
+            node: column_times_divide(),
+            warehouse: Warehouse::Databricks,
+            expected_sql: "CAST(`n` * (CAST(BROUND(CAST(`a` AS DECIMAL(1,0)) / CAST(`b` AS DECIMAL(1,0)), 0) AS DECIMAL(1,0))) AS DECIMAL(2,0))",
+        },
+        HiddenErrorTestCase {
+            description: "a written number turned into floating point cannot hide it",
+            node: over(3),
+            warehouse: Warehouse::DuckDb,
+            expected_sql: r#"(CAST((CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0))) AS DOUBLE)) / 3e0"#,
+        },
+        HiddenErrorTestCase {
+            description: "a written zero turned into floating point can",
+            node: over(0),
+            warehouse: Warehouse::DuckDb,
+            expected_sql: r#"list_transform([{l: (CAST((CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0))) AS DOUBLE)), r: 0e0}], lambda z: z.l / z.r)[1]"#,
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, Differences::Refused)
+                .map(|written| written.sql),
             Ok(test_case.expected_sql.to_owned()),
             "{}",
             test_case.description

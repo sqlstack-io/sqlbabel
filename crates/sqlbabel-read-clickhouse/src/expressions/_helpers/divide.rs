@@ -3,6 +3,7 @@
 use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
+use crate::expressions::_helpers::float::{float_operation, is_float};
 use crate::expressions::models::Kind;
 
 /// The digits of every `divideDecimal` answer.
@@ -13,6 +14,9 @@ pub(crate) fn divide(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
 ) -> Result<(Node, Kind), Unread> {
+    if is_float(None, left_kind, right_kind) {
+        return float_operation(None, (left, left_kind), (right, right_kind));
+    }
     let Kind::Decimal(dividend) = left_kind else {
         return Err(Unread::UnsupportedTypes);
     };
@@ -29,7 +33,7 @@ pub(crate) fn divide(
             stored_digits(dividend.precision)?,
             dividend.precision,
         ),
-        Kind::Whole(_) | Kind::Other => return Err(Unread::UnsupportedTypes),
+        Kind::Whole(_) | Kind::Float(_) | Kind::Other => return Err(Unread::UnsupportedTypes),
     };
     if divisor.scale > dividend.scale
         || divisor.precision > stored

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 
-from scripts.form_requirements.constants import ADD, MULTIPLY
+from scripts.form_requirements.constants import ADD, MULTIPLY, QUOTIENT, SUBTRACT
 
 WAREHOUSES: tuple[str, ...] = (
     "snowflake",
@@ -27,8 +27,8 @@ BY_VALUE: str = "by value"
 OPERANDS: str = "operands"
 WHOLE: str = "whole"
 DECIMAL: str = "decimal"
+FLOAT: str = "float"
 DIVIDE: str = "exact divide"
-SUBTRACT: str = "subtract"
 NEGATE: str = "negate"
 SAME_VALUE: str = "same value"
 NEGATE_WHOLE: str = "negate a whole number"
@@ -40,15 +40,31 @@ WHOLE_OPERATIONS: dict[str, str] = {
     "subtract whole numbers": SUBTRACT,
     "multiply whole numbers": MULTIPLY,
 }
+FLOAT_DIVIDE: str = "divide floating-point numbers"
+FLOAT_OPERATIONS: dict[str, str] = {
+    "add floating-point numbers": ADD,
+    "subtract floating-point numbers": SUBTRACT,
+    "multiply floating-point numbers": MULTIPLY,
+    FLOAT_DIVIDE: QUOTIENT,
+}
+NEGATE_FLOAT: str = "negate a floating-point number"
+AS_FLOAT: str = "number as floating point"
+RULE: str = "rule"
+ON_ZERO: str = "on_zero"
+ERROR: str = "error"
+ERROR_UNLESS_NAN: str = "error unless NaN"
+INFINITY_OR_ZERO: str = "infinity or zero"
+ERROR_OR_ZERO: str = "error or zero"
+DIGITS_THEN_DIVIDE: str = "digits, then divide"
 ROUNDING: str = "rounding"
 STEPS: str = "steps"
 EXACT_STEPS: str = "exact"
 PAST: str = "past"
 WRAPS: str = "wraps"
-DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: "error"}
+DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: ERROR}
 SIGNED_128: str = "signed 128-bit"
 SETTINGS: dict[str, tuple[str, ...]] = {
-    DIVIDE: (ROUNDING, "on_zero"),
+    DIVIDE: (ROUNDING, ON_ZERO),
     ADD: (STEPS,),
     SUBTRACT: (STEPS,),
     MULTIPLY: (STEPS,),
@@ -56,15 +72,22 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     NEGATE_WHOLE: (PAST,),
     AS_DECIMAL: (),
     **dict.fromkeys(WHOLE_OPERATIONS, (PAST,)),
+    **dict.fromkeys(FLOAT_OPERATIONS, (PAST,)),
+    FLOAT_DIVIDE: (ON_ZERO, PAST),
+    NEGATE_FLOAT: (),
+    AS_FLOAT: (RULE,),
 }
 INTEGER: str = "integer"
 UNSCALED: str = "unscaled"
+DOUBLE: str = "double"
 DIVIDE_BY_ZERO: str = "division by zero"
 NULL_OVER_ZERO: str = "NULL divided by zero"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
 WRAPPED: str = "ClickHouse answer that wrapped round"
 TOO_LARGE: str = "answer too large for its type"
 TOO_LARGE_ELSEWHERE: str = "answer too large for the other warehouse"
+FLOAT_LIMITS: str = "outside what floating point holds"
+LONG_DIGITS: str = "last bit of a long ClickHouse number"
 OVERFLOWS: frozenset[str] = frozenset({TOO_LARGE, TOO_LARGE_ELSEWHERE})
 FEWEST_DECIMALS: int = 16
 MOST_DECIMALS: int = 20

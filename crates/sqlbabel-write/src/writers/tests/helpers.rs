@@ -1,6 +1,7 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Rounding, Steps, WholeType,
+    DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation,
+    Operator, PastFloat, PastType, Rounding, Steps, ToFloatRule, WholeType,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -51,6 +52,30 @@ pub(crate) fn whole_add(past: PastType) -> Node {
             past,
         },
         operands: vec![column("a"), column("b")],
+    }
+}
+
+/// ClickHouse's divide of two 64-bit floating-point numbers, which never fails.
+pub(crate) fn float_divide(dividend: Node, divisor: Node) -> Node {
+    Node::Operation {
+        operation: Operation::FloatDivide {
+            width: FloatWidth::Double,
+            on_zero: FloatOnZero::InfinityOrNan,
+            past: PastFloat::InfinityOrZero,
+        },
+        operands: vec![dividend, divisor],
+    }
+}
+
+/// `node`, a number of this type, turned into 64-bit floating point.
+pub(crate) fn as_float(node: Node, value: NumberType, rule: ToFloatRule) -> Node {
+    Node::Operation {
+        operation: Operation::ToFloat {
+            value: FloatSource::Exact(value),
+            width: FloatWidth::Double,
+            rule,
+        },
+        operands: vec![node],
     }
 }
 
@@ -138,15 +163,15 @@ pub(crate) fn clickhouse_divide(on_zero: OnZero, dividend: Node) -> Node {
     }
 }
 
-/// A column times a divide of two others, each a digit.
-pub(crate) fn column_times_divide() -> Node {
+/// A divide of two columns, each a digit, which fails on a zero.
+pub(crate) fn digit_divide() -> Node {
     let column = |name: &str| {
         Node::Column(Column {
             relation: None,
             name: name.to_owned(),
         })
     };
-    let divide = Node::Operation {
+    Node::Operation {
         operation: Operation::ExactDivide {
             dividend: DIGIT,
             divisor: DIGIT,
@@ -155,7 +180,15 @@ pub(crate) fn column_times_divide() -> Node {
             on_zero: OnZero::Error,
         },
         operands: vec![column("a"), column("b")],
-    };
+    }
+}
+
+/// A column times that divide.
+pub(crate) fn column_times_divide() -> Node {
+    let column = Node::Column(Column {
+        relation: None,
+        name: "n".to_owned(),
+    });
     Node::Operation {
         operation: Operation::Arithmetic {
             operator: Operator::Multiply,
@@ -167,6 +200,6 @@ pub(crate) fn column_times_divide() -> Node {
             },
             steps: Steps::Exact,
         },
-        operands: vec![column("n"), divide],
+        operands: vec![column, digit_divide()],
     }
 }

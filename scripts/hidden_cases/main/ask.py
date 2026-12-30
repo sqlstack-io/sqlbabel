@@ -5,11 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from scripts.form_progress._helpers.shown import stored_columns
+from scripts.form_progress._helpers.steps import shape_of
 from scripts.form_progress.constants import WAREHOUSES
 from scripts.form_progress.models import Shown
 from scripts.form_progress.types import Row
-from scripts.form_requirements._helpers.wholes import whole_name
-from scripts.form_requirements.models import WholeType
 from scripts.form_requirements.types import NumberType
 from scripts.hidden_cases.models import Sealed
 from scripts.hidden_cases.types import Question
@@ -50,7 +49,7 @@ def _question(*, sql: str, columns: tuple[tuple[str, NumberType], ...]) -> Quest
     return sql, tuple(
         (
             name,
-            whole_name(kind) if isinstance(kind, WholeType) else (kind.precision, kind.scale),
+            shape if isinstance(shape := shape_of(kind), str) else tuple(shape),
         )
         for name, kind in columns
     )

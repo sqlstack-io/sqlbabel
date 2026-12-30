@@ -14,20 +14,6 @@ SIGNS: tuple[tuple[str, int, int], ...] = (
 
 TYPE_EXTREMES: dict[str, tuple[Extreme, ...]] = {
     "boolean": (NULL, Extreme("true", "true"), Extreme("false", "false")),
-    "float": (
-        NULL,
-        Extreme("zero", "0"),
-        Extreme("negative zero", "-0.0"),
-        Extreme("a fraction binary cannot hold", "0.1"),
-        Extreme("negative", "-1.5"),
-        Extreme("largest", "1.7976931348623157e308"),
-        Extreme("most negative", "-1.7976931348623157e308"),
-        Extreme("smallest above zero", "5e-324"),
-        Extreme("first whole number with a gap after it", "9007199254740992"),
-        Extreme("infinity", "Infinity"),
-        Extreme("negative infinity", "-Infinity"),
-        Extreme("not a number", "NaN"),
-    ),
     "text": (
         NULL,
         Extreme("empty", ""),
@@ -76,6 +62,16 @@ TYPE_EXTREMES: dict[str, tuple[Extreme, ...]] = {
     ),
 }
 
+FLOAT_VALUES: tuple[str, ...] = ("0", "-0.0", "1", "3", "0.1", "-1.5", "inf", "-inf", "nan")
+DIGITS_OF: dict[int, int] = {32: 24, 64: 53}
+LARGEST_POWER: dict[int, int] = {32: 127, 64: 1023}
+SMALLEST_POWER: dict[int, int] = {32: -149, 64: -1074}
+EXTENDED_DIGITS: int = 64
+NEAREST: str = "nearest"
+LONG_DIGITS_THEN_DIVIDE: str = "digits to 64 bits, then divide"
+HALFWAY_SPREAD: int = 17
+HALFWAY_SEED: int = 0x9E3779B97F4A7C15
+
 GROUP: int = 10_000
 GROUP_DIGITS: int = 4
 SIGNIFICANT_DIGITS: int = 16
@@ -87,7 +83,9 @@ INNER_ROUNDING_PAIRS: int = 3
 
 SIGNED_128_LIMIT: int = 2**127
 ADD: str = "add"
+SUBTRACT: str = "subtract"
 MULTIPLY: str = "multiply"
+QUOTIENT: str = "divide"
 HALF_AWAY_FROM_ZERO: str = "half away from zero"
 HALF_TO_EVEN: str = "half to even"
 TOWARD_ZERO: str = "toward zero"

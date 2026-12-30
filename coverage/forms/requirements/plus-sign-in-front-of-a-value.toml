@@ -3,9 +3,6 @@
 # its hold every digit. A change here needs a reviewer's approval.
 form = "Plus sign in front of a value"
 
-[not_covered.columns]
-"floating-point columns" = "next, with their own types"
-
 [[requirement]]
 warehouse = "snowflake"
 features = ["sf.expressions.operators-arithmetic.unary-plus"]
@@ -167,4 +164,70 @@ types = [
   { a = "uint32", answer_type = "uint32" },
   { a = "int64", answer_type = "int64" },
   { a = "uint64", answer_type = "uint64" },
+]
+
+# FLOATING POINT
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.unary-plus"]
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussignunary"]
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = "float64", answer_type = "float64" },
+  { a = "float32", answer_type = "float32" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = "float64", answer_type = "float64" },
+  { a = "float32", answer_type = "float32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = []
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = "float64", answer_type = "float64" },
+  { a = "float32", answer_type = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = []
+sql = "+a"
+operation = "same value"
+operands = ["a"]
+types = [
+  { a = "float64", answer_type = "float64" },
+  { a = "float32", answer_type = "float32" },
 ]
