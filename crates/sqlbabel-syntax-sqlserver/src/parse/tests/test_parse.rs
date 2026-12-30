@@ -151,6 +151,21 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
             expected_verdict: ExpectedVerdict::Refused { syntax: true },
         },
         VerdictTestCase {
+            description: "FORCE SCALEOUTEXECUTION passes PARSEONLY but fails compilation on SQL Server 2022",
+            sql: "SELECT 1 OPTION (FORCE SCALEOUTEXECUTION, ORDER GROUP)",
+            expected_verdict: ExpectedVerdict::Gap("query_option"),
+        },
+        VerdictTestCase {
+            description: "DISABLE SCALEOUTEXECUTION cannot make a mixed hint list executable",
+            sql: "SELECT 1 OPTION (MAXDOP 2, DISABLE SCALEOUTEXECUTION, FORCE ORDER)",
+            expected_verdict: ExpectedVerdict::Gap("query_option"),
+        },
+        VerdictTestCase {
+            description: "conflicting scale-out hints still produce a syntax error",
+            sql: "SELECT 2 OPTION (FORCE SCALEOUTEXECUTION, DISABLE SCALEOUTEXECUTION)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
             description: "a query cannot specify MAXDOP twice (1042)",
             sql: "SELECT * FROM t FOR XML PATH OPTION (MAXDOP 1, MAXDOP 2)",
             expected_verdict: ExpectedVerdict::Refused { syntax: true },
