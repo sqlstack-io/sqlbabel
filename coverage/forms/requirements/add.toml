@@ -1257,6 +1257,19 @@ types = [
 [[requirement]]
 warehouse = "duckdb"
 features = ["dd.expressions.numeric.op-plus"]
+sql = "a + -2147483648"
+operation = "add floating-point numbers"
+operands = ["a", "-2147483648"]
+constant_type = "int64"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "-2147483648" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { "-2147483648" = "nearest" }, result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
 sql = "a + 1.5"
 operation = "add floating-point numbers"
 operands = ["a", "1.5"]

@@ -121,6 +121,11 @@ fn beside(number: i64, other: WholeType) -> WholeType {
     if fits {
         return other;
     }
+    written_type(number)
+}
+
+/// The type of a whole number written in the query, on its own.
+pub(crate) fn written_type(number: i64) -> WholeType {
     WholeType {
         bits: if is_integer(number) { 32 } else { 64 },
         signed: true,

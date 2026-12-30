@@ -52,6 +52,19 @@ types = [
 [[requirement]]
 warehouse = "snowflake"
 features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "a / 0"
+operation = "divide floating-point numbers"
+operands = ["a", "0"]
+constant_type = [1, 0]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
 sql = "a / 1.5"
 operation = "divide floating-point numbers"
 operands = ["a", "1.5"]
@@ -162,6 +175,20 @@ past = "infinity or zero"
 types = [
   { a = "float64", as_float = { "3" = "nearest" }, result = "float64" },
   { a = "float32", as_float = { a = "nearest", "3" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "a / 0"
+operation = "divide floating-point numbers"
+operands = ["a", "0"]
+constant_type = "int32"
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { a = "nearest", "0" = "nearest" }, result = "float64" },
 ]
 
 [[requirement]]
@@ -279,6 +306,19 @@ types = [
 [[requirement]]
 warehouse = "bigquery"
 features = ["bq.expressions.operators.op-divide"]
+sql = "a / 0"
+operation = "divide floating-point numbers"
+operands = ["a", "0"]
+constant_type = "int64"
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
 sql = "a / 1.5"
 operation = "divide floating-point numbers"
 operands = ["a", "1.5"]
@@ -386,6 +426,20 @@ past = "error"
 types = [
   { a = "float64", as_float = { "3" = "nearest" }, result = "float64" },
   { a = "float32", as_float = { a = "nearest", "3" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / 0"
+operation = "divide floating-point numbers"
+operands = ["a", "0"]
+constant_type = "int32"
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { a = "nearest", "0" = "nearest" }, result = "float64" },
 ]
 
 [[requirement]]
@@ -526,6 +580,20 @@ types = [
 [[requirement]]
 warehouse = "clickhouse"
 features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a / 0"
+operation = "divide floating-point numbers"
+operands = ["a", "0"]
+constant_type = "uint8"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { a = "nearest", "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
 sql = "a / 1.5"
 operation = "divide floating-point numbers"
 operands = ["a", "1.5"]
@@ -657,6 +725,20 @@ past = "infinity or zero"
 types = [
   { a = "float64", as_float = { "3" = "nearest" }, result = "float64" },
   { a = "float32", as_float = { "3" = "nearest" }, result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "a / 0"
+operation = "divide floating-point numbers"
+operands = ["a", "0"]
+constant_type = "int32"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { "0" = "nearest" }, result = "float32" },
 ]
 
 [[requirement]]
