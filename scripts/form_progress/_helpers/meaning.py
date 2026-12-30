@@ -111,7 +111,7 @@ def values_of(*, requirement: Requirement, row: Row) -> Values:
 def worked_out(
     *, operand: Operand, values: Values, requirement: Requirement, wraps: bool = False
 ) -> Worked:
-    """The answer of one part of the expression."""
+    """One part's answer. A wider type holds what ClickHouse rounds down, so that never fails."""
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)
         return Worked(number=None if text is None else Fraction(text), too_large=False)
@@ -132,10 +132,9 @@ def worked_out(
         if wraps and operand.settings[PAST] == WRAPS:
             number = wrapped(kind=operand.result, number=number)
         fits: bool = holds(kind=operand.result, number=number)
-        if wraps and operand.settings[PAST] == MULTIPLE_BELOW and not fits:
-            return Worked(
-                number=Fraction(number - 10 ** -operand.settings[DIGITS]), too_large=too_large
-            )
+        if operand.settings[PAST] == MULTIPLE_BELOW and not fits:
+            below: int = number - 10 ** -operand.settings[DIGITS]
+            return Worked(number=Fraction(below if wraps else number), too_large=too_large)
         return Worked(number=Fraction(number), too_large=too_large or not fits)
     if wraps and operand.settings.get(STEPS) == SIGNED_128:
         return Worked(

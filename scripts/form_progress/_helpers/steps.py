@@ -90,12 +90,6 @@ def names_of_wrong_answers(requirement: Requirement) -> set[str]:
     return found
 
 
-def is_rounded_down(requirement: Requirement) -> bool:
-    """Whether the last step rounds down where it should go up, and another type holds that."""
-    step: Operand = requirement.asks
-    return isinstance(step, Step) and step.settings.get(PAST) == MULTIPLE_BELOW
-
-
 def signed_128(*, step: Step, numbers: list[Fraction], scales: list[int]) -> Fraction:
     """In signed 128 bits, lining up decimals and multiplying wrap round, but not adding."""
     left, right = numbers

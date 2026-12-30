@@ -27,6 +27,7 @@ from tests.unit.scripts.form_progress.helpers import (
     NESTED,
     NESTED_TREE,
     ROUNDED,
+    ROUNDED_THEN_DOUBLED,
     SUBTRACT,
     SUBTRACT_TREE,
     SUM_LESS_A_SIDE,
@@ -437,6 +438,31 @@ def test_given_an_unsigned_number_rounded_down_when_compared_then_only_the_right
         theirs=right | {("255",): test_case.theirs},
         differences=test_case.differences,
         requirement=ROUNDED,
+    )
+    assert found.directions["clickhouse to duckdb"] == {test_case.expected_outcome: 1}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        AnswersTestCase("the right number", "500", "520", _ROUNDED_NAMED, "known_difference"),
+        AnswersTestCase(
+            "an error, though 260 and 520 fit", "500", _OUT_OF_RANGE, _ROUNDED_NAMED, "wrong"
+        ),
+        AnswersTestCase("a third number", "500", "519", _ROUNDED_NAMED, "wrong"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_step_after_rounding_down_when_compared_then_the_rounding_excuses_no_error(
+    test_case: AnswersTestCase,
+) -> None:
+    right: dict[Row, Answer] = dict.fromkeys(required_rows(ROUNDED_THEN_DOUBLED), "0")
+    found: Progress = progress(
+        tree=TREE,
+        own=right | {("255",): test_case.own},
+        theirs=right | {("255",): test_case.theirs},
+        differences=test_case.differences,
+        requirement=ROUNDED_THEN_DOUBLED,
     )
     assert found.directions["clickhouse to duckdb"] == {test_case.expected_outcome: 1}
 

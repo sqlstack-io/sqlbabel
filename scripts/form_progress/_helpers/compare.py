@@ -9,7 +9,6 @@ from typing import Any
 from scripts.form_progress._helpers.meaning import is_quotient_cut, is_wrapped, right_answer
 from scripts.form_progress._helpers.shown import stored_columns
 from scripts.form_progress._helpers.steps import (
-    is_rounded_down,
     kind_of,
     names_of_wrong_answers,
 )
@@ -130,7 +129,7 @@ def _is_allowed(
     if wrong_past and wrong_past <= set(differences):
         right: Worked = right_answer(requirement=requirement, row=row)
         return is_wrapped(requirement=requirement, row=row, own=own) and (
-            right.too_large and not is_rounded_down(requirement)
+            right.too_large
             if theirs == {"error": OUT_OF_RANGE}
             else isinstance(theirs, str) and Fraction(theirs) == right.number
         )
