@@ -29,3 +29,11 @@ class NestedTestCase:
     description: str
     tree: dict[str, Any]
     expected_match: bool
+
+
+@dataclass(frozen=True)
+class OverflowTestCase:
+    description: str
+    row: tuple[str, str]
+    answer: str | None
+    expected_outcome: str

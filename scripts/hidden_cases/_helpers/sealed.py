@@ -35,7 +35,6 @@ def read_sealed(path: Path) -> Sealed:
     return Sealed(
         digest=hashlib.sha256(content).hexdigest(),
         form=document["form"],
-        head=document["head"],
         requirements=parse_requirements(document["cases"]),
         rows=tuple(tuple(tuple(row) for row in rows) for rows in document["rows"]),
     )

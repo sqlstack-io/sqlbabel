@@ -43,8 +43,7 @@ def work_out(
                 rows=rows,
                 shown=one,
                 target=target,
-                own=own,
-                saved=answers[target],
+                answers=answers,
             )
             directions[f"{source} to {target}"][result] += 1
             if result == WRONG:

@@ -1,5 +1,6 @@
 //! `exact_divide`: DuckDB's SQL for an exact divide.
 
+use sqlbabel_tree::operations::main::settled_decimals::settled_decimals;
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
@@ -8,7 +9,7 @@ const MAX_PRECISION: u8 = 38;
 /// Every zero a decimal of that size can start with.
 const ZEROS: &str = "00000000000000000000000000000000000000";
 
-/// `decimal_division` rounds halves to even. Moving the dividend away from zero, by less than any other answer's distance from a half, turns only the halves. Cutting off instead keeps as many extra decimals as the divisor has digits, so rounding cannot reach the next decimal. `None` when either needs more than 38 digits.
+/// `decimal_division` rounds halves to even. Moving the dividend away from zero, by less than any other answer's distance from a half, turns only the halves. Cutting off instead keeps enough decimals that rounding cannot reach the next one. When fewer decimals than the dividend has past the divisor are asked for, DuckDB writes the divisor with zeros for the rest. `None` when any of these needs more than 38 digits.
 pub(crate) fn exact_divide(
     dividend: DecimalType,
     divisor: DecimalType,
@@ -41,7 +42,7 @@ pub(crate) fn exact_divide(
         Rounding::TowardZero => (
             "trunc(decimal_division(",
             cast(vec![Piece::Operand(0)], dividend.precision, dividend.scale),
-            result.scale.checked_add(divisor.precision)?,
+            settled_decimals(dividend, divisor, result.scale)?,
             vec![
                 Piece::Sql("), "),
                 Piece::Number(result.scale.into()),
@@ -55,7 +56,13 @@ pub(crate) fn exact_divide(
             vec![Piece::Sql(")")],
         ),
     };
-    if whole.checked_add(decimals)? > MAX_PRECISION {
+    let divisor_zeros = dividend
+        .scale
+        .saturating_sub(divisor.scale)
+        .saturating_sub(decimals);
+    if whole.checked_add(decimals)? > MAX_PRECISION
+        || divisor.precision.checked_add(divisor_zeros)? > MAX_PRECISION
+    {
         return None;
     }
     let mut divide = vec![Piece::Sql(start)];

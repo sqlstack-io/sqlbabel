@@ -1,12 +1,13 @@
 //! `exact_divide`: Databricks's SQL for an exact divide.
 
+use sqlbabel_tree::operations::main::settled_decimals::settled_decimals;
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
 /// The most digits a Databricks decimal holds.
 const MAX_PRECISION: u8 = 38;
 
-/// Databricks's own divide when it keeps the wanted decimals, which rounds once. Otherwise the divide keeps as many extra decimals as the divisor has digits. No other answer is then close enough to a rounding point to cross it, so rounding a second time is safe. Databricks picks a divide's decimals from the divisor's precision, so the divisor is widened to ask for them. `None` when that needs more than 38 digits.
+/// Databricks's own divide when it keeps the wanted decimals, which rounds once. Otherwise the divide keeps enough decimals that rounding a second time is safe. Databricks picks a divide's decimals from the divisor's precision, so the divisor is widened to ask for them. `None` when that needs more than 38 digits.
 pub(crate) fn exact_divide(
     dividend: DecimalType,
     divisor: DecimalType,
@@ -21,7 +22,7 @@ pub(crate) fn exact_divide(
             return Some(cast(divide, result.precision, result.scale));
         }
     }
-    let wanted = result.scale.checked_add(divisor.precision)?;
+    let wanted = settled_decimals(dividend, divisor, result.scale)?;
     let precision = wanted
         .saturating_sub(dividend.scale)
         .saturating_sub(1)

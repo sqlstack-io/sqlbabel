@@ -1,19 +1,17 @@
 //! `exact_divide`: PostgreSQL's SQL for an exact divide.
 
+use sqlbabel_tree::operations::main::settled_decimals::settled_decimals;
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
-/// The divide keeps as many extra decimals as the divisor has digits. No other answer is then close enough to a rounding point to cross it, so rounding a second time is safe. PostgreSQL keeps at least the dividend's decimals, so the dividend is widened to ask for them.
+/// The divide keeps enough decimals that rounding a second time is safe. PostgreSQL keeps at least the dividend's decimals, so the dividend is widened to ask for them.
 pub(crate) fn exact_divide(
     dividend: DecimalType,
     divisor: DecimalType,
     result: DecimalType,
     rounding: Rounding,
 ) -> Option<Vec<Piece>> {
-    let decimals = result
-        .scale
-        .checked_add(divisor.precision)?
-        .max(dividend.scale);
+    let decimals = settled_decimals(dividend, divisor, result.scale)?.max(dividend.scale);
     let whole = dividend.precision.checked_sub(dividend.scale)?;
     let mut own = cast(
         vec![Piece::Operand(0)],

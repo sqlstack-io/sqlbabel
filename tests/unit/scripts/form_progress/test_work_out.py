@@ -5,17 +5,20 @@ from __future__ import annotations
 import pytest
 
 from scripts.form_progress._helpers.trees import is_expected
+from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.models import Progress
 from scripts.form_progress.types import Answer, Row
 from tests.unit.scripts.form_progress._test_types import (
     DirectionTestCase,
     NestedTestCase,
+    OverflowTestCase,
     ReaderTestCase,
 )
 from tests.unit.scripts.form_progress.helpers import (
     NESTED,
     NESTED_TREE,
     TREE,
+    WHOLE,
     progress,
     right_answers,
 )
@@ -23,6 +26,7 @@ from tests.unit.scripts.form_progress.helpers import (
 _RIGHT: dict[Row, Answer] = right_answers()
 _ROW: Row = ("99999999.99", "99999")
 _NULL_OVER_ZERO: Row = (None, "0")
+_TOO_LARGE: Row = ("100000000", "1")
 _ZERO_ERROR: Answer = {"error": "division by zero"}
 
 
@@ -90,6 +94,34 @@ def test_given_saved_answers_when_compared_then_only_a_full_match_is_exact(
 ) -> None:
     found: Progress = progress(
         tree=TREE, own=test_case.own, theirs=test_case.theirs, differences=test_case.differences
+    )
+    assert found.directions["snowflake to duckdb"] == {test_case.expected_outcome: 1}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        OverflowTestCase(
+            "the right number, too large for its type", _TOO_LARGE, "100000000", "overflow_differs"
+        ),
+        OverflowTestCase("another number", _TOO_LARGE, "100000001", "wrong"),
+        OverflowTestCase("NULL", _TOO_LARGE, None, "wrong"),
+        OverflowTestCase(
+            "the right number, which its type holds", ("99999999", "1"), "99999999", "wrong"
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_one_side_out_of_range_when_compared_then_only_the_right_large_number_is_allowed(
+    test_case: OverflowTestCase,
+) -> None:
+    right: dict[Row, Answer] = dict.fromkeys(required_rows(WHOLE), "0")
+    found: Progress = progress(
+        tree=TREE,
+        own=right | {test_case.row: {"error": "out of range"}},
+        theirs=right | {test_case.row: test_case.answer},
+        differences=[],
+        requirement=WHOLE,
     )
     assert found.directions["snowflake to duckdb"] == {test_case.expected_outcome: 1}
 

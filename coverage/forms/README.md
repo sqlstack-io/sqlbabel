@@ -57,8 +57,9 @@ operation asks for, or `"by value"` when the values decide the decimals. `answer
 warehouse's own type where that is wider.
 
 `scripts/form_requirements` works out the input rows from the types. For two columns they are NULL,
-zero, the smallest and largest values, every sign, and answers a third, a half and two thirds of the way
-between two last decimals. A divide inside another
+zero, the smallest and largest values, every sign, answers a third, a half and two thirds of the way
+between two last decimals, answers as close to a last decimal or a half as the types allow, and answers
+around the largest one the answer's type holds. A divide inside another
 is tested on the inner one's rows, and on pairs whose answer changes if the inner one is not rounded
 first. For one column they are its extremes and the values nearest zero. Nobody lists
 them, so none can be left out.
@@ -79,12 +80,30 @@ used for the exact SQL it was recorded with, so changing a recipe makes its dire
 - `not_read`: the reader refused it.
 - `exact`: every answer is the source warehouse's.
 - `known_difference`: they differ only where the writer names an approved difference.
+- `overflow_differs`: the right answer has more digits than its type holds, and one warehouse fails
+  where the other still returns it. No number is wrong. Such a direction is not exact.
 - `refused`: the writer has no SQL for it.
 - `not_tested`: an answer is missing. Never a pass.
 - `wrong`: a tree or an answer that does not match.
 
-A form is not finished until cases kept outside this repository pass too. Those are not recorded yet, so
-no form is finished.
+A form is not finished until cases kept outside this repository pass too.
+
+## Hidden cases
+
+A reviewer keeps cases for types no requirement lists, in the requirements' own format, as `cases.toml`
+in a directory outside the repository. `python -m scripts.check_hidden_cases <step> --form <form>
+--private <directory>` has three steps:
+
+1. `seal` adds random rows, writes them all to `sealed.json` and records that file's hash and the code's
+   in `hidden/<form>.toml`. The file holds a random secret, so its hash gives nothing away.
+2. `ask` writes `asked.json`: the SQL each warehouse must run, and on which rows. The answers go in
+   `answers/<warehouse>.json`, in the format above.
+3. `judge` compares them as `make form-progress` does and records the result, pass or fail.
+
+Entries are only ever added. The last sealed cases decide: until they are judged, or once they fail, an
+older pass does not count. When the code changes, `judge` on the same directory renews a pass only if
+every tree and all the SQL came out the same. Otherwise seal new cases. `make form-progress` shows where
+each form stands and does not fail on it.
 
 ## Changing the list
 

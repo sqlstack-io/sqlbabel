@@ -12,7 +12,7 @@ class DivideCasesTestCase:
     description: str
     dividend: DecimalType
     divisor: DecimalType
-    decimals: int | None
+    result: DecimalType | None
     expected_count: int
     expected_pairs: tuple[tuple[str, str | None, str | None], ...]
 

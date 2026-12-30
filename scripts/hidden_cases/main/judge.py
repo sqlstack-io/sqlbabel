@@ -9,37 +9,31 @@ from pathlib import Path
 from typing import Any
 
 from scripts.form_progress._helpers.read import read_answers
-from scripts.form_progress._helpers.shown import show_requirements
 from scripts.form_progress.constants import NOT_TESTED, WAREHOUSES
 from scripts.form_progress.main.work_out import work_out
 from scripts.form_progress.models import Progress, Shown
-from scripts.hidden_cases._helpers.source import source_digest
 from scripts.hidden_cases.constants import ATTEMPT, FAILED, PASSED, RESULT
 from scripts.hidden_cases.exceptions import HiddenCasesError
-from scripts.hidden_cases.models import Recorded, Sealed
+from scripts.hidden_cases.models import Code, Recorded, Sealed
 
 
 def judge(
     *,
-    root: Path,
     sealed: Sealed,
-    head: str,
+    code: Code,
+    shown: tuple[Shown, ...],
     answers: Path,
-    program: Path,
     record: tuple[Recorded, ...],
 ) -> dict[str, str]:
     """The entry to add. Later code passes on old answers only by making the very same SQL."""
-    if not record or not any(
-        one.kind == ATTEMPT and one.sealed == sealed.digest and one.head == sealed.head
-        for one in record
-    ):
-        raise HiddenCasesError("these cases were not sealed in the record before they ran")
+    attempts: list[Recorded] = [one for one in record if one.kind == ATTEMPT]
+    if not attempts or attempts[-1].sealed != sealed.digest:
+        raise HiddenCasesError("these cases are not the last ones sealed in the record")
     before: list[Recorded] = [
         one for one in record if one.kind == RESULT and one.sealed == sealed.digest
     ]
-    if not before and head != sealed.head:
-        raise HiddenCasesError(f"the first run must be on {sealed.head}")
-    shown: tuple[Shown, ...] = show_requirements(program=program, requirements=sealed.requirements)
+    if not before and code.source != attempts[-1].source:
+        raise HiddenCasesError(f"the first run must be on the code of {attempts[-1].head}")
     progress: Progress = work_out(
         requirements=sealed.requirements,
         asked=sealed.rows,
@@ -56,12 +50,12 @@ def judge(
     return {
         "kind": f'"{RESULT}"',
         "sealed": f'"{sealed.digest}"',
-        "head": f'"{head}"',
+        "head": f'"{code.head}"',
         "outcome": f'"{PASSED if passed else FAILED}"',
         "problems": str(len(progress.problems)),
         "made": f'"{made}"',
         "answers": f'"{given}"',
-        "source": f'"{source_digest(root=root, form=sealed.form)}"',
+        "source": f'"{code.source}"',
         "readers": _table(progress.readers),
         "directions": _table(progress.directions),
     }

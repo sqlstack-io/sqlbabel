@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from scripts.form_requirements._helpers.decimals import decimal_text
+from scripts.form_requirements._helpers.largest import largest_answers
 from scripts.form_requirements._helpers.rounding import by_value_rounding_pairs, rounding_pairs
 from scripts.form_requirements.constants import SIGNS
 from scripts.form_requirements.main.decimal_extremes import decimal_extremes
@@ -10,9 +11,9 @@ from scripts.form_requirements.models import DecimalType, DivideCase, RoundingPa
 
 
 def divide_cases(
-    *, dividend: DecimalType, divisor: DecimalType, decimals: int | None
+    *, dividend: DecimalType, divisor: DecimalType, result: DecimalType | None
 ) -> tuple[DivideCase, ...]:
-    """Extremes and rounding pairs, with `decimals` as `None` when the values decide them."""
+    """Extremes, rounding pairs and largest answers. `None` when the values decide the decimals."""
     cases: list[DivideCase] = []
     for left in decimal_extremes(dividend):
         cases += [
@@ -21,8 +22,11 @@ def divide_cases(
         ]
     pairs: tuple[RoundingPair, ...] = (
         by_value_rounding_pairs(dividend=dividend, divisor=divisor)
-        if decimals is None
-        else rounding_pairs(dividend=dividend, divisor=divisor, decimals=decimals)
+        if result is None
+        else (
+            *rounding_pairs(dividend=dividend, divisor=divisor, decimals=result.scale),
+            *largest_answers(dividend=dividend, divisor=divisor, result=result),
+        )
     )
     for pair in pairs:
         cases += [

@@ -14,9 +14,16 @@ class Sealed:
 
     digest: str
     form: str
-    head: str
     requirements: tuple[Requirement, ...]
     rows: tuple[tuple[Row, ...], ...]
+
+
+@dataclass(frozen=True)
+class Code:
+    """The commit a run is on, and a hash of the files its result depends on."""
+
+    head: str
+    source: str
 
 
 @dataclass(frozen=True)

@@ -1,8 +1,11 @@
 //! `exact_divide`: BigQuery's SQL for an exact divide.
 
+use sqlbabel_tree::operations::main::settled_decimals::settled_decimals;
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
+/// Digits a BIGNUMERIC always holds before the point.
+const BIGNUMERIC_WHOLE: u8 = 38;
 /// Decimals a BIGNUMERIC holds.
 const BIGNUMERIC_SCALE: u8 = 38;
 /// Digits a NUMERIC holds before the point.
@@ -10,7 +13,7 @@ const NUMERIC_WHOLE: u8 = 29;
 /// Decimals a NUMERIC holds.
 const NUMERIC_SCALE: u8 = 9;
 
-/// BigQuery's own NUMERIC divide when it keeps the wanted decimals, which rounds once. Otherwise the divide keeps as many extra decimals as the divisor has digits. No other answer is then close enough to a rounding point to cross it, so rounding a second time is safe. A BIGNUMERIC divide keeps 38 decimals. `None` when that is too few.
+/// BigQuery's own NUMERIC divide when it keeps the wanted decimals, which rounds once. Otherwise the divide keeps enough decimals that rounding a second time is safe. A BIGNUMERIC divide keeps 38 decimals. `None` when that is too few.
 pub(crate) fn exact_divide(
     dividend: DecimalType,
     divisor: DecimalType,
@@ -30,7 +33,7 @@ pub(crate) fn exact_divide(
             Piece::Sql(" AS NUMERIC)"),
         ]);
     }
-    if result.scale.checked_add(divisor.precision)? > BIGNUMERIC_SCALE {
+    if settled_decimals(dividend, divisor, result.scale)? > BIGNUMERIC_SCALE {
         return None;
     }
     let round = match rounding {
@@ -57,6 +60,11 @@ pub(crate) fn exact_divide(
         }),
         Piece::Sql(kind),
     ])
+}
+
+/// Whether a BIGNUMERIC has room before the point for every value of `kind`.
+pub(crate) fn fits_bignumeric(kind: DecimalType) -> bool {
+    kind.precision.saturating_sub(kind.scale) <= BIGNUMERIC_WHOLE
 }
 
 /// Whether a NUMERIC holds every value of `kind`.

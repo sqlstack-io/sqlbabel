@@ -10,14 +10,15 @@ from pathlib import Path
 
 from scripts.form_progress._helpers.shown import show_requirements
 from scripts.form_progress.constants import SHOW_FORMS
+from scripts.form_progress.models import Shown
 from scripts.hidden_cases._helpers.record import append_entry, read_record
 from scripts.hidden_cases._helpers.sealed import read_sealed, sealed_text
-from scripts.hidden_cases._helpers.source import head
+from scripts.hidden_cases._helpers.source import head, source_digest
 from scripts.hidden_cases.constants import ATTEMPT
 from scripts.hidden_cases.exceptions import HiddenCasesError
 from scripts.hidden_cases.main.ask import ask
 from scripts.hidden_cases.main.judge import judge
-from scripts.hidden_cases.models import Sealed
+from scripts.hidden_cases.models import Code, Sealed
 
 
 def run_hidden_cases(argv: list[str] | None = None) -> int:
@@ -49,6 +50,8 @@ def run_hidden_cases(argv: list[str] | None = None) -> int:
 
 def _step(*, step: str, root: Path, form: str, private: Path, program: Path) -> str:
     current: str = head(root)
+    if form != Path(form).name:
+        raise HiddenCasesError("--form is a file name, not a path")
     path: Path = private / "sealed.json"
     if step == "seal":
         if path.exists():
@@ -60,26 +63,23 @@ def _step(*, step: str, root: Path, form: str, private: Path, program: Path) -> 
             "kind": f'"{ATTEMPT}"',
             "sealed": f'"{read_sealed(path).digest}"',
             "head": f'"{current}"',
+            "source": f'"{source_digest(root=root, form=form)}"',
         }
         append_entry(root=root, form=form, lines=entry)
         return "sealed"
     sealed: Sealed = read_sealed(path)
+    if sealed.form != form:
+        raise HiddenCasesError(f"these cases are for {sealed.form}")
+    shown: tuple[Shown, ...] = show_requirements(program=program, requirements=sealed.requirements)
     if step == "ask":
-        asked: str = json.dumps(
-            ask(
-                sealed=sealed,
-                shown=show_requirements(program=program, requirements=sealed.requirements),
-            ),
-            ensure_ascii=False,
-        )
+        asked: str = json.dumps(ask(sealed=sealed, shown=shown), ensure_ascii=False)
         (private / "asked.json").write_text(asked, encoding="utf-8")
         return "wrote asked.json"
     result: dict[str, str] = judge(
-        root=root,
         sealed=sealed,
-        head=current,
+        code=Code(head=current, source=source_digest(root=root, form=form)),
+        shown=shown,
         answers=private / "answers",
-        program=program,
         record=read_record(root=root, form=form),
     )
     append_entry(root=root, form=form, lines=result)

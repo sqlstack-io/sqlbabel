@@ -1,5 +1,6 @@
 //! `exact_divide`: Snowflake's SQL for an exact divide.
 
+use sqlbabel_tree::operations::main::settled_decimals::settled_decimals;
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
@@ -10,7 +11,7 @@ const MAX_PRECISION: u8 = 38;
 /// The most of them after the point.
 const MAX_SCALE: u8 = 37;
 
-/// Snowflake's own divide when it keeps the wanted decimals, which rounds once. Otherwise the divide keeps as many extra decimals as the divisor has digits. No other answer is then close enough to a rounding point to cross it, so rounding a second time is safe. Snowflake keeps the dividend's decimals once there are 12, so the dividend is widened to ask for them. `None` when that needs more than 38 digits.
+/// Snowflake's own divide when it keeps the wanted decimals, which rounds once. Otherwise the divide keeps enough decimals that rounding a second time is safe. Snowflake keeps the dividend's decimals once there are 12, so the dividend is widened to ask for them. `None` when that needs more than 38 digits.
 pub(crate) fn exact_divide(
     dividend: DecimalType,
     divisor: DecimalType,
@@ -26,9 +27,7 @@ pub(crate) fn exact_divide(
             return Some(cast(divide, result.precision, result.scale));
         }
     }
-    let decimals = result
-        .scale
-        .checked_add(divisor.precision)?
+    let decimals = settled_decimals(dividend, divisor, result.scale)?
         .max(dividend.scale)
         .max(12);
     let digits = whole.checked_add(decimals)?;
