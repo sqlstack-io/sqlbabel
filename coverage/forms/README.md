@@ -122,7 +122,8 @@ an odd digit, near zero and near the largest value. One of a divide is also test
 own rounding moves onto such a point. Floating-point columns are tested on both zeros, both infinities, NaN, both ends of the
 type, answers halfway between two numbers and just past it, and answers just past both ends. Rounding one is tested
 on both signs of whole numbers, of halves and of the numbers next to them, near zero and where the numbers stop
-having halves. An exact column
+having halves. One of a sum or a quotient is tested on answers at, beside and only just reaching each half, and a
+column that is rounded before it divides on each of its values beside a finite number and NaN. An exact column
 beside one is tested on numbers next to the middle of two floating-point ones, where rounding twice shows. Nobody lists them, so none can be left out.
 
 ## Answers
