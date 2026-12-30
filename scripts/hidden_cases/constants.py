@@ -18,6 +18,7 @@ STALE: str = "passed, but on other code"
 UNAVAILABLE: str = "unknown without this repository's Git history"
 
 FORM_CHECK: str = "sqlbabel-form-check"
+SHOW_FORMS: str = "show-forms"
 SHARED_SOURCES: tuple[str, ...] = (
     ".cargo",
     "Cargo.lock",

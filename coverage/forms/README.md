@@ -103,7 +103,7 @@ in a directory outside the repository. `python -m scripts.check_hidden_cases <st
    after that, and fails unless that is a pass.
 
 Entries are only ever added. The last sealed cases decide: until they are judged, or once they fail, an
-older pass does not count. Each step builds the readers and writers from the commit checked out. When the code changes, `judge` on the same directory renews a pass only if
+older pass does not count. `ask` and `judge` build the readers and writers from the commit checked out, from nothing. When the code changes, `judge` on the same directory renews a pass only if
 every tree and all the SQL came out the same. Otherwise seal new cases. `make form-progress` shows where
 each form stands and does not fail on it.
 

@@ -8,9 +8,8 @@ import secrets
 import sys
 from pathlib import Path
 
-from scripts.form_progress._helpers.shown import show_requirements
 from scripts.form_progress.models import Shown
-from scripts.hidden_cases._helpers.build import built_program
+from scripts.hidden_cases._helpers.build import shown_by_checkout
 from scripts.hidden_cases._helpers.record import append_entry, read_record
 from scripts.hidden_cases._helpers.sealed import read_sealed, sealed_text
 from scripts.hidden_cases._helpers.source import head, source_digest
@@ -69,9 +68,7 @@ def _step(*, step: str, root: Path, form: str, private: Path) -> str:
     sealed: Sealed = read_sealed(path)
     if sealed.form != form:
         raise HiddenCasesError(f"these cases are for {sealed.form}")
-    shown: tuple[Shown, ...] = show_requirements(
-        program=built_program(root), requirements=sealed.requirements
-    )
+    shown: tuple[Shown, ...] = shown_by_checkout(root=root, requirements=sealed.requirements)
     if step == ASK:
         asked: str = json.dumps(ask(sealed=sealed, shown=shown), ensure_ascii=False)
         (private / "asked.json").write_text(asked, encoding="utf-8")
