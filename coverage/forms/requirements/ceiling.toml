@@ -957,5 +957,5 @@ sql = "ceiling(a, -1) * b"
 operation = "multiply"
 operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "up", past = "multiple below" }, "b"]
 types = [
-  { a = "uint8", b = [10, 2], inner = "uint8", as_decimal = { inner = [3, 0] }, result = [18, 2] },
+  { a = "uint8", b = [10, 2], inner = "uint8", as_decimal = { inner = [3, 0] }, result = [18, 2], answer_type = [10, 2] },
 ]

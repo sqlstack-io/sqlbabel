@@ -34,14 +34,22 @@ def round_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         (operand,) = operand.operands
     digits: int = step.settings[DIGITS]
     column: NumberType | None = kind_of(operand=operand, requirement=requirement)
-    if isinstance(column, WholeType):
-        return [(str(number),) for number in whole_rounding(kind=column, digits=digits)]
     if not isinstance(operand, Step):
-        kind: DecimalType = decimal_of(operand=operand, requirement=requirement)
+        texts: list[str] = []
+        if isinstance(column, WholeType):
+            texts = [str(number) for number in whole_rounding(kind=column, digits=digits)]
+        else:
+            kind: DecimalType = decimal_of(operand=operand, requirement=requirement)
+            texts = [
+                decimal_text(steps=steps, kind=kind)
+                for steps in rounding_steps(kind=kind, digits=digits)
+            ]
         return [
-            (decimal_text(steps=steps, kind=kind),)
-            for steps in rounding_steps(kind=kind, digits=digits)
+            tuple(text if name == operand else "1" for name in requirement.columns)
+            for text in texts
         ]
+    if isinstance(column, WholeType):
+        raise UnsupportedColumnsError(requirement.sql)
     if all(one in requirement.columns for one in operand.operands):
         return _of_two_columns(requirement=requirement, inner=operand, digits=digits)
     return _beside_a_constant(requirement=requirement, inner=operand, digits=digits)
