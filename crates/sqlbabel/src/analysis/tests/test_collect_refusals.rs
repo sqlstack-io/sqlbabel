@@ -14,6 +14,21 @@ use crate::analysis::tests::test_types::{
 fn given_parse_only_clauses_when_converting_trees_then_both_entry_points_refuse() {
     let test_cases = [
         ParseOnlyTestCase {
+            description: "UNION result clause belongs to the whole statement",
+            sql: "SELECT a FROM t UNION SELECT a FROM u FOR XML PATH",
+            expected_reason: "no conversion rule for UNION result clause",
+        },
+        ParseOnlyTestCase {
+            description: "EXCEPT result clause belongs to the whole statement",
+            sql: "SELECT a FROM t EXCEPT SELECT a FROM u FOR JSON PATH",
+            expected_reason: "no conversion rule for EXCEPT result clause",
+        },
+        ParseOnlyTestCase {
+            description: "INTERSECT result clause belongs to the whole statement",
+            sql: "SELECT a FROM t INTERSECT SELECT a FROM u FOR JSON AUTO",
+            expected_reason: "no conversion rule for INTERSECT result clause",
+        },
+        ParseOnlyTestCase {
             description: "INSERT TOP belongs to the whole statement",
             sql: "INSERT TOP (2) INTO items(id,v) SELECT id,v FROM parts",
             expected_reason: "no conversion rule for INSERT TOP",

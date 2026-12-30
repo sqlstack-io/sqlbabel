@@ -425,6 +425,7 @@ impl Parser {
                     },
                 ) = self.parse_set_operand()?;
                 result = Expression::Union(Box::new(Union {
+                    result_clause: None,
                     outer: false,
                     with_ties: false,
                     keyword: None,
@@ -486,6 +487,7 @@ impl Parser {
                     },
                 ) = self.parse_set_operand()?;
                 result = Expression::Intersect(Box::new(Intersect {
+                    result_clause: None,
                     outer: false,
                     with_ties: false,
                     keyword: None,
@@ -552,6 +554,7 @@ impl Parser {
                     },
                 ) = self.parse_set_operand()?;
                 result = Expression::Except(Box::new(Except {
+                    result_clause: None,
                     outer: false,
                     with_ties: false,
                     keyword: None,

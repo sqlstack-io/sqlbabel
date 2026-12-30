@@ -122,9 +122,24 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
             expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
-            description: "a set operation's FOR XML is not read, as the tree keeps it only on a SELECT",
+            description: "FOR XML applies to the whole union",
             sql: "SELECT a FROM t UNION SELECT a FROM u FOR XML PATH",
-            expected_verdict: ExpectedVerdict::Gap("set_operation_for_xml_json"),
+            expected_verdict: ExpectedVerdict::Tree,
+        },
+        VerdictTestCase {
+            description: "a set cannot both write a table and serialize JSON (13602)",
+            sql: "SELECT a INTO x FROM t UNION SELECT b FROM u FOR JSON PATH",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a nested union cannot serialize its result (1086)",
+            sql: "SELECT (SELECT 1 UNION SELECT 2 FOR JSON PATH)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a set cannot overwrite an inner result clause (156)",
+            sql: "(SELECT 1 UNION SELECT 2 FOR XML RAW) FOR XML PATH",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
         },
         VerdictTestCase {
             description: "a subquery takes no OPTION clause (156)",
@@ -665,6 +680,24 @@ fn given_sqlbuild_type_markers_when_parsing_then_well_formed_ones_are_annotation
 #[test]
 fn given_clauses_when_parsing_then_the_tree_keeps_them() {
     let test_cases = [
+        ValueTestCase {
+            description: "UNION result clause belongs to the whole statement",
+            sql: "SELECT a FROM t UNION SELECT a FROM u FOR XML PATH",
+            pointer: "/0/union/result_clause",
+            expected_json: r#"{"xml":[{"query_option":{"expression":null,"this":{"var":{"this":"PATH"}}}}]}"#,
+        },
+        ValueTestCase {
+            description: "EXCEPT result clause belongs to the whole statement",
+            sql: "SELECT a FROM t EXCEPT SELECT a FROM u FOR JSON PATH",
+            pointer: "/0/except/result_clause",
+            expected_json: r#"{"json":[{"query_option":{"expression":null,"this":{"var":{"this":"PATH"}}}}]}"#,
+        },
+        ValueTestCase {
+            description: "INTERSECT result clause belongs to the whole statement",
+            sql: "SELECT a FROM t INTERSECT SELECT a FROM u FOR JSON AUTO",
+            pointer: "/0/intersect/result_clause",
+            expected_json: r#"{"json":[{"query_option":{"expression":null,"this":{"var":{"this":"AUTO"}}}}]}"#,
+        },
         ValueTestCase {
             description: "INSERT TOP belongs to the whole statement",
             sql: "INSERT TOP (2) INTO items(id,v) SELECT id,v FROM parts",

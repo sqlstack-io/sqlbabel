@@ -31,7 +31,7 @@ impl<'sql> Parser<'sql> {
             Some("DELETE") => self.delete_statement()?,
             Some("MERGE") => return Err(self.gap("merge_with", self.offset())),
             _ => {
-                let mut query: Expression = self.query_expression()?;
+                let mut query: Expression = self.query_body(true)?;
                 set_with(&mut query, with);
                 let query: Expression = self.browse_clause(query)?;
                 self.query_tail()?;
@@ -117,7 +117,7 @@ impl<'sql> Parser<'sql> {
         } else if self.kw_in(0, &["EXEC", "EXECUTE"]) {
             return Err(self.gap("insert_exec", self.offset()));
         } else {
-            let query: Expression = self.query_statement()?;
+            let query: Expression = self.query_statement(false)?;
             if has_browse(&query) {
                 return Err(self.error_with(BROWSE_WITH_WRITE));
             }

@@ -15,6 +15,11 @@ impl ExpressionWalk for Expression {
             Expression::Insert(write) if write.top.is_some() => Some("INSERT TOP"),
             Expression::Update(write) if write.top.is_some() => Some("UPDATE TOP"),
             Expression::Delete(write) if write.top.is_some() => Some("DELETE TOP"),
+            Expression::Union(set) if set.result_clause.is_some() => Some("UNION result clause"),
+            Expression::Intersect(set) if set.result_clause.is_some() => {
+                Some("INTERSECT result clause")
+            }
+            Expression::Except(set) if set.result_clause.is_some() => Some("EXCEPT result clause"),
             _ => None,
         })
     }

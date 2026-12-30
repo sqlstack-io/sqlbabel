@@ -341,7 +341,7 @@ impl<'sql> Parser<'sql> {
             return Err(self.gap("view_options", self.offset()));
         }
         self.expect_kw("AS")?;
-        let query: Expression = self.query_statement()?;
+        let query: Expression = self.query_statement(false)?;
         if has_browse(&query) {
             return Err(self.error_with(BROWSE_NESTED));
         }

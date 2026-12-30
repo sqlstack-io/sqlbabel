@@ -475,6 +475,7 @@ pub(crate) fn set_operation(
     macro_rules! node {
         ($variant:ident, $node:ident) => {
             Expression::$variant(Box::new($node {
+                result_clause: None,
                 outer: false,
                 with_ties: false,
                 keyword: None,

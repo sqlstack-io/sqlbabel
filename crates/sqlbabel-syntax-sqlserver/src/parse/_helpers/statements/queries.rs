@@ -73,9 +73,9 @@ fn empty_star(table: Option<Identifier>) -> Star {
 
 impl<'sql> Parser<'sql> {
     /// A whole query: `[WITH ...] body [ORDER BY ...] [OFFSET ... FETCH ...] [OPTION (...)]`.
-    pub(crate) fn query_statement(&mut self) -> Parsing<Expression> {
+    pub(crate) fn query_statement(&mut self, outer: bool) -> Parsing<Expression> {
         let with: Option<With> = self.with_clause()?;
-        let mut query: Expression = self.query_expression()?;
+        let mut query: Expression = self.query_body(outer)?;
         if let Some(with) = with {
             set_with(&mut query, with);
         }
@@ -128,8 +128,13 @@ impl<'sql> Parser<'sql> {
         }))
     }
 
-    /// A query expression with its `ORDER BY`, `OFFSET`/`FETCH` and `FOR XML` or `FOR JSON`.
+    /// A nested query cannot serialize a set operation (1086).
     pub(crate) fn query_expression(&mut self) -> Parsing<Expression> {
+        self.query_body(false)
+    }
+
+    /// A query expression with its `ORDER BY`, `OFFSET`/`FETCH` and `FOR XML` or `FOR JSON`.
+    pub(super) fn query_body(&mut self, outer: bool) -> Parsing<Expression> {
         self.deeper(|parser| {
             let mut query: Expression = parser.union_expression()?;
             if parser.kw("ORDER") && parser.kw_at(1, "BY") {
@@ -175,7 +180,7 @@ impl<'sql> Parser<'sql> {
                     _ => return Err(parser.gap("set_operation_order", parser.offset())),
                 }
             }
-            parser.xml_or_json_clause(query)
+            parser.xml_or_json_clause(query, outer)
         })
     }
 

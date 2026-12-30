@@ -17,6 +17,33 @@ use crate::statement_lineage_and_findings;
 fn given_parse_only_clauses_when_tracing_then_neither_rows_nor_outputs_are_claimed() {
     let test_cases = [
         QueryFindingsTestCase {
+            description: "UNION result clause belongs to the whole statement",
+            sql: "SELECT a FROM t UNION SELECT a FROM u FOR XML PATH",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for UNION result clause",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "EXCEPT result clause belongs to the whole statement",
+            sql: "SELECT a FROM t EXCEPT SELECT a FROM u FOR JSON PATH",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for EXCEPT result clause",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "INTERSECT result clause belongs to the whole statement",
+            sql: "SELECT a FROM t INTERSECT SELECT a FROM u FOR JSON AUTO",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for INTERSECT result clause",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
             description: "INSERT TOP belongs to the whole statement",
             sql: "INSERT TOP (2) INTO items(id,v) SELECT id,v FROM parts",
             expected_findings: &[(

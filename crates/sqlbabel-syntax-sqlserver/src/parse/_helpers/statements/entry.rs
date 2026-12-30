@@ -165,7 +165,7 @@ impl<'sql> Parser<'sql> {
             return Err(self.error());
         };
         if token.kind == TokenKind::Char('(') {
-            return self.query_statement();
+            return self.query_statement(true);
         }
         if token.kind != TokenKind::Word {
             return Err(self.error());
@@ -175,7 +175,7 @@ impl<'sql> Parser<'sql> {
         }
         let word: String = token.value.to_ascii_uppercase();
         match word.as_str() {
-            "SELECT" => self.query_statement(),
+            "SELECT" => self.query_statement(true),
             "WITH" => {
                 let with = self.with_clause()?;
                 match with {
