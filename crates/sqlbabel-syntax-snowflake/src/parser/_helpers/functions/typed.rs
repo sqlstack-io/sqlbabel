@@ -347,6 +347,7 @@ impl Parser {
                 self.expect_token(TokenType::RParen)?;
                 Ok(Expression::Function(Box::new(Function {
                     name_clause: None,
+                    argument_modifier: None,
                     argument_span: Default::default(),
                     name_span: Default::default(),
                     on_error: None,
@@ -541,6 +542,7 @@ impl Parser {
         } else {
             Ok(Expression::Function(Box::new(Function {
                 name_clause: None,
+                argument_modifier: None,
                 argument_span: Default::default(),
                 name_span: Default::default(),
                 on_error: None,
@@ -569,6 +571,7 @@ impl Parser {
             self.expect_token(TokenType::RParen)?;
             return Ok(Expression::Function(Box::new(Function {
                 name_clause: None,
+                argument_modifier: None,
                 argument_span: Default::default(),
                 name_span: Default::default(),
                 on_error: None,
@@ -649,6 +652,7 @@ impl Parser {
 
                 return Ok(Expression::Function(Box::new(Function {
                     name_clause: None,
+                    argument_modifier: None,
                     argument_span: Default::default(),
                     name_span: Default::default(),
                     on_error: None,
@@ -680,6 +684,7 @@ impl Parser {
         self.expect_token(TokenType::RParen)?;
         Ok(Expression::Function(Box::new(Function {
             name_clause: None,
+            argument_modifier: None,
             argument_span: Default::default(),
             name_span: Default::default(),
             on_error: None,
@@ -817,6 +822,7 @@ impl Parser {
             } else {
                 Ok(Expression::Function(Box::new(Function {
                     name_clause: None,
+                    argument_modifier: None,
                     argument_span: Default::default(),
                     name_span: Default::default(),
                     on_error: None,
@@ -1162,6 +1168,7 @@ impl Parser {
                     let trailing_comments = self.previous_trailing_comments().to_vec();
                     Ok(Expression::Function(Box::new(Function {
                         name_clause: None,
+                        argument_modifier: None,
                         argument_span: Default::default(),
                         name_span: Default::default(),
                         on_error: None,
@@ -1468,6 +1475,7 @@ impl Parser {
             self.expect_token(TokenType::RParen)?;
             let func_expr = Expression::Function(Box::new(Function {
                 name_clause: None,
+                argument_modifier: None,
                 argument_span: Default::default(),
                 name_span: Default::default(),
                 on_error: None,
@@ -1581,6 +1589,7 @@ impl Parser {
             self.expect_token(TokenType::RParen)?;
             Ok(Expression::Function(Box::new(Function {
                 name_clause: None,
+                argument_modifier: None,
                 argument_span: Default::default(),
                 name_span: Default::default(),
                 on_error: None,

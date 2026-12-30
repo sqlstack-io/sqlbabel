@@ -43,6 +43,7 @@ fn plain_call(node: &Expression) -> Option<&Function> {
     (!call.quoted
         && call.qualified_name.is_empty()
         && call.name_clause.is_none()
+        && call.argument_modifier.is_none()
         && call.set_quantifier == SetQuantifier::None
         && !call.no_parens
         && !call.use_bracket_syntax)

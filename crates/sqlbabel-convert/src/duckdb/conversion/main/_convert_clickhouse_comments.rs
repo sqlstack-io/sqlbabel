@@ -1,5 +1,7 @@
 //! Convert a DuckDB case that comments on its own table to ClickHouse statements and a comment probe.
 
+use crate::analysis::main::check_effect_clauses::check_effect_clauses;
+
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
@@ -13,6 +15,7 @@ pub(in crate::duckdb) fn convert_clickhouse_comments(
     (setup, statements): (&[Expression], &[Expression]),
     probe: &str,
 ) -> Result<ConvertedEffect, Refusal> {
+    check_effect_clauses(setup, statements)?;
     let log = ProvenanceLog::default();
     let (setup, tables) = converted(setup, Tables::default(), &log)?;
     if !tables.names().contains(&probe.to_ascii_lowercase()) {

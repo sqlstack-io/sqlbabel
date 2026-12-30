@@ -1,4 +1,5 @@
 use crate::dialects::constants::SQL_SERVER;
+use crate::lineage::models::{LineageContext, QueryLineage};
 use crate::lineage::tests::helpers::duckdb_shop_schema;
 use crate::lineage::tests::helpers::output_ranges;
 use crate::lineage::tests::helpers::owned_findings;
@@ -8,7 +9,50 @@ use crate::lineage::tests::test_types::StrictRangeTestCase;
 use crate::sqlserver::profile::tests::helpers::sqlserver_findings;
 use crate::sqlserver::profile::tests::helpers::sqlserver_outputs;
 use crate::sqlserver::profile::tests::helpers::sqlserver_shop_schema;
+use crate::sqlserver::profile::tests::helpers::sqlserver_statement;
 use crate::sqlserver::profile::tests::test_types::SqlServerOutputsTestCase;
+use crate::statement_lineage_and_findings;
+
+#[test]
+fn given_parse_only_clauses_when_tracing_then_neither_rows_nor_outputs_are_claimed() {
+    let test_cases = [QueryFindingsTestCase {
+        description: "qualified ALL does not imply ordinary function semantics",
+        sql: "SELECT dbo.f(ALL id) FROM orders",
+        expected_findings: &[(
+            "parse_only_clause",
+            "lineage is unavailable for qualified call argument modifier",
+            0,
+        )],
+    }];
+    for test_case in test_cases {
+        let schema = sqlserver_shop_schema();
+        let context = LineageContext {
+            profile: &SQL_SERVER,
+            schema: &schema,
+            sql: Some(test_case.sql),
+        };
+        let (lineage, findings) =
+            statement_lineage_and_findings(&sqlserver_statement(test_case.sql), context);
+        assert_eq!(
+            lineage,
+            QueryLineage::default(),
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            findings.len(),
+            test_case.expected_findings.len(),
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            sqlserver_findings(&schema, test_case.sql),
+            owned_findings(test_case.expected_findings),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_sql_server_query_the_engine_rejects_when_checking_then_the_broken_rule_is_found() {

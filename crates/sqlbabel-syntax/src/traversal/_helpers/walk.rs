@@ -7,6 +7,15 @@ use crate::traversal::models::DfsIter;
 use crate::traversal::types::ExpressionWalk;
 
 impl ExpressionWalk for Expression {
+    fn parse_only_clause(&self) -> Option<&'static str> {
+        self.dfs().find_map(|node| match node {
+            Expression::Function(call) if call.argument_modifier.is_some() => {
+                Some("qualified call argument modifier")
+            }
+            _ => None,
+        })
+    }
+
     fn dfs(&self) -> DfsIter<'_> {
         DfsIter::new(self)
     }

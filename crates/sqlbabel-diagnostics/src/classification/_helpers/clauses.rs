@@ -1,6 +1,7 @@
 //! Clauses, join kinds and set-operation forms, from exhaustively destructured query nodes.
 
 use sqlbabel_syntax::Expression;
+use sqlbabel_syntax::expressions::functions::models::ArgumentModifier;
 use sqlbabel_syntax::expressions::queries::models::Except;
 use sqlbabel_syntax::expressions::queries::models::Intersect;
 use sqlbabel_syntax::expressions::queries::models::Join;
@@ -12,6 +13,11 @@ use crate::classification::models::{Construct, ConstructFamily};
 
 pub(crate) fn clause_constructs(node: &Expression) -> Vec<Construct> {
     let names = match node {
+        Expression::Function(call) => match call.argument_modifier {
+            Some(ArgumentModifier::All) => vec!["argument_all".to_owned()],
+            Some(ArgumentModifier::Distinct) => vec!["argument_distinct".to_owned()],
+            None => Vec::new(),
+        },
         Expression::Select(select) => select_clauses(select),
         Expression::Union(union) => union_clauses(union),
         Expression::Intersect(intersect) => intersect_clauses(intersect),

@@ -1,5 +1,6 @@
 //! `convert_effect`: an effect case's setup, statements and probes as BigQuery SQL over the scratch datasets, or the first refusal.
 
+use crate::analysis::main::check_effect_clauses::check_effect_clauses;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 use sqlbabel_parse::bigquery::parse_strict;
@@ -24,6 +25,7 @@ pub(crate) fn convert_effect(
     probes: &[String],
     options: DuckdbOptions,
 ) -> Result<ConvertedEffect, Refusal> {
+    check_effect_clauses(setup, statements)?;
     let log = ProvenanceLog::default();
     if (!setup.is_empty() || probes.is_empty())
         && let Some((seed, previous, writes)) = sequence_parts(setup, statements)
@@ -55,14 +57,10 @@ pub(crate) fn convert_effect(
             "the statements leave a transaction open, which BigQuery rolls back when the script ends".to_owned(),
         ));
     }
-    let probes = probes
-        .iter()
-        .map(|probe| probe_sql(probe, (&prepared, &finished)))
-        .collect::<Result<Vec<String>, Refusal>>()?;
     Ok(ConvertedEffect {
         setup,
         statements,
-        probes,
+        probes: converted_probes(probes, (&prepared, &finished))?,
         provenance: log.finish(),
     })
 }
@@ -115,34 +113,40 @@ fn converted(
     Ok((written, catalog))
 }
 
-/// A probe naming `t`, `s.t` or `memory.s.t` as the BigQuery query reading its rows, where it names a table or view in both catalogs.
-fn probe_sql(probe: &str, (before, after): (&Catalog, &Catalog)) -> Result<String, Refusal> {
-    let parts: Vec<serde_json::Value> = probe
-        .split('.')
-        .map(|part| serde_json::json!({ "name": part }))
-        .collect();
-    let names = parts
-        .iter()
-        .map(object_name)
-        .collect::<Result<Vec<String>, Refusal>>()?;
-    let (dataset, name) = match names.as_slice() {
-        [name] => (DEFAULT_DATASET, name.as_str()),
-        [dataset, name] => (dataset.as_str(), name.as_str()),
-        [owner, dataset, name] if owner == DEFAULT_CATALOG => (dataset.as_str(), name.as_str()),
-        _ => {
-            return Err(refused(
+/// Read each probe's rows where it names a table or view in both catalogs.
+fn converted_probes(
+    probes: &[String],
+    (before, after): (&Catalog, &Catalog),
+) -> Result<Vec<String>, Refusal> {
+    let probe_sql = |probe: &String| {
+        let parts: Vec<serde_json::Value> = probe
+            .split('.')
+            .map(|part| serde_json::json!({ "name": part }))
+            .collect();
+        let names = parts
+            .iter()
+            .map(object_name)
+            .collect::<Result<Vec<String>, Refusal>>()?;
+        let (dataset, name) = match names.as_slice() {
+            [name] => (DEFAULT_DATASET, name.as_str()),
+            [dataset, name] => (dataset.as_str(), name.as_str()),
+            [owner, dataset, name] if owner == DEFAULT_CATALOG => (dataset.as_str(), name.as_str()),
+            _ => {
+                return Err(refused(
+                    "probe",
+                    format!("the probe `{probe}` names no table of the case's own database"),
+                ));
+            }
+        };
+        match (before.find((dataset, name)), after.find((dataset, name))) {
+            (Some(_), Some(_)) => Ok(format!("SELECT * FROM {}", path((dataset, name)))),
+            _ => Err(refused(
                 "probe",
-                format!("the probe `{probe}` names no table of the case's own database"),
-            ));
+                format!(
+                    "the probe `{probe}` reads a table that does not exist both before and after the statements, as the replay reads it"
+                ),
+            )),
         }
     };
-    match (before.find((dataset, name)), after.find((dataset, name))) {
-        (Some(_), Some(_)) => Ok(format!("SELECT * FROM {}", path((dataset, name)))),
-        _ => Err(refused(
-            "probe",
-            format!(
-                "the probe `{probe}` reads a table that does not exist both before and after the statements, as the replay reads it"
-            ),
-        )),
-    }
+    probes.iter().map(probe_sql).collect()
 }

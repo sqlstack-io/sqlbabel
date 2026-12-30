@@ -1,5 +1,6 @@
 //! `convert_effect`: an effect case's setup, statements and probes as DuckDB SQL, or the first refusal.
 
+use crate::analysis::main::check_effect_clauses::check_effect_clauses;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
@@ -16,6 +17,7 @@ pub(crate) fn convert_effect(
     (setup, statements): (&[Expression], &[Expression]),
     probes: &[EffectProbe],
 ) -> Result<ConvertedEffect, Refusal> {
+    check_effect_clauses(setup, statements)?;
     let log = ProvenanceLog::default();
     let mut catalog = Catalog {
         partial_rollback: setup

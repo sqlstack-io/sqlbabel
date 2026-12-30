@@ -32,6 +32,9 @@ pub trait AstNode {
 
 /// Traversal and search methods on [`Expression`].
 pub trait ExpressionWalk {
+    /// First clause preserved only for parsing, including in nested statements.
+    fn parse_only_clause(&self) -> Option<&'static str>;
+
     /// A pre-order depth-first iterator over this expression and its descendants.
     fn dfs(&self) -> DfsIter<'_>;
 

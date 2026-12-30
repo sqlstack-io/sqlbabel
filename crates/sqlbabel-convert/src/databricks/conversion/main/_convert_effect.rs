@@ -1,5 +1,6 @@
 //! `convert_effect`: an effect case's setup, statements and probes as DuckDB SQL, or the first refusal.
 
+use crate::analysis::main::check_clauses::check_clauses;
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -24,6 +25,9 @@ pub(crate) fn convert_effect(
     probes: &[EffectProbe],
     returning: bool,
 ) -> Result<ConvertedEffect, Refusal> {
+    for (tree, _) in setup.iter().chain(statements) {
+        check_clauses(tree)?;
+    }
     let log = ProvenanceLog::default();
     let (scripted_schemas, scripted_catalogs) =
         scripted_names(setup.iter().chain(statements).map(|(tree, _)| tree))?;

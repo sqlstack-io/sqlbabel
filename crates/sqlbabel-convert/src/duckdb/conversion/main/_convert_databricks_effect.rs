@@ -1,5 +1,6 @@
 //! Row mutations targeting a private table created by the case.
 
+use crate::analysis::main::check_effect_clauses::check_effect_clauses;
 use crate::duckdb::conversion::_helpers::databricks::alterations::{alter_columns, rename_source};
 use crate::duckdb::conversion::_helpers::databricks::checks::constrained;
 use crate::duckdb::conversion::_helpers::databricks::effects::{
@@ -32,6 +33,7 @@ pub(in crate::duckdb) fn convert_databricks_effect(
     (setup, statements): (&[Expression], &[Expression]),
     probes: &[String],
 ) -> Result<ConvertedEffect, Refusal> {
+    check_effect_clauses(setup, statements)?;
     let Some((first, seed)) = setup.split_first() else {
         return Err(unsupported("the case must create the table it changes"));
     };

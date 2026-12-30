@@ -22,6 +22,21 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
             expected_verdict: ExpectedVerdict::Refused { syntax: true },
         },
         VerdictTestCase {
+            description: "a qualified call with ALL can take a window",
+            sql: "SELECT dbo.f(ALL 1) OVER ()",
+            expected_verdict: ExpectedVerdict::Tree,
+        },
+        VerdictTestCase {
+            description: "a qualified call with DISTINCT cannot take a window (102)",
+            sql: "SELECT dbo.f(DISTINCT 1) OVER ()",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "qualified ALL cannot take WITHIN GROUP (102)",
+            sql: "SELECT dbo.f(ALL 1) WITHIN GROUP (ORDER BY a)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
             description: "parentheses around an aliased derived table are refused (102)",
             sql: "SELECT * FROM ((SELECT 1 x) d)",
             expected_verdict: ExpectedVerdict::Refused { syntax: true },
@@ -638,8 +653,26 @@ fn given_sqlbuild_type_markers_when_parsing_then_well_formed_ones_are_annotation
 }
 
 #[test]
-fn given_for_clauses_when_parsing_then_the_tree_keeps_them() {
+fn given_clauses_when_parsing_then_the_tree_keeps_them() {
     let test_cases = [
+        ValueTestCase {
+            description: "qualified DISTINCT keeps its spelling",
+            sql: "SELECT dbo.f(DISTINCT 1,2)",
+            pointer: "/0/select/expressions/0/function/argument_modifier",
+            expected_json: r#""distinct""#,
+        },
+        ValueTestCase {
+            description: "qualified DISTINCT makes no duplicate removal claim",
+            sql: "SELECT dbo.f(DISTINCT 1,2)",
+            pointer: "/0/select/expressions/0/function/set_quantifier",
+            expected_json: r#""none""#,
+        },
+        ValueTestCase {
+            description: "qualified ALL keeps its spelling on a quoted name",
+            sql: "SELECT dbo.[f](ALL a,b)",
+            pointer: "/0/select/expressions/0/function/argument_modifier",
+            expected_json: r#""all""#,
+        },
         ValueTestCase {
             description: "a FOR XML clause keeps its mode and each directive, with the name each takes",
             sql: "SELECT a FROM t FOR XML PATH('r'), TYPE",

@@ -1,5 +1,6 @@
 //! `convert_effect`: an effect case's setup, statements and probes as DuckDB SQL, or the first refusal.
 
+use crate::analysis::main::check_clauses::check_clauses;
 use std::collections::BTreeSet;
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -19,6 +20,9 @@ pub(crate) fn convert_effect(
     probes: &[EffectProbe],
     bindings: &[(String, String)],
 ) -> Result<ConvertedEffect, Refusal> {
+    for (tree, _) in setup.iter().chain(statements) {
+        check_clauses(tree)?;
+    }
     let log = ProvenanceLog::default();
     let mut catalog = Catalog::default();
     let mut named: BTreeSet<String> = BTreeSet::new();
