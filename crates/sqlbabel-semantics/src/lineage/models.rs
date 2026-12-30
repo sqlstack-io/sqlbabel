@@ -135,6 +135,8 @@ pub(crate) enum ValueEvidence {
     Struct,
     /// A list constructor whose elements may themselves expand under recursive UNNEST.
     List,
+    /// A set operation with no common, fully known list shape for recursive UNNEST.
+    MixedList,
     /// A COLUMNS slot awaiting a positional alias.
     Unnamed,
     UnnamedStruct,

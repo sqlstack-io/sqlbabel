@@ -276,13 +276,15 @@ fn left_typed_by_both(
         .iter_mut()
         .zip(right.columns.iter())
     {
-        let data_type: Option<Rc<str>> = set_merged(
+        let merged = set_merged(
             vec![column.lineage.clone(), other.lineage.clone()],
             context.profile,
-        )
-        .data_type;
+        );
         let left_branch: Lineage = column.lineage.clone();
-        column.lineage.data_type = data_type;
+        column.lineage.data_type = merged.data_type;
+        if merged.evidence == ValueEvidence::MixedList {
+            column.lineage.evidence = merged.evidence;
+        }
         column.lineage = coerced(column.lineage.clone(), &[left_branch], context.profile);
     }
     left
@@ -679,6 +681,9 @@ fn unnest_fields<'a>(
             let depth = unnest_depth(&call.args);
             let family = expression_family(argument, scope, context);
             let recursive = depth != Some(1);
+            if recursive && read.evidence == ValueEvidence::MixedList {
+                return Some(Vec::new());
+            }
             if family != Family::Struct
                 && !read.evidence.is_struct()
                 && !(recursive && (family == Family::Array || read.evidence == ValueEvidence::List))
@@ -747,6 +752,13 @@ fn project_columns<'a, const EXPAND: bool>(
                     break;
                 }
                 for column in Rc::make_mut(&mut expanded.columns) {
+                    if matches!(
+                        column.lineage.evidence,
+                        ValueEvidence::List | ValueEvidence::MixedList
+                    ) && !column.name.is_empty()
+                    {
+                        continue;
+                    }
                     column.lineage.evidence = ValueEvidence::expansion(
                         column.lineage.evidence.is_struct(),
                         column.name.is_empty(),

@@ -8,7 +8,29 @@ use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::{CallMode, DataType, Expression, ParseOptions};
 
 use crate::dialects::main::dialect_rules::dialect_rules;
-use crate::lineage::models::{Engine, LineageContext};
+use crate::lineage::main::type_family::type_family;
+use crate::lineage::models::{Engine, Family, Lineage, LineageContext, ValueEvidence};
+
+/// A common type after coercion does not prove that every list had the same fields.
+pub(crate) fn mixed_list(parts: &[Lineage]) -> bool {
+    let first = parts.first().and_then(|part| part.data_type.as_deref());
+    if first.is_some()
+        && parts.iter().all(|part| {
+            part.evidence != ValueEvidence::MixedList && part.data_type.as_deref() == first
+        })
+    {
+        return false;
+    }
+    parts.iter().any(|part| {
+        matches!(
+            part.evidence,
+            ValueEvidence::List | ValueEvidence::MixedList
+        ) || part
+            .data_type
+            .as_deref()
+            .is_some_and(|ty| type_family(ty) == Family::Array)
+    })
+}
 
 /// Read a schema spelling with the same parser as an explicit cast, without executing SQL.
 #[cold]

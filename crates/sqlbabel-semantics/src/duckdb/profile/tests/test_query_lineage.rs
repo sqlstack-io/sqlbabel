@@ -432,6 +432,36 @@ fn given_duckdb_expansions_when_tracing_outputs_then_only_known_positions_are_na
             expected_outputs: &[("x", true, &["amount"])],
             expected_open: false,
         },
+        ExpansionTestCase {
+            description: "a computed field in one branch leaves the list shape open",
+            sql: "WITH t AS (SELECT [{'x': 1, 'z': 2}] s UNION ALL SELECT [{'x': 1+2, 'z': 2}] FROM src) SELECT UNNEST(s, recursive := true) AS expanded FROM t",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "an untyped field in one branch leaves the list shape open",
+            sql: "WITH t AS (SELECT [{'x': 1, 'z': 2}] s UNION ALL SELECT [{'x': col, 'z': 2}] FROM untyped) SELECT UNNEST(s, recursive := true) AS expanded FROM t",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "reordered list fields do not establish an output order",
+            sql: "WITH t AS (SELECT [{'x': 1, 'z': 2}] s UNION ALL SELECT [{'z': 2, 'x': 1}]) SELECT UNNEST(s, recursive := true) AS expanded FROM t",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "an extra list field in a branch leaves the output width open",
+            sql: "WITH t AS (SELECT [{'x': 1, 'z': 2}] s UNION ALL SELECT [{'x': 1, 'z': 2, 'y': 3}]) SELECT UNNEST(s, recursive := true) AS expanded FROM t",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "matching branches preserve the list fields in order",
+            sql: "WITH t AS (SELECT [{'x': 1, 'z': 2}] s UNION ALL SELECT [{'x': 3, 'z': 4}]) SELECT UNNEST(s, recursive := true) AS expanded FROM t",
+            expected_outputs: &[("x", true, &[]), ("z", true, &[])],
+            expected_open: false,
+        },
     ];
     let schema = TypedShopSchema {
         closed: HashMap::from([
