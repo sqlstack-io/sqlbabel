@@ -71,7 +71,7 @@ as:
   rows. It depends on how the table is stored, so the saved answers show few of them. Other warehouses fail
   there, which is the known difference "divide by zero that went unnoticed": the source's answer may only be
   NULL or 0, and only where a divide inside the marked operand is over zero. An add or subtract around a marked
-  multiply would make another number of that 0, so it is refused.
+  multiply would make another number of that 0, and floating point can make NaN of it, so both are refused.
 - `past = "wraps"`: on ClickHouse, a whole-number answer outside its type wraps round to a wrong one
   without an error. Without it, such an answer fails.
 

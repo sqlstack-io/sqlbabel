@@ -1,15 +1,15 @@
-//! Where a divide by zero that went unnoticed would end as an ordinary number.
+//! Where a divide by zero that went unnoticed would end as something other than NULL or zero.
 
-use sqlbabel_tree::operations::models::{FloatOnZero, Hides, Operation, Operator};
+use sqlbabel_tree::operations::models::{Hides, Operation, Operator};
 use sqlbabel_tree::tree::models::Node;
 
-/// Whether `operation` can turn a zero on one side into an ordinary number or infinity. Every operation is listed, so a new one has to be decided.
+/// Whether `operation` can turn a zero on one side into anything but zero, NULL or an error. In floating point even a multiply or a divide can: beside NaN the answer is NaN, and zero times infinity is NaN too. Every operation is listed, so a new one has to be decided.
 pub(crate) fn changes_zero(operation: Operation) -> bool {
     match operation {
-        Operation::Arithmetic { operator, .. }
-        | Operation::WholeArithmetic { operator, .. }
-        | Operation::FloatArithmetic { operator, .. } => operator != Operator::Multiply,
-        Operation::FloatDivide { on_zero, .. } => on_zero == FloatOnZero::InfinityOrNan,
+        Operation::Arithmetic { operator, .. } | Operation::WholeArithmetic { operator, .. } => {
+            operator != Operator::Multiply
+        }
+        Operation::FloatArithmetic { .. } | Operation::FloatDivide { .. } => true,
         Operation::ExactDivide { .. }
         | Operation::Round { .. }
         | Operation::Negate(_)

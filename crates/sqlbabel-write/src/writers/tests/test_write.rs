@@ -478,6 +478,23 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             expected_differences: refused(),
         },
         DifferenceTestCase {
+            description: "a floating-point divide by NaN would make NaN of it",
+            node: float_divide(
+                as_float(
+                    hidden(),
+                    NumberType::Decimal(two_digits),
+                    ToFloatRule::Nearest,
+                ),
+                Node::Column(Column {
+                    relation: None,
+                    name: "f".to_owned(),
+                }),
+            ),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Allowed,
+            expected_differences: refused(),
+        },
+        DifferenceTestCase {
             description: "an add that may miss it gives NULL, which stays NULL",
             node: with_digit(
                 Operator::Add,
