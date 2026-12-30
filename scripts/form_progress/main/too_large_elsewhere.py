@@ -10,11 +10,13 @@ from scripts.form_progress._helpers.steps import steps_of
 from scripts.form_progress.constants import (
     BIGNUMERIC_LIMIT,
     BIGQUERY,
+    DIGITS,
     DIGITS_HELD,
     DIVIDE,
     MULTIPLY,
     NEGATE,
     OUT_OF_RANGE,
+    ROUND,
 )
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
@@ -71,5 +73,7 @@ def _decimals(*, operand: Operand, requirement: Requirement) -> int | None:
         return None if operand.result is None else 0
     if operand.operation == DIVIDE:
         return operand.result.scale
+    if operand.operation == ROUND:
+        return max(0, min(operand.settings[DIGITS], operand.result.scale, found[0]))
     exact: int = sum(found) if operand.operation == MULTIPLY else max(found)
     return min(operand.result.scale, exact)

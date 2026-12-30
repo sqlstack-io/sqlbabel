@@ -13,6 +13,7 @@ use sqlbabel_tree::tree::models::{
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
 use crate::expressions::_helpers::names::column;
+use crate::expressions::_helpers::round::round;
 use crate::expressions::models::Kind;
 
 pub(crate) fn typed(
@@ -42,6 +43,7 @@ pub(crate) fn typed(
         Expression::Div(sides) => {
             divide(typed(&sides.left, columns)?, typed(&sides.right, columns)?)
         }
+        Expression::Function(call) => round(call, columns),
         _ => Err(Unread::Unsupported),
     }
 }
@@ -56,7 +58,7 @@ fn between(
 }
 
 /// Whether `call` is `name(...)` with nothing but arguments in it.
-fn is_plain(call: &Function, name: &str) -> bool {
+pub(crate) fn is_plain(call: &Function, name: &str) -> bool {
     call.name.eq_ignore_ascii_case(name)
         && call.qualified_name.is_empty()
         && call.name_clause.is_none()

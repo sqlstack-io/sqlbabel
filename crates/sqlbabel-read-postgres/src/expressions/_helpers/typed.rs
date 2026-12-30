@@ -9,6 +9,7 @@ use sqlbabel_tree::tree::models::{DecimalConstant, Node, TypedColumn, Unread, Va
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
 use crate::expressions::_helpers::names::column;
+use crate::expressions::_helpers::round::round;
 use crate::expressions::models::Kind;
 
 pub(crate) fn typed(
@@ -30,6 +31,7 @@ pub(crate) fn typed(
         Expression::Div(sides) => {
             divide(typed(&sides.left, columns)?, typed(&sides.right, columns)?)
         }
+        Expression::Function(call) => round(call, columns),
         _ => Err(Unread::Unsupported),
     }
 }

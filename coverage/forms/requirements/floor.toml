@@ -1,0 +1,611 @@
+# What rounding down means on each warehouse, and the types it must be tested on. README.md describes the
+# fields. Result types are the ones the real warehouse gave its own answer; PostgreSQL has none, so
+# its hold every digit. A change here needs a reviewer's approval.
+form = "Floor"
+
+[not_covered.features]
+"dd.functions.numeric.fdiv" = "divides in floating point and rounds down; waits for floating-point columns"
+
+[not_covered.columns]
+"whole-number columns" = "next, with their own types"
+"floating-point columns" = "next, with their own types"
+"a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
+"a DuckDB divide inside the rounding" = "answers in floating point; waits for floating-point columns"
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a)"
+operation = "round"
+operands = ["a"]
+digits = 0
+rounding = "down"
+types = [
+  { a = [1, 0], result = [1, 0] },
+  { a = [10, 2], result = [11, 0] },
+  { a = [18, 6], result = [19, 0] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 0] },
+  { a = [5, 5], result = [6, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a, 1)"
+operation = "round"
+operands = ["a"]
+digits = 1
+rounding = "down"
+types = [
+  { a = [10, 2], result = [11, 1] },
+  { a = [18, 6], result = [19, 1] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 1] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a, -1)"
+operation = "round"
+operands = ["a"]
+digits = -1
+rounding = "down"
+types = [
+  { a = [3, 0], result = [4, 0] },
+  { a = [10, 2], result = [11, 0] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a, 5)"
+operation = "round"
+operands = ["a"]
+digits = 5
+rounding = "down"
+types = [
+  { a = [10, 2], result = [10, 2] },
+  { a = [18, 6], result = [19, 5] },
+  { a = [38, 10], result = [38, 5] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a, -5)"
+operation = "round"
+operands = ["a"]
+digits = -5
+rounding = "down"
+types = [
+  { a = [18, 6], result = [19, 0] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(-a)"
+operation = "round"
+operands = [{ operation = "negate", operands = ["a"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], result = [11, 0] },
+  { a = [38, 10], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a * b, 2)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+digits = 2
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = [16, 2] },
+  { a = [18, 6], b = [18, 6], inner = [36, 12], result = [37, 2] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a + b)"
+operation = "round"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [12, 0] },
+  { a = [18, 6], b = [18, 6], inner = [19, 6], result = [20, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a + b, -1)"
+operation = "round"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+digits = -1
+rounding = "down"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a / b, 2)"
+operation = "round"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+digits = 2
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 2] },
+  { a = [18, 2], b = [18, 2], inner = [26, 8], result = [27, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a)"
+operation = "round"
+operands = ["a"]
+digits = 0
+rounding = "down"
+types = [
+  { a = [1, 0], result = [1, 0] },
+  { a = [10, 2], result = [9, 0] },
+  { a = [18, 6], result = [13, 0] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [29, 0] },
+  { a = [5, 5], result = [1, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, 1)"
+operation = "round"
+operands = ["a"]
+digits = 1
+rounding = "down"
+types = [
+  { a = [10, 2], result = [10, 1] },
+  { a = [18, 6], result = [14, 1] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [30, 1] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, -1)"
+operation = "round"
+operands = ["a"]
+digits = -1
+rounding = "down"
+types = [
+  { a = [3, 0], result = [4, 0] },
+  { a = [10, 2], result = [9, 0] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [29, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, 5)"
+operation = "round"
+operands = ["a"]
+digits = 5
+rounding = "down"
+types = [
+  { a = [10, 2], result = [11, 2] },
+  { a = [18, 6], result = [18, 5] },
+  { a = [38, 10], result = [34, 5] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a, -5)"
+operation = "round"
+operands = ["a"]
+digits = -5
+rounding = "down"
+types = [
+  { a = [18, 6], result = [13, 0] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [29, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(-a)"
+operation = "round"
+operands = [{ operation = "negate", operands = ["a"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], result = [9, 0] },
+  { a = [38, 10], result = [29, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a * b, 2)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+digits = 2
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [16, 4], result = [15, 2] },
+  { a = [18, 6], b = [18, 6], inner = [37, 12], result = [28, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a + b)"
+operation = "round"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [10, 0] },
+  { a = [18, 6], b = [18, 6], inner = [19, 6], result = [14, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a + b, -1)"
+operation = "round"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+digits = -1
+rounding = "down"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a / b, 2)"
+operation = "round"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+digits = 2
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [13, 2] },
+  { a = [18, 2], b = [18, 2], inner = [38, 20], result = [21, 2] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.floor"]
+sql = "FLOOR(a)"
+operation = "round"
+operands = ["a"]
+digits = 0
+rounding = "down"
+types = [
+  { a = [1, 0], result = [38, 9] },
+  { a = [10, 2], result = [38, 9] },
+  { a = [18, 6], result = [38, 9] },
+  { a = [38, 0], result = [76, 38] },
+  { a = [38, 10], result = [76, 38] },
+  { a = [5, 5], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.floor"]
+sql = "FLOOR(-a)"
+operation = "round"
+operands = [{ operation = "negate", operands = ["a"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], result = [38, 9] },
+  { a = [38, 10], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.floor"]
+sql = "FLOOR(a * b)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [18, 6], b = [18, 6], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.floor"]
+sql = "FLOOR(a + b)"
+operation = "round"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [18, 6], b = [18, 6], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.floor"]
+sql = "FLOOR(a / b)"
+operation = "round"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [18, 2], b = [18, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.floor"]
+sql = "floor(a)"
+operation = "round"
+operands = ["a"]
+digits = 0
+rounding = "down"
+types = [
+  { a = [1, 0], result = [1, 0], answer_type = "by value" },
+  { a = [10, 2], result = [9, 0], answer_type = "by value" },
+  { a = [18, 6], result = [13, 0], answer_type = "by value" },
+  { a = [38, 0], result = [38, 0], answer_type = "by value" },
+  { a = [38, 10], result = [29, 0], answer_type = "by value" },
+  { a = [5, 5], result = [1, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.floor"]
+sql = "floor(-a)"
+operation = "round"
+operands = [{ operation = "negate", operands = ["a"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], result = [9, 0], answer_type = "by value" },
+  { a = [38, 10], result = [29, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.floor"]
+sql = "floor(a * b)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = [12, 0], answer_type = "by value" },
+  { a = [18, 6], b = [18, 6], inner = [36, 12], result = [25, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.floor"]
+sql = "floor(a + b)"
+operation = "round"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [10, 0], answer_type = "by value" },
+  { a = [18, 6], b = [18, 6], inner = [19, 6], result = [14, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a)"
+operation = "round"
+operands = ["a"]
+digits = 0
+rounding = "down"
+types = [
+  { a = [1, 0], result = [9, 0], answer_type = [1, 0] },
+  { a = [10, 2], result = [18, 2], answer_type = [10, 2] },
+  { a = [18, 6], result = [18, 6] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+  { a = [5, 5], result = [9, 5], answer_type = [5, 5] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a, 1)"
+operation = "round"
+operands = ["a"]
+digits = 1
+rounding = "down"
+types = [
+  { a = [10, 2], result = [18, 2], answer_type = [10, 2] },
+  { a = [18, 6], result = [18, 6] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a, -1)"
+operation = "round"
+operands = ["a"]
+digits = -1
+rounding = "down"
+types = [
+  { a = [3, 0], result = [9, 0], answer_type = [3, 0] },
+  { a = [10, 2], result = [18, 2], answer_type = [10, 2] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a, 5)"
+operation = "round"
+operands = ["a"]
+digits = 5
+rounding = "down"
+types = [
+  { a = [10, 2], result = [18, 2], answer_type = [10, 2] },
+  { a = [18, 6], result = [18, 6] },
+  { a = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a, -5)"
+operation = "round"
+operands = ["a"]
+digits = -5
+rounding = "down"
+types = [
+  { a = [18, 6], result = [18, 6] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(-a)"
+operation = "round"
+operands = [{ operation = "negate", operands = ["a"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], result = [18, 2], answer_type = [10, 2] },
+  { a = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a * b, 2)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+digits = 2
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 4], result = [18, 4] },
+  { a = [18, 6], b = [18, 6], inner = [18, 12], result = [18, 12] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a + b)"
+operation = "round"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 2] },
+  { a = [18, 6], b = [18, 6], inner = [18, 6], result = [18, 6] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a + b, -1)"
+operation = "round"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+digits = -1
+rounding = "down"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a / b, 2)"
+operation = "round"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error even for NULL" }]
+digits = 2
+rounding = "down"
+types = [
+  { a = [7, 2], b = [5, 2], inner = [9, 2], result = [9, 2] },
+  { a = [9, 2], b = [5, 0], inner = [9, 2], result = [9, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.floor"]
+sql = "floor(a)"
+operation = "round"
+operands = ["a"]
+digits = 0
+rounding = "down"
+types = [
+  { a = [1, 0], result = [1, 0] },
+  { a = [10, 2], result = [10, 0] },
+  { a = [18, 6], result = [18, 0] },
+  { a = [38, 0], result = [38, 0] },
+  { a = [38, 10], result = [38, 0] },
+  { a = [5, 5], result = [5, 0] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.floor"]
+sql = "floor(-a)"
+operation = "round"
+operands = [{ operation = "negate", operands = ["a"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], result = [10, 0] },
+  { a = [38, 10], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.floor"]
+sql = "floor(a * b)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = [15, 0] },
+  { a = [18, 6], b = [18, 6], inner = [18, 12], result = [18, 0] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.floor"]
+sql = "floor(a + b)"
+operation = "round"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [11, 0] },
+  { a = [18, 6], b = [18, 6], inner = [19, 6], result = [19, 0] },
+]

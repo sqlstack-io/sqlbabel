@@ -38,6 +38,7 @@ pub(crate) fn exact_divide(
     }
     let round = match rounding {
         Rounding::HalfAwayFromZero => "CAST(ROUND(CAST(",
+        Rounding::Down | Rounding::Up => return None,
         Rounding::TowardZero => "CAST(TRUNC(CAST(",
         Rounding::HalfToEven => "CAST(ROUND(CAST(",
     };

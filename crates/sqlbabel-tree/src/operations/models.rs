@@ -31,6 +31,17 @@ pub enum Operation {
     },
     /// A decimal of this type with the other sign.
     Negate(DecimalType),
+    /// A decimal rounded once to a written number of digits. An answer with more digits before the point than the result holds may fail or be exact.
+    Round {
+        /// Its type.
+        value: DecimalType,
+        /// The digits kept after the point, or below zero, how many before it become zeros.
+        digits: i8,
+        /// How the last digit kept is rounded.
+        rounding: Rounding,
+        /// The answer's type.
+        result: DecimalType,
+    },
     /// Two whole numbers added, subtracted or multiplied, exactly.
     WholeArithmetic {
         /// Which of the three.
@@ -227,6 +238,10 @@ pub enum Rounding {
     HalfToEven,
     /// Digits past the last are dropped.
     TowardZero,
+    /// To the nearest number that is not larger.
+    Down,
+    /// To the nearest number that is not smaller.
+    Up,
 }
 
 /// What dividing by zero does.

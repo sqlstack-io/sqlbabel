@@ -16,7 +16,6 @@ from scripts.form_progress.constants import (
     FLOAT,
     HIDES,
     REQUIREMENTS_DIRECTORY,
-    ROUNDING,
     RULE,
     SAME_VALUE,
     SETTINGS,
@@ -158,11 +157,7 @@ def _step(
         operation=operation,
         operands=operands,
         result=number_type(result),
-        settings={
-            name: settings.get(name, DEFAULTS.get(name))
-            for name in (*names, ROUNDING)
-            if name in names or name in settings
-        },
+        settings={name: settings.get(name, DEFAULTS.get(name)) for name in names},
         hides=hides,
     )
 

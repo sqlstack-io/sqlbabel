@@ -36,6 +36,7 @@ pub(crate) fn exact_divide(
     }
     let mut divide = divided(digits, decimals, divisor);
     let rounded = match rounding {
+        Rounding::Down | Rounding::Up => return None,
         Rounding::HalfAwayFromZero => divide,
         Rounding::TowardZero => {
             divide.insert(0, Piece::Sql("TRUNC("));

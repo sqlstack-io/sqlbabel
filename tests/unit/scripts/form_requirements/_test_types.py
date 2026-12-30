@@ -78,3 +78,25 @@ class HalfwayTestCase:
     rule: str
     other_rule: str
     expected_same: bool
+
+
+@dataclass(frozen=True)
+class RoundingStepsTestCase:
+    description: str
+    kind: DecimalType
+    digits: int
+    expected_steps: set[int]
+
+
+@dataclass(frozen=True)
+class SignedRoundingTestCase:
+    description: str
+    rounding: str
+    expected_answers: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class RoundedQuotientTestCase:
+    description: str
+    kind: DecimalType
+    expected_pairs: set[tuple[int, int]]

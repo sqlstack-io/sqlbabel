@@ -1,0 +1,90 @@
+//! `round`: PostgreSQL's SQL for rounding a decimal.
+
+use sqlbabel_tree::operations::main::digits_sql::digits_sql;
+use sqlbabel_tree::operations::main::step_sql::step_sql;
+use sqlbabel_tree::operations::models::{DecimalType, Rounding};
+use sqlbabel_tree::writing::models::Piece;
+
+/// PostgreSQL rounds halves away from zero and cuts off. The other ways start from the cut-off number. A tie is told by an exact remainder, because a divide would lose digits. Digits past the value's own change nothing.
+pub(crate) fn round(
+    value: DecimalType,
+    digits: i8,
+    rounding: Rounding,
+    result: DecimalType,
+) -> Option<Vec<Piece>> {
+    let own = cast(vec![Piece::Operand(0)], value);
+    if i16::from(digits) >= i16::from(value.scale) {
+        return Some(cast(own, result));
+    }
+    let cut = || called("TRUNC(", vec![Piece::Sql("v")], digits);
+    let from_cut = |chosen: Vec<Piece>| {
+        joined([
+            vec![Piece::Sql("(SELECT ")],
+            chosen,
+            vec![Piece::Sql(" FROM (SELECT ")],
+            cast(vec![Piece::Operand(0)], value),
+            vec![Piece::Sql(" AS v) AS r)")],
+        ])
+    };
+    let moved = |sign: &'static str, compare: &'static str| {
+        Some(from_cut(joined([
+            cut(),
+            vec![
+                Piece::Sql(sign),
+                Piece::Sql("CASE WHEN v "),
+                Piece::Sql(compare),
+            ],
+            cut(),
+            vec![Piece::Sql(" THEN ")],
+            step_sql(1, digits)?,
+            vec![Piece::Sql(" ELSE 0 END")],
+        ])))
+    };
+    let rounded = match rounding {
+        Rounding::HalfAwayFromZero => called("ROUND(", own, digits),
+        Rounding::TowardZero => called("TRUNC(", own, digits),
+        Rounding::Down => moved(" - ", "< ")?,
+        Rounding::Up => moved(" + ", "> ")?,
+        Rounding::HalfToEven => from_cut(joined([
+            vec![Piece::Sql("CASE WHEN ABS(v % ")],
+            step_sql(2, digits)?,
+            vec![Piece::Sql(") = ")],
+            step_sql(5, digits.checked_add(1)?)?,
+            vec![Piece::Sql(" THEN ")],
+            cut(),
+            vec![Piece::Sql(" ELSE ")],
+            called("ROUND(", vec![Piece::Sql("v")], digits),
+            vec![Piece::Sql(" END")],
+        ])),
+    };
+    Some(cast(rounded, result))
+}
+
+/// `value` through a function that takes the digits to keep.
+fn called(function: &'static str, value: Vec<Piece>, digits: i8) -> Vec<Piece> {
+    let mut pieces = vec![Piece::Sql(function)];
+    pieces.extend(value);
+    pieces.push(Piece::Sql(", "));
+    pieces.extend(digits_sql(digits));
+    pieces.push(Piece::Sql(")"));
+    pieces
+}
+
+/// Its parts in order.
+fn joined<const N: usize>(parts: [Vec<Piece>; N]) -> Vec<Piece> {
+    parts.into_iter().flatten().collect()
+}
+
+/// `value` as an exact number of this type.
+fn cast(value: Vec<Piece>, kind: DecimalType) -> Vec<Piece> {
+    let mut pieces = vec![Piece::Sql("CAST(")];
+    pieces.extend(value);
+    pieces.extend([
+        Piece::Sql(" AS NUMERIC("),
+        Piece::Number(kind.precision.into()),
+        Piece::Sql(","),
+        Piece::Number(kind.scale.into()),
+        Piece::Sql("))"),
+    ]);
+    pieces
+}

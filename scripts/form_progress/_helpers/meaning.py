@@ -8,6 +8,7 @@ from scripts.form_progress._helpers.steps import kind_of, signed_128
 from scripts.form_progress.constants import (
     ADD,
     AS_DECIMAL,
+    DIGITS,
     DIVIDE,
     FEWEST_DECIMALS,
     LARGEST_GAP,
@@ -18,6 +19,7 @@ from scripts.form_progress.constants import (
     NEGATE_WHOLE,
     OUT_OF_RANGE,
     PAST,
+    ROUND,
     ROUNDING,
     SIGNED_128,
     STEPS,
@@ -27,7 +29,7 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
-from scripts.form_requirements._helpers.rounded import rounded
+from scripts.form_requirements._helpers.rounded import signed_rounded
 from scripts.form_requirements._helpers.wholes import holds, wrapped
 from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
 from scripts.form_requirements.models import DecimalType, FloatType, WholeType
@@ -94,7 +96,7 @@ def is_quotient_cut(*, requirement: Requirement, row: Row, own: str, theirs: str
     gap: Fraction = abs(Fraction(own) - Fraction(theirs))
     return (
         Fraction(theirs)
-        == _signed(value=exact, decimals=kept.scale, rounding=step.settings[ROUNDING])
+        == signed_rounded(value=exact, decimals=kept.scale, rounding=step.settings[ROUNDING])
         and gap <= LARGEST_GAP * abs(exact) + LARGEST_GAP
     )
 
@@ -149,9 +151,10 @@ def worked_out(
         return Worked(number=numbers[0], too_large=too_large or abs(numbers[0]) >= limit)
     if operand.operation in (ADD, SUBTRACT):
         too_large = too_large or any(abs(number) >= limit for number in numbers)
-    answer: Fraction = _signed(
-        value=_exact(operation=operand.operation, numbers=numbers),
-        decimals=operand.result.scale,
+    is_round: bool = operand.operation == ROUND
+    answer: Fraction = signed_rounded(
+        value=numbers[0] if is_round else _exact(operation=operand.operation, numbers=numbers),
+        decimals=operand.settings[DIGITS] if is_round else operand.result.scale,
         rounding=operand.settings.get(ROUNDING, HALF_AWAY_FROM_ZERO),
     )
     return Worked(number=answer, too_large=too_large or abs(answer) >= limit)
@@ -170,8 +173,3 @@ def _exact(*, operation: str, numbers: list[Fraction]) -> Fraction:
     if operation == SUBTRACT:
         return left - right
     return left * right if operation == MULTIPLY else left / right
-
-
-def _signed(*, value: Fraction, decimals: int, rounding: str) -> Fraction:
-    size: Fraction = rounded(value=abs(value), decimals=decimals, rounding=rounding)
-    return size if value >= 0 else -size

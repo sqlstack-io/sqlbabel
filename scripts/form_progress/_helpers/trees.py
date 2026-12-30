@@ -20,6 +20,7 @@ from scripts.form_progress.constants import (
     NEGATE_FLOAT,
     NEGATE_WHOLE,
     OPERANDS,
+    ROUND,
     UNSCALED,
 )
 from scripts.form_progress.models import Requirement, Step
@@ -82,7 +83,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         return {"result": result}
     if step.operation in (NEGATE, NEGATE_FLOAT):
         return {"value": kinds[0]}
-    if step.operation in (NEGATE_WHOLE, AS_DECIMAL, AS_FLOAT):
+    if step.operation in (NEGATE_WHOLE, AS_DECIMAL, AS_FLOAT, ROUND):
         return {"value": kinds[0], "result": result}
     names: tuple[str, str] = (
         ("dividend", "divisor") if step.operation == DIVIDE else ("left", "right")

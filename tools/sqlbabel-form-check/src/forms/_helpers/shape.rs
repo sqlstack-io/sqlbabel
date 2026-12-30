@@ -48,11 +48,7 @@ fn operation_shape(operation: Operation) -> Json {
                 DivideResult::Fixed(kind) => decimal(kind),
                 DivideResult::NumericQuotientScale => json!("by value"),
             },
-            "rounding": match rounding {
-                Rounding::HalfAwayFromZero => "half away from zero",
-                Rounding::HalfToEven => "half to even",
-                Rounding::TowardZero => "toward zero",
-            },
+            "rounding": rounding_name(rounding),
             "on_zero": match on_zero {
                 OnZero::Error => "error",
                 OnZero::ErrorEvenIfDividendNull => "error even for NULL",
@@ -76,6 +72,17 @@ fn operation_shape(operation: Operation) -> Json {
             },
         }),
         Operation::Negate(kind) => json!({"value": decimal(kind)}),
+        Operation::Round {
+            value,
+            digits,
+            rounding,
+            result,
+        } => json!({
+            "value": decimal(value),
+            "digits": digits,
+            "rounding": rounding_name(rounding),
+            "result": decimal(result),
+        }),
         Operation::WholeArithmetic {
             operator: _,
             left,
@@ -151,6 +158,16 @@ fn constant(value: &Value) -> Json {
         }
         Value::Double(number) => json!({"double": format!("{:e}", f64::from_bits(number.bits))}),
         Value::Text(text) => json!({"text": text}),
+    }
+}
+
+fn rounding_name(rounding: Rounding) -> &'static str {
+    match rounding {
+        Rounding::HalfAwayFromZero => "half away from zero",
+        Rounding::HalfToEven => "half to even",
+        Rounding::TowardZero => "toward zero",
+        Rounding::Down => "down",
+        Rounding::Up => "up",
     }
 }
 
