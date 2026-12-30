@@ -9,7 +9,6 @@ form = "Round, halves away from zero"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
 "a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
-"a DuckDB divide inside the rounding" = "answers in floating point; waits for floating-point columns"
 
 [[requirement]]
 warehouse = "snowflake"
@@ -1509,4 +1508,17 @@ rounding = "half away from zero"
 zero = "keeps its sign"
 types = [
   { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a / b)"
+operation = "round a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+rounding = "half away from zero"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = [10, 2], b = [10, 2], inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "float64" },
 ]

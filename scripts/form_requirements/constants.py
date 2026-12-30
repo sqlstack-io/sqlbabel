@@ -91,3 +91,4 @@ HALF_TO_EVEN: str = "half to even"
 TOWARD_ZERO: str = "toward zero"
 DOWN: str = "down"
 UP: str = "up"
+HALVES_TESTED: int = 8
