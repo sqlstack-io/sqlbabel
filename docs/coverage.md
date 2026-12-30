@@ -246,7 +246,8 @@ records new ratios, on an otherwise idle machine. The gate runs it alone, last.
 
 Some files decide what SQLBabel credits or refuses: declared refusals, sign-offs, hand-receipt
 reviews, SQL size allowances, the policy pairs, the [form list](../coverage/forms/README.md),
-`fensu.toml`, `evidence.toml` and the list itself, `coverage/protected-paths.toml`, along with the workflow and scripts that run this check. A pull
+the `sqlbabel-tree` crate, the walls around the tree, readers and writers (`make tree-walls`),
+the Fensu policy, `fensu.toml`, `evidence.toml` and the list itself, `coverage/protected-paths.toml`, along with the workflow and scripts that run this check. A pull
 request that changes one, or renames one, passes Pull Request Metadata only once a comment from an
 account with write access to the repository opens with `Approved at <head SHA>`, the full SHA of its
 current head, so every new head needs a new approval. Such a comment reruns the head's failed check,

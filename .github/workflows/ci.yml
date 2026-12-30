@@ -53,6 +53,8 @@ jobs:
       # The merge queue also checks the list, against the catalogues of the changes queued before.
       - name: Check the form list
         run: python3 -m scripts.check_form_list
+      - name: Check the walls around the tree, readers and writers
+        run: python3 -m scripts.check_tree_walls
       - name: Select the checks the change needs
         id: scope
         env:
