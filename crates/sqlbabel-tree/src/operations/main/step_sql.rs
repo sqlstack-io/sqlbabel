@@ -1,6 +1,6 @@
 //! `step_sql`: a small number at a decimal place, as SQL.
 
-use crate::writing::constants::ZEROS;
+use crate::operations::constants::ZEROS;
 use crate::writing::models::Piece;
 
 /// `leading` in the place `digits` after the point, or before it when below zero: 5 at 2 is `0.05`, and at -2 it is `500`. `None` when there are more places than a decimal has.
