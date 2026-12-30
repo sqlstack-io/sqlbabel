@@ -15,6 +15,7 @@ from scripts.form_progress.constants import (
     DIVIDE_BY_ZERO,
     EXACT,
     KNOWN_DIFFERENCE,
+    MISSED_ZERO,
     NOT_READ,
     NOT_TESTED,
     NULL_OVER_ZERO,
@@ -29,6 +30,7 @@ from scripts.form_progress.constants import (
     WRONG,
 )
 from scripts.form_progress.main.float_row import float_row
+from scripts.form_progress.main.misses_zero import misses_zero
 from scripts.form_progress.main.too_large_elsewhere import is_too_large_elsewhere
 from scripts.form_progress.models import (
     AnswerFile,
@@ -115,6 +117,8 @@ def _is_allowed(
 ) -> bool:
     """Whether a difference the writer named covers these two answers."""
     own, theirs = pair
+    if MISSED_ZERO in differences and misses_zero(requirement=requirement, row=row, pair=pair):
+        return True
     if own == {"error": DIVIDE_BY_ZERO} and theirs is None:
         return NULL_OVER_ZERO in differences and _is_null_over_zero(
             operand=requirement.asks, values=dict(zip(requirement.columns, row, strict=True))
