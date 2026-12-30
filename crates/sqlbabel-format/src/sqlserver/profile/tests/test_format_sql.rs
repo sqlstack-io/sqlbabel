@@ -259,8 +259,22 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("CREATE INDEX ix ON t(c)"),
         },
         test_types::FormatSqlTestCase {
-            description: "CREATE STATISTICS is kept opaque by the parser and refused",
+            description: "CREATE STATISTICS still refuses layout with structured operands",
             sql: "create statistics s on t (c)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a nested text write refuses layout for the whole batch",
+            sql: "if 1=1 writetext items.body @p 'x'",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a SET mutator has no layout even when the declaration does",
+            sql: "declare @doc xml; set @doc.modify('delete /items/item')",
             line_width: None,
             dialect: FormatDialect::SqlServer,
             expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
@@ -303,7 +317,7 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("CREATE PROCEDURE p(@a int)\nAS\nSELECT @a"),
         },
         test_types::FormatSqlTestCase {
-            description: "UPDATE STATISTICS is kept opaque by the parser and refused",
+            description: "UPDATE STATISTICS still refuses layout with structured operands",
             sql: "update statistics t (ix)",
             line_width: None,
             dialect: FormatDialect::SqlServer,

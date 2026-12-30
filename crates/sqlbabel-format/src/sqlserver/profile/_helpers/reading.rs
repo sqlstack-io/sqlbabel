@@ -6,7 +6,7 @@ use std::mem::{Discriminant, discriminant};
 use sqlbabel_parse::sqlserver::scan::models::{NumberKind, Token, TokenKind};
 use sqlbabel_parse::sqlserver::{StrictFailure, parse_strict, scan};
 use sqlbabel_syntax::tokens::models::TokenType;
-use sqlbabel_syntax::{Dialect, Expression};
+use sqlbabel_syntax::{Dialect, Expression, ExpressionWalk};
 
 use crate::dialects::main::gap_comments::gap_comments;
 use crate::dialects::main::shared_type::shared_type;
@@ -16,7 +16,7 @@ use crate::dialects::models::Lexeme;
 use crate::dialects::models::StatementSpan;
 use crate::format::constants::{PARSE_FAILURE, TOKENIZE_FAILURE};
 use crate::sqlserver::profile::constants::{
-    BATCH_SEPARATOR, BATCH_SEPARATOR_FAILURE, OPAQUE_STATEMENT_FAILURE,
+    BATCH_SEPARATOR, BATCH_SEPARATOR_FAILURE, OPAQUE_STATEMENT_FAILURE, PARTITION_SCHEME,
 };
 
 /// Transact-SQL's comments: `--` to the end of the line, and `/* */`, which nest.
@@ -25,12 +25,50 @@ const TRANSACT_SQL_COMMENTS: CommentSyntax = CommentSyntax {
     nested: true,
 };
 
-/// The statements Transact-SQL's grammar reads from `sql`, and where each was written, nested ones included; refused when any is kept as opaque text.
+/// Keep the existing refusal until layout can distinguish these statements' keywords from names.
+fn lacks_layout(node: &Expression) -> bool {
+    match node {
+        Expression::UtilityStatement(statement) => matches!(
+            statement.kind.as_str(),
+            "READTEXT"
+                | "UPDATETEXT"
+                | "WRITETEXT"
+                | "EXECUTE AS"
+                | "REVERT"
+                | "REVERT WITH COOKIE"
+                | "ENABLE TRIGGER"
+                | "DISABLE TRIGGER"
+                | "WAITFOR DELAY"
+                | "WAITFOR TIME"
+                | "THROW"
+                | "RAISERROR"
+                | "CREATE STATISTICS"
+                | "UPDATE STATISTICS"
+        ),
+        Expression::AlterObject(object) => object.kind == PARTITION_SCHEME,
+        Expression::Set(set) => matches!(set.expressions.as_slice(), [Expression::MethodCall(_)]),
+        Expression::SetStatement(set) => set
+            .items
+            .iter()
+            .any(|item| matches!(item.kind.as_deref(), Some("IDENTITY_INSERT" | "OFFSETS"))),
+        Expression::Transaction(transaction) => matches!(
+            transaction.modes.as_deref(), Some(Expression::Var(mode)) if mode.this == "DISTRIBUTED"
+        ),
+        _ => false,
+    }
+}
+
+/// Read statement spans, refusing opaque or unsupported layouts even inside a block.
 pub(crate) fn parse_sqlserver(sql: &str) -> Result<(Vec<Expression>, Vec<StatementSpan>), String> {
     let parsed = parse_strict(sql).map_err(|failure| match failure {
         StrictFailure::Parse(error) => format!("{PARSE_FAILURE}: {}", error.message),
     })?;
-    if !parsed.gaps.is_empty() {
+    if !parsed.gaps.is_empty()
+        || parsed
+            .statements
+            .iter()
+            .any(|tree| tree.contains(lacks_layout))
+    {
         return Err(OPAQUE_STATEMENT_FAILURE.to_string());
     }
     let spans: Vec<StatementSpan> = parsed
