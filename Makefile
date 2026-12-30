@@ -62,7 +62,7 @@ fensu:
 # claim, or a catalogue change the baseline was not re-recorded for.
 # The dialects whose syntax claims check-ci holds to their baseline, through `make check-syntax`.
 # REQUIRE_BASELINE=1 fails instead of falling back to `summary`, which does not compare with one.
-CHECK_SYNTAX_DIALECTS ?= snowflake sqlite duckdb postgres clickhouse databricks bigquery
+CHECK_SYNTAX_DIALECTS ?= snowflake sqlite duckdb postgres clickhouse databricks bigquery sqlserver
 
 syntax-coverage: gate-build
 	@set -e; for dialect in $(CHECK_SYNTAX_DIALECTS); do \
@@ -644,6 +644,10 @@ BASELINE_BASE_FILE = target/baseline-base-$(DIALECT).json
 check-syntax: ## Rerun DIALECT's parser against its recorded syntax evidence, offline.
 	$(suite_dialect)
 	@test -d $(SYNTAX_ROOT) || { echo "check-syntax: $(DIALECT) has no recorded syntax evidence yet" >&2; exit 2; }
+ifeq ($(DIALECT),sqlserver)
+	cargo build --locked --profile $(GATE_PROFILE) -p sqlbabel-coverage-check --bin syntax-coverage
+	uv run python -m scripts.check_sqlserver_receipts $(GATE_DIR)/syntax-coverage
+else
 	@test "$(REQUIRE_BASELINE)" != 1 || test -f $(SYNTAX_ROOT)/baseline.json || { \
 	  echo "check-syntax: $(SYNTAX_ROOT)/baseline.json is missing, so nothing would catch a lost form or obligation" >&2; exit 2; }
 	$(MAKE) --no-print-directory gate-build
@@ -658,6 +662,7 @@ check-syntax: ## Rerun DIALECT's parser against its recorded syntax evidence, of
 	    --disagreements-against $(DISAGREEMENTS_BASE_FILE) $$against $(SYNTAX_EVIDENCE); \
 	else echo "check-syntax: $(EVIDENCE_BASE) has no $(SYNTAX_ROOT)/$(DISAGREEMENTS); checking the committed one only"; \
 	  $(GATE_DIR)/syntax-coverage diff --root $(SYNTAX_ROOT) $(SYNTAX_ROOT)/baseline.json $(SYNTAX_EVIDENCE); fi
+endif
 
 record-syntax: ## Record DIALECT's syntax receipts on its engine; options in RECORD_ARGS.
 	$(suite_dialect)
