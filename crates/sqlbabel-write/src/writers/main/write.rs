@@ -29,10 +29,12 @@ pub fn write(
             Some(sqlbabel_write_snowflake::recipes::main::both_sides::both_sides)
         }
         Warehouse::DuckDb => Some(sqlbabel_write_duckdb::recipes::main::both_sides::both_sides),
-        Warehouse::Databricks
-        | Warehouse::BigQuery
-        | Warehouse::Postgres
-        | Warehouse::ClickHouse => None,
+        Warehouse::Databricks => {
+            Some(sqlbabel_write_databricks::recipes::main::both_sides::both_sides)
+        }
+        Warehouse::BigQuery => Some(sqlbabel_write_bigquery::recipes::main::both_sides::both_sides),
+        Warehouse::Postgres => Some(sqlbabel_write_postgres::recipes::main::both_sides::both_sides),
+        Warehouse::ClickHouse => None,
     };
     let recipes = Recipes {
         operation: recipe,

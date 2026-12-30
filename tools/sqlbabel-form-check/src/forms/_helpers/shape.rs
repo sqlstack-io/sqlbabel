@@ -169,6 +169,7 @@ fn operation_shape(operation: Operation) -> Json {
             "hides": match hides {
                 Hides::BesideZeroOrNull => "beside zero or NULL",
                 Hides::AfterNull => "after NULL",
+                Hides::BesideNull => "beside NULL",
             },
         }),
     }

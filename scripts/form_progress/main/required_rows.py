@@ -79,4 +79,4 @@ def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[R
             rows += divide_rows(requirement=requirement, step=step)
         elif len(step.operands) == len(requirement.columns):
             rows += rows_between_columns(requirement=requirement, step=step)
-    return rows
+    return rows or list(product(first, second))

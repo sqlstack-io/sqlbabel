@@ -42,7 +42,7 @@ def float_answer(
     *, requirement: Requirement, row: Row, differences: frozenset[str] = frozenset()
 ) -> WorkedFloat:
     """The answer with every step as required, or as these known differences make it."""
-    return _worked(
+    return worked_float(
         operand=requirement.asks,
         values=values_of(requirement=requirement, row=row),
         requirement=requirement,
@@ -60,9 +60,14 @@ def is_answer(*, requirement: Requirement, answer: Answer, number: float | None)
     )
 
 
-def _worked(
-    *, operand: Operand, values: Values, requirement: Requirement, differences: frozenset[str]
+def worked_float(
+    *,
+    operand: Operand,
+    values: Values,
+    requirement: Requirement,
+    differences: frozenset[str] = frozenset(),
 ) -> WorkedFloat:
+    """One part's answer."""
     kind: FloatType = _float_type(operand=operand, requirement=requirement)
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)
@@ -75,7 +80,7 @@ def _worked(
             step=operand, values=values, requirement=requirement, differences=differences
         )
     sides: list[WorkedFloat] = [
-        _worked(operand=one, values=values, requirement=requirement, differences=differences)
+        worked_float(operand=one, values=values, requirement=requirement, differences=differences)
         for one in operand.operands
     ]
     numbers: list[float] = [side.number for side in sides if side.number is not None]

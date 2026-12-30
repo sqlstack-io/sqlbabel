@@ -5,6 +5,7 @@ use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::divide::{NUMERIC, decimal, is_numeric};
 use crate::expressions::_helpers::float::{float_negate, float_operation, is_float};
+use crate::expressions::_helpers::hidden::between;
 use crate::expressions::_helpers::whole::{
     beside_decimal, whole_arithmetic, whole_negate, whole_sides,
 };
@@ -46,16 +47,17 @@ pub(crate) fn arithmetic(
     } else {
         BIGNUMERIC
     };
-    let node = Node::Operation {
-        operation: Operation::Arithmetic {
+    let node = between(
+        Operation::Arithmetic {
             operator,
             left: left_type,
             right: right_type,
             result,
             steps: Steps::Exact,
         },
-        operands: vec![left, right],
-    };
+        left,
+        right,
+    );
     Ok((node, Kind::Decimal(result)))
 }
 

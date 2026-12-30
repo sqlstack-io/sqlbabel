@@ -8,12 +8,14 @@ from scripts.form_progress.constants import (
     FLOAT_LIMITS,
     KNOWN_DIFFERENCE,
     LONG_DIGITS,
+    MISSED_ZERO,
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
     TOO_LARGE,
     WRAPPED,
     WRONG,
 )
+from scripts.form_progress.main.misses_zero import misses_zero
 from scripts.form_progress.models import Requirement, WorkedFloat
 from scripts.form_progress.types import Answer, Row
 
@@ -32,6 +34,8 @@ def float_row(
             return EXACT
     elif own == theirs:
         return EXACT
+    if MISSED_ZERO in differences and misses_zero(requirement=requirement, row=row, pair=pair):
+        return KNOWN_DIFFERENCE
     source: WorkedFloat = float_answer(requirement=requirement, row=row)
     other: frozenset[str] = frozenset({LONG_DIGITS, WRAPPED}.intersection(differences))
     target: WorkedFloat = float_answer(requirement=requirement, row=row, differences=other)

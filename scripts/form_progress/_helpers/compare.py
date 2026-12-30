@@ -78,7 +78,9 @@ def direction_outcome(
                 requirement=requirement,
                 row=row,
                 pair=(own.answers[row], theirs.answers[row]),
-                differences=[] if requirement.warehouse == target else differences,
+                differences=[name for name in differences if name == MISSED_ZERO]
+                if requirement.warehouse == target
+                else differences,
             )
             if outcome == WRONG:
                 return WRONG
