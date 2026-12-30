@@ -13,6 +13,8 @@ pub(crate) enum Kind {
     WholeNumber(u8, WholeType),
     /// A number written with a decimal point: this type beside a NUMERIC, floating point otherwise.
     DecimalNumber(DecimalType),
+    /// A number written with an exponent: a NUMERIC beside one, floating point otherwise.
+    DoubleNumber,
     /// A floating-point number.
     Float(FloatWidth),
     /// A type no form reads yet.

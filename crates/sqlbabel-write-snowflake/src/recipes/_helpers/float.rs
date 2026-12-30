@@ -80,7 +80,7 @@ pub(crate) fn to_float(
         {
             decimal
         }
-        (_, ToFloatRule::DigitsThenDivide) => return None,
+        (_, ToFloatRule::DigitsThenDivide | ToFloatRule::LongDigitsThenDivide) => return None,
         (_, ToFloatRule::Nearest) => {
             return Some(vec![Piece::Sql(open), Piece::Operand(0), Piece::Sql(close)]);
         }

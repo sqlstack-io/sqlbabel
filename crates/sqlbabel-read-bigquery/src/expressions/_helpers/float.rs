@@ -7,10 +7,10 @@ use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::models::Kind;
 
-/// Whether an operation works in floating point: when either side is, in a divide without a NUMERIC, and with a number written with a point unless the other side is a NUMERIC. `operator` is `None` for a divide.
+/// Whether an operation works in floating point: when either side is, in a divide without a NUMERIC, and with a number written with a point or an exponent unless the other side is a NUMERIC. `operator` is `None` for a divide.
 pub(crate) fn is_float(operator: Option<Operator>, left: Kind, right: Kind) -> bool {
     let whole = |kind: Kind| matches!(kind, Kind::Whole(_) | Kind::WholeNumber(..));
-    let written = |kind: Kind| matches!(kind, Kind::DecimalNumber(_));
+    let written = |kind: Kind| matches!(kind, Kind::DecimalNumber(_) | Kind::DoubleNumber);
     matches!(left, Kind::Float(_))
         || matches!(right, Kind::Float(_))
         || (written(left) || whole(left))
@@ -59,7 +59,7 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
 /// `node` in this width.
 fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
     let (value, rule) = match kind {
-        Kind::Float(_) => return Ok(node),
+        Kind::Float(_) | Kind::DoubleNumber => return Ok(node),
         Kind::Decimal(decimal) | Kind::DecimalNumber(decimal) => (
             FloatSource::Exact(NumberType::Decimal(decimal)),
             ToFloatRule::Nearest,

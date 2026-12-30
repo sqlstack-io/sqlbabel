@@ -13,7 +13,9 @@ use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::{Piece, Warehouse};
 
 use crate::writers::_helpers::constant_types::on_constant_types;
-use crate::writers::_helpers::float_limits::{equal_operations, other_limits, shortest};
+use crate::writers::_helpers::float_limits::{
+    equal_operations, other_limits, rounded_once, shortest,
+};
 use crate::writers::_helpers::float_sides::without_conversions;
 use crate::writers::_helpers::narrowed::{narrowed, on_written_types, tightened};
 use crate::writers::_helpers::own_conversion::converts_itself;
@@ -101,6 +103,7 @@ fn settle_inside(
         null_over_zero(written, recipe)
             .or_else(|| unwrapped(written, recipe))
             .or_else(|| other_limits(&equal, recipe))
+            .or_else(|| rounded_once(written, recipe))
             .or_else(|| quotient_decimals(written, recipe).filter(|_| alone))
             .or_else(|| {
                 let other = narrowed(written, target.warehouse)?;

@@ -44,6 +44,13 @@ pub const FLOAT_LIMITS: KnownDifference = KnownDifference {
     largest_gap: "none: one side fails",
 };
 
+/// ClickHouse rounds a number of 20 digits or more twice on its way to floating point.
+pub const LONG_DIGITS: KnownDifference = KnownDifference {
+    name: "last bit of a long ClickHouse number",
+    reason: "ClickHouse rounds a number of 20 digits or more twice when it makes a floating-point number of it: first to 64 bits, then to 53. The answer here rounds it once, which is closer to the number.",
+    largest_gap: "4.5e-16 of the converted number, before the calculation uses it",
+};
+
 /// The most digits every warehouse's decimal holds.
 pub(crate) const MAX_PRECISION: u8 = 38;
 /// The fewest digits before the point an answer may be narrowed to: what a 64-bit whole number holds.

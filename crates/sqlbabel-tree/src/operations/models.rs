@@ -136,8 +136,10 @@ pub enum FloatSource {
 pub enum ToFloatRule {
     /// The nearest one, and of two as near, the one whose last bit is 0.
     Nearest,
-    /// As ClickHouse does for a decimal: the 64-bit number nearest to all its digits as a whole number, divided by the 64-bit number nearest to the power of ten its decimals are, each rounded as `Nearest` says.
+    /// All its digits as a whole number become the nearest 64-bit number, which is divided by the 64-bit number nearest to the power of ten its decimals are. Each is rounded as `Nearest` says.
     DigitsThenDivide,
+    /// The same, but the digits are first rounded to 64 significant bits and only then to the 53 a 64-bit number has, as ClickHouse does. It matters only to numbers of 20 digits or more.
+    LongDigitsThenDivide,
 }
 
 /// A whole-number type.

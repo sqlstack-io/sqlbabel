@@ -2,7 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, Operator, WholeType};
+use sqlbabel_tree::operations::models::{DecimalType, Operator, WholeType};
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{
@@ -89,13 +89,13 @@ fn whole_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
     ))
 }
 
-/// A number with an exponent, which is floating point.
+/// A number with an exponent, which is floating point except beside a NUMERIC.
 fn float_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
     let constant = read_double(text)?;
     let value = f64::from_bits(constant.bits);
     let bits = if sign < 0 { -value } else { value }.to_bits();
     Ok((
         Node::Value(Value::Double(DoubleConstant { bits })),
-        Kind::Float(FloatWidth::Double),
+        Kind::DoubleNumber,
     ))
 }

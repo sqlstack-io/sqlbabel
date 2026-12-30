@@ -8,6 +8,10 @@ use sqlbabel_tree::writing::models::Warehouse;
 
 /// The most digits a decimal has when every way of rounding it to 64 bits agrees.
 const AGREED_PRECISION: u8 = 15;
+/// The most digits that always fit in 64 bits, where ClickHouse rounds them only once.
+const ONCE_ROUNDED_PRECISION: u8 = 19;
+/// The most bits of a whole number ClickHouse adds to, takes from or multiplies by a floating-point one.
+const ONCE_ROUNDED_BITS: u16 = 64;
 
 /// `operands` without each conversion `warehouse` makes by itself, which it does only beside a floating-point number.
 pub(crate) fn without_conversions(operands: Vec<Node>, warehouse: Warehouse) -> Vec<Node> {
@@ -17,7 +21,7 @@ pub(crate) fn without_conversions(operands: Vec<Node>, warehouse: Warehouse) -> 
             && sides
                 .iter()
                 .enumerate()
-                .any(|(other, side)| other != position && !is_conversion(side));
+                .any(|(other, side)| other != position && is_float(side, warehouse));
         if let Some(side) = sides.get_mut(position)
             && let Some(shorter) = shorter(side, warehouse, beside_float)
         {
@@ -33,6 +37,11 @@ pub(crate) fn without_conversions(operands: Vec<Node>, warehouse: Warehouse) -> 
         *second = shorter;
     }
     sides
+}
+
+/// Whether `warehouse` takes `node` to be floating point. Beside an exact number, BigQuery takes a number written in the query to be exact too.
+fn is_float(node: &Node, warehouse: Warehouse) -> bool {
+    !is_conversion(node) && !(warehouse == Warehouse::BigQuery && matches!(node, Node::Value(_)))
 }
 
 fn is_conversion(node: &Node) -> bool {
@@ -82,12 +91,17 @@ fn converts_itself(
                 (Warehouse::ClickHouse, ToFloatRule::Nearest) => {
                     decimal.precision <= AGREED_PRECISION
                 }
-                (Warehouse::ClickHouse, ToFloatRule::DigitsThenDivide)
+                (Warehouse::ClickHouse, ToFloatRule::DigitsThenDivide) => {
+                    decimal.precision <= ONCE_ROUNDED_PRECISION
+                }
+                (Warehouse::ClickHouse, ToFloatRule::LongDigitsThenDivide)
                 | (_, ToFloatRule::Nearest) => true,
-                (_, ToFloatRule::DigitsThenDivide) => false,
+                (_, ToFloatRule::DigitsThenDivide | ToFloatRule::LongDigitsThenDivide) => false,
             }
         }
-        (FloatSource::Exact(NumberType::Whole(_)), FloatWidth::Double) => true,
+        (FloatSource::Exact(NumberType::Whole(whole)), FloatWidth::Double) => {
+            warehouse != Warehouse::ClickHouse || whole.bits <= ONCE_ROUNDED_BITS
+        }
         (_, FloatWidth::Single) => warehouse == Warehouse::DuckDb,
     }
 }

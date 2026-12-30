@@ -9,6 +9,10 @@ use crate::expressions::models::Kind;
 
 /// The most digits a decimal has when its digits and its power of ten are exact in 64 bits, so ClickHouse gives the nearest number.
 const AGREED_PRECISION: u8 = 15;
+/// The most digits that always fit in 64 bits, where ClickHouse rounds them only once.
+const ONCE_ROUNDED_PRECISION: u8 = 19;
+/// The most bits of a whole number that ClickHouse rounds only once, and that can be added to, taken from or multiplied by a floating-point one.
+const ONCE_ROUNDED_BITS: u16 = 64;
 
 /// Whether an operation works in floating point: when either side is, and in a divide of two whole numbers. `operator` is `None` for a divide.
 pub(crate) fn is_float(operator: Option<Operator>, left: Kind, right: Kind) -> bool {
@@ -24,6 +28,9 @@ pub(crate) fn float_operation(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
 ) -> Result<(Node, Kind), Unread> {
+    if operator.is_some() && (is_long(left_kind) || is_long(right_kind)) {
+        return Err(Unread::UnsupportedTypes);
+    }
     let width = FloatWidth::Double;
     let past = PastFloat::InfinityOrZero;
     let node = Node::Operation {
@@ -56,22 +63,33 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     (node, Kind::Float(width))
 }
 
+/// Whether `kind` is a whole number of more than 64 bits. ClickHouse only divides one with a floating-point number.
+fn is_long(kind: Kind) -> bool {
+    matches!(kind, Kind::Whole(whole) if whole.bits > ONCE_ROUNDED_BITS)
+}
+
 /// `node` in this width.
 fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
     let (value, rule) = match kind {
         Kind::Float(FloatWidth::Double) => return Ok(node),
         Kind::Float(FloatWidth::Single) => (FloatSource::Single, ToFloatRule::Nearest),
-        Kind::Decimal(decimal) if decimal.precision > AGREED_PRECISION => (
-            FloatSource::Exact(NumberType::Decimal(decimal)),
-            ToFloatRule::DigitsThenDivide,
-        ),
         Kind::Decimal(decimal) => (
             FloatSource::Exact(NumberType::Decimal(decimal)),
-            ToFloatRule::Nearest,
+            if decimal.precision <= AGREED_PRECISION {
+                ToFloatRule::Nearest
+            } else if decimal.precision <= ONCE_ROUNDED_PRECISION {
+                ToFloatRule::DigitsThenDivide
+            } else {
+                ToFloatRule::LongDigitsThenDivide
+            },
         ),
         Kind::Whole(whole) | Kind::WholeNumber(_, whole) => (
             FloatSource::Exact(NumberType::Whole(whole)),
-            ToFloatRule::Nearest,
+            if is_long(kind) {
+                ToFloatRule::LongDigitsThenDivide
+            } else {
+                ToFloatRule::Nearest
+            },
         ),
         Kind::Other => return Err(Unread::UnsupportedTypes),
     };

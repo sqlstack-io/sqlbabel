@@ -1,12 +1,12 @@
 //! `float_limits`: the shortest SQL for a floating-point operation, and the approved stand-in for its limits.
 
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, Operation, PastFloat,
+    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, PastFloat, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::models::Piece;
 
-use crate::writers::constants::FLOAT_LIMITS;
+use crate::writers::constants::{FLOAT_LIMITS, LONG_DIGITS};
 use crate::writers::models::KnownDifference;
 
 /// Every way to say `operation` that gives the same answer on these operands. Limits do not matter to operands far inside them. A written divisor that is not zero never meets the zero rule, and an exact dividend is never NaN.
@@ -77,6 +77,27 @@ pub(crate) fn other_limits(
         .flat_map(|operation| with_all_limits(*operation))
         .collect();
     shortest(&others, recipe).map(|other| (other, FLOAT_LIMITS))
+}
+
+/// ClickHouse's conversion of a long number with its digits rounded once, when `recipe` writes that.
+pub(crate) fn rounded_once(
+    operation: Operation,
+    recipe: fn(Operation) -> Option<Vec<Piece>>,
+) -> Option<(Operation, KnownDifference)> {
+    let Operation::ToFloat {
+        value,
+        width,
+        rule: ToFloatRule::LongDigitsThenDivide,
+    } = operation
+    else {
+        return None;
+    };
+    let rule = match value {
+        FloatSource::Exact(NumberType::Decimal(_)) => ToFloatRule::DigitsThenDivide,
+        FloatSource::Exact(NumberType::Whole(_)) | FloatSource::Single => ToFloatRule::Nearest,
+    };
+    let other = Operation::ToFloat { value, width, rule };
+    recipe(other).map(|_| (other, LONG_DIGITS))
 }
 
 /// `operation` with each of the limits, or on its own when it has none.

@@ -129,6 +129,7 @@ fn operation_shape(operation: Operation) -> Json {
             "rule": match rule {
                 ToFloatRule::Nearest => "nearest",
                 ToFloatRule::DigitsThenDivide => "digits, then divide",
+                ToFloatRule::LongDigitsThenDivide => "digits to 64 bits, then divide",
             },
         }),
     }
