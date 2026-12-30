@@ -15,7 +15,10 @@ pub(crate) fn analysed_lineage(
     context: LineageContext<'_>,
 ) -> QueryLineage {
     let resolved = resolved_query(statement, &[], None, context);
-    let columns = Rc::unwrap_or_clone(resolved.columns);
+    let mut columns = Rc::unwrap_or_clone(resolved.columns);
+    let width = columns.len();
+    columns.retain(|column| !column.name.is_empty() || !column.lineage.unnamed_expansion);
+    let open_star = resolved.open || columns.len() != width;
     let mut ranges = byte_ranges(
         context.sql,
         columns.iter().map(|column| column.expression).collect(),
@@ -35,7 +38,7 @@ pub(crate) fn analysed_lineage(
                 expression_range: ranges.next().flatten(),
             })
             .collect(),
-        open_star: resolved.open,
+        open_star,
         projects_star: projects_star(statement),
         row_sources: resolved.rows.columns.into_iter().collect(),
         rows_resolved: !resolved.rows.lost,

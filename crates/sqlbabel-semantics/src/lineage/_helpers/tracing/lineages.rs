@@ -18,6 +18,8 @@ pub(crate) fn constant() -> Lineage {
         lost: false,
         rows_lost: false,
         data_type: None,
+        struct_value: false,
+        unnamed_expansion: false,
         nullability: Nullability::Unknown,
         json_null_free: false,
     }
@@ -83,6 +85,8 @@ pub(crate) fn combined(parts: Vec<Lineage>, floor: TransformKind) -> Lineage {
         lost,
         rows_lost,
         data_type: None,
+        struct_value: false,
+        unnamed_expansion: false,
         nullability: Nullability::Unknown,
         json_null_free: false,
     }
@@ -194,6 +198,8 @@ pub(crate) fn merged(parts: Vec<Lineage>, profile: &dyn DialectProfile) -> Linea
         .iter()
         .any(|part| !untyped_null(part) && part.data_type.is_none());
     let all_direct: bool = parts.iter().all(|part| part.kind == TransformKind::Direct);
+    let struct_value = parts.iter().any(|part| part.struct_value);
+    let unnamed_expansion = parts.first().is_some_and(|part| part.unnamed_expansion);
     let (sources, rows) = unions(parts);
     let kind: TransformKind = match (strongest, unknown) {
         (None, _) => TransformKind::Constant,
@@ -210,6 +216,8 @@ pub(crate) fn merged(parts: Vec<Lineage>, profile: &dyn DialectProfile) -> Linea
         lost,
         rows_lost,
         data_type,
+        struct_value,
+        unnamed_expansion,
         nullability,
         json_null_free: false,
     }

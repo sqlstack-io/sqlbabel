@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use rustc_hash::FxHashSet;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::ExpressionWalk;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, Star};
@@ -593,13 +594,12 @@ fn level_scope_and_rows<'a>(
     (scope, rows)
 }
 
-/// A plain star or DuckDB's COLUMNS(*) in either reader representation.
-fn projection_star<'a>(
+/// DuckDB's COLUMNS selector in either reader representation.
+fn columns_selector<'a>(
     projection: &'a Expression,
     context: LineageContext<'_>,
-) -> Option<&'a Star> {
+) -> Option<&'a Expression> {
     let inner = match projection {
-        Expression::Star(star) => return Some(star),
         Expression::Columns(columns) if columns.unpack.is_none() => columns.this.as_ref(),
         Expression::Function(call)
             if call.name.eq_ignore_ascii_case(COLUMNS_FUNCTION)
@@ -610,10 +610,7 @@ fn projection_star<'a>(
         }
         _ => return None,
     };
-    match inner {
-        Expression::Star(star) if Engine::of(context) == Engine::DuckDB => Some(star),
-        _ => None,
-    }
+    (Engine::of(context) == Engine::DuckDB).then_some(inner)
 }
 
 /// DuckDB UNNEST fields, empty for an unknown shape and absent for a single list output.
@@ -631,39 +628,43 @@ fn unnest_fields<'a>(
     {
         return None;
     }
-    let [argument] = call.args.as_slice() else {
-        return None;
-    };
-    let argument = unwrapped_projection(argument);
-    match argument {
-        Expression::Struct(value) => Some(
+    let argument = unwrapped_projection(call.args.first()?);
+    match (argument, call.args.len()) {
+        (Expression::Struct(value), 1) => Some(
             value
                 .fields
                 .iter()
                 .map(|(name, field)| (name.as_deref().unwrap_or_default(), field))
                 .collect(),
         ),
-        Expression::MapFunc(value) if value.curly_brace_syntax && !value.with_map_keyword => Some(
-            value
-                .keys
-                .iter()
-                .zip(&value.values)
-                .map(|(key, field)| {
-                    let name = match unannotated(key) {
-                        Expression::Literal(literal) => match literal.as_ref() {
-                            Literal::String(name) => name.as_str(),
+        (Expression::MapFunc(value), 1) if value.curly_brace_syntax && !value.with_map_keyword => {
+            Some(
+                value
+                    .keys
+                    .iter()
+                    .zip(&value.values)
+                    .map(|(key, field)| {
+                        let name = match unannotated(key) {
+                            Expression::Literal(literal) => match literal.as_ref() {
+                                Literal::String(name) => name.as_str(),
+                                _ => "",
+                            },
+                            Expression::Column(column) if column.table.is_none() => {
+                                &column.name.name
+                            }
                             _ => "",
-                        },
-                        Expression::Column(column) if column.table.is_none() => &column.name.name,
-                        _ => "",
-                    };
-                    (name, field)
-                })
-                .collect(),
-        ),
-        Expression::Array(_) | Expression::ArrayFunc(_) => None,
-        _ if expression_family(argument, scope, context) == Family::Array => None,
-        _ => Some(Vec::new()),
+                        };
+                        (name, field)
+                    })
+                    .collect(),
+            )
+        }
+        _ if expression_family(argument, scope, context) == Family::Struct
+            || expression_lineage(argument, scope, context).struct_value =>
+        {
+            Some(Vec::new())
+        }
+        _ => None,
     }
 }
 
@@ -677,13 +678,27 @@ fn project_columns<'a>(
     let mut aggregated: Vec<bool> = Vec::new();
     for projection in &select.expressions {
         let projection = unannotated(projection);
-        if let Some(star) = projection_star(projection, context) {
+        let inner = unwrapped_projection(projection);
+        let selector = columns_selector(inner, context);
+        if selector.is_some()
+            && (matches!(projection, Expression::Alias(_))
+                || !matches!(selector, Some(Expression::Star(_))))
+        {
+            query.open = true;
+            query.rows.lost = true;
+            break;
+        }
+        if let Expression::Star(star) = selector.unwrap_or(projection) {
             let mut expanded = expanded_star(star, &scope, context);
-            if !matches!(projection, Expression::Star(_)) {
-                let columns = Rc::make_mut(&mut expanded.columns);
-                let count = columns.len();
-                columns.retain(|column| !column.name.is_empty());
-                expanded.open |= columns.len() != count;
+            if selector.is_some() {
+                if expanded.open {
+                    query.open = true;
+                    query.rows.lost = true;
+                    break;
+                }
+                for column in Rc::make_mut(&mut expanded.columns) {
+                    column.lineage.unnamed_expansion = column.name.is_empty();
+                }
             }
             let star_range = projection.source_span();
             query.open |= expanded.open;
@@ -702,12 +717,17 @@ fn project_columns<'a>(
             );
             continue;
         }
-        let inner = unwrapped_projection(projection);
         if let Some(fields) = unnest_fields(inner, &scope, context) {
-            if fields.is_empty() || fields.iter().any(|(name, _)| name.is_empty()) {
+            let mut names = FxHashSet::default();
+            if fields.is_empty()
+                || fields
+                    .iter()
+                    .any(|(name, _)| name.is_empty() || !names.insert(name.to_ascii_lowercase()))
+            {
                 query.open = true;
                 query.rows.read(&expression_lineage(inner, &scope, context));
-                continue;
+                query.rows.lost = true;
+                break;
             }
             for (name, field) in fields {
                 let lineage = expression_lineage(field, &scope, context);

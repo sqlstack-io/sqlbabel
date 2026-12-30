@@ -139,6 +139,10 @@ pub(crate) struct Lineage {
     pub(crate) rows_lost: bool,
     /// The value's type, when known.
     pub(crate) data_type: Option<Rc<str>>,
+    /// A struct constructor can prove the shape even without a rendered type.
+    pub(crate) struct_value: bool,
+    /// An unnamed COLUMNS slot still counts until positional aliases have been applied.
+    pub(crate) unnamed_expansion: bool,
     /// Whether the value may be NULL.
     pub(crate) nullability: Nullability,
     /// Whether the value is a VARIANT that cannot hold a JSON null, as TO_VARIANT of a non-VARIANT.

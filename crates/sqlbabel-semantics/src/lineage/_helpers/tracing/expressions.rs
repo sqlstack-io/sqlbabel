@@ -248,6 +248,14 @@ fn children_lineage(
         })
         .collect();
     let (data_type, nullability): ValueType = computed_type(expression, &parts, context);
+    let struct_value = match expression {
+        Expression::Struct(_) => true,
+        Expression::MapFunc(value) => value.curly_brace_syntax && !value.with_map_keyword,
+        Expression::Function(call) => {
+            call.name.eq_ignore_ascii_case("struct_pack") && call.qualified_name.is_empty()
+        }
+        _ => false,
+    };
     let json_null_free: bool = json_null_free_variant(expression, &parts, context);
     let nullability: Nullability = match (json_null_free, parts.as_slice()) {
         (true, [(_, argument)]) => argument.nullability,
@@ -255,6 +263,7 @@ fn children_lineage(
     };
     let lineage: Lineage = combined(parts.into_iter().map(|(_, part)| part).collect(), floor);
     Lineage {
+        struct_value,
         json_null_free,
         ..typed(lineage, (data_type, nullability))
     }
