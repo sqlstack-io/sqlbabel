@@ -277,7 +277,9 @@ impl Parser<'_> {
         node.keyword_span = keyword_span;
         node.conflict_action = conflict_action;
         self.expect_kw("SET")?;
-        (node.set, node.assignments) = set_clauses(self.set_list()?);
+        let (pairs, assignments) = set_clauses(self.set_list()?);
+        node.set = pairs.into_iter().map(Into::into).collect();
+        node.assignments = assignments;
         if self.eat_kw("FROM") {
             let keyword_span = self.token_range(self.at - 1);
             let mut holder: Box<Select> = Box::new(Select::new());

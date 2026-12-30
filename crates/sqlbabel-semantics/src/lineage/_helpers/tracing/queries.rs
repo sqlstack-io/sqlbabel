@@ -59,6 +59,16 @@ fn resolved_query_level(
     outer: Option<&LineageScope<'_>>,
     context: LineageContext<'_>,
 ) -> ResolvedQuery {
+    if query.own_parse_only_clause().is_some() {
+        return ResolvedQuery {
+            open: true,
+            rows: RowReads {
+                lost: true,
+                ..RowReads::default()
+            },
+            ..ResolvedQuery::default()
+        };
+    }
     match query {
         Expression::Select(select) => select_query((select, &[]), ctes, outer, context),
         Expression::Subquery(subquery) if takes_clauses(subquery) => match clauses_within(query) {
@@ -278,7 +288,7 @@ fn union_branches(union: &Union) -> Vec<&Expression> {
     let mut branches: Vec<&Expression> = vec![&union.right];
     let mut left: &Expression = &union.left;
     while let Expression::Union(inner) = left {
-        if inner.by_name || inner.with.is_some() {
+        if inner.by_name || inner.with.is_some() || inner.result_clause.is_some() {
             break;
         }
         branches.push(&inner.right);

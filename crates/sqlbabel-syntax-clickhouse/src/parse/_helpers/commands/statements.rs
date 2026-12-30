@@ -583,7 +583,7 @@ impl Parser<'_> {
         node.set = self.comma_list(|p| {
             let name = p.ident()?;
             p.expect_kind(TokenKind::Equals)?;
-            Ok((name, p.expression()?))
+            Ok((name, p.expression()?).into())
         })?;
         if self.eat_kws(&["IN", "PARTITION"]) {
             node.in_partition = Some(Box::new(self.partition()?));
