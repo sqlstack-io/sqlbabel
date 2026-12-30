@@ -1,9 +1,9 @@
 //! `recipe`: PostgreSQL's SQL for each operation.
 
-use sqlbabel_tree::operations::models::{OnZero, Operation};
+use sqlbabel_tree::operations::models::{DivideResult, OnZero, Operation, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
-use crate::recipes::_helpers::exact_divide::exact_divide;
+use crate::recipes::_helpers::exact_divide::{exact_divide, numeric_divide};
 
 /// PostgreSQL's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
@@ -11,10 +11,17 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::ExactDivide {
             dividend,
             divisor,
-            result,
+            result: DivideResult::Fixed(result),
             rounding,
             on_zero: OnZero::Error,
         } => exact_divide(dividend, divisor, result, rounding),
+        Operation::ExactDivide {
+            dividend,
+            divisor,
+            result: DivideResult::NumericQuotientScale,
+            rounding: Rounding::HalfAwayFromZero,
+            on_zero: OnZero::Error,
+        } => Some(numeric_divide(dividend, divisor)),
         Operation::ExactDivide { .. } => None,
     }
 }

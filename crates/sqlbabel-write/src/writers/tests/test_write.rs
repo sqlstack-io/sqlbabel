@@ -1,4 +1,4 @@
-use sqlbabel_tree::operations::models::{DecimalType, OnZero, Operation, Rounding};
+use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
@@ -61,10 +61,10 @@ fn given_an_operation_without_a_recipe_when_writing_then_refuses() {
         operation: Operation::ExactDivide {
             dividend: DIGIT,
             divisor: DIGIT,
-            result: DecimalType {
+            result: DivideResult::Fixed(DecimalType {
                 precision: 7,
                 scale: 6,
-            },
+            }),
             rounding: Rounding::HalfToEven,
             on_zero: OnZero::Error,
         },

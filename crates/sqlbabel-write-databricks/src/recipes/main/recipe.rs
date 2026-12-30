@@ -1,6 +1,6 @@
 //! `recipe`: Databricks's SQL for each operation.
 
-use sqlbabel_tree::operations::models::{OnZero, Operation};
+use sqlbabel_tree::operations::models::{DivideResult, OnZero, Operation};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::exact_divide::exact_divide;
@@ -11,7 +11,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::ExactDivide {
             dividend,
             divisor,
-            result,
+            result: DivideResult::Fixed(result),
             rounding,
             on_zero: OnZero::Error,
         } => exact_divide(dividend, divisor, result, rounding),

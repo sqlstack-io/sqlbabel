@@ -8,30 +8,32 @@ const MAX_PRECISION: u8 = 38;
 /// The most of them after the point.
 const MAX_SCALE: u8 = 37;
 
-/// The divide keeps as many extra decimals as the divisor has digits. No other answer is then close enough to a rounding point to cross it, so rounding a second time is safe. Snowflake keeps the dividend's decimals once there are 12, so the dividend is widened to ask for them. `None` when that needs more than 38 digits.
+/// Snowflake's own divide when it keeps the wanted decimals, which rounds once. Otherwise the divide keeps as many extra decimals as the divisor has digits. No other answer is then close enough to a rounding point to cross it, so rounding a second time is safe. Snowflake keeps the dividend's decimals once there are 12, so the dividend is widened to ask for them. `None` when that needs more than 38 digits.
 pub(crate) fn exact_divide(
     dividend: DecimalType,
     divisor: DecimalType,
     result: DecimalType,
     rounding: Rounding,
 ) -> Option<Vec<Piece>> {
+    let whole = dividend.precision.checked_sub(dividend.scale)?;
+    if rounding == Rounding::HalfAwayFromZero {
+        let own = (dividend.scale..=MAX_PRECISION.checked_sub(whole)?.min(MAX_SCALE))
+            .find(|scale| own_scale(*scale) == result.scale);
+        if let Some(scale) = own {
+            let divide = divided(whole.checked_add(scale)?, scale, divisor);
+            return Some(cast(divide, result.precision, result.scale));
+        }
+    }
     let decimals = result
         .scale
         .checked_add(divisor.precision)?
         .max(dividend.scale)
         .max(12);
-    let whole = dividend.precision.checked_sub(dividend.scale)?;
     let digits = whole.checked_add(decimals)?;
     if decimals > MAX_SCALE || digits.checked_add(divisor.scale)? > MAX_PRECISION {
         return None;
     }
-    let mut divide = cast(vec![Piece::Operand(0)], digits, decimals);
-    divide.push(Piece::Sql(" / "));
-    divide.extend(cast(
-        vec![Piece::Operand(1)],
-        divisor.precision,
-        divisor.scale,
-    ));
+    let mut divide = divided(digits, decimals, divisor);
     let rounded = match rounding {
         Rounding::HalfAwayFromZero => divide,
         Rounding::TowardZero => {
@@ -46,6 +48,23 @@ pub(crate) fn exact_divide(
         Rounding::HalfToEven => return None,
     };
     Some(cast(rounded, result.precision, result.scale))
+}
+
+/// The decimals Snowflake's own divide keeps when the dividend has `scale` of them.
+fn own_scale(scale: u8) -> u8 {
+    scale.max(scale.saturating_add(6).min(12))
+}
+
+/// The dividend, widened to `digits` digits and `scale` decimals, over the divisor.
+fn divided(digits: u8, scale: u8, divisor: DecimalType) -> Vec<Piece> {
+    let mut divide = cast(vec![Piece::Operand(0)], digits, scale);
+    divide.push(Piece::Sql(" / "));
+    divide.extend(cast(
+        vec![Piece::Operand(1)],
+        divisor.precision,
+        divisor.scale,
+    ));
+    divide
 }
 
 /// `value` as an exact number of `precision` digits, `scale` of them after the point.
