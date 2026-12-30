@@ -111,6 +111,9 @@ impl<'sql> Parser<'sql> {
                 }
             }
             self.expect_char(')')?;
+            if limits.scaleout {
+                return Err(self.gap("query_option", start));
+            }
         }
         Ok(query)
     }
