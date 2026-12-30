@@ -22,7 +22,13 @@ pub(crate) fn arithmetic(
     ) else {
         return Err(Unread::UnsupportedTypes);
     };
-    let result = answer_type(operator, (left_type, left_kind), (right_type, right_kind))?;
+    let storage = match (left_kind, right_kind) {
+        (Kind::WholeNumber(_), _) => right_type,
+        (_, Kind::WholeNumber(_)) => left_type,
+        _ if left_type.precision < right_type.precision => right_type,
+        _ => left_type,
+    };
+    let result = answer_type(operator, left_type, right_type, storage)?;
     let node = Node::Operation {
         operation: Operation::Arithmetic {
             operator,
@@ -47,19 +53,16 @@ pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread
     Ok((node, kind))
 }
 
-/// Every decimal, in the larger side's storage. A whole number written in the query leaves the other side's type as it is.
+/// Every decimal, in as many digits as the larger side's storage. ClickHouse calls the answer beside a whole number by the other side's type, but keeps every digit its storage holds, and the next operation works on those.
 fn answer_type(
     operator: Operator,
-    (left, left_kind): (DecimalType, Kind),
-    (right, right_kind): (DecimalType, Kind),
+    left: DecimalType,
+    right: DecimalType,
+    beside: DecimalType,
 ) -> Result<DecimalType, Unread> {
-    let precision = match (left_kind, right_kind) {
-        (Kind::WholeNumber(_), _) => right.precision,
-        (_, Kind::WholeNumber(_)) => left.precision,
-        _ => stored_digits(left.precision.max(right.precision))?,
-    };
+    let precision = stored_digits(beside.precision)?;
     let exact = exact_result(operator, left, right).ok_or(Unread::UnsupportedTypes)?;
-    if exact.scale > stored_digits(precision)? {
+    if exact.scale > precision {
         return Err(Unread::UnsupportedTypes);
     }
     Ok(DecimalType {

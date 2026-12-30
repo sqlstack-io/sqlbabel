@@ -28,6 +28,7 @@ types = [
   { a = [20, 13], b = [10, 2], result = [28, 13] },
   { a = [38, 0], b = [38, 0], result = [38, 0] },
   { a = [38, 10], b = [38, 2], result = [38, 12] },
+  { a = [35, 30], b = [9, 8], result = [36, 30] },
   { a = [38, 37], b = [5, 2], result = [38, 37] },
 ]
 
@@ -96,6 +97,7 @@ types = [
   { a = [20, 8], b = [20, 8], result = [38, 13] },
   { a = [38, 0], b = [38, 0], result = [38, 0] },
   { a = [38, 10], b = [38, 2], result = [38, 6] },
+  { a = [32, 19], b = [32, 19], result = [38, 11] },
   { a = [38, 20], b = [38, 18], result = [38, 6] },
 ]
 
@@ -313,9 +315,21 @@ operation = "multiply"
 operands = ["a", "3"]
 constant_type = [1, 0]
 types = [
-  { a = [10, 2], result = [10, 2] },
+  { a = [10, 2], result = [18, 2], answer_type = [10, 2] },
   { a = [18, 6], result = [18, 6] },
   { a = [38, 0], result = [38, 0], steps = "signed 128-bit" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a * 3000000000 * b"
+operation = "multiply"
+operands = [{ operation = "multiply", operands = ["a", "3000000000"] }, "b"]
+constant_type = [10, 0]
+types = [
+  { a = [20, 2], b = [18, 0], inner = [38, 2], result = [38, 2], steps = "signed 128-bit" },
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 4] },
 ]
 
 [[requirement]]

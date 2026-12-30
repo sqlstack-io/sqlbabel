@@ -7,8 +7,10 @@ use sqlbabel_tree::writing::models::Piece;
 const MAX_PRECISION: u8 = 38;
 /// The most of them after the point.
 const MAX_SCALE: u8 = 38;
+/// The digits DuckDB counts for a whole number written in a query. A remainder whose two sides do not fit in 38 digits together is silently floating point.
+const WRITTEN_DIGITS: u8 = 10;
 
-/// The whole and the decimal part of each side are multiplied on their own, which 38 digits hold. All four products have the same sign, so each is cut at the wanted decimals and only what was cut off is added up and rounded, once. `None` when a product still needs more than 38 digits.
+/// The whole and the decimal part of each side are multiplied on their own, which 38 digits hold. All four products have the same sign, so each is cut at the wanted decimals and only what was cut off is added up and rounded, once. The product of the two decimal parts is cut only when it fills all 38 decimals, which leaves no digit for a sum that reaches one. `None` when a product still needs more than 38 digits.
 pub(crate) fn product_in_parts(
     left: DecimalType,
     right: DecimalType,
@@ -22,12 +24,12 @@ pub(crate) fn product_in_parts(
         return None;
     }
     let mut kept = vec![Piece::Sql("CAST(")];
-    let mut middle = vec![(left.scale, product(fraction(0), whole_part(1)))];
+    let mut middle = vec![(left.scale, product(fraction(0, left), whole_part(1)))];
     if right.scale <= result.scale {
         kept.extend(product(whole_part(0), vec![Piece::Operand(1)]));
     } else {
         kept.extend(product(whole_part(0), whole_part(1)));
-        middle.push((right.scale, product(whole_part(0), fraction(1))));
+        middle.push((right.scale, product(whole_part(0), fraction(1, right))));
     }
     let mut cut: Vec<Piece> = Vec::new();
     for (decimals, one) in middle {
@@ -36,22 +38,23 @@ pub(crate) fn product_in_parts(
             kept.extend(one);
             continue;
         }
-        kept.push(Piece::Sql("trunc("));
-        kept.extend(one.clone());
-        kept.extend([
-            Piece::Sql(", "),
-            Piece::Number(result.scale.into()),
-            Piece::Sql(")"),
-        ]);
-        cut.push(Piece::Sql("("));
-        cut.extend(one);
-        cut.push(Piece::Sql(") % "));
-        cut.extend(last_decimal(result.scale));
+        kept.extend(cut_at(result.scale, one.clone()));
+        cut.extend(cut_off(result.scale, one));
         cut.push(Piece::Sql(" + "));
+    }
+    let mut last = product(fraction(0, left), fraction(1, right));
+    if scale == MAX_SCALE && !cut.is_empty() {
+        kept.push(Piece::Sql(" + "));
+        kept.extend(cut_at(result.scale, last.clone()));
+        let cut_last = cut_at(result.scale, last.clone());
+        last.insert(0, Piece::Sql("("));
+        last.push(Piece::Sql(" - "));
+        last.extend(cut_last);
+        last.push(Piece::Sql(")"));
     }
     kept.push(Piece::Sql(" + round("));
     kept.extend(cut);
-    kept.extend(product(fraction(0), fraction(1)));
+    kept.extend(last);
     kept.extend([
         Piece::Sql(", "),
         Piece::Number(result.scale.into()),
@@ -62,6 +65,27 @@ pub(crate) fn product_in_parts(
         Piece::Sql("))"),
     ]);
     Some(kept)
+}
+
+/// `value` without what is after `scale` decimals.
+fn cut_at(scale: u8, value: Vec<Piece>) -> Vec<Piece> {
+    let mut pieces = vec![Piece::Sql("trunc(")];
+    pieces.extend(value);
+    pieces.extend([
+        Piece::Sql(", "),
+        Piece::Number(scale.into()),
+        Piece::Sql(")"),
+    ]);
+    pieces
+}
+
+/// What `cut_at` leaves out.
+fn cut_off(scale: u8, value: Vec<Piece>) -> Vec<Piece> {
+    let mut pieces = vec![Piece::Sql("(")];
+    pieces.extend(value);
+    pieces.push(Piece::Sql(") % "));
+    pieces.extend(last_decimal(scale));
+    pieces
 }
 
 fn product(left: Vec<Piece>, right: Vec<Piece>) -> Vec<Piece> {
@@ -80,12 +104,13 @@ fn whole_part(operand: usize) -> Vec<Piece> {
 }
 
 /// What is after the point, with the operand's sign.
-fn fraction(operand: usize) -> Vec<Piece> {
-    vec![
-        Piece::Sql("("),
-        Piece::Operand(operand),
-        Piece::Sql(" % 1)"),
-    ]
+fn fraction(operand: usize, kind: DecimalType) -> Vec<Piece> {
+    let one = if kind.scale > MAX_PRECISION - WRITTEN_DIGITS {
+        " % 1.0)"
+    } else {
+        " % 1)"
+    };
+    vec![Piece::Sql("("), Piece::Operand(operand), Piece::Sql(one)]
 }
 
 /// One in the last of `scale` decimals.
