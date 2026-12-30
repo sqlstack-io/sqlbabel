@@ -23,6 +23,8 @@ paths = [
   "scripts/check_form_progress*",
   "scripts/form_progress/*",
   "scripts/form_requirements/*",
+  "scripts/check_hidden_cases*",
+  "scripts/hidden_cases/*",
   "tools/sqlbabel-form-check/*",
   "scripts/check_tree_walls*",
   "scripts/tree_walls/*",

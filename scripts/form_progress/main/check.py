@@ -12,9 +12,11 @@ from scripts.form_progress._helpers.problems import feature_problems
 from scripts.form_progress._helpers.read import read_answers, read_requirements
 from scripts.form_progress._helpers.shown import show_requirements
 from scripts.form_progress._helpers.summary import progress_text
-from scripts.form_progress.constants import PROGRESS_FILE, SHOW_FORMS
+from scripts.form_progress.constants import ANSWERS_DIRECTORY, PROGRESS_FILE, SHOW_FORMS
+from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.main.work_out import work_out
-from scripts.form_progress.models import Progress
+from scripts.form_progress.models import Progress, Requirement
+from scripts.hidden_cases.main.where_it_stands import where_it_stands
 
 
 def run_form_progress(argv: list[str] | None = None) -> int:
@@ -30,12 +32,10 @@ def run_form_progress(argv: list[str] | None = None) -> int:
     progress: dict[str, Progress] = {}
     for name, requirements in read_requirements(root=root).items():
         problems += feature_problems(form_list=form_list, name=name, requirements=requirements)
-        progress[name] = work_out(
+        progress[name] = _progress(
             requirements=requirements,
-            shown=show_requirements(
-                program=arguments.show_forms.resolve(), requirements=requirements
-            ),
-            answers=read_answers(root=root, name=name),
+            program=arguments.show_forms.resolve(),
+            answers=root / ANSWERS_DIRECTORY / name,
         )
         problems += progress[name].problems
     text: str = progress_text(forms=len(form_list.forms), progress=progress)
@@ -44,7 +44,27 @@ def run_form_progress(argv: list[str] | None = None) -> int:
         path.write_text(text, encoding="utf-8")
     elif not path.is_file() or path.read_text(encoding="utf-8") != text:
         problems.append(f"{PROGRESS_FILE} is out of date: run `make form-progress-update`")
-    for problem in problems:
-        print(f"form progress: {problem}", file=sys.stderr)
-    print(f"form progress: {'FAILED' if problems else 'passed'}", file=sys.stderr)
+    return _report(
+        problems=problems,
+        standings={name: where_it_stands(root=root, form=name) for name in progress},
+    )
+
+
+def _progress(*, requirements: tuple[Requirement, ...], program: Path, answers: Path) -> Progress:
+    return work_out(
+        requirements=requirements,
+        asked=tuple(required_rows(requirement) for requirement in requirements),
+        shown=show_requirements(program=program, requirements=requirements),
+        answers=read_answers(directory=answers),
+    )
+
+
+def _report(*, problems: list[str], standings: dict[str, str]) -> int:
+    lines: list[str] = [
+        *problems,
+        *(f"{name}: hidden cases {standing}" for name, standing in standings.items()),
+        "FAILED" if problems else "passed",
+    ]
+    for line in lines:
+        print(f"form progress: {line}", file=sys.stderr)
     return 1 if problems else 0
