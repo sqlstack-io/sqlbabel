@@ -1,0 +1,4391 @@
+# First spellings of the forms. None is proof: each ran once on a small table at most, and
+# Snowflake's have not run on Snowflake. README.md describes the table t and the fields.
+
+[[spelling]]
+form = "Select and alias"
+snowflake = { query = "SELECT i AS a FROM t" }
+databricks = { query = "SELECT i AS a FROM t" }
+bigquery = { query = "SELECT i AS a FROM t" }
+postgres = { query = "SELECT i AS a FROM t" }
+clickhouse = { query = "SELECT i AS a FROM t" }
+duckdb = { query = "SELECT i AS a FROM t" }
+
+[[spelling]]
+form = "DISTINCT"
+snowflake = { query = "SELECT DISTINCT i AS a FROM t" }
+databricks = { query = "SELECT DISTINCT i AS a FROM t" }
+bigquery = { query = "SELECT DISTINCT i AS a FROM t" }
+postgres = { query = "SELECT DISTINCT i AS a FROM t" }
+clickhouse = { query = "SELECT DISTINCT i AS a FROM t" }
+duckdb = { query = "SELECT DISTINCT i AS a FROM t" }
+
+[[spelling]]
+form = "Star without some columns"
+rewritten = ["postgres"]
+snowflake = { query = "SELECT * EXCLUDE (i) FROM (SELECT i, j FROM t) q" }
+databricks = { query = "SELECT * EXCEPT (i) FROM (SELECT i, j FROM t) q" }
+bigquery = { query = "SELECT * EXCEPT (i) FROM (SELECT i, j FROM t) q" }
+postgres = { query = "SELECT j FROM (SELECT i, j FROM t) q" }
+clickhouse = { query = "SELECT * EXCEPT (i) FROM (SELECT i, j FROM t) q" }
+duckdb = { query = "SELECT * EXCLUDE (i) FROM (SELECT i, j FROM t) q" }
+
+[[spelling]]
+form = "Subquery in FROM"
+snowflake = { query = "SELECT q.i FROM (SELECT i FROM t) q" }
+databricks = { query = "SELECT q.i FROM (SELECT i FROM t) q" }
+bigquery = { query = "SELECT q.i FROM (SELECT i FROM t) q" }
+postgres = { query = "SELECT q.i FROM (SELECT i FROM t) q" }
+clickhouse = { query = "SELECT q.i FROM (SELECT i FROM t) q" }
+duckdb = { query = "SELECT q.i FROM (SELECT i FROM t) q" }
+
+[[spelling]]
+form = "WHERE"
+snowflake = { query = "SELECT i FROM t WHERE i > 1" }
+databricks = { query = "SELECT i FROM t WHERE i > 1" }
+bigquery = { query = "SELECT i FROM t WHERE i > 1" }
+postgres = { query = "SELECT i FROM t WHERE i > 1" }
+clickhouse = { query = "SELECT i FROM t WHERE i > 1" }
+duckdb = { query = "SELECT i FROM t WHERE i > 1" }
+
+[[spelling]]
+form = "Inner join"
+snowflake = { query = "SELECT x.i FROM t x JOIN t y ON x.i = y.i" }
+databricks = { query = "SELECT x.i FROM t x JOIN t y ON x.i = y.i" }
+bigquery = { query = "SELECT x.i FROM t x JOIN t y ON x.i = y.i" }
+postgres = { query = "SELECT x.i FROM t x JOIN t y ON x.i = y.i" }
+clickhouse = { query = "SELECT x.i FROM t x JOIN t y ON x.i = y.i" }
+duckdb = { query = "SELECT x.i FROM t x JOIN t y ON x.i = y.i" }
+
+[[spelling]]
+form = "Cross join"
+snowflake = { query = "SELECT x.i FROM t x CROSS JOIN t y" }
+databricks = { query = "SELECT x.i FROM t x CROSS JOIN t y" }
+bigquery = { query = "SELECT x.i FROM t x CROSS JOIN t y" }
+postgres = { query = "SELECT x.i FROM t x CROSS JOIN t y" }
+clickhouse = { query = "SELECT x.i FROM t x CROSS JOIN t y" }
+duckdb = { query = "SELECT x.i FROM t x CROSS JOIN t y" }
+
+[[spelling]]
+form = "Left join"
+snowflake = { query = "SELECT y.i FROM t x LEFT JOIN t y ON x.i = y.j" }
+databricks = { query = "SELECT y.i FROM t x LEFT JOIN t y ON x.i = y.j" }
+bigquery = { query = "SELECT y.i FROM t x LEFT JOIN t y ON x.i = y.j" }
+postgres = { query = "SELECT y.i FROM t x LEFT JOIN t y ON x.i = y.j" }
+clickhouse = { query = "SELECT y.i FROM t x LEFT JOIN t y ON x.i = y.j SETTINGS join_use_nulls = 1" }
+duckdb = { query = "SELECT y.i FROM t x LEFT JOIN t y ON x.i = y.j" }
+
+[[spelling]]
+form = "Right join"
+snowflake = { query = "SELECT x.i FROM t x RIGHT JOIN t y ON x.i = y.j" }
+databricks = { query = "SELECT x.i FROM t x RIGHT JOIN t y ON x.i = y.j" }
+bigquery = { query = "SELECT x.i FROM t x RIGHT JOIN t y ON x.i = y.j" }
+postgres = { query = "SELECT x.i FROM t x RIGHT JOIN t y ON x.i = y.j" }
+clickhouse = { query = "SELECT x.i FROM t x RIGHT JOIN t y ON x.i = y.j SETTINGS join_use_nulls = 1" }
+duckdb = { query = "SELECT x.i FROM t x RIGHT JOIN t y ON x.i = y.j" }
+
+[[spelling]]
+form = "Full join"
+snowflake = { query = "SELECT count(*) FROM t x FULL JOIN t y ON x.i = y.j" }
+databricks = { query = "SELECT count(*) FROM t x FULL JOIN t y ON x.i = y.j" }
+bigquery = { query = "SELECT count(*) FROM t x FULL JOIN t y ON x.i = y.j" }
+postgres = { query = "SELECT count(*) FROM t x FULL JOIN t y ON x.i = y.j" }
+clickhouse = { query = "SELECT count(*) FROM t x FULL JOIN t y ON x.i = y.j" }
+duckdb = { query = "SELECT count(*) FROM t x FULL JOIN t y ON x.i = y.j" }
+
+[[spelling]]
+form = "Join USING"
+snowflake = { query = "SELECT i FROM t x JOIN t y USING (i)" }
+databricks = { query = "SELECT i FROM t x JOIN t y USING (i)" }
+bigquery = { query = "SELECT i FROM t x JOIN t y USING (i)" }
+postgres = { query = "SELECT i FROM t x JOIN t y USING (i)" }
+clickhouse = { query = "SELECT i FROM t x JOIN t y USING (i)" }
+duckdb = { query = "SELECT i FROM t x JOIN t y USING (i)" }
+
+[[spelling]]
+form = "GROUP BY"
+snowflake = { query = "SELECT k, count(*) FROM t GROUP BY k" }
+databricks = { query = "SELECT k, count(*) FROM t GROUP BY k" }
+bigquery = { query = "SELECT k, count(*) FROM t GROUP BY k" }
+postgres = { query = "SELECT k, count(*) FROM t GROUP BY k" }
+clickhouse = { query = "SELECT k, count(*) FROM t GROUP BY k" }
+duckdb = { query = "SELECT k, count(*) FROM t GROUP BY k" }
+
+[[spelling]]
+form = "HAVING"
+snowflake = { query = "SELECT k FROM t GROUP BY k HAVING count(*) > 0" }
+databricks = { query = "SELECT k FROM t GROUP BY k HAVING count(*) > 0" }
+bigquery = { query = "SELECT k FROM t GROUP BY k HAVING count(*) > 0" }
+postgres = { query = "SELECT k FROM t GROUP BY k HAVING count(*) > 0" }
+clickhouse = { query = "SELECT k FROM t GROUP BY k HAVING count(*) > 0" }
+duckdb = { query = "SELECT k FROM t GROUP BY k HAVING count(*) > 0" }
+
+[[spelling]]
+form = "ORDER BY with NULL order"
+snowflake = { query = "SELECT z FROM t ORDER BY z DESC NULLS LAST" }
+databricks = { query = "SELECT z FROM t ORDER BY z DESC NULLS LAST" }
+bigquery = { query = "SELECT z FROM t ORDER BY z DESC NULLS LAST" }
+postgres = { query = "SELECT z FROM t ORDER BY z DESC NULLS LAST" }
+clickhouse = { query = "SELECT z FROM t ORDER BY z DESC NULLS LAST" }
+duckdb = { query = "SELECT z FROM t ORDER BY z DESC NULLS LAST" }
+
+[[spelling]]
+form = "LIMIT and OFFSET"
+snowflake = { query = "SELECT i FROM t ORDER BY i LIMIT 1 OFFSET 0" }
+databricks = { query = "SELECT i FROM t ORDER BY i LIMIT 1 OFFSET 0" }
+bigquery = { query = "SELECT i FROM t ORDER BY i LIMIT 1 OFFSET 0" }
+postgres = { query = "SELECT i FROM t ORDER BY i LIMIT 1 OFFSET 0" }
+clickhouse = { query = "SELECT i FROM t ORDER BY i LIMIT 1 OFFSET 0" }
+duckdb = { query = "SELECT i FROM t ORDER BY i LIMIT 1 OFFSET 0" }
+
+[[spelling]]
+form = "WITH"
+snowflake = { query = "WITH q AS (SELECT i FROM t) SELECT i FROM q" }
+databricks = { query = "WITH q AS (SELECT i FROM t) SELECT i FROM q" }
+bigquery = { query = "WITH q AS (SELECT i FROM t) SELECT i FROM q" }
+postgres = { query = "WITH q AS (SELECT i FROM t) SELECT i FROM q" }
+clickhouse = { query = "WITH q AS (SELECT i FROM t) SELECT i FROM q" }
+duckdb = { query = "WITH q AS (SELECT i FROM t) SELECT i FROM q" }
+
+[[spelling]]
+form = "Recursive WITH"
+snowflake = { query = "WITH RECURSIVE r AS (SELECT 1 AS a UNION ALL SELECT a + 1 FROM r WHERE a < 3) SELECT max(a) FROM r" }
+databricks = { query = "WITH RECURSIVE r AS (SELECT 1 AS a UNION ALL SELECT a + 1 FROM r WHERE a < 3) SELECT max(a) FROM r" }
+bigquery = { query = "WITH RECURSIVE r AS (SELECT 1 AS a UNION ALL SELECT a + 1 FROM r WHERE a < 3) SELECT max(a) FROM r" }
+postgres = { query = "WITH RECURSIVE r AS (SELECT 1 AS a UNION ALL SELECT a + 1 FROM r WHERE a < 3) SELECT max(a) FROM r" }
+clickhouse = { query = "WITH RECURSIVE r AS (SELECT toUInt64(1) AS a UNION ALL SELECT a + 1 FROM r WHERE a < 3) SELECT max(a) FROM r" }
+duckdb = { query = "WITH RECURSIVE r AS (SELECT 1 AS a UNION ALL SELECT a + 1 FROM r WHERE a < 3) SELECT max(a) FROM r" }
+
+[[spelling]]
+form = "UNION ALL"
+snowflake = { query = "SELECT i FROM t UNION ALL SELECT i FROM t" }
+databricks = { query = "SELECT i FROM t UNION ALL SELECT i FROM t" }
+bigquery = { query = "SELECT i FROM t UNION ALL SELECT i FROM t" }
+postgres = { query = "SELECT i FROM t UNION ALL SELECT i FROM t" }
+clickhouse = { query = "SELECT i FROM t UNION ALL SELECT i FROM t" }
+duckdb = { query = "SELECT i FROM t UNION ALL SELECT i FROM t" }
+
+[[spelling]]
+form = "UNION without duplicates"
+snowflake = { query = "SELECT i FROM t UNION SELECT i FROM t" }
+databricks = { query = "SELECT i FROM t UNION SELECT i FROM t" }
+bigquery = { query = "SELECT i FROM t UNION DISTINCT SELECT i FROM t" }
+postgres = { query = "SELECT i FROM t UNION SELECT i FROM t" }
+clickhouse = { query = "SELECT i FROM t UNION DISTINCT SELECT i FROM t" }
+duckdb = { query = "SELECT i FROM t UNION SELECT i FROM t" }
+
+[[spelling]]
+form = "INTERSECT"
+snowflake = { query = "SELECT i FROM t INTERSECT SELECT i FROM t" }
+databricks = { query = "SELECT i FROM t INTERSECT SELECT i FROM t" }
+bigquery = { query = "SELECT i FROM t INTERSECT DISTINCT SELECT i FROM t" }
+postgres = { query = "SELECT i FROM t INTERSECT SELECT i FROM t" }
+clickhouse = { query = "SELECT i FROM t INTERSECT DISTINCT SELECT i FROM t" }
+duckdb = { query = "SELECT i FROM t INTERSECT SELECT i FROM t" }
+
+[[spelling]]
+form = "EXCEPT"
+snowflake = { query = "SELECT i FROM t EXCEPT SELECT j FROM t" }
+databricks = { query = "SELECT i FROM t EXCEPT SELECT j FROM t" }
+bigquery = { query = "SELECT i FROM t EXCEPT DISTINCT SELECT j FROM t" }
+postgres = { query = "SELECT i FROM t EXCEPT SELECT j FROM t" }
+clickhouse = { query = "SELECT i FROM t EXCEPT DISTINCT SELECT j FROM t" }
+duckdb = { query = "SELECT i FROM t EXCEPT SELECT j FROM t" }
+
+[[spelling]]
+form = "Subquery as a value"
+snowflake = { expression = "(SELECT max(i) FROM t)" }
+databricks = { expression = "(SELECT max(i) FROM t)" }
+bigquery = { expression = "(SELECT max(i) FROM t)" }
+postgres = { expression = "(SELECT max(i) FROM t)" }
+clickhouse = { expression = "(SELECT max(i) FROM t)" }
+duckdb = { expression = "(SELECT max(i) FROM t)" }
+
+[[spelling]]
+form = "EXISTS"
+snowflake = { query = "SELECT i FROM t WHERE EXISTS (SELECT 1 FROM t y WHERE y.i = 7)" }
+databricks = { query = "SELECT i FROM t WHERE EXISTS (SELECT 1 FROM t y WHERE y.i = 7)" }
+bigquery = { query = "SELECT i FROM t WHERE EXISTS (SELECT 1 FROM t y WHERE y.i = 7)" }
+postgres = { query = "SELECT i FROM t WHERE EXISTS (SELECT 1 FROM t y WHERE y.i = 7)" }
+clickhouse = { query = "SELECT i FROM t WHERE EXISTS (SELECT 1 FROM t y WHERE y.i = 7)" }
+duckdb = { query = "SELECT i FROM t WHERE EXISTS (SELECT 1 FROM t y WHERE y.i = 7)" }
+
+[[spelling]]
+form = "IN subquery"
+snowflake = { query = "SELECT i FROM t WHERE i IN (SELECT i FROM t)" }
+databricks = { query = "SELECT i FROM t WHERE i IN (SELECT i FROM t)" }
+bigquery = { query = "SELECT i FROM t WHERE i IN (SELECT i FROM t)" }
+postgres = { query = "SELECT i FROM t WHERE i IN (SELECT i FROM t)" }
+clickhouse = { query = "SELECT i FROM t WHERE i IN (SELECT i FROM t)" }
+duckdb = { query = "SELECT i FROM t WHERE i IN (SELECT i FROM t)" }
+
+[[spelling]]
+form = "NOT IN subquery"
+snowflake = { query = "SELECT i FROM t WHERE i NOT IN (SELECT j FROM t)" }
+databricks = { query = "SELECT i FROM t WHERE i NOT IN (SELECT j FROM t)" }
+bigquery = { query = "SELECT i FROM t WHERE i NOT IN (SELECT j FROM t)" }
+postgres = { query = "SELECT i FROM t WHERE i NOT IN (SELECT j FROM t)" }
+clickhouse = { query = "SELECT i FROM t WHERE i NOT IN (SELECT j FROM t)" }
+duckdb = { query = "SELECT i FROM t WHERE i NOT IN (SELECT j FROM t)" }
+
+[[spelling]]
+form = "ROLLUP"
+snowflake = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY ROLLUP (k)) q" }
+databricks = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY ROLLUP (k)) q" }
+bigquery = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY ROLLUP (k)) q" }
+postgres = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY ROLLUP (k)) q" }
+clickhouse = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY ROLLUP (k)) q" }
+duckdb = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY ROLLUP (k)) q" }
+
+[[spelling]]
+form = "CUBE"
+snowflake = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY CUBE (k)) q" }
+databricks = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY CUBE (k)) q" }
+bigquery = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY CUBE (k)) q" }
+postgres = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY CUBE (k)) q" }
+clickhouse = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY CUBE (k)) q" }
+duckdb = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY CUBE (k)) q" }
+
+[[spelling]]
+form = "GROUPING SETS"
+snowflake = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY GROUPING SETS ((k), ())) q" }
+databricks = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY GROUPING SETS ((k), ())) q" }
+bigquery = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY GROUPING SETS ((k), ())) q" }
+postgres = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY GROUPING SETS ((k), ())) q" }
+clickhouse = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY GROUPING SETS ((k), ())) q" }
+duckdb = { query = "SELECT count(*) FROM (SELECT k, count(*) c FROM t GROUP BY GROUPING SETS ((k), ())) q" }
+
+[[spelling]]
+form = "GROUPING()"
+snowflake = { query = "SELECT max(g) FROM (SELECT GROUPING(k) g FROM t GROUP BY ROLLUP (k)) q" }
+databricks = { query = "SELECT max(g) FROM (SELECT GROUPING(k) g FROM t GROUP BY ROLLUP (k)) q" }
+bigquery = { query = "SELECT max(g) FROM (SELECT GROUPING(k) g FROM t GROUP BY ROLLUP (k)) q" }
+postgres = { query = "SELECT max(g) FROM (SELECT GROUPING(k) g FROM t GROUP BY ROLLUP (k)) q" }
+clickhouse = { query = "SELECT max(g) FROM (SELECT GROUPING(k) g FROM t GROUP BY ROLLUP (k)) q" }
+duckdb = { query = "SELECT max(g) FROM (SELECT GROUPING(k) g FROM t GROUP BY ROLLUP (k)) q" }
+
+[[spelling]]
+form = "VALUES"
+rewritten = ["bigquery"]
+snowflake = { query = "SELECT count(*) FROM (VALUES (1), (2)) v" }
+databricks = { query = "SELECT count(*) FROM (VALUES (1), (2)) v" }
+bigquery = { query = "SELECT count(*) FROM UNNEST([1, 2]) v" }
+postgres = { query = "SELECT count(*) FROM (VALUES (1), (2)) v" }
+clickhouse = { query = "SELECT count(*) FROM (VALUES (1), (2)) v" }
+duckdb = { query = "SELECT count(*) FROM (VALUES (1), (2)) v" }
+
+[[spelling]]
+form = "QUALIFY"
+rewritten = ["postgres"]
+snowflake = { query = "SELECT i FROM t QUALIFY ROW_NUMBER() OVER (ORDER BY i) = 1" }
+databricks = { query = "SELECT i FROM t QUALIFY ROW_NUMBER() OVER (ORDER BY i) = 1" }
+bigquery = { query = "SELECT i FROM t QUALIFY ROW_NUMBER() OVER (ORDER BY i) = 1" }
+postgres = { query = "SELECT i FROM (SELECT i, ROW_NUMBER() OVER (ORDER BY i) rn FROM t) q WHERE rn = 1" }
+clickhouse = { query = "SELECT i FROM t QUALIFY ROW_NUMBER() OVER (ORDER BY i) = 1" }
+duckdb = { query = "SELECT i FROM t QUALIFY ROW_NUMBER() OVER (ORDER BY i) = 1" }
+
+[[spelling]]
+form = "Equal, not equal"
+snowflake = { expression = "i = j" }
+databricks = { expression = "i = j" }
+bigquery = { expression = "i = j" }
+postgres = { expression = "i = j" }
+clickhouse = { expression = "i = j" }
+duckdb = { expression = "i = j" }
+
+[[spelling]]
+form = "Less than, greater than"
+snowflake = { expression = "i > j" }
+databricks = { expression = "i > j" }
+bigquery = { expression = "i > j" }
+postgres = { expression = "i > j" }
+clickhouse = { expression = "i > j" }
+duckdb = { expression = "i > j" }
+
+[[spelling]]
+form = "AND, OR, NOT"
+snowflake = { expression = "NOT (i > j AND b)" }
+databricks = { expression = "NOT (i > j AND b)" }
+bigquery = { expression = "NOT (i > j AND b)" }
+postgres = { expression = "NOT (i > j AND b)" }
+clickhouse = { expression = "NOT (i > j AND b)" }
+duckdb = { expression = "NOT (i > j AND b)" }
+
+[[spelling]]
+form = "IS NULL"
+snowflake = { expression = "z IS NULL" }
+databricks = { expression = "z IS NULL" }
+bigquery = { expression = "z IS NULL" }
+postgres = { expression = "z IS NULL" }
+clickhouse = { expression = "z IS NULL" }
+duckdb = { expression = "z IS NULL" }
+
+[[spelling]]
+form = "IS TRUE, IS FALSE"
+rewritten = ["clickhouse"]
+snowflake = { expression = "b IS TRUE" }
+databricks = { expression = "b IS TRUE" }
+bigquery = { expression = "b IS TRUE" }
+postgres = { expression = "b IS TRUE" }
+clickhouse = { expression = "ifNull(b, false)" }
+duckdb = { expression = "b IS TRUE" }
+
+[[spelling]]
+form = "NULL-safe equal"
+snowflake = { expression = "z IS NOT DISTINCT FROM s" }
+databricks = { expression = "z IS NOT DISTINCT FROM s" }
+bigquery = { expression = "z IS NOT DISTINCT FROM s" }
+postgres = { expression = "z IS NOT DISTINCT FROM s" }
+clickhouse = { expression = "z IS NOT DISTINCT FROM s" }
+duckdb = { expression = "z IS NOT DISTINCT FROM s" }
+
+[[spelling]]
+form = "BETWEEN"
+snowflake = { expression = "i BETWEEN 1 AND 9" }
+databricks = { expression = "i BETWEEN 1 AND 9" }
+bigquery = { expression = "i BETWEEN 1 AND 9" }
+postgres = { expression = "i BETWEEN 1 AND 9" }
+clickhouse = { expression = "i BETWEEN 1 AND 9" }
+duckdb = { expression = "i BETWEEN 1 AND 9" }
+
+[[spelling]]
+form = "IN list"
+snowflake = { expression = "i IN (1, 7)" }
+databricks = { expression = "i IN (1, 7)" }
+bigquery = { expression = "i IN (1, 7)" }
+postgres = { expression = "i IN (1, 7)" }
+clickhouse = { expression = "i IN (1, 7)" }
+duckdb = { expression = "i IN (1, 7)" }
+
+[[spelling]]
+form = "CASE"
+snowflake = { expression = "CASE WHEN i > j THEN 'y' ELSE 'n' END" }
+databricks = { expression = "CASE WHEN i > j THEN 'y' ELSE 'n' END" }
+bigquery = { expression = "CASE WHEN i > j THEN 'y' ELSE 'n' END" }
+postgres = { expression = "CASE WHEN i > j THEN 'y' ELSE 'n' END" }
+clickhouse = { expression = "CASE WHEN i > j THEN 'y' ELSE 'n' END" }
+duckdb = { expression = "CASE WHEN i > j THEN 'y' ELSE 'n' END" }
+
+[[spelling]]
+form = "IF"
+rewritten = ["postgres"]
+snowflake = { expression = "IFF(i > j, 1, 0)" }
+databricks = { expression = "IF(i > j, 1, 0)" }
+bigquery = { expression = "IF(i > j, 1, 0)" }
+postgres = { expression = "CASE WHEN i > j THEN 1 ELSE 0 END" }
+clickhouse = { expression = "if(i > j, 1, 0)" }
+duckdb = { expression = "IF(i > j, 1, 0)" }
+
+[[spelling]]
+form = "COALESCE"
+snowflake = { expression = "COALESCE(z, s)" }
+databricks = { expression = "COALESCE(z, s)" }
+bigquery = { expression = "COALESCE(z, s)" }
+postgres = { expression = "COALESCE(z, s)" }
+clickhouse = { expression = "COALESCE(z, s)" }
+duckdb = { expression = "COALESCE(z, s)" }
+
+[[spelling]]
+form = "NULLIF"
+snowflake = { expression = "NULLIF(i, 7)" }
+databricks = { expression = "NULLIF(i, 7)" }
+bigquery = { expression = "NULLIF(i, 7)" }
+postgres = { expression = "NULLIF(i, 7)" }
+clickhouse = { expression = "NULLIF(i, 7)" }
+duckdb = { expression = "NULLIF(i, 7)" }
+
+[[spelling]]
+form = "LIKE"
+snowflake = { expression = "s LIKE 'Ab%'" }
+databricks = { expression = "s LIKE 'Ab%'" }
+bigquery = { expression = "s LIKE 'Ab%'" }
+postgres = { expression = "s LIKE 'Ab%'" }
+clickhouse = { expression = "s LIKE 'Ab%'" }
+duckdb = { expression = "s LIKE 'Ab%'" }
+
+[[spelling]]
+form = "ILIKE"
+rewritten = ["bigquery"]
+snowflake = { expression = "s ILIKE 'ab%'" }
+databricks = { expression = "s ILIKE 'ab%'" }
+bigquery = { expression = "LOWER(s) LIKE LOWER('ab%')" }
+postgres = { expression = "s ILIKE 'ab%'" }
+clickhouse = { expression = "s ILIKE 'ab%'" }
+duckdb = { expression = "s ILIKE 'ab%'" }
+
+[[spelling]]
+form = "To whole number, rounding"
+rewritten = ["databricks", "clickhouse"]
+snowflake = { expression = "CAST(n + 0.25 AS INT)" }
+databricks = { expression = "CAST(ROUND(n + 0.25) AS BIGINT)" }
+bigquery = { expression = "CAST(n + 0.25 AS INT64)" }
+postgres = { expression = "CAST(n + 0.25 AS BIGINT)" }
+clickhouse = { expression = "toInt64(if(n + 0.25 < 0, -floor(abs(n + 0.25) + 0.5), floor(abs(n + 0.25) + 0.5)))" }
+duckdb = { expression = "CAST(n + 0.25 AS BIGINT)" }
+
+[[spelling]]
+form = "To whole number, cutting off"
+rewritten = ["snowflake", "bigquery", "postgres", "duckdb"]
+snowflake = { expression = "TRUNC(n + 0.25)::INT" }
+databricks = { expression = "CAST(n + 0.25 AS BIGINT)" }
+bigquery = { expression = "CAST(TRUNC(n + 0.25) AS INT64)" }
+postgres = { expression = "CAST(TRUNC(n + 0.25) AS BIGINT)" }
+clickhouse = { expression = "CAST(n + 0.25 AS Int64)" }
+duckdb = { expression = "CAST(TRUNC(n + 0.25) AS BIGINT)" }
+
+[[spelling]]
+form = "To decimal, rounding"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { expression = "CAST(f AS DECIMAL(10,1))" }
+databricks = { expression = "CAST(f AS DECIMAL(10,1))" }
+bigquery = { expression = "ROUND(CAST(f AS NUMERIC), 1)" }
+postgres = { expression = "CAST(f AS DECIMAL(10,1))" }
+clickhouse = { expression = "if(f < 0, -1, 1) * floor(abs(CAST(f AS Decimal(20,6))) * 10 + 0.5) / 10" }
+duckdb = { expression = "CAST(f AS DECIMAL(10,1))" }
+
+[[spelling]]
+form = "To decimal, cutting off"
+rewritten = ["snowflake", "databricks", "bigquery", "postgres", "duckdb"]
+snowflake = { expression = "TRUNC(CAST(f AS DECIMAL(20,6)), 1)" }
+databricks = { expression = "SIGN(f) * FLOOR(ABS(CAST(f AS DECIMAL(20,6))) * 10) / 10" }
+bigquery = { expression = "TRUNC(CAST(f AS NUMERIC), 1)" }
+postgres = { expression = "TRUNC(CAST(f AS DECIMAL(20,6)), 1)" }
+clickhouse = { expression = "CAST(f AS Decimal(10,1))" }
+duckdb = { expression = "TRUNC(CAST(f AS DECIMAL(20,6)) * 10) / 10" }
+
+[[spelling]]
+form = "To floating point"
+snowflake = { expression = "CAST(n AS DOUBLE)" }
+databricks = { expression = "CAST(n AS DOUBLE)" }
+bigquery = { expression = "CAST(n AS FLOAT64)" }
+postgres = { expression = "CAST(n AS DOUBLE PRECISION)" }
+clickhouse = { expression = "CAST(n AS Float64)" }
+duckdb = { expression = "CAST(n AS DOUBLE)" }
+
+[[spelling]]
+form = "Number to text"
+snowflake = { expression = "CAST(n AS VARCHAR)" }
+databricks = { expression = "CAST(n AS STRING)" }
+bigquery = { expression = "CAST(n AS STRING)" }
+postgres = { expression = "CAST(n AS VARCHAR)" }
+clickhouse = { expression = "toString(n)" }
+duckdb = { expression = "CAST(n AS VARCHAR)" }
+
+[[spelling]]
+form = "Date to text"
+snowflake = { expression = "CAST(d AS VARCHAR)" }
+databricks = { expression = "CAST(d AS STRING)" }
+bigquery = { expression = "CAST(d AS STRING)" }
+postgres = { expression = "CAST(d AS VARCHAR)" }
+clickhouse = { expression = "toString(d)" }
+duckdb = { expression = "CAST(d AS VARCHAR)" }
+
+[[spelling]]
+form = "Timestamp to text"
+snowflake = { expression = "CAST(ts AS VARCHAR)" }
+databricks = { expression = "CAST(ts AS STRING)" }
+bigquery = { expression = "CAST(ts AS STRING)" }
+postgres = { expression = "CAST(ts AS VARCHAR)" }
+clickhouse = { expression = "toString(ts)" }
+duckdb = { expression = "CAST(ts AS VARCHAR)" }
+
+[[spelling]]
+form = "Boolean to text"
+snowflake = { expression = "CAST(b AS VARCHAR)" }
+databricks = { expression = "CAST(b AS STRING)" }
+bigquery = { expression = "CAST(b AS STRING)" }
+postgres = { expression = "CAST(b AS VARCHAR)" }
+clickhouse = { expression = "toString(b)" }
+duckdb = { expression = "CAST(b AS VARCHAR)" }
+
+[[spelling]]
+form = "Text to number"
+snowflake = { expression = "CAST('12.5' AS DECIMAL(10,2))" }
+databricks = { expression = "CAST('12.5' AS DECIMAL(10,2))" }
+bigquery = { expression = "CAST('12.5' AS NUMERIC)" }
+postgres = { expression = "CAST('12.5' AS DECIMAL(10,2))" }
+clickhouse = { expression = "CAST('12.5' AS DECIMAL(10,2))" }
+duckdb = { expression = "CAST('12.5' AS DECIMAL(10,2))" }
+
+[[spelling]]
+form = "Text to date"
+snowflake = { expression = "CAST('2024-03-15' AS DATE)" }
+databricks = { expression = "CAST('2024-03-15' AS DATE)" }
+bigquery = { expression = "CAST('2024-03-15' AS DATE)" }
+postgres = { expression = "CAST('2024-03-15' AS DATE)" }
+clickhouse = { expression = "CAST('2024-03-15' AS DATE)" }
+duckdb = { expression = "CAST('2024-03-15' AS DATE)" }
+
+[[spelling]]
+form = "Text to timestamp"
+snowflake = { expression = "CAST('2024-03-15 10:20:30' AS TIMESTAMP_NTZ)" }
+databricks = { expression = "CAST('2024-03-15 10:20:30' AS TIMESTAMP_NTZ)" }
+bigquery = { expression = "CAST('2024-03-15 10:20:30' AS DATETIME)" }
+postgres = { expression = "CAST('2024-03-15 10:20:30' AS TIMESTAMP)" }
+clickhouse = { expression = "CAST('2024-03-15 10:20:30' AS DateTime)" }
+duckdb = { expression = "CAST('2024-03-15 10:20:30' AS TIMESTAMP)" }
+
+[[spelling]]
+form = "Timestamp to date"
+snowflake = { expression = "CAST(ts AS DATE)" }
+databricks = { expression = "CAST(ts AS DATE)" }
+bigquery = { expression = "CAST(ts AS DATE)" }
+postgres = { expression = "CAST(ts AS DATE)" }
+clickhouse = { expression = "CAST(ts AS DATE)" }
+duckdb = { expression = "CAST(ts AS DATE)" }
+
+[[spelling]]
+form = "Date to timestamp"
+snowflake = { expression = "CAST(d AS TIMESTAMP_NTZ)" }
+databricks = { expression = "CAST(d AS TIMESTAMP_NTZ)" }
+bigquery = { expression = "CAST(d AS DATETIME)" }
+postgres = { expression = "CAST(d AS TIMESTAMP)" }
+clickhouse = { expression = "CAST(d AS DateTime)" }
+duckdb = { expression = "CAST(d AS TIMESTAMP)" }
+
+[[spelling]]
+form = "To boolean"
+snowflake = { expression = "CAST(i AS BOOLEAN)" }
+databricks = { expression = "CAST(i AS BOOLEAN)" }
+bigquery = { expression = "CAST(i AS BOOL)" }
+postgres = { expression = "CAST(CAST(i AS INT) AS BOOLEAN)" }
+clickhouse = { expression = "CAST(i AS Bool)" }
+duckdb = { expression = "CAST(i AS BOOLEAN)" }
+
+[[spelling]]
+form = "Cast that gives NULL on failure"
+rewritten = ["postgres"]
+snowflake = { expression = "TRY_CAST(s AS INT)" }
+databricks = { expression = "TRY_CAST(s AS INT)" }
+bigquery = { expression = "SAFE_CAST(s AS INT64)" }
+postgres = { expression = "CASE WHEN pg_input_is_valid(s, 'int') THEN CAST(s AS INT) END" }
+clickhouse = { expression = "toInt64OrNull(s)" }
+duckdb = { expression = "TRY_CAST(s AS INT)" }
+
+[[spelling]]
+form = "Add"
+snowflake = { expression = "n + m" }
+databricks = { expression = "n + m" }
+bigquery = { expression = "n + m" }
+postgres = { expression = "n + m" }
+clickhouse = { expression = "n + m" }
+duckdb = { expression = "n + m" }
+
+[[spelling]]
+form = "Subtract"
+snowflake = { expression = "n - m" }
+databricks = { expression = "n - m" }
+bigquery = { expression = "n - m" }
+postgres = { expression = "n - m" }
+clickhouse = { expression = "n - m" }
+duckdb = { expression = "n - m" }
+
+[[spelling]]
+form = "Multiply"
+snowflake = { expression = "n * m" }
+databricks = { expression = "n * m" }
+bigquery = { expression = "n * m" }
+postgres = { expression = "n * m" }
+clickhouse = { expression = "n * m" }
+duckdb = { expression = "n * m" }
+
+[[spelling]]
+form = "Negate"
+snowflake = { expression = "-n" }
+databricks = { expression = "-n" }
+bigquery = { expression = "-n" }
+postgres = { expression = "-n" }
+clickhouse = { expression = "-n" }
+duckdb = { expression = "-n" }
+
+[[spelling]]
+form = "Divide, exact decimal"
+rewritten = ["clickhouse", "duckdb"]
+snowflake = { expression = "n / m" }
+databricks = { expression = "n / m" }
+bigquery = { expression = "n / m" }
+postgres = { expression = "n / m" }
+clickhouse = { expression = "CAST(n AS Decimal(38,12)) / m" }
+duckdb = { expression = "CAST(n AS DECIMAL(38,8)) / m" }
+
+[[spelling]]
+form = "Divide, floating point"
+snowflake = { expression = "f / g" }
+databricks = { expression = "f / g" }
+bigquery = { expression = "f / g" }
+postgres = { expression = "f / g" }
+clickhouse = { expression = "f / g" }
+duckdb = { expression = "f / g" }
+
+[[spelling]]
+form = "Divide, whole number"
+rewritten = ["snowflake"]
+snowflake = { expression = "TRUNC(i / j)" }
+databricks = { expression = "i DIV j" }
+bigquery = { expression = "DIV(i, j)" }
+postgres = { expression = "DIV(i, j)" }
+clickhouse = { expression = "intDiv(i, j)" }
+duckdb = { expression = "i // j" }
+
+[[spelling]]
+form = "Remainder"
+snowflake = { expression = "MOD(i, j)" }
+databricks = { expression = "MOD(i, j)" }
+bigquery = { expression = "MOD(i, j)" }
+postgres = { expression = "MOD(i, j)" }
+clickhouse = { expression = "MOD(i, j)" }
+duckdb = { expression = "MOD(i, j)" }
+
+[[spelling]]
+form = "Divide, NULL on zero"
+snowflake = { expression = "i / NULLIF(j - 2, 0)" }
+databricks = { expression = "TRY_DIVIDE(i, j - 2)" }
+bigquery = { expression = "SAFE_DIVIDE(i, j - 2)" }
+postgres = { expression = "i / NULLIF(j - 2, 0)" }
+clickhouse = { expression = "i / NULLIF(j - 2, 0)" }
+duckdb = { expression = "i / NULLIF(j - 2, 0)" }
+
+[[spelling]]
+form = "Divide, 0 on zero"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "DIV0(i, j - 2)" }
+databricks = { expression = "IF(j - 2 = 0, 0, i / (j - 2))" }
+bigquery = { expression = "IF(j - 2 = 0, 0, i / (j - 2))" }
+postgres = { expression = "CASE WHEN j - 2 = 0 THEN 0 ELSE i / (j - 2) END" }
+clickhouse = { expression = "if(j - 2 = 0, 0, i / (j - 2))" }
+duckdb = { expression = "CASE WHEN j - 2 = 0 THEN 0 ELSE i / (j - 2) END" }
+
+[[spelling]]
+form = "Absolute value"
+snowflake = { expression = "ABS(-i)" }
+databricks = { expression = "ABS(-i)" }
+bigquery = { expression = "ABS(-i)" }
+postgres = { expression = "ABS(-i)" }
+clickhouse = { expression = "ABS(-i)" }
+duckdb = { expression = "ABS(-i)" }
+
+[[spelling]]
+form = "Sign"
+snowflake = { expression = "SIGN(n)" }
+databricks = { expression = "SIGN(n)" }
+bigquery = { expression = "SIGN(n)" }
+postgres = { expression = "SIGN(n)" }
+clickhouse = { expression = "SIGN(n)" }
+duckdb = { expression = "SIGN(n)" }
+
+[[spelling]]
+form = "Round, halves away from zero"
+rewritten = ["clickhouse"]
+snowflake = { expression = "ROUND(n * 10, 0)" }
+databricks = { expression = "ROUND(n * 10, 0)" }
+bigquery = { expression = "ROUND(n * 10, 0)" }
+postgres = { expression = "ROUND(n * 10, 0)" }
+clickhouse = { expression = "if(n < 0, -1, 1) * floor(abs(n * 10) + 0.5)" }
+duckdb = { expression = "ROUND(n * 10, 0)" }
+
+[[spelling]]
+form = "Round, halves to even"
+rewritten = ["postgres"]
+snowflake = { expression = "ROUND(n * 10, 0, 'HALF_TO_EVEN')" }
+databricks = { expression = "BROUND(n * 10, 0)" }
+bigquery = { expression = "ROUND(n * 10, 0, 'ROUND_HALF_EVEN')" }
+postgres = { expression = "CASE WHEN ABS(n * 10) % 1 = 0.5 THEN 2 * ROUND(n * 10 / 2) ELSE ROUND(n * 10) END" }
+clickhouse = { expression = "roundBankers(n * 10, 0)" }
+duckdb = { expression = "ROUND_EVEN(n * 10, 0)" }
+
+[[spelling]]
+form = "Floor"
+snowflake = { expression = "FLOOR(n)" }
+databricks = { expression = "FLOOR(n)" }
+bigquery = { expression = "FLOOR(n)" }
+postgres = { expression = "FLOOR(n)" }
+clickhouse = { expression = "FLOOR(n)" }
+duckdb = { expression = "FLOOR(n)" }
+
+[[spelling]]
+form = "Ceiling"
+snowflake = { expression = "CEIL(n)" }
+databricks = { expression = "CEIL(n)" }
+bigquery = { expression = "CEIL(n)" }
+postgres = { expression = "CEIL(n)" }
+clickhouse = { expression = "CEIL(n)" }
+duckdb = { expression = "CEIL(n)" }
+
+[[spelling]]
+form = "Truncate"
+rewritten = ["databricks", "duckdb"]
+snowflake = { expression = "TRUNC(n, 1)" }
+databricks = { expression = "SIGN(n) * FLOOR(ABS(n) * 10) / 10" }
+bigquery = { expression = "TRUNC(n, 1)" }
+postgres = { expression = "TRUNC(n, 1)" }
+clickhouse = { expression = "TRUNC(n, 1)" }
+duckdb = { expression = "TRUNC(n * 10) / 10" }
+
+[[spelling]]
+form = "Power"
+snowflake = { expression = "POWER(i, j)" }
+databricks = { expression = "POWER(i, j)" }
+bigquery = { expression = "POWER(i, j)" }
+postgres = { expression = "POWER(i, j)" }
+clickhouse = { expression = "POWER(i, j)" }
+duckdb = { expression = "POWER(i, j)" }
+
+[[spelling]]
+form = "Square root"
+snowflake = { expression = "SQRT(ABS(f))" }
+databricks = { expression = "SQRT(ABS(f))" }
+bigquery = { expression = "SQRT(ABS(f))" }
+postgres = { expression = "SQRT(ABS(f))" }
+clickhouse = { expression = "SQRT(ABS(f))" }
+duckdb = { expression = "SQRT(ABS(f))" }
+
+[[spelling]]
+form = "Greatest, NULL if any is NULL"
+rewritten = ["databricks", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "GREATEST(i, j, NULLIF(i, 7))" }
+databricks = { expression = "CASE WHEN NULLIF(i, 7) IS NOT NULL THEN GREATEST(i, j, NULLIF(i, 7)) END" }
+bigquery = { expression = "GREATEST(i, j, NULLIF(i, 7))" }
+postgres = { expression = "CASE WHEN NULLIF(i, 7) IS NOT NULL THEN GREATEST(i, j, NULLIF(i, 7)) END" }
+clickhouse = { expression = "if(NULLIF(i, 7) IS NOT NULL, greatest(i, j, NULLIF(i, 7)), NULL)" }
+duckdb = { expression = "CASE WHEN NULLIF(i, 7) IS NOT NULL THEN GREATEST(i, j, NULLIF(i, 7)) END" }
+
+[[spelling]]
+form = "Greatest, skipping NULLs"
+rewritten = ["bigquery"]
+snowflake = { expression = "GREATEST_IGNORE_NULLS(i, j, NULLIF(i, 7))" }
+databricks = { expression = "GREATEST(i, j, NULLIF(i, 7))" }
+bigquery = { expression = "(SELECT MAX(v) FROM UNNEST([i, j, NULLIF(i, 7)]) v)" }
+postgres = { expression = "GREATEST(i, j, NULLIF(i, 7))" }
+clickhouse = { expression = "greatest(i, j, NULLIF(i, 7))" }
+duckdb = { expression = "GREATEST(i, j, NULLIF(i, 7))" }
+
+[[spelling]]
+form = "Least, NULL if any is NULL"
+rewritten = ["databricks", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "LEAST(i, j, NULLIF(i, 7))" }
+databricks = { expression = "CASE WHEN NULLIF(i, 7) IS NOT NULL THEN LEAST(i, j, NULLIF(i, 7)) END" }
+bigquery = { expression = "LEAST(i, j, NULLIF(i, 7))" }
+postgres = { expression = "CASE WHEN NULLIF(i, 7) IS NOT NULL THEN LEAST(i, j, NULLIF(i, 7)) END" }
+clickhouse = { expression = "if(NULLIF(i, 7) IS NOT NULL, least(i, j, NULLIF(i, 7)), NULL)" }
+duckdb = { expression = "CASE WHEN NULLIF(i, 7) IS NOT NULL THEN LEAST(i, j, NULLIF(i, 7)) END" }
+
+[[spelling]]
+form = "Least, skipping NULLs"
+rewritten = ["bigquery"]
+snowflake = { expression = "LEAST_IGNORE_NULLS(i, j, NULLIF(i, 7))" }
+databricks = { expression = "LEAST(i, j, NULLIF(i, 7))" }
+bigquery = { expression = "(SELECT MIN(v) FROM UNNEST([i, j, NULLIF(i, 7)]) v)" }
+postgres = { expression = "LEAST(i, j, NULLIF(i, 7))" }
+clickhouse = { expression = "least(i, j, NULLIF(i, 7))" }
+duckdb = { expression = "LEAST(i, j, NULLIF(i, 7))" }
+
+[[spelling]]
+form = "Count rows"
+snowflake = { expression = "COUNT(*)" }
+databricks = { expression = "COUNT(*)" }
+bigquery = { expression = "COUNT(*)" }
+postgres = { expression = "COUNT(*)" }
+clickhouse = { expression = "COUNT(*)" }
+duckdb = { expression = "COUNT(*)" }
+
+[[spelling]]
+form = "Count values"
+snowflake = { expression = "COUNT(z)" }
+databricks = { expression = "COUNT(z)" }
+bigquery = { expression = "COUNT(z)" }
+postgres = { expression = "COUNT(z)" }
+clickhouse = { expression = "COUNT(z)" }
+duckdb = { expression = "COUNT(z)" }
+
+[[spelling]]
+form = "Count distinct"
+snowflake = { expression = "COUNT(DISTINCT i)" }
+databricks = { expression = "COUNT(DISTINCT i)" }
+bigquery = { expression = "COUNT(DISTINCT i)" }
+postgres = { expression = "COUNT(DISTINCT i)" }
+clickhouse = { expression = "COUNT(DISTINCT i)" }
+duckdb = { expression = "COUNT(DISTINCT i)" }
+
+[[spelling]]
+form = "Sum, exact"
+snowflake = { expression = "SUM(n)" }
+databricks = { expression = "SUM(n)" }
+bigquery = { expression = "SUM(n)" }
+postgres = { expression = "SUM(n)" }
+clickhouse = { expression = "SUM(n)" }
+duckdb = { expression = "SUM(n)" }
+
+[[spelling]]
+form = "Sum, floating point"
+snowflake = { expression = "SUM(f)" }
+databricks = { expression = "SUM(f)" }
+bigquery = { expression = "SUM(f)" }
+postgres = { expression = "SUM(f)" }
+clickhouse = { expression = "SUM(f)" }
+duckdb = { expression = "SUM(f)" }
+
+[[spelling]]
+form = "Average, exact"
+rewritten = ["clickhouse", "duckdb"]
+snowflake = { expression = "AVG(n)" }
+databricks = { expression = "AVG(n)" }
+bigquery = { expression = "AVG(n)" }
+postgres = { expression = "AVG(n)" }
+clickhouse = { expression = "sum(n) / count(n)" }
+duckdb = { expression = "CAST(SUM(n) AS DECIMAL(38,6)) / COUNT(n)" }
+
+[[spelling]]
+form = "Average, floating point"
+snowflake = { expression = "AVG(f)" }
+databricks = { expression = "AVG(f)" }
+bigquery = { expression = "AVG(f)" }
+postgres = { expression = "AVG(f)" }
+clickhouse = { expression = "AVG(f)" }
+duckdb = { expression = "AVG(f)" }
+
+[[spelling]]
+form = "Minimum"
+snowflake = { expression = "MIN(i)" }
+databricks = { expression = "MIN(i)" }
+bigquery = { expression = "MIN(i)" }
+postgres = { expression = "MIN(i)" }
+clickhouse = { expression = "MIN(i)" }
+duckdb = { expression = "MIN(i)" }
+
+[[spelling]]
+form = "Maximum"
+snowflake = { expression = "MAX(i)" }
+databricks = { expression = "MAX(i)" }
+bigquery = { expression = "MAX(i)" }
+postgres = { expression = "MAX(i)" }
+clickhouse = { expression = "MAX(i)" }
+duckdb = { expression = "MAX(i)" }
+
+[[spelling]]
+form = "Count where true"
+rewritten = ["postgres"]
+snowflake = { expression = "COUNT_IF(i > 1)" }
+databricks = { expression = "COUNT_IF(i > 1)" }
+bigquery = { expression = "COUNTIF(i > 1)" }
+postgres = { expression = "COUNT(*) FILTER (WHERE i > 1)" }
+clickhouse = { expression = "countIf(i > 1)" }
+duckdb = { expression = "COUNT_IF(i > 1)" }
+
+[[spelling]]
+form = "Aggregate with a filter"
+rewritten = ["snowflake", "bigquery"]
+snowflake = { expression = "SUM(CASE WHEN i > 1 THEN i END)" }
+databricks = { expression = "SUM(i) FILTER (WHERE i > 1)" }
+bigquery = { expression = "SUM(CASE WHEN i > 1 THEN i END)" }
+postgres = { expression = "SUM(i) FILTER (WHERE i > 1)" }
+clickhouse = { expression = "SUM(i) FILTER (WHERE i > 1)" }
+duckdb = { expression = "SUM(i) FILTER (WHERE i > 1)" }
+
+[[spelling]]
+form = "Any value"
+snowflake = { expression = "ANY_VALUE(i)" }
+databricks = { expression = "ANY_VALUE(i)" }
+bigquery = { expression = "ANY_VALUE(i)" }
+postgres = { expression = "ANY_VALUE(i)" }
+clickhouse = { expression = "ANY_VALUE(i)" }
+duckdb = { expression = "ANY_VALUE(i)" }
+
+[[spelling]]
+form = "All true"
+rewritten = ["clickhouse"]
+snowflake = { expression = "BOOLAND_AGG(b)" }
+databricks = { expression = "BOOL_AND(b)" }
+bigquery = { expression = "LOGICAL_AND(b)" }
+postgres = { expression = "BOOL_AND(b)" }
+clickhouse = { expression = "min(b)" }
+duckdb = { expression = "BOOL_AND(b)" }
+
+[[spelling]]
+form = "Any true"
+rewritten = ["clickhouse"]
+snowflake = { expression = "BOOLOR_AGG(b)" }
+databricks = { expression = "BOOL_OR(b)" }
+bigquery = { expression = "LOGICAL_OR(b)" }
+postgres = { expression = "BOOL_OR(b)" }
+clickhouse = { expression = "max(b)" }
+duckdb = { expression = "BOOL_OR(b)" }
+
+[[spelling]]
+form = "Standard deviation, sample"
+snowflake = { expression = "STDDEV_SAMP(f)" }
+databricks = { expression = "STDDEV_SAMP(f)" }
+bigquery = { expression = "STDDEV_SAMP(f)" }
+postgres = { expression = "STDDEV_SAMP(f)" }
+clickhouse = { expression = "STDDEV_SAMP(f)" }
+duckdb = { expression = "STDDEV_SAMP(f)" }
+
+[[spelling]]
+form = "Standard deviation, population"
+snowflake = { expression = "STDDEV_POP(f)" }
+databricks = { expression = "STDDEV_POP(f)" }
+bigquery = { expression = "STDDEV_POP(f)" }
+postgres = { expression = "STDDEV_POP(f)" }
+clickhouse = { expression = "STDDEV_POP(f)" }
+duckdb = { expression = "STDDEV_POP(f)" }
+
+[[spelling]]
+form = "Variance, sample"
+snowflake = { expression = "VAR_SAMP(f)" }
+databricks = { expression = "VAR_SAMP(f)" }
+bigquery = { expression = "VAR_SAMP(f)" }
+postgres = { expression = "VAR_SAMP(f)" }
+clickhouse = { expression = "VAR_SAMP(f)" }
+duckdb = { expression = "VAR_SAMP(f)" }
+
+[[spelling]]
+form = "Variance, population"
+snowflake = { expression = "VAR_POP(f)" }
+databricks = { expression = "VAR_POP(f)" }
+bigquery = { expression = "VAR_POP(f)" }
+postgres = { expression = "VAR_POP(f)" }
+clickhouse = { expression = "VAR_POP(f)" }
+duckdb = { expression = "VAR_POP(f)" }
+
+[[spelling]]
+form = "Percentile and median, interpolated"
+rewritten = ["bigquery"]
+snowflake = { expression = "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY f)" }
+databricks = { expression = "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY f)" }
+bigquery = { query = "SELECT DISTINCT PERCENTILE_CONT(f, 0.5) OVER () FROM t" }
+postgres = { expression = "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY f)" }
+clickhouse = { expression = "quantileExactInclusive(0.5)(f)" }
+duckdb = { expression = "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY f)" }
+
+[[spelling]]
+form = "Percentile, an actual value"
+rewritten = ["bigquery"]
+snowflake = { expression = "PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY f)" }
+databricks = { expression = "PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY f)" }
+bigquery = { query = "SELECT DISTINCT PERCENTILE_DISC(f, 0.5) OVER () FROM t" }
+postgres = { expression = "PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY f)" }
+clickhouse = { expression = "quantileExactLow(0.5)(f)" }
+duckdb = { expression = "PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY f)" }
+
+[[spelling]]
+form = "Most common value"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { expression = "MODE(k)" }
+databricks = { expression = "MODE(k)" }
+bigquery = { expression = "APPROX_TOP_COUNT(k, 1)[OFFSET(0)].value" }
+postgres = { expression = "MODE() WITHIN GROUP (ORDER BY k)" }
+clickhouse = { expression = "topK(1)(k)[1]" }
+duckdb = { expression = "MODE(k)" }
+
+[[spelling]]
+form = "Join text"
+rewritten = ["clickhouse"]
+snowflake = { expression = "LISTAGG(k, ',') WITHIN GROUP (ORDER BY k)" }
+databricks = { expression = "LISTAGG(k, ',') WITHIN GROUP (ORDER BY k)" }
+bigquery = { expression = "STRING_AGG(k, ',' ORDER BY k)" }
+postgres = { expression = "STRING_AGG(k, ',' ORDER BY k)" }
+clickhouse = { expression = "arrayStringConcat(arraySort(groupArray(k)), ',')" }
+duckdb = { expression = "STRING_AGG(k, ',' ORDER BY k)" }
+
+[[spelling]]
+form = "Value at the maximum"
+rewritten = ["postgres"]
+snowflake = { expression = "MAX_BY(k, i)" }
+databricks = { expression = "MAX_BY(k, i)" }
+bigquery = { expression = "MAX_BY(k, i)" }
+postgres = { expression = "(ARRAY_AGG(k ORDER BY i DESC))[1]" }
+clickhouse = { expression = "argMax(k, i)" }
+duckdb = { expression = "MAX_BY(k, i)" }
+
+[[spelling]]
+form = "Value at the minimum"
+rewritten = ["postgres"]
+snowflake = { expression = "MIN_BY(k, i)" }
+databricks = { expression = "MIN_BY(k, i)" }
+bigquery = { expression = "MIN_BY(k, i)" }
+postgres = { expression = "(ARRAY_AGG(k ORDER BY i))[1]" }
+clickhouse = { expression = "argMin(k, i)" }
+duckdb = { expression = "MIN_BY(k, i)" }
+
+[[spelling]]
+form = "Approximate distinct count"
+rewritten = ["postgres"]
+snowflake = { expression = "APPROX_COUNT_DISTINCT(i)" }
+databricks = { expression = "APPROX_COUNT_DISTINCT(i)" }
+bigquery = { expression = "APPROX_COUNT_DISTINCT(i)" }
+postgres = { expression = "COUNT(DISTINCT i)" }
+clickhouse = { expression = "uniq(i)" }
+duckdb = { expression = "APPROX_COUNT_DISTINCT(i)" }
+
+[[spelling]]
+form = "Current date"
+snowflake = { expression = "CURRENT_DATE()" }
+databricks = { expression = "CURRENT_DATE()" }
+bigquery = { expression = "CURRENT_DATE()" }
+postgres = { expression = "CURRENT_DATE" }
+clickhouse = { expression = "today()" }
+duckdb = { expression = "CURRENT_DATE" }
+
+[[spelling]]
+form = "Current timestamp"
+snowflake = { expression = "CURRENT_TIMESTAMP()" }
+databricks = { expression = "CURRENT_TIMESTAMP()" }
+bigquery = { expression = "CURRENT_TIMESTAMP()" }
+postgres = { expression = "CURRENT_TIMESTAMP" }
+clickhouse = { expression = "now()" }
+duckdb = { expression = "CURRENT_TIMESTAMP" }
+
+[[spelling]]
+form = "Add days"
+rewritten = ["duckdb"]
+snowflake = { expression = "DATEADD(DAY, 3, d)" }
+databricks = { expression = "DATE_ADD(d, 3)" }
+bigquery = { expression = "DATE_ADD(d, INTERVAL 3 DAY)" }
+postgres = { expression = "d + 3" }
+clickhouse = { expression = "addDays(d, 3)" }
+duckdb = { expression = "CAST(d + INTERVAL 3 DAY AS DATE)" }
+
+[[spelling]]
+form = "Add months, quarters, years"
+rewritten = ["postgres", "duckdb"]
+snowflake = { expression = "DATEADD(MONTH, 1, e)" }
+databricks = { expression = "ADD_MONTHS(e, 1)" }
+bigquery = { expression = "DATE_ADD(e, INTERVAL 1 MONTH)" }
+postgres = { expression = "CAST(e + INTERVAL '1 month' AS DATE)" }
+clickhouse = { expression = "addMonths(e, 1)" }
+duckdb = { expression = "CAST(e + INTERVAL 1 MONTH AS DATE)" }
+
+[[spelling]]
+form = "Add hours, minutes, seconds"
+snowflake = { expression = "DATEADD(HOUR, 3, ts)" }
+databricks = { expression = "ts + INTERVAL 3 HOUR" }
+bigquery = { expression = "DATETIME_ADD(ts, INTERVAL 3 HOUR)" }
+postgres = { expression = "ts + INTERVAL '3 hours'" }
+clickhouse = { expression = "addHours(ts, 3)" }
+duckdb = { expression = "ts + INTERVAL 3 HOUR" }
+
+[[spelling]]
+form = "Difference in days"
+snowflake = { expression = "DATEDIFF(DAY, e, d)" }
+databricks = { expression = "DATEDIFF(d, e)" }
+bigquery = { expression = "DATE_DIFF(d, e, DAY)" }
+postgres = { expression = "d - e" }
+clickhouse = { expression = "dateDiff('day', e, d)" }
+duckdb = { expression = "DATE_DIFF('day', e, d)" }
+
+[[spelling]]
+form = "Difference, unit boundaries crossed"
+rewritten = ["databricks", "postgres"]
+snowflake = { expression = "DATEDIFF(MONTH, e, d)" }
+databricks = { expression = "(YEAR(d) - YEAR(e)) * 12 + MONTH(d) - MONTH(e)" }
+bigquery = { expression = "DATE_DIFF(d, e, MONTH)" }
+postgres = { expression = "CAST((EXTRACT(YEAR FROM d) - EXTRACT(YEAR FROM e)) * 12 + EXTRACT(MONTH FROM d) - EXTRACT(MONTH FROM e) AS INT)" }
+clickhouse = { expression = "dateDiff('month', e, d)" }
+duckdb = { expression = "DATE_DIFF('month', e, d)" }
+
+[[spelling]]
+form = "Difference, whole units elapsed"
+rewritten = ["snowflake", "bigquery", "postgres"]
+snowflake = { expression = "TRUNC(MONTHS_BETWEEN(d, e))" }
+databricks = { expression = "TIMESTAMPDIFF(MONTH, e, d)" }
+bigquery = { expression = "DATE_DIFF(d, e, MONTH) - IF(EXTRACT(DAY FROM d) < EXTRACT(DAY FROM e), 1, 0)" }
+postgres = { expression = "CAST(EXTRACT(YEAR FROM AGE(d, e)) * 12 + EXTRACT(MONTH FROM AGE(d, e)) AS INT)" }
+clickhouse = { expression = "age('month', e, d)" }
+duckdb = { expression = "DATE_SUB('month', e, d)" }
+
+[[spelling]]
+form = "Truncate to month, quarter, year"
+snowflake = { expression = "DATE_TRUNC('MONTH', d)" }
+databricks = { expression = "DATE_TRUNC('MONTH', d)" }
+bigquery = { expression = "DATE_TRUNC(d, MONTH)" }
+postgres = { expression = "DATE_TRUNC('MONTH', d)" }
+clickhouse = { expression = "toStartOfMonth(d)" }
+duckdb = { expression = "DATE_TRUNC('MONTH', d)" }
+
+[[spelling]]
+form = "Truncate to a Monday week"
+snowflake = { expression = "DATE_TRUNC('WEEK', d)" }
+databricks = { expression = "DATE_TRUNC('WEEK', d)" }
+bigquery = { expression = "DATE_TRUNC(d, ISOWEEK)" }
+postgres = { expression = "DATE_TRUNC('WEEK', d)" }
+clickhouse = { expression = "toMonday(d)" }
+duckdb = { expression = "DATE_TRUNC('WEEK', d)" }
+
+[[spelling]]
+form = "Truncate to a Sunday week"
+rewritten = ["snowflake", "databricks", "postgres", "duckdb"]
+snowflake = { expression = "DATEADD(DAY, -MOD(DAYOFWEEKISO(d), 7), d)" }
+databricks = { expression = "DATE_SUB(d, DAYOFWEEK(d) - 1)" }
+bigquery = { expression = "DATE_TRUNC(d, WEEK)" }
+postgres = { expression = "d - CAST(EXTRACT(DOW FROM d) AS INT)" }
+clickhouse = { expression = "toStartOfWeek(d)" }
+duckdb = { expression = "CAST(d - DAYOFWEEK(d) * INTERVAL 1 DAY AS DATE)" }
+
+[[spelling]]
+form = "Truncate a timestamp to hour or day"
+snowflake = { expression = "DATE_TRUNC('HOUR', ts)" }
+databricks = { expression = "DATE_TRUNC('HOUR', ts)" }
+bigquery = { expression = "DATETIME_TRUNC(ts, HOUR)" }
+postgres = { expression = "DATE_TRUNC('HOUR', ts)" }
+clickhouse = { expression = "toStartOfHour(ts)" }
+duckdb = { expression = "DATE_TRUNC('HOUR', ts)" }
+
+[[spelling]]
+form = "Year, quarter, month, day"
+snowflake = { expression = "EXTRACT(YEAR FROM d)" }
+databricks = { expression = "EXTRACT(YEAR FROM d)" }
+bigquery = { expression = "EXTRACT(YEAR FROM d)" }
+postgres = { expression = "EXTRACT(YEAR FROM d)" }
+clickhouse = { expression = "EXTRACT(YEAR FROM d)" }
+duckdb = { expression = "EXTRACT(YEAR FROM d)" }
+
+[[spelling]]
+form = "Hour, minute, second"
+snowflake = { expression = "EXTRACT(HOUR FROM ts)" }
+databricks = { expression = "EXTRACT(HOUR FROM ts)" }
+bigquery = { expression = "EXTRACT(HOUR FROM ts)" }
+postgres = { expression = "EXTRACT(HOUR FROM ts)" }
+clickhouse = { expression = "EXTRACT(HOUR FROM ts)" }
+duckdb = { expression = "EXTRACT(HOUR FROM ts)" }
+
+[[spelling]]
+form = "Day of week, Monday is 1"
+rewritten = ["bigquery"]
+snowflake = { expression = "DAYOFWEEKISO(d)" }
+databricks = { expression = "EXTRACT(DAYOFWEEK_ISO FROM d)" }
+bigquery = { expression = "MOD(EXTRACT(DAYOFWEEK FROM d) + 5, 7) + 1" }
+postgres = { expression = "EXTRACT(ISODOW FROM d)" }
+clickhouse = { expression = "toDayOfWeek(d)" }
+duckdb = { expression = "ISODOW(d)" }
+
+[[spelling]]
+form = "Day of week, Sunday is 0 or 1"
+rewritten = ["snowflake", "databricks", "bigquery", "clickhouse"]
+snowflake = { expression = "MOD(DAYOFWEEKISO(d), 7)" }
+databricks = { expression = "DAYOFWEEK(d) - 1" }
+bigquery = { expression = "EXTRACT(DAYOFWEEK FROM d) - 1" }
+postgres = { expression = "EXTRACT(DOW FROM d)" }
+clickhouse = { expression = "toDayOfWeek(d) % 7" }
+duckdb = { expression = "DAYOFWEEK(d)" }
+
+[[spelling]]
+form = "Day of year"
+snowflake = { expression = "DAYOFYEAR(d)" }
+databricks = { expression = "DAYOFYEAR(d)" }
+bigquery = { expression = "EXTRACT(DAYOFYEAR FROM d)" }
+postgres = { expression = "EXTRACT(DOY FROM d)" }
+clickhouse = { expression = "toDayOfYear(d)" }
+duckdb = { expression = "DAYOFYEAR(d)" }
+
+[[spelling]]
+form = "ISO week number"
+snowflake = { expression = "WEEKISO(d)" }
+databricks = { expression = "WEEKOFYEAR(d)" }
+bigquery = { expression = "EXTRACT(ISOWEEK FROM d)" }
+postgres = { expression = "EXTRACT(WEEK FROM d)" }
+clickhouse = { expression = "toISOWeek(d)" }
+duckdb = { expression = "WEEKOFYEAR(d)" }
+
+[[spelling]]
+form = "ISO week year"
+snowflake = { expression = "YEAROFWEEKISO(d)" }
+databricks = { expression = "EXTRACT(YEAROFWEEK FROM d)" }
+bigquery = { expression = "EXTRACT(ISOYEAR FROM d)" }
+postgres = { expression = "EXTRACT(ISOYEAR FROM d)" }
+clickhouse = { expression = "toISOYear(d)" }
+duckdb = { expression = "ISOYEAR(d)" }
+
+[[spelling]]
+form = "Last day of month"
+rewritten = ["postgres"]
+snowflake = { expression = "LAST_DAY(d)" }
+databricks = { expression = "LAST_DAY(d)" }
+bigquery = { expression = "LAST_DAY(d)" }
+postgres = { expression = "CAST(DATE_TRUNC('month', d) + INTERVAL '1 month' - INTERVAL '1 day' AS DATE)" }
+clickhouse = { expression = "toLastDayOfMonth(d)" }
+duckdb = { expression = "LAST_DAY(d)" }
+
+[[spelling]]
+form = "Build a date"
+snowflake = { expression = "DATE_FROM_PARTS(2024, 3, 15)" }
+databricks = { expression = "MAKE_DATE(2024, 3, 15)" }
+bigquery = { expression = "DATE(2024, 3, 15)" }
+postgres = { expression = "MAKE_DATE(2024, 3, 15)" }
+clickhouse = { expression = "makeDate(2024, 3, 15)" }
+duckdb = { expression = "MAKE_DATE(2024, 3, 15)" }
+
+[[spelling]]
+form = "Build a timestamp"
+snowflake = { expression = "TIMESTAMP_NTZ_FROM_PARTS(2024, 3, 15, 10, 20, 30)" }
+databricks = { expression = "MAKE_TIMESTAMP_NTZ(2024, 3, 15, 10, 20, 30)" }
+bigquery = { expression = "DATETIME(2024, 3, 15, 10, 20, 30)" }
+postgres = { expression = "MAKE_TIMESTAMP(2024, 3, 15, 10, 20, 30)" }
+clickhouse = { expression = "makeDateTime(2024, 3, 15, 10, 20, 30)" }
+duckdb = { expression = "MAKE_TIMESTAMP(2024, 3, 15, 10, 20, 30)" }
+
+[[spelling]]
+form = "Parse a date with a format"
+rewritten = ["clickhouse", "duckdb"]
+snowflake = { expression = "TO_DATE('15/03/2024', 'DD/MM/YYYY')" }
+databricks = { expression = "TO_DATE('15/03/2024', 'dd/MM/yyyy')" }
+bigquery = { expression = "PARSE_DATE('%d/%m/%Y', '15/03/2024')" }
+postgres = { expression = "TO_DATE('15/03/2024', 'DD/MM/YYYY')" }
+clickhouse = { expression = "toDate(parseDateTime('15/03/2024', '%d/%m/%Y'))" }
+duckdb = { expression = "CAST(STRPTIME('15/03/2024', '%d/%m/%Y') AS DATE)" }
+
+[[spelling]]
+form = "Parse a timestamp with a format"
+rewritten = ["postgres"]
+snowflake = { expression = "TO_TIMESTAMP_NTZ('15/03/2024 10:20', 'DD/MM/YYYY HH24:MI')" }
+databricks = { expression = "TO_TIMESTAMP_NTZ('15/03/2024 10:20', 'dd/MM/yyyy HH:mm')" }
+bigquery = { expression = "PARSE_DATETIME('%d/%m/%Y %H:%M', '15/03/2024 10:20')" }
+postgres = { expression = "CAST(TO_TIMESTAMP('15/03/2024 10:20', 'DD/MM/YYYY HH24:MI') AS TIMESTAMP)" }
+clickhouse = { expression = "parseDateTime('15/03/2024 10:20', '%d/%m/%Y %H:%i')" }
+duckdb = { expression = "STRPTIME('15/03/2024 10:20', '%d/%m/%Y %H:%M')" }
+
+[[spelling]]
+form = "Format as text"
+snowflake = { expression = "TO_CHAR(ts, 'YYYY-MM')" }
+databricks = { expression = "DATE_FORMAT(ts, 'yyyy-MM')" }
+bigquery = { expression = "FORMAT_DATETIME('%Y-%m', ts)" }
+postgres = { expression = "TO_CHAR(ts, 'YYYY-MM')" }
+clickhouse = { expression = "formatDateTime(ts, '%Y-%m')" }
+duckdb = { expression = "STRFTIME(ts, '%Y-%m')" }
+
+[[spelling]]
+form = "Day name"
+rewritten = ["bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "DAYNAME(d)" }
+databricks = { expression = "DAYNAME(d)" }
+bigquery = { expression = "FORMAT_DATE('%a', d)" }
+postgres = { expression = "TO_CHAR(d, 'Dy')" }
+clickhouse = { expression = "formatDateTime(d, '%a')" }
+duckdb = { expression = "STRFTIME(d, '%a')" }
+
+[[spelling]]
+form = "Month name"
+rewritten = ["bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "MONTHNAME(d)" }
+databricks = { expression = "MONTHNAME(d)" }
+bigquery = { expression = "FORMAT_DATE('%b', d)" }
+postgres = { expression = "TO_CHAR(d, 'Mon')" }
+clickhouse = { expression = "formatDateTime(d, '%b')" }
+duckdb = { expression = "STRFTIME(d, '%b')" }
+
+[[spelling]]
+form = "Timestamp to unix seconds"
+rewritten = ["databricks", "postgres", "duckdb"]
+snowflake = { expression = "DATE_PART(EPOCH_SECOND, ts)" }
+databricks = { expression = "UNIX_SECONDS(CAST(CONCAT(CAST(ts AS STRING), 'Z') AS TIMESTAMP))" }
+bigquery = { expression = "UNIX_SECONDS(TIMESTAMP(ts))" }
+postgres = { expression = "CAST(EXTRACT(EPOCH FROM ts) AS BIGINT)" }
+clickhouse = { expression = "toUnixTimestamp(ts)" }
+duckdb = { expression = "CAST(EPOCH(ts) AS BIGINT)" }
+
+[[spelling]]
+form = "Unix seconds to timestamp"
+rewritten = ["databricks", "bigquery", "postgres", "duckdb"]
+snowflake = { expression = "TO_TIMESTAMP_NTZ(1710498030)" }
+databricks = { expression = "CONVERT_TIMEZONE('UTC', CAST(TIMESTAMP_SECONDS(1710498030) AS TIMESTAMP_NTZ))" }
+bigquery = { expression = "DATETIME(TIMESTAMP_SECONDS(1710498030))" }
+postgres = { expression = "TO_TIMESTAMP(1710498030) AT TIME ZONE 'UTC'" }
+clickhouse = { expression = "fromUnixTimestamp(1710498030)" }
+duckdb = { expression = "MAKE_TIMESTAMP(1710498030000000)" }
+
+[[spelling]]
+form = "Convert time zone"
+rewritten = ["bigquery", "postgres", "duckdb"]
+snowflake = { expression = "CONVERT_TIMEZONE('UTC', 'Europe/London', ts)" }
+databricks = { expression = "CONVERT_TIMEZONE('UTC', 'Europe/London', ts)" }
+bigquery = { expression = "DATETIME(TIMESTAMP(ts, 'UTC'), 'Europe/London')" }
+postgres = { expression = "ts AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/London'" }
+clickhouse = { expression = "toTimeZone(ts, 'Europe/London')" }
+duckdb = { expression = "ts AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/London'" }
+
+[[spelling]]
+form = "Concatenate, NULL if any is NULL"
+snowflake = { expression = "s || z" }
+databricks = { expression = "s || z" }
+bigquery = { expression = "s || z" }
+postgres = { expression = "s || z" }
+clickhouse = { expression = "s || z" }
+duckdb = { expression = "s || z" }
+
+[[spelling]]
+form = "Concatenate, skipping NULLs"
+rewritten = ["snowflake", "databricks", "bigquery", "clickhouse"]
+snowflake = { expression = "COALESCE(s, '') || COALESCE(z, '')" }
+databricks = { expression = "CONCAT(COALESCE(s, ''), COALESCE(z, ''))" }
+bigquery = { expression = "CONCAT(COALESCE(s, ''), COALESCE(z, ''))" }
+postgres = { expression = "CONCAT(s, z)" }
+clickhouse = { expression = "concat(ifNull(s, ''), ifNull(z, ''))" }
+duckdb = { expression = "CONCAT(s, z)" }
+
+[[spelling]]
+form = "Join with a separator, skipping NULLs"
+rewritten = ["snowflake", "bigquery", "clickhouse"]
+snowflake = { expression = "ARRAY_TO_STRING(ARRAY_CONSTRUCT_COMPACT(s, z, k), '-')" }
+databricks = { expression = "CONCAT_WS('-', s, z, k)" }
+bigquery = { expression = "ARRAY_TO_STRING([s, z, k], '-')" }
+postgres = { expression = "CONCAT_WS('-', s, z, k)" }
+clickhouse = { expression = "arrayStringConcat(arrayFilter(x -> x IS NOT NULL, [s, z, k]), '-')" }
+duckdb = { expression = "CONCAT_WS('-', s, z, k)" }
+
+[[spelling]]
+form = "Join with a separator, NULL if any is NULL"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "CONCAT_WS('-', s, NULLIF(k, 'b'))" }
+databricks = { expression = "s || '-' || NULLIF(k, 'b')" }
+bigquery = { expression = "s || '-' || NULLIF(k, 'b')" }
+postgres = { expression = "s || '-' || NULLIF(k, 'b')" }
+clickhouse = { expression = "s || '-' || NULLIF(k, 'b')" }
+duckdb = { expression = "s || '-' || NULLIF(k, 'b')" }
+
+[[spelling]]
+form = "Upper case"
+snowflake = { expression = "UPPER(s)" }
+databricks = { expression = "UPPER(s)" }
+bigquery = { expression = "UPPER(s)" }
+postgres = { expression = "UPPER(s)" }
+clickhouse = { expression = "upperUTF8(s)" }
+duckdb = { expression = "UPPER(s)" }
+
+[[spelling]]
+form = "Lower case"
+snowflake = { expression = "LOWER(s)" }
+databricks = { expression = "LOWER(s)" }
+bigquery = { expression = "LOWER(s)" }
+postgres = { expression = "LOWER(s)" }
+clickhouse = { expression = "lowerUTF8(s)" }
+duckdb = { expression = "LOWER(s)" }
+
+[[spelling]]
+form = "Capitalise words"
+rewritten = ["duckdb"]
+snowflake = { expression = "INITCAP('ab cd')" }
+databricks = { expression = "INITCAP('ab cd')" }
+bigquery = { expression = "INITCAP('ab cd')" }
+postgres = { expression = "INITCAP('ab cd')" }
+clickhouse = { expression = "initcapUTF8('ab cd')" }
+duckdb = { expression = "array_to_string(list_transform(string_split('ab cd', ' '), lambda x: upper(x[1]) || lower(x[2:])), ' ')" }
+
+[[spelling]]
+form = "Length in characters"
+snowflake = { expression = "LENGTH(s)" }
+databricks = { expression = "CHAR_LENGTH(s)" }
+bigquery = { expression = "LENGTH(s)" }
+postgres = { expression = "LENGTH(s)" }
+clickhouse = { expression = "lengthUTF8(s)" }
+duckdb = { expression = "LENGTH(s)" }
+
+[[spelling]]
+form = "Length in bytes"
+snowflake = { expression = "OCTET_LENGTH(s)" }
+databricks = { expression = "OCTET_LENGTH(s)" }
+bigquery = { expression = "BYTE_LENGTH(s)" }
+postgres = { expression = "OCTET_LENGTH(s)" }
+clickhouse = { expression = "length(s)" }
+duckdb = { expression = "OCTET_LENGTH(ENCODE(s))" }
+
+[[spelling]]
+form = "Trim"
+snowflake = { expression = "TRIM(' a ')" }
+databricks = { expression = "TRIM(' a ')" }
+bigquery = { expression = "TRIM(' a ')" }
+postgres = { expression = "TRIM(' a ')" }
+clickhouse = { expression = "TRIM(' a ')" }
+duckdb = { expression = "TRIM(' a ')" }
+
+[[spelling]]
+form = "Trim left"
+snowflake = { expression = "LTRIM(' a ')" }
+databricks = { expression = "LTRIM(' a ')" }
+bigquery = { expression = "LTRIM(' a ')" }
+postgres = { expression = "LTRIM(' a ')" }
+clickhouse = { expression = "LTRIM(' a ')" }
+duckdb = { expression = "LTRIM(' a ')" }
+
+[[spelling]]
+form = "Trim right"
+snowflake = { expression = "RTRIM(' a ')" }
+databricks = { expression = "RTRIM(' a ')" }
+bigquery = { expression = "RTRIM(' a ')" }
+postgres = { expression = "RTRIM(' a ')" }
+clickhouse = { expression = "RTRIM(' a ')" }
+duckdb = { expression = "RTRIM(' a ')" }
+
+[[spelling]]
+form = "Pad left"
+snowflake = { expression = "LPAD(s, 12, '*')" }
+databricks = { expression = "LPAD(s, 12, '*')" }
+bigquery = { expression = "LPAD(s, 12, '*')" }
+postgres = { expression = "LPAD(s, 12, '*')" }
+clickhouse = { expression = "leftPadUTF8(s, 12, '*')" }
+duckdb = { expression = "LPAD(s, 12, '*')" }
+
+[[spelling]]
+form = "Pad right"
+snowflake = { expression = "RPAD(s, 12, '*')" }
+databricks = { expression = "RPAD(s, 12, '*')" }
+bigquery = { expression = "RPAD(s, 12, '*')" }
+postgres = { expression = "RPAD(s, 12, '*')" }
+clickhouse = { expression = "rightPadUTF8(s, 12, '*')" }
+duckdb = { expression = "RPAD(s, 12, '*')" }
+
+[[spelling]]
+form = "Substring"
+snowflake = { expression = "SUBSTRING(s, 2, 3)" }
+databricks = { expression = "SUBSTRING(s, 2, 3)" }
+bigquery = { expression = "SUBSTRING(s, 2, 3)" }
+postgres = { expression = "SUBSTRING(s, 2, 3)" }
+clickhouse = { expression = "substringUTF8(s, 2, 3)" }
+duckdb = { expression = "SUBSTRING(s, 2, 3)" }
+
+[[spelling]]
+form = "First characters"
+snowflake = { expression = "LEFT(s, 2)" }
+databricks = { expression = "LEFT(s, 2)" }
+bigquery = { expression = "LEFT(s, 2)" }
+postgres = { expression = "LEFT(s, 2)" }
+clickhouse = { expression = "leftUTF8(s, 2)" }
+duckdb = { expression = "LEFT(s, 2)" }
+
+[[spelling]]
+form = "Last characters"
+snowflake = { expression = "RIGHT(s, 2)" }
+databricks = { expression = "RIGHT(s, 2)" }
+bigquery = { expression = "RIGHT(s, 2)" }
+postgres = { expression = "RIGHT(s, 2)" }
+clickhouse = { expression = "rightUTF8(s, 2)" }
+duckdb = { expression = "RIGHT(s, 2)" }
+
+[[spelling]]
+form = "Find position"
+snowflake = { expression = "POSITION('c' IN s)" }
+databricks = { expression = "POSITION('c' IN s)" }
+bigquery = { expression = "STRPOS(s, 'c')" }
+postgres = { expression = "POSITION('c' IN s)" }
+clickhouse = { expression = "positionUTF8(s, 'c')" }
+duckdb = { expression = "POSITION('c' IN s)" }
+
+[[spelling]]
+form = "Replace"
+snowflake = { expression = "REPLACE(s, 'c', 'x')" }
+databricks = { expression = "REPLACE(s, 'c', 'x')" }
+bigquery = { expression = "REPLACE(s, 'c', 'x')" }
+postgres = { expression = "REPLACE(s, 'c', 'x')" }
+clickhouse = { expression = "REPLACE(s, 'c', 'x')" }
+duckdb = { expression = "REPLACE(s, 'c', 'x')" }
+
+[[spelling]]
+form = "Translate characters"
+snowflake = { expression = "TRANSLATE(s, 'bc', 'xy')" }
+databricks = { expression = "TRANSLATE(s, 'bc', 'xy')" }
+bigquery = { expression = "TRANSLATE(s, 'bc', 'xy')" }
+postgres = { expression = "TRANSLATE(s, 'bc', 'xy')" }
+clickhouse = { expression = "translateUTF8(s, 'bc', 'xy')" }
+duckdb = { expression = "TRANSLATE(s, 'bc', 'xy')" }
+
+[[spelling]]
+form = "Starts with"
+snowflake = { expression = "STARTSWITH(s, 'Ab')" }
+databricks = { expression = "STARTSWITH(s, 'Ab')" }
+bigquery = { expression = "STARTS_WITH(s, 'Ab')" }
+postgres = { expression = "STARTS_WITH(s, 'Ab')" }
+clickhouse = { expression = "startsWith(s, 'Ab')" }
+duckdb = { expression = "STARTS_WITH(s, 'Ab')" }
+
+[[spelling]]
+form = "Ends with"
+rewritten = ["postgres"]
+snowflake = { expression = "ENDSWITH(s, 'ef')" }
+databricks = { expression = "ENDSWITH(s, 'ef')" }
+bigquery = { expression = "ENDS_WITH(s, 'ef')" }
+postgres = { expression = "RIGHT(s, LENGTH('ef')) = 'ef'" }
+clickhouse = { expression = "endsWith(s, 'ef')" }
+duckdb = { expression = "ENDS_WITH(s, 'ef')" }
+
+[[spelling]]
+form = "Contains"
+rewritten = ["bigquery", "postgres", "clickhouse"]
+snowflake = { expression = "CONTAINS(s, 'cd')" }
+databricks = { expression = "CONTAINS(s, 'cd')" }
+bigquery = { expression = "STRPOS(s, 'cd') > 0" }
+postgres = { expression = "POSITION('cd' IN s) > 0" }
+clickhouse = { expression = "position(s, 'cd') > 0" }
+duckdb = { expression = "CONTAINS(s, 'cd')" }
+
+[[spelling]]
+form = "Repeat"
+snowflake = { expression = "REPEAT('ab', 2)" }
+databricks = { expression = "REPEAT('ab', 2)" }
+bigquery = { expression = "REPEAT('ab', 2)" }
+postgres = { expression = "REPEAT('ab', 2)" }
+clickhouse = { expression = "REPEAT('ab', 2)" }
+duckdb = { expression = "REPEAT('ab', 2)" }
+
+[[spelling]]
+form = "Reverse"
+snowflake = { expression = "REVERSE(s)" }
+databricks = { expression = "REVERSE(s)" }
+bigquery = { expression = "REVERSE(s)" }
+postgres = { expression = "REVERSE(s)" }
+clickhouse = { expression = "reverseUTF8(s)" }
+duckdb = { expression = "REVERSE(s)" }
+
+[[spelling]]
+form = "Split, take one part"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { expression = "SPLIT_PART(s, '-', 2)" }
+databricks = { expression = "SPLIT_PART(s, '-', 2)" }
+bigquery = { expression = "IFNULL(SPLIT(s, '-')[SAFE_OFFSET(1)], '')" }
+postgres = { expression = "SPLIT_PART(s, '-', 2)" }
+clickhouse = { expression = "splitByString('-', s)[2]" }
+duckdb = { expression = "SPLIT_PART(s, '-', 2)" }
+
+[[spelling]]
+form = "Regex, match anywhere"
+rewritten = ["snowflake"]
+snowflake = { expression = "REGEXP_INSTR(s, 'c.') > 0" }
+databricks = { expression = "REGEXP_LIKE(s, 'c.')" }
+bigquery = { expression = "REGEXP_CONTAINS(s, 'c.')" }
+postgres = { expression = "s ~ 'c.'" }
+clickhouse = { expression = "match(s, 'c.')" }
+duckdb = { expression = "REGEXP_MATCHES(s, 'c.')" }
+
+[[spelling]]
+form = "Regex, match the whole text"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse"]
+snowflake = { expression = "REGEXP_LIKE(s, 'A.*')" }
+databricks = { expression = "REGEXP_LIKE(s, '^(?:A.*)$')" }
+bigquery = { expression = "REGEXP_CONTAINS(s, '^(?:A.*)$')" }
+postgres = { expression = "s ~ '^(?:A.*)$'" }
+clickhouse = { expression = "match(s, '^(?:A.*)$')" }
+duckdb = { expression = "REGEXP_FULL_MATCH(s, 'A.*')" }
+
+[[spelling]]
+form = "Regex, replace all"
+snowflake = { expression = "REGEXP_REPLACE(s, '[a-c]', 'x')" }
+databricks = { expression = "REGEXP_REPLACE(s, '[a-c]', 'x')" }
+bigquery = { expression = "REGEXP_REPLACE(s, '[a-c]', 'x')" }
+postgres = { expression = "REGEXP_REPLACE(s, '[a-c]', 'x', 'g')" }
+clickhouse = { expression = "replaceRegexpAll(s, '[a-c]', 'x')" }
+duckdb = { expression = "REGEXP_REPLACE(s, '[a-c]', 'x', 'g')" }
+
+[[spelling]]
+form = "Regex, extract first match"
+rewritten = ["clickhouse", "duckdb"]
+snowflake = { expression = "REGEXP_SUBSTR(s, 'c.')" }
+databricks = { expression = "REGEXP_SUBSTR(s, 'c.')" }
+bigquery = { expression = "REGEXP_SUBSTR(s, 'c.')" }
+postgres = { expression = "REGEXP_SUBSTR(s, 'c.')" }
+clickhouse = { expression = "if(match(s, 'c.'), extract(s, 'c.'), NULL)" }
+duckdb = { expression = "CASE WHEN REGEXP_MATCHES(s, 'c.') THEN REGEXP_EXTRACT(s, 'c.') END" }
+
+[[spelling]]
+form = "Regex, count matches"
+rewritten = ["bigquery", "duckdb"]
+snowflake = { expression = "REGEXP_COUNT(s, '[a-c]')" }
+databricks = { expression = "REGEXP_COUNT(s, '[a-c]')" }
+bigquery = { expression = "ARRAY_LENGTH(REGEXP_EXTRACT_ALL(s, '[a-c]'))" }
+postgres = { expression = "REGEXP_COUNT(s, '[a-c]')" }
+clickhouse = { expression = "countMatches(s, '[a-c]')" }
+duckdb = { expression = "LEN(REGEXP_EXTRACT_ALL(s, '[a-c]'))" }
+
+[[spelling]]
+form = "Character to code"
+rewritten = ["clickhouse"]
+snowflake = { expression = "UNICODE(s)" }
+databricks = { expression = "ASCII(s)" }
+bigquery = { expression = "UNICODE(s)" }
+postgres = { expression = "ASCII(s)" }
+clickhouse = { expression = "toInt64(ascii(s))" }
+duckdb = { expression = "ASCII(s)" }
+
+[[spelling]]
+form = "Code to character"
+snowflake = { expression = "CHR(65)" }
+databricks = { expression = "CHR(65)" }
+bigquery = { expression = "CHR(65)" }
+postgres = { expression = "CHR(65)" }
+clickhouse = { expression = "char(65)" }
+duckdb = { expression = "CHR(65)" }
+
+[[spelling]]
+form = "MD5 as text"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { expression = "MD5(s)" }
+databricks = { expression = "MD5(s)" }
+bigquery = { expression = "TO_HEX(MD5(s))" }
+postgres = { expression = "MD5(s)" }
+clickhouse = { expression = "lower(hex(MD5(s)))" }
+duckdb = { expression = "MD5(s)" }
+
+[[spelling]]
+form = "SHA-256 as text"
+rewritten = ["bigquery", "postgres", "clickhouse"]
+snowflake = { expression = "SHA2(s, 256)" }
+databricks = { expression = "SHA2(s, 256)" }
+bigquery = { expression = "TO_HEX(SHA256(s))" }
+postgres = { expression = "ENCODE(SHA256(CONVERT_TO(s, 'UTF8')), 'hex')" }
+clickhouse = { expression = "lower(hex(SHA256(s)))" }
+duckdb = { expression = "SHA256(s)" }
+
+[[spelling]]
+form = "ROW_NUMBER"
+snowflake = { expression = "ROW_NUMBER() OVER (ORDER BY i)" }
+databricks = { expression = "ROW_NUMBER() OVER (ORDER BY i)" }
+bigquery = { expression = "ROW_NUMBER() OVER (ORDER BY i)" }
+postgres = { expression = "ROW_NUMBER() OVER (ORDER BY i)" }
+clickhouse = { expression = "ROW_NUMBER() OVER (ORDER BY i)" }
+duckdb = { expression = "ROW_NUMBER() OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "RANK"
+snowflake = { expression = "RANK() OVER (ORDER BY i)" }
+databricks = { expression = "RANK() OVER (ORDER BY i)" }
+bigquery = { expression = "RANK() OVER (ORDER BY i)" }
+postgres = { expression = "RANK() OVER (ORDER BY i)" }
+clickhouse = { expression = "RANK() OVER (ORDER BY i)" }
+duckdb = { expression = "RANK() OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "DENSE_RANK"
+snowflake = { expression = "DENSE_RANK() OVER (ORDER BY i)" }
+databricks = { expression = "DENSE_RANK() OVER (ORDER BY i)" }
+bigquery = { expression = "DENSE_RANK() OVER (ORDER BY i)" }
+postgres = { expression = "DENSE_RANK() OVER (ORDER BY i)" }
+clickhouse = { expression = "DENSE_RANK() OVER (ORDER BY i)" }
+duckdb = { expression = "DENSE_RANK() OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "LAG"
+rewritten = ["clickhouse"]
+snowflake = { expression = "LAG(i) OVER (ORDER BY i)" }
+databricks = { expression = "LAG(i) OVER (ORDER BY i)" }
+bigquery = { expression = "LAG(i) OVER (ORDER BY i)" }
+postgres = { expression = "LAG(i) OVER (ORDER BY i)" }
+clickhouse = { expression = "lag(toNullable(i)) OVER (ORDER BY i)" }
+duckdb = { expression = "LAG(i) OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "LEAD"
+rewritten = ["clickhouse"]
+snowflake = { expression = "LEAD(i) OVER (ORDER BY i)" }
+databricks = { expression = "LEAD(i) OVER (ORDER BY i)" }
+bigquery = { expression = "LEAD(i) OVER (ORDER BY i)" }
+postgres = { expression = "LEAD(i) OVER (ORDER BY i)" }
+clickhouse = { expression = "lead(toNullable(i)) OVER (ORDER BY i)" }
+duckdb = { expression = "LEAD(i) OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "FIRST_VALUE"
+snowflake = { expression = "FIRST_VALUE(i) OVER (ORDER BY i)" }
+databricks = { expression = "FIRST_VALUE(i) OVER (ORDER BY i)" }
+bigquery = { expression = "FIRST_VALUE(i) OVER (ORDER BY i)" }
+postgres = { expression = "FIRST_VALUE(i) OVER (ORDER BY i)" }
+clickhouse = { expression = "FIRST_VALUE(i) OVER (ORDER BY i)" }
+duckdb = { expression = "FIRST_VALUE(i) OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "LAST_VALUE"
+snowflake = { expression = "LAST_VALUE(i) OVER (ORDER BY i)" }
+databricks = { expression = "LAST_VALUE(i) OVER (ORDER BY i)" }
+bigquery = { expression = "LAST_VALUE(i) OVER (ORDER BY i)" }
+postgres = { expression = "LAST_VALUE(i) OVER (ORDER BY i)" }
+clickhouse = { expression = "LAST_VALUE(i) OVER (ORDER BY i)" }
+duckdb = { expression = "LAST_VALUE(i) OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "NTH_VALUE"
+snowflake = { expression = "NTH_VALUE(i, 1) OVER (ORDER BY i)" }
+databricks = { expression = "NTH_VALUE(i, 1) OVER (ORDER BY i)" }
+bigquery = { expression = "NTH_VALUE(i, 1) OVER (ORDER BY i)" }
+postgres = { expression = "NTH_VALUE(i, 1) OVER (ORDER BY i)" }
+clickhouse = { expression = "NTH_VALUE(i, 1) OVER (ORDER BY i)" }
+duckdb = { expression = "NTH_VALUE(i, 1) OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "First or last value, skipping NULLs"
+rewritten = ["postgres"]
+snowflake = { expression = "LAST_VALUE(z) IGNORE NULLS OVER (ORDER BY i)" }
+databricks = { expression = "LAST_VALUE(z) IGNORE NULLS OVER (ORDER BY i)" }
+bigquery = { expression = "LAST_VALUE(z IGNORE NULLS) OVER (ORDER BY i)" }
+postgres = { expression = "(ARRAY_AGG(z) FILTER (WHERE z IS NOT NULL) OVER (ORDER BY i))[1]" }
+clickhouse = { expression = "LAST_VALUE(z) IGNORE NULLS OVER (ORDER BY i)" }
+duckdb = { expression = "LAST_VALUE(z IGNORE NULLS) OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "NTILE"
+snowflake = { expression = "NTILE(2) OVER (ORDER BY i)" }
+databricks = { expression = "NTILE(2) OVER (ORDER BY i)" }
+bigquery = { expression = "NTILE(2) OVER (ORDER BY i)" }
+postgres = { expression = "NTILE(2) OVER (ORDER BY i)" }
+clickhouse = { expression = "NTILE(2) OVER (ORDER BY i)" }
+duckdb = { expression = "NTILE(2) OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "PERCENT_RANK"
+snowflake = { expression = "PERCENT_RANK() OVER (ORDER BY i)" }
+databricks = { expression = "PERCENT_RANK() OVER (ORDER BY i)" }
+bigquery = { expression = "PERCENT_RANK() OVER (ORDER BY i)" }
+postgres = { expression = "PERCENT_RANK() OVER (ORDER BY i)" }
+clickhouse = { expression = "PERCENT_RANK() OVER (ORDER BY i)" }
+duckdb = { expression = "PERCENT_RANK() OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "CUME_DIST"
+snowflake = { expression = "CUME_DIST() OVER (ORDER BY i)" }
+databricks = { expression = "CUME_DIST() OVER (ORDER BY i)" }
+bigquery = { expression = "CUME_DIST() OVER (ORDER BY i)" }
+postgres = { expression = "CUME_DIST() OVER (ORDER BY i)" }
+clickhouse = { expression = "cume_dist() OVER (ORDER BY i)" }
+duckdb = { expression = "CUME_DIST() OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "Aggregate over a partition"
+snowflake = { expression = "SUM(i) OVER (PARTITION BY k)" }
+databricks = { expression = "SUM(i) OVER (PARTITION BY k)" }
+bigquery = { expression = "SUM(i) OVER (PARTITION BY k)" }
+postgres = { expression = "SUM(i) OVER (PARTITION BY k)" }
+clickhouse = { expression = "SUM(i) OVER (PARTITION BY k)" }
+duckdb = { expression = "SUM(i) OVER (PARTITION BY k)" }
+
+[[spelling]]
+form = "Running total by rows"
+snowflake = { expression = "SUM(i) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)" }
+databricks = { expression = "SUM(i) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)" }
+bigquery = { expression = "SUM(i) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)" }
+postgres = { expression = "SUM(i) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)" }
+clickhouse = { expression = "SUM(i) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)" }
+duckdb = { expression = "SUM(i) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)" }
+
+[[spelling]]
+form = "Running total by value range"
+snowflake = { expression = "SUM(i) OVER (ORDER BY i RANGE BETWEEN 1 PRECEDING AND CURRENT ROW)" }
+databricks = { expression = "SUM(i) OVER (ORDER BY i RANGE BETWEEN 1 PRECEDING AND CURRENT ROW)" }
+bigquery = { expression = "SUM(i) OVER (ORDER BY i RANGE BETWEEN 1 PRECEDING AND CURRENT ROW)" }
+postgres = { expression = "SUM(i) OVER (ORDER BY i RANGE BETWEEN 1 PRECEDING AND CURRENT ROW)" }
+clickhouse = { expression = "SUM(i) OVER (ORDER BY i RANGE BETWEEN 1 PRECEDING AND CURRENT ROW)" }
+duckdb = { expression = "SUM(i) OVER (ORDER BY i RANGE BETWEEN 1 PRECEDING AND CURRENT ROW)" }
+
+[[spelling]]
+form = "Share of the total"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "RATIO_TO_REPORT(j) OVER (PARTITION BY k)" }
+databricks = { expression = "j / NULLIF(SUM(j) OVER (PARTITION BY k), 0)" }
+bigquery = { expression = "j / NULLIF(SUM(j) OVER (PARTITION BY k), 0)" }
+postgres = { expression = "CAST(j AS DECIMAL) / NULLIF(SUM(j) OVER (PARTITION BY k), 0)" }
+clickhouse = { expression = "j / nullIf(SUM(j) OVER (PARTITION BY k), 0)" }
+duckdb = { expression = "j / NULLIF(SUM(j) OVER (PARTITION BY k), 0)" }
+
+[[spelling]]
+form = "Read a field as text"
+rewritten = ["clickhouse"]
+snowflake = { expression = "v:a.b::VARCHAR" }
+databricks = { expression = "v:a.b::STRING" }
+bigquery = { expression = "JSON_VALUE(v, '$.a.b')" }
+postgres = { expression = "v #>> '{a,b}'" }
+clickhouse = { expression = "nullIf(JSONExtractString(v, 'a', 'b'), '')" }
+duckdb = { expression = "v ->> '$.a.b'" }
+
+[[spelling]]
+form = "Read a field as a number"
+snowflake = { expression = "v:n::DECIMAL(10,2)" }
+databricks = { expression = "v:n::DECIMAL(10,2)" }
+bigquery = { expression = "CAST(JSON_VALUE(v, '$.n') AS NUMERIC)" }
+postgres = { expression = "CAST(v ->> 'n' AS DECIMAL(10,2))" }
+clickhouse = { expression = "JSONExtract(v, 'n', 'Nullable(Decimal(10,2))')" }
+duckdb = { expression = "CAST(v ->> '$.n' AS DECIMAL(10,2))" }
+
+[[spelling]]
+form = "Read a field, keeping it as JSON"
+rewritten = ["clickhouse"]
+snowflake = { expression = "v:a" }
+databricks = { expression = "v:a" }
+bigquery = { expression = "JSON_QUERY(v, '$.a')" }
+postgres = { expression = "v -> 'a'" }
+clickhouse = { expression = "nullIf(JSONExtractRaw(v, 'a'), '')" }
+duckdb = { expression = "v -> '$.a'" }
+
+[[spelling]]
+form = "Read one item of a JSON list"
+snowflake = { expression = "v:l[0]::INT" }
+databricks = { expression = "v:l[0]::INT" }
+bigquery = { expression = "CAST(JSON_VALUE(v, '$.l[0]') AS INT64)" }
+postgres = { expression = "CAST(v #>> '{l,0}' AS INT)" }
+clickhouse = { expression = "JSONExtract(v, 'l', 1, 'Nullable(Int64)')" }
+duckdb = { expression = "CAST(v ->> '$.l[0]' AS INT)" }
+
+[[spelling]]
+form = "Read a field, ignoring case"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "GET_IGNORE_CASE(v, 'N')::VARCHAR" }
+databricks = { expression = "CAST(GET(MAP_VALUES(MAP_FILTER(CAST(v AS MAP<STRING, VARIANT>), (x, y) -> LOWER(x) = 'n')), 0) AS STRING)" }
+bigquery = { expression = "(SELECT JSON_VALUE(v[x]) FROM UNNEST(JSON_KEYS(v, 1)) x WHERE LOWER(x) = 'n' LIMIT 1)" }
+postgres = { expression = "(SELECT value #>> '{}' FROM jsonb_each(v) WHERE LOWER(key) = 'n' LIMIT 1)" }
+clickhouse = { expression = "JSONExtractRaw(v, arrayFirst(x -> lower(x) = 'n', JSONExtractKeys(v)))" }
+duckdb = { expression = "(SELECT value ->> '$' FROM json_each(v) WHERE LOWER(key) = 'n' LIMIT 1)" }
+
+[[spelling]]
+form = "Parse text as JSON"
+snowflake = { expression = "PARSE_JSON('{\"q\":1}'):q::INT" }
+databricks = { expression = "PARSE_JSON('{\"q\":1}'):q::INT" }
+bigquery = { expression = "INT64(PARSE_JSON('{\"q\":1}').q)" }
+postgres = { expression = "CAST(CAST('{\"q\":1}' AS JSONB) ->> 'q' AS INT)" }
+clickhouse = { expression = "JSONExtractInt('{\"q\":1}', 'q')" }
+duckdb = { expression = "CAST(CAST('{\"q\":1}' AS JSON) ->> '$.q' AS INT)" }
+
+[[spelling]]
+form = "Parse text as JSON, NULL if it is not valid"
+rewritten = ["postgres", "clickhouse"]
+snowflake = { expression = "TRY_PARSE_JSON(s) IS NULL" }
+databricks = { expression = "TRY_PARSE_JSON(s) IS NULL" }
+bigquery = { expression = "SAFE.PARSE_JSON(s) IS NULL" }
+postgres = { expression = "NOT pg_input_is_valid(s, 'jsonb')" }
+clickhouse = { expression = "NOT isValidJSON(s)" }
+duckdb = { expression = "TRY_CAST(s AS JSON) IS NULL" }
+
+[[spelling]]
+form = "Value to JSON"
+snowflake = { expression = "TO_VARIANT(i)" }
+databricks = { expression = "CAST(i AS VARIANT)" }
+bigquery = { expression = "TO_JSON(i)" }
+postgres = { expression = "to_jsonb(i)" }
+clickhouse = { expression = "toJSONString(i)" }
+duckdb = { expression = "to_json(i)" }
+
+[[spelling]]
+form = "JSON to text"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { expression = "TO_JSON(v:l)" }
+databricks = { expression = "TO_JSON(v:l)" }
+bigquery = { expression = "IF(v.l IS NULL, NULL, TO_JSON_STRING(v.l))" }
+postgres = { expression = "CAST(v -> 'l' AS TEXT)" }
+clickhouse = { expression = "nullIf(JSONExtractRaw(v, 'l'), '')" }
+duckdb = { expression = "CAST(v -> '$.l' AS VARCHAR)" }
+
+[[spelling]]
+form = "Turn a JSON null into NULL"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "STRIP_NULL_VALUE(v:z) IS NULL" }
+databricks = { expression = "v:z::STRING IS NULL" }
+bigquery = { expression = "JSON_VALUE(v, '$.z') IS NULL" }
+postgres = { expression = "NULLIF(v -> 'z', CAST('null' AS JSONB)) IS NULL" }
+clickhouse = { expression = "nullIf(nullIf(JSONExtractRaw(v, 'z'), 'null'), '') IS NULL" }
+duckdb = { expression = "NULLIF(CAST(v -> '$.z' AS VARCHAR), 'null') IS NULL" }
+
+[[spelling]]
+form = "Is it a JSON null"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "IS_NULL_VALUE(v:z)" }
+databricks = { expression = "CASE WHEN v:z IS NOT NULL THEN IS_VARIANT_NULL(v:z) END" }
+bigquery = { expression = "JSON_TYPE(JSON_QUERY(v, '$.z')) = 'null'" }
+postgres = { expression = "jsonb_typeof(v -> 'z') = 'null'" }
+clickhouse = { expression = "if(JSONHas(v, 'z'), JSONType(v, 'z') = 'Null', NULL)" }
+duckdb = { expression = "json_type(v -> '$.z') = 'NULL'" }
+
+[[spelling]]
+form = "Kind of a JSON value"
+rewritten = ["databricks", "clickhouse", "duckdb"]
+snowflake = { expression = "TYPEOF(v:l)" }
+databricks = { expression = "LOWER(LEFT(SCHEMA_OF_VARIANT(v:l), 5))" }
+bigquery = { expression = "JSON_TYPE(v.l)" }
+postgres = { expression = "jsonb_typeof(v -> 'l')" }
+clickhouse = { expression = "if(JSONHas(v, 'l'), lower(toString(JSONType(v, 'l'))), NULL)" }
+duckdb = { expression = "LOWER(json_type(v -> '$.l'))" }
+
+[[spelling]]
+form = "Is it a list, object, text or number"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "IS_ARRAY(v:l)" }
+databricks = { expression = "SCHEMA_OF_VARIANT(v:l) LIKE 'ARRAY%'" }
+bigquery = { expression = "JSON_TYPE(v.l) = 'array'" }
+postgres = { expression = "jsonb_typeof(v -> 'l') = 'array'" }
+clickhouse = { expression = "if(JSONHas(v, 'l'), JSONType(v, 'l') = 'Array', NULL)" }
+duckdb = { expression = "json_type(v -> '$.l') = 'ARRAY'" }
+
+[[spelling]]
+form = "Value only if it is that kind"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "AS_VARCHAR(v:a.b)" }
+databricks = { expression = "CASE WHEN SCHEMA_OF_VARIANT(v:a.b) = 'STRING' THEN v:a.b::STRING END" }
+bigquery = { expression = "CASE WHEN JSON_TYPE(v.a.b) = 'string' THEN JSON_VALUE(v, '$.a.b') END" }
+postgres = { expression = "CASE WHEN jsonb_typeof(v #> '{a,b}') = 'string' THEN v #>> '{a,b}' END" }
+clickhouse = { expression = "if(JSONType(v, 'a', 'b') = 'String', JSONExtractString(v, 'a', 'b'), NULL)" }
+duckdb = { expression = "CASE WHEN json_type(v -> '$.a.b') = 'VARCHAR' THEN v ->> '$.a.b' END" }
+
+[[spelling]]
+form = "Build an object, keeping NULLs"
+rewritten = ["databricks", "clickhouse"]
+snowflake = { expression = "OBJECT_CONSTRUCT_KEEP_NULL('x', i, 'y', z)" }
+databricks = { expression = "TO_JSON(NAMED_STRUCT('x', i, 'y', z), MAP('ignoreNullFields', 'false'))" }
+bigquery = { expression = "JSON_OBJECT('x', i, 'y', z)" }
+postgres = { expression = "jsonb_build_object('x', i, 'y', z)" }
+clickhouse = { expression = "toJSONString(map('x', toString(i), 'y', z))" }
+duckdb = { expression = "json_object('x', i, 'y', z)" }
+
+[[spelling]]
+form = "Build an object, leaving out NULLs"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "OBJECT_CONSTRUCT('x', i, 'y', z)" }
+databricks = { expression = "TO_JSON(NAMED_STRUCT('x', i, 'y', z))" }
+bigquery = { expression = "JSON_STRIP_NULLS(JSON_OBJECT('x', i, 'y', z))" }
+postgres = { expression = "jsonb_strip_nulls(jsonb_build_object('x', i, 'y', z))" }
+clickhouse = { expression = "toJSONString(mapFilter((x, y) -> y IS NOT NULL, map('x', toString(i), 'y', z)))" }
+duckdb = { expression = "json_merge_patch('{}', json_object('x', i, 'y', z))" }
+
+[[spelling]]
+form = "Add or change a key"
+rewritten = ["databricks", "clickhouse"]
+snowflake = { expression = "OBJECT_INSERT(OBJECT_CONSTRUCT('q', 1), 'r', i)" }
+databricks = { expression = "TO_JSON(MAP_CONCAT(MAP('q', 1), MAP('r', i)))" }
+bigquery = { expression = "JSON_SET(JSON '{\"q\":1}', '$.r', i)" }
+postgres = { expression = "CAST('{\"q\":1}' AS JSONB) || jsonb_build_object('r', i)" }
+clickhouse = { expression = "toJSONString(mapUpdate(map('q', toInt64(1)), map('r', i)))" }
+duckdb = { expression = "json_merge_patch('{\"q\":1}', json_object('r', i))" }
+
+[[spelling]]
+form = "Remove a key"
+rewritten = ["databricks", "clickhouse", "duckdb"]
+snowflake = { expression = "OBJECT_DELETE(OBJECT_CONSTRUCT('q', 1, 'r', 2), 'r')" }
+databricks = { expression = "TO_JSON(MAP_FILTER(MAP('q', 1, 'r', 2), (x, y) -> x <> 'r'))" }
+bigquery = { expression = "JSON_REMOVE(JSON '{\"q\":1,\"r\":2}', '$.r')" }
+postgres = { expression = "CAST('{\"q\":1,\"r\":2}' AS JSONB) - 'r'" }
+clickhouse = { expression = "toJSONString(mapFilter((x, y) -> x != 'r', map('q', 1, 'r', 2)))" }
+duckdb = { expression = "json_merge_patch('{\"q\":1,\"r\":2}', '{\"r\":null}')" }
+
+[[spelling]]
+form = "Keep only chosen keys"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "OBJECT_PICK(OBJECT_CONSTRUCT('q', 1, 'r', 2), 'q')" }
+databricks = { expression = "TO_JSON(MAP_FILTER(MAP('q', 1, 'r', 2), (x, y) -> x IN ('q')))" }
+bigquery = { expression = "JSON_OBJECT('q', JSON_QUERY(JSON '{\"q\":1,\"r\":2}', '$.q'))" }
+postgres = { expression = "jsonb_build_object('q', CAST('{\"q\":1,\"r\":2}' AS JSONB) -> 'q')" }
+clickhouse = { expression = "toJSONString(mapFilter((x, y) -> x IN ('q'), map('q', 1, 'r', 2)))" }
+duckdb = { expression = "json_object('q', CAST('{\"q\":1,\"r\":2}' AS JSON) -> '$.q')" }
+
+[[spelling]]
+form = "Merge two objects"
+rewritten = ["databricks", "bigquery", "clickhouse"]
+snowflake = { expression = "MAP_CAT(MAP_CONSTRUCT('q', 1), MAP_CONSTRUCT('r', 2))" }
+databricks = { expression = "TO_JSON(MAP_CONCAT(MAP('q', 1), MAP('r', 2)))" }
+bigquery = { expression = "JSON_SET(JSON '{\"q\":1}', '$.r', 2)" }
+postgres = { expression = "CAST('{\"q\":1}' AS JSONB) || CAST('{\"r\":2}' AS JSONB)" }
+clickhouse = { expression = "toJSONString(mapUpdate(map('q', 1), map('r', 2)))" }
+duckdb = { expression = "json_merge_patch('{\"q\":1}', '{\"r\":2}')" }
+
+[[spelling]]
+form = "Object has a key"
+rewritten = ["databricks", "bigquery", "postgres", "duckdb"]
+snowflake = { expression = "MAP_CONTAINS_KEY('n', v::MAP(VARCHAR, VARIANT))" }
+databricks = { expression = "MAP_CONTAINS_KEY(CAST(v AS MAP<STRING, VARIANT>), 'l')" }
+bigquery = { expression = "'l' IN UNNEST(JSON_KEYS(v, 1))" }
+postgres = { expression = "jsonb_exists(v, 'l')" }
+clickhouse = { expression = "JSONHas(v, 'l')" }
+duckdb = { expression = "json_exists(v, '$.l')" }
+
+[[spelling]]
+form = "Keys of an object"
+rewritten = ["databricks", "postgres"]
+snowflake = { expression = "OBJECT_KEYS(v)" }
+databricks = { expression = "MAP_KEYS(CAST(v AS MAP<STRING, VARIANT>))" }
+bigquery = { expression = "JSON_KEYS(v, 1)" }
+postgres = { expression = "ARRAY(SELECT jsonb_object_keys(v))" }
+clickhouse = { expression = "JSONExtractKeys(v)" }
+duckdb = { expression = "json_keys(v)" }
+
+[[spelling]]
+form = "Number of keys"
+rewritten = ["snowflake", "databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "ARRAY_SIZE(OBJECT_KEYS(v))" }
+databricks = { expression = "SIZE(CAST(v AS MAP<STRING, VARIANT>))" }
+bigquery = { expression = "ARRAY_LENGTH(JSON_KEYS(v, 1))" }
+postgres = { expression = "(SELECT count(*) FROM jsonb_object_keys(v))" }
+clickhouse = { expression = "length(JSONExtractKeys(v))" }
+duckdb = { expression = "LEN(json_keys(v))" }
+
+[[spelling]]
+form = "Rows to an object"
+rewritten = ["databricks", "clickhouse"]
+snowflake = { expression = "OBJECT_AGG(CAST(i AS VARCHAR), j)" }
+databricks = { expression = "TO_JSON(MAP_FROM_ENTRIES(COLLECT_LIST(STRUCT(CAST(i AS STRING), j))))" }
+bigquery = { expression = "JSON_OBJECT(ARRAY_AGG(CAST(i AS STRING)), ARRAY_AGG(j))" }
+postgres = { expression = "jsonb_object_agg(CAST(i AS TEXT), j)" }
+clickhouse = { expression = "toJSONString(mapFromArrays(groupArray(toString(i)), groupArray(j)))" }
+duckdb = { expression = "json_group_object(CAST(i AS VARCHAR), j)" }
+
+[[spelling]]
+form = "One row per JSON item"
+snowflake = { query = "SELECT i, x.value::INT FROM t, LATERAL FLATTEN(input => v:l) x" }
+databricks = { query = "SELECT i, x.value::INT FROM t, LATERAL VARIANT_EXPLODE(v:l) x" }
+bigquery = { query = "SELECT i, INT64(x) FROM t, UNNEST(JSON_QUERY_ARRAY(v, '$.l')) x" }
+postgres = { query = "SELECT i, CAST(x AS INT) FROM t, jsonb_array_elements_text(v -> 'l') x" }
+clickhouse = { query = "SELECT i, arrayJoin(JSONExtract(v, 'l', 'Array(Int64)')) FROM t" }
+duckdb = { query = "SELECT i, CAST(x.value AS INT) FROM t, json_each(v, '$.l') x" }
+
+[[spelling]]
+form = "One row per JSON item, keeping empty rows"
+rewritten = ["clickhouse"]
+snowflake = { query = "SELECT i, x.value::INT FROM t, LATERAL FLATTEN(input => v:l, outer => TRUE) x" }
+databricks = { query = "SELECT i, x.value::INT FROM t, LATERAL VARIANT_EXPLODE_OUTER(v:l) x" }
+bigquery = { query = "SELECT i, INT64(x) FROM t LEFT JOIN UNNEST(JSON_QUERY_ARRAY(v, '$.l')) x" }
+postgres = { query = "SELECT i, CAST(x AS INT) FROM t LEFT JOIN LATERAL jsonb_array_elements_text(v -> 'l') x ON TRUE" }
+clickhouse = { query = "SELECT i, x FROM t LEFT ARRAY JOIN JSONExtract(v, 'l', 'Array(Nullable(Int64))') AS x" }
+duckdb = { query = "SELECT i, CAST(x.value AS INT) FROM t LEFT JOIN LATERAL json_each(v, '$.l') x ON TRUE" }
+
+[[spelling]]
+form = "One row per key"
+snowflake = { query = "SELECT i, x.key FROM t, LATERAL FLATTEN(input => v) x" }
+databricks = { query = "SELECT i, x.key FROM t, LATERAL VARIANT_EXPLODE(v) x" }
+bigquery = { query = "SELECT i, x FROM t, UNNEST(JSON_KEYS(v, 1)) x" }
+postgres = { query = "SELECT i, x FROM t, jsonb_object_keys(v) x" }
+clickhouse = { query = "SELECT i, arrayJoin(JSONExtractKeys(v)) FROM t" }
+duckdb = { query = "SELECT i, x.key FROM t, json_each(v) x" }
+
+[[spelling]]
+form = "Build an array"
+snowflake = { expression = "ARRAY_CONSTRUCT(i, j)" }
+databricks = { expression = "ARRAY(i, j)" }
+bigquery = { expression = "[i, j]" }
+postgres = { expression = "ARRAY[i, j]" }
+clickhouse = { expression = "[i, j]" }
+duckdb = { expression = "[i, j]" }
+
+[[spelling]]
+form = "Build an array, leaving out NULLs"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "ARRAY_CONSTRUCT_COMPACT(s, z)" }
+databricks = { expression = "ARRAY_COMPACT(ARRAY(s, z))" }
+bigquery = { expression = "ARRAY(SELECT x FROM UNNEST([s, z]) x WHERE x IS NOT NULL)" }
+postgres = { expression = "ARRAY_REMOVE(ARRAY[s, z], NULL)" }
+clickhouse = { expression = "arrayFilter(x -> x IS NOT NULL, [s, z])" }
+duckdb = { expression = "LIST_FILTER([s, z], lambda x: x IS NOT NULL)" }
+
+[[spelling]]
+form = "Item by position"
+snowflake = { expression = "a[0]::INT" }
+databricks = { expression = "a[0]" }
+bigquery = { expression = "a[OFFSET(0)]" }
+postgres = { expression = "a[1]" }
+clickhouse = { expression = "a[1]" }
+duckdb = { expression = "a[1]" }
+
+[[spelling]]
+form = "Number of items"
+snowflake = { expression = "ARRAY_SIZE(a)" }
+databricks = { expression = "SIZE(a)" }
+bigquery = { expression = "ARRAY_LENGTH(a)" }
+postgres = { expression = "CARDINALITY(a)" }
+clickhouse = { expression = "length(a)" }
+duckdb = { expression = "LEN(a)" }
+
+[[spelling]]
+form = "Array contains a value"
+snowflake = { expression = "ARRAY_CONTAINS(1::VARIANT, a)" }
+databricks = { expression = "ARRAY_CONTAINS(a, 1)" }
+bigquery = { expression = "1 IN UNNEST(a)" }
+postgres = { expression = "1 = ANY(a)" }
+clickhouse = { expression = "has(a, 1)" }
+duckdb = { expression = "LIST_CONTAINS(a, 1)" }
+
+[[spelling]]
+form = "Position of a value"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "ARRAY_POSITION(1::VARIANT, a)" }
+databricks = { expression = "NULLIF(ARRAY_POSITION(a, 1), 0) - 1" }
+bigquery = { expression = "(SELECT MIN(o) FROM UNNEST(a) x WITH OFFSET o WHERE x = 1)" }
+postgres = { expression = "ARRAY_POSITION(a, 1) - 1" }
+clickhouse = { expression = "nullIf(indexOf(a, 1), 0) - 1" }
+duckdb = { expression = "NULLIF(LIST_POSITION(a, 1), 0) - 1" }
+
+[[spelling]]
+form = "Add to the end"
+rewritten = ["bigquery"]
+snowflake = { expression = "ARRAY_APPEND(a, 9)" }
+databricks = { expression = "ARRAY_APPEND(a, 9)" }
+bigquery = { expression = "ARRAY_CONCAT(a, [9])" }
+postgres = { expression = "ARRAY_APPEND(a, 9)" }
+clickhouse = { expression = "arrayPushBack(a, 9)" }
+duckdb = { expression = "LIST_APPEND(a, 9)" }
+
+[[spelling]]
+form = "Add to the start"
+rewritten = ["bigquery"]
+snowflake = { expression = "ARRAY_PREPEND(a, 9)" }
+databricks = { expression = "ARRAY_PREPEND(a, 9)" }
+bigquery = { expression = "ARRAY_CONCAT([9], a)" }
+postgres = { expression = "ARRAY_PREPEND(9, a)" }
+clickhouse = { expression = "arrayPushFront(a, 9)" }
+duckdb = { expression = "LIST_PREPEND(9, a)" }
+
+[[spelling]]
+form = "Insert at a position"
+rewritten = ["bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "ARRAY_INSERT(a, 1, 9)" }
+databricks = { expression = "ARRAY_INSERT(a, 2, 9)" }
+bigquery = { expression = "ARRAY(SELECT x FROM (SELECT x, o * 2 AS p FROM UNNEST(a) x WITH OFFSET o UNION ALL SELECT 9, 1) ORDER BY p)" }
+postgres = { expression = "a[1:1] || ARRAY[CAST(9 AS BIGINT)] || a[2:]" }
+clickhouse = { expression = "arrayConcat(arraySlice(a, 1, 1), [9], arraySlice(a, 2))" }
+duckdb = { expression = "a[1:1] || [9] || a[2:]" }
+
+[[spelling]]
+form = "Join two arrays"
+snowflake = { expression = "ARRAY_CAT(a, a)" }
+databricks = { expression = "CONCAT(a, a)" }
+bigquery = { expression = "ARRAY_CONCAT(a, a)" }
+postgres = { expression = "ARRAY_CAT(a, a)" }
+clickhouse = { expression = "arrayConcat(a, a)" }
+duckdb = { expression = "LIST_CONCAT(a, a)" }
+
+[[spelling]]
+form = "Part of an array"
+rewritten = ["bigquery"]
+snowflake = { expression = "ARRAY_SLICE(a, 0, 2)" }
+databricks = { expression = "SLICE(a, 1, 2)" }
+bigquery = { expression = "ARRAY(SELECT x FROM UNNEST(a) x WITH OFFSET o WHERE o < 2 ORDER BY o)" }
+postgres = { expression = "a[1:2]" }
+clickhouse = { expression = "arraySlice(a, 1, 2)" }
+duckdb = { expression = "a[1:2]" }
+
+[[spelling]]
+form = "Remove a value"
+rewritten = ["bigquery", "clickhouse", "duckdb"]
+snowflake = { expression = "ARRAY_REMOVE(a, 1::VARIANT)" }
+databricks = { expression = "ARRAY_REMOVE(a, 1)" }
+bigquery = { expression = "ARRAY(SELECT x FROM UNNEST(a) x WITH OFFSET o WHERE x <> 1 ORDER BY o)" }
+postgres = { expression = "ARRAY_REMOVE(a, 1)" }
+clickhouse = { expression = "arrayFilter(x -> x != 1, a)" }
+duckdb = { expression = "LIST_FILTER(a, lambda x: x <> 1)" }
+
+[[spelling]]
+form = "Remove by position"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "ARRAY_REMOVE_AT(a, 0)" }
+databricks = { expression = "SLICE(a, 2, SIZE(a))" }
+bigquery = { expression = "ARRAY(SELECT x FROM UNNEST(a) x WITH OFFSET o WHERE o <> 0 ORDER BY o)" }
+postgres = { expression = "a[2:]" }
+clickhouse = { expression = "arraySlice(a, 2)" }
+duckdb = { expression = "a[2:]" }
+
+[[spelling]]
+form = "Remove duplicates"
+rewritten = ["bigquery", "postgres"]
+snowflake = { expression = "ARRAY_DISTINCT(a)" }
+databricks = { expression = "ARRAY_DISTINCT(a)" }
+bigquery = { expression = "ARRAY(SELECT DISTINCT x FROM UNNEST(a) x)" }
+postgres = { expression = "ARRAY(SELECT DISTINCT x FROM UNNEST(a) x)" }
+clickhouse = { expression = "arrayDistinct(a)" }
+duckdb = { expression = "LIST_DISTINCT(a)" }
+
+[[spelling]]
+form = "Sort an array"
+rewritten = ["bigquery", "postgres"]
+snowflake = { expression = "ARRAY_SORT(a)" }
+databricks = { expression = "ARRAY_SORT(a)" }
+bigquery = { expression = "ARRAY(SELECT x FROM UNNEST(a) x ORDER BY x)" }
+postgres = { expression = "ARRAY(SELECT x FROM UNNEST(a) x ORDER BY x)" }
+clickhouse = { expression = "arraySort(a)" }
+duckdb = { expression = "LIST_SORT(a)" }
+
+[[spelling]]
+form = "Reverse an array"
+rewritten = ["postgres"]
+snowflake = { expression = "ARRAY_REVERSE(a)" }
+databricks = { expression = "REVERSE(a)" }
+bigquery = { expression = "ARRAY_REVERSE(a)" }
+postgres = { expression = "ARRAY(SELECT x FROM UNNEST(a) WITH ORDINALITY q(x, o) ORDER BY o DESC)" }
+clickhouse = { expression = "arrayReverse(a)" }
+duckdb = { expression = "LIST_REVERSE(a)" }
+
+[[spelling]]
+form = "Smallest or largest item"
+rewritten = ["bigquery", "postgres"]
+snowflake = { expression = "ARRAY_MAX(a)" }
+databricks = { expression = "ARRAY_MAX(a)" }
+bigquery = { expression = "(SELECT MAX(x) FROM UNNEST(a) x)" }
+postgres = { expression = "(SELECT MAX(x) FROM UNNEST(a) x)" }
+clickhouse = { expression = "arrayMax(a)" }
+duckdb = { expression = "LIST_MAX(a)" }
+
+[[spelling]]
+form = "Items in both arrays"
+rewritten = ["bigquery", "postgres"]
+snowflake = { expression = "ARRAY_INTERSECTION(a, ARRAY_CONSTRUCT(1, 5))" }
+databricks = { expression = "ARRAY_INTERSECT(a, ARRAY(1, 5))" }
+bigquery = { expression = "ARRAY(SELECT DISTINCT x FROM UNNEST(a) x WHERE x IN (1, 5))" }
+postgres = { expression = "ARRAY(SELECT DISTINCT x FROM UNNEST(a) x WHERE x IN (1, 5))" }
+clickhouse = { expression = "arrayIntersect(a, [1, 5])" }
+duckdb = { expression = "LIST_INTERSECT(a, [1, 5])" }
+
+[[spelling]]
+form = "Items missing from another array"
+rewritten = ["snowflake", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "ARRAY_EXCEPT(ARRAY_DISTINCT(a), ARRAY_CONSTRUCT(3))" }
+databricks = { expression = "ARRAY_EXCEPT(a, ARRAY(3))" }
+bigquery = { expression = "ARRAY(SELECT DISTINCT x FROM UNNEST(a) x WHERE x NOT IN (3))" }
+postgres = { expression = "ARRAY(SELECT DISTINCT x FROM UNNEST(a) x WHERE x NOT IN (3))" }
+clickhouse = { expression = "arrayDistinct(arrayFilter(x -> NOT has([3], x), a))" }
+duckdb = { expression = "LIST_DISTINCT(LIST_FILTER(a, lambda x: x NOT IN (3)))" }
+
+[[spelling]]
+form = "Arrays share an item"
+rewritten = ["bigquery"]
+snowflake = { expression = "ARRAYS_OVERLAP(a, ARRAY_CONSTRUCT(1))" }
+databricks = { expression = "ARRAYS_OVERLAP(a, ARRAY(1))" }
+bigquery = { expression = "EXISTS (SELECT 1 FROM UNNEST(a) x WHERE x IN (1))" }
+postgres = { expression = "a && ARRAY[CAST(1 AS BIGINT)]" }
+clickhouse = { expression = "hasAny(a, [1])" }
+duckdb = { expression = "LIST_HAS_ANY(a, [1])" }
+
+[[spelling]]
+form = "Flatten an array of arrays"
+rewritten = ["bigquery", "postgres"]
+snowflake = { expression = "ARRAY_FLATTEN(ARRAY_CONSTRUCT(a, a))" }
+databricks = { expression = "FLATTEN(ARRAY(a, a))" }
+bigquery = { expression = "ARRAY_CONCAT(a, a)" }
+postgres = { expression = "ARRAY(SELECT x FROM UNNEST(ARRAY[a, a]) x)" }
+clickhouse = { expression = "arrayFlatten([a, a])" }
+duckdb = { expression = "FLATTEN([a, a])" }
+
+[[spelling]]
+form = "Array of numbers in a range"
+rewritten = ["databricks", "bigquery", "postgres"]
+snowflake = { expression = "ARRAY_GENERATE_RANGE(0, 3)" }
+databricks = { expression = "SEQUENCE(0, 2)" }
+bigquery = { expression = "GENERATE_ARRAY(0, 2)" }
+postgres = { expression = "ARRAY(SELECT GENERATE_SERIES(0, 2))" }
+clickhouse = { expression = "range(0, 3)" }
+duckdb = { expression = "RANGE(0, 3)" }
+
+[[spelling]]
+form = "Array to text"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { expression = "ARRAY_TO_STRING(a, ',')" }
+databricks = { expression = "ARRAY_JOIN(a, ',')" }
+bigquery = { expression = "(SELECT STRING_AGG(CAST(x AS STRING), ',' ORDER BY o) FROM UNNEST(a) x WITH OFFSET o)" }
+postgres = { expression = "ARRAY_TO_STRING(a, ',')" }
+clickhouse = { expression = "arrayStringConcat(arrayMap(x -> toString(x), a), ',')" }
+duckdb = { expression = "ARRAY_TO_STRING(a, ',')" }
+
+[[spelling]]
+form = "Split text into an array"
+snowflake = { expression = "SPLIT(s, '-')" }
+databricks = { expression = "SPLIT(s, '-')" }
+bigquery = { expression = "SPLIT(s, '-')" }
+postgres = { expression = "STRING_TO_ARRAY(s, '-')" }
+clickhouse = { expression = "splitByString('-', s)" }
+duckdb = { expression = "STR_SPLIT(s, '-')" }
+
+[[spelling]]
+form = "Change every item"
+rewritten = ["bigquery", "postgres"]
+snowflake = { expression = "TRANSFORM(a, x -> x + 1)" }
+databricks = { expression = "TRANSFORM(a, x -> x + 1)" }
+bigquery = { expression = "ARRAY(SELECT x + 1 FROM UNNEST(a) x WITH OFFSET o ORDER BY o)" }
+postgres = { expression = "ARRAY(SELECT x + 1 FROM UNNEST(a) WITH ORDINALITY q(x, o) ORDER BY o)" }
+clickhouse = { expression = "arrayMap(x -> x + 1, a)" }
+duckdb = { expression = "LIST_TRANSFORM(a, lambda x: x + 1)" }
+
+[[spelling]]
+form = "Keep matching items"
+rewritten = ["bigquery", "postgres"]
+snowflake = { expression = "FILTER(a, x -> x > 1)" }
+databricks = { expression = "FILTER(a, x -> x > 1)" }
+bigquery = { expression = "ARRAY(SELECT x FROM UNNEST(a) x WITH OFFSET o WHERE x > 1 ORDER BY o)" }
+postgres = { expression = "ARRAY(SELECT x FROM UNNEST(a) WITH ORDINALITY q(x, o) WHERE x > 1 ORDER BY o)" }
+clickhouse = { expression = "arrayFilter(x -> x > 1, a)" }
+duckdb = { expression = "LIST_FILTER(a, lambda x: x > 1)" }
+
+[[spelling]]
+form = "Combine items into one value"
+rewritten = ["bigquery", "postgres"]
+snowflake = { expression = "REDUCE(a, 0, (p, x) -> p + x)" }
+databricks = { expression = "REDUCE(a, CAST(0 AS BIGINT), (p, x) -> p + x)" }
+bigquery = { expression = "(SELECT SUM(x) FROM UNNEST(a) x)" }
+postgres = { expression = "(SELECT SUM(x) FROM UNNEST(a) x)" }
+clickhouse = { expression = "arrayFold((p, x) -> p + x, a, toInt64(0))" }
+duckdb = { expression = "LIST_REDUCE(a, lambda p, x: p + x, 0)" }
+
+[[spelling]]
+form = "Pair up two arrays"
+rewritten = ["databricks", "bigquery", "postgres"]
+snowflake = { expression = "ARRAYS_ZIP(a, a)" }
+databricks = { expression = "ZIP_WITH(a, a, (x, y) -> NAMED_STRUCT('x', x, 'y', y))" }
+bigquery = { expression = "ARRAY(SELECT AS STRUCT x, a[OFFSET(o)] AS y FROM UNNEST(a) x WITH OFFSET o ORDER BY o)" }
+postgres = { expression = "ARRAY(SELECT ROW(x, y) FROM UNNEST(a, a) q(x, y))" }
+clickhouse = { expression = "arrayZip(a, a)" }
+duckdb = { expression = "LIST_ZIP(a, a)" }
+
+[[spelling]]
+form = "Two arrays to an object"
+rewritten = ["databricks", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "ARRAYS_TO_OBJECT(ARRAY_CONSTRUCT('q', 'r'), ARRAY_CONSTRUCT(i, j))" }
+databricks = { expression = "TO_JSON(MAP_FROM_ARRAYS(ARRAY('q', 'r'), ARRAY(i, j)))" }
+bigquery = { expression = "JSON_OBJECT(['q', 'r'], [i, j])" }
+postgres = { expression = "jsonb_object(ARRAY['q', 'r'], ARRAY[CAST(i AS TEXT), CAST(j AS TEXT)])" }
+clickhouse = { expression = "toJSONString(mapFromArrays(['q', 'r'], [i, j]))" }
+duckdb = { expression = "to_json(MAP(['q', 'r'], [i, j]))" }
+
+[[spelling]]
+form = "Rows to an array"
+rewritten = ["databricks", "clickhouse"]
+snowflake = { expression = "ARRAY_AGG(j) WITHIN GROUP (ORDER BY i)" }
+databricks = { expression = "TRANSFORM(ARRAY_SORT(COLLECT_LIST(STRUCT(i, j))), x -> x.j)" }
+bigquery = { expression = "ARRAY_AGG(j ORDER BY i)" }
+postgres = { expression = "ARRAY_AGG(j ORDER BY i)" }
+clickhouse = { expression = "arrayMap(x -> x.2, arraySort(groupArray((i, j))))" }
+duckdb = { expression = "ARRAY_AGG(j ORDER BY i)" }
+
+[[spelling]]
+form = "Rows to an array, without duplicates"
+snowflake = { expression = "ARRAY_UNIQUE_AGG(j)" }
+databricks = { expression = "COLLECT_SET(j)" }
+bigquery = { expression = "ARRAY_AGG(DISTINCT j)" }
+postgres = { expression = "ARRAY_AGG(DISTINCT j)" }
+clickhouse = { expression = "groupUniqArray(j)" }
+duckdb = { expression = "ARRAY_AGG(DISTINCT j)" }
+
+[[spelling]]
+form = "One row per array item"
+snowflake = { query = "SELECT i, x.value::INT FROM t, LATERAL FLATTEN(input => a) x" }
+databricks = { query = "SELECT i, x FROM t LATERAL VIEW EXPLODE(a) q AS x" }
+bigquery = { query = "SELECT i, x FROM t, UNNEST(a) x" }
+postgres = { query = "SELECT i, x FROM t, UNNEST(a) x" }
+clickhouse = { query = "SELECT i, x FROM t ARRAY JOIN a AS x" }
+duckdb = { query = "SELECT i, x FROM t, UNNEST(a) q(x)" }
+
+[[spelling]]
+form = "Regex, every match"
+rewritten = ["databricks", "postgres"]
+snowflake = { expression = "REGEXP_SUBSTR_ALL(s, 'c.')" }
+databricks = { expression = "REGEXP_EXTRACT_ALL(s, 'c.', 0)" }
+bigquery = { expression = "REGEXP_EXTRACT_ALL(s, 'c.')" }
+postgres = { expression = "ARRAY(SELECT x[1] FROM REGEXP_MATCHES(s, 'c.', 'g') x)" }
+clickhouse = { expression = "extractAll(s, 'c.')" }
+duckdb = { expression = "REGEXP_EXTRACT_ALL(s, 'c.')" }
+
+[[spelling]]
+form = "PIVOT"
+rewritten = ["postgres", "clickhouse"]
+snowflake = { query = "SELECT * FROM (SELECT k, i FROM t) PIVOT (SUM(i) FOR k IN ('a', 'b')) q" }
+databricks = { query = "SELECT * FROM (SELECT k, i FROM t) PIVOT (SUM(i) FOR k IN ('a', 'b'))" }
+bigquery = { query = "SELECT * FROM (SELECT k, i FROM t) PIVOT (SUM(i) FOR k IN ('a', 'b')) q" }
+postgres = { query = "SELECT SUM(CASE WHEN k = 'a' THEN i END), SUM(CASE WHEN k = 'b' THEN i END) FROM t" }
+clickhouse = { query = "SELECT SUM(CASE WHEN k = 'a' THEN i END), SUM(CASE WHEN k = 'b' THEN i END) FROM t" }
+duckdb = { query = "SELECT * FROM (SELECT k, i FROM t) PIVOT (SUM(i) FOR k IN ('a', 'b')) q" }
+
+[[spelling]]
+form = "UNPIVOT"
+rewritten = ["postgres", "clickhouse"]
+snowflake = { query = "SELECT w FROM (SELECT i, j FROM t) UNPIVOT (w FOR c IN (i, j))" }
+databricks = { query = "SELECT w FROM (SELECT i, j FROM t) UNPIVOT (w FOR c IN (i, j))" }
+bigquery = { query = "SELECT w FROM (SELECT i, j FROM t) UNPIVOT (w FOR c IN (i, j))" }
+postgres = { query = "SELECT w FROM t CROSS JOIN LATERAL (VALUES (i), (j)) q(w)" }
+clickhouse = { query = "SELECT arrayJoin([i, j]) AS w FROM t" }
+duckdb = { query = "SELECT w FROM (SELECT i, j FROM t) UNPIVOT (w FOR c IN (i, j))" }
+
+[[spelling]]
+form = "ASOF join"
+rewritten = ["databricks", "bigquery", "postgres"]
+snowflake = { query = "SELECT x.i, y.j FROM t x ASOF JOIN t y MATCH_CONDITION (x.d >= y.e) ON x.k = y.k" }
+databricks = { query = "SELECT x.i, (SELECT MAX_BY(y.j, y.e) FROM t y WHERE y.k = x.k AND y.e <= x.d) FROM t x" }
+bigquery = { query = "SELECT x.i, (SELECT MAX_BY(y.j, y.e) FROM t y WHERE y.k = x.k AND y.e <= x.d) FROM t x" }
+postgres = { query = "SELECT x.i, (SELECT y.j FROM t y WHERE y.k = x.k AND y.e <= x.d ORDER BY y.e DESC LIMIT 1) FROM t x" }
+clickhouse = { query = "SELECT x.i, y.j FROM t x ASOF LEFT JOIN t y ON x.k = y.k AND x.d >= y.e SETTINGS join_use_nulls = 1" }
+duckdb = { query = "SELECT x.i, y.j FROM t x ASOF LEFT JOIN t y ON x.k = y.k AND x.d >= y.e" }
+
+[[spelling]]
+form = "Subquery that reads the outer row"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { query = "SELECT x.i, q.m FROM t x, LATERAL (SELECT MAX(y.i) AS m FROM t y WHERE y.j = x.j) q" }
+databricks = { query = "SELECT x.i, q.m FROM t x, LATERAL (SELECT MAX(y.i) AS m FROM t y WHERE y.j = x.j) q" }
+bigquery = { query = "SELECT x.i, (SELECT MAX(y.i) FROM t y WHERE y.j = x.j) FROM t x" }
+postgres = { query = "SELECT x.i, q.m FROM t x, LATERAL (SELECT MAX(y.i) AS m FROM t y WHERE y.j = x.j) q" }
+clickhouse = { query = "SELECT x.i, q.m FROM t x LEFT JOIN (SELECT j, MAX(i) AS m FROM t GROUP BY j) q ON q.j = x.j" }
+duckdb = { query = "SELECT x.i, q.m FROM t x, LATERAL (SELECT MAX(y.i) AS m FROM t y WHERE y.j = x.j) q" }
+
+[[spelling]]
+form = "Natural join"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { query = "SELECT count(*) FROM (SELECT i FROM t) x NATURAL JOIN (SELECT i FROM t) y" }
+databricks = { query = "SELECT count(*) FROM (SELECT i FROM t) x NATURAL JOIN (SELECT i FROM t) y" }
+bigquery = { query = "SELECT count(*) FROM (SELECT i FROM t) x JOIN (SELECT i FROM t) y USING (i)" }
+postgres = { query = "SELECT count(*) FROM (SELECT i FROM t) x NATURAL JOIN (SELECT i FROM t) y" }
+clickhouse = { query = "SELECT count(*) FROM (SELECT i FROM t) x JOIN (SELECT i FROM t) y USING (i)" }
+duckdb = { query = "SELECT count(*) FROM (SELECT i FROM t) x NATURAL JOIN (SELECT i FROM t) y" }
+
+[[spelling]]
+form = "GROUP BY ALL"
+rewritten = ["postgres"]
+snowflake = { query = "SELECT k, count(*) FROM t GROUP BY ALL" }
+databricks = { query = "SELECT k, count(*) FROM t GROUP BY ALL" }
+bigquery = { query = "SELECT k, count(*) FROM t GROUP BY ALL" }
+postgres = { query = "SELECT k, count(*) FROM t GROUP BY k" }
+clickhouse = { query = "SELECT k, count(*) FROM t GROUP BY ALL" }
+duckdb = { query = "SELECT k, count(*) FROM t GROUP BY ALL" }
+
+[[spelling]]
+form = "ORDER BY ALL"
+rewritten = ["bigquery", "postgres"]
+snowflake = { query = "SELECT i FROM t ORDER BY ALL" }
+databricks = { query = "SELECT i FROM t ORDER BY ALL" }
+bigquery = { query = "SELECT i FROM t ORDER BY i" }
+postgres = { query = "SELECT i FROM t ORDER BY i" }
+clickhouse = { query = "SELECT i FROM t ORDER BY ALL" }
+duckdb = { query = "SELECT i FROM t ORDER BY ALL" }
+
+[[spelling]]
+form = "Follow a parent and child chain"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { query = "SELECT count(*) FROM t START WITH i = 7 CONNECT BY PRIOR j = i" }
+databricks = { query = "WITH RECURSIVE r AS (SELECT i, j FROM t WHERE i = 7 UNION ALL SELECT t.i, t.j FROM t JOIN r ON t.i = r.j) SELECT count(*) FROM r" }
+bigquery = { query = "WITH RECURSIVE r AS (SELECT i, j FROM t WHERE i = 7 UNION ALL SELECT t.i, t.j FROM t JOIN r ON t.i = r.j) SELECT count(*) FROM r" }
+postgres = { query = "WITH RECURSIVE r AS (SELECT i, j FROM t WHERE i = 7 UNION ALL SELECT t.i, t.j FROM t JOIN r ON t.i = r.j) SELECT count(*) FROM r" }
+clickhouse = { query = "WITH RECURSIVE r AS (SELECT i, j FROM t WHERE i = 7 UNION ALL SELECT t.i, t.j FROM t JOIN r ON t.i = r.j) SELECT count(*) FROM r" }
+duckdb = { query = "WITH RECURSIVE r AS (SELECT i, j FROM t WHERE i = 7 UNION ALL SELECT t.i, t.j FROM t JOIN r ON t.i = r.j) SELECT count(*) FROM r" }
+
+[[spelling]]
+form = "Random sample of rows"
+rewritten = ["bigquery", "postgres", "clickhouse"]
+snowflake = { query = "SELECT count(*) FROM t SAMPLE (100)" }
+databricks = { query = "SELECT count(*) FROM t TABLESAMPLE (100 PERCENT)" }
+bigquery = { query = "SELECT count(*) FROM t WHERE RAND() < 1" }
+postgres = { query = "SELECT count(*) FROM t WHERE RANDOM() < 1" }
+clickhouse = { query = "SELECT count(*) FROM t WHERE randCanonical() < 1" }
+duckdb = { query = "SELECT count(*) FROM t USING SAMPLE 100%" }
+
+[[spelling]]
+form = "Generate rows"
+snowflake = { query = "SELECT count(*) FROM TABLE(GENERATOR(ROWCOUNT => 5))" }
+databricks = { query = "SELECT count(*) FROM RANGE(5)" }
+bigquery = { query = "SELECT count(*) FROM UNNEST(GENERATE_ARRAY(1, 5))" }
+postgres = { query = "SELECT count(*) FROM GENERATE_SERIES(1, 5)" }
+clickhouse = { query = "SELECT count(*) FROM numbers(5)" }
+duckdb = { query = "SELECT count(*) FROM RANGE(5)" }
+
+[[spelling]]
+form = "Number the generated rows"
+snowflake = { query = "SELECT SEQ4() FROM TABLE(GENERATOR(ROWCOUNT => 3))" }
+databricks = { query = "SELECT id FROM RANGE(3)" }
+bigquery = { query = "SELECT x FROM UNNEST(GENERATE_ARRAY(0, 2)) x" }
+postgres = { query = "SELECT x FROM GENERATE_SERIES(0, 2) x" }
+clickhouse = { query = "SELECT number FROM numbers(3)" }
+duckdb = { query = "SELECT range FROM RANGE(3)" }
+
+[[spelling]]
+form = "GROUPING_ID"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { query = "SELECT MAX(q) FROM (SELECT GROUPING_ID(k, i) AS q FROM t GROUP BY ROLLUP (k, i)) x" }
+databricks = { query = "SELECT MAX(q) FROM (SELECT GROUPING_ID(k, i) AS q FROM t GROUP BY ROLLUP (k, i)) x" }
+bigquery = { query = "SELECT MAX(q) FROM (SELECT GROUPING(k) * 2 + GROUPING(i) AS q FROM t GROUP BY ROLLUP (k, i)) x" }
+postgres = { query = "SELECT MAX(q) FROM (SELECT GROUPING(k, i) AS q FROM t GROUP BY ROLLUP (k, i)) x" }
+clickhouse = { query = "SELECT MAX(q) FROM (SELECT GROUPING(k, i) AS q FROM t GROUP BY ROLLUP (k, i)) x" }
+duckdb = { query = "SELECT MAX(q) FROM (SELECT GROUPING_ID(k, i) AS q FROM t GROUP BY ROLLUP (k, i)) x" }
+
+[[spelling]]
+form = "Row in a list"
+rewritten = ["databricks"]
+snowflake = { expression = "(k, i) IN (('a', 7), ('b', 2))" }
+databricks = { expression = "(k, i) IN (('a', CAST(7 AS BIGINT)), ('b', CAST(2 AS BIGINT)))" }
+bigquery = { expression = "(k, i) IN (('a', 7), ('b', 2))" }
+postgres = { expression = "(k, i) IN (('a', 7), ('b', 2))" }
+clickhouse = { expression = "(k, i) IN (('a', 7), ('b', 2))" }
+duckdb = { expression = "(k, i) IN (('a', 7), ('b', 2))" }
+
+[[spelling]]
+form = "Compare with every row of a subquery"
+rewritten = ["databricks", "bigquery"]
+snowflake = { expression = "i >= ALL (SELECT j FROM t)" }
+databricks = { expression = "i >= (SELECT MAX(j) FROM t)" }
+bigquery = { expression = "i >= (SELECT MAX(j) FROM t)" }
+postgres = { expression = "i >= ALL (SELECT j FROM t)" }
+clickhouse = { expression = "i >= ALL (SELECT j FROM t)" }
+duckdb = { expression = "i >= ALL (SELECT j FROM t)" }
+
+[[spelling]]
+form = "One or the other, not both"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "BOOLXOR(b, i > 1)" }
+databricks = { expression = "b <> (i > 1)" }
+bigquery = { expression = "b <> (i > 1)" }
+postgres = { expression = "b <> (i > 1)" }
+clickhouse = { expression = "b <> (i > 1)" }
+duckdb = { expression = "b <> (i > 1)" }
+
+[[spelling]]
+form = "LIKE with an escape character"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { expression = "s LIKE '%!_%' ESCAPE '!'" }
+databricks = { expression = "s LIKE '%!_%' ESCAPE '!'" }
+bigquery = { expression = "s LIKE '%\\\\_%'" }
+postgres = { expression = "s LIKE '%!_%' ESCAPE '!'" }
+clickhouse = { expression = "s LIKE '%\\\\_%'" }
+duckdb = { expression = "s LIKE '%!_%' ESCAPE '!'" }
+
+[[spelling]]
+form = "LIKE any or all of a list"
+rewritten = ["clickhouse", "duckdb"]
+snowflake = { expression = "s LIKE ANY ('Ab%', 'z%')" }
+databricks = { expression = "s LIKE ANY ('Ab%', 'z%')" }
+bigquery = { expression = "s LIKE ANY ('Ab%', 'z%')" }
+postgres = { expression = "s LIKE ANY (ARRAY['Ab%', 'z%'])" }
+clickhouse = { expression = "s LIKE 'Ab%' OR s LIKE 'z%'" }
+duckdb = { expression = "s LIKE 'Ab%' OR s LIKE 'z%'" }
+
+[[spelling]]
+form = "Compare ignoring case"
+rewritten = ["postgres", "clickhouse"]
+snowflake = { expression = "COLLATE(s, 'en-ci') = 'ab-cd ef'" }
+databricks = { expression = "s COLLATE UTF8_LCASE = 'ab-cd ef'" }
+bigquery = { expression = "COLLATE(s, 'und:ci') = 'ab-cd ef'" }
+postgres = { expression = "LOWER(s) = LOWER('ab-cd ef')" }
+clickhouse = { expression = "lowerUTF8(s) = lowerUTF8('ab-cd ef')" }
+duckdb = { expression = "s COLLATE NOCASE = 'ab-cd ef'" }
+
+[[spelling]]
+form = "Count rows where all are set"
+rewritten = ["bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "COUNT(i, s)" }
+databricks = { expression = "COUNT(i, s)" }
+bigquery = { expression = "COUNTIF(i IS NOT NULL AND s IS NOT NULL)" }
+postgres = { expression = "COUNT(*) FILTER (WHERE i IS NOT NULL AND s IS NOT NULL)" }
+clickhouse = { expression = "countIf(i IS NOT NULL AND s IS NOT NULL)" }
+duckdb = { expression = "COUNT(*) FILTER (WHERE i IS NOT NULL AND s IS NOT NULL)" }
+
+[[spelling]]
+form = "Count distinct pairs"
+rewritten = ["bigquery", "postgres", "duckdb"]
+snowflake = { expression = "COUNT(DISTINCT k, j)" }
+databricks = { expression = "COUNT(DISTINCT k, j)" }
+bigquery = { expression = "COUNT(DISTINCT CASE WHEN k IS NOT NULL AND j IS NOT NULL THEN TO_JSON_STRING(STRUCT(k, j)) END)" }
+postgres = { expression = "COUNT(DISTINCT (k, j)) FILTER (WHERE k IS NOT NULL AND j IS NOT NULL)" }
+clickhouse = { expression = "uniqExact(k, j)" }
+duckdb = { expression = "COUNT(DISTINCT (k, j)) FILTER (WHERE k IS NOT NULL AND j IS NOT NULL)" }
+
+[[spelling]]
+form = "Sum or average of distinct values"
+snowflake = { expression = "SUM(DISTINCT j)" }
+databricks = { expression = "SUM(DISTINCT j)" }
+bigquery = { expression = "SUM(DISTINCT j)" }
+postgres = { expression = "SUM(DISTINCT j)" }
+clickhouse = { expression = "SUM(DISTINCT j)" }
+duckdb = { expression = "SUM(DISTINCT j)" }
+
+[[spelling]]
+form = "Join text, without duplicates"
+rewritten = ["clickhouse"]
+snowflake = { expression = "LISTAGG(DISTINCT k, ',') WITHIN GROUP (ORDER BY k)" }
+databricks = { expression = "LISTAGG(DISTINCT k, ',') WITHIN GROUP (ORDER BY k)" }
+bigquery = { expression = "STRING_AGG(DISTINCT k, ',' ORDER BY k)" }
+postgres = { expression = "STRING_AGG(DISTINCT k, ',' ORDER BY k)" }
+clickhouse = { expression = "arrayStringConcat(arraySort(groupUniqArray(k)), ',')" }
+duckdb = { expression = "STRING_AGG(DISTINCT k, ',' ORDER BY k)" }
+
+[[spelling]]
+form = "Values at the N largest"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse"]
+snowflake = { expression = "MAX_BY(j, i, 2)" }
+databricks = { expression = "SLICE(TRANSFORM(SORT_ARRAY(COLLECT_LIST(STRUCT(i, j)), FALSE), x -> x.j), 1, 2)" }
+bigquery = { expression = "ARRAY_AGG(j ORDER BY i DESC LIMIT 2)" }
+postgres = { expression = "(ARRAY_AGG(j ORDER BY i DESC))[1:2]" }
+clickhouse = { expression = "arraySlice(arrayMap(x -> x.2, arrayReverseSort(groupArray((i, j)))), 1, 2)" }
+duckdb = { expression = "MAX_BY(j, i, 2)" }
+
+[[spelling]]
+form = "Exactly one true"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "BOOLXOR_AGG(b)" }
+databricks = { expression = "COUNT_IF(b) = 1" }
+bigquery = { expression = "COUNTIF(b) = 1" }
+postgres = { expression = "COUNT(*) FILTER (WHERE b) = 1" }
+clickhouse = { expression = "countIf(b) = 1" }
+duckdb = { expression = "COUNT_IF(b) = 1" }
+
+[[spelling]]
+form = "Approximate percentile"
+rewritten = ["bigquery", "postgres"]
+snowflake = { expression = "APPROX_PERCENTILE(i, 0.5)" }
+databricks = { expression = "APPROX_PERCENTILE(i, 0.5)" }
+bigquery = { expression = "APPROX_QUANTILES(i, 2)[OFFSET(1)]" }
+postgres = { expression = "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY i)" }
+clickhouse = { expression = "quantileTDigest(0.5)(i)" }
+duckdb = { expression = "APPROX_QUANTILE(i, 0.5)" }
+
+[[spelling]]
+form = "Approximate most common values"
+rewritten = ["snowflake", "postgres"]
+snowflake = { expression = "APPROX_TOP_K(k, 1)[0][0]::VARCHAR" }
+databricks = { expression = "APPROX_TOP_K(k, 1)[0].item" }
+bigquery = { expression = "APPROX_TOP_COUNT(k, 1)[OFFSET(0)].value" }
+postgres = { expression = "MODE() WITHIN GROUP (ORDER BY k)" }
+clickhouse = { expression = "topK(1)(k)[1]" }
+duckdb = { expression = "APPROX_TOP_K(k, 1)[1]" }
+
+[[spelling]]
+form = "Correlation"
+snowflake = { expression = "CORR(f, g)" }
+databricks = { expression = "CORR(f, g)" }
+bigquery = { expression = "CORR(f, g)" }
+postgres = { expression = "CORR(f, g)" }
+clickhouse = { expression = "CORR(f, g)" }
+duckdb = { expression = "CORR(f, g)" }
+
+[[spelling]]
+form = "Covariance, sample"
+snowflake = { expression = "COVAR_SAMP(f, g)" }
+databricks = { expression = "COVAR_SAMP(f, g)" }
+bigquery = { expression = "COVAR_SAMP(f, g)" }
+postgres = { expression = "COVAR_SAMP(f, g)" }
+clickhouse = { expression = "COVAR_SAMP(f, g)" }
+duckdb = { expression = "COVAR_SAMP(f, g)" }
+
+[[spelling]]
+form = "Covariance, population"
+snowflake = { expression = "COVAR_POP(f, g)" }
+databricks = { expression = "COVAR_POP(f, g)" }
+bigquery = { expression = "COVAR_POP(f, g)" }
+postgres = { expression = "COVAR_POP(f, g)" }
+clickhouse = { expression = "COVAR_POP(f, g)" }
+duckdb = { expression = "COVAR_POP(f, g)" }
+
+[[spelling]]
+form = "Regression slope"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { expression = "REGR_SLOPE(f, g)" }
+databricks = { expression = "REGR_SLOPE(f, g)" }
+bigquery = { expression = "COVAR_POP(f, g) / VAR_POP(g)" }
+postgres = { expression = "REGR_SLOPE(f, g)" }
+clickhouse = { expression = "covarPop(f, g) / varPop(g)" }
+duckdb = { expression = "REGR_SLOPE(f, g)" }
+
+[[spelling]]
+form = "Regression intercept"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { expression = "REGR_INTERCEPT(f, g)" }
+databricks = { expression = "REGR_INTERCEPT(f, g)" }
+bigquery = { expression = "AVG(f) - AVG(g) * COVAR_POP(f, g) / VAR_POP(g)" }
+postgres = { expression = "REGR_INTERCEPT(f, g)" }
+clickhouse = { expression = "avg(f) - avg(g) * covarPop(f, g) / varPop(g)" }
+duckdb = { expression = "REGR_INTERCEPT(f, g)" }
+
+[[spelling]]
+form = "Regression fit, R squared"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { expression = "REGR_R2(f, g)" }
+databricks = { expression = "REGR_R2(f, g)" }
+bigquery = { expression = "POWER(CORR(f, g), 2)" }
+postgres = { expression = "REGR_R2(f, g)" }
+clickhouse = { expression = "pow(corr(f, g), 2)" }
+duckdb = { expression = "REGR_R2(f, g)" }
+
+[[spelling]]
+form = "Regression counts, averages and sums"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { expression = "REGR_SXX(f, g)" }
+databricks = { expression = "REGR_SXX(f, g)" }
+bigquery = { expression = "VAR_POP(g) * COUNT(g)" }
+postgres = { expression = "REGR_SXX(f, g)" }
+clickhouse = { expression = "varPop(g) * count(g)" }
+duckdb = { expression = "REGR_SXX(f, g)" }
+
+[[spelling]]
+form = "Skewness"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse"]
+snowflake = { expression = "SKEW(f)" }
+databricks = { expression = "SKEWNESS(f) * SQRT(COUNT(f) * (COUNT(f) - 1)) / (COUNT(f) - 2)" }
+bigquery = { expression = "(AVG(f*f*f) - 3*AVG(f)*AVG(f*f) + 2*POWER(AVG(f), 3)) / POWER(VAR_POP(f), 1.5) * SQRT(COUNT(f) * (COUNT(f) - 1)) / (COUNT(f) - 2)" }
+postgres = { expression = "(AVG(f*f*f) - 3*AVG(f)*AVG(f*f) + 2*POWER(AVG(f), 3)) / POWER(VAR_POP(f), 1.5) * SQRT(COUNT(f) * (COUNT(f) - 1)) / (COUNT(f) - 2)" }
+clickhouse = { expression = "skewPop(f) * sqrt(count(f) * (count(f) - 1)) / (count(f) - 2)" }
+duckdb = { expression = "SKEWNESS(f)" }
+
+[[spelling]]
+form = "Kurtosis"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse"]
+snowflake = { query = "SELECT KURTOSIS(x) FROM (SELECT f AS x FROM t UNION ALL SELECT g FROM t) q" }
+databricks = { query = "SELECT (COUNT(x) - 1) / ((COUNT(x) - 2) * (COUNT(x) - 3)) * ((COUNT(x) + 1) * KURTOSIS(x) + 6) FROM (SELECT f AS x FROM t UNION ALL SELECT g FROM t) q" }
+bigquery = { query = "SELECT (n - 1) / ((n - 2) * (n - 3)) * ((n + 1) * (m4 / (m2 * m2) - 3) + 6) FROM (SELECT COUNT(x) AS n, AVG(POWER(x - u, 2)) AS m2, AVG(POWER(x - u, 4)) AS m4 FROM (SELECT x, AVG(x) OVER () AS u FROM (SELECT f AS x FROM t UNION ALL SELECT g FROM t) p) q) r" }
+postgres = { query = "SELECT (n - 1.0) / ((n - 2) * (n - 3)) * ((n + 1) * (m4 / (m2 * m2) - 3) + 6) FROM (SELECT COUNT(x) AS n, AVG(POWER(x - u, 2)) AS m2, AVG(POWER(x - u, 4)) AS m4 FROM (SELECT x, AVG(x) OVER () AS u FROM (SELECT f AS x FROM t UNION ALL SELECT g FROM t) p) q) r" }
+clickhouse = { query = "SELECT (count(x) - 1) / ((count(x) - 2) * (count(x) - 3)) * ((count(x) + 1) * (kurtPop(x) - 3) + 6) FROM (SELECT f AS x FROM t UNION ALL SELECT g FROM t) q" }
+duckdb = { query = "SELECT KURTOSIS(x) FROM (SELECT f AS x FROM t UNION ALL SELECT g FROM t) q" }
+
+[[spelling]]
+form = "LAG or LEAD with a distance and default"
+snowflake = { expression = "LAG(i, 2, 0) OVER (ORDER BY i)" }
+databricks = { expression = "LAG(i, 2, 0) OVER (ORDER BY i)" }
+bigquery = { expression = "LAG(i, 2, 0) OVER (ORDER BY i)" }
+postgres = { expression = "LAG(i, 2, 0) OVER (ORDER BY i)" }
+clickhouse = { expression = "LAG(i, 2, 0) OVER (ORDER BY i)" }
+duckdb = { expression = "LAG(i, 2, 0) OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "Count of true rows so far"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "CONDITIONAL_TRUE_EVENT(b) OVER (ORDER BY i)" }
+databricks = { expression = "SUM(CASE WHEN b THEN 1 ELSE 0 END) OVER (ORDER BY i)" }
+bigquery = { expression = "SUM(CASE WHEN b THEN 1 ELSE 0 END) OVER (ORDER BY i)" }
+postgres = { expression = "SUM(CASE WHEN b THEN 1 ELSE 0 END) OVER (ORDER BY i)" }
+clickhouse = { expression = "SUM(CASE WHEN b THEN 1 ELSE 0 END) OVER (ORDER BY i)" }
+duckdb = { expression = "SUM(CASE WHEN b THEN 1 ELSE 0 END) OVER (ORDER BY i)" }
+
+[[spelling]]
+form = "Count of changes so far"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "CONDITIONAL_CHANGE_EVENT(j) OVER (ORDER BY i)" }
+databricks = { query = "SELECT SUM(c) OVER (ORDER BY i) FROM (SELECT i, CASE WHEN j <> LAG(j) OVER (ORDER BY i) THEN 1 ELSE 0 END AS c FROM t) q" }
+bigquery = { query = "SELECT SUM(c) OVER (ORDER BY i) FROM (SELECT i, CASE WHEN j <> LAG(j) OVER (ORDER BY i) THEN 1 ELSE 0 END AS c FROM t) q" }
+postgres = { query = "SELECT SUM(c) OVER (ORDER BY i) FROM (SELECT i, CASE WHEN j <> LAG(j) OVER (ORDER BY i) THEN 1 ELSE 0 END AS c FROM t) q" }
+clickhouse = { query = "SELECT SUM(c) OVER (ORDER BY i) FROM (SELECT i, CASE WHEN j <> LAG(j::Nullable(Int64)) OVER (ORDER BY i) THEN 1 ELSE 0 END AS c FROM t) q" }
+duckdb = { query = "SELECT SUM(c) OVER (ORDER BY i) FROM (SELECT i, CASE WHEN j <> LAG(j) OVER (ORDER BY i) THEN 1 ELSE 0 END AS c FROM t) q" }
+
+[[spelling]]
+form = "Text to timestamp with a time zone"
+snowflake = { expression = "TO_TIMESTAMP_TZ('2024-03-15 10:20:30 +02:00')" }
+databricks = { expression = "CAST('2024-03-15 10:20:30+02:00' AS TIMESTAMP)" }
+bigquery = { expression = "CAST('2024-03-15 10:20:30+02:00' AS TIMESTAMP)" }
+postgres = { expression = "CAST('2024-03-15 10:20:30+02:00' AS TIMESTAMPTZ)" }
+clickhouse = { expression = "parseDateTimeBestEffort('2024-03-15 10:20:30+02:00', 'UTC')" }
+duckdb = { expression = "CAST('2024-03-15 10:20:30+02:00' AS TIMESTAMPTZ)" }
+
+[[spelling]]
+form = "Add an interval"
+snowflake = { expression = "ts + INTERVAL '1 day, 2 hours'" }
+databricks = { expression = "ts + INTERVAL '1 02' DAY TO HOUR" }
+bigquery = { expression = "ts + INTERVAL '1 2' DAY TO HOUR" }
+postgres = { expression = "ts + INTERVAL '1 day 2 hours'" }
+clickhouse = { expression = "ts + INTERVAL 1 DAY + INTERVAL 2 HOUR" }
+duckdb = { expression = "ts + INTERVAL '1 day 2 hours'" }
+
+[[spelling]]
+form = "Last day of a week, quarter or year"
+rewritten = ["databricks", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "LAST_DAY(d, 'YEAR')" }
+databricks = { expression = "MAKE_DATE(YEAR(d), 12, 31)" }
+bigquery = { expression = "LAST_DAY(d, YEAR)" }
+postgres = { expression = "MAKE_DATE(CAST(EXTRACT(YEAR FROM d) AS INT), 12, 31)" }
+clickhouse = { expression = "toStartOfYear(d) + INTERVAL 1 YEAR - INTERVAL 1 DAY" }
+duckdb = { expression = "MAKE_DATE(YEAR(d), 12, 31)" }
+
+[[spelling]]
+form = "Next weekday"
+rewritten = ["bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "NEXT_DAY(d, 'Mon')" }
+databricks = { expression = "NEXT_DAY(d, 'Mon')" }
+bigquery = { expression = "DATE_ADD(DATE_TRUNC(d, ISOWEEK), INTERVAL 7 DAY)" }
+postgres = { expression = "CAST(DATE_TRUNC('week', d) AS DATE) + 7" }
+clickhouse = { expression = "addDays(toMonday(d), 7)" }
+duckdb = { expression = "CAST(DATE_TRUNC('week', d) AS DATE) + 7" }
+
+[[spelling]]
+form = "Previous weekday"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "PREVIOUS_DAY(d, 'Mon')" }
+databricks = { expression = "DATE_SUB(NEXT_DAY(DATE_SUB(d, 1), 'Mon'), 7)" }
+bigquery = { expression = "DATE_TRUNC(DATE_SUB(d, INTERVAL 1 DAY), ISOWEEK)" }
+postgres = { expression = "CAST(DATE_TRUNC('week', d - 1) AS DATE)" }
+clickhouse = { expression = "toMonday(d - 1)" }
+duckdb = { expression = "CAST(DATE_TRUNC('week', d - 1) AS DATE)" }
+
+[[spelling]]
+form = "Months between, with fractions"
+rewritten = ["bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "MONTHS_BETWEEN(d, e)" }
+databricks = { expression = "MONTHS_BETWEEN(d, e)" }
+bigquery = { expression = "DATE_DIFF(d, e, MONTH) + CASE WHEN EXTRACT(DAY FROM d) = EXTRACT(DAY FROM e) OR (d = LAST_DAY(d) AND e = LAST_DAY(e)) THEN 0 ELSE (EXTRACT(DAY FROM d) - EXTRACT(DAY FROM e)) / 31 END" }
+postgres = { expression = "(EXTRACT(YEAR FROM d) - EXTRACT(YEAR FROM e)) * 12 + EXTRACT(MONTH FROM d) - EXTRACT(MONTH FROM e) + CASE WHEN EXTRACT(DAY FROM d) = EXTRACT(DAY FROM e) OR (EXTRACT(DAY FROM d + 1) = 1 AND EXTRACT(DAY FROM e + 1) = 1) THEN 0 ELSE (EXTRACT(DAY FROM d) - EXTRACT(DAY FROM e)) / 31.0 END" }
+clickhouse = { expression = "dateDiff('month', e, d) + if(toDayOfMonth(d) = toDayOfMonth(e) OR (d = toLastDayOfMonth(d) AND e = toLastDayOfMonth(e)), 0, (toDayOfMonth(d) - toDayOfMonth(e)) / 31)" }
+duckdb = { expression = "DATE_DIFF('month', e, d) + CASE WHEN DAY(d) = DAY(e) OR (d = LAST_DAY(d) AND e = LAST_DAY(e)) THEN 0 ELSE (DAY(d) - DAY(e)) / 31 END" }
+
+[[spelling]]
+form = "Round down to every N minutes"
+rewritten = ["databricks"]
+snowflake = { expression = "TIME_SLICE(ts, 15, 'MINUTE')" }
+databricks = { expression = "DATE_TRUNC('HOUR', ts) + MAKE_INTERVAL(0, 0, 0, 0, 0, CAST(FLOOR(MINUTE(ts) / 15) * 15 AS INT))" }
+bigquery = { expression = "DATETIME_BUCKET(ts, INTERVAL 15 MINUTE)" }
+postgres = { expression = "DATE_BIN('15 minutes', ts, TIMESTAMP '2000-01-01')" }
+clickhouse = { expression = "toStartOfInterval(ts, INTERVAL 15 MINUTE)" }
+duckdb = { expression = "TIME_BUCKET(INTERVAL '15 minutes', ts)" }
+
+[[spelling]]
+form = "Timestamp to unix milliseconds"
+rewritten = ["databricks", "postgres", "clickhouse"]
+snowflake = { expression = "DATE_PART(EPOCH_MILLISECOND, ts)" }
+databricks = { expression = "UNIX_MILLIS(CAST(ts AS TIMESTAMP))" }
+bigquery = { expression = "UNIX_MILLIS(TIMESTAMP(ts))" }
+postgres = { expression = "EXTRACT(EPOCH FROM ts) * 1000" }
+clickhouse = { expression = "toInt64(toUnixTimestamp(ts, 'UTC')) * 1000" }
+duckdb = { expression = "EPOCH_MS(ts)" }
+
+[[spelling]]
+form = "Unix milliseconds to timestamp"
+rewritten = ["databricks", "postgres"]
+snowflake = { expression = "TO_TIMESTAMP_NTZ(1710498030000, 3)" }
+databricks = { expression = "CAST(TIMESTAMP_MILLIS(1710498030000) AS TIMESTAMP_NTZ)" }
+bigquery = { expression = "DATETIME(TIMESTAMP_MILLIS(1710498030000))" }
+postgres = { expression = "TO_TIMESTAMP(1710498030000 / 1000.0) AT TIME ZONE 'UTC'" }
+clickhouse = { expression = "fromUnixTimestamp64Milli(1710498030000, 'UTC')" }
+duckdb = { expression = "MAKE_TIMESTAMP_MS(1710498030000)" }
+
+[[spelling]]
+form = "Parse a date with a format, NULL on failure"
+rewritten = ["databricks", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "TRY_TO_DATE(s, 'DD/MM/YYYY')" }
+databricks = { expression = "TRY_TO_DATE(s, 'dd/MM/yyyy')" }
+bigquery = { expression = "SAFE.PARSE_DATE('%d/%m/%Y', s)" }
+postgres = { expression = "CASE WHEN s ~ '^\\d{2}/\\d{2}/\\d{4}$' THEN TO_DATE(s, 'DD/MM/YYYY') END" }
+clickhouse = { expression = "toDate(parseDateTimeOrNull(s, '%d/%m/%Y'))" }
+duckdb = { expression = "CAST(TRY_STRPTIME(s, '%d/%m/%Y') AS DATE)" }
+
+[[spelling]]
+form = "Text to time of day"
+missing = ["databricks", "clickhouse"]
+snowflake = { expression = "CAST('10:20:30' AS TIME)" }
+bigquery = { expression = "CAST('10:20:30' AS TIME)" }
+postgres = { expression = "CAST('10:20:30' AS TIME)" }
+duckdb = { expression = "CAST('10:20:30' AS TIME)" }
+
+[[spelling]]
+form = "Time of day from a timestamp"
+rewritten = ["databricks", "clickhouse"]
+snowflake = { expression = "CAST(ts AS TIME)" }
+databricks = { expression = "DATE_FORMAT(ts, 'HH:mm:ss')" }
+bigquery = { expression = "CAST(ts AS TIME)" }
+postgres = { expression = "CAST(ts AS TIME)" }
+clickhouse = { expression = "formatDateTime(ts, '%H:%i:%S')" }
+duckdb = { expression = "CAST(ts AS TIME)" }
+
+[[spelling]]
+form = "Build a time of day"
+missing = ["databricks", "clickhouse"]
+snowflake = { expression = "TIME_FROM_PARTS(10, 20, 30)" }
+bigquery = { expression = "TIME(10, 20, 30)" }
+postgres = { expression = "MAKE_TIME(10, 20, 30)" }
+duckdb = { expression = "MAKE_TIME(10, 20, 30)" }
+
+[[spelling]]
+form = "Current time of day"
+rewritten = ["databricks", "clickhouse"]
+snowflake = { expression = "CURRENT_TIME()" }
+databricks = { expression = "DATE_FORMAT(CURRENT_TIMESTAMP(), 'HH:mm:ss')" }
+bigquery = { expression = "CURRENT_TIME()" }
+postgres = { expression = "CURRENT_TIME" }
+clickhouse = { expression = "formatDateTime(now(), '%H:%i:%S')" }
+duckdb = { expression = "CURRENT_TIME" }
+
+[[spelling]]
+form = "Find position, starting from"
+rewritten = ["bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "CHARINDEX('c', s, 5)" }
+databricks = { expression = "CHARINDEX('c', s, 5)" }
+bigquery = { expression = "INSTR(s, 'c', 5)" }
+postgres = { expression = "CASE WHEN POSITION('c' IN SUBSTRING(s, 5)) > 0 THEN POSITION('c' IN SUBSTRING(s, 5)) + 4 ELSE 0 END" }
+clickhouse = { expression = "positionUTF8(s, 'c', 5)" }
+duckdb = { expression = "CASE WHEN POSITION('c' IN SUBSTRING(s, 5)) > 0 THEN POSITION('c' IN SUBSTRING(s, 5)) + 4 ELSE 0 END" }
+
+[[spelling]]
+form = "Trim chosen characters"
+snowflake = { expression = "TRIM(s, 'Af')" }
+databricks = { expression = "TRIM(BOTH 'Af' FROM s)" }
+bigquery = { expression = "TRIM(s, 'Af')" }
+postgres = { expression = "TRIM(BOTH 'Af' FROM s)" }
+clickhouse = { expression = "trim(BOTH 'Af' FROM s)" }
+duckdb = { expression = "TRIM(s, 'Af')" }
+
+[[spelling]]
+form = "Replace by position"
+rewritten = ["bigquery", "duckdb"]
+snowflake = { expression = "INSERT(s, 1, 2, 'X')" }
+databricks = { expression = "OVERLAY(s PLACING 'X' FROM 1 FOR 2)" }
+bigquery = { expression = "CONCAT('X', SUBSTR(s, 3))" }
+postgres = { expression = "OVERLAY(s PLACING 'X' FROM 1 FOR 2)" }
+clickhouse = { expression = "overlayUTF8(s, 'X', 1, 2)" }
+duckdb = { expression = "'X' || SUBSTRING(s, 3)" }
+
+[[spelling]]
+form = "Number to text with a format"
+rewritten = ["databricks", "bigquery", "clickhouse", "duckdb"]
+snowflake = { expression = "TO_CHAR(n, 'FM990.00')" }
+databricks = { expression = "FORMAT_NUMBER(n, '0.00')" }
+bigquery = { expression = "FORMAT('%.2f', n)" }
+postgres = { expression = "TO_CHAR(n, 'FM990.00')" }
+clickhouse = { expression = "printf('%.2f', toFloat64(n))" }
+duckdb = { expression = "FORMAT('{:.2f}', CAST(n AS DOUBLE))" }
+
+[[spelling]]
+form = "Text to number with a format"
+rewritten = ["bigquery", "clickhouse", "duckdb"]
+snowflake = { expression = "TO_NUMBER('1,234.50', '9,999.99', 10, 2)" }
+databricks = { expression = "TO_NUMBER('1,234.50', '9,999.99')" }
+bigquery = { expression = "CAST(REPLACE('1,234.50', ',', '') AS NUMERIC)" }
+postgres = { expression = "TO_NUMBER('1,234.50', '9,999.99')" }
+clickhouse = { expression = "CAST(replaceAll('1,234.50', ',', '') AS Decimal(10,2))" }
+duckdb = { expression = "CAST(REPLACE('1,234.50', ',', '') AS DECIMAL(10,2))" }
+
+[[spelling]]
+form = "Split on any of several characters"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "STRTOK(s, '- ', 2)" }
+databricks = { expression = "GET(FILTER(SPLIT(s, '[- ]'), x -> x <> ''), 1)" }
+bigquery = { expression = "SPLIT(REGEXP_REPLACE(s, r'[- ]+', ' '), ' ')[SAFE_OFFSET(1)]" }
+postgres = { expression = "SPLIT_PART(REGEXP_REPLACE(s, '[- ]+', ' ', 'g'), ' ', 2)" }
+clickhouse = { expression = "splitByRegexp('[- ]+', s)[2]" }
+duckdb = { expression = "SPLIT_PART(REGEXP_REPLACE(s, '[- ]+', ' ', 'g'), ' ', 2)" }
+
+[[spelling]]
+form = "Regex, ignoring case"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "REGEXP_LIKE(s, 'AB.*', 'i')" }
+databricks = { expression = "s RLIKE '(?i)^(AB.*)$'" }
+bigquery = { expression = "REGEXP_CONTAINS(s, r'(?i)^(AB.*)$')" }
+postgres = { expression = "s ~* '^(AB.*)$'" }
+clickhouse = { expression = "match(s, '(?i)^(AB.*)$')" }
+duckdb = { expression = "REGEXP_FULL_MATCH(s, 'AB.*', 'i')" }
+
+[[spelling]]
+form = "Regex, position of the match"
+rewritten = ["clickhouse", "duckdb"]
+snowflake = { expression = "REGEXP_INSTR(s, 'c.')" }
+databricks = { expression = "REGEXP_INSTR(s, 'c.')" }
+bigquery = { expression = "REGEXP_INSTR(s, 'c.')" }
+postgres = { expression = "REGEXP_INSTR(s, 'c.')" }
+clickhouse = { expression = "if(extract(s, 'c.') = '', 0, positionUTF8(s, extract(s, 'c.')))" }
+duckdb = { expression = "CASE WHEN REGEXP_MATCHES(s, 'c.') THEN POSITION(REGEXP_EXTRACT(s, 'c.') IN s) ELSE 0 END" }
+
+[[spelling]]
+form = "Regex, one captured group"
+rewritten = ["databricks", "bigquery", "clickhouse", "duckdb"]
+snowflake = { expression = "REGEXP_SUBSTR(s, '(c)(.)', 1, 1, 'e', 2)" }
+databricks = { expression = "NULLIF(REGEXP_EXTRACT(s, '(c)(.)', 2), '')" }
+bigquery = { expression = "REGEXP_EXTRACT(s, r'c(.)')" }
+postgres = { expression = "REGEXP_SUBSTR(s, '(c)(.)', 1, 1, '', 2)" }
+clickhouse = { expression = "nullIf(regexpExtract(s, '(c)(.)', 2), '')" }
+duckdb = { expression = "NULLIF(REGEXP_EXTRACT(s, '(c)(.)', 2), '')" }
+
+[[spelling]]
+form = "Regex, second or later match"
+rewritten = ["databricks", "clickhouse", "duckdb"]
+snowflake = { expression = "REGEXP_SUBSTR(s, '[a-z]', 1, 2)" }
+databricks = { expression = "GET(REGEXP_EXTRACT_ALL(s, '[a-z]', 0), 1)" }
+bigquery = { expression = "REGEXP_SUBSTR(s, '[a-z]', 1, 2)" }
+postgres = { expression = "REGEXP_SUBSTR(s, '[a-z]', 1, 2)" }
+clickhouse = { expression = "nullIf(extractAll(s, '[a-z]')[2], '')" }
+duckdb = { expression = "REGEXP_EXTRACT_ALL(s, '[a-z]')[2]" }
+
+[[spelling]]
+form = "Regex, replace one match"
+rewritten = ["databricks", "bigquery"]
+snowflake = { expression = "REGEXP_REPLACE(s, '[a-z]', 'x', 1, 1)" }
+databricks = { expression = "REGEXP_REPLACE(s, '^(.*?)[a-z]', '$1x')" }
+bigquery = { expression = "REGEXP_REPLACE(s, r'^(.*?)[a-z]', r'\\1x')" }
+postgres = { expression = "REGEXP_REPLACE(s, '[a-z]', 'x')" }
+clickhouse = { expression = "replaceRegexpOne(s, '[a-z]', 'x')" }
+duckdb = { expression = "REGEXP_REPLACE(s, '[a-z]', 'x')" }
+
+[[spelling]]
+form = "Edit distance"
+missing = ["postgres"]
+snowflake = { expression = "EDITDISTANCE('kitten', 'sitting')" }
+databricks = { expression = "LEVENSHTEIN('kitten', 'sitting')" }
+bigquery = { expression = "EDIT_DISTANCE('kitten', 'sitting')" }
+clickhouse = { expression = "editDistance('kitten', 'sitting')" }
+duckdb = { expression = "LEVENSHTEIN('kitten', 'sitting')" }
+
+[[spelling]]
+form = "Similarity score"
+rewritten = ["clickhouse", "duckdb"]
+missing = ["databricks", "bigquery", "postgres"]
+snowflake = { expression = "JAROWINKLER_SIMILARITY('MARTHA', 'MARHTA')" }
+clickhouse = { expression = "floor(jaroWinklerSimilarity('MARTHA', 'MARHTA') * 100)" }
+duckdb = { expression = "FLOOR(JARO_WINKLER_SIMILARITY('MARTHA', 'MARHTA') * 100)" }
+
+[[spelling]]
+form = "Sounds-like code"
+missing = ["postgres", "duckdb"]
+snowflake = { expression = "SOUNDEX('Robert')" }
+databricks = { expression = "SOUNDEX('Robert')" }
+bigquery = { expression = "SOUNDEX('Robert')" }
+clickhouse = { expression = "SOUNDEX('Robert')" }
+
+[[spelling]]
+form = "Part of a web address"
+rewritten = ["postgres", "duckdb"]
+snowflake = { expression = "PARSE_URL('https://a.com/b?q=1'):host::VARCHAR" }
+databricks = { expression = "PARSE_URL('https://a.com/b?q=1', 'HOST')" }
+bigquery = { expression = "NET.HOST('https://a.com/b?q=1')" }
+postgres = { expression = "SUBSTRING('https://a.com/b?q=1' FROM '://([^/:?#]+)')" }
+clickhouse = { expression = "domain('https://a.com/b?q=1')" }
+duckdb = { expression = "REGEXP_EXTRACT('https://a.com/b?q=1', '://([^/:?#]+)', 1)" }
+
+[[spelling]]
+form = "Length in bits"
+rewritten = ["bigquery", "clickhouse"]
+snowflake = { expression = "BIT_LENGTH(s)" }
+databricks = { expression = "BIT_LENGTH(s)" }
+bigquery = { expression = "OCTET_LENGTH(s) * 8" }
+postgres = { expression = "BIT_LENGTH(s)" }
+clickhouse = { expression = "length(s) * 8" }
+duckdb = { expression = "BIT_LENGTH(s)" }
+
+[[spelling]]
+form = "Text to hex"
+rewritten = ["bigquery", "postgres"]
+snowflake = { expression = "HEX_ENCODE(s)" }
+databricks = { expression = "HEX(s)" }
+bigquery = { expression = "UPPER(TO_HEX(CAST(s AS BYTES)))" }
+postgres = { expression = "UPPER(ENCODE(CONVERT_TO(s, 'UTF8'), 'hex'))" }
+clickhouse = { expression = "hex(s)" }
+duckdb = { expression = "HEX(s)" }
+
+[[spelling]]
+form = "Hex to text"
+rewritten = ["databricks", "bigquery", "postgres", "duckdb"]
+snowflake = { expression = "HEX_DECODE_STRING('4869')" }
+databricks = { expression = "CAST(UNHEX('4869') AS STRING)" }
+bigquery = { expression = "SAFE_CONVERT_BYTES_TO_STRING(FROM_HEX('4869'))" }
+postgres = { expression = "CONVERT_FROM(DECODE('4869', 'hex'), 'UTF8')" }
+clickhouse = { expression = "unhex('4869')" }
+duckdb = { expression = "DECODE(UNHEX('4869'))" }
+
+[[spelling]]
+form = "Text to Base64"
+rewritten = ["databricks", "postgres", "duckdb"]
+snowflake = { expression = "BASE64_ENCODE(s)" }
+databricks = { expression = "BASE64(CAST(s AS BINARY))" }
+bigquery = { expression = "TO_BASE64(CAST(s AS BYTES))" }
+postgres = { expression = "ENCODE(CONVERT_TO(s, 'UTF8'), 'base64')" }
+clickhouse = { expression = "base64Encode(s)" }
+duckdb = { expression = "TO_BASE64(ENCODE(s))" }
+
+[[spelling]]
+form = "Base64 to text"
+rewritten = ["databricks", "bigquery", "postgres", "duckdb"]
+snowflake = { expression = "BASE64_DECODE_STRING('SGk=')" }
+databricks = { expression = "CAST(UNBASE64('SGk=') AS STRING)" }
+bigquery = { expression = "SAFE_CONVERT_BYTES_TO_STRING(FROM_BASE64('SGk='))" }
+postgres = { expression = "CONVERT_FROM(DECODE('SGk=', 'base64'), 'UTF8')" }
+clickhouse = { expression = "base64Decode('SGk=')" }
+duckdb = { expression = "DECODE(FROM_BASE64('SGk='))" }
+
+[[spelling]]
+form = "Decode hex or Base64, NULL on failure"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "TRY_HEX_DECODE_STRING(k)" }
+databricks = { expression = "CASE WHEN k RLIKE '^([0-9A-Fa-f]{2})*$' THEN CAST(UNHEX(k) AS STRING) END" }
+bigquery = { expression = "CASE WHEN REGEXP_CONTAINS(k, r'^([0-9A-Fa-f]{2})*$') THEN SAFE_CONVERT_BYTES_TO_STRING(FROM_HEX(k)) END" }
+postgres = { expression = "CASE WHEN k ~ '^([0-9A-Fa-f]{2})*$' THEN CONVERT_FROM(DECODE(k, 'hex'), 'UTF8') END" }
+clickhouse = { expression = "if(match(k, '^([0-9A-Fa-f]{2})*$'), unhex(k), NULL)" }
+duckdb = { expression = "CASE WHEN REGEXP_FULL_MATCH(k, '([0-9A-Fa-f]{2})*') THEN DECODE(UNHEX(k)) END" }
+
+[[spelling]]
+form = "SHA-1 as text"
+rewritten = ["bigquery", "clickhouse"]
+missing = ["postgres"]
+snowflake = { expression = "SHA1(s)" }
+databricks = { expression = "SHA1(s)" }
+bigquery = { expression = "TO_HEX(SHA1(s))" }
+clickhouse = { expression = "lower(hex(SHA1(s)))" }
+duckdb = { expression = "SHA1(s)" }
+
+[[spelling]]
+form = "SHA-512 as text"
+rewritten = ["bigquery", "postgres", "clickhouse"]
+missing = ["duckdb"]
+snowflake = { expression = "SHA2(s, 512)" }
+databricks = { expression = "SHA2(s, 512)" }
+bigquery = { expression = "TO_HEX(SHA512(s))" }
+postgres = { expression = "ENCODE(SHA512(CONVERT_TO(s, 'UTF8')), 'hex')" }
+clickhouse = { expression = "lower(hex(SHA512(s)))" }
+
+[[spelling]]
+form = "New random ID"
+snowflake = { expression = "LENGTH(UUID_STRING())" }
+databricks = { expression = "LENGTH(UUID())" }
+bigquery = { expression = "LENGTH(GENERATE_UUID())" }
+postgres = { expression = "LENGTH(CAST(GEN_RANDOM_UUID() AS TEXT))" }
+clickhouse = { expression = "length(toString(generateUUIDv4()))" }
+duckdb = { expression = "LENGTH(CAST(UUID() AS VARCHAR))" }
+
+[[spelling]]
+form = "Text to UUID"
+rewritten = ["databricks", "bigquery"]
+snowflake = { expression = "TO_UUID('00000000-0000-0000-0000-00000000000a')" }
+databricks = { expression = "'00000000-0000-0000-0000-00000000000a'" }
+bigquery = { expression = "'00000000-0000-0000-0000-00000000000a'" }
+postgres = { expression = "CAST('00000000-0000-0000-0000-00000000000a' AS UUID)" }
+clickhouse = { expression = "toUUID('00000000-0000-0000-0000-00000000000a')" }
+duckdb = { expression = "CAST('00000000-0000-0000-0000-00000000000a' AS UUID)" }
+
+[[spelling]]
+form = "Fill in a text template"
+rewritten = ["databricks", "bigquery", "postgres"]
+snowflake = { expression = "FORMAT_STRING_TEMPLATE('{}-{}', k, i)" }
+databricks = { expression = "FORMAT_STRING('%s-%s', k, i)" }
+bigquery = { expression = "FORMAT('%s-%d', k, i)" }
+postgres = { expression = "FORMAT('%s-%s', k, i)" }
+clickhouse = { expression = "format('{}-{}', k, toString(i))" }
+duckdb = { expression = "FORMAT('{}-{}', k, i)" }
+
+[[spelling]]
+form = "Exponential"
+snowflake = { expression = "EXP(f)" }
+databricks = { expression = "EXP(f)" }
+bigquery = { expression = "EXP(f)" }
+postgres = { expression = "EXP(f)" }
+clickhouse = { expression = "EXP(f)" }
+duckdb = { expression = "EXP(f)" }
+
+[[spelling]]
+form = "Natural log"
+snowflake = { expression = "LN(ABS(f))" }
+databricks = { expression = "LN(ABS(f))" }
+bigquery = { expression = "LN(ABS(f))" }
+postgres = { expression = "LN(ABS(f))" }
+clickhouse = { expression = "LN(ABS(f))" }
+duckdb = { expression = "LN(ABS(f))" }
+
+[[spelling]]
+form = "Log with a base"
+rewritten = ["postgres", "clickhouse"]
+snowflake = { expression = "LOG(10, ABS(f))" }
+databricks = { expression = "LOG(10, ABS(f))" }
+bigquery = { expression = "LOG(ABS(f), 10)" }
+postgres = { expression = "LN(ABS(f)) / LN(10)" }
+clickhouse = { expression = "log(abs(f)) / log(10)" }
+duckdb = { expression = "LOG(10, ABS(f))" }
+
+[[spelling]]
+form = "Cube root"
+snowflake = { expression = "CBRT(f)" }
+databricks = { expression = "CBRT(f)" }
+bigquery = { expression = "CBRT(f)" }
+postgres = { expression = "CBRT(f)" }
+clickhouse = { expression = "cbrt(f)" }
+duckdb = { expression = "CBRT(f)" }
+
+[[spelling]]
+form = "Sine, cosine, tangent"
+snowflake = { expression = "SIN(f)" }
+databricks = { expression = "SIN(f)" }
+bigquery = { expression = "SIN(f)" }
+postgres = { expression = "SIN(f)" }
+clickhouse = { expression = "SIN(f)" }
+duckdb = { expression = "SIN(f)" }
+
+[[spelling]]
+form = "Inverse sine, cosine, tangent"
+snowflake = { expression = "ATAN(f)" }
+databricks = { expression = "ATAN(f)" }
+bigquery = { expression = "ATAN(f)" }
+postgres = { expression = "ATAN(f)" }
+clickhouse = { expression = "ATAN(f)" }
+duckdb = { expression = "ATAN(f)" }
+
+[[spelling]]
+form = "Angle of a point"
+snowflake = { expression = "ATAN2(f, g)" }
+databricks = { expression = "ATAN2(f, g)" }
+bigquery = { expression = "ATAN2(f, g)" }
+postgres = { expression = "ATAN2(f, g)" }
+clickhouse = { expression = "ATAN2(f, g)" }
+duckdb = { expression = "ATAN2(f, g)" }
+
+[[spelling]]
+form = "Hyperbolic functions"
+snowflake = { expression = "TANH(f)" }
+databricks = { expression = "TANH(f)" }
+bigquery = { expression = "TANH(f)" }
+postgres = { expression = "TANH(f)" }
+clickhouse = { expression = "TANH(f)" }
+duckdb = { expression = "TANH(f)" }
+
+[[spelling]]
+form = "Cotangent"
+rewritten = ["clickhouse"]
+snowflake = { expression = "COT(f)" }
+databricks = { expression = "COT(f)" }
+bigquery = { expression = "COT(f)" }
+postgres = { expression = "COT(f)" }
+clickhouse = { expression = "1 / tan(f)" }
+duckdb = { expression = "COT(f)" }
+
+[[spelling]]
+form = "Radians to degrees"
+rewritten = ["bigquery"]
+snowflake = { expression = "DEGREES(f)" }
+databricks = { expression = "DEGREES(f)" }
+bigquery = { expression = "f * 180 / ACOS(-1)" }
+postgres = { expression = "DEGREES(f)" }
+clickhouse = { expression = "DEGREES(f)" }
+duckdb = { expression = "DEGREES(f)" }
+
+[[spelling]]
+form = "Degrees to radians"
+rewritten = ["bigquery"]
+snowflake = { expression = "RADIANS(f)" }
+databricks = { expression = "RADIANS(f)" }
+bigquery = { expression = "f * ACOS(-1) / 180" }
+postgres = { expression = "RADIANS(f)" }
+clickhouse = { expression = "RADIANS(f)" }
+duckdb = { expression = "RADIANS(f)" }
+
+[[spelling]]
+form = "Pi"
+rewritten = ["bigquery"]
+snowflake = { expression = "PI()" }
+databricks = { expression = "PI()" }
+bigquery = { expression = "ACOS(-1)" }
+postgres = { expression = "PI()" }
+clickhouse = { expression = "PI()" }
+duckdb = { expression = "PI()" }
+
+[[spelling]]
+form = "Factorial"
+rewritten = ["bigquery"]
+snowflake = { expression = "FACTORIAL(5)" }
+databricks = { expression = "FACTORIAL(5)" }
+bigquery = { expression = "(SELECT ROUND(EXP(SUM(LN(x)))) FROM UNNEST(GENERATE_ARRAY(1, 5)) x)" }
+postgres = { expression = "FACTORIAL(5)" }
+clickhouse = { expression = "FACTORIAL(5)" }
+duckdb = { expression = "FACTORIAL(5)" }
+
+[[spelling]]
+form = "Bucket number in a range"
+rewritten = ["bigquery", "duckdb"]
+snowflake = { expression = "WIDTH_BUCKET(f, -10, 10, 4)" }
+databricks = { expression = "WIDTH_BUCKET(f, -10, 10, 4)" }
+bigquery = { expression = "CASE WHEN f < -10 THEN 0 WHEN f >= 10 THEN 5 ELSE CAST(FLOOR((f + 10) / 5) AS INT64) + 1 END" }
+postgres = { expression = "WIDTH_BUCKET(f, -10, 10, 4)" }
+clickhouse = { expression = "WIDTH_BUCKET(f, -10, 10, 4)" }
+duckdb = { expression = "CASE WHEN f < -10 THEN 0 WHEN f >= 10 THEN 5 ELSE CAST(FLOOR((f + 10) / 5) AS INT) + 1 END" }
+
+[[spelling]]
+form = "Distance between two places"
+rewritten = ["databricks", "bigquery", "postgres", "clickhouse", "duckdb"]
+snowflake = { expression = "HAVERSINE(51.5, -0.1, 48.9, 2.4)" }
+databricks = { expression = "2 * 6371 * ASIN(SQRT(POWER(SIN((48.9 - 51.5) * 0.017453292519943295 / 2), 2) + COS(51.5 * 0.017453292519943295) * COS(48.9 * 0.017453292519943295) * POWER(SIN((2.4 + 0.1) * 0.017453292519943295 / 2), 2)))" }
+bigquery = { expression = "2 * 6371 * ASIN(SQRT(POWER(SIN((48.9 - 51.5) * 0.017453292519943295 / 2), 2) + COS(51.5 * 0.017453292519943295) * COS(48.9 * 0.017453292519943295) * POWER(SIN((2.4 + 0.1) * 0.017453292519943295 / 2), 2)))" }
+postgres = { expression = "2 * 6371 * ASIN(SQRT(POWER(SIN((48.9 - 51.5) * 0.017453292519943295 / 2), 2) + COS(51.5 * 0.017453292519943295) * COS(48.9 * 0.017453292519943295) * POWER(SIN((2.4 + 0.1) * 0.017453292519943295 / 2), 2)))" }
+clickhouse = { expression = "2 * 6371 * ASIN(SQRT(POWER(SIN((48.9 - 51.5) * 0.017453292519943295 / 2), 2) + COS(51.5 * 0.017453292519943295) * COS(48.9 * 0.017453292519943295) * POWER(SIN((2.4 + 0.1) * 0.017453292519943295 / 2), 2)))" }
+duckdb = { expression = "2 * 6371 * ASIN(SQRT(POWER(SIN((48.9 - 51.5) * 0.017453292519943295 / 2), 2) + COS(51.5 * 0.017453292519943295) * COS(48.9 * 0.017453292519943295) * POWER(SIN((2.4 + 0.1) * 0.017453292519943295 / 2), 2)))" }
+
+[[spelling]]
+form = "Bitwise AND"
+snowflake = { expression = "BITAND(i, 3)" }
+databricks = { expression = "i & 3" }
+bigquery = { expression = "i & 3" }
+postgres = { expression = "i & 3" }
+clickhouse = { expression = "bitAnd(i, 3)" }
+duckdb = { expression = "i & 3" }
+
+[[spelling]]
+form = "Bitwise OR"
+snowflake = { expression = "BITOR(i, 3)" }
+databricks = { expression = "i | 3" }
+bigquery = { expression = "i | 3" }
+postgres = { expression = "i | 3" }
+clickhouse = { expression = "bitOr(i, 3)" }
+duckdb = { expression = "i | 3" }
+
+[[spelling]]
+form = "Bitwise XOR"
+snowflake = { expression = "BITXOR(i, 3)" }
+databricks = { expression = "i ^ 3" }
+bigquery = { expression = "i ^ 3" }
+postgres = { expression = "i # 3" }
+clickhouse = { expression = "bitXor(i, 3)" }
+duckdb = { expression = "XOR(i, 3)" }
+
+[[spelling]]
+form = "Bitwise NOT"
+snowflake = { expression = "BITNOT(i)" }
+databricks = { expression = "(~i)" }
+bigquery = { expression = "(~i)" }
+postgres = { expression = "(~i)" }
+clickhouse = { expression = "bitNot(i)" }
+duckdb = { expression = "(~i)" }
+
+[[spelling]]
+form = "Shift bits left or right"
+snowflake = { expression = "BITSHIFTLEFT(j, 1)" }
+databricks = { expression = "SHIFTLEFT(j, 1)" }
+bigquery = { expression = "j << 1" }
+postgres = { expression = "j << 1" }
+clickhouse = { expression = "bitShiftLeft(j, 1)" }
+duckdb = { expression = "j << 1" }
+
+[[spelling]]
+form = "Read one bit"
+rewritten = ["bigquery", "postgres", "duckdb"]
+snowflake = { expression = "GETBIT(j, 1)" }
+databricks = { expression = "GETBIT(j, 1)" }
+bigquery = { expression = "(j >> 1) & 1" }
+postgres = { expression = "(j >> 1) & 1" }
+clickhouse = { expression = "bitTest(j, 1)" }
+duckdb = { expression = "(j >> 1) & 1" }
+
+[[spelling]]
+form = "Bitwise AND, OR, XOR of rows"
+snowflake = { expression = "BITOR_AGG(j)" }
+databricks = { expression = "BIT_OR(j)" }
+bigquery = { expression = "BIT_OR(j)" }
+postgres = { expression = "BIT_OR(j)" }
+clickhouse = { expression = "groupBitOr(j)" }
+duckdb = { expression = "BIT_OR(j)" }
+
+[[spelling]]
+form = "Greatest common divisor"
+postgres = { expression = "gcd(12,18)" }
+clickhouse = { expression = "gcd(12,18)" }
+duckdb = { expression = "gcd(12,18)" }
+
+[[spelling]]
+form = "Lowest common multiple"
+postgres = { expression = "lcm(12,18)" }
+clickhouse = { expression = "lcm(12,18)" }
+duckdb = { expression = "lcm(12,18)" }
+
+[[spelling]]
+form = "Count the 1 bits in a number"
+databricks = { expression = "bit_count(13)" }
+bigquery = { expression = "BIT_COUNT(13)" }
+postgres = { expression = "bit_count(13::bit(8))" }
+clickhouse = { expression = "bitCount(13)" }
+duckdb = { expression = "bit_count(13)" }
+
+[[spelling]]
+form = "Is it not a number (NaN)"
+databricks = { expression = "isnan(double('NaN'))" }
+bigquery = { expression = "IS_NAN(CAST('NaN' AS FLOAT64))" }
+clickhouse = { expression = "isNaN(nan)" }
+duckdb = { expression = "isnan('NaN'::DOUBLE)" }
+
+[[spelling]]
+form = "Is it infinite"
+bigquery = { expression = "IS_INF(CAST('inf' AS FLOAT64))" }
+clickhouse = { expression = "isInfinite(inf)" }
+duckdb = { expression = "isinf('inf'::DOUBLE)" }
+
+[[spelling]]
+form = "Replace NaN with a value"
+leaves_out = "NaN-only vs all nonfinite: infinities change."
+databricks = { expression = "nanvl(double('NaN'), 1.5D)" }
+
+[[spelling]]
+form = "Replace NaN or infinity with a value"
+clickhouse = { expression = "ifNotFinite(inf, 1.5)" }
+
+[[spelling]]
+form = "Gamma and log gamma"
+leaves_out = "Log gamma only."
+postgres = { expression = "lgamma(5.5)" }
+clickhouse = { expression = "lgamma(5.5)" }
+duckdb = { expression = "lgamma(5.5)" }
+
+[[spelling]]
+form = "The number e"
+databricks = { expression = "e()" }
+clickhouse = { expression = "e()" }
+
+[[spelling]]
+form = "Error function (erf)"
+postgres = { expression = "erf(0.5)" }
+clickhouse = { expression = "erf(0.5)" }
+
+[[spelling]]
+form = "Length of the long side of a right triangle (hypot)"
+databricks = { expression = "hypot(3,4)" }
+clickhouse = { expression = "hypot(3,4)" }
+
+[[spelling]]
+form = "Log of 1 plus a small number"
+databricks = { expression = "log1p(0.001)" }
+clickhouse = { expression = "log1p(0.001)" }
+
+[[spelling]]
+form = "Secant and cosecant"
+leaves_out = "Secant only."
+databricks = { expression = "sec(1)" }
+bigquery = { expression = "SEC(1)" }
+
+[[spelling]]
+form = "Remainder that is never negative"
+leaves_out = "Positive divisor only."
+databricks = { expression = "pmod(-7,3)" }
+clickhouse = { expression = "positiveModulo(-7,3)" }
+
+[[spelling]]
+form = "Whole number to binary, hex or another base"
+leaves_out = "Hex only; width, sign and zero padding."
+databricks = { expression = "conv('29',10,16)" }
+postgres = { expression = "upper(to_hex(29))" }
+clickhouse = { expression = "trimLeft(hex(toUInt8(29)),'0')" }
+duckdb = { expression = "to_base(29,16)" }
+
+[[spelling]]
+form = "Add, subtract and multiply, NULL on overflow"
+leaves_out = "Only addition overflow."
+databricks = { expression = "try_add(9223372036854775807L, 1L)" }
+bigquery = { expression = "SAFE_ADD(9223372036854775807, 1)" }
+
+[[spelling]]
+form = "NULL if one function call fails"
+bigquery = { expression = "SAFE.LN(-1)" }
+
+[[spelling]]
+form = "NULL if anything in the expression fails"
+duckdb = { expression = "TRY(CAST('x' AS INT))" }
+
+[[spelling]]
+form = "Random number from a fixed seed"
+databricks = { query = "SELECT rand(1)=rand(1)" }
+
+[[spelling]]
+form = "Set the random seed for the session"
+postgres = { script = "SELECT setseed(0.5);SELECT random()<1" }
+duckdb = { script = "SELECT setseed(0.5);SELECT random()<1" }
+
+[[spelling]]
+form = "Decimals with more than 38 digits"
+bigquery = { expression = "CAST(CAST('1234567890123456789012345678901234567.12345' AS BIGNUMERIC) AS STRING)" }
+postgres = { expression = "(1234567890123456789012345678901234567.12345::numeric(60,5))::text" }
+clickhouse = { expression = "toString(toDecimal256('1234567890123456789012345678901234567.12345',5))" }
+
+[[spelling]]
+form = "Unsigned and 128-bit whole numbers"
+leaves_out = "Unsigned 64 only, not 128."
+clickhouse = { expression = "toString(toUInt64(18446744073709551615))" }
+duckdb = { expression = "18446744073709551615::UBIGINT::VARCHAR" }
+
+[[spelling]]
+form = "Bucket number from a list of bounds"
+bigquery = { expression = "RANGE_BUCKET(25,[10,20,30])" }
+postgres = { expression = "width_bucket(25,array[10,20,30])" }
+
+[[spelling]]
+form = "Divide, infinity on zero"
+bigquery = { expression = "IS_INF(IEEE_DIVIDE(1,0))" }
+clickhouse = { expression = "isInfinite(1/0)" }
+duckdb = { expression = "isinf(1.0::DOUBLE/0.0::DOUBLE)" }
+
+[[spelling]]
+form = "Length of a vector (norm)"
+databricks = { expression = "vector_norm(array(3f,4f),2.0f)" }
+bigquery = { expression = "ML.LP_NORM([3.0,4.0],2)" }
+clickhouse = { expression = "L2Norm([3,4])" }
+
+[[spelling]]
+form = "Multiply all values of a column or array"
+clickhouse = { expression = "arrayProduct([2,3,4])" }
+duckdb = { expression = "list_product([2,3,4])" }
+
+[[spelling]]
+form = "Encode text for a web address (space becomes + or %20)"
+leaves_out = "Plus versus percent encoding."
+databricks = { expression = "url_encode('a b&c')" }
+clickhouse = { expression = "encodeURLComponent('a b&c')" }
+duckdb = { expression = "url_encode('a b&c')" }
+
+[[spelling]]
+form = "Decode text from a web address"
+leaves_out = "No literal + tested. DuckDB retains +; form decoding can turn it into a space."
+databricks = { expression = "url_decode('a%26c')" }
+clickhouse = { expression = "decodeURLComponent('a%26c')" }
+duckdb = { expression = "url_decode('a%26c')" }
+
+[[spelling]]
+form = "Is it valid UTF-8"
+databricks = { expression = "is_valid_utf8(unhex('ff'))" }
+clickhouse = { expression = "isValidUTF8(unhex('ff'))" }
+
+[[spelling]]
+form = "Replace invalid UTF-8"
+leaves_out = "Adjacent invalid bytes may collapse to one replacement."
+databricks = { expression = "make_valid_utf8(unhex('61ff'))" }
+bigquery = { expression = "SAFE_CONVERT_BYTES_TO_STRING(FROM_HEX('61ff'))" }
+clickhouse = { expression = "toValidUTF8(unhex('61ff'))" }
+
+[[spelling]]
+form = "Text before the Nth separator"
+databricks = { expression = "substring_index('a.b.c','.',2)" }
+clickhouse = { expression = "substringIndex('a.b.c','.',2)" }
+
+[[spelling]]
+form = "Normalise accented characters (Unicode)"
+leaves_out = "Length only, NFC only."
+bigquery = { expression = "LENGTH(NORMALIZE('e\\u0301'))" }
+postgres = { expression = "length(normalize(U&'e\\0301'))" }
+clickhouse = { expression = "lengthUTF8(normalizeUTF8NFC(concat('e',char(204,129))))" }
+duckdb = { expression = "length(nfc_normalize('e'||chr(769)))" }
+
+[[spelling]]
+form = "Fold case for comparing"
+leaves_out = "Normalization plus folding vs folding alone; ASCII hides this."
+postgres = { expression = "casefold('ABC')" }
+
+[[spelling]]
+form = "Fold case and normalise accents"
+bigquery = { expression = "NORMALIZE_AND_CASEFOLD('ABC')" }
+
+[[spelling]]
+form = "Keyed hash (HMAC)"
+databricks = { expression = "lower(hex(hmac('key','data','sha256')))" }
+clickhouse = { expression = "lower(hex(HMAC('sha256','data','key')))" }
+
+[[spelling]]
+form = "CRC32 checksum"
+databricks = { expression = "crc32('abc')" }
+postgres = { expression = "crc32('abc'::bytea)" }
+clickhouse = { expression = "CRC32('abc')" }
+
+[[spelling]]
+form = "xxHash fingerprint, which starts from a different seed"
+leaves_out = "Seeds differ; outputs differ."
+databricks = { expression = "xxhash64('abc')" }
+clickhouse = { expression = "toInt64(xxHash64('abc'))" }
+
+[[spelling]]
+form = "FarmHash fingerprint"
+bigquery = { expression = "FARM_FINGERPRINT('abc')" }
+clickhouse = { expression = "toInt64(farmFingerprint64('abc'))" }
+
+[[spelling]]
+form = "Text to and from Base32"
+leaves_out = "Encode only."
+bigquery = { expression = "TO_BASE32(b'abc')" }
+clickhouse = { expression = "base32Encode('abc')" }
+
+[[spelling]]
+form = "Jaro similarity"
+leaves_out = "Check Unicode units."
+clickhouse = { expression = "jaroSimilarity('duck','dock')" }
+duckdb = { expression = "jaro_similarity('duck','dock')" }
+
+[[spelling]]
+form = "Letters that differ"
+duckdb = { expression = "hamming('é','e')" }
+
+[[spelling]]
+form = "Bytes that differ"
+clickhouse = { expression = "byteHammingDistance('é','e')" }
+
+[[spelling]]
+form = "Edit distance with swaps, in letters"
+duckdb = { expression = "damerau_levenshtein('é','e')" }
+
+[[spelling]]
+form = "Edit distance with swaps, in bytes"
+clickhouse = { expression = "damerauLevenshteinDistance('é','e')" }
+
+[[spelling]]
+form = "Share of letters in common"
+clickhouse = { expression = "stringJaccardIndexUTF8('é','è')" }
+duckdb = { expression = "jaccard('é','è')" }
+
+[[spelling]]
+form = "Share of bytes in common"
+clickhouse = { expression = "stringJaccardIndex('é','è')" }
+
+[[spelling]]
+form = "Bytes as readable text, such as 1.5 KiB"
+postgres = { expression = "pg_size_pretty(1536::bigint)" }
+clickhouse = { expression = "formatReadableSize(1536)" }
+duckdb = { expression = "format_bytes(1536)" }
+
+[[spelling]]
+form = "Split text by a regex"
+databricks = { expression = "to_json(split('a1b22c','[0-9]+'))" }
+postgres = { expression = "array_to_json(regexp_split_to_array('a1b22c','[0-9]+'))" }
+clickhouse = { expression = "toJSONString(splitByRegexp('[0-9]+','a1b22c'))" }
+duckdb = { expression = "to_json(regexp_split_to_array('a1b22c','[0-9]+'))" }
+
+[[spelling]]
+form = "Escape text for a regex"
+clickhouse = { expression = "regexpQuoteMeta('a.b')" }
+duckdb = { expression = "regexp_escape('a.b')" }
+
+[[spelling]]
+form = "Regex, every captured group"
+leaves_out = "First match only; outputs reshaped, miss and optional groups differ."
+postgres = { expression = "array_to_json(regexp_match('ab12','([a-z]+)([0-9]+)'))" }
+clickhouse = { expression = "toJSONString(extractGroups('ab12','([a-z]+)([0-9]+)'))" }
+duckdb = { expression = "to_json(map_values(regexp_extract('ab12','([a-z]+)([0-9]+)',['a','b'])::JSON::MAP(VARCHAR,VARCHAR)))" }
+
+[[spelling]]
+form = "SIMILAR TO with % and _ wildcards"
+postgres = { expression = "'abc' SIMILAR TO '(abc|x)%'" }
+
+[[spelling]]
+form = "Bar drawn with text"
+leaves_out = "Five blocks vs five blocks plus five spaces. Not equal text."
+clickhouse = { expression = "bar(5,0,10,10)" }
+duckdb = { expression = "bar(5,0,10,10)" }
+
+[[spelling]]
+form = "File name or folder in a path"
+clickhouse = { expression = "basename('/a/b/c.csv')" }
+duckdb = { expression = "parse_filename('/a/b/c.csv')" }
+
+[[spelling]]
+form = "Main domain of a web address"
+leaves_out = "Public suffix rules and private suffixes differ."
+bigquery = { expression = "NET.REG_DOMAIN('http://www.shop.example.com/x')" }
+clickhouse = { expression = "cutToFirstSignificantSubdomain('http://www.shop.example.com/x')" }
+
+[[spelling]]
+form = "IPv4 address to and from a number"
+leaves_out = "Only address to number."
+bigquery = { expression = "NET.IPV4_TO_INT64(NET.IP_FROM_STRING('1.2.3.4'))" }
+clickhouse = { expression = "IPv4StringToNum('1.2.3.4')" }
+
+[[spelling]]
+form = "Bit strings"
+leaves_out = "Bit AND only."
+postgres = { expression = "(B'1010' & B'0110')::text" }
+duckdb = { expression = "('1010'::BIT & '0110'::BIT)::VARCHAR" }
+
+[[spelling]]
+form = "Network card (MAC) addresses"
+postgres = { expression = "'01:02:03:04:05:06'::macaddr::text" }
+clickhouse = { expression = "MACNumToString(MACStringToNum('01:02:03:04:05:06'))" }
+
+[[spelling]]
+form = "Readable size text to bytes"
+postgres = { expression = "pg_size_bytes('1 KB')" }
+clickhouse = { expression = "parseReadableSize('1 KiB')" }
+duckdb = { expression = "parse_formatted_bytes('1 KiB')" }
+
+[[spelling]]
+form = "Row to CSV text"
+databricks = { expression = "to_csv(named_struct('a',1,'b','x'))" }
+clickhouse = { expression = "trimRight(formatRowNoNewline('CSV',1,'x'))" }
+
+[[spelling]]
+form = "SHA-224 and SHA-384"
+postgres = { expression = "encode(sha224('abc'),'hex')" }
+clickhouse = { expression = "lower(hex(SHA224('abc')))" }
+
+[[spelling]]
+form = "Split text into word or letter groups (n-grams)"
+bigquery = { expression = "TO_JSON_STRING(ML.NGRAMS(['a','b','c'],[2,2],' '))" }
+clickhouse = { expression = "toJSONString(arrayMap(x -> arrayStringConcat(x,' '),arrayShingles(['a','b','c'],2)))" }
+
+[[spelling]]
+form = "Bytes to text"
+databricks = { expression = "decode(unhex('6869'),'UTF-8')" }
+bigquery = { expression = "SAFE_CONVERT_BYTES_TO_STRING(b'hi')" }
+postgres = { expression = "convert_from(decode('6869','hex'),'UTF8')" }
+duckdb = { expression = "decode(unhex('6869'))" }
+
+[[spelling]]
+form = "Read or set one bit or byte"
+postgres = { expression = "set_bit(B'1010',1,1)::text" }
+duckdb = { expression = "set_bit('1010'::BIT,1,1)::VARCHAR" }
+
+[[spelling]]
+form = "Remove accents"
+documented = ["postgres"]
+duckdb = { expression = "strip_accents('é')" }
+
+[[spelling]]
+form = "Tidy up SQL text"
+clickhouse = { expression = "formatQuerySingleLine('select 1')" }
+duckdb = { expression = "duckdb_format_sql('select 1')" }
+
+[[spelling]]
+form = "Several percentiles at once"
+leaves_out = "Numerically alike, JSON [1.5,3] vs [1.5,3.0]."
+databricks = { expression = "to_json(percentile(x, array(0.25,0.75)))" }
+postgres = { expression = "array_to_json(percentile_cont(array[0.25,0.75]) WITHIN GROUP (ORDER BY x))" }
+clickhouse = { expression = "toJSONString(quantilesExactInclusive(0.25,0.75)(x))" }
+duckdb = { expression = "to_json(quantile_cont(x,[0.25,0.75]))" }
+
+[[spelling]]
+form = "Weighted average"
+clickhouse = { expression = "avgWeighted(x, y)" }
+duckdb = { expression = "weighted_avg(x, y)" }
+
+[[spelling]]
+form = "Floating-point sum with less rounding error"
+clickhouse = { expression = "sumKahan(x)" }
+duckdb = { expression = "fsum(x)" }
+
+[[spelling]]
+form = "Entropy"
+clickhouse = { expression = "entropy(y)" }
+duckdb = { expression = "entropy(y)" }
+
+[[spelling]]
+form = "Skewness and kurtosis of a whole population"
+leaves_out = "Skew only."
+databricks = { expression = "skewness(x)" }
+clickhouse = { expression = "skewPop(x)" }
+
+[[spelling]]
+form = "First or last value in a group"
+leaves_out = "Unordered last and different NULL treatment."
+databricks = { expression = "last(y)" }
+clickhouse = { expression = "anyLast(y)" }
+duckdb = { expression = "last(y)" }
+
+[[spelling]]
+form = "Join arrays from many rows"
+leaves_out = "Unordered aggregation; flattening empty/NULL lists matters."
+databricks = { expression = "to_json(flatten(collect_list(array(x))))" }
+bigquery = { expression = "TO_JSON_STRING(ARRAY_CONCAT_AGG([x]))" }
+clickhouse = { expression = "toJSONString(groupArrayArray([x]))" }
+duckdb = { expression = "to_json(flatten(list([x])))" }
+
+[[spelling]]
+form = "Most common values by weight"
+clickhouse = { expression = "toJSONString(topKWeighted(1)(y, toUInt64(x)))" }
+
+[[spelling]]
+form = "Most common values by weight, with the weights"
+bigquery = { expression = "TO_JSON_STRING(APPROX_TOP_SUM(y, x, 1))" }
+clickhouse = { expression = "toJSONString(approx_top_sum(1)(y, toUInt64(x)))" }
+
+[[spelling]]
+form = "Count of each value"
+duckdb = { expression = "histogram(x)::VARCHAR" }
+
+[[spelling]]
+form = "Count in ranges you choose"
+duckdb = { expression = "histogram(x,[1,3])::VARCHAR" }
+
+[[spelling]]
+form = "Approximate count in automatic ranges"
+databricks = { expression = "to_json(histogram_numeric(x,2))" }
+clickhouse = { expression = "toJSONString(histogram(2)(x))" }
+
+[[spelling]]
+form = "Distinct counts that can be combined or intersected (theta sketch)"
+documented = ["clickhouse"]
+leaves_out = "Estimate only. No shared state or intersection demonstrated."
+databricks = { expression = "theta_sketch_estimate(theta_sketch_agg(y))" }
+
+[[spelling]]
+form = "Window frame counted in groups (GROUPS)"
+postgres = { query = "SELECT string_agg(s::text,',' ORDER BY x) FROM (SELECT x,sum(x) OVER (ORDER BY y GROUPS 1 PRECEDING) s FROM t) q" }
+duckdb = { query = "SELECT string_agg(s::INT::text,',' ORDER BY x) FROM (SELECT x,sum(x) OVER (ORDER BY y GROUPS 1 PRECEDING) s FROM t) q" }
+
+[[spelling]]
+form = "Leave rows out of a window frame (EXCLUDE)"
+postgres = { query = "SELECT string_agg(s::text,',' ORDER BY x) FROM (SELECT x,sum(x) OVER (ORDER BY x ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW) s FROM t) q" }
+duckdb = { query = "SELECT string_agg(s::INT::text,',' ORDER BY x) FROM (SELECT x,sum(x) OVER (ORDER BY x ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW) s FROM t) q" }
+
+[[spelling]]
+form = "Named window (WINDOW w AS)"
+databricks = { query = "SELECT max(s) FROM (SELECT sum(x) OVER w s FROM t WINDOW w AS (ORDER BY x))" }
+bigquery = { query = "SELECT max(s) FROM (SELECT sum(x) OVER w s FROM t WINDOW w AS (ORDER BY x))" }
+postgres = { query = "SELECT max(s) FROM (SELECT sum(x) OVER w s FROM t WINDOW w AS (ORDER BY x)) q" }
+clickhouse = { query = "SELECT max(s) FROM (SELECT sum(x) OVER w s FROM t WINDOW w AS (ORDER BY x))" }
+duckdb = { query = "SELECT max(s) FROM (SELECT sum(x) OVER w s FROM t WINDOW w AS (ORDER BY x))" }
+
+[[spelling]]
+form = "Rise in a counter that can reset"
+databricks = { query = "SELECT sum(d) FROM (SELECT counter_diff(v) OVER (ORDER BY i) d FROM VALUES (1,1),(2,4),(3,2),(4,5) z(i,v))" }
+clickhouse = { query = "SELECT deltaSum(v) FROM (SELECT arrayJoin([1,4,2,5]) v)" }
+
+[[spelling]]
+form = "Thin out a chart series (LTTB)"
+clickhouse = { query = "SELECT length(lttb(3)(x,y)) FROM t" }
+duckdb = { query = "SELECT len(lttb(x,y,3)) FROM t" }
+
+[[spelling]]
+form = "Does any or every item match a rule"
+leaves_out = "Only exists; NULL result semantics."
+databricks = { expression = "exists(array(1,5), v -> v>4)" }
+clickhouse = { expression = "arrayExists(v -> v>4, [1,5])" }
+
+[[spelling]]
+form = "All items of two arrays, no duplicates"
+leaves_out = "Sorted before comparison; nulls/duplicates untested."
+databricks = { expression = "to_json(array_sort(array_union(array(1,2),array(2,3))))" }
+clickhouse = { expression = "toJSONString(arraySort(arrayUnion([1,2],[2,3])))" }
+
+[[spelling]]
+form = "First or last item of an array"
+leaves_out = "Last only; empty input policies."
+databricks = { expression = "element_at(array(1,2,3),-1)" }
+bigquery = { expression = "ARRAY_LAST([1,2,3])" }
+clickhouse = { expression = "[1,2,3][-1]" }
+duckdb = { expression = "list_last([1,2,3])" }
+
+[[spelling]]
+form = "Drop the first or last item of an array"
+leaves_out = "Drop last only."
+postgres = { expression = "array_to_json(trim_array(array[1,2,3],1))" }
+clickhouse = { expression = "toJSONString(arrayPopBack([1,2,3]))" }
+duckdb = { expression = "to_json(array_pop_back([1,2,3]))" }
+
+[[spelling]]
+form = "Shuffle an array"
+databricks = { expression = "to_json(array_sort(shuffle(array(1,2,3))))" }
+postgres = { expression = "(SELECT to_json(array_agg(v ORDER BY v)) FROM unnest(array_shuffle(array[1,2,3])) v)" }
+clickhouse = { expression = "toJSONString(arraySort(arrayShuffle([1,2,3])))" }
+
+[[spelling]]
+form = "Random sample of an array"
+postgres = { expression = "cardinality(array_sample(array[1,2,3],2))" }
+clickhouse = { expression = "length(arrayRandomSample([1,2,3],2))" }
+
+[[spelling]]
+form = "Make an array a set length"
+clickhouse = { expression = "toJSONString(arrayResize([1,2],3,9))" }
+duckdb = { expression = "to_json(list_resize([1,2],3,9))" }
+
+[[spelling]]
+form = "Array contains every item of another"
+postgres = { expression = "array[1,2,3] @> array[1,3]" }
+clickhouse = { expression = "hasAll([1,2,3],[1,3])" }
+duckdb = { expression = "list_has_all([1,2,3],[1,3])" }
+
+[[spelling]]
+form = "Average, median or other aggregate of an array"
+leaves_out = "Only avg."
+clickhouse = { expression = "arrayReduce('avg',[1,2,6])" }
+duckdb = { expression = "list_aggregate([1,2,6],'avg')" }
+
+[[spelling]]
+form = "Sort an array by a rule"
+leaves_out = "Comparator vs key; not arbitrary comparators."
+databricks = { expression = "to_json(array_sort(array(1,3,2),(a,b)->b-a))" }
+clickhouse = { expression = "toJSONString(arraySort(v -> -v,[1,3,2]))" }
+
+[[spelling]]
+form = "List of dates in a range"
+databricks = { expression = "to_json(sequence(DATE'2024-01-30',DATE'2024-02-01'))" }
+bigquery = { expression = "TO_JSON_STRING(GENERATE_DATE_ARRAY('2024-01-30','2024-02-01'))" }
+postgres = { query = "SELECT json_agg(d::date) FROM generate_series(date '2024-01-30','2024-02-01','1 day') d" }
+duckdb = { query = "SELECT to_json(list(d::DATE)) FROM generate_series(DATE '2024-01-30',DATE '2024-02-01',INTERVAL 1 DAY) g(d)" }
+
+[[spelling]]
+form = "One row per array item, with its position"
+leaves_out = "Adjusted index bases, weighted sum only. Snowflake FLATTEN.INDEX."
+databricks = { query = "SELECT sum(pos*col) FROM posexplode(array(5,7))" }
+bigquery = { query = "SELECT SUM(o*c) FROM UNNEST([5,7]) c WITH OFFSET o" }
+postgres = { query = "SELECT sum((o-1)*c) FROM unnest(array[5,7]) WITH ORDINALITY u(c,o)" }
+clickhouse = { query = "SELECT sum((o-1)*c) FROM (SELECT [5,7] a) ARRAY JOIN a AS c, arrayEnumerate(a) AS o" }
+duckdb = { query = "SELECT sum((o-1)*c) FROM unnest([5,7]) WITH ORDINALITY u(c,o)" }
+
+[[spelling]]
+form = "Subquery to an array"
+bigquery = { expression = "TO_JSON_STRING(ARRAY(SELECT x FROM UNNEST([2,1]) x ORDER BY x))" }
+postgres = { expression = "array_to_json(ARRAY(SELECT x FROM unnest(array[2,1]) x ORDER BY x))" }
+duckdb = { expression = "to_json(ARRAY(SELECT x FROM unnest([2,1]) u(x) ORDER BY x))" }
+
+[[spelling]]
+form = "Build a struct and read its fields"
+databricks = { expression = "named_struct('a',1,'b','x').b" }
+bigquery = { expression = "STRUCT(1 AS a,'x' AS b).b" }
+clickhouse = { expression = "tupleElement(CAST((1,'x'),'Tuple(a Int32, b String)'),'b')" }
+duckdb = { expression = "{'a':1,'b':'x'}.b" }
+
+[[spelling]]
+form = "List of structs to rows and columns"
+leaves_out = "Sum of one field hides row shape."
+databricks = { query = "SELECT sum(a) FROM inline(array(struct(1 AS a),struct(2 AS a)))" }
+bigquery = { query = "SELECT SUM(s.a) FROM UNNEST([STRUCT(1 AS a),STRUCT(2 AS a)]) s" }
+duckdb = { query = "SELECT sum(a) FROM (SELECT unnest([{'a':1},{'a':2}],recursive:=true))" }
+
+[[spelling]]
+form = "Map contains a value"
+clickhouse = { expression = "mapContainsValue(map('a',1),1)" }
+duckdb = { expression = "map_contains_value(MAP{'a':1},1)" }
+
+[[spelling]]
+form = "Change or filter the entries of a map"
+leaves_out = "Value transformation only, not filter."
+databricks = { expression = "to_json(transform_values(map('a',1),(k,v)->v+1))" }
+clickhouse = { expression = "toJSONString(mapApply((k,v)->(k,v+1),map('a',1)))" }
+
+[[spelling]]
+form = "List of pairs to a map"
+databricks = { expression = "to_json(map_from_entries(array(struct('a',1))))" }
+clickhouse = { expression = "toJSONString(CAST([('a',1)],'Map(String,Int32)'))" }
+duckdb = { expression = "to_json(map_from_entries([('a',1)]))" }
+
+[[spelling]]
+form = "Text of key and value pairs to a map"
+databricks = { expression = "to_json(str_to_map('a:1,b:2',',',':'))" }
+clickhouse = { expression = "toJSONString(extractKeyValuePairs('a:1,b:2'))" }
+
+[[spelling]]
+form = "Column whose values can be different types"
+documented = ["duckdb"]
+clickhouse = { expression = "variantType(1::Variant(Int32,String))::String" }
+
+[[spelling]]
+form = "Column of labelled options (union)"
+duckdb = { expression = "union_tag(union_value(a:=1))::VARCHAR" }
+
+[[spelling]]
+form = "Enum types and their order"
+leaves_out = "Declared vs numeric order happen to align."
+postgres = { script = "CREATE TYPE mood AS ENUM ('sad','ok');SELECT 'sad'::mood<'ok'::mood" }
+clickhouse = { expression = "CAST('sad','Enum8(\\'sad\\'=1,\\'ok\\'=2)')<CAST('ok','Enum8(\\'sad\\'=1,\\'ok\\'=2)')" }
+duckdb = { expression = "'sad'::ENUM('sad','ok')<'ok'::ENUM('sad','ok')" }
+
+[[spelling]]
+form = "Add, change or join structs"
+clickhouse = { expression = "toJSONString(tupleConcat(tuple(1),tuple(2)))" }
+duckdb = { expression = "to_json(struct_values(struct_concat({'a':1},{'b':2})))" }
+
+[[spelling]]
+form = "Array holding one value many times"
+databricks = { expression = "to_json(array_repeat(7,3))" }
+postgres = { expression = "array_to_json(array_fill(7,array[3]))" }
+clickhouse = { expression = "toJSONString(arrayWithConstant(3,7))" }
+
+[[spelling]]
+form = "Values of a map"
+databricks = { expression = "to_json(map_values(map('a',1)))" }
+clickhouse = { expression = "toJSONString(mapValues(map('a',1)))" }
+duckdb = { expression = "to_json(map_values(MAP{'a':1}))" }
+
+[[spelling]]
+form = "Compare with any or every item of an array"
+postgres = { expression = "2=ANY(array[1,2,3])" }
+duckdb = { expression = "2=ANY([1,2,3])" }
+
+[[spelling]]
+form = "Look up a key in a map"
+databricks = { expression = "map('a',1)['a']" }
+clickhouse = { expression = "map('a',1)['a']" }
+duckdb = { expression = "MAP{'a':1}['a']" }
+
+[[spelling]]
+form = "Names, values and positions in a struct"
+clickhouse = { expression = "toJSONString(tupleToNameValuePairs(tuple(1,2)))" }
+duckdb = { expression = "to_json(struct_values({'a':1,'b':2}))" }
+
+[[spelling]]
+form = "JSON text to typed fields"
+leaves_out = "One field only; missing keys and failed casts differ."
+databricks = { expression = "from_json('{\"a\":1,\"b\":\"x\"}','a INT, b STRING').a" }
+postgres = { expression = "(SELECT a FROM jsonb_to_record('{\"a\":1,\"b\":\"x\"}') r(a int,b text))" }
+clickhouse = { expression = "tupleElement(JSONExtract('{\"a\":1,\"b\":\"x\"}','Tuple(a Int32,b String)'),'a')" }
+duckdb = { expression = "from_json('{\"a\":1,\"b\":\"x\"}','{\"a\":\"INTEGER\",\"b\":\"VARCHAR\"}').a" }
+
+[[spelling]]
+form = "JSON contains other JSON"
+postgres = { expression = "'{\"a\":1,\"b\":2}'::jsonb @> '{\"a\":1}'" }
+duckdb = { expression = "json_contains('{\"a\":1,\"b\":2}','{\"a\":1}')" }
+
+[[spelling]]
+form = "Does a JSON path exist"
+postgres = { expression = "jsonb_path_exists('{\"a\":{\"b\":1}}','$.a.b')" }
+clickhouse = { expression = "JSON_EXISTS('{\"a\":{\"b\":1}}','$.a.b')" }
+duckdb = { expression = "json_exists('{\"a\":{\"b\":1}}','$.a.b')" }
+
+[[spelling]]
+form = "Merge JSON, keeping nested keys"
+clickhouse = { expression = "JSONMergePatch('{\"a\":{\"b\":1}}','{\"a\":{\"c\":2}}')" }
+duckdb = { expression = "json_merge_patch('{\"a\":{\"b\":1}}','{\"a\":{\"c\":2}}')" }
+
+[[spelling]]
+form = "Change a value deep inside JSON"
+leaves_out = "Existing path only. Creation differs."
+bigquery = { expression = "TO_JSON_STRING(JSON_SET(JSON '{\"a\":{\"b\":1}}','$.a.b',2))" }
+postgres = { expression = "jsonb_set('{\"a\":{\"b\":1}}','{a,b}','2')::text" }
+duckdb = { expression = "json_replace('{\"a\":{\"b\":1}}','$.a.b','2'::JSON)" }
+
+[[spelling]]
+form = "Print JSON with line breaks"
+leaves_out = "Two spaces vs four; unequal output strings."
+bigquery = { expression = "TO_JSON_STRING(JSON '{\"a\":1}',TRUE)" }
+postgres = { expression = "jsonb_pretty('{\"a\":1}')" }
+duckdb = { expression = "json_pretty('{\"a\":1}')" }
+
+[[spelling]]
+form = "Is it valid JSON"
+leaves_out = "Snowflake CHECK_JSON diagnostic plus NULL guard."
+postgres = { expression = "'{\"a\":' IS JSON" }
+clickhouse = { expression = "isValidJSON('{\"a\":')" }
+duckdb = { expression = "json_valid('{\"a\":')" }
+
+[[spelling]]
+form = "Remove nulls inside JSON"
+leaves_out = "Object only; array nulls differ."
+bigquery = { expression = "TO_JSON_STRING(JSON_STRIP_NULLS(JSON '{\"a\":null,\"b\":1}'))" }
+postgres = { expression = "jsonb_strip_nulls('{\"a\":null,\"b\":1}')::text" }
+
+[[spelling]]
+form = "JSON list to an array"
+databricks = { expression = "to_json(from_json('[\"a\",\"b\"]','array<string>'))" }
+bigquery = { expression = "TO_JSON_STRING(JSON_VALUE_ARRAY('[\"a\",\"b\"]'))" }
+postgres = { expression = "array_to_json(ARRAY(SELECT jsonb_array_elements_text('[\"a\",\"b\"]')))" }
+clickhouse = { expression = "toJSONString(JSONExtract('[\"a\",\"b\"]','Array(String)'))" }
+duckdb = { expression = "to_json(from_json('[\"a\",\"b\"]','[\"VARCHAR\"]'))" }
+
+[[spelling]]
+form = "Work out the types inside JSON"
+leaves_out = "Different type systems, sign and output layout."
+databricks = { expression = "schema_of_json('{\"a\":1}')" }
+duckdb = { expression = "json_structure('{\"a\":1}')" }
+
+[[spelling]]
+form = "Date to and from days since 1970"
+leaves_out = "Only to days; CH Date range restricted."
+databricks = { expression = "unix_date(DATE'2024-01-01')" }
+bigquery = { expression = "UNIX_DATE(DATE '2024-01-01')" }
+clickhouse = { expression = "toInt32(toDate('2024-01-01'))" }
+
+[[spelling]]
+form = "Timestamp to and from unix microseconds"
+leaves_out = "Whole second, one direction. Snowflake DATE_PART and TO_TIMESTAMP(scale 6)."
+databricks = { expression = "unix_micros(TIMESTAMP'2024-01-01T00:00:00Z')" }
+bigquery = { expression = "UNIX_MICROS(TIMESTAMP '2024-01-01 00:00:00+00')" }
+clickhouse = { expression = "toUnixTimestamp64Micro(toDateTime64('2024-01-01 00:00:00',6,'UTC'))" }
+duckdb = { expression = "epoch_us(TIMESTAMP '2024-01-01')" }
+
+[[spelling]]
+form = "Year and week as one number"
+leaves_out = "Mode 3, not a year boundary."
+clickhouse = { expression = "toYearWeek(toDate('2024-03-05'),3)" }
+duckdb = { expression = "yearweek(DATE '2024-03-05')" }
+
+[[spelling]]
+form = "Truncate a time of day"
+leaves_out = "Snowflake DATE_TRUNC accepts TIME."
+databricks = { expression = "time_trunc('HOUR',TIME'10:45:30')::string" }
+bigquery = { expression = "CAST(TIME_TRUNC(TIME '10:45:30',HOUR) AS STRING)" }
+
+[[spelling]]
+form = "Start of a time bucket, from a chosen start"
+leaves_out = "Chosen origin is the distinction; standard epoch bucketing insufficient."
+bigquery = { expression = "FORMAT_DATE('%F',DATE_BUCKET(DATE '2024-01-10',INTERVAL 7 DAY,DATE '2024-01-02'))" }
+postgres = { expression = "date_bin('7 days',timestamp '2024-01-10','2024-01-02')::date::text" }
+clickhouse = { expression = "toString(toStartOfInterval(toDateTime('2024-01-10 00:00:00','UTC'),INTERVAL 7 DAY,toDateTime('2024-01-02 00:00:00','UTC'))::Date)" }
+duckdb = { expression = "time_bucket(INTERVAL 7 DAY,DATE '2024-01-10',DATE '2024-01-02')::VARCHAR" }
+
+[[spelling]]
+form = "Tidy an interval, such as 40 days to 1 month 10 days"
+leaves_out = "Extracted month only, no residual days checked."
+bigquery = { expression = "CAST(EXTRACT(MONTH FROM JUSTIFY_DAYS(INTERVAL 40 DAY)) AS INT64)" }
+postgres = { expression = "extract(month from justify_days(interval '40 days'))" }
+
+[[spelling]]
+form = "Build an interval from numbers"
+leaves_out = "Only day increments."
+databricks = { expression = "DATE'2024-01-01'+make_interval(0,0,0,5) = TIMESTAMP'2024-01-06'" }
+bigquery = { expression = "DATE '2024-01-01'+MAKE_INTERVAL(day=>5)=DATETIME '2024-01-06'" }
+postgres = { expression = "date '2024-01-01'+make_interval(days=>5)=timestamp '2024-01-06'" }
+clickhouse = { expression = "toDate('2024-01-01')+toIntervalDay(5)=toDate('2024-01-06')" }
+duckdb = { expression = "DATE '2024-01-01'+to_days(5)=TIMESTAMP '2024-01-06'" }
+
+[[spelling]]
+form = "Age between two dates, in years, months and days"
+leaves_out = "Different strings. Compare fields and month-end rules."
+postgres = { expression = "age(date '2024-03-05',date '2023-01-02')::text" }
+duckdb = { expression = "age(DATE '2024-03-05',DATE '2023-01-02')::VARCHAR" }
+
+[[spelling]]
+form = "Century, decade and millennium"
+leaves_out = "Decade only."
+postgres = { expression = "extract(decade from date '2024-01-01')" }
+duckdb = { expression = "extract(decade from DATE '2024-01-01')" }
+
+[[spelling]]
+form = "Milliseconds and microseconds of a time"
+leaves_out = "Milliseconds only; DuckDB adjusted modulo 1000. Snowflake DATE_PART."
+bigquery = { expression = "EXTRACT(MILLISECOND FROM TIMESTAMP '2024-01-01 00:00:05.250+00')" }
+clickhouse = { expression = "toMillisecond(toDateTime64('2024-01-01 00:00:05.250',3))" }
+duckdb = { expression = "extract(millisecond from TIMESTAMP '2024-01-01 00:00:05.250')%1000" }
+
+[[spelling]]
+form = "Time zone offset of a timestamp"
+leaves_out = "UTC zero only. Session vs attached zone; Snowflake offset components."
+postgres = { expression = "extract(timezone from timestamptz '2024-01-01 00:00+00')" }
+clickhouse = { expression = "timezoneOffset(toDateTime('2024-01-01 00:00:00','UTC'))" }
+duckdb = { expression = "extract(timezone from TIMESTAMPTZ '2024-01-01 00:00+00')" }
+
+[[spelling]]
+form = "Current time zone"
+leaves_out = "Nonempty only, not zone identity."
+databricks = { expression = "length(current_timezone())>0" }
+postgres = { expression = "length(current_setting('TimeZone'))>0" }
+clickhouse = { expression = "length(timezone())>0" }
+duckdb = { expression = "length(current_setting('TimeZone'))>0" }
+
+[[spelling]]
+form = "Infinite dates and timestamps"
+postgres = { expression = "isfinite('infinity'::timestamp)" }
+duckdb = { expression = "isfinite('infinity'::TIMESTAMP)" }
+
+[[spelling]]
+form = "Time and version stored in an ID (UUID)"
+leaves_out = "Version only, not time."
+postgres = { expression = "uuid_extract_version('01890a5d-ac96-774b-bcce-b302099a8057')" }
+duckdb = { expression = "uuid_extract_version('01890a5d-ac96-774b-bcce-b302099a8057'::UUID)" }
+
+[[spelling]]
+form = "Fixed time windows"
+databricks = { query = "SELECT count(*) FROM (SELECT window(ts,'1 hour') w,count(*) FROM VALUES (TIMESTAMP'2024-01-01 00:10:00'),(TIMESTAMP'2024-01-01 00:50:00') v(ts) GROUP BY 1)" }
+clickhouse = { query = "SELECT count(*) FROM (SELECT tumble(ts,INTERVAL 1 HOUR) w,count(*) FROM (SELECT toDateTime(arrayJoin(['2024-01-01 00:10:00','2024-01-01 00:50:00'])) ts) GROUP BY w)" }
+
+[[spelling]]
+form = "Sliding time windows"
+documented = ["clickhouse"]
+databricks = { query = "SELECT count(*) FROM (SELECT window(ts,'1 hour','30 minutes') w,count(*) FROM VALUES (TIMESTAMP'2024-01-01 00:40:00') v(ts) GROUP BY 1)" }
+
+[[spelling]]
+form = "Session time windows"
+documented = ["bigquery"]
+databricks = { query = "SELECT count(*) FROM (SELECT session_window(ts,'10 minutes') w,count(*) FROM VALUES (TIMESTAMP'2024-01-01 00:10:00'),(TIMESTAMP'2024-01-01 00:50:00') v(ts) GROUP BY 1)" }
+
+[[spelling]]
+form = "Julian day number"
+postgres = { expression = "extract(julian from date '2024-01-01')" }
+clickhouse = { expression = "toModifiedJulianDay('2024-01-01')+2400001" }
+duckdb = { expression = "julian(DATE '2024-01-01')" }
+
+[[spelling]]
+form = "Timestamp to and from unix nanoseconds"
+databricks = { expression = "unix_nanos(timestamp_nanos(1704067200000000000))" }
+clickhouse = { expression = "toUnixTimestamp64Nano(toDateTime64('2024-01-01 00:00:00',9,'UTC'))" }
+duckdb = { expression = "epoch_ns(TIMESTAMP '2024-01-01')" }
+
+[[spelling]]
+form = "List the time zones"
+postgres = { query = "SELECT count(*)>0 FROM pg_timezone_names" }
+duckdb = { query = "SELECT count(*)>0 FROM pg_timezone_names()" }
+
+[[spelling]]
+form = "One row per group (DISTINCT ON)"
+leaves_out = "Sum hides selected rows; specify tie-breaks."
+postgres = { query = "SELECT sum(x) FROM (SELECT DISTINCT ON (y) x FROM t ORDER BY y,x) q" }
+clickhouse = { query = "SELECT sum(x) FROM (SELECT DISTINCT ON (y) x FROM t ORDER BY y,x)" }
+duckdb = { query = "SELECT sum(x) FROM (SELECT DISTINCT ON (y) x FROM t ORDER BY y,x) q" }
+
+[[spelling]]
+form = "Rows with, or without, a match (SEMI and ANTI JOIN)"
+leaves_out = "Anti only, count only."
+databricks = { query = "SELECT count(*) FROM t LEFT ANTI JOIN (SELECT 1 x) u ON t.x=u.x" }
+clickhouse = { query = "SELECT count(*) FROM t LEFT ANTI JOIN (SELECT 1 x) u ON t.x=u.x" }
+duckdb = { query = "SELECT count(*) FROM t ANTI JOIN (SELECT 1 x) u ON t.x=u.x" }
+
+[[spelling]]
+form = "LIMIT that keeps ties"
+leaves_out = "Count only."
+postgres = { query = "SELECT count(*) FROM (SELECT y FROM t ORDER BY y FETCH FIRST 1 ROW WITH TIES) q" }
+clickhouse = { query = "SELECT count(*) FROM (SELECT y FROM t ORDER BY y LIMIT 1 WITH TIES)" }
+
+[[spelling]]
+form = "INTERSECT ALL and EXCEPT ALL"
+leaves_out = "EXCEPT ALL only, count only."
+databricks = { query = "SELECT count(*) FROM (SELECT y FROM t EXCEPT ALL SELECT 1)" }
+postgres = { query = "SELECT count(*) FROM (SELECT y FROM t EXCEPT ALL SELECT 1) q" }
+duckdb = { query = "SELECT count(*) FROM (SELECT y FROM t EXCEPT ALL SELECT 1) q" }
+
+[[spelling]]
+form = "Pipe syntax (|>)"
+databricks = { query = "FROM t |> WHERE x>1 |> AGGREGATE sum(x)" }
+bigquery = { query = "FROM t |> WHERE x>1 |> AGGREGATE SUM(x)" }
+
+[[spelling]]
+form = "FROM written before SELECT"
+clickhouse = { query = "FROM t SELECT sum(x)" }
+duckdb = { query = "FROM t SELECT sum(x)" }
+
+[[spelling]]
+form = "Same expression on many columns"
+clickhouse = { query = "SELECT concat(toString(a),',',toString(b)) FROM (SELECT COLUMNS('x|y') APPLY(sum) FROM t) AS q(a,b)" }
+duckdb = { query = "SELECT concat(a::INT,',',b::INT) FROM (SELECT sum(COLUMNS('x|y')) FROM t) q(a,b)" }
+
+[[spelling]]
+form = "Join rows by position"
+leaves_out = "Check unequal lengths and padding."
+clickhouse = { query = "SELECT sum(x*z) FROM (SELECT x FROM t ORDER BY x) a PASTE JOIN (SELECT arrayJoin([1,2,3]) z) b" }
+duckdb = { query = "SELECT sum(x*z) FROM (SELECT x FROM t ORDER BY x) a POSITIONAL JOIN (SELECT unnest([1,2,3]) z) b" }
+
+[[spelling]]
+form = "Join to the nearest row"
+documented = ["databricks", "duckdb"]
+leaves_out = "NEAREST K distinct from directional ASOF. Grammar in both; no paired run."
+
+[[spelling]]
+form = "Compare whole rows with less than"
+leaves_out = "Non-NULL only; NULL row ordering differs."
+postgres = { expression = "(1,2)<(1,3)" }
+clickhouse = { expression = "(1,2)<(1,3)" }
+duckdb = { expression = "(1,2)<(1,3)" }
+
+[[spelling]]
+form = "TABLE t as short for SELECT *"
+databricks = { query = "SELECT count(*) FROM (TABLE t)" }
+postgres = { query = "SELECT count(*) FROM (TABLE t) q" }
+duckdb = { query = "SELECT count(*) FROM (TABLE t) q" }
+
+[[spelling]]
+form = "Functions called with a dot"
+bigquery = { expression = "('ab').UPPER()" }
+duckdb = { expression = "('ab').upper()" }
+
+[[spelling]]
+form = "Fail with a message"
+leaves_out = "Errors only; check class and message separately."
+databricks = { expression = "coalesce(raise_error('no'),1)" }
+bigquery = { expression = "ERROR('no')" }
+clickhouse = { expression = "throwIf(1,'no')" }
+duckdb = { expression = "error('no')" }
+
+[[spelling]]
+form = "Unique number for each row, with gaps"
+databricks = { query = "SELECT count(DISTINCT m) FROM (SELECT monotonically_increasing_id() m FROM range(5))" }
+
+[[spelling]]
+form = "Row number in the order rows are read"
+clickhouse = { query = "SELECT max(rowNumberInAllBlocks()) FROM numbers(5)" }
+
+[[spelling]]
+form = "Row number within each batch read"
+clickhouse = { query = "SELECT max(rowNumberInBlock()) FROM numbers(5)" }
+
+[[spelling]]
+form = "Read XML with XPath"
+leaves_out = "One node, scalar vs array adapted."
+databricks = { expression = "xpath_string('<a><b>1</b></a>','a/b')" }
+postgres = { expression = "(xpath('/a/b/text()','<a><b>1</b></a>'::xml))[1]::text" }
+
+[[spelling]]
+form = "Swap values using a lookup list"
+clickhouse = { expression = "transform(2,[1,2],['a','b'],'z')" }
+duckdb = { expression = "switch(2, MAP{1:'a',2:'b'}, 'z')" }
+
+[[spelling]]
+form = "Give back the changed rows (RETURNING)"
+leaves_out = "Insert only."
+postgres = { script = "CREATE TABLE r1(x int);INSERT INTO r1 VALUES (5) RETURNING x" }
+duckdb = { script = "CREATE TABLE r1(x int);INSERT INTO r1 VALUES (5) RETURNING x" }
+
+[[spelling]]
+form = "INSERT or UPDATE on a clash (ON CONFLICT)"
+postgres = { script = "CREATE TABLE r2(x int primary key,y int);INSERT INTO r2 VALUES (1,1);INSERT INTO r2 VALUES (1,9) ON CONFLICT (x) DO UPDATE SET y=excluded.y;SELECT y FROM r2" }
+duckdb = { script = "CREATE TABLE r2(x int primary key,y int);INSERT INTO r2 VALUES (1,1);INSERT INTO r2 VALUES (1,9) ON CONFLICT (x) DO UPDATE SET y=excluded.y;SELECT y FROM r2" }
+
+[[spelling]]
+form = "INSERT matching columns by name"
+documented = ["databricks"]
+leaves_out = "One execution; other side documented."
+duckdb = { script = "CREATE TABLE r3(a int,b int);INSERT INTO r3 BY NAME SELECT 2 AS b,1 AS a;SELECT b FROM r3" }
+
+[[spelling]]
+form = "Change data inside WITH"
+postgres = { script = "CREATE TABLE r4(x int);WITH n AS (INSERT INTO r4 VALUES (7) RETURNING x) SELECT x FROM n" }
+duckdb = { script = "CREATE TABLE r4(x int);WITH n AS (INSERT INTO r4 VALUES (7) RETURNING x) SELECT x FROM n" }
+
+[[spelling]]
+form = "Partitioned tables"
+documented = ["databricks", "bigquery"]
+leaves_out = "SELECT 1 proves script completion, not routing or pruning."
+postgres = { script = "CREATE TABLE r5(x int) PARTITION BY RANGE (x);SELECT 1" }
+clickhouse = { script = "CREATE TABLE r5(x Int32) ENGINE=MergeTree PARTITION BY x ORDER BY x;SELECT 1" }
+
+[[spelling]]
+form = "Triggers"
+documented = ["postgres", "duckdb"]
+leaves_out = "Docs only: event and trigger-body semantics matter."
+
+[[spelling]]
+form = "Prepared statements"
+postgres = { script = "PREPARE p1 AS SELECT $1::int+1;EXECUTE p1(4)" }
+duckdb = { script = "PREPARE p1 AS SELECT $1::int+1;EXECUTE p1(4)" }
+
+[[spelling]]
+form = "Collect table statistics"
+documented = ["databricks", "postgres", "duckdb"]
+leaves_out = "Statistics collection, not physical cleanup."
+
+[[spelling]]
+form = "Free up space from deleted rows"
+documented = ["databricks", "postgres"]
+
+[[spelling]]
+form = "Merge small files"
+documented = ["databricks", "clickhouse"]
+
+[[spelling]]
+form = "Merge files and drop duplicate rows"
+documented = ["clickhouse"]
+
+[[spelling]]
+form = "Re-sort a stored table"
+documented = ["databricks", "postgres"]
+
+[[spelling]]
+form = "Rebuild an index"
+documented = ["postgres"]
+
+[[spelling]]
+form = "Run a query in another database"
+documented = ["databricks", "bigquery", "clickhouse"]
+
+[[spelling]]
+form = "Read a table in another database"
+documented = ["databricks", "clickhouse"]
+
+[[spelling]]
+form = "Set up a link to another database"
+documented = ["databricks", "postgres", "duckdb"]
+
+[[spelling]]
+form = "Aggregates you write yourself"
+documented = ["bigquery"]
+postgres = { script = "CREATE FUNCTION addup(a int,b int) RETURNS int LANGUAGE sql AS 'SELECT a+b';CREATE AGGREGATE mysum(int) (sfunc=addup,stype=int,initcond='0');SELECT mysum(v) FROM (VALUES (1),(2)) x(v)" }
+
+[[spelling]]
+form = "List the SQL keywords"
+databricks = { query = "SELECT count(*)>0 FROM sql_keywords()" }
+postgres = { query = "SELECT count(*)>0 FROM pg_get_keywords()" }
+duckdb = { query = "SELECT count(*)>0 FROM duckdb_keywords()" }
+
+[[spelling]]
+form = "List the sort rules (collations)"
+databricks = { query = "SELECT count(*)>0 FROM collations()" }
+duckdb = { query = "SELECT count(*)>0 FROM pragma_collations()" }
+
+[[spelling]]
+form = "Closest point between shapes"
+leaves_out = "Point to point is trivial. Planar geometry vs spherical geography."
+databricks = { expression = "st_astext(st_closestpoint(st_geomfromtext('POINT(1 1)'),st_geomfromtext('POINT(2 2)')))" }
+bigquery = { expression = "ST_ASTEXT(ST_CLOSESTPOINT(ST_GEOGFROMTEXT('POINT(1 1)'),ST_GEOGFROMTEXT('POINT(2 2)')))" }
+
+[[spelling]]
+form = "Smallest outline around a shape (convex hull)"
+leaves_out = "Checks shape kind only. Planar geometry vs spherical geography."
+databricks = { expression = "st_geometrytype(st_convexhull(st_geomfromtext('MULTIPOINT(0 0,1 0,0 1)')))" }
+bigquery = { expression = "ST_GEOMETRYTYPE(ST_CONVEXHULL(ST_GEOGFROMTEXT('MULTIPOINT(0 0,1 0,0 1)')))" }
+
+[[spelling]]
+form = "Do shapes touch, or are they equal"
+leaves_out = "Equals only, no touches. Planar geometry vs spherical geography."
+databricks = { expression = "st_equals(st_geomfromtext('POINT(1 1)'),st_geomfromtext('POINT(1 1)'))" }
+bigquery = { expression = "ST_EQUALS(ST_GEOGFROMTEXT('POINT(1 1)'),ST_GEOGFROMTEXT('POINT(1 1)'))" }
+
+[[spelling]]
+form = "Edge and outer ring of a shape"
+leaves_out = "Boundary kind only, no ring. Planar geometry vs spherical geography."
+databricks = { expression = "st_geometrytype(st_boundary(st_geomfromtext('LINESTRING(0 0,1 1)')))" }
+bigquery = { expression = "ST_GEOMETRYTYPE(ST_BOUNDARY(ST_GEOGFROMTEXT('LINESTRING(0 0,1 1)')))" }
+
+[[spelling]]
+form = "Split a shape into its parts"
+leaves_out = "Count only, no component comparison. Planar geometry vs spherical geography."
+databricks = { expression = "size(st_dump(st_geomfromtext('MULTIPOINT(0 0,1 1)')))" }
+bigquery = { expression = "ARRAY_LENGTH(ST_DUMP(ST_GEOGFROMTEXT('MULTIPOINT(0 0,1 1)')))" }
+
+[[spelling]]
+form = "Kind of shape, and is it empty"
+leaves_out = "Emptiness only. Planar geometry vs spherical geography."
+databricks = { expression = "st_isempty(st_geomfromtext('POINT EMPTY'))" }
+bigquery = { expression = "ST_ISEMPTY(ST_GEOGFROMTEXT('POINT EMPTY'))" }
+
+[[spelling]]
+form = "S2 map cells"
+documented = ["clickhouse"]
+leaves_out = "CH geoToS2 UNKNOWN_FUNCTION in supplied raw results; docs only on CH."
+bigquery = { expression = "S2_CELLIDFROMPOINT(ST_GEOGPOINT(2.35,48.85))" }
+
+[[spelling]]
+form = "Flip the coordinates of a shape"
+databricks = { expression = "st_x(st_flipcoordinates(st_geomfromtext('POINT(1 2)')))" }
+clickhouse = { expression = "flipCoordinates((1.,2.)).1" }

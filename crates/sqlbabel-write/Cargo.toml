@@ -1,0 +1,22 @@
+[package]
+name = "sqlbabel-write"
+version.workspace = true
+description = "Writes SQLBabel's tree as any warehouse's SQL, with that warehouse's own recipes."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+sqlbabel-tree.workspace = true
+sqlbabel-write-snowflake.workspace = true
+sqlbabel-write-databricks.workspace = true
+sqlbabel-write-bigquery.workspace = true
+sqlbabel-write-postgres.workspace = true
+sqlbabel-write-clickhouse.workspace = true
+sqlbabel-write-duckdb.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,5408 @@
+# The forms SQLBabel translates: every kind of SQL it must read and write, whatever each warehouse
+# calls it. README.md describes the fields. A change here needs a reviewer's approval.
+
+# Column types and literals. Every form uses them, so no form owns them; each is checked on its own.
+types_entry = "Column types and constants, used by every form"
+
+[totals]
+forms = 886
+snowflake = { listed = 1743, refused = 1812 }
+databricks = { listed = 1117, refused = 116 }
+bigquery = { listed = 708, refused = 201 }
+postgres = { listed = 1180, refused = 377 }
+clickhouse = { listed = 1918, refused = 259 }
+duckdb = { listed = 925, refused = 69 }
+
+# Why a feature is refused.
+[refusals]
+snowflake_ai_models = "AI models Snowflake hosts"
+snowflake_account_context = "Asks about the Snowflake account"
+snowflake_backups = "Backups and snapshots"
+snowflake_hosted_files = "Files Snowflake stores and serves"
+snowflake_own_listings = "Lists Snowflake-only things"
+snowflake_machine_learning = "Machine learning Snowflake hosts"
+snowflake_removed = "No longer exists in Snowflake"
+snowflake_account_administration = "Runs a Snowflake account"
+snowflake_services = "Runs a Snowflake service"
+snowflake_system_functions = "Snowflake SYSTEM$ admin functions"
+snowflake_compute = "Snowflake computers and past queries"
+snowflake_monitoring = "Snowflake monitoring and privacy services"
+snowflake_products = "Snowflake products: apps, services, pipes, sharing"
+snowflake_usage_reports = "Snowflake usage and history reports"
+snowflake_own_scripting = "Snowflake-only scripting"
+admin = "Runs the server, the account or its storage"
+internal = "Shows how this engine works inside"
+ai = "AI functions"
+ml = "Trains or reads a model this warehouse stores"
+product = "A service or object kind only this warehouse has"
+stream = "Live streams and pipelines"
+tuning = "Speed settings, which do not change the answer"
+graph = "Graph queries, which no other warehouse here has"
+keys = "Creates and rotates encryption keys"
+privacy = "Adds random noise for privacy"
+data = "Reads data built into the server"
+prometheus = "Prometheus monitoring functions"
+bytes = "Reports how many bytes this engine uses to store or hold a value"
+server = "Runs the server: saves to disk, extensions, secrets and outside connections"
+trigbody = "Ready-made trigger code that only Postgres ships"
+
+[[group]]
+id = "numbers"
+title = "Numbers"
+forms = 51
+
+[[group]]
+id = "query"
+title = "Queries, logic, casts, aggregates and windows"
+forms = 121
+
+[[group]]
+id = "dates"
+title = "Dates and text"
+forms = 116
+
+[[group]]
+id = "change"
+title = "Changing data and tables"
+forms = 64
+
+[[group]]
+id = "json"
+title = "JSON and arrays"
+forms = 101
+
+[[group]]
+id = "more"
+title = "More query features"
+forms = 135
+
+[[group]]
+id = "geo"
+title = "Geography, data quality checks and specialised types"
+forms = 80
+
+[[group]]
+id = "last"
+title = "What DuckDB cannot test"
+forms = 77
+
+[[group]]
+id = "one"
+title = "Built into one warehouse only"
+forms = 141
+
+[[form]]
+name = "Add"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Subtract"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Multiply"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Negate"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Divide, exact decimal"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Divide, floating point"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Divide, whole number"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Remainder"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Divide, NULL on zero"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Divide, 0 on zero"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Absolute value"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Sign"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Round, halves away from zero"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Round, halves to even"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Floor"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Ceiling"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Truncate"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Power"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Square root"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Greatest, NULL if any is NULL"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Greatest, skipping NULLs"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Least, NULL if any is NULL"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Least, skipping NULLs"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Plus sign in front of a value"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Divide, 0 on zero or NULL"
+group = "numbers"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Greatest common divisor"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Lowest common multiple"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Count the 1 bits in a number"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Is it not a number (NaN)"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Is it infinite"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Replace NaN with a value"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Replace NaN or infinity with a value"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Gamma and log gamma"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "The number e"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Error function (erf)"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Length of the long side of a right triangle (hypot)"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Log of 1 plus a small number"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Secant and cosecant"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Remainder that is never negative"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Whole number to binary, hex or another base"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Add, subtract and multiply, NULL on overflow"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "NULL if one function call fails"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "NULL if anything in the expression fails"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Random number from a fixed seed"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Set the random seed for the session"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Decimals with more than 38 digits"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Unsigned and 128-bit whole numbers"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Bucket number from a list of bounds"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Divide, infinity on zero"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Length of a vector (norm)"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Multiply all values of a column or array"
+group = "numbers"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Select and alias"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "DISTINCT"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Star without some columns"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Subquery in FROM"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "WHERE"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Inner join"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Cross join"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Left join"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Right join"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Full join"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Join USING"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "GROUP BY"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "HAVING"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "ORDER BY with NULL order"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "LIMIT and OFFSET"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "WITH"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Recursive WITH"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "UNION ALL"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "UNION without duplicates"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "INTERSECT"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "EXCEPT"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Subquery as a value"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "EXISTS"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "IN subquery"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "NOT IN subquery"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "ROLLUP"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "CUBE"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "GROUPING SETS"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "GROUPING()"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "VALUES"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "QUALIFY"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Equal, not equal"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Less than, greater than"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "AND, OR, NOT"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "IS NULL"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "IS TRUE, IS FALSE"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "NULL-safe equal"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "BETWEEN"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "IN list"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "CASE"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "IF"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "COALESCE"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "NULLIF"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "LIKE"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "ILIKE"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "To whole number, rounding"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "To whole number, cutting off"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "To decimal, rounding"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "To decimal, cutting off"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "To floating point"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Number to text"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Date to text"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Timestamp to text"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Boolean to text"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text to number"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text to date"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text to timestamp"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Timestamp to date"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Date to timestamp"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "To boolean"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Cast that gives NULL on failure"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Count rows"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Count values"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Count distinct"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Sum, exact"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Sum, floating point"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Average, exact"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Average, floating point"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Minimum"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Maximum"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Count where true"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Aggregate with a filter"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Any value"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "All true"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Any true"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Standard deviation, sample"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Standard deviation, population"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Variance, sample"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Variance, population"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Percentile and median, interpolated"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Percentile, an actual value"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Most common value"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Join text"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Value at the maximum"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Value at the minimum"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Approximate distinct count"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "ROW_NUMBER"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "RANK"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "DENSE_RANK"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "LAG"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "LEAD"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "FIRST_VALUE"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "LAST_VALUE"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "NTH_VALUE"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "First or last value, skipping NULLs"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "NTILE"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "PERCENT_RANK"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "CUME_DIST"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Aggregate over a partition"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Running total by rows"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Running total by value range"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Share of the total"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Which table a short name means"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "UNION BY NAME"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Star, only columns matching a pattern"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Star with a column replaced"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Star with a column renamed"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Columns by position"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "NULL-safe not equal"
+group = "query"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Several percentiles at once"
+group = "query"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Weighted average"
+group = "query"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Floating-point sum with less rounding error"
+group = "query"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Entropy"
+group = "query"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Skewness and kurtosis of a whole population"
+group = "query"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "First or last value in a group"
+group = "query"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Join arrays from many rows"
+group = "query"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Window frame counted in groups (GROUPS)"
+group = "query"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Leave rows out of a window frame (EXCLUDE)"
+group = "query"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Named window (WINDOW w AS)"
+group = "query"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Rise in a counter that can reset"
+group = "query"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Thin out a chart series (LTTB)"
+group = "query"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Current date"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Current timestamp"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Add days"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Add months, quarters, years"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Add hours, minutes, seconds"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Difference in days"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Difference, unit boundaries crossed"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Difference, whole units elapsed"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Truncate to month, quarter, year"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Truncate to a Monday week"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Truncate to a Sunday week"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Truncate a timestamp to hour or day"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Year, quarter, month, day"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Hour, minute, second"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Day of week, Monday is 1"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Day of week, Sunday is 0 or 1"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Day of year"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "ISO week number"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "ISO week year"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Last day of month"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Build a date"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Build a timestamp"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Parse a date with a format"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Parse a timestamp with a format"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Format as text"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Day name"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Month name"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Timestamp to unix seconds"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Unix seconds to timestamp"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Convert time zone"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Concatenate, NULL if any is NULL"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Concatenate, skipping NULLs"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Join with a separator, skipping NULLs"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Join with a separator, NULL if any is NULL"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Upper case"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Lower case"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Capitalise words"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Length in characters"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Length in bytes"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Trim"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Trim left"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Trim right"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Pad left"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Pad right"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Substring"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "First characters"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Last characters"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Find position"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Replace"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Translate characters"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Starts with"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Ends with"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Contains"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Repeat"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Reverse"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Split, take one part"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regex, match anywhere"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regex, match the whole text"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regex, replace all"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regex, extract first match"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regex, count matches"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Character to code"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Code to character"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "MD5 as text"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "SHA-256 as text"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Week and weekday, following the session setting"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Add months, keeping the month end"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Current timestamp in UTC"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Length without trailing spaces"
+group = "dates"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Decode text from a web address"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Is it valid UTF-8"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Replace invalid UTF-8"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Text before the Nth separator"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Normalise accented characters (Unicode)"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Fold case for comparing"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Fold case and normalise accents"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Keyed hash (HMAC)"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "CRC32 checksum"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "FarmHash fingerprint"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Text to and from Base32"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Jaro similarity"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Letters that differ"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Bytes that differ"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Edit distance with swaps, in letters"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Edit distance with swaps, in bytes"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Share of letters in common"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Share of bytes in common"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Split text by a regex"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Escape text for a regex"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Regex, every captured group"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "SIMILAR TO with % and _ wildcards"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Bar drawn with text"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "File name or folder in a path"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Main domain of a web address"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "IPv4 address to and from a number"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Bit strings"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Network card (MAC) addresses"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "SHA-224 and SHA-384"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Split text into word or letter groups (n-grams)"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Bytes to text"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Read or set one bit or byte"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Date to and from days since 1970"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Timestamp to and from unix microseconds"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Year and week as one number"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Truncate a time of day"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Start of a time bucket, from a chosen start"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Tidy an interval, such as 40 days to 1 month 10 days"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Build an interval from numbers"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Century, decade and millennium"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Milliseconds and microseconds of a time"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Time zone offset of a timestamp"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Current time zone"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Infinite dates and timestamps"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Time and version stored in an ID (UUID)"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Julian day number"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Timestamp to and from unix nanoseconds"
+group = "dates"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "INSERT into several tables"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "INSERT, including INSERT OVERWRITE"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "UPDATE"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "DELETE"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "MERGE"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "TRUNCATE"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "COPY files into a table"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "COPY a table out to files"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Copy, list, upload and remove files"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Keep history and lifecycle settings on a table"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Feature-policy settings"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Clone a table, schema, database or other object"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Swap two tables or schemas"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "CREATE TABLE AS SELECT"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "CREATE TABLE LIKE"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Keys, NOT NULL, defaults and other constraints"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Data metrics attached to a table"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Search and clustering settings"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Dynamic tables"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Materialized views"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "External tables"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Indexes and hybrid tables"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Add, drop, rename or retype a column"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Rename, change or drop a table"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "CREATE TABLE, including temporary"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Create, change or drop a view"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Create, change or drop a schema"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Create, change or drop a database"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Sequences"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Functions in JavaScript, Python, Java or Scala"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Functions in SQL, and changing or dropping functions"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Named types"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Comments"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "File formats"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Stages"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Change or reset function settings"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "CREATE TABLE AS SELECT with a masking policy"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "CREATE TABLE from the columns in a file"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "BEGIN, COMMIT and ROLLBACK"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Session variables"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Query parameters"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Session settings"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "USE a database or schema"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "SHOW tables, views, columns and similar"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "DESCRIBE a table, view or function"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Current database and schema"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "EXPLAIN a query"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "UNDROP a table, schema or database"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Run SQL held in text"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Tags"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Policies and tags on tables and views"
+group = "change"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Give back the changed rows (RETURNING)"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "INSERT or UPDATE on a clash (ON CONFLICT)"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "INSERT matching columns by name"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Change data inside WITH"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Partitioned tables"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Triggers"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Prepared statements"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Collect table statistics"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Free up space from deleted rows"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Merge small files"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Merge files and drop duplicate rows"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Re-sort a stored table"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Rebuild an index"
+group = "change"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Read a field as text"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Read a field as a number"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Read a field, keeping it as JSON"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Read one item of a JSON list"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Read a field, ignoring case"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Parse text as JSON"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Parse text as JSON, NULL if it is not valid"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Value to JSON"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "JSON to text"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Turn a JSON null into NULL"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Is it a JSON null"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Kind of a JSON value"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Is it a list, object, text or number"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Value only if it is that kind"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Build an object, keeping NULLs"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Build an object, leaving out NULLs"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Add or change a key"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Remove a key"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Keep only chosen keys"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Merge two objects"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Object has a key"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Keys of an object"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Number of keys"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Rows to an object"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "One row per JSON item"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "One row per JSON item, keeping empty rows"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "One row per key"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Build an array"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Build an array, leaving out NULLs"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Item by position"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Number of items"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Array contains a value"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Position of a value"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Add to the end"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Add to the start"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Insert at a position"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Join two arrays"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Part of an array"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Remove a value"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Remove by position"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Remove duplicates"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Sort an array"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Reverse an array"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Smallest or largest item"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Items in both arrays"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Items missing from another array"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Arrays share an item"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Flatten an array of arrays"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Array of numbers in a range"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Array to text"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Split text into an array"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Change every item"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Keep matching items"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Combine items into one value"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Pair up two arrays"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Two arrays to an object"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Rows to an array"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Rows to an array, without duplicates"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "One row per array item"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regex, every match"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Spread an array into a list of values"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Remove NULLs from an array"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Merge rows of arrays, keeping each value at its highest count"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Map to a list of key and value pairs"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Build a map"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Value to an object"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Say why JSON text is not valid"
+group = "json"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Does any or every item match a rule"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "All items of two arrays, no duplicates"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "First or last item of an array"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Drop the first or last item of an array"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Shuffle an array"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Random sample of an array"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Make an array a set length"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Array contains every item of another"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Average, median or other aggregate of an array"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Sort an array by a rule"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "List of dates in a range"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "One row per array item, with its position"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Subquery to an array"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Build a struct and read its fields"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "List of structs to rows and columns"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Map contains a value"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Change or filter the entries of a map"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "List of pairs to a map"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Text of key and value pairs to a map"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Enum types and their order"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Add, change or join structs"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Array holding one value many times"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Values of a map"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Compare with any or every item of an array"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Look up a key in a map"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "JSON text to typed fields"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "JSON contains other JSON"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Does a JSON path exist"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Merge JSON, keeping nested keys"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Change a value deep inside JSON"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Print JSON with line breaks"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Is it valid JSON"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Remove nulls inside JSON"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "JSON list to an array"
+group = "json"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "PIVOT"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "UNPIVOT"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "ASOF join"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Subquery that reads the outer row"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Natural join"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "GROUP BY ALL"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "ORDER BY ALL"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Follow a parent and child chain"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Random sample of rows"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Generate rows"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Number the generated rows"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "GROUPING_ID"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Row in a list"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Compare with every row of a subquery"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "One or the other, not both"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "LIKE with an escape character"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "LIKE any or all of a list"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Compare ignoring case"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Count rows where all are set"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Count distinct pairs"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Sum or average of distinct values"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Join text, without duplicates"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Values at the N largest"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Exactly one true"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Approximate percentile"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Approximate most common values"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Correlation"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Covariance, sample"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Covariance, population"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regression slope"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regression intercept"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regression fit, R squared"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regression counts, averages and sums"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Skewness"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Kurtosis"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "LAG or LEAD with a distance and default"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Count of true rows so far"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Count of changes so far"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text to timestamp with a time zone"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Add an interval"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Last day of a week, quarter or year"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Next weekday"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Previous weekday"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Months between, with fractions"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Round down to every N minutes"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Timestamp to unix milliseconds"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Unix milliseconds to timestamp"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Parse a date with a format, NULL on failure"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text to time of day"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Time of day from a timestamp"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Build a time of day"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Current time of day"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Find position, starting from"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Trim chosen characters"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Replace by position"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Number to text with a format"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text to number with a format"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Split on any of several characters"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regex, ignoring case"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regex, position of the match"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regex, one captured group"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regex, second or later match"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regex, replace one match"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Edit distance"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Similarity score"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Sounds-like code"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Part of a web address"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Length in bits"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text to hex"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Hex to text"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text to Base64"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Base64 to text"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Decode hex or Base64, NULL on failure"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "SHA-1 as text"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "SHA-512 as text"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "New random ID"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text to UUID"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Fill in a text template"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Exponential"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Natural log"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Log with a base"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Cube root"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Sine, cosine, tangent"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Inverse sine, cosine, tangent"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Angle of a point"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Hyperbolic functions"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Cotangent"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Radians to degrees"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Degrees to radians"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Pi"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Factorial"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Bucket number in a range"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Distance between two places"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Bitwise AND"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Bitwise OR"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Bitwise XOR"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Bitwise NOT"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Shift bits left or right"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Read one bit"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Bitwise AND, OR, XOR of rows"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Function used as a table"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Feed one statement into the next (->>)"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Compare with any row of a subquery"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Several rows from a subquery per outer row"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "SQL type of a value"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text or JSON value to bytes"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text to bytes, NULL on failure"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Hash as bytes"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Regression value, NULL unless both are set"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Start or end of a time bucket, any unit"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Set the sort and compare rules for text"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Read the sort and compare rules of text"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text to time of day, NULL on failure"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Values at the N smallest"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "ID made from a name (UUID v5)"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Fill gaps from the previous or next row"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "ID in time order (UUID v7)"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Path from the top of a parent and child chain"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Top of a parent and child chain"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Query files directly"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Stage file details as a table"
+group = "more"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "One row per group (DISTINCT ON)"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Rows with, or without, a match (SEMI and ANTI JOIN)"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "LIMIT that keeps ties"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "INTERSECT ALL and EXCEPT ALL"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Pipe syntax (|>)"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "FROM written before SELECT"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Same expression on many columns"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Join rows by position"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Compare whole rows with less than"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "TABLE t as short for SELECT *"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Functions called with a dot"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Fail with a message"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Read XML with XPath"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Swap values using a lookup list"
+group = "more"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Say why XML text is not valid"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "H3: point to cell"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "H3: cell to shape or point"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "H3: parent, children and resolution"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "H3: neighbours and grid distance"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "H3: cover a shape with cells"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "H3: compact and expand cells"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "H3: check and convert cell IDs"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Read a shape from text or bytes"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Write a shape as text or bytes"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Make a point, line or polygon"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Distance between shapes, or within a distance"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Contains, within, covers, intersects"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Area, length and perimeter"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Combine rows of shapes"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Overlap, join or subtract shapes"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Centre, outline, buffer and simplify"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Coordinate systems and valid shapes"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Parts of a shape"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Direction from one point to another"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Values an outside parser accepts"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Approximate quantile checks"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Freshness and recent-row checks"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "NULL, blank and empty counts"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Duplicate and unique counts"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Outliers"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Weekday checks"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Valid codes: email, postcode, tax ID and similar"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Prediction accuracy"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Text checks"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "True, false, zero and negative counts"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Summary statistics"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Values that fail a condition"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Rows with no match in another table"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Difference between two row counts"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Show the rows that fail a check"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Change since earlier periods"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Drift since earlier periods (PSI, KS, JS)"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "New and missing values since earlier periods"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Row count, table size and column changes"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Time periods: build and take apart"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Time periods: compare"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Vectors: distance and similarity"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Vectors: totals and changes"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "IP addresses"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Read XML"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Write XML"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Decimal floating point"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "User-defined types"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Object names given as text"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Clean text for webhooks"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Bitmaps for counting distinct values"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Similar-set estimates"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Saved approximate results, combined later"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Row and table hash"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Random numbers and text"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Encrypt and decrypt"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Compress and decompress"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "MD5 as a number"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Fill gaps along a straight line"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Add missing time steps (RESAMPLE)"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Match a pattern across rows (MATCH_RECOGNIZE)"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Semantic views"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Search text"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Combine rows with your own functions (ACCUMULATE)"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Column definitions read from files"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Query text as a table (TO_QUERY)"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Build a notification message"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb"
+
+[[form]]
+name = "Build a prompt object"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Split long text into chunks"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Iceberg column whose type is not known (UNKNOWN)"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "File details held as a value"
+group = "geo"
+origin = "snowflake"
+tested_on = "duckdb_not_yet"
+
+[[form]]
+name = "Closest point between shapes"
+group = "geo"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Smallest outline around a shape (convex hull)"
+group = "geo"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Do shapes touch, or are they equal"
+group = "geo"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Edge and outer ring of a shape"
+group = "geo"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Split a shape into its parts"
+group = "geo"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Kind of shape, and is it empty"
+group = "geo"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "S2 map cells"
+group = "geo"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Flip the coordinates of a shape"
+group = "geo"
+origin = "other_warehouses"
+tested_on = "undecided"
+
+[[form]]
+name = "Iceberg tables"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Functions that call an outside service"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Paths of files in a stage"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Lock rows (FOR UPDATE)"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Wait for a set time"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Session context values"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Version, session and running query"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Show locks, settings and open transactions"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Stop a query or session"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Reuse the previous result"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Past queries"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Definition and dependencies of an object"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "When checks run and what changed since"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Checks you write yourself"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Expectations on a table, and whether they are met"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Create, change and describe semantic views"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Count tokens"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Read an older version of a table (AT, BEFORE)"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Read what changed (CHANGES)"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Streams"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Iceberg versions and files"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Tell whether a table or view has changed"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Create, change and drop a procedure"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "CALL a procedure"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Variables"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "IF and CASE blocks"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Loops"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Cursors"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Errors in a script"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "BEGIN blocks and RETURN"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Scheduled tasks"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Temporary table inside a procedure"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Query results held in a variable"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Procedure inside a script"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Do nothing (NULL)"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Write to a log"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Grant and revoke"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Roles"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Masking policies"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Row access policies"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Current user and role"
+group = "last"
+origin = "snowflake"
+tested_on = "real"
+
+[[form]]
+name = "Users"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Share data with other accounts"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Read policies and tags"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Tokenization policies, which change values as they are stored"
+group = "last"
+origin = "snowflake"
+tested_on = "match"
+
+[[form]]
+name = "Encode text for a web address (space becomes + or %20)"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "xxHash fingerprint, which starts from a different seed"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Bytes as readable text, such as 1.5 KiB"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Readable size text to bytes"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Row to CSV text"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Remove accents"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Tidy up SQL text"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Most common values by weight"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Most common values by weight, with the weights"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Count of each value"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Count in ranges you choose"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Approximate count in automatic ranges"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Distinct counts that can be combined or intersected (theta sketch)"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Column whose values can be different types"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Column of labelled options (union)"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Names, values and positions in a struct"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Work out the types inside JSON"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Age between two dates, in years, months and days"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Fixed time windows"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Sliding time windows"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Session time windows"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "List the time zones"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Join to the nearest row"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Unique number for each row, with gaps"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Row number in the order rows are read"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Row number within each batch read"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Run a query in another database"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Read a table in another database"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Set up a link to another database"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Aggregates you write yourself"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "List the SQL keywords"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "List the sort rules (collations)"
+group = "last"
+origin = "other_warehouses"
+tested_on = "match"
+
+[[form]]
+name = "Add an ending if it is missing"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Add up maps key by key"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Add, change or remove a point in a line"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Aggregate result that can be merged later, exact"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Aggregate that gives a default or NULL when empty"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Are the letters there in order"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Arithmetic on number-indexed bitmaps"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Array contains a run of items"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Array dimensions and bounds"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Average, larger or smaller of two values"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Averages that favour recent rows"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Base58 and Bech32 text"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Base64 that is safe in web addresses"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "CRC32C checksum"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "CRC64 checksum"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Cast that gives 0 or a chosen value on failure"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Casts you write yourself"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Colour conversions"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Compare parts of two texts"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Consistent hashing into buckets"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Correlation or covariance of many columns"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Count array items that match"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Count each value in an array"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Count how often text appears"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Count of units since a fixed start"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Count the NULLs, or the values that are not NULL, in a list"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Count words, and weigh rare ones (TF-IDF)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Cross product of two vectors"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Date as a number such as 20240131"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Days since year 0"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Decimal places in use, and dropping trailing zeros"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Detect language or character set"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Digits in a number, and whether it fits"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Distinct counts that also carry a total (tuple sketch)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Does a map hold this exact key and value"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Draw a shape as SVG"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Drop the height and measure values of a shape"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Every path inside JSON"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Every position of a value in an array"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Every time slot an event covers"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Exponential minus 1"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "File-style patterns (GLOB)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Fill or split an array by a rule"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Fill the gaps in a map's number keys"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Find any of many words or patterns at once"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "First N rows of each group (LIMIT BY)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "First line of text"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "First or last item that fits a rule"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Flat shapes in Postgres' own types"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Funnels, retention and event order"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Group nearby shapes (DBSCAN)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "H3: cell sizes, edges and base cells"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Hide letters and digits in text"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "How strongly two categories are linked"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Is it a valid card number (Luhn)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Is the sign bit set"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Items every row's array shares"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Items in only one of two arrays"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "JSON in one standard layout"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "JSON list to rows and typed columns"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "JSON paths by how they are stored"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "LIMIT as a percentage of rows"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Largest or smallest value for each map key"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "List past changes to a table"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Look up a value in a dictionary"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Median absolute deviation"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Money type"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Move, scale, rotate or reverse a shape"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Name of a timestamp's time zone"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Net present value and rate of return"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Next floating-point number"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Number of combinations"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Number the repeats inside an array"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Numbers and durations as readable text"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "One number for several coordinates (Hilbert, Morton)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Other ClickHouse hash functions, each checked on its own"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Overlapping intervals: total length and peak"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Patch that turns one JSON value into another"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Pick array items by positions or flags"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Pick one of a list of values by number"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Points and pieces along a line"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Position in a comma-separated list"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Positions that would sort an array"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Query JSON with filters in the path"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Quote names and values as SQL, or take a quoted name apart"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Randomness of the bytes in text"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Rank a value would have in a group"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Rank correlation"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Rank, highlight and edit Postgres text searches"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Read CSV held in text"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Read and write Avro and Protobuf bytes"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Read raw bytes as another type"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Remove part of a web address"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Remove repeats that sit next to each other in an array"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Replace a value everywhere in an array"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Replace one part of a date"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Reverse the bits of a number"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Reverse the bytes of a number"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Reverse the parts of split text"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Rotate bits"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Round away from zero to an even number"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Round down to one of a list of steps"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Rows to a bit string"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Running totals and differences inside an array"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "S2 caps and rectangles"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Sample size needed for a test"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Scale, bucket and encode columns for a model"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Score a model's predictions (AUC, Gini)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Set of ranges to one row per range"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Sets of ranges, merged across rows"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Shift or rotate the items of an array"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Short text IDs from numbers (Sqids)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Similarity by letter groups (n-grams)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Similarity of two arrays"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Single shape to a multi-shape"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Slope between the first and last point"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Snowflake-style IDs, and the time inside them"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Sort or shuffle only part of an array"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Sort the entries of a map"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Split a range into equal pieces"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Spread a struct into separate columns or arguments"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Standard error of the mean"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Statistical tests (t, z, ANOVA and similar)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Subtract maps key by key"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Sum or average, NULL on overflow"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Sum that wraps around on overflow"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Take a range of bits"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Test JSON with a path condition"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Text by visible letter, counting emoji as one"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Text to and from HTML"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Text to sentences and words"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "The only value, or NULL if there are several"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Time of day to and from a count of seconds"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Trend, season and outliers in a series"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Trigonometry in degrees"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "ULIDs, and the time inside them"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "UUID to and from raw bytes"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Undo part of a transaction (SAVEPOINT)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Web addresses in other alphabets (IDNA, Punycode)"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Width of text on screen"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"
+
+[[form]]
+name = "Word stems, base forms and synonyms"
+group = "one"
+origin = "one_warehouse"
+tested_on = "undecided"

@@ -63,7 +63,7 @@ use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
 use sqlbabel_semantics::snowflake::typing::types::ScopeRelation;
 
 /// The most characters Snowflake keeps of an unaliased item's text as its name, as recorded.
-const OUTPUT_NAME_MAX_CHARS: usize = 255;
+pub(super) const OUTPUT_NAME_MAX_CHARS: usize = 255;
 /// Why a name written straight after a number, which Snowflake rejects, is refused.
 const GLUED_ALIAS: &str = "a name written straight after a number, such as 0x1F, which Snowflake rejects as a syntax error";
 /// Why a repeated name is refused inside a subquery or CTE.
