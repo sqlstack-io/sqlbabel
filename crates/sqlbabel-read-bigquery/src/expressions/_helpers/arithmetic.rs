@@ -11,7 +11,7 @@ use crate::expressions::_helpers::whole::{
 use crate::expressions::models::Kind;
 
 /// What a BIGNUMERIC answers in.
-const BIGNUMERIC: DecimalType = DecimalType {
+pub(crate) const BIGNUMERIC: DecimalType = DecimalType {
     precision: 76,
     scale: 38,
 };

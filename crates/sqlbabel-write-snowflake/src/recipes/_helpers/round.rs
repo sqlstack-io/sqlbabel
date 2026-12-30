@@ -4,6 +4,9 @@ use sqlbabel_tree::operations::main::digits_sql::digits_sql;
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
+/// The most digits a decimal holds.
+const MAX_PRECISION: u8 = 38;
+
 /// Snowflake has a function for each way of rounding. Digits past the value's own change nothing.
 pub(crate) fn round(
     value: DecimalType,
@@ -11,6 +14,9 @@ pub(crate) fn round(
     rounding: Rounding,
     result: DecimalType,
 ) -> Option<Vec<Piece>> {
+    if value.precision.max(result.precision) > MAX_PRECISION {
+        return None;
+    }
     let own = cast(vec![Piece::Operand(0)], value);
     if i16::from(digits) >= i16::from(value.scale) {
         return Some(cast(own, result));

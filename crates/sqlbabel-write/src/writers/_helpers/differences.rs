@@ -2,11 +2,12 @@
 
 use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::main::exact_result::exact_result;
+use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Rounding, Steps,
+    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Steps,
 };
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
@@ -292,15 +293,10 @@ fn can_be_too_large(operation: Operation) -> bool {
             digits,
             rounding,
             result,
-        } => {
-            let carries =
-                rounding != Rounding::TowardZero && i16::from(digits) < i16::from(value.scale);
-            value
-                .precision
-                .saturating_sub(value.scale)
-                .saturating_add(u8::from(carries))
+        } => exact_rounded(value, digits, rounding).is_none_or(|exact| {
+            exact.precision.saturating_sub(exact.scale)
                 > result.precision.saturating_sub(result.scale)
-        }
+        }),
         Operation::WholeArithmetic {
             operator,
             left,

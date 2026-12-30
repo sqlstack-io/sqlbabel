@@ -10,6 +10,7 @@ use sqlbabel_tree::tree::models::{DoubleConstant, Node, TypedColumn, Unread, Val
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::{divide, divide_decimal};
 use crate::expressions::_helpers::names::column;
+use crate::expressions::_helpers::round::round;
 use crate::expressions::models::Kind;
 
 pub(crate) fn typed(
@@ -61,6 +62,7 @@ pub(crate) fn typed(
                 _ => Err(Unread::Unsupported),
             }
         }
+        Expression::Function(call) => round(call, columns),
         _ => Err(Unread::Unsupported),
     }
 }
@@ -87,7 +89,7 @@ fn two(
 }
 
 /// Whether `call` is `name(...)` with nothing but arguments in it. ClickHouse tells upper case from lower.
-fn is_plain(call: &Function, name: &str) -> bool {
+pub(crate) fn is_plain(call: &Function, name: &str) -> bool {
     call.name == name
         && call.qualified_name.is_empty()
         && call.name_clause.is_none()

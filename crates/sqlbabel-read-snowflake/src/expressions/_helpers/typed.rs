@@ -14,6 +14,7 @@ use sqlbabel_tree::tree::models::{
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
 use crate::expressions::_helpers::names::column;
+use crate::expressions::_helpers::round::round;
 
 /// A number other than zero smaller than this needs more than 38 decimals.
 const LEAST_EXACT: f64 = 1e-39;
@@ -39,6 +40,7 @@ pub(crate) fn typed(
         Expression::Div(sides) => {
             divide(typed(&sides.left, columns)?, typed(&sides.right, columns)?)
         }
+        Expression::Function(call) => round(call, columns),
         _ => Err(Unread::Unsupported),
     }
 }

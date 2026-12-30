@@ -1,7 +1,10 @@
 //! `narrowed`: an answer with more digits than the warehouse holds, in the widest type it has.
 
 use sqlbabel_tree::operations::main::exact_result::exact_result;
-use sqlbabel_tree::operations::models::{DecimalType, DivideResult, Operation, Operator, Steps};
+use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
+use sqlbabel_tree::operations::models::{
+    DecimalType, DivideResult, Operation, Operator, Rounding, Steps,
+};
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
 
@@ -9,6 +12,15 @@ use crate::writers::constants::{FEWEST_WHOLE, MAX_PRECISION};
 
 /// The same calculation in `warehouse`'s widest type that keeps every decimal the answer has. Only digits before the point are given up, and `FEWEST_WHOLE` must be left. Each side of an add or subtract must fit that type: 38-digit warehouses line up the sides first, and would fail on two large ones even when their sum is small. `None` when the type is not too wide, or that cannot be done.
 pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Operation> {
+    if let Operation::Round {
+        value,
+        digits,
+        rounding,
+        ..
+    } = operation
+    {
+        return narrowed_round(value, digits, rounding, warehouse);
+    }
     let Operation::Arithmetic {
         operator,
         left,
@@ -44,8 +56,49 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
     })
 }
 
+/// A rounding whose answer can have one digit more than `warehouse` holds.
+fn narrowed_round(
+    value: DecimalType,
+    digits: i8,
+    rounding: Rounding,
+    warehouse: Warehouse,
+) -> Option<Operation> {
+    let exact = exact_rounded(value, digits, rounding)?;
+    let holds_38 = matches!(
+        warehouse,
+        Warehouse::Snowflake | Warehouse::Databricks | Warehouse::DuckDb
+    );
+    if !holds_38 || value.precision > MAX_PRECISION || exact.precision <= MAX_PRECISION {
+        return None;
+    }
+    Some(Operation::Round {
+        value,
+        digits,
+        rounding,
+        result: DecimalType {
+            precision: MAX_PRECISION,
+            scale: exact.scale,
+        },
+    })
+}
+
 /// The same calculation in the smallest type that holds every answer the operands' types allow, when that has at most 38 digits. BigQuery answers in 76 even for small numbers.
 pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
+    if let Operation::Round {
+        value,
+        digits,
+        rounding,
+        ..
+    } = operation
+    {
+        let result = exact_rounded(value, digits, rounding)?;
+        return (result.precision <= MAX_PRECISION).then_some(Operation::Round {
+            value,
+            digits,
+            rounding,
+            result,
+        });
+    }
     let Operation::Arithmetic {
         operator,
         left,
