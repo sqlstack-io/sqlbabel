@@ -38,7 +38,7 @@ pub(crate) fn float_arithmetic(
     ])
 }
 
-/// `/`, which never fails and always answers in 64 bits.
+/// `/`, which never fails and always answers in 64 bits. The whole test for an error is inside `throwIf`: in a divide inside another, ClickHouse can run it on rows an `if` around it leaves out.
 pub(crate) fn float_divide(
     width: FloatWidth,
     on_zero: FloatOnZero,
@@ -50,28 +50,24 @@ pub(crate) fn float_divide(
     let mut divide = match on_zero {
         FloatOnZero::InfinityOrNan => vec![Piece::Operand(0), Piece::Sql(" / "), Piece::Operand(1)],
         FloatOnZero::Error => vec![
-            Piece::Sql("if("),
+            Piece::Sql("if(throwIf("),
             Piece::Operand(1),
             Piece::Sql(" = 0 AND "),
             Piece::Operand(0),
-            Piece::Sql(" IS NOT NULL, throwIf("),
-            Piece::Operand(1),
-            Piece::Sql(" = 0, 'division by zero'), "),
+            Piece::Sql(" IS NOT NULL, 'division by zero'), NULL, "),
             Piece::Operand(0),
             Piece::Sql(" / "),
             Piece::Operand(1),
             Piece::Sql(")"),
         ],
         FloatOnZero::ErrorUnlessNan => vec![
-            Piece::Sql("if("),
+            Piece::Sql("if(throwIf("),
             Piece::Operand(1),
             Piece::Sql(" = 0 AND "),
             Piece::Operand(0),
             Piece::Sql(" = "),
             Piece::Operand(0),
-            Piece::Sql(", throwIf("),
-            Piece::Operand(1),
-            Piece::Sql(" = 0, 'division by zero'), "),
+            Piece::Sql(", 'division by zero'), NULL, "),
             Piece::Operand(0),
             Piece::Sql(" / "),
             Piece::Operand(1),

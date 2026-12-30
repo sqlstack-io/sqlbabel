@@ -1,5 +1,7 @@
 //! `float_limits`: the shortest SQL for a floating-point operation, and the approved stand-in for its limits.
 
+use std::num::FpCategory;
+
 use sqlbabel_tree::operations::models::{
     FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, PastFloat, ToFloatRule,
 };
@@ -146,7 +148,9 @@ fn is_written_and_not_zero(node: &Node) -> bool {
     match node {
         Node::Value(Value::Integer(number)) => *number != 0,
         Node::Value(Value::Decimal(number)) => number.unscaled != 0,
-        Node::Value(Value::Double(number)) => f64::from_bits(number.bits) != 0.0,
+        Node::Value(Value::Double(number)) => {
+            f64::from_bits(number.bits).classify() != FpCategory::Zero
+        }
         Node::Operation {
             operation:
                 Operation::ToFloat {

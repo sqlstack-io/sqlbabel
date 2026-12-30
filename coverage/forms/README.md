@@ -65,8 +65,20 @@ as:
 - `past = "wraps"`: on ClickHouse, a whole-number answer outside its type wraps round to a wrong one
   without an error. Without it, such an answer fails.
 
-Each entry of `types` holds the columns' digits and decimals, or a whole number's type such as `"int64"`
-or `"uint8"`, and the answer's. `as_decimal` holds the decimal each whole number, or `inner`, is turned
+Between floating-point numbers the operations are `add floating-point numbers` and so on, `divide
+floating-point numbers` and `negate a floating-point number`. Each one's answer is rounded once, to the
+width `result` says, and of two numbers as near, to the one whose last bit is 0. They have:
+
+- `past`: what an answer too large for the width, or rounded to zero from another number, becomes:
+  `infinity or zero`, `error or zero` or `error`.
+- `on_zero`: `infinity or NaN`, `error`, or `error unless NaN` when a NaN over zero is NaN.
+- `as_float` in `types`: how each side that is another type becomes floating point first. `nearest` rounds
+  it once. ClickHouse has two more. `digits, then divide` rounds its digits as a whole number, then their
+  quotient by a power of ten. `digits to 64 bits, then divide` rounds those digits to 64 binary digits
+  before that. `inner_as_float` is the same inside `inner`.
+
+Each entry of `types` holds the columns' digits and decimals, or a type's name such as `"int64"`,
+`"uint8"` or `"float64"`, and the answer's. `as_decimal` holds the decimal each whole number, or `inner`, is turned
 into beside another decimal, and `inner_as_decimal` the same inside `inner`. `result` is what the
 operation asks for, or `"by value"` when the values decide the decimals. `answer_type` is the
 warehouse's own type where that differs, or `"by value"` where it has none.
@@ -84,7 +96,9 @@ are tested at both ends of their type, on answers at both ends of the answer's t
 around the most digits of each decimal they are turned into. A divide
 inside another is tested on the inner one's rows, and on pairs whose answer changes if the inner one is
 not rounded first. For one column they are its extremes, the values nearest zero, and those that matter
-beside a constant. Nobody lists them, so none can be left out.
+beside a constant. Floating-point columns are tested on both zeros, both infinities, NaN, both ends of the
+type, answers halfway between two numbers and just past it, and answers just past both ends. An exact column
+beside one is tested on numbers next to the middle of two floating-point ones, where rounding twice shows. Nobody lists them, so none can be left out.
 
 ## Answers
 
@@ -94,6 +108,10 @@ numbers. `inputs` is the position of its input rows in the file's `inputs`, and 
 each: text, `null`, or the kind of error. `statement` shows how the rows are given. An answer is only
 used for the exact SQL and column types it was recorded with, so changing a recipe or a column type makes
 its directions untested. A value that does not fit a column's type is an error of the test, never an answer.
+
+A floating-point answer is compared to the last bit, zero's sign included, in the width of the source's
+answer. NaN is the same as any other NaN. The source warehouse's own answer must also be what the required
+operations give, worked out with exact fractions.
 
 ## Progress
 

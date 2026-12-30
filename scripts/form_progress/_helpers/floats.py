@@ -1,0 +1,144 @@
+"""What a floating-point expression gives, worked out without any warehouse."""
+
+from __future__ import annotations
+
+import math
+
+from scripts.form_progress._helpers.meaning import values_of, worked_out
+from scripts.form_progress._helpers.steps import kind_of
+from scripts.form_progress.constants import (
+    AS_FLOAT,
+    DIGITS_THEN_DIVIDE,
+    DIVIDE_BY_ZERO,
+    ERROR,
+    ERROR_UNLESS_NAN,
+    FLOAT_DIVIDE,
+    FLOAT_OPERATIONS,
+    INFINITY_OR_ZERO,
+    LONG_DIGITS,
+    NEGATE_FLOAT,
+    ON_ZERO,
+    OUT_OF_RANGE,
+    PAST,
+    RULE,
+    WRAPPED,
+)
+from scripts.form_progress.exceptions import UnsupportedColumnsError
+from scripts.form_progress.models import Requirement, Step, Worked, WorkedFloat
+from scripts.form_progress.types import Answer, Operand, Row, Values
+from scripts.form_requirements._helpers.floats import float_of, is_same_float
+from scripts.form_requirements.constants import NEAREST
+from scripts.form_requirements.main.as_float import as_float
+from scripts.form_requirements.main.float_result import float_result
+from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
+
+
+def float_answer(
+    *, requirement: Requirement, row: Row, differences: frozenset[str] = frozenset()
+) -> WorkedFloat:
+    """The answer with every step as required, or as these known differences make it."""
+    return _worked(
+        operand=requirement.asks,
+        values=values_of(requirement=requirement, row=row),
+        requirement=requirement,
+        differences=differences,
+    )
+
+
+def is_answer(*, requirement: Requirement, answer: Answer, number: float | None) -> bool:
+    """Whether `answer` is this number, in the width the source answers in."""
+    if not isinstance(answer, str) or number is None:
+        return answer is None and number is None
+    kind: FloatType = _float_type(operand=requirement.asks, requirement=requirement)
+    return is_same_float(
+        left=float_of(text=answer, kind=kind), right=float_of(text=repr(number), kind=kind)
+    )
+
+
+def _worked(
+    *, operand: Operand, values: Values, requirement: Requirement, differences: frozenset[str]
+) -> WorkedFloat:
+    kind: FloatType = _float_type(operand=operand, requirement=requirement)
+    if not isinstance(operand, Step):
+        text: str | None = values.get(operand, operand)
+        number: float | None = None if text is None else float_of(text=text, kind=kind)
+        return WorkedFloat(number=number, errors=frozenset(), past=False, too_large=False)
+    if operand.operation == AS_FLOAT and not isinstance(
+        kind_of(operand=operand.operands[0], requirement=requirement), FloatType
+    ):
+        return _from_exact(
+            step=operand, values=values, requirement=requirement, differences=differences
+        )
+    sides: list[WorkedFloat] = [
+        _worked(operand=one, values=values, requirement=requirement, differences=differences)
+        for one in operand.operands
+    ]
+    numbers: list[float] = [side.number for side in sides if side.number is not None]
+    errors: frozenset[str] = frozenset().union(*(side.errors for side in sides))
+    past: bool = any(side.past for side in sides)
+    too_large: bool = any(side.too_large for side in sides)
+    if len(numbers) != len(sides):
+        return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
+    if operand.operation in (AS_FLOAT, NEGATE_FLOAT):
+        sign: int = -1 if operand.operation == NEGATE_FLOAT else 1
+        return WorkedFloat(number=sign * numbers[0], errors=errors, past=past, too_large=too_large)
+    if operand.operation == FLOAT_DIVIDE and _fails_on_zero(step=operand, numbers=numbers):
+        errors |= {DIVIDE_BY_ZERO}
+        return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
+    found: FloatResult = float_result(
+        operator=FLOAT_OPERATIONS[operand.operation], left=numbers[0], right=numbers[1], kind=kind
+    )
+    if found.past and _fails_past(setting=operand.settings[PAST], number=found.number):
+        errors |= {OUT_OF_RANGE}
+    return WorkedFloat(
+        number=found.number, errors=errors, past=past or found.past, too_large=too_large
+    )
+
+
+def _from_exact(
+    *, step: Step, values: Values, requirement: Requirement, differences: frozenset[str]
+) -> WorkedFloat:
+    """An exact number, or an exact calculation, turned into floating point."""
+    (operand,) = step.operands
+    exact: Worked = worked_out(
+        operand=operand,
+        values=values,
+        requirement=requirement,
+        wraps=WRAPPED not in differences,
+    )
+    source: object = kind_of(operand=operand, requirement=requirement)
+    rule: str = step.settings[RULE]
+    if LONG_DIGITS in differences and rule != NEAREST:
+        rule = DIGITS_THEN_DIVIDE
+    return WorkedFloat(
+        number=None
+        if exact.number is None
+        else as_float(
+            value=exact.number,
+            decimals=source.scale if isinstance(source, DecimalType) else 0,
+            rule=rule,
+            kind=_float_type(operand=step, requirement=requirement),
+        ),
+        errors=frozenset({OUT_OF_RANGE}) if exact.too_large else frozenset(),
+        past=False,
+        too_large=exact.too_large,
+    )
+
+
+def _fails_on_zero(*, step: Step, numbers: list[float]) -> bool:
+    dividend, divisor = numbers
+    setting: str = step.settings[ON_ZERO]
+    return divisor == 0 and (
+        setting == ERROR or (setting == ERROR_UNLESS_NAN and not math.isnan(dividend))
+    )
+
+
+def _fails_past(*, setting: str, number: float) -> bool:
+    return setting != INFINITY_OR_ZERO and (setting == ERROR or math.isinf(number))
+
+
+def _float_type(*, operand: Operand, requirement: Requirement) -> FloatType:
+    kind: object = kind_of(operand=operand, requirement=requirement)
+    if not isinstance(kind, FloatType):
+        raise UnsupportedColumnsError(requirement.sql)
+    return kind

@@ -3,9 +3,6 @@
 # its hold every digit. A change here needs a reviewer's approval.
 form = "Negate"
 
-[not_covered.columns]
-"floating-point columns" = "next, with their own types"
-
 [[requirement]]
 warehouse = "snowflake"
 features = ["sf.expressions.operators-arithmetic.unary-minus"]
@@ -374,4 +371,144 @@ operation = "negate"
 operands = [{ operation = "subtract", operands = ["a", "b"] }]
 types = [
   { a = "int64", b = [10, 2], inner = [22, 2], inner_as_decimal = { a = [19, 0] }, answer_type = [22, 2] },
+]
+
+# FLOATING POINT
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.unary-minus"]
+sql = "-a"
+operation = "negate a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.unary-minus"]
+sql = "-(a - b)"
+operation = "negate a floating-point number"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"] }]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussignunary"]
+sql = "-a"
+operation = "negate a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", answer_type = "float64" },
+  { a = "float32", answer_type = "float32" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussignunary"]
+sql = "-(a - b)"
+operation = "negate a floating-point number"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"] }]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", b = "float32", inner = "float32", answer_type = "float32" },
+  { a = "float32", b = "float64", inner = "float64", inner_as_float = { a = "nearest" }, answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "-a"
+operation = "negate a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "-(a - b)"
+operation = "negate a floating-point number"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"] }]
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-minus"]
+sql = "-a"
+operation = "negate a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", answer_type = "float64" },
+  { a = "float32", answer_type = "float32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-minus"]
+sql = "-(a - b)"
+operation = "negate a floating-point number"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"] }]
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", b = "float32", inner = "float32", answer_type = "float32" },
+  { a = "float32", b = "float64", inner = "float64", inner_as_float = { a = "nearest" }, answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-a"
+operation = "negate a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", answer_type = "float64" },
+  { a = "float32", answer_type = "float32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-(a - b)"
+operation = "negate a floating-point number"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"] }]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", b = "float32", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, answer_type = "float64" },
+  { a = "float32", b = "float64", inner = "float64", inner_as_float = { a = "nearest" }, answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "-a"
+operation = "negate a floating-point number"
+operands = ["a"]
+types = [
+  { a = "float64", answer_type = "float64" },
+  { a = "float32", answer_type = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "-(a - b)"
+operation = "negate a floating-point number"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"] }]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", answer_type = "float64" },
+  { a = "float32", b = "float32", inner = "float32", answer_type = "float32" },
+  { a = "float32", b = "float64", inner = "float64", inner_as_float = { a = "nearest" }, answer_type = "float64" },
 ]

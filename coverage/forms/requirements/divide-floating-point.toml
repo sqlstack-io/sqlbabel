@@ -1,0 +1,705 @@
+# What each warehouse's floating-point divide means, and the types it must be tested on. README.md
+# describes the fields. Result types are the ones the real warehouse gave its own answer. A change
+# here needs a reviewer's approval.
+form = "Divide, floating point"
+
+[not_covered.features]
+"dd.functions.numeric.fdiv" = "divides and rounds down; waits for Floor"
+
+[not_covered.columns]
+"numbers written with an exponent, on Snowflake and PostgreSQL" = "what type each gives them is not measured yet"
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "a / b"
+operation = "divide floating-point numbers"
+operands = ["a", "b"]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [18, 6], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 10], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 0], as_float = { b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "b / a"
+operation = "divide floating-point numbers"
+operands = ["b", "a"]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float64", b = [18, 6], as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "a / 3"
+operation = "divide floating-point numbers"
+operands = ["a", "3"]
+constant_type = [1, 0]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "3" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "a / 1.5"
+operation = "divide floating-point numbers"
+operands = ["a", "1.5"]
+constant_type = [2, 1]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "1.5" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "1 / a"
+operation = "divide floating-point numbers"
+operands = ["1", "a"]
+constant_type = [1, 0]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "(a + b) / b"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"] }, "b"]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float64", b = [18, 6], inner = "float64", inner_as_float = { b = "nearest" }, as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "a / (b / a)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "a"] }]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float64", b = [18, 6], inner = "float64", inner_as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "a / b"
+operation = "divide floating-point numbers"
+operands = ["a", "b"]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 10], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int32", as_float = { b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = "float32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "float32", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "int32", b = "int8", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "b / a"
+operation = "divide floating-point numbers"
+operands = ["b", "a"]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", as_float = { b = "nearest", a = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 10], as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "a / 3"
+operation = "divide floating-point numbers"
+operands = ["a", "3"]
+constant_type = "int32"
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "3" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { a = "nearest", "3" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "a / 1.5"
+operation = "divide floating-point numbers"
+operands = ["a", "1.5"]
+constant_type = [2, 1]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "1.5" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { a = "nearest", "1.5" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "1 / a"
+operation = "divide floating-point numbers"
+operands = ["1", "a"]
+constant_type = "int32"
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { "1" = "nearest", a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "(a + b) / b"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"] }, "b"]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float32", as_float = { inner = "nearest", b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 10], inner = "float64", inner_as_float = { b = "nearest" }, as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "a / (b / a)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "a"] }]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float64", inner_as_float = { b = "nearest", a = "nearest" }, as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 10], inner = "float64", inner_as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "-a / b"
+operation = "divide floating-point numbers"
+operands = [{ operation = "negate a whole number", operands = ["a"], past = "error" }, "b"]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "a / b"
+operation = "divide floating-point numbers"
+operands = ["a", "b"]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 9], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 20], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "b / a"
+operation = "divide floating-point numbers"
+operands = ["b", "a"]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float64", b = [38, 9], as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "a / 3"
+operation = "divide floating-point numbers"
+operands = ["a", "3"]
+constant_type = "int64"
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", as_float = { "3" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "a / 1.5"
+operation = "divide floating-point numbers"
+operands = ["a", "1.5"]
+constant_type = [2, 1]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", as_float = { "1.5" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "1 / a"
+operation = "divide floating-point numbers"
+operands = ["1", "a"]
+constant_type = "int64"
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "(a + b) / b"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"] }, "b"]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float64", b = [38, 9], inner = "float64", inner_as_float = { b = "nearest" }, as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "a / (b / a)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "a"] }]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float64", b = [38, 9], inner = "float64", inner_as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "-a / b"
+operation = "divide floating-point numbers"
+operands = [{ operation = "negate a whole number", operands = ["a"], past = "error" }, "b"]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / b"
+operation = "divide floating-point numbers"
+operands = ["a", "b"]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
+  { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 10], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int32", as_float = { b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = "float32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "float32", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "b / a"
+operation = "divide floating-point numbers"
+operands = ["b", "a"]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
+  { a = "float64", b = [38, 10], as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / 3"
+operation = "divide floating-point numbers"
+operands = ["a", "3"]
+constant_type = "int32"
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", as_float = { "3" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { a = "nearest", "3" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / 1.5"
+operation = "divide floating-point numbers"
+operands = ["a", "1.5"]
+constant_type = [2, 1]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", as_float = { "1.5" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { a = "nearest", "1.5" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "1 / a"
+operation = "divide floating-point numbers"
+operands = ["1", "a"]
+constant_type = "int32"
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { "1" = "nearest", a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "(a + b) / b"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"] }, "b"]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float32", result = "float32" },
+  { a = "float64", b = [38, 10], inner = "float64", inner_as_float = { b = "nearest" }, as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / (b / a)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "a"] }]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float32", result = "float32" },
+  { a = "float64", b = [38, 10], inner = "float64", inner_as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "-a / b"
+operation = "divide floating-point numbers"
+operands = [{ operation = "negate a whole number", operands = ["a"], past = "error" }, "b"]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a / b"
+operation = "divide floating-point numbers"
+operands = ["a", "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [18, 6], as_float = { b = "digits, then divide" }, result = "float64" },
+  { a = "float64", b = [19, 4], as_float = { b = "digits, then divide" }, result = "float64" },
+  { a = "float64", b = [38, 10], as_float = { b = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "uint64", as_float = { b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = "float32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "float32", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "uint8", b = "int8", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "int128", b = "int128", as_float = { a = "digits to 64 bits, then divide", b = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "uint256", b = "int64", as_float = { a = "digits to 64 bits, then divide", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "b / a"
+operation = "divide floating-point numbers"
+operands = ["b", "a"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", as_float = { b = "nearest", a = "nearest" }, result = "float64" },
+  { a = "float64", b = [18, 6], as_float = { b = "digits, then divide" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a / 3"
+operation = "divide floating-point numbers"
+operands = ["a", "3"]
+constant_type = "uint8"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "3" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { a = "nearest", "3" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a / 1.5"
+operation = "divide floating-point numbers"
+operands = ["a", "1.5"]
+constant_type = "float64"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "1 / a"
+operation = "divide floating-point numbers"
+operands = ["1", "a"]
+constant_type = "uint8"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { "1" = "nearest", a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "(a + b) / b"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"] }, "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [18, 6], inner = "float64", inner_as_float = { b = "digits, then divide" }, as_float = { b = "digits, then divide" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a / (b / a)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "a"] }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float64", inner_as_float = { b = "nearest", a = "nearest" }, as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [18, 6], inner = "float64", inner_as_float = { b = "digits, then divide" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "-a / b"
+operation = "divide floating-point numbers"
+operands = [{ operation = "negate a whole number", operands = ["a"], past = "wraps" }, "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.divide"]
+sql = "divide(a, b)"
+operation = "divide floating-point numbers"
+operands = ["a", "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "a / b"
+operation = "divide floating-point numbers"
+operands = ["a", "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
+  { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 10], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int32", as_float = { b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = "float32", as_float = { a = "nearest" }, result = "float32" },
+  { a = "float32", b = "int64", as_float = { b = "nearest" }, result = "float32" },
+  { a = "int64", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "int32", b = "int8", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = [5, 2], as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = [38, 10], b = [38, 2], as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = [38, 0], b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "b / a"
+operation = "divide floating-point numbers"
+operands = ["b", "a"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
+  { a = "float64", b = [38, 10], as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "a / 3"
+operation = "divide floating-point numbers"
+operands = ["a", "3"]
+constant_type = "int32"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "3" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { "3" = "nearest" }, result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "a / 1.5"
+operation = "divide floating-point numbers"
+operands = ["a", "1.5"]
+constant_type = [2, 1]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "1.5" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { "1.5" = "nearest" }, result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "1 / a"
+operation = "divide floating-point numbers"
+operands = ["1", "a"]
+constant_type = "int32"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { "1" = "nearest" }, result = "float32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "(a + b) / b"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"] }, "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float32", result = "float32" },
+  { a = "float64", b = [38, 10], inner = "float64", inner_as_float = { b = "nearest" }, as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "a / (b / a)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "a"] }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = "float32", b = "float32", inner = "float32", result = "float32" },
+  { a = "float64", b = [38, 10], inner = "float64", inner_as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "-a / b"
+operation = "divide floating-point numbers"
+operands = [{ operation = "negate a whole number", operands = ["a"], past = "error" }, "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+]

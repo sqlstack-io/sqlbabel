@@ -38,7 +38,11 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             Some(vec![Piece::Sql("-"), Piece::Operand(0)])
         }
         Operation::FloatArithmetic { operator, past, .. } => float_arithmetic(operator, past),
-        Operation::FloatDivide { on_zero, past, .. } => float_divide(on_zero, past),
+        Operation::FloatDivide {
+            width,
+            on_zero,
+            past,
+        } => float_divide(width, on_zero, past),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
         Operation::WholeArithmetic {
             operator,

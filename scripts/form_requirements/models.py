@@ -22,6 +22,21 @@ class WholeType:
 
 
 @dataclass(frozen=True)
+class FloatType:
+    """A floating-point number of `bits` bits: 32 or 64."""
+
+    bits: int
+
+
+@dataclass(frozen=True)
+class FloatResult:
+    """An operation's answer. `past` is one too large, or rounded to zero from another number."""
+
+    number: float
+    past: bool
+
+
+@dataclass(frozen=True)
 class Extreme:
     """A value a type must be tested on, as text; `None` is NULL."""
 

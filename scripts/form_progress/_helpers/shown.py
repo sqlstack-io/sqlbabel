@@ -7,10 +7,10 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from scripts.form_progress.constants import DECIMAL, WHOLE
+from scripts.form_progress.constants import DECIMAL, FLOAT, WHOLE
 from scripts.form_progress.exceptions import ShowFormsError
 from scripts.form_progress.models import Requirement, Shown
-from scripts.form_requirements.models import DecimalType, WholeType
+from scripts.form_requirements.models import DecimalType, FloatType, WholeType
 from scripts.form_requirements.types import NumberType
 
 
@@ -32,9 +32,15 @@ def stored_columns(
 ) -> tuple[tuple[str, NumberType], ...]:
     """The types the writer counts on the columns having on its warehouse."""
     return tuple(
-        (name, WholeType(*kind[WHOLE]) if WHOLE in kind else DecimalType(*kind[DECIMAL]))
+        (name, _number_type(kind))
         for name, kind in zip(requirement.columns, written["columns"], strict=True)
     )
+
+
+def _number_type(kind: dict[str, Any]) -> NumberType:
+    if FLOAT in kind:
+        return FloatType(kind[FLOAT])
+    return WholeType(*kind[WHOLE]) if WHOLE in kind else DecimalType(*kind[DECIMAL])
 
 
 def _question(requirement: Requirement) -> str:
@@ -51,6 +57,8 @@ def _question(requirement: Requirement) -> str:
 
 
 def _kind(kind: NumberType) -> dict[str, Any]:
+    if isinstance(kind, FloatType):
+        return {FLOAT: kind.bits}
     if isinstance(kind, WholeType):
         return {WHOLE: [kind.bits, kind.signed]}
     return {DECIMAL: [kind.precision, kind.scale]}

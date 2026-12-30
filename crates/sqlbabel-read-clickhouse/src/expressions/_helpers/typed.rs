@@ -44,6 +44,10 @@ pub(crate) fn typed(
         Expression::Div(sides) => {
             divide(typed(&sides.left, columns)?, typed(&sides.right, columns)?)
         }
+        Expression::Function(call) if is_plain(call, "divide") => match call.args.as_slice() {
+            [left, right] => divide(typed(left, columns)?, typed(right, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
         Expression::Function(call) if is_plain(call, "divideDecimal") => {
             match call.args.as_slice() {
                 [left, right] => {

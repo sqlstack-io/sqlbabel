@@ -18,8 +18,12 @@ pub(crate) fn float_arithmetic(operator: Operator, past: PastFloat) -> Option<Ve
     ])
 }
 
-/// `/`, which fails on zero unless the dividend is NaN.
-pub(crate) fn float_divide(on_zero: FloatOnZero, past: PastFloat) -> Option<Vec<Piece>> {
+/// `/`, which fails on zero unless the dividend is NaN. Every branch keeps the width.
+pub(crate) fn float_divide(
+    width: FloatWidth,
+    on_zero: FloatOnZero,
+    past: PastFloat,
+) -> Option<Vec<Piece>> {
     if past != PastFloat::Error {
         return None;
     }
@@ -32,7 +36,12 @@ pub(crate) fn float_divide(on_zero: FloatOnZero, past: PastFloat) -> Option<Vec<
             Piece::Operand(0),
             Piece::Sql(" * CAST(CASE WHEN LEFT(CAST("),
             Piece::Operand(1),
-            Piece::Sql(" AS text), 1) = '-' THEN '-inf' ELSE 'inf' END AS float8) ELSE "),
+            Piece::Sql(" AS text), 1) = '-' THEN '-inf' ELSE 'inf' END AS "),
+            Piece::Sql(match width {
+                FloatWidth::Double => "float8",
+                FloatWidth::Single => "real",
+            }),
+            Piece::Sql(") ELSE "),
             Piece::Operand(0),
             Piece::Sql(" / "),
             Piece::Operand(1),
@@ -43,7 +52,9 @@ pub(crate) fn float_divide(on_zero: FloatOnZero, past: PastFloat) -> Option<Vec<
             Piece::Operand(1),
             Piece::Sql(" = 0 AND "),
             Piece::Operand(0),
-            Piece::Sql(" = 'NaN' THEN 1 / "),
+            Piece::Sql(" = 'NaN' THEN "),
+            Piece::Operand(1),
+            Piece::Sql(" / "),
             Piece::Operand(1),
             Piece::Sql(" ELSE "),
             Piece::Operand(0),

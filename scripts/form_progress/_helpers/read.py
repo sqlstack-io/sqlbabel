@@ -9,11 +9,14 @@ from typing import Any
 
 from scripts.form_progress.constants import (
     AS_DECIMAL,
+    AS_FLOAT,
     BY_VALUE,
     DEFAULTS,
     DIVIDE,
+    FLOAT,
     REQUIREMENTS_DIRECTORY,
     ROUNDING,
+    RULE,
     SAME_VALUE,
     SETTINGS,
     UPPER_CASE_NAMES,
@@ -23,7 +26,7 @@ from scripts.form_progress.exceptions import ConflictingAnswersError
 from scripts.form_progress.models import AnswerFile, NotCovered, Requirement, SavedAnswers, Step
 from scripts.form_progress.types import Operand
 from scripts.form_requirements._helpers.wholes import whole_type
-from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements.models import DecimalType, FloatType
 from scripts.form_requirements.types import NumberType
 
 
@@ -74,9 +77,11 @@ def parse_requirements(text: str) -> tuple[Requirement, ...]:
 
 
 def number_type(value: Any) -> NumberType | None:
-    """Digits and decimals, or a whole number's name. `None` when the values decide."""
+    """Digits and decimals, or a name such as `int64`. `None` when the values decide."""
     if value in (None, BY_VALUE):
         return None
+    if isinstance(value, str) and value.startswith(FLOAT):
+        return FloatType(int(value.removeprefix(FLOAT)))
     return whole_type(value) if isinstance(value, str) else DecimalType(*value)
 
 
@@ -84,9 +89,11 @@ def _asks(*, entry: dict[str, Any], types: dict[str, Any], upper: bool) -> Opera
     """What the whole expression must be read as."""
     operation: str = entry.get("operation", DIVIDE)
     operands: tuple[Operand, ...] = tuple(
-        _as_decimal(
+        _converted(
             operand=_operand(value=value, outer=operation, entry=entry, types=types, upper=upper),
             decimal=types.get("as_decimal", {}).get(value if isinstance(value, str) else "inner"),
+            rule=types.get("as_float", {}).get(value if isinstance(value, str) else "inner"),
+            result=types.get("result"),
         )
         for value in entry["operands"]
     )
@@ -111,9 +118,11 @@ def _operand(
     return _step(
         operation=table.get("operation", outer),
         operands=tuple(
-            _as_decimal(
+            _converted(
                 operand=_stored(name=name, upper=upper),
                 decimal=types.get("inner_as_decimal", {}).get(name),
+                rule=types.get("inner_as_float", {}).get(name),
+                result=types.get("inner"),
             )
             for name in table["operands"]
         ),
@@ -122,8 +131,12 @@ def _operand(
     )
 
 
-def _as_decimal(*, operand: Operand, decimal: list[int] | None) -> Operand:
-    """The operand turned into this decimal first, where the types say so."""
+def _converted(
+    *, operand: Operand, decimal: list[int] | None, rule: str | None, result: Any
+) -> Operand:
+    """The operand turned into this decimal, or into floating point, where the types say so."""
+    if rule is not None:
+        return _step(operation=AS_FLOAT, operands=(operand,), result=result, settings={RULE: rule})
     if decimal is None:
         return operand
     return _step(operation=AS_DECIMAL, operands=(operand,), result=decimal, settings={})

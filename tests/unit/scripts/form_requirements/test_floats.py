@@ -1,0 +1,80 @@
+"""Floating-point answers worked out by hand, and the values that tell rounding rules apart."""
+
+from __future__ import annotations
+
+from fractions import Fraction
+
+import pytest
+
+from scripts.form_requirements.main.as_float import as_float
+from scripts.form_requirements.main.float_result import float_result
+from scripts.form_requirements.main.halfway_steps import halfway_steps
+from scripts.form_requirements.models import FloatResult, FloatType
+from tests.unit.scripts.form_requirements._test_types import (
+    FloatResultTestCase,
+    HalfwayTestCase,
+)
+
+_DOUBLE: FloatType = FloatType(64)
+_SINGLE: FloatType = FloatType(32)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FloatResultTestCase("rounded once", "add", 0.1, 0.2, _DOUBLE, "0.30000000000000004", False),
+        FloatResultTestCase(
+            "a tie goes to the even one", "add", 1.0, 2.0**-53, _DOUBLE, "1.0", False
+        ),
+        FloatResultTestCase("in 32 bits", "divide", 1.0, 3.0, _SINGLE, "0.3333333432674408", False),
+        FloatResultTestCase("past the largest", "multiply", 1e200, -1e200, _DOUBLE, "-inf", True),
+        FloatResultTestCase("past it in 32 bits", "multiply", 1e30, 1e30, _SINGLE, "inf", True),
+        FloatResultTestCase("rounded to zero", "divide", -5e-324, 2.0, _DOUBLE, "-0.0", True),
+        FloatResultTestCase("the smallest", "divide", 5e-324, 1.5, _DOUBLE, "5e-324", False),
+        FloatResultTestCase("exactly zero", "subtract", 1.5, 1.5, _DOUBLE, "0.0", False),
+        FloatResultTestCase("by negative zero", "divide", 1.0, -0.0, _DOUBLE, "-inf", False),
+        FloatResultTestCase("zero by zero", "divide", 0.0, 0.0, _DOUBLE, "nan", False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_two_numbers_when_worked_out_then_the_answer_is_rounded_once(
+    test_case: FloatResultTestCase,
+) -> None:
+    found: FloatResult = float_result(
+        operator=test_case.operator,
+        left=test_case.left,
+        right=test_case.right,
+        kind=test_case.kind,
+    )
+    assert (repr(found.number), found.past) == (test_case.expected_number, test_case.expected_past)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        HalfwayTestCase("17 digits, no decimals", 17, 0, "nearest", "digits, then divide", True),
+        HalfwayTestCase("18 digits", 18, 6, "nearest", "digits, then divide", False),
+        HalfwayTestCase("38 digits", 38, 10, "nearest", "digits, then divide", False),
+        HalfwayTestCase(
+            "19 digits, twice", 19, 0, "nearest", "digits to 64 bits, then divide", True
+        ),
+        HalfwayTestCase(
+            "20 digits, twice", 20, 0, "nearest", "digits to 64 bits, then divide", False
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_long_decimal_when_values_are_chosen_then_they_tell_two_roundings_apart(
+    test_case: HalfwayTestCase,
+) -> None:
+    decimals: int = test_case.decimals
+    pairs: set[tuple[float, float]] = set()
+    for steps in halfway_steps(digits=test_case.digits, decimals=decimals, kind=_DOUBLE):
+        value: Fraction = Fraction(steps, 10**decimals)
+        one: float = as_float(value=value, decimals=decimals, rule=test_case.rule, kind=_DOUBLE)
+        other: float = as_float(
+            value=value, decimals=decimals, rule=test_case.other_rule, kind=_DOUBLE
+        )
+        pairs.add((one, other))
+    ones, others = zip(*pairs, strict=True)
+    assert (ones == others) is test_case.expected_same

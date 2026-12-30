@@ -4,10 +4,20 @@ from __future__ import annotations
 
 from fractions import Fraction
 
-from scripts.form_progress.constants import ADD, AS_DECIMAL, MULTIPLY, NEGATE
+from scripts.form_progress.constants import (
+    ADD,
+    AS_DECIMAL,
+    AS_FLOAT,
+    MULTIPLY,
+    NEGATE,
+    NEGATE_FLOAT,
+)
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
+from scripts.form_requirements._helpers.floats import float_name
+from scripts.form_requirements._helpers.wholes import whole_name
 from scripts.form_requirements.constants import SIGNED_128_LIMIT
+from scripts.form_requirements.models import FloatType, WholeType
 from scripts.form_requirements.types import NumberType
 
 
@@ -25,18 +35,32 @@ def kind_of(*, operand: Operand, requirement: Requirement) -> NumberType | None:
     """`None` when the values decide it."""
     if not isinstance(operand, Step):
         return requirement.columns.get(operand, requirement.constant_type)
-    if operand.operation == NEGATE:
+    if operand.operation in (NEGATE, NEGATE_FLOAT):
         return kind_of(operand=operand.operands[0], requirement=requirement)
     return operand.result
 
 
+def shape_of(kind: NumberType) -> list[int] | str:
+    """A type as the files here write it: digits and decimals, or a name such as `int64`."""
+    if isinstance(kind, FloatType):
+        return float_name(kind)
+    return whole_name(kind) if isinstance(kind, WholeType) else [kind.precision, kind.scale]
+
+
 def column_of(*, operand: Operand, requirement: Requirement) -> str | None:
-    """The column an operand is, on its own or as a decimal."""
+    """The column an operand is, on its own or turned into another type."""
     if isinstance(operand, Step):
-        if operand.operation != AS_DECIMAL:
+        if operand.operation not in (AS_DECIMAL, AS_FLOAT):
             return None
         return column_of(operand=operand.operands[0], requirement=requirement)
     return operand if operand in requirement.columns else None
+
+
+def constant_of(operand: Operand) -> str | None:
+    """The number written there, on its own or as floating point. Not for a column."""
+    if isinstance(operand, Step):
+        return constant_of(operand.operands[0]) if operand.operation == AS_FLOAT else None
+    return operand
 
 
 def signed_128(*, step: Step, numbers: list[Fraction], scales: list[int]) -> Fraction:

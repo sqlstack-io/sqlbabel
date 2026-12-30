@@ -1,18 +1,20 @@
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Rounding,
+    DecimalType, DivideResult, NumberType, OnZero, Operation, Operator, PastType, Rounding,
+    ToFloatRule,
 };
-use sqlbabel_tree::tree::models::{Node, Value};
+use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
-    NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED,
+    FLOAT_LIMITS, LONG_DIGITS, NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE, TOO_LARGE_ELSEWHERE,
+    WRAPPED,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
-    DIGIT, bigquery_multiply, clickhouse_divide, divide_to_one_decimal, postgres_arithmetic,
-    postgres_divide, whole_add,
+    DIGIT, as_float, bigquery_multiply, clickhouse_divide, divide_to_one_decimal, float_divide,
+    postgres_arithmetic, postgres_divide, whole_add,
 };
 use crate::writers::tests::test_types::{DifferenceTestCase, MissingRecipeTestCase};
 
@@ -295,6 +297,103 @@ fn given_an_answer_wider_than_the_warehouse_holds_when_writing_then_only_whole_d
             warehouse: Warehouse::ClickHouse,
             allowed: Differences::Refused,
             expected_differences: Ok(vec![]),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_floating_point_divide_when_writing_then_each_difference_is_named_only_where_it_can_show()
+{
+    let column = |name: &str| {
+        Node::Column(Column {
+            relation: None,
+            name: name.to_owned(),
+        })
+    };
+    let floats = || float_divide(column("a"), column("b"));
+    let digits = |precision: u8, rule: ToFloatRule| {
+        let kind = NumberType::Decimal(DecimalType {
+            precision,
+            scale: 2,
+        });
+        as_float(column("b"), kind, rule)
+    };
+    let long = || float_divide(column("a"), digits(38, ToFloatRule::LongDigitsThenDivide));
+    let exact = || {
+        float_divide(
+            digits(10, ToFloatRule::Nearest),
+            as_float(
+                Node::Value(Value::Integer(3)),
+                NumberType::Decimal(DIGIT),
+                ToFloatRule::Nearest,
+            ),
+        )
+    };
+    let test_cases = [
+        DifferenceTestCase {
+            description: "DuckDB has the same limits",
+            node: floats(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "PostgreSQL fails past them, which is named",
+            node: floats(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![FLOAT_LIMITS]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that and names it",
+            node: floats(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "divide floating-point numbers",
+                difference: FLOAT_LIMITS.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "a decimal over a number that is not zero never comes near them",
+            node: exact(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "ClickHouse rounds a long decimal its own way",
+            node: long(),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "elsewhere its last bit can differ, which is named",
+            node: long(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![LONG_DIGITS]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that and names it",
+            node: long(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "number as floating point",
+                difference: LONG_DIGITS.name,
+            }),
         },
     ];
 

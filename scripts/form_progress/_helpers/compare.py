@@ -6,9 +6,9 @@ from decimal import Decimal
 from fractions import Fraction
 from typing import Any
 
-from scripts.form_progress._helpers.held import is_too_large_elsewhere
 from scripts.form_progress._helpers.meaning import is_quotient_cut, is_wrapped, right_answer
 from scripts.form_progress._helpers.shown import stored_columns
+from scripts.form_progress._helpers.steps import kind_of
 from scripts.form_progress.constants import (
     BOTH_DIFFER,
     DIVIDE,
@@ -28,6 +28,8 @@ from scripts.form_progress.constants import (
     WRAPPED,
     WRONG,
 )
+from scripts.form_progress.main.float_row import float_row
+from scripts.form_progress.main.too_large_elsewhere import is_too_large_elsewhere
 from scripts.form_progress.models import (
     AnswerFile,
     Requirement,
@@ -37,6 +39,7 @@ from scripts.form_progress.models import (
     Worked,
 )
 from scripts.form_progress.types import Answer, Operand, Row
+from scripts.form_requirements.models import FloatType
 
 
 def direction_outcome(
@@ -60,10 +63,23 @@ def direction_outcome(
     )
     if own is None or theirs is None or not set(rows) <= own.answers.keys() & theirs.answers.keys():
         return NOT_TESTED
-    named: object = written.get("differences")
-    differences: list[object] = named if isinstance(named, list) else []
+    differences: list[str] = [str(name) for name in written.get("differences", [])]
     overflows: bool = False
+    is_float: bool = isinstance(
+        kind_of(operand=requirement.asks, requirement=requirement), FloatType
+    )
     for row in rows:
+        if is_float:
+            outcome: str = float_row(
+                requirement=requirement,
+                row=row,
+                pair=(own.answers[row], theirs.answers[row]),
+                differences=[] if requirement.warehouse == target else differences,
+            )
+            if outcome == WRONG:
+                return WRONG
+            overflows = overflows or outcome == OVERFLOW_DIFFERS
+            continue
         if _same(
             left=own.answers[row],
             right=theirs.answers[row],
@@ -95,7 +111,7 @@ def _same(*, left: Answer, right: Answer, every_digit: bool) -> bool:
 
 
 def _is_allowed(
-    *, requirement: Requirement, row: Row, pair: tuple[Answer, Answer], differences: list[object]
+    *, requirement: Requirement, row: Row, pair: tuple[Answer, Answer], differences: list[str]
 ) -> bool:
     """Whether a difference the writer named covers these two answers."""
     own, theirs = pair

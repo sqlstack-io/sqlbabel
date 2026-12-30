@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from scripts.form_progress.types import Answer
+from scripts.form_progress.models import Requirement
+from scripts.form_progress.types import Answer, Row
 from scripts.form_requirements.types import NumberType
 
 
@@ -71,3 +72,23 @@ class KeptAsTestCase:
     description: str
     kept_as: dict[str, NumberType] | None
     expected_outcome: str
+
+
+@dataclass(frozen=True)
+class FloatRowTestCase:
+    description: str
+    requirement: Requirement
+    row: Row
+    own: Answer
+    theirs: Answer
+    differences: list[str]
+    expected_outcome: str
+
+
+@dataclass(frozen=True)
+class OwnFloatTestCase:
+    description: str
+    requirement: Requirement
+    row: Row
+    own: Answer
+    expected_match: bool

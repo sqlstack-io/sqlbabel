@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from scripts.form_requirements.models import DecimalType, NestedDivide, WholeType
+from scripts.form_requirements.models import DecimalType, FloatType, NestedDivide, WholeType
 
 
 @dataclass(frozen=True)
@@ -57,3 +57,24 @@ class ExtremesTestCase:
     kind: WholeType
     beside: tuple[DecimalType, ...]
     expected_values: set[str | None]
+
+
+@dataclass(frozen=True)
+class FloatResultTestCase:
+    description: str
+    operator: str
+    left: float
+    right: float
+    kind: FloatType
+    expected_number: str
+    expected_past: bool
+
+
+@dataclass(frozen=True)
+class HalfwayTestCase:
+    description: str
+    digits: int
+    decimals: int
+    rule: str
+    other_rule: str
+    expected_same: bool

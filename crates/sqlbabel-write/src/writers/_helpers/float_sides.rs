@@ -13,7 +13,7 @@ const ONCE_ROUNDED_PRECISION: u8 = 19;
 /// The most bits of a whole number ClickHouse adds to, takes from or multiplies by a floating-point one.
 const ONCE_ROUNDED_BITS: u16 = 64;
 
-/// `operands` without each conversion `warehouse` makes by itself, which it does only beside a floating-point number.
+/// `operands` without each conversion `warehouse` makes by itself, which it does only beside a floating-point number. One conversion is enough for the other side to follow.
 pub(crate) fn without_conversions(operands: Vec<Node>, warehouse: Warehouse) -> Vec<Node> {
     let mut sides: Vec<Node> = operands;
     for position in 0..sides.len() {
@@ -28,7 +28,6 @@ pub(crate) fn without_conversions(operands: Vec<Node>, warehouse: Warehouse) -> 
             *side = shorter;
         }
     }
-    // when both sides are converted, one conversion is enough for the other to follow
     if let [first, second] = sides.as_mut_slice()
         && is_conversion(first)
         && is_conversion(second)
@@ -116,7 +115,9 @@ fn constant(number: &Node, width: FloatWidth, rule: ToFloatRule) -> Option<Node>
         Node::Value(Value::Decimal(decimal)) => format!("{}e-{}", decimal.unscaled, decimal.scale),
         _ => return None,
     };
-    let nearest: f64 = text.parse().ok()?;
+    let Ok(nearest) = text.parse::<f64>() else {
+        return None;
+    };
     Some(Node::Value(Value::Double(DoubleConstant {
         bits: nearest.to_bits(),
     })))

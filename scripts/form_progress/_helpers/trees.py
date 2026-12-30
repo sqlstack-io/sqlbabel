@@ -5,22 +5,24 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from scripts.form_progress._helpers.steps import kind_of
+from scripts.form_progress._helpers.steps import kind_of, shape_of
 from scripts.form_progress.constants import (
     AS_DECIMAL,
+    AS_FLOAT,
     BY_VALUE,
     DIVIDE,
+    DOUBLE,
+    FLOAT_OPERATIONS,
     INTEGER,
     NEGATE,
+    NEGATE_FLOAT,
     NEGATE_WHOLE,
     OPERANDS,
     UNSCALED,
 )
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
-from scripts.form_requirements._helpers.wholes import whole_name
-from scripts.form_requirements.models import WholeType
-from scripts.form_requirements.types import NumberType
+from scripts.form_requirements.models import FloatType
 
 
 def is_expected(*, tree: dict[str, Any], requirement: Requirement) -> bool:
@@ -33,6 +35,9 @@ def _is_operand(*, node: dict[str, Any], operand: Operand, requirement: Requirem
         return _is_step(node=node, step=operand, requirement=requirement)
     if operand in requirement.columns:
         return node == {"column": operand}
+    if DOUBLE in node or isinstance(requirement.constant_type, FloatType):
+        written: bool = isinstance(requirement.constant_type, FloatType)
+        return written and DOUBLE in node and float(node[DOUBLE]) == float(operand)
     if INTEGER in node:
         return Decimal(node[INTEGER]) == Decimal(operand)
     if UNSCALED in node:
@@ -59,21 +64,17 @@ def _is_step(*, node: dict[str, Any], step: Step, requirement: Requirement) -> b
 
 def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
     kinds: list[list[int] | str | None] = [
-        _shape(kind_of(operand=operand, requirement=requirement)) for operand in step.operands
+        shape_of(kind) if (kind := kind_of(operand=operand, requirement=requirement)) else None
+        for operand in step.operands
     ]
-    if step.operation == NEGATE:
+    result: list[int] | str = shape_of(step.result) if step.result else BY_VALUE
+    if step.operation in FLOAT_OPERATIONS:
+        return {"result": result}
+    if step.operation in (NEGATE, NEGATE_FLOAT):
         return {"value": kinds[0]}
-    if step.operation in (NEGATE_WHOLE, AS_DECIMAL):
-        return {"value": kinds[0], "result": _shape(step.result)}
+    if step.operation in (NEGATE_WHOLE, AS_DECIMAL, AS_FLOAT):
+        return {"value": kinds[0], "result": result}
     names: tuple[str, str] = (
         ("dividend", "divisor") if step.operation == DIVIDE else ("left", "right")
     )
-    return dict(zip(names, kinds, strict=True)) | {
-        "result": _shape(step.result) if step.result else BY_VALUE
-    }
-
-
-def _shape(kind: NumberType | None) -> list[int] | str | None:
-    if isinstance(kind, WholeType):
-        return whole_name(kind)
-    return [kind.precision, kind.scale] if kind else None
+    return dict(zip(names, kinds, strict=True)) | {"result": result}
