@@ -57,7 +57,7 @@ duckdb = { read = 74 }
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
 "a Databricks floating-point column" = "answers in BIGINT, and gives a wrong one past it; next"
-"a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
+"a PostgreSQL divide inside the rounding, such as ceil(a / b)" = "its decimals depend on the values; next"
 
 [ceiling.readers]
 snowflake = { read = 31, not_read = 1 }
@@ -208,7 +208,7 @@ duckdb = { read = 32 }
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
 "a Databricks floating-point column" = "answers in BIGINT, and gives a wrong one past it; next"
-"a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
+"a PostgreSQL divide inside the rounding, such as floor(a / b)" = "its decimals depend on the values; next"
 
 [floor.readers]
 snowflake = { read = 31, not_read = 1 }
@@ -452,10 +452,8 @@ duckdb = { read = 54 }
 "duckdb to duckdb" = { exact = 54 }
 
 [round-halves-to-even.not_covered]
-"a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
-"a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
 
 [round-halves-to-even.readers]
 snowflake = { read = 28, not_read = 1 }
@@ -559,7 +557,7 @@ duckdb = { read = 75 }
 "a PostgreSQL whole-number column without digits, such as trunc(a)" = "answers in floating point; next, with floating-point columns"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
-"a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
+"a PostgreSQL divide inside the rounding, such as trunc(a / b)" = "its decimals depend on the values; next"
 
 [truncate.readers]
 snowflake = { read = 39 }

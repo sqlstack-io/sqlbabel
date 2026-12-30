@@ -103,6 +103,11 @@ warehouse's own type where that differs, or `"by value"` where it has none.
 their exact ids, and `[not_covered.columns]` the kinds of column, each with the reason. `progress.toml`
 shows both. A form is not finished while anything is left out.
 
+Each `[[left_out]]` proves one of those claims. `refused` is SQL that is valid on the warehouse and that its reader
+must refuse, and `read` is SQL as close to it as possible that the reader must read. Every claim about columns needs
+one, for each warehouse and each function it is about. A claim about a feature has one when the feature is left out
+because it is not read. When a reader learns to read such SQL, it becomes a requirement with its own tree and answers.
+
 `scripts/form_requirements` works out the input rows from the types. For two columns they are NULL,
 zero, the smallest and largest values, every sign, answers a third, a half and two thirds of the way
 between two last decimals, answers as close to a last decimal or a half as the types allow, and answers

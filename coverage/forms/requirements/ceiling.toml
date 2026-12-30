@@ -10,7 +10,95 @@ form = "Ceiling"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
 "a Databricks floating-point column" = "answers in BIGINT, and gives a wrong one past it; next"
-"a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
+"a PostgreSQL divide inside the rounding, such as ceil(a / b)" = "its decimals depend on the values; next"
+
+[[left_out]]
+claim = "a BigQuery whole-number column"
+warehouse = "bigquery"
+refused = [
+  { sql = "CEIL(a)", a = "int64" },
+]
+read = { sql = "CEIL(a)", a = [38, 9] }
+
+[[left_out]]
+claim = "a PostgreSQL whole-number column without digits, such as ceil(a)"
+warehouse = "postgres"
+refused = [
+  { sql = "ceil(a)", a = "int64" },
+  { sql = "ceiling(a)", a = "int64" },
+]
+read = { sql = "ceil(a)", a = [10, 2] }
+
+[[left_out]]
+claim = "a DuckDB whole-number column"
+warehouse = "duckdb"
+refused = [
+  { sql = "ceil(a)", a = "int64" },
+]
+read = { sql = "ceil(a)", a = [10, 2] }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "snowflake"
+refused = [
+  { sql = "CEIL(a, 2)", a = "float64" },
+  { sql = "CEIL(a, -1)", a = "float64" },
+]
+read = { sql = "CEIL(a)", a = "float64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "clickhouse"
+refused = [
+  { sql = "ceiling(a, 2)", a = "float64" },
+  { sql = "ceiling(a, -1)", a = "float64" },
+]
+read = { sql = "ceiling(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "postgres"
+refused = [
+  { sql = "ceil(a)", a = "float32" },
+]
+read = { sql = "ceil(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "clickhouse"
+refused = [
+  { sql = "ceiling(a)", a = "float32" },
+]
+read = { sql = "ceiling(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "duckdb"
+refused = [
+  { sql = "ceil(a)", a = "float32" },
+]
+read = { sql = "ceil(a)", a = "float64" }
+
+[[left_out]]
+claim = "a Databricks floating-point column"
+warehouse = "databricks"
+refused = [
+  { sql = "ceil(a)", a = "float64" },
+  { sql = "ceiling(a)", a = "float64" },
+  { sql = "ceil(a, 0)", a = "float64" },
+  { sql = "ceil(a, 2)", a = "float64" },
+  { sql = "ceil(a, -1)", a = "float64" },
+  { sql = "ceil(a)", a = "float32" },
+]
+read = { sql = "ceil(a)", a = [10, 2] }
+
+[[left_out]]
+claim = "a PostgreSQL divide inside the rounding, such as ceil(a / b)"
+warehouse = "postgres"
+refused = [
+  { sql = "ceil(a / b)", a = [10, 2], b = [10, 2] },
+]
+read = { sql = "ceil(a)", a = [10, 2] }
 
 [[requirement]]
 warehouse = "snowflake"

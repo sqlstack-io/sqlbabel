@@ -10,6 +10,84 @@ form = "Round, halves away from zero"
 "a 32-bit floating-point column" = "next, with its own rows"
 "a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
 
+[[left_out]]
+claim = "a BigQuery whole-number column"
+warehouse = "bigquery"
+refused = [
+  { sql = "ROUND(a)", a = "int64" },
+  { sql = "ROUND(a, -1)", a = "int64" },
+]
+read = { sql = "ROUND(a)", a = [38, 9] }
+
+[[left_out]]
+claim = "a PostgreSQL whole-number column without digits, such as round(a)"
+warehouse = "postgres"
+refused = [
+  { sql = "round(a)", a = "int64" },
+]
+read = { sql = "round(a, -1)", a = "int64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "snowflake"
+refused = [
+  { sql = "ROUND(a, 2)", a = "float64" },
+  { sql = "ROUND(a, -1)", a = "float64" },
+]
+read = { sql = "ROUND(a)", a = "float64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "databricks"
+refused = [
+  { sql = "round(a, 2)", a = "float64" },
+  { sql = "round(a, -1)", a = "float64" },
+]
+read = { sql = "round(a)", a = "float64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "bigquery"
+refused = [
+  { sql = "ROUND(a, 2)", a = "float64" },
+  { sql = "ROUND(a, -1)", a = "float64" },
+]
+read = { sql = "ROUND(a)", a = "float64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "duckdb"
+refused = [
+  { sql = "round(a, 2)", a = "float64" },
+  { sql = "round(a, -1)", a = "float64" },
+]
+read = { sql = "round(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "databricks"
+refused = [
+  { sql = "round(a)", a = "float32" },
+]
+read = { sql = "round(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "duckdb"
+refused = [
+  { sql = "round(a)", a = "float32" },
+]
+read = { sql = "round(a)", a = "float64" }
+
+[[left_out]]
+claim = "a PostgreSQL divide inside the rounding, such as round(a / b)"
+warehouse = "postgres"
+refused = [
+  { sql = "round(a / b)", a = [10, 2], b = [10, 2] },
+  { sql = "round(a / b, 1)", a = [10, 2], b = [10, 2] },
+]
+read = { sql = "round(a)", a = [10, 2] }
+
 [[requirement]]
 warehouse = "snowflake"
 features = ["sf.functions.round.round", "sf.functions.round.round-expr-scale"]

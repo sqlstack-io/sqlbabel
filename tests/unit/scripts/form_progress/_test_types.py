@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from scripts.form_progress.models import Requirement
+from scripts.form_progress.models import Requirement, Shown
 from scripts.form_progress.types import Answer, Row
 from scripts.form_requirements.types import NumberType
 
@@ -55,6 +55,14 @@ class OverflowTestCase:
 class FeatureTestCase:
     description: str
     left_out: dict[str, str]
+    expected_problems: list[str]
+
+
+@dataclass(frozen=True)
+class LeftOutTestCase:
+    description: str
+    claims: dict[str, str]
+    shown: tuple[Shown, Shown]
     expected_problems: list[str]
 
 

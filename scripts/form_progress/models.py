@@ -44,6 +44,17 @@ class NotCovered:
 
 
 @dataclass(frozen=True)
+class LeftOutExample:
+    """SQL a form leaves out, which the reader must refuse, or SQL beside it that it must read."""
+
+    claim: str
+    warehouse: str
+    sql: str
+    columns: dict[str, NumberType]
+    is_refused: bool
+
+
+@dataclass(frozen=True)
 class Worked:
     """An answer worked out by hand, and whether it or a number on the way is past its type."""
 

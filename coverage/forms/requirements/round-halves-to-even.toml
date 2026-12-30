@@ -4,10 +4,78 @@
 form = "Round, halves to even"
 
 [not_covered.columns]
-"a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
-"a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "databricks"
+refused = [
+  { sql = "bround(a, 2)", a = "float64" },
+  { sql = "bround(a, -1)", a = "float64" },
+]
+read = { sql = "bround(a)", a = "float64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "clickhouse"
+refused = [
+  { sql = "round(a, 2)", a = "float64" },
+  { sql = "round(a, -1)", a = "float64" },
+]
+read = { sql = "round(a)", a = "float64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "clickhouse"
+refused = [
+  { sql = "roundBankers(a, 2)", a = "float64" },
+  { sql = "roundBankers(a, -1)", a = "float64" },
+]
+read = { sql = "roundBankers(a)", a = "float64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "duckdb"
+refused = [
+  { sql = "round_even(a, 2)", a = "float64" },
+  { sql = "round_even(a, -1)", a = "float64" },
+]
+read = { sql = "round_even(a, 0)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "databricks"
+refused = [
+  { sql = "bround(a)", a = "float32" },
+  { sql = "rint(a)", a = "float32" },
+]
+read = { sql = "bround(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "postgres"
+refused = [
+  { sql = "round(a)", a = "float32" },
+]
+read = { sql = "round(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "clickhouse"
+refused = [
+  { sql = "round(a)", a = "float32" },
+  { sql = "roundBankers(a)", a = "float32" },
+]
+read = { sql = "round(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "duckdb"
+refused = [
+  { sql = "round_even(a, 0)", a = "float32" },
+]
+read = { sql = "round_even(a, 0)", a = "float64" }
 
 [[requirement]]
 warehouse = "snowflake"
