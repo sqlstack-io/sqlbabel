@@ -175,6 +175,15 @@ impl<'sql> Parser<'sql> {
         }
         let word: String = token.value.to_ascii_uppercase();
         match word.as_str() {
+            "READTEXT" | "WRITETEXT" | "UPDATETEXT" => self.text_statement(&word),
+            "ENABLE" | "DISABLE" if self.kw_at(1, "TRIGGER") => self.trigger_state(&word),
+            "CREATE" | "UPDATE" if self.kw_at(1, "STATISTICS") => self.statistics(&word),
+            "ALTER" if self.kw_at(1, "PARTITION") && self.kw_at(2, "SCHEME") => {
+                self.partition_scheme()
+            }
+            "EXEC" | "EXECUTE" if self.kw_at(1, "AS") => self.impersonation(),
+            "REVERT" => self.revert(),
+            "WAITFOR" if self.kw_in(1, &["DELAY", "TIME"]) => self.wait_for(),
             "SELECT" => self.query_statement(),
             "WITH" => {
                 let with = self.with_clause()?;
@@ -248,7 +257,7 @@ impl<'sql> Parser<'sql> {
             "THROW" => {
                 self.at += 1;
                 if !self.statement_ends() {
-                    return Err(self.gap("throw", start));
+                    return self.throw_payload();
                 }
                 if self.catches == 0 {
                     return Err(self.error_with(THROW_OUTSIDE_CATCH));
@@ -261,6 +270,7 @@ impl<'sql> Parser<'sql> {
                     }),
                 ]))))
             }
+            "RAISERROR" if self.char_at(1, '(') => self.raise_error(),
             "RAISERROR" => Err(self.gap("raiserror", start)),
             word if UNREAD_STATEMENTS.contains(&word) => Err(self.gap("statement", start)),
             "END" if self.kw_at(1, "CONVERSATION") => Err(self.gap("statement", start)),
@@ -270,7 +280,7 @@ impl<'sql> Parser<'sql> {
     }
 
     /// Whether the statement ends here: the input's end, a `;`, or a word that starts another.
-    fn statement_ends(&self) -> bool {
+    pub(crate) fn statement_ends(&self) -> bool {
         self.at_end()
             || self.is_char(';')
             || self.kw_in(
@@ -384,7 +394,23 @@ impl<'sql> Parser<'sql> {
                     mark: None,
                 })))
             }
-            Some("DISTRIBUTED") => Err(self.gap("distributed_transaction", start)),
+            Some("DISTRIBUTED") => {
+                self.at += 1;
+                if !self.eat_kw("TRAN") {
+                    self.expect_kw("TRANSACTION")?;
+                }
+                let name = self.transaction_name()?;
+                if self.kw("WITH") {
+                    return Err(self.gap("transaction_mark", start));
+                }
+                Ok(Expression::Transaction(Box::new(Transaction {
+                    this: name,
+                    modes: Some(Box::new(var("DISTRIBUTED"))),
+                    mark: None,
+                    behavior: None,
+                    transaction_keyword: false,
+                })))
+            }
             Some("TRY") => {
                 self.at += 1;
                 let try_body: Vec<Expression> = self.block_body(&["END", "TRY"])?;
@@ -530,12 +556,23 @@ impl<'sql> Parser<'sql> {
     fn set_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.expect_kw("SET")?;
+        if self.kw_in(0, &["OFFSETS", "IDENTITY_INSERT"]) {
+            return self.target_setting();
+        }
         if let Some(token) = self
             .peek()
             .cloned()
             .filter(|token| token.kind == TokenKind::Variable)
         {
             self.at += 1;
+            if self.is_char('.')
+                && self
+                    .peek_at(1)
+                    .is_some_and(|name| name.value.eq_ignore_ascii_case("modify"))
+                && self.char_at(2, '(')
+            {
+                return self.set_mutation(variable(&token));
+            }
             let operator: String = match self.peek() {
                 Some(next) if next.kind == TokenKind::Char('=') => "=".to_owned(),
                 _ if self.assignment_at(0) => self
@@ -596,9 +633,6 @@ impl<'sql> Parser<'sql> {
     fn execute_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.at += 1;
-        if self.kw("AS") {
-            return Err(self.gap("execute_as", start));
-        }
         if self.is_char('(') {
             self.at += 1;
             let text: Expression = self.execute_text()?;

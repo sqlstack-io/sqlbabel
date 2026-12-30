@@ -30,13 +30,7 @@ impl<'sql> Parser<'sql> {
             Some("UPDATE") => self.update_statement()?,
             Some("DELETE") => self.delete_statement()?,
             Some("MERGE") => return Err(self.gap("merge_with", self.offset())),
-            _ => {
-                let mut query: Expression = self.query_expression()?;
-                set_with(&mut query, with);
-                let query: Expression = self.browse_clause(query)?;
-                self.query_tail()?;
-                return Ok(query);
-            }
+            _ => return self.cte_query(with),
         };
         set_with(&mut statement, with);
         Ok(statement)

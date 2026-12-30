@@ -3,10 +3,28 @@
 use serde_json::Value;
 
 use crate::parse::main::parse_strict::parse_strict;
-use crate::parse::tests::helpers::{identifier_texts, verdict};
+use crate::parse::tests::helpers::{identifier_texts, operand_disagreements, verdict};
 use crate::parse::tests::test_types::{
-    ExpectedVerdict, NodeSpanTestCase, RangeTestCase, SpanTestCase, ValueTestCase, VerdictTestCase,
+    ExpectedVerdict, NodeSpanTestCase, RangeTestCase, ReceiptsTestCase, SpanTestCase,
+    ValueTestCase, VerdictTestCase,
 };
+
+#[test]
+fn given_statement_operands_when_parsing_then_arguments_and_options_keep_their_roles() {
+    let test_cases = [ReceiptsTestCase {
+        description: "statement operands, options and syntax refusals",
+        receipts: include_str!("fixtures/statement_operands.jsonl"),
+        expected_disagreements: Vec::new(),
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            operand_disagreements(test_case.receipts),
+            test_case.expected_disagreements,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
@@ -325,9 +343,9 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
             expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
-            description: "a THROW with arguments is a gap",
+            description: "a THROW with arguments needs no CATCH",
             sql: "THROW 50000, 'x', 1",
-            expected_verdict: ExpectedVerdict::Gap("throw"),
+            expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
             description: "BREAK outside a WHILE is refused (135)",
