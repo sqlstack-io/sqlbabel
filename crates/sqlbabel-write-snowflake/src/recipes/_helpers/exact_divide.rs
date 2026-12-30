@@ -47,7 +47,15 @@ pub(crate) fn exact_divide(
             ]);
             divide
         }
-        Rounding::HalfToEven => return None,
+        Rounding::HalfToEven => {
+            divide.insert(0, Piece::Sql("ROUND("));
+            divide.extend([
+                Piece::Sql(", "),
+                Piece::Number(result.scale.into()),
+                Piece::Sql(", 'HALF_TO_EVEN')"),
+            ]);
+            divide
+        }
     };
     Some(cast(rounded, result.precision, result.scale))
 }

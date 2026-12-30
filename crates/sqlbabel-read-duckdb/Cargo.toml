@@ -10,6 +10,7 @@ publish = false
 rust-version.workspace = true
 
 [dependencies]
+sqlbabel-syntax.workspace = true
 sqlbabel-tree.workspace = true
 
 [lints]

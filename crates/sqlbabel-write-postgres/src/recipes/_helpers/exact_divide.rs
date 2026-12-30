@@ -15,28 +15,45 @@ pub(crate) fn exact_divide(
         .checked_add(divisor.precision)?
         .max(dividend.scale);
     let whole = dividend.precision.checked_sub(dividend.scale)?;
-    let mut divide = vec![Piece::Sql(match rounding {
-        Rounding::HalfAwayFromZero => "ROUND(",
-        Rounding::TowardZero => "TRUNC(",
-        Rounding::HalfToEven => return None,
-    })];
-    divide.extend(cast(
+    let mut own = cast(
         vec![Piece::Operand(0)],
         whole.checked_add(decimals)?,
         decimals,
-    ));
-    divide.push(Piece::Sql(" / "));
-    divide.extend(cast(
+    );
+    own.push(Piece::Sql(" / "));
+    own.extend(cast(
         vec![Piece::Operand(1)],
         divisor.precision,
         divisor.scale,
     ));
-    divide.extend([
-        Piece::Sql(", "),
-        Piece::Number(result.scale.into()),
-        Piece::Sql(")"),
-    ]);
+    let scale = Piece::Number(result.scale.into());
+    let divide = match rounding {
+        Rounding::HalfAwayFromZero => rounded("ROUND(", own, scale),
+        Rounding::TowardZero => rounded("TRUNC(", own, scale),
+        Rounding::HalfToEven => {
+            let mut pieces = vec![
+                Piece::Sql("(SELECT CASE WHEN q * "),
+                Piece::Number(10_u128.checked_pow(result.scale.into())?),
+                Piece::Sql(" % 2 IN (0.5, -0.5) THEN TRUNC(q, "),
+                scale,
+                Piece::Sql(") ELSE ROUND(q, "),
+                scale,
+                Piece::Sql(") END FROM (SELECT "),
+            ];
+            pieces.extend(own);
+            pieces.push(Piece::Sql(" AS q) AS d)"));
+            pieces
+        }
+    };
     Some(cast(divide, result.precision, result.scale))
+}
+
+/// `value` through a rounding function that takes the decimals to keep.
+fn rounded(function: &'static str, value: Vec<Piece>, scale: Piece) -> Vec<Piece> {
+    let mut pieces = vec![Piece::Sql(function)];
+    pieces.extend(value);
+    pieces.extend([Piece::Sql(", "), scale, Piece::Sql(")")]);
+    pieces
 }
 
 /// PostgreSQL's own divide. The casts keep each side's decimals, which it reads, and keep a whole number from being divided as an integer.

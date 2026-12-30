@@ -3,7 +3,10 @@
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
-/// `divideDecimal` drops the decimals past the ones asked for. One extra decimal is enough to round the rest.
+/// The most digits `divideDecimal` answers in.
+const MAX_PRECISION: u8 = 76;
+
+/// `divideDecimal` drops the decimals past the ones asked for. One extra decimal is enough to round halves away from zero. Halves to even need one more than the divisor has digits, to tell a half from just past it. `None` when that needs more than 76 digits.
 pub(crate) fn exact_divide(
     dividend: DecimalType,
     divisor: DecimalType,
@@ -13,8 +16,21 @@ pub(crate) fn exact_divide(
     let (extra, start, end) = match rounding {
         Rounding::HalfAwayFromZero => (1, "round(divideDecimal(", true),
         Rounding::TowardZero => (0, "divideDecimal(", false),
-        Rounding::HalfToEven => return None,
+        Rounding::HalfToEven => (
+            divisor.precision.checked_add(1)?,
+            "roundBankers(divideDecimal(",
+            true,
+        ),
     };
+    let digits = dividend
+        .precision
+        .checked_sub(dividend.scale)?
+        .checked_add(divisor.scale)?
+        .checked_add(result.scale)?
+        .checked_add(extra)?;
+    if digits > MAX_PRECISION {
+        return None;
+    }
     let mut divide = vec![Piece::Sql(start)];
     divide.extend(cast(
         vec![Piece::Operand(0)],

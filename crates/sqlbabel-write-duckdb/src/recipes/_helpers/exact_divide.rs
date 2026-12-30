@@ -48,7 +48,12 @@ pub(crate) fn exact_divide(
                 Piece::Sql(")"),
             ],
         ),
-        Rounding::HalfToEven => return None,
+        Rounding::HalfToEven => (
+            "decimal_division(",
+            cast(vec![Piece::Operand(0)], dividend.precision, dividend.scale),
+            result.scale,
+            vec![Piece::Sql(")")],
+        ),
     };
     if whole.checked_add(decimals)? > MAX_PRECISION {
         return None;

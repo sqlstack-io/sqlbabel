@@ -1658,6 +1658,7 @@ dependencies = [
 name = "sqlbabel-read-duckdb"
 version = "0.171.1"
 dependencies = [
+ "sqlbabel-syntax",
  "sqlbabel-tree",
 ]
 

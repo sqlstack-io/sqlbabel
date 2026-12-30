@@ -35,11 +35,19 @@ pub(crate) fn exact_divide(
     if whole.checked_add(divisor.scale)?.checked_add(decimals)? > MAX_PRECISION {
         return None;
     }
-    let divide = divided(dividend, precision, divisor.scale);
+    let mut divide = divided(dividend, precision, divisor.scale);
     let rounded = match rounding {
         Rounding::HalfAwayFromZero => divide,
         Rounding::TowardZero => cut_off(divide, result.scale),
-        Rounding::HalfToEven => return None,
+        Rounding::HalfToEven => {
+            divide.insert(0, Piece::Sql("BROUND("));
+            divide.extend([
+                Piece::Sql(", "),
+                Piece::Number(result.scale.into()),
+                Piece::Sql(")"),
+            ]);
+            divide
+        }
     };
     Some(cast(rounded, result.precision, result.scale))
 }

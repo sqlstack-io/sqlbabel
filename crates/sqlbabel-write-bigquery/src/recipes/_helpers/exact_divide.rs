@@ -36,7 +36,7 @@ pub(crate) fn exact_divide(
     let round = match rounding {
         Rounding::HalfAwayFromZero => "CAST(ROUND(CAST(",
         Rounding::TowardZero => "CAST(TRUNC(CAST(",
-        Rounding::HalfToEven => return None,
+        Rounding::HalfToEven => "CAST(ROUND(CAST(",
     };
     let kind = if fits_numeric(result) {
         ") AS NUMERIC)"
@@ -50,6 +50,11 @@ pub(crate) fn exact_divide(
         Piece::Operand(1),
         Piece::Sql(" AS BIGNUMERIC), "),
         Piece::Number(result.scale.into()),
+        Piece::Sql(if rounding == Rounding::HalfToEven {
+            ", 'ROUND_HALF_EVEN'"
+        } else {
+            ""
+        }),
         Piece::Sql(kind),
     ])
 }
