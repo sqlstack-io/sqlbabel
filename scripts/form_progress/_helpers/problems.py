@@ -8,9 +8,13 @@ from scripts.form_progress.models import Requirement
 
 
 def feature_problems(
-    *, form_list: FormList, name: str, requirements: tuple[Requirement, ...]
+    *,
+    form_list: FormList,
+    name: str,
+    requirements: tuple[Requirement, ...],
+    not_covered: dict[str, str],
 ) -> list[str]:
-    """Features the form list puts in the form that no requirement covers, and the other way."""
+    """Features listed under the form that no requirement covers or leaves out, and the reverse."""
     if not requirements:
         return [f"{name} has no requirements"]
     form: str = requirements[0].form
@@ -27,8 +31,14 @@ def feature_problems(
         for requirement in requirements:
             if requirement.warehouse == warehouse:
                 covered.update(requirement.features)
-        problems += [f"{form}: no requirement covers {one}" for one in sorted(listed - covered)]
+        problems += [
+            f"{form}: no requirement covers {one}"
+            for one in sorted(listed - covered - not_covered.keys())
+        ]
         problems += [
             f"{form}: {one} is not listed under this form" for one in sorted(covered - listed)
+        ]
+        problems += [
+            f"{form}: {one} is covered and left out" for one in sorted(covered & not_covered.keys())
         ]
     return problems

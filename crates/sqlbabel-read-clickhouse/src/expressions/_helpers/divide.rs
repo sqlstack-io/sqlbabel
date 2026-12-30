@@ -90,7 +90,7 @@ pub(crate) fn divide_decimal(
 }
 
 /// The digits of the storage a decimal of `digits` digits takes.
-fn stored_digits(digits: u8) -> Result<u8, Unread> {
+pub(crate) fn stored_digits(digits: u8) -> Result<u8, Unread> {
     [9, 18, 38]
         .into_iter()
         .find(|stored| digits <= *stored)

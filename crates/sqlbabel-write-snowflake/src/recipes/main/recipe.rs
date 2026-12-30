@@ -1,8 +1,9 @@
 //! `recipe`: Snowflake's SQL for each operation.
 
-use sqlbabel_tree::operations::models::{DivideResult, OnZero, Operation};
+use sqlbabel_tree::operations::models::{DivideResult, OnZero, Operation, Steps};
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::arithmetic::arithmetic;
 use crate::recipes::_helpers::exact_divide::exact_divide;
 
 /// Snowflake's SQL for `operation`, or `None` when it is not written yet.
@@ -15,6 +16,14 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             rounding,
             on_zero: OnZero::Error,
         } => exact_divide(dividend, divisor, result, rounding),
-        Operation::ExactDivide { .. } => None,
+        Operation::Arithmetic {
+            operator,
+            left,
+            right,
+            result,
+            steps: Steps::Exact,
+        } => arithmetic(operator, left, right, result),
+        Operation::Negate(_) => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
+        Operation::ExactDivide { .. } | Operation::Arithmetic { .. } => None,
     }
 }

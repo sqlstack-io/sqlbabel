@@ -8,25 +8,34 @@ from typing import Any
 from scripts.form_progress.constants import WAREHOUSES
 from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.main.work_out import work_out
-from scripts.form_progress.models import AnswerFile, Progress, Requirement, SavedAnswers, Shown
+from scripts.form_progress.models import (
+    AnswerFile,
+    Progress,
+    Requirement,
+    SavedAnswers,
+    Shown,
+    Step,
+)
 from scripts.form_progress.types import Answer, Row
 from scripts.form_requirements.models import DecimalType
 
 WRITTEN: str = "written"
 RESULT: DecimalType = DecimalType(16, 8)
+DIVIDE_STEP: Step = Step(
+    operation="exact divide",
+    operands=("A", "B"),
+    result=RESULT,
+    settings={"rounding": "half away from zero", "on_zero": "error"},
+)
 REQUIREMENT: Requirement = Requirement(
     form="Divide, exact decimal",
     warehouse="snowflake",
     features=("divide",),
     sql="a / b",
-    operands=("A", "B"),
-    inner=None,
+    asks=DIVIDE_STEP,
     columns={"A": DecimalType(10, 2), "B": DecimalType(5, 0)},
     constant_type=None,
-    result=RESULT,
     answer_type=RESULT,
-    rounding="half away from zero",
-    on_zero="error",
 )
 TREE: dict[str, Any] = {
     "operation": "exact divide",
@@ -43,15 +52,13 @@ WHOLE: Requirement = replace(REQUIREMENT, columns={"A": DecimalType(12, 0), "B":
 BY_VALUE: Requirement = replace(
     REQUIREMENT,
     columns={"A": DecimalType(1, 0), "B": DecimalType(1, 0)},
-    result=None,
+    asks=replace(DIVIDE_STEP, result=None),
     answer_type=None,
 )
 NESTED: Requirement = replace(
     REQUIREMENT,
     sql="(a / b) / b",
-    operands=(("A", "B"), "B"),
-    inner=RESULT,
-    result=DecimalType(21, 12),
+    asks=replace(DIVIDE_STEP, operands=(DIVIDE_STEP, "B"), result=DecimalType(21, 12)),
 )
 NESTED_TREE: dict[str, Any] = TREE | {
     "dividend": [16, 8],

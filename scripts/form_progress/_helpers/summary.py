@@ -6,7 +6,9 @@ from scripts.form_progress.constants import NOT_READ, NOT_TESTED, OUTCOMES, READ
 from scripts.form_progress.models import Progress
 
 
-def progress_text(*, forms: int, progress: dict[str, Progress]) -> str:
+def progress_text(
+    *, forms: int, progress: dict[str, Progress], not_covered: dict[str, dict[str, str]]
+) -> str:
     """Every count. Hidden cases are not recorded yet, so no form can be finished."""
     lines: list[str] = [
         "# Written by `make form-progress-update`; `make form-progress` fails when it is stale.",
@@ -16,6 +18,10 @@ def progress_text(*, forms: int, progress: dict[str, Progress]) -> str:
         "forms_finished = 0",
     ]
     for name, one in progress.items():
+        if not_covered[name]:
+            lines += ["", f"[{name}]", "not_covered = ["]
+            lines += [f'  "{what}",' for what in sorted(not_covered[name])]
+            lines += ["]"]
         lines += ["", f"[{name}.readers]"]
         lines += [
             f"{warehouse} = {_counts(counts=counts, order=(READ, NOT_READ, NOT_TESTED, WRONG))}"

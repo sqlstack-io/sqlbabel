@@ -2,95 +2,53 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
-
-from scripts.form_progress._helpers.meaning import kept_elsewhere
-from scripts.form_progress.models import Requirement
-from scripts.form_progress.types import Row
-from scripts.form_requirements._helpers.decimals import decimal_text
-from scripts.form_requirements._helpers.nearest import nearest_to
-from scripts.form_requirements.main.divide_cases import divide_cases
-from scripts.form_requirements.main.inner_rounding_cases import inner_rounding_cases
-from scripts.form_requirements.main.near_zero_values import near_zero_values
-from scripts.form_requirements.models import (
-    DecimalType,
-    DivideCase,
-    NestedDivide,
-    RoundingPair,
+from scripts.form_progress._helpers.operation_rows import (
+    divide_rows,
+    nearest_values,
+    rows_beside_a_constant,
+    rows_between_columns,
 )
+from scripts.form_progress._helpers.steps import steps_of
+from scripts.form_progress.constants import ADD, DIVIDE, MULTIPLY, SUBTRACT
+from scripts.form_progress.models import Requirement, Step
+from scripts.form_progress.types import Row
+from scripts.form_requirements.main.decimal_extremes import decimal_extremes
+from scripts.form_requirements.main.near_zero_values import near_zero_values
 
 
 def required_rows(requirement: Requirement) -> tuple[Row, ...]:
     """One value for each column, in the columns' order. Nobody writes these down by hand."""
-    if len(requirement.columns) == 1:
-        (kind,) = requirement.columns.values()
-        values: tuple[str | None, ...] = (*near_zero_values(kind), *_nearest(requirement))
-        return tuple((value,) for value in dict.fromkeys(values))
-    left, right = requirement.operands
-    kept: DecimalType | None = requirement.result
-    if isinstance(left, tuple):
-        (left, right), kept = left, requirement.inner
-    elif isinstance(right, tuple):
-        (left, right), kept = right, requirement.inner
-    cases: tuple[DivideCase, ...] = divide_cases(
-        dividend=requirement.columns[left],
-        divisor=requirement.columns[str(right)],
-        result=kept,
+    steps: tuple[Step, ...] = steps_of(requirement.asks)
+    rows: list[Row] = (
+        _one_column(requirement=requirement, steps=steps)
+        if len(requirement.columns) == 1
+        else _two_columns(requirement=requirement, steps=steps)
     )
-    elsewhere: DecimalType | None = kept_elsewhere(requirement)
-    if elsewhere:
-        cases += divide_cases(
-            dividend=requirement.columns[left],
-            divisor=requirement.columns[str(right)],
-            result=elsewhere,
-        )
-    nested: NestedDivide | None = _nested(requirement)
-    if nested:
-        cases += inner_rounding_cases(nested)
-    dividend_first: bool = next(iter(requirement.columns)) == left
-    rows: list[Row] = [
-        (case.dividend, case.divisor) if dividend_first else (case.divisor, case.dividend)
-        for case in cases
-    ]
     return tuple(dict.fromkeys(rows))
 
 
-def _nearest(requirement: Requirement) -> list[str]:
-    """For a column over a constant, the values whose answers come closest to a rounding point."""
-    left, right = requirement.operands
-    constant: DecimalType | None = requirement.constant_type
-    kept: DecimalType | None = requirement.result or kept_elsewhere(requirement)
-    if left not in requirement.columns or constant is None or kept is None:
-        return []
-    kind: DecimalType = requirement.columns[str(left)]
-    pairs: tuple[RoundingPair, ...] = nearest_to(
-        dividend=kind,
-        divisor_steps=abs(int(Decimal(str(right)).scaleb(constant.scale))),
-        shift=kept.scale + constant.scale - kind.scale,
-    )
-    values: list[str] = []
-    for pair in pairs:
-        values += [decimal_text(steps=sign * pair.dividend, kind=kind) for sign in (1, -1)]
-    return values
+def _one_column(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[Row]:
+    (kind,) = requirement.columns.values()
+    rows: list[Row] = [(value,) for value in near_zero_values(kind)]
+    for step in steps:
+        if step.operation == DIVIDE:
+            rows += [(value,) for value in nearest_values(requirement=requirement, step=step)]
+        elif step.operation in (ADD, SUBTRACT, MULTIPLY):
+            rows += rows_beside_a_constant(requirement=requirement, step=step)
+    return rows
 
 
-def _nested(requirement: Requirement) -> NestedDivide | None:
-    """The divide inside another, unless its values decide its decimals."""
-    left, right = requirement.operands
-    if isinstance(left, tuple):
-        inner, other = left, right
-    elif isinstance(right, tuple):
-        inner, other = right, left
-    else:
-        return None
-    if requirement.inner is None or requirement.result is None:
-        return None
-    return NestedDivide(
-        dividend=requirement.columns[inner[0]],
-        divisor=requirement.columns[inner[1]],
-        inner_decimals=requirement.inner.scale,
-        inner_is_dividend=isinstance(left, tuple),
-        other_is_dividend=other == inner[0],
-        decimals=requirement.result.scale,
-        rounding=requirement.rounding,
-    )
+def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[Row]:
+    first, second = requirement.columns.values()
+    rows: list[Row] = []
+    if any(step.operation != DIVIDE for step in steps):
+        for left in decimal_extremes(first):
+            rows += [(left.value, right.value) for right in decimal_extremes(second)]
+    for step in steps:
+        if not all(operand in requirement.columns for operand in step.operands):
+            continue
+        if step.operation == DIVIDE:
+            rows += divide_rows(requirement=requirement, step=step)
+        elif len(step.operands) == len(requirement.columns):
+            rows += rows_between_columns(requirement=requirement, step=step)
+    return rows

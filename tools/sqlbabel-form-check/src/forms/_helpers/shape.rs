@@ -1,7 +1,10 @@
 //! A tree as data, so what a requirement expects can be compared with it.
 
 use serde_json::{Value as Json, json};
-use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
+use sqlbabel_tree::operations::main::operation_name::operation_name;
+use sqlbabel_tree::operations::models::{
+    DecimalType, DivideResult, OnZero, Operation, Rounding, Steps,
+};
 use sqlbabel_tree::tree::models::{Node, Value};
 
 /// `node`, with every option of every operation in it.
@@ -13,21 +16,35 @@ pub(crate) fn shape(node: &Node) -> Json {
             None => json!({"column": column.name}),
         },
         Node::Operation {
-            operation:
-                Operation::ExactDivide {
-                    dividend,
-                    divisor,
-                    result,
-                    rounding,
-                    on_zero,
-                },
+            operation,
             operands,
+        } => {
+            let mut shown = operation_shape(*operation);
+            if let Some(fields) = shown.as_object_mut() {
+                fields.insert("operation".to_owned(), operation_name(*operation).into());
+                fields.insert(
+                    "operands".to_owned(),
+                    operands.iter().map(shape).collect::<Vec<_>>().into(),
+                );
+            }
+            shown
+        }
+    }
+}
+
+fn operation_shape(operation: Operation) -> Json {
+    match operation {
+        Operation::ExactDivide {
+            dividend,
+            divisor,
+            result,
+            rounding,
+            on_zero,
         } => json!({
-            "operation": "exact divide",
-            "dividend": decimal(*dividend),
-            "divisor": decimal(*divisor),
+            "dividend": decimal(dividend),
+            "divisor": decimal(divisor),
             "result": match result {
-                DivideResult::Fixed(kind) => decimal(*kind),
+                DivideResult::Fixed(kind) => decimal(kind),
                 DivideResult::NumericQuotientScale => json!("by value"),
             },
             "rounding": match rounding {
@@ -41,8 +58,23 @@ pub(crate) fn shape(node: &Node) -> Json {
                 OnZero::Null => "NULL",
                 OnZero::Zero => "zero",
             },
-            "operands": operands.iter().map(shape).collect::<Vec<_>>(),
         }),
+        Operation::Arithmetic {
+            operator: _,
+            left,
+            right,
+            result,
+            steps,
+        } => json!({
+            "left": decimal(left),
+            "right": decimal(right),
+            "result": decimal(result),
+            "steps": match steps {
+                Steps::Exact => "exact",
+                Steps::Signed128 => "signed 128-bit",
+            },
+        }),
+        Operation::Negate(kind) => json!({"value": decimal(kind)}),
     }
 }
 

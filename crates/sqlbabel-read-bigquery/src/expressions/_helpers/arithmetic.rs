@@ -1,0 +1,54 @@
+//! `+`, `-` and `*` between two decimals, and a minus sign before one.
+
+use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, Steps};
+use sqlbabel_tree::tree::models::{Node, Unread};
+
+use crate::expressions::_helpers::divide::{NUMERIC, decimal, is_numeric};
+use crate::expressions::models::Kind;
+
+/// What a BIGNUMERIC answers in.
+const BIGNUMERIC: DecimalType = DecimalType {
+    precision: 76,
+    scale: 38,
+};
+
+/// The answer is a NUMERIC when both sides are, and a BIGNUMERIC otherwise.
+pub(crate) fn arithmetic(
+    operator: Operator,
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+) -> Result<(Node, Kind), Unread> {
+    let (Some(left_type), Some(right_type)) = (
+        decimal(left_kind, right_kind),
+        decimal(right_kind, left_kind),
+    ) else {
+        return Err(Unread::UnsupportedTypes);
+    };
+    let result = if is_numeric(left_type) && is_numeric(right_type) {
+        NUMERIC
+    } else {
+        BIGNUMERIC
+    };
+    let node = Node::Operation {
+        operation: Operation::Arithmetic {
+            operator,
+            left: left_type,
+            right: right_type,
+            result,
+            steps: Steps::Exact,
+        },
+        operands: vec![left, right],
+    };
+    Ok((node, Kind::Decimal(result)))
+}
+
+pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
+    let Kind::Decimal(decimal) = kind else {
+        return Err(Unread::UnsupportedTypes);
+    };
+    let node = Node::Operation {
+        operation: Operation::Negate(decimal),
+        operands: vec![value],
+    };
+    Ok((node, kind))
+}

@@ -1,0 +1,447 @@
+# What an add means on each warehouse, and the types it must be tested on. README.md describes the
+# fields. Result types are the ones the real warehouse gave its own answer; PostgreSQL has none, so
+# its hold every digit. A change here needs a reviewer's approval.
+form = "Add"
+
+[not_covered]
+"whole-number columns" = "next, with their own types"
+"floating-point columns" = "next, with their own types"
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = [10, 2], b = [5, 2], result = [11, 2] },
+  { a = [5, 0], b = [9, 4], result = [10, 4] },
+  { a = [1, 0], b = [1, 0], result = [2, 0] },
+  { a = [2, 1], b = [2, 1], result = [3, 1] },
+  { a = [2, 1], b = [2, 2], result = [5, 2] },
+  { a = [3, 1], b = [3, 2], result = [5, 2] },
+  { a = [20, 8], b = [20, 8], result = [21, 8] },
+  { a = [37, 2], b = [37, 2], result = [38, 2] },
+  { a = [38, 0], b = [38, 0], result = [38, 0] },
+  { a = [38, 0], b = [38, 10], result = [38, 10] },
+  { a = [38, 37], b = [38, 0], result = [38, 37] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "a + 5"
+operation = "add"
+operands = ["a", "5"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], result = [11, 2] },
+  { a = [18, 6], result = [19, 6] },
+  { a = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "a + 1.50"
+operation = "add"
+operands = ["a", "1.50"]
+constant_type = [2, 1]
+types = [
+  { a = [10, 2], result = [11, 2] },
+  { a = [18, 6], result = [19, 6] },
+  { a = [38, 0], result = [38, 1] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = [16, 4] },
+  { a = [5, 0], b = [9, 4], inner = [14, 4], result = [15, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 12], result = [38, 12] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "a + b + a"
+operation = "add"
+operands = [{ operation = "add", operands = ["a", "b"] }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [12, 2] },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], result = [11, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = [10, 2], b = [5, 2], result = [11, 2] },
+  { a = [5, 0], b = [9, 4], result = [10, 4] },
+  { a = [1, 0], b = [1, 0], result = [2, 0] },
+  { a = [20, 8], b = [20, 8], result = [21, 8] },
+  { a = [37, 2], b = [37, 2], result = [38, 2] },
+  { a = [38, 2], b = [38, 2], result = [38, 2] },
+  { a = [38, 0], b = [38, 0], result = [38, 0] },
+  { a = [38, 10], b = [38, 10], result = [38, 9] },
+  { a = [38, 0], b = [38, 10], result = [38, 6] },
+  { a = [38, 20], b = [38, 2], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + 5"
+operation = "add"
+operands = ["a", "5"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], result = [11, 2] },
+  { a = [18, 6], result = [19, 6] },
+  { a = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + 1.50"
+operation = "add"
+operands = ["a", "1.50"]
+constant_type = [3, 2]
+types = [
+  { a = [10, 2], result = [11, 2] },
+  { a = [18, 6], result = [19, 6] },
+  { a = [38, 0], result = [38, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [16, 4], result = [17, 4] },
+  { a = [5, 0], b = [9, 4], inner = [15, 4], result = [16, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 6], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + b + a"
+operation = "add"
+operands = [{ operation = "add", operands = ["a", "b"] }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [12, 2] },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], result = [11, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 6], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = [10, 2], b = [5, 2], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], result = [38, 9] },
+  { a = [1, 0], b = [1, 0], result = [38, 9] },
+  { a = [20, 8], b = [20, 8], result = [38, 9] },
+  { a = [38, 9], b = [38, 9], result = [38, 9] },
+  { a = [38, 0], b = [10, 2], result = [76, 38] },
+  { a = [38, 0], b = [38, 0], result = [76, 38] },
+  { a = [38, 10], b = [38, 10], result = [76, 38] },
+  { a = [10, 2], b = [38, 20], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a + 5"
+operation = "add"
+operands = ["a", "5"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], result = [38, 9] },
+  { a = [18, 6], result = [38, 9] },
+  { a = [38, 0], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a + 1.50"
+operation = "add"
+operands = ["a", "1.50"]
+constant_type = [3, 2]
+types = [
+  { a = [10, 2], result = [38, 9] },
+  { a = [18, 6], result = [38, 9] },
+  { a = [38, 0], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+  { a = [38, 10], b = [38, 2], inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a + b + a"
+operation = "add"
+operands = [{ operation = "add", operands = ["a", "b"] }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+  { a = [38, 10], b = [38, 2], inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = [10, 2], b = [5, 2], result = [11, 2], answer_type = "by value" },
+  { a = [5, 0], b = [9, 4], result = [10, 4], answer_type = "by value" },
+  { a = [1, 0], b = [1, 0], result = [2, 0], answer_type = "by value" },
+  { a = [20, 8], b = [20, 8], result = [21, 8], answer_type = "by value" },
+  { a = [37, 2], b = [37, 2], result = [38, 2], answer_type = "by value" },
+  { a = [38, 0], b = [38, 0], result = [39, 0], answer_type = "by value" },
+  { a = [38, 10], b = [38, 2], result = [47, 10], answer_type = "by value" },
+  { a = [5, 0], b = [38, 20], result = [39, 20], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a + 5"
+operation = "add"
+operands = ["a", "5"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], result = [11, 2], answer_type = "by value" },
+  { a = [18, 6], result = [19, 6], answer_type = "by value" },
+  { a = [38, 0], result = [39, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a + 1.50"
+operation = "add"
+operands = ["a", "1.50"]
+constant_type = [3, 2]
+types = [
+  { a = [10, 2], result = [11, 2], answer_type = "by value" },
+  { a = [18, 6], result = [19, 6], answer_type = "by value" },
+  { a = [38, 0], result = [41, 2], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = [16, 4], answer_type = "by value" },
+  { a = [5, 0], b = [9, 4], inner = [14, 4], result = [15, 4], answer_type = "by value" },
+  { a = [38, 10], b = [38, 2], inner = [76, 12], result = [77, 12], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a + b + a"
+operation = "add"
+operands = [{ operation = "add", operands = ["a", "b"] }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [12, 2], answer_type = "by value" },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], result = [11, 4], answer_type = "by value" },
+  { a = [38, 10], b = [38, 2], inner = [47, 10], result = [48, 10], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = [9, 2], b = [5, 2], result = [9, 2] },
+  { a = [9, 4], b = [5, 0], result = [9, 4] },
+  { a = [1, 0], b = [1, 0], result = [9, 0] },
+  { a = [10, 2], b = [5, 2], result = [18, 2] },
+  { a = [18, 6], b = [18, 2], result = [18, 6] },
+  { a = [19, 4], b = [9, 4], result = [38, 4] },
+  { a = [38, 2], b = [10, 2], result = [38, 2] },
+  { a = [38, 0], b = [38, 0], result = [38, 0] },
+  { a = [38, 10], b = [38, 0], result = [38, 10], steps = "signed 128-bit" },
+  { a = [38, 2], b = [38, 10], result = [38, 10], steps = "signed 128-bit" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a + 5"
+operation = "add"
+operands = ["a", "5"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], result = [10, 2] },
+  { a = [18, 6], result = [18, 6] },
+  { a = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 4], result = [18, 4] },
+  { a = [5, 0], b = [9, 4], inner = [9, 4], result = [9, 4] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"], steps = "signed 128-bit" }, "a"]
+types = [
+  { a = [38, 10], b = [38, 2], inner = [38, 12], result = [38, 12], steps = "signed 128-bit" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a + b + a"
+operation = "add"
+operands = [{ operation = "add", operands = ["a", "b"] }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 2] },
+  { a = [5, 0], b = [9, 4], inner = [9, 4], result = [9, 4] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a + b + a"
+operation = "add"
+operands = [{ operation = "add", operands = ["a", "b"], steps = "signed 128-bit" }, "a"]
+types = [
+  { a = [38, 10], b = [38, 2], inner = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.plus"]
+sql = "plus(a, b)"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = [10, 2], b = [5, 2], result = [18, 2] },
+  { a = [5, 0], b = [9, 4], result = [9, 4] },
+  { a = [38, 10], b = [38, 2], result = [38, 10], steps = "signed 128-bit" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + b"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = [10, 2], b = [5, 2], result = [11, 2] },
+  { a = [5, 0], b = [9, 4], result = [10, 4] },
+  { a = [1, 0], b = [1, 0], result = [2, 0] },
+  { a = [18, 6], b = [3, 0], result = [19, 6] },
+  { a = [20, 8], b = [20, 8], result = [21, 8] },
+  { a = [37, 2], b = [37, 2], result = [38, 2] },
+  { a = [38, 0], b = [38, 0], result = [38, 0] },
+  { a = [38, 10], b = [38, 0], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + 5"
+operation = "add"
+operands = ["a", "5"]
+constant_type = [10, 0]
+types = [
+  { a = [10, 2], result = [13, 2] },
+  { a = [18, 6], result = [19, 6] },
+  { a = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + 1.50"
+operation = "add"
+operands = ["a", "1.50"]
+constant_type = [3, 2]
+types = [
+  { a = [10, 2], result = [11, 2] },
+  { a = [18, 6], result = [19, 6] },
+  { a = [38, 0], result = [38, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a * b + a"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = [16, 4] },
+  { a = [5, 0], b = [9, 4], inner = [14, 4], result = [15, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 12], result = [38, 12] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + b + a"
+operation = "add"
+operands = [{ operation = "add", operands = ["a", "b"] }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [12, 2] },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], result = [11, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 10], result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.add"]
+sql = "add(a, b)"
+operation = "add"
+operands = ["a", "b"]
+types = [
+  { a = [10, 2], b = [5, 2], result = [11, 2] },
+  { a = [5, 0], b = [9, 4], result = [10, 4] },
+  { a = [38, 10], b = [38, 2], result = [38, 10] },
+]

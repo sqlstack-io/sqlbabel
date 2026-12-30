@@ -85,5 +85,7 @@ NEAR_ZERO_STEPS: int = 9
 INNER_ROUNDING_STEPS: int = 40
 INNER_ROUNDING_PAIRS: int = 3
 
+SIGNED_128_LIMIT: int = 2**127
+HALF_AWAY_FROM_ZERO: str = "half away from zero"
 HALF_TO_EVEN: str = "half to even"
 TOWARD_ZERO: str = "toward zero"

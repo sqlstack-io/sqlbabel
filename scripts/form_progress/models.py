@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from fractions import Fraction
 from typing import Any
 
 from scripts.form_progress.types import Answer, Operand, Row
@@ -10,21 +11,35 @@ from scripts.form_requirements.models import DecimalType
 
 
 @dataclass(frozen=True)
+class Step:
+    """One operation. An operand is a column, a constant or a step of its own."""
+
+    operation: str
+    operands: tuple[Operand, ...]
+    result: DecimalType | None
+    settings: dict[str, str] = field(hash=False)
+
+
+@dataclass(frozen=True)
 class Requirement:
-    """One expression on one set of column types, and the operation it must be read as."""
+    """One expression on one set of column types, and what it must be read as."""
 
     form: str
     warehouse: str
     features: tuple[str, ...]
     sql: str
-    operands: tuple[Operand, Operand]
-    inner: DecimalType | None
+    asks: Operand
     columns: dict[str, DecimalType]
     constant_type: DecimalType | None
-    result: DecimalType | None
     answer_type: DecimalType | None
-    rounding: str
-    on_zero: str
+
+
+@dataclass(frozen=True)
+class Worked:
+    """An answer worked out by hand, and whether it or a number on the way is past its type."""
+
+    number: Fraction | None
+    too_large: bool
 
 
 @dataclass(frozen=True)

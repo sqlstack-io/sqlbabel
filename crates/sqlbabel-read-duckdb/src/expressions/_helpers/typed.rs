@@ -3,10 +3,11 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::DecimalType;
+use sqlbabel_tree::operations::models::{DecimalType, Operator};
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::models::{ColumnType, DecimalConstant, Node, TypedColumn, Unread, Value};
 
+use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
 use crate::expressions::_helpers::names::column;
 
@@ -27,8 +28,21 @@ pub(crate) fn typed(
         Expression::Literal(literal) => number(literal, 1),
         Expression::Neg(inner) => match &inner.this {
             Expression::Literal(literal) => number(literal, -1),
-            _ => Err(Unread::Unsupported),
+            other => negate(typed(other, columns)?),
         },
+        Expression::Pos(inner) => typed(&inner.this, columns),
+        Expression::Add(sides) => between(Operator::Add, &sides.left, &sides.right, columns),
+        Expression::Sub(sides) => between(Operator::Subtract, &sides.left, &sides.right, columns),
+        Expression::Mul(sides) => between(Operator::Multiply, &sides.left, &sides.right, columns),
+        Expression::Function(call) if is_plain(call, "add") => {
+            two(Operator::Add, &call.args, columns)
+        }
+        Expression::Function(call) if is_plain(call, "subtract") => {
+            two(Operator::Subtract, &call.args, columns)
+        }
+        Expression::Function(call) if is_plain(call, "multiply") => {
+            two(Operator::Multiply, &call.args, columns)
+        }
         Expression::Function(call) if is_plain(call, "decimal_division") => {
             match call.args.as_slice() {
                 [left, right] => divide(typed(left, columns)?, typed(right, columns)?, None),
@@ -40,6 +54,27 @@ pub(crate) fn typed(
                 _ => Err(Unread::Unsupported),
             }
         }
+        _ => Err(Unread::Unsupported),
+    }
+}
+
+fn between(
+    operator: Operator,
+    left: &Expression,
+    right: &Expression,
+    columns: &[TypedColumn],
+) -> Result<(Node, ColumnType), Unread> {
+    arithmetic(operator, typed(left, columns)?, typed(right, columns)?)
+}
+
+/// The same, written as a function.
+fn two(
+    operator: Operator,
+    arguments: &[Expression],
+    columns: &[TypedColumn],
+) -> Result<(Node, ColumnType), Unread> {
+    match arguments {
+        [left, right] => between(operator, left, right, columns),
         _ => Err(Unread::Unsupported),
     }
 }

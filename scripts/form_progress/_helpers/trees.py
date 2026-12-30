@@ -5,64 +5,21 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from scripts.form_progress.constants import BY_VALUE, INTEGER, OPERANDS, UNSCALED
-from scripts.form_progress.models import Requirement
+from scripts.form_progress._helpers.steps import kind_of
+from scripts.form_progress.constants import BY_VALUE, DIVIDE, INTEGER, NEGATE, OPERANDS, UNSCALED
+from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
 from scripts.form_requirements.models import DecimalType
 
 
 def is_expected(*, tree: dict[str, Any], requirement: Requirement) -> bool:
-    """Whether `tree` is the required operation, with each input on its own side."""
-    return _is_divide(
-        node=tree,
-        operands=requirement.operands,
-        result=requirement.result,
-        requirement=requirement,
-    )
-
-
-def _is_divide(
-    *,
-    node: dict[str, Any],
-    operands: tuple[Operand, Operand],
-    result: DecimalType | None,
-    requirement: Requirement,
-) -> bool:
-    left, right = operands
-    expected: dict[str, Any] = {
-        "operation": "exact divide",
-        "dividend": _pair(_kind(operand=left, requirement=requirement)),
-        "divisor": _pair(_kind(operand=right, requirement=requirement)),
-        "result": _pair(result) if result else BY_VALUE,
-        "rounding": requirement.rounding,
-        "on_zero": requirement.on_zero,
-    }
-    found: list[dict[str, Any]] = node.get(OPERANDS, [])
-    return (
-        {key: value for key, value in node.items() if key != OPERANDS} == expected
-        and len(found) == len(operands)
-        and all(
-            _is_operand(node=one, operand=operand, requirement=requirement)
-            for one, operand in zip(found, operands, strict=True)
-        )
-    )
-
-
-def _kind(*, operand: Operand, requirement: Requirement) -> DecimalType | None:
-    if isinstance(operand, tuple):
-        return requirement.inner
-    return requirement.columns.get(operand, requirement.constant_type)
-
-
-def _pair(kind: DecimalType | None) -> list[int] | None:
-    return [kind.precision, kind.scale] if kind else None
+    """Whether `tree` is what is required, with each input on its own side."""
+    return _is_operand(node=tree, operand=requirement.asks, requirement=requirement)
 
 
 def _is_operand(*, node: dict[str, Any], operand: Operand, requirement: Requirement) -> bool:
-    if isinstance(operand, tuple):
-        return _is_divide(
-            node=node, operands=operand, result=requirement.inner, requirement=requirement
-        )
+    if isinstance(operand, Step):
+        return _is_step(node=node, step=operand, requirement=requirement)
     if operand in requirement.columns:
         return node == {"column": operand}
     if INTEGER in node:
@@ -70,3 +27,38 @@ def _is_operand(*, node: dict[str, Any], operand: Operand, requirement: Requirem
     if UNSCALED in node:
         return Decimal(node[UNSCALED]).scaleb(-node["scale"]) == Decimal(operand)
     return False
+
+
+def _is_step(*, node: dict[str, Any], step: Step, requirement: Requirement) -> bool:
+    found: list[dict[str, Any]] = node.get(OPERANDS, [])
+    expected: dict[str, Any] = {
+        "operation": step.operation,
+        **_types(step=step, requirement=requirement),
+        **step.settings,
+    }
+    return (
+        {key: value for key, value in node.items() if key != OPERANDS} == expected
+        and len(found) == len(step.operands)
+        and all(
+            _is_operand(node=one, operand=operand, requirement=requirement)
+            for one, operand in zip(found, step.operands, strict=True)
+        )
+    )
+
+
+def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
+    kinds: list[list[int] | None] = [
+        _pair(kind_of(operand=operand, requirement=requirement)) for operand in step.operands
+    ]
+    if step.operation == NEGATE:
+        return {"value": kinds[0]}
+    names: tuple[str, str] = (
+        ("dividend", "divisor") if step.operation == DIVIDE else ("left", "right")
+    )
+    return dict(zip(names, kinds, strict=True)) | {
+        "result": _pair(step.result) if step.result else BY_VALUE
+    }
+
+
+def _pair(kind: DecimalType | None) -> list[int] | None:
+    return [kind.precision, kind.scale] if kind else None

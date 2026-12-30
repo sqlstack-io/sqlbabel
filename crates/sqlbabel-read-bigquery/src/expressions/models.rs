@@ -2,7 +2,7 @@
 
 use sqlbabel_tree::operations::models::DecimalType;
 
-/// An expression's type, as far as a divide needs to know it.
+/// An expression's type, as far as an operation needs to know it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     /// An exact decimal.

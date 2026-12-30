@@ -16,6 +16,13 @@ pub const QUOTIENT_DECIMALS: KnownDifference = KnownDifference {
     largest_gap: "5e-17 of the exact answer, plus 5e-17",
 };
 
+/// ClickHouse works out 38-digit adds, subtracts and multiplies in 128 bits without checking every step.
+pub const WRAPPED: KnownDifference = KnownDifference {
+    name: "ClickHouse answer that wrapped round",
+    reason: "ClickHouse returns a wrong number, with no error, when a step of a 38-digit calculation does not fit in 128 bits. The answer here is the right number, or an error when it is too large for its type.",
+    largest_gap: "any size, but only where ClickHouse's own answer is wrong",
+};
+
 /// Warehouses fail at different sizes when an answer does not fit its type. Named even where only exact SQL is allowed: no number changes.
 pub const TOO_LARGE: KnownDifference = KnownDifference {
     name: "answer too large for its type",

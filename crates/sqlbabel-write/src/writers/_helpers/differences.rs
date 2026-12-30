@@ -1,7 +1,8 @@
 //! Where a known difference stands in for an operation a warehouse has no exact SQL for.
 
+use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::main::operation_name::operation_name;
-use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation};
+use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Steps};
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Piece;
@@ -9,6 +10,7 @@ use sqlbabel_tree::writing::models::Piece;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, MAX_PRECISION, MOST_DECIMALS, NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE,
+    WRAPPED,
 };
 use crate::writers::models::{Differences, KnownDifference};
 
@@ -55,6 +57,7 @@ fn settle_inside(
         None
     } else {
         null_over_zero(*operation, recipe)
+            .or_else(|| unwrapped(*operation, recipe))
             .or_else(|| quotient_decimals(*operation, recipe).filter(|_| alone))
     };
     let operation = match stand_in {
@@ -107,6 +110,31 @@ fn null_over_zero(
     recipe(other).map(|_| (other, NULL_OVER_ZERO))
 }
 
+/// The same calculation with every step exact, when `recipe` writes that.
+fn unwrapped(
+    operation: Operation,
+    recipe: fn(Operation) -> Option<Vec<Piece>>,
+) -> Option<(Operation, KnownDifference)> {
+    let Operation::Arithmetic {
+        operator,
+        left,
+        right,
+        result,
+        steps: Steps::Signed128,
+    } = operation
+    else {
+        return None;
+    };
+    let other = Operation::Arithmetic {
+        operator,
+        left,
+        right,
+        result,
+        steps: Steps::Exact,
+    };
+    recipe(other).map(|_| (other, WRAPPED))
+}
+
 /// A PostgreSQL divide with the most decimals that fit, if `recipe` writes that. The caller uses it only for a divide on its own: rounding a small divisor to zero would turn an answer into an error.
 fn quotient_decimals(
     operation: Operation,
@@ -148,6 +176,20 @@ fn can_be_too_large(operation: Operation) -> bool {
             ..
         } => whole_digits(dividend, divisor, result.scale, rounding)
             .is_none_or(|whole| whole > result.precision.saturating_sub(result.scale)),
-        Operation::ExactDivide { .. } => false,
+        Operation::Arithmetic {
+            operator,
+            left,
+            right,
+            result,
+            ..
+        } => exact_result(operator, left, right).is_none_or(|exact| {
+            let carried = u8::from(result.scale < exact.scale);
+            exact
+                .precision
+                .saturating_sub(exact.scale)
+                .saturating_add(carried)
+                > result.precision.saturating_sub(result.scale)
+        }),
+        Operation::ExactDivide { .. } | Operation::Negate(_) => false,
     }
 }

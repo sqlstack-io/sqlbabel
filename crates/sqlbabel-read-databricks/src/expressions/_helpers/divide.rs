@@ -58,7 +58,7 @@ fn quotient(dividend: DecimalType, divisor: DecimalType) -> DecimalType {
 }
 
 /// The type `kind` is divided as beside `other`. A whole number has as many digits as it needs, but two of them do not make an exact divide.
-fn decimal(kind: Kind, other: Kind) -> Option<DecimalType> {
+pub(crate) fn decimal(kind: Kind, other: Kind) -> Option<DecimalType> {
     match (kind, other) {
         (Kind::Decimal(kind), _) => Some(kind),
         (Kind::WholeNumber(digits), Kind::Decimal(_)) => Some(DecimalType {

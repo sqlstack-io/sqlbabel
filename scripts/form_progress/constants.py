@@ -22,11 +22,29 @@ SHOW_FORMS: str = "target/debug/show-forms"
 
 BY_VALUE: str = "by value"
 OPERANDS: str = "operands"
+DIVIDE: str = "exact divide"
+ADD: str = "add"
+SUBTRACT: str = "subtract"
+MULTIPLY: str = "multiply"
+NEGATE: str = "negate"
+SAME_VALUE: str = "same value"
+ROUNDING: str = "rounding"
+STEPS: str = "steps"
+EXACT_STEPS: str = "exact"
+SIGNED_128: str = "signed 128-bit"
+SETTINGS: dict[str, tuple[str, ...]] = {
+    DIVIDE: (ROUNDING, "on_zero"),
+    ADD: (STEPS,),
+    SUBTRACT: (STEPS,),
+    MULTIPLY: (STEPS,),
+    NEGATE: (),
+}
 INTEGER: str = "integer"
 UNSCALED: str = "unscaled"
 DIVIDE_BY_ZERO: str = "division by zero"
 NULL_OVER_ZERO: str = "NULL divided by zero"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
+WRAPPED: str = "ClickHouse answer that wrapped round"
 TOO_LARGE: str = "answer too large for its type"
 FEWEST_DECIMALS: int = 16
 MOST_DECIMALS: int = 20

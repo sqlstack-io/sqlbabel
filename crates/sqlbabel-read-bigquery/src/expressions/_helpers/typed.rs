@@ -2,10 +2,11 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::DecimalType;
+use sqlbabel_tree::operations::models::{DecimalType, Operator};
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::models::{DecimalConstant, Node, TypedColumn, Unread, Value};
 
+use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
 use crate::expressions::_helpers::names::column;
 use crate::expressions::models::Kind;
@@ -20,13 +21,26 @@ pub(crate) fn typed(
         Expression::Literal(literal) => number(literal, 1),
         Expression::Neg(inner) => match &inner.this {
             Expression::Literal(literal) => number(literal, -1),
-            _ => Err(Unread::Unsupported),
+            other => negate(typed(other, columns)?),
         },
+        Expression::Pos(inner) => typed(&inner.this, columns),
+        Expression::Add(sides) => between(Operator::Add, &sides.left, &sides.right, columns),
+        Expression::Sub(sides) => between(Operator::Subtract, &sides.left, &sides.right, columns),
+        Expression::Mul(sides) => between(Operator::Multiply, &sides.left, &sides.right, columns),
         Expression::Div(sides) => {
             divide(typed(&sides.left, columns)?, typed(&sides.right, columns)?)
         }
         _ => Err(Unread::Unsupported),
     }
+}
+
+fn between(
+    operator: Operator,
+    left: &Expression,
+    right: &Expression,
+    columns: &[TypedColumn],
+) -> Result<(Node, Kind), Unread> {
+    arithmetic(operator, typed(left, columns)?, typed(right, columns)?)
 }
 
 fn number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {

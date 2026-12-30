@@ -16,6 +16,41 @@ pub enum Operation {
         /// What dividing by zero does.
         on_zero: OnZero,
     },
+    /// Two decimals added, subtracted or multiplied, exactly, then rounded once to the result's decimals, halves away from zero. A side of an add or subtract, or an answer, with more digits before the point than the result holds may fail or be exact.
+    Arithmetic {
+        /// Which of the three.
+        operator: Operator,
+        /// The first operand's type.
+        left: DecimalType,
+        /// The second operand's type.
+        right: DecimalType,
+        /// The answer's type.
+        result: DecimalType,
+        /// What happens on the way to the answer.
+        steps: Steps,
+    },
+    /// A decimal of this type with the other sign.
+    Negate(DecimalType),
+}
+
+/// What `Arithmetic` does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Operator {
+    /// The first plus the second.
+    Add,
+    /// The first less the second.
+    Subtract,
+    /// The first times the second.
+    Multiply,
+}
+
+/// How `Arithmetic` gets to its answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Steps {
+    /// Every step is exact.
+    Exact,
+    /// In signed 128-bit whole numbers of last decimals, as ClickHouse does. Writing a side of an add or subtract with the result's decimals wraps round without an error, then adding or subtracting them fails when it does not fit. A product wraps round without an error.
+    Signed128,
 }
 
 /// An exact decimal type.
