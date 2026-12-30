@@ -17,6 +17,12 @@ TREE_CRATE: str = "sqlbabel-tree"
 READER_PREFIX: str = "sqlbabel-read-"
 WRITER_PREFIX: str = "sqlbabel-write-"
 READER_DEPENDENCIES: frozenset[str] = frozenset({TREE_CRATE, "sqlbabel-syntax", "sqlbabel-parse"})
+FRONT_CRATE: str = "sqlbabel-write"
+FRONT_DEPENDENCIES: frozenset[str] = frozenset(
+    {TREE_CRATE, *(f"{WRITER_PREFIX}{warehouse}" for warehouse in WAREHOUSES)}
+)
+WALLED_NAMES: tuple[str, ...] = (TREE_CRATE, "sqlbabel-read", FRONT_CRATE)
+PATTERN_CHARACTERS: frozenset[str] = frozenset("*?[")
 WRITER_DEPENDENCIES: frozenset[str] = frozenset({TREE_CRATE})
 
 PRODUCT_PREFIX: str = "sqlbabel"
@@ -75,5 +81,8 @@ READER_PARTS: dict[str, frozenset[str]] = STANDARD_PARTS | {
 }
 WRITER_PARTS: dict[str, frozenset[str]] = STANDARD_PARTS | {
     "sqlbabel_tree": frozenset({"operations", "writing::models"})
+}
+FRONT_PARTS: dict[str, frozenset[str]] = STANDARD_PARTS | {
+    "sqlbabel_tree": frozenset({"operations", "tree", "writing"})
 }
 NAMED_PART: str = r"\b{crate}\b(?!\s*::\s*(?:{parts})\b)"

@@ -1,10 +1,11 @@
+use crate::operations::models::Operation;
 use crate::tree::models::Node;
 use crate::writing::errors::Refusal;
 use crate::writing::models::{Piece, Warehouse};
 
 pub(crate) struct LimitTestCase {
     pub(crate) description: &'static str,
-    pub(crate) recipe: Option<Vec<Piece>>,
+    pub(crate) recipe: fn(Operation) -> Option<Vec<Piece>>,
     pub(crate) node: Node,
     pub(crate) expected_length: Result<usize, Refusal>,
 }

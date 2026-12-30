@@ -1800,6 +1800,19 @@ name = "sqlbabel-tree"
 version = "0.171.1"
 
 [[package]]
+name = "sqlbabel-write"
+version = "0.171.1"
+dependencies = [
+ "sqlbabel-tree",
+ "sqlbabel-write-bigquery",
+ "sqlbabel-write-clickhouse",
+ "sqlbabel-write-databricks",
+ "sqlbabel-write-duckdb",
+ "sqlbabel-write-postgres",
+ "sqlbabel-write-snowflake",
+]
+
+[[package]]
 name = "sqlbabel-write-bigquery"
 version = "0.171.1"
 dependencies = [

@@ -134,7 +134,12 @@ ROLES: RuleOption[tuple[str, ...]] = RuleOption.string_list(
     description="The roles a product crate name may start with, after sqlbabel-.",
 )
 
-DEFAULT_FRONT_DOORS: tuple[str, ...] = ("sqlbabel", "sqlbabel-python", "sqlbabel-parse")
+DEFAULT_FRONT_DOORS: tuple[str, ...] = (
+    "sqlbabel",
+    "sqlbabel-python",
+    "sqlbabel-parse",
+    "sqlbabel-write",
+)
 
 FRONT_DOORS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
     name="front_doors",

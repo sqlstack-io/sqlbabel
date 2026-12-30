@@ -144,10 +144,32 @@ _TREE_ENTRY: str = "sqlbabel-tree.workspace = true"
         ),
         WallTestCase(
             "a writer for a warehouse nobody listed",
-            "crates/sqlbabel-write-oracle/Cargo.toml",
-            "",
-            "[package]",
-            "sqlbabel-write-oracle is named like a walled crate",
+            "Cargo.lock",
+            'name = "sqlbabel-tree"',
+            'name = "sqlbabel-write-oracle"\nversion = "1.0.0"\n[[package]]\nname = "sqlbabel-tree"',
+            "sqlbabel-write-oracle is named like a walled crate but is not one",
+        ),
+        WallTestCase(
+            "a writer's name in another folder",
+            "crates/sqlbabel-tree/Cargo.toml",
+            'name = "sqlbabel-tree"',
+            'name = "sqlbabel-write-test"',
+            "sqlbabel-write-test must be in crates/sqlbabel-write-test",
+        ),
+        WallTestCase(
+            "workspace members found by pattern",
+            "Cargo.toml",
+            '    "crates/sqlbabel-tree",\n',
+            '    "crates/sqlbabel-tree",\n    "more/*",\n',
+            "more/* is a pattern",
+        ),
+        WallTestCase(
+            "a product crate brings its own recipes",
+            "Cargo.lock",
+            'name = "sqlbabel-tokenize"',
+            'name = "other"\nversion = "1.0.0"\ndependencies = ["sqlbabel-tree"]\n'
+            '[[package]]\nname = "sqlbabel-tokenize"',
+            "other uses sqlbabel-tree; only sqlbabel-write may write SQL",
         ),
         WallTestCase(
             "a crate left out of the workspace",

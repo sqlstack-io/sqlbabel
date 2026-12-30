@@ -43,14 +43,28 @@ jobs:
         if: github.event_name != 'merge_group'
         with:
           fetch-depth: 0
-      # The checks below import Python's standard library with the checkout first on the path, so a
-      # file here named like a standard module would replace what they run.
-      - name: Keep the checkout from replacing Python's own modules
+      # The checks below import Python's standard library and each other with the checkout first on
+      # the path. This fails when a tracked file is named like a standard module, when two files or
+      # folders under scripts share a module's name, so one would run in place of the other, or when
+      # scripts holds compiled code. It is written here because it must import nothing it checks.
+      - name: Keep the checkout from replacing the checks
         if: github.event_name != 'merge_group'
-        run: >-
-          python -I -c 'import os, sys;
-          names = sorted(n for n in os.listdir(".") if n.split(".")[0] in sys.stdlib_module_names);
-          sys.exit(f"rename {names}: they replace Python modules" if names else 0)'
+        run: |
+          python -I - <<'EOF'
+          import collections, os, subprocess, sys
+
+          files = subprocess.check_output(["git", "ls-files", "-z"], text=True).split("\0")[:-1]
+          paths = {p for f in files for p in [f, *(f[:i] for i, c in enumerate(f) if c == "/")]}
+          scripts = [p for p in paths if p.split("/")[0].split(".")[0] == "scripts"]
+          modules = collections.Counter(
+              os.path.join(os.path.dirname(p), os.path.basename(p).split(".")[0]) for p in scripts
+          )
+          wrong = [p for p in paths if "/" not in p and p.split(".")[0] in sys.stdlib_module_names]
+          wrong += [p for p in scripts if p.endswith((".pyc", ".pyd", ".so", "__pycache__"))]
+          wrong += [m for m, count in modules.items() if count > 1]
+          sys.exit(f"these can replace a module the checks import: {sorted(wrong)}" if wrong else 0)
+          EOF
+
       - name: Resolve pull request metadata
         if: github.event_name != 'merge_group'
         env:

@@ -13,11 +13,8 @@ from scripts.tree_walls.constants import (
     NAMED_PART,
     PROGRAM_FOLDER,
     PROGRAM_PATHS,
-    READER_PREFIX,
     SOURCE_DIRECTORY,
     SOURCE_SUFFIX,
-    TREE_CRATE,
-    WRITER_PREFIX,
 )
 from scripts.tree_walls.models import WalledCrate
 
@@ -69,17 +66,6 @@ def source_problems(*, source: str, crate: WalledCrate) -> list[tuple[int, str]]
             for match in outside.finditer(source)
         ]
     return sorted(found)
-
-
-def unlisted_crates(*, root: Path, crates: tuple[WalledCrate, ...]) -> list[str]:
-    """Folders named like a tree, reader or writer crate that no wall covers."""
-    names: set[str] = {crate.name for crate in crates}
-    return [
-        f"{path.relative_to(root).as_posix()} is named like a walled crate but is not one"
-        for path in sorted((root / CRATES_DIRECTORY).iterdir())
-        if path.name.startswith((TREE_CRATE, READER_PREFIX, WRITER_PREFIX))
-        and path.name not in names
-    ]
 
 
 def _line(*, source: str, position: int) -> int:

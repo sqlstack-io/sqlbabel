@@ -12,15 +12,19 @@ from scripts.tree_walls.constants import (
     CARGO_SETTINGS_KEYS,
     CRATES_DIRECTORY,
     DEPENDENCY_KEYS,
+    FRONT_CRATE,
+    FRONT_DEPENDENCIES,
     LOCK_FILE,
     MANIFEST,
     MANIFEST_TABLES,
     PACKAGE_KEYS,
     PARSER_CRATES,
     PARSER_PREFIX,
+    PATTERN_CHARACTERS,
     PRODUCT_PREFIX,
     REPLACING_TABLES,
     SOURCE_KEY,
+    WALLED_NAMES,
     WORKSPACE_DEPENDENCY_KEYS,
 )
 from scripts.tree_walls.models import WalledCrate
@@ -76,6 +80,32 @@ def workspace_problems(*, root: Path, crates: tuple[WalledCrate, ...]) -> list[s
         if not _own_folder(name=name, entry=shared.get(name))
     ]
     return [f"{MANIFEST}: {problem}" for problem in problems] + _settings_problems(root=root)
+
+
+def package_problems(*, root: Path, crates: tuple[WalledCrate, ...]) -> list[str]:
+    """Packages named like a walled crate that are not one, and crates that go round the front."""
+    names: frozenset[str] = frozenset(crate.name for crate in crates)
+    problems: list[str] = []
+    for package in _toml(root / LOCK_FILE)["package"]:
+        name: str = package["name"]
+        if name in names:
+            continue
+        if name.startswith(WALLED_NAMES):
+            problems.append(f"{LOCK_FILE}: {name} is named like a walled crate but is not one")
+        used: set[str] = {entry.split()[0] for entry in package.get("dependencies", [])}
+        problems += [
+            f"{LOCK_FILE}: {name} uses {crate}; only {FRONT_CRATE} may write SQL from the tree"
+            for crate in sorted(used & FRONT_DEPENDENCIES)
+        ]
+    for member in _toml(root / MANIFEST)["workspace"]["members"]:
+        if PATTERN_CHARACTERS & set(member):
+            problems.append(f"{MANIFEST}: name each workspace member; {member} is a pattern")
+            continue
+        path: Path = root / member / MANIFEST
+        packaged: str = _toml(path)["package"]["name"] if path.is_file() else ""
+        if packaged.startswith(WALLED_NAMES) and member != f"{CRATES_DIRECTORY}/{packaged}":
+            problems.append(f"{member}: {packaged} must be in {CRATES_DIRECTORY}/{packaged}")
+    return problems
 
 
 def reach_problems(*, root: Path, crates: tuple[WalledCrate, ...]) -> list[str]:

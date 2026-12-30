@@ -7,9 +7,10 @@ import sys
 from pathlib import Path
 
 from scripts.tree_walls._helpers.crates import walled_crates
-from scripts.tree_walls._helpers.files import file_problems, unlisted_crates
+from scripts.tree_walls._helpers.files import file_problems
 from scripts.tree_walls._helpers.manifests import (
     manifest_problems,
+    package_problems,
     reach_problems,
     workspace_problems,
 )
@@ -23,7 +24,7 @@ def run_tree_wall_check(argv: list[str] | None = None) -> int:
     root: Path = parser.parse_args(argv).root
     crates: tuple[WalledCrate, ...] = walled_crates()
     problems: list[str] = workspace_problems(root=root, crates=crates)
-    problems += unlisted_crates(root=root, crates=crates)
+    problems += package_problems(root=root, crates=crates)
     for crate in crates:
         problems += manifest_problems(root=root, crate=crate)
         problems += file_problems(root=root, crate=crate)

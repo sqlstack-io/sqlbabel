@@ -50,8 +50,8 @@ fn given_quotes_in_names_and_text_when_writing_then_they_cannot_end_the_quoting(
         let text = Node::Value(Value::Text("a'b\\\n".to_owned()));
         assert_eq!(
             (
-                write_sql(&column("a\"b`c\\"), test_case.warehouse, &|_| None),
-                write_sql(&text, test_case.warehouse, &|_| None)
+                write_sql(&column("a\"b`c\\"), test_case.warehouse, |_| None),
+                write_sql(&text, test_case.warehouse, |_| None)
             ),
             (
                 Ok(test_case.expected_name.to_owned()),
@@ -88,7 +88,7 @@ fn given_unwritable_names_or_text_when_writing_then_refuses() {
 
     for test_case in test_cases {
         assert_eq!(
-            write_sql(&test_case.node, Warehouse::DuckDb, &|_| None),
+            write_sql(&test_case.node, Warehouse::DuckDb, |_| None),
             Err(test_case.expected_refusal),
             "{}",
             test_case.description

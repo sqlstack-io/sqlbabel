@@ -32,6 +32,7 @@ members = [
     "crates/sqlbabel-read-postgres",
     "crates/sqlbabel-read-clickhouse",
     "crates/sqlbabel-read-duckdb",
+    "crates/sqlbabel-write",
     "crates/sqlbabel-write-snowflake",
     "crates/sqlbabel-write-databricks",
     "crates/sqlbabel-write-bigquery",
@@ -100,6 +101,12 @@ sqlbabel-syntax-databricks = { version = "=0.171.1", path = "crates/sqlbabel-syn
 sqlbabel-syntax-clickhouse = { version = "=0.171.1", path = "crates/sqlbabel-syntax-clickhouse" }
 sqlbabel-syntax-sqlserver = { version = "=0.171.1", path = "crates/sqlbabel-syntax-sqlserver" }
 sqlbabel-tree = { version = "=0.171.1", path = "crates/sqlbabel-tree" }
+sqlbabel-write-snowflake = { version = "=0.171.1", path = "crates/sqlbabel-write-snowflake" }
+sqlbabel-write-databricks = { version = "=0.171.1", path = "crates/sqlbabel-write-databricks" }
+sqlbabel-write-bigquery = { version = "=0.171.1", path = "crates/sqlbabel-write-bigquery" }
+sqlbabel-write-postgres = { version = "=0.171.1", path = "crates/sqlbabel-write-postgres" }
+sqlbabel-write-clickhouse = { version = "=0.171.1", path = "crates/sqlbabel-write-clickhouse" }
+sqlbabel-write-duckdb = { version = "=0.171.1", path = "crates/sqlbabel-write-duckdb" }
 # x-release-please-end
 stacker = "0.1"
 strsim = "0.11"

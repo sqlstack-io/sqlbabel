@@ -14,7 +14,7 @@ use crate::writing::models::{Piece, Warehouse};
 pub(crate) fn emit(
     node: &Node,
     warehouse: Warehouse,
-    recipe: &dyn Fn(Operation) -> Option<Vec<Piece>>,
+    recipe: fn(Operation) -> Option<Vec<Piece>>,
 ) -> Result<String, Refusal> {
     match node {
         Node::Value(constant) => value(constant, warehouse),
@@ -30,7 +30,7 @@ fn operation_sql(
     operation: Operation,
     operands: &[Node],
     warehouse: Warehouse,
-    recipe: &dyn Fn(Operation) -> Option<Vec<Piece>>,
+    recipe: fn(Operation) -> Option<Vec<Piece>>,
 ) -> Result<String, Refusal> {
     let name = operation_name(operation);
     if operands.len() != operand_count(operation) {
