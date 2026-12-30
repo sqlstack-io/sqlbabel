@@ -1,0 +1,24 @@
+"""Test types for form progress."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from scripts.form_progress.types import Answer
+
+
+@dataclass(frozen=True)
+class ReaderTestCase:
+    description: str
+    change: dict[str, Any]
+    expected_outcome: str
+
+
+@dataclass(frozen=True)
+class DirectionTestCase:
+    description: str
+    own: dict[tuple[str | None, ...], Answer]
+    theirs: dict[tuple[str | None, ...], Answer]
+    differences: list[str]
+    expected_outcome: str

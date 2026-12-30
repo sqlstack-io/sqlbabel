@@ -17,6 +17,11 @@ a translation exists or is right.
   - `[pages]`: documented Snowflake features `coverage/syntax` does not catalogue, with the page each
     was read from. Their ids start with `page.`. Once the catalogue holds one, use its id instead.
   - `[notes]`: what a feature does not cover, or when it applies.
+- `requirements/<form>.toml`: what the form means on each warehouse, as the operation its SQL must be
+  read as, and the types it is tested on. Written from what the real warehouses did, never from a
+  reader.
+- `answers/<form>/<warehouse>.json`: what that warehouse really answered.
+- `progress.toml`: how far each form is, worked out from the files above and the code. Nobody writes it.
 - `spellings.toml`: a first spelling of a form on each warehouse. **None is proof.**
 
 ## Form fields
@@ -41,6 +46,42 @@ Spellings ran on one small table at most, and Snowflake's have not run on Snowfl
 forms `t` has whole numbers `i` and `j`, decimals `n` and `m`, floats `f` and `g`, texts `s`, `z`
 (always NULL) and `k`, dates `d` and `e`, a timestamp `ts`, a boolean `b`, JSON `v` and an array `a`.
 In the others it has `x` and `y`.
+
+## Requirement fields
+
+Each `[[requirement]]` is one expression over a column `a`, and usually `b`. `operands` says which input
+goes first. `constant_type` is the type the warehouse gives the number written in the expression. Each
+entry of `types` holds the columns' digits and decimals, and the answer's: `result` is what the
+operation asks for, or `"by value"` when the values decide the decimals. `answer_type` is the
+warehouse's own type where that is wider.
+
+`scripts/form_requirements` works out the input rows from the types. For two columns they are NULL,
+zero, the smallest and largest values, every sign, and answers a third, a half and two thirds of the way
+between two last decimals. For one column they are its extremes and the values nearest zero. Nobody lists
+them, so none can be left out.
+
+## Answers
+
+`expressions` holds each expression run on the warehouse: its own SQL, and the SQL the writers made for
+it. `inputs` is the position of its input rows in the file's `inputs`, and `answers` holds one answer for
+each: text, `null`, or the kind of error. `statement` shows how the rows are given. An answer is only
+used for the exact SQL it was recorded with, so changing a recipe makes its directions untested.
+
+## Progress
+
+`make form-progress` fails on a wrong tree, a wrong answer, a feature no requirement covers, or a
+`progress.toml` that is out of date. Its words:
+
+- `read`: read as the required operation, with every required row answered by the real warehouse.
+- `not_read`: the reader refused it.
+- `exact`: every answer is the source warehouse's.
+- `known_difference`: they differ only where the writer names an approved difference.
+- `refused`: the writer has no SQL for it.
+- `not_tested`: an answer is missing. Never a pass.
+- `wrong`: a tree or an answer that does not match.
+
+A form is not finished until cases kept outside this repository pass too. Those are not recorded yet, so
+no form is finished.
 
 ## Changing the list
 

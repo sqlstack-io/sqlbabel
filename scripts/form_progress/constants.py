@@ -1,0 +1,35 @@
+"""Where requirements and answers live, and the words progress is shown in."""
+
+from __future__ import annotations
+
+WAREHOUSES: tuple[str, ...] = (
+    "snowflake",
+    "databricks",
+    "bigquery",
+    "postgres",
+    "clickhouse",
+    "duckdb",
+)
+UPPER_CASE_NAMES: frozenset[str] = frozenset({"snowflake"})
+FORM_DIRECTORY: str = "coverage/forms"
+REQUIREMENTS_DIRECTORY: str = "coverage/forms/requirements"
+ANSWERS_DIRECTORY: str = "coverage/forms/answers"
+PROGRESS_FILE: str = "coverage/forms/progress.toml"
+
+SHOW_FORMS: str = "target/debug/show-forms"
+
+BY_VALUE: str = "by value"
+OPERANDS: str = "operands"
+INTEGER: str = "integer"
+UNSCALED: str = "unscaled"
+DIVIDE_BY_ZERO: str = "division by zero"
+NULL_OVER_ZERO: str = "NULL divided by zero"
+
+EXACT: str = "exact"
+KNOWN_DIFFERENCE: str = "known_difference"
+REFUSED: str = "refused"
+NOT_TESTED: str = "not_tested"
+WRONG: str = "wrong"
+READ: str = "read"
+NOT_READ: str = "not_read"
+OUTCOMES: tuple[str, ...] = (EXACT, KNOWN_DIFFERENCE, REFUSED, NOT_READ, NOT_TESTED, WRONG)

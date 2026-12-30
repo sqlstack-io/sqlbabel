@@ -53,6 +53,25 @@ from tests.unit.scripts.form_requirements._test_types import DivideCasesTestCase
             44,
             (("a third past, both positive", "0.1", "3"),),
         ),
+        DivideCasesTestCase(
+            "an answer with fewer decimals than the dividend",
+            DecimalType(9, 4),
+            DecimalType(5, 0),
+            1,
+            52,
+            (
+                ("half past an even digit, both positive", "0.0500", "1"),
+                ("half past an odd digit, negative divisor", "0.1500", "-1"),
+            ),
+        ),
+        DivideCasesTestCase(
+            "decimals from the values: PostgreSQL keeps 24 of the 25 in 1 / 2**25",
+            DecimalType(38, 0),
+            DecimalType(38, 0),
+            None,
+            52,
+            (("half past an even digit, both positive", "1", "33554432"),),
+        ),
     ),
     ids=lambda case: case.description,
 )

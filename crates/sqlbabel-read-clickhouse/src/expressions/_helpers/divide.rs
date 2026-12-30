@@ -8,7 +8,7 @@ use crate::expressions::models::Kind;
 /// The digits of every `divideDecimal` answer.
 const DIVIDE_DECIMAL_PRECISION: u8 = 76;
 
-/// `/`, which cuts off after the dividend's decimals. ClickHouse fails on a whole number that does not fit the dividend's storage.
+/// `/`, which cuts off after the dividend's decimals. ClickHouse first writes the dividend with the divisor's decimals added. A dividend that no longer fits its storage fails, or in 38 digits gives a wrong number, so types that allow one are not read. Nor is a whole number that does not fit that storage, which always fails.
 pub(crate) fn divide(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
@@ -28,7 +28,10 @@ pub(crate) fn divide(
         Kind::Other => return Err(Unread::UnsupportedTypes),
     };
     let stored = stored_digits(digits).ok_or(Unread::UnsupportedTypes)?;
-    if divisor.scale > dividend.scale || divisor.precision > stored {
+    if divisor.scale > dividend.scale
+        || divisor.precision > stored
+        || dividend.precision.saturating_add(divisor.scale) > stored
+    {
         return Err(Unread::UnsupportedTypes);
     }
     let result = DecimalType {

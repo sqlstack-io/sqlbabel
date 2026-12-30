@@ -75,3 +75,10 @@ TYPE_EXTREMES: dict[str, tuple[Extreme, ...]] = {
         Extreme("latest", "9999-12-31 23:59:59.999999"),
     ),
 }
+
+GROUP: int = 10_000
+GROUP_DIGITS: int = 4
+SIGNIFICANT_DIGITS: int = 16
+MOST_DECIMALS: int = 1_000
+BY_VALUE_DECIMALS: range = range(80)
+NEAR_ZERO_STEPS: int = 9

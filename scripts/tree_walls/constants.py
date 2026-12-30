@@ -21,6 +21,8 @@ FRONT_CRATE: str = "sqlbabel-write"
 FRONT_DEPENDENCIES: frozenset[str] = frozenset(
     {TREE_CRATE, *(f"{WRITER_PREFIX}{warehouse}" for warehouse in WAREHOUSES)}
 )
+CHECK_CRATE: str = "sqlbabel-form-check"
+CHECK_DIRECTORY: str = f"tools/{CHECK_CRATE}"
 WALLED_NAMES: tuple[str, ...] = (TREE_CRATE, "sqlbabel-read", FRONT_CRATE)
 PATTERN_CHARACTERS: frozenset[str] = frozenset("*?[")
 WRITER_DEPENDENCIES: frozenset[str] = frozenset({TREE_CRATE})

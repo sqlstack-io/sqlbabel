@@ -1569,6 +1569,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "sqlbabel-form-check"
+version = "0.171.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sqlbabel-parse",
+ "sqlbabel-read-bigquery",
+ "sqlbabel-read-clickhouse",
+ "sqlbabel-read-databricks",
+ "sqlbabel-read-duckdb",
+ "sqlbabel-read-postgres",
+ "sqlbabel-read-snowflake",
+ "sqlbabel-syntax",
+ "sqlbabel-tree",
+ "sqlbabel-write",
+]
+
+[[package]]
 name = "sqlbabel-format"
 version = "0.171.1"
 dependencies = [

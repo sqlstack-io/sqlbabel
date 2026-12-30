@@ -1,0 +1,51 @@
+# Written by `make form-progress-update`; `make form-progress` fails when it is stale.
+# Each number counts required expressions, once for each set of types.
+forms = 886
+forms_with_requirements = 1
+forms_finished = 0
+
+[divide-exact-decimal.readers]
+snowflake = { read = 20 }
+databricks = { read = 21 }
+bigquery = { read = 17, not_read = 2 }
+postgres = { read = 19 }
+clickhouse = { read = 25, not_read = 4 }
+duckdb = { read = 18 }
+
+[divide-exact-decimal.directions]
+"snowflake to snowflake" = { exact = 20 }
+"snowflake to databricks" = { exact = 20 }
+"snowflake to bigquery" = { exact = 20 }
+"snowflake to postgres" = { exact = 20 }
+"snowflake to clickhouse" = { exact = 20 }
+"snowflake to duckdb" = { exact = 19, refused = 1 }
+"databricks to snowflake" = { exact = 20, refused = 1 }
+"databricks to databricks" = { exact = 21 }
+"databricks to bigquery" = { exact = 21 }
+"databricks to postgres" = { exact = 21 }
+"databricks to clickhouse" = { exact = 21 }
+"databricks to duckdb" = { exact = 20, refused = 1 }
+"bigquery to snowflake" = { exact = 15, refused = 2, not_read = 2 }
+"bigquery to databricks" = { exact = 16, refused = 1, not_read = 2 }
+"bigquery to bigquery" = { exact = 17, not_read = 2 }
+"bigquery to postgres" = { exact = 17, not_read = 2 }
+"bigquery to clickhouse" = { exact = 17, not_read = 2 }
+"bigquery to duckdb" = { exact = 16, refused = 1, not_read = 2 }
+"postgres to snowflake" = { refused = 19 }
+"postgres to databricks" = { refused = 19 }
+"postgres to bigquery" = { refused = 19 }
+"postgres to postgres" = { exact = 19 }
+"postgres to clickhouse" = { refused = 19 }
+"postgres to duckdb" = { refused = 19 }
+"clickhouse to snowflake" = { exact = 10, known_difference = 7, refused = 8, not_read = 4 }
+"clickhouse to databricks" = { exact = 10, known_difference = 7, refused = 8, not_read = 4 }
+"clickhouse to bigquery" = { exact = 12, known_difference = 9, refused = 4, not_read = 4 }
+"clickhouse to postgres" = { exact = 16, known_difference = 9, not_read = 4 }
+"clickhouse to clickhouse" = { exact = 25, not_read = 4 }
+"clickhouse to duckdb" = { exact = 10, known_difference = 7, refused = 8, not_read = 4 }
+"duckdb to snowflake" = { exact = 14, refused = 4 }
+"duckdb to databricks" = { exact = 14, refused = 4 }
+"duckdb to bigquery" = { exact = 16, refused = 2 }
+"duckdb to postgres" = { exact = 18 }
+"duckdb to clickhouse" = { exact = 18 }
+"duckdb to duckdb" = { exact = 18 }
