@@ -12,9 +12,11 @@ from tests.unit.scripts.form_progress._test_types import (
     DirectionTestCase,
     NestedTestCase,
     OverflowTestCase,
+    QuotientTestCase,
     ReaderTestCase,
 )
 from tests.unit.scripts.form_progress.helpers import (
+    BY_VALUE,
     NESTED,
     NESTED_TREE,
     TREE,
@@ -27,6 +29,10 @@ _RIGHT: dict[Row, Answer] = right_answers()
 _ROW: Row = ("99999999.99", "99999")
 _NULL_OVER_ZERO: Row = (None, "0")
 _TOO_LARGE: Row = ("100000000", "1")
+_TWO_THIRDS: Row = ("-2", "3")
+_LONG: str = "-0.666666666666666666666667"
+_TWENTY: str = "-0.66666666666666666667"
+_QUOTIENT: list[str] = ["decimals of a PostgreSQL divide"]
 _ZERO_ERROR: Answer = {"error": "division by zero"}
 
 
@@ -122,6 +128,39 @@ def test_given_one_side_out_of_range_when_compared_then_only_the_right_large_num
         theirs=right | {test_case.row: test_case.answer},
         differences=[],
         requirement=WHOLE,
+    )
+    assert found.directions["snowflake to duckdb"] == {test_case.expected_outcome: 1}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        QuotientTestCase("more decimals", _LONG, _TWENTY, _QUOTIENT, "known_difference"),
+        QuotientTestCase("more decimals, not named", _LONG, _TWENTY, [], "wrong"),
+        QuotientTestCase("cut one decimal early", _LONG, _TWENTY[:-1], _QUOTIENT, "wrong"),
+        QuotientTestCase("the last decimal cut off", _LONG, _TWENTY[:-1] + "6", _QUOTIENT, "wrong"),
+        QuotientTestCase("the sign lost", _LONG, _TWENTY[1:], _QUOTIENT, "wrong"),
+        QuotientTestCase("NULL", _LONG, None, _QUOTIENT, "wrong"),
+        QuotientTestCase(
+            "PostgreSQL's own answer further off than stated",
+            "-0.6666666666666",
+            _TWENTY,
+            _QUOTIENT,
+            "wrong",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_decimals_the_values_decide_when_compared_then_only_the_right_cut_is_allowed(
+    test_case: QuotientTestCase,
+) -> None:
+    right: dict[Row, Answer] = dict.fromkeys(required_rows(BY_VALUE), "0")
+    found: Progress = progress(
+        tree=TREE,
+        own=right | {_TWO_THIRDS: test_case.own},
+        theirs=right | {_TWO_THIRDS: test_case.theirs},
+        differences=test_case.differences,
+        requirement=BY_VALUE,
     )
     assert found.directions["snowflake to duckdb"] == {test_case.expected_outcome: 1}
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from fractions import Fraction
 
-from scripts.form_progress._helpers.meaning import too_large_answer
+from scripts.form_progress._helpers.meaning import is_quotient_cut, too_large_answer
 from scripts.form_progress.constants import (
     DIVIDE_BY_ZERO,
     EXACT,
@@ -15,6 +15,7 @@ from scripts.form_progress.constants import (
     NULL_OVER_ZERO,
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
+    QUOTIENT_DECIMALS,
     REFUSED,
     WRONG,
 )
@@ -41,8 +42,8 @@ def direction_outcome(
     theirs: SavedAnswers | None = answers[target].saved.get((sql, columns))
     if own is None or theirs is None or not set(rows) <= own.answers.keys() & theirs.answers.keys():
         return NOT_TESTED
-    differences: object = written.get("differences")
-    allowed: bool = isinstance(differences, list) and NULL_OVER_ZERO in differences
+    named: object = written.get("differences")
+    differences: list[object] = named if isinstance(named, list) else []
     overflows: bool = False
     for row in rows:
         if _same(
@@ -51,16 +52,10 @@ def direction_outcome(
             every_digit=requirement.warehouse == target,
         ):
             continue
-        if _is_overflow(
-            requirement=requirement, row=row, pair=(own.answers[row], theirs.answers[row])
-        ):
+        pair: tuple[Answer, Answer] = (own.answers[row], theirs.answers[row])
+        if _is_overflow(requirement=requirement, row=row, pair=pair):
             overflows = True
-        elif not (
-            allowed
-            and own.answers[row] == {"error": DIVIDE_BY_ZERO}
-            and theirs.answers[row] is None
-            and _is_null_over_zero(requirement=requirement, row=row)
-        ):
+        elif not _is_allowed(requirement=requirement, row=row, pair=pair, differences=differences):
             return WRONG
     if overflows:
         return OVERFLOW_DIFFERS
@@ -72,6 +67,23 @@ def _same(*, left: Answer, right: Answer, every_digit: bool) -> bool:
     if isinstance(left, str) and isinstance(right, str) and not every_digit:
         return Decimal(left) == Decimal(right)
     return left == right
+
+
+def _is_allowed(
+    *, requirement: Requirement, row: Row, pair: tuple[Answer, Answer], differences: list[object]
+) -> bool:
+    """Whether a difference the writer named covers these two answers."""
+    own, theirs = pair
+    if own == {"error": DIVIDE_BY_ZERO} and theirs is None:
+        return NULL_OVER_ZERO in differences and _is_null_over_zero(
+            requirement=requirement, row=row
+        )
+    return (
+        QUOTIENT_DECIMALS in differences
+        and isinstance(own, str)
+        and isinstance(theirs, str)
+        and is_quotient_cut(requirement=requirement, row=row, own=own, theirs=theirs)
+    )
 
 
 def _is_overflow(*, requirement: Requirement, row: Row, pair: tuple[Answer, Answer]) -> bool:

@@ -25,6 +25,15 @@ class DirectionTestCase:
 
 
 @dataclass(frozen=True)
+class QuotientTestCase:
+    description: str
+    own: Answer
+    theirs: Answer
+    differences: list[str]
+    expected_outcome: str
+
+
+@dataclass(frozen=True)
 class NestedTestCase:
     description: str
     tree: dict[str, Any]

@@ -40,6 +40,12 @@ TREE: dict[str, Any] = {
 
 
 WHOLE: Requirement = replace(REQUIREMENT, columns={"A": DecimalType(12, 0), "B": DecimalType(5, 0)})
+BY_VALUE: Requirement = replace(
+    REQUIREMENT,
+    columns={"A": DecimalType(1, 0), "B": DecimalType(1, 0)},
+    result=None,
+    answer_type=None,
+)
 NESTED: Requirement = replace(
     REQUIREMENT,
     sql="(a / b) / b",

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 WAREHOUSES: tuple[str, ...] = (
     "snowflake",
     "databricks",
@@ -24,6 +26,11 @@ INTEGER: str = "integer"
 UNSCALED: str = "unscaled"
 DIVIDE_BY_ZERO: str = "division by zero"
 NULL_OVER_ZERO: str = "NULL divided by zero"
+QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
+FEWEST_DECIMALS: int = 16
+MOST_DECIMALS: int = 20
+MAX_PRECISION: int = 38
+LARGEST_GAP: Fraction = Fraction(5, 10**17)
 OUT_OF_RANGE: str = "out of range"
 
 EXACT: str = "exact"

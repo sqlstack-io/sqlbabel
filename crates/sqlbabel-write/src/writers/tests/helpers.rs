@@ -6,6 +6,20 @@ pub(crate) const DIGIT: DecimalType = DecimalType {
     scale: 0,
 };
 
+/// PostgreSQL's own divide, whose values decide its decimals.
+pub(crate) fn postgres_divide(dividend: Node) -> Node {
+    Node::Operation {
+        operation: Operation::ExactDivide {
+            dividend: DIGIT,
+            divisor: DIGIT,
+            result: DivideResult::NumericQuotientScale,
+            rounding: Rounding::HalfAwayFromZero,
+            on_zero: OnZero::Error,
+        },
+        operands: vec![dividend, Node::Value(Value::Integer(3))],
+    }
+}
+
 /// ClickHouse's own divide, two decimals cut off.
 pub(crate) fn clickhouse_divide(on_zero: OnZero, dividend: Node) -> Node {
     let kind = DecimalType {

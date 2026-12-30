@@ -3,10 +3,10 @@ use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
-use crate::writers::constants::NULL_OVER_ZERO;
+use crate::writers::constants::{NULL_OVER_ZERO, QUOTIENT_DECIMALS};
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
-use crate::writers::tests::helpers::{DIGIT, clickhouse_divide};
+use crate::writers::tests::helpers::{DIGIT, clickhouse_divide, postgres_divide};
 use crate::writers::tests::test_types::{DifferenceTestCase, MissingRecipeTestCase};
 
 #[test]
@@ -130,6 +130,48 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             expected_differences: Err(Refusal::OnlyWithDifference {
                 operation: "exact divide",
                 difference: NULL_OVER_ZERO.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "PostgreSQL's divide is exact on PostgreSQL",
+            node: postgres_divide(one()),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "PostgreSQL's decimals are named elsewhere",
+            node: postgres_divide(one()),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![QUOTIENT_DECIMALS]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses PostgreSQL's decimals and names them",
+            node: postgres_divide(one()),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "exact divide",
+                difference: QUOTIENT_DECIMALS.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "PostgreSQL's divide inside another is refused",
+            node: clickhouse_divide(OnZero::Error, postgres_divide(one())),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "exact divide",
+            }),
+        },
+        DifferenceTestCase {
+            description: "PostgreSQL's divide around another is refused",
+            node: postgres_divide(clickhouse_divide(OnZero::Error, one())),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "exact divide",
             }),
         },
     ];

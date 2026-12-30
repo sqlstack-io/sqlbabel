@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from scripts.form_progress._helpers.meaning import kept_elsewhere
 from scripts.form_progress.models import Requirement
 from scripts.form_progress.types import Row
 from scripts.form_requirements._helpers.decimals import decimal_text
@@ -36,6 +37,13 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
         divisor=requirement.columns[str(right)],
         result=kept,
     )
+    elsewhere: DecimalType | None = kept_elsewhere(requirement)
+    if elsewhere:
+        cases += divide_cases(
+            dividend=requirement.columns[left],
+            divisor=requirement.columns[str(right)],
+            result=elsewhere,
+        )
     nested: NestedDivide | None = _nested(requirement)
     if nested:
         cases += inner_rounding_cases(nested)
@@ -51,13 +59,14 @@ def _nearest(requirement: Requirement) -> list[str]:
     """For a column over a constant, the values whose answers come closest to a rounding point."""
     left, right = requirement.operands
     constant: DecimalType | None = requirement.constant_type
-    if left not in requirement.columns or constant is None or requirement.result is None:
+    kept: DecimalType | None = requirement.result or kept_elsewhere(requirement)
+    if left not in requirement.columns or constant is None or kept is None:
         return []
     kind: DecimalType = requirement.columns[str(left)]
     pairs: tuple[RoundingPair, ...] = nearest_to(
         dividend=kind,
         divisor_steps=abs(int(Decimal(str(right)).scaleb(constant.scale))),
-        shift=requirement.result.scale + constant.scale - kind.scale,
+        shift=kept.scale + constant.scale - kind.scale,
     )
     values: list[str] = []
     for pair in pairs:
