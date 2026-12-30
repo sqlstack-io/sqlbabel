@@ -645,7 +645,7 @@ check-syntax: ## Rerun DIALECT's parser against its recorded syntax evidence, of
 	$(suite_dialect)
 	@test -d $(SYNTAX_ROOT) || { echo "check-syntax: $(DIALECT) has no recorded syntax evidence yet" >&2; exit 2; }
 ifeq ($(DIALECT),sqlserver)
-	cargo build --locked --profile $(GATE_PROFILE) -p sqlbabel-coverage-check --bin syntax-coverage
+	$(MAKE) --no-print-directory gate-build
 	uv run python -m scripts.check_sqlserver_receipts $(GATE_DIR)/syntax-coverage
 else
 	@test "$(REQUIRE_BASELINE)" != 1 || test -f $(SYNTAX_ROOT)/baseline.json || { \

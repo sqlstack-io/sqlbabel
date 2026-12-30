@@ -259,8 +259,45 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("CREATE INDEX ix ON t(c)"),
         },
         test_types::FormatSqlTestCase {
-            description: "CREATE STATISTICS is kept opaque by the parser and refused",
+            description: "a qualified call retains the refusal at the authored modifier",
+            sql: "select N'猫', dbo.f(/* ALL */ DiStInCt 1)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(
+                "formatter could not parse SQL: Incorrect syntax near 'DiStInCt'.",
+            ),
+        },
+        test_types::FormatSqlTestCase {
+            description: "write TOP still refuses layout before its assignment is read",
+            sql: "update top (2) items set v=dbo.f(all 1)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a result clause on a union still refuses layout",
+            sql: "select 1 union select 2 for json path",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "CREATE STATISTICS still refuses layout with structured operands",
             sql: "create statistics s on t (c)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a nested text write refuses layout for the whole batch",
+            sql: "if 1=1 writetext items.body @p 'x'",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a SET mutator has no layout even when the declaration does",
+            sql: "declare @doc xml; set @doc.modify('delete /items/item')",
             line_width: None,
             dialect: FormatDialect::SqlServer,
             expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
@@ -289,11 +326,11 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             ),
         },
         test_types::FormatSqlTestCase {
-            description: "PRINT is kept opaque by the parser and refused",
+            description: "PRINT preserves the string argument (CU28 receipt 3b2302291a08)",
             sql: "print 'x'",
             line_width: None,
             dialect: FormatDialect::SqlServer,
-            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+            expected_outcome: Ok("print 'x'"),
         },
         test_types::FormatSqlTestCase {
             description: "a procedure name keeps its case before its parameter list",
@@ -303,7 +340,7 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("CREATE PROCEDURE p(@a int)\nAS\nSELECT @a"),
         },
         test_types::FormatSqlTestCase {
-            description: "UPDATE STATISTICS is kept opaque by the parser and refused",
+            description: "UPDATE STATISTICS still refuses layout with structured operands",
             sql: "update statistics t (ix)",
             line_width: None,
             dialect: FormatDialect::SqlServer,
@@ -315,6 +352,20 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             line_width: None,
             dialect: FormatDialect::SqlServer,
             expected_outcome: Ok("DELETE t FROM t JOIN s(nolock) ON t.a = s.a"),
+        },
+        test_types::FormatSqlTestCase {
+            description: "each UPDATE operator stays with its own target and value",
+            sql: "update t set x+=1,y=3,z^=2",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Ok("UPDATE t SET x += 1, y = 3, z ^= 2"),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a qualified target and a comment before a compound operator keep their boundaries",
+            sql: "UPDATE items SET [x].[y]+=-3,z /* c */&=1",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Ok("UPDATE items SET [x].[y] += -3, z /* c */ &= 1"),
         },
         test_types::FormatSqlTestCase {
             description: "an UPDATE's joined table keeps its case before an old-style hint",
@@ -391,11 +442,12 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("SELECT *\nFROM t OPTION(MAXDOP 1)"),
         },
         test_types::FormatSqlTestCase {
-            description: "a SQL Server statement the parser keeps as opaque text is refused",
+            // SQL Server 2022 CU28: use_hint_cu28_receipts.jsonl, 549db7ff3ffa.
+            description: "OPTIMIZE FOR UNKNOWN stays with its SELECT",
             sql: "SELECT * FROM t OPTION (OPTIMIZE FOR UNKNOWN)",
             line_width: None,
             dialect: FormatDialect::SqlServer,
-            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+            expected_outcome: Ok("SELECT *\nFROM t OPTION(OPTIMIZE FOR UNKNOWN)"),
         },
     ];
     for test_case in test_cases {

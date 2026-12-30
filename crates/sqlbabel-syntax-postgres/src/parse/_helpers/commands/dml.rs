@@ -345,7 +345,9 @@ impl Parser<'_> {
         let mut node = update(relation);
         node.keyword_span = keyword_span;
         self.expect_kw("set")?;
-        (node.set, node.assignments) = self.set_clause_list(true)?;
+        let (pairs, assignments) = self.set_clause_list(true)?;
+        node.set = pairs.into_iter().map(Into::into).collect();
+        node.assignments = assignments;
         if self.eat_kw("from") {
             let (items, joins, comma_spans) = self.parse_from_list()?;
             node.from_clause = Some(From {

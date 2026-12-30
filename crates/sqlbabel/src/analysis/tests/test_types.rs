@@ -2,6 +2,12 @@ use sqlbabel_convert::snowflake::conversion::models::ConversionBudget;
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 use sqlbabel_semantics::schemas::models::Holding;
 
+pub(crate) struct ParseOnlyTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_reason: &'static str,
+}
+
 pub(crate) struct LocalScriptTestCase {
     pub(crate) description: &'static str,
     pub(crate) steps: &'static str,

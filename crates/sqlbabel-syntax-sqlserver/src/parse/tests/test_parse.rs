@@ -3,14 +3,96 @@
 use serde_json::Value;
 
 use crate::parse::main::parse_strict::parse_strict;
-use crate::parse::tests::helpers::{identifier_texts, verdict};
+use crate::parse::tests::helpers::{identifier_texts, operand_disagreements, verdict};
 use crate::parse::tests::test_types::{
-    ExpectedVerdict, NodeSpanTestCase, RangeTestCase, SpanTestCase, ValueTestCase, VerdictTestCase,
+    ExpectedVerdict, NodeSpanTestCase, RangeTestCase, ReceiptsTestCase, SpanTestCase,
+    ValueTestCase, VerdictTestCase,
 };
+
+#[test]
+fn given_mixed_update_assignments_when_round_tripping_then_only_compounds_have_a_third_field() {
+    let test_cases = [ValueTestCase {
+        description: "a plain pair between two compound assignments",
+        sql: "UPDATE items SET x+=4, y=2, z^=3",
+        pointer: "/update/set",
+        expected_json: r#"["+=",null,"^="]"#,
+    }];
+    for test_case in test_cases {
+        let parsed = parse_strict(test_case.sql).expect(test_case.description);
+        let tree = serde_json::to_value(&parsed.statements[0]).expect(test_case.description);
+        let items = tree
+            .pointer(test_case.pointer)
+            .and_then(Value::as_array)
+            .expect(test_case.description);
+        let operators: Vec<_> = items.iter().map(|item| &item[2]).collect();
+        assert_eq!(
+            serde_json::to_string(&operators).unwrap(),
+            test_case.expected_json,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            items[1].as_array().unwrap().len(),
+            2,
+            "{}",
+            test_case.description
+        );
+        let decoded: sqlbabel_syntax::Expression =
+            serde_json::from_value(tree.clone()).expect(test_case.description);
+        assert_eq!(
+            serde_json::to_value(decoded).unwrap(),
+            tree,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_statement_operands_when_parsing_then_arguments_and_options_keep_their_roles() {
+    let test_cases = [ReceiptsTestCase {
+        description: "statement operands, options and syntax refusals",
+        receipts: include_str!("fixtures/statement_operands.jsonl"),
+        expected_disagreements: Vec::new(),
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            operand_disagreements(test_case.receipts),
+            test_case.expected_disagreements,
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
     let test_cases = [
+        VerdictTestCase {
+            description: "a write requires parentheses around the TOP amount (102)",
+            sql: "UPDATE TOP 2 items SET v=0",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a write cannot include ties (156)",
+            sql: "UPDATE TOP (2) WITH TIES items SET v=0",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a qualified call with ALL can take a window",
+            sql: "SELECT dbo.f(ALL 1) OVER ()",
+            expected_verdict: ExpectedVerdict::Tree,
+        },
+        VerdictTestCase {
+            description: "a qualified call with DISTINCT cannot take a window (102)",
+            sql: "SELECT dbo.f(DISTINCT 1) OVER ()",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "qualified ALL cannot take WITHIN GROUP (102)",
+            sql: "SELECT dbo.f(ALL 1) WITHIN GROUP (ORDER BY a)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
         VerdictTestCase {
             description: "TRIM takes a position and characters before FROM",
             sql: "SELECT TRIM(LEADING 'a' + 'b' FROM 'c' + 'd')",
@@ -97,9 +179,24 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
             expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
-            description: "a set operation's FOR XML is not read, as the tree keeps it only on a SELECT",
+            description: "FOR XML applies to the whole union",
             sql: "SELECT a FROM t UNION SELECT a FROM u FOR XML PATH",
-            expected_verdict: ExpectedVerdict::Gap("set_operation_for_xml_json"),
+            expected_verdict: ExpectedVerdict::Tree,
+        },
+        VerdictTestCase {
+            description: "a set cannot both write a table and serialize JSON (13602)",
+            sql: "SELECT a INTO x FROM t UNION SELECT b FROM u FOR JSON PATH",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a nested union cannot serialize its result (1086)",
+            sql: "SELECT (SELECT 1 UNION SELECT 2 FOR JSON PATH)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a set cannot overwrite an inner result clause (156)",
+            sql: "(SELECT 1 UNION SELECT 2 FOR XML RAW) FOR XML PATH",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
         },
         VerdictTestCase {
             description: "a subquery takes no OPTION clause (156)",
@@ -109,6 +206,21 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
         VerdictTestCase {
             description: "a view definition takes no OPTION clause (156)",
             sql: "CREATE VIEW v AS SELECT a FROM t OPTION (MAXDOP 1)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "FORCE SCALEOUTEXECUTION passes PARSEONLY but fails compilation on SQL Server 2022",
+            sql: "SELECT 1 OPTION (FORCE SCALEOUTEXECUTION, ORDER GROUP)",
+            expected_verdict: ExpectedVerdict::Gap("query_option"),
+        },
+        VerdictTestCase {
+            description: "DISABLE SCALEOUTEXECUTION cannot make a mixed hint list executable",
+            sql: "SELECT 1 OPTION (MAXDOP 2, DISABLE SCALEOUTEXECUTION, FORCE ORDER)",
+            expected_verdict: ExpectedVerdict::Gap("query_option"),
+        },
+        VerdictTestCase {
+            description: "conflicting scale-out hints still produce a syntax error",
+            sql: "SELECT 2 OPTION (FORCE SCALEOUTEXECUTION, DISABLE SCALEOUTEXECUTION)",
             expected_verdict: ExpectedVerdict::Refused { syntax: true },
         },
         VerdictTestCase {
@@ -172,9 +284,9 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
             expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
-            description: "an ordinary cursor is legal but its declaration is still opaque",
+            description: "a named cursor retains its query (CU28 receipt b59f78724b7e)",
             sql: "DECLARE c CURSOR FOR SELECT a FROM t",
-            expected_verdict: ExpectedVerdict::Gap("declare_cursor"),
+            expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
             description: "join hints can repeat",
@@ -370,9 +482,9 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
             expected_verdict: ExpectedVerdict::Refused { syntax: true },
         },
         VerdictTestCase {
-            description: "a method of a value is a gap",
+            description: "a method can follow a cast value (CU28 member boundary receipts)",
             sql: "SELECT CAST(N'' AS XML).value('.', 'int')",
-            expected_verdict: ExpectedVerdict::Gap("method_call"),
+            expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
             description: "a procedure takes parameters with defaults and OUTPUT, and a BEGIN ... END body",
@@ -410,9 +522,9 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
             expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
-            description: "a THROW with arguments is a gap",
+            description: "a THROW with arguments needs no CATCH",
             sql: "THROW 50000, 'x', 1",
-            expected_verdict: ExpectedVerdict::Gap("throw"),
+            expected_verdict: ExpectedVerdict::Tree,
         },
         VerdictTestCase {
             description: "BREAK outside a WHILE is refused (135)",
@@ -723,8 +835,74 @@ fn given_sqlbuild_type_markers_when_parsing_then_well_formed_ones_are_annotation
 }
 
 #[test]
-fn given_for_clauses_when_parsing_then_the_tree_keeps_them() {
+fn given_type_arguments_and_query_clauses_when_parsing_then_the_tree_keeps_them() {
     let test_cases = [
+        ValueTestCase {
+            description: "UNPIVOT keeps the name column separate from the value column",
+            sql: "SELECT * FROM items UNPIVOT (v FOR k IN (a,b)) u",
+            pointer: "/0/select/from/expressions/0/unpivot/name_column/name",
+            expected_json: r#""k""#,
+        },
+        ValueTestCase {
+            description: "the full-text language follows the column tuple and search text",
+            sql: "SELECT 1 FROM items WHERE CONTAINS((v,title),N'blue', LANGUAGE 1033) AND 2=2",
+            pointer: "/0/select/where_clause/this/and/left/function/args/2/literal/value",
+            expected_json: r#""1033""#,
+        },
+        ValueTestCase {
+            description: "an instance method retains the static call that supplies its receiver",
+            sql: "SELECT hierarchyid::Parse('/1/').GetLevel()",
+            pointer: "/0/select/expressions/0/method_call/this/scope_resolution/expression/function/name",
+            expected_json: r#""Parse""#,
+        },
+        ValueTestCase {
+            description: "a property after a call keeps the variable receiver",
+            sql: "DECLARE @v hierarchyid; SELECT @v.ReadValue(@v, 3).Code",
+            pointer: "/1/select/expressions/0/dot/this/method_call/this/parameter/name",
+            expected_json: r#""v""#,
+        },
+        ValueTestCase {
+            description: "a typed XML declaration retains its mode and qualified collection",
+            sql: "DECLARE @doc AS XML(DOCUMENT [data].[Item List]) = NULL",
+            pointer: "/0/declare/expressions/0/declare_item/kind",
+            expected_json: r#""XML(DOCUMENT [data].[Item List])""#,
+        },
+        ValueTestCase {
+            description: "the middle hint retains its FAST row count",
+            sql: "SELECT t.id FROM items t WHERE t.id > 0 OPTION (MAXDOP 2, FAST 4, FORCE ORDER)",
+            pointer: "/0/select/query_hints/1/query_option/expression/literal/value",
+            expected_json: r#""4""#,
+        },
+        ValueTestCase {
+            description: "a cursor declaration keeps the selected column",
+            sql: "DECLARE c CURSOR FOR SELECT a FROM t",
+            pointer: "/0/scripting_block/body/0/declare/cursor/source/query/select/expressions/0/column/name/name",
+            expected_json: r#""a""#,
+        },
+        ValueTestCase {
+            description: "a column grant keeps the restricted column",
+            sql: "GRANT SELECT (id) ON OBJECT::dbo.items TO reader",
+            pointer: "/0/grant/privileges/0/columns/0",
+            expected_json: r#""id""#,
+        },
+        ValueTestCase {
+            description: "a sequence restart keeps the signed value",
+            sql: "ALTER SEQUENCE seq RESTART WITH -5 NO CYCLE",
+            pointer: "/0/alter_sequence/restart",
+            expected_json: "-5",
+        },
+        ValueTestCase {
+            description: "a stoplist keeps the system source",
+            sql: "CREATE FULLTEXT STOPLIST [sample two] FROM SYSTEM STOPLIST;",
+            pointer: "/0/create_object/source",
+            expected_json: r#""FROM SYSTEM STOPLIST""#,
+        },
+        ValueTestCase {
+            description: "a conditional procedure drop preserves the existence check",
+            sql: "DROP PROCEDURE IF EXISTS dbo.p",
+            pointer: "/0/drop_procedure/if_exists",
+            expected_json: "true",
+        },
         ValueTestCase {
             description: "the query hint keeps its degree after the result clause",
             sql: "SELECT * FROM t FOR XML PATH OPTION (MAXDOP 1)",
@@ -748,6 +926,84 @@ fn given_for_clauses_when_parsing_then_the_tree_keeps_them() {
             sql: "INSERT INTO @t EXEC p",
             pointer: "/0/insert/query/execute/this/column/name/name",
             expected_json: r#""p""#,
+        },
+        ValueTestCase {
+            description: "a single numeric argument is precision even on BIT",
+            sql: "SELECT CAST(NULL AS bit(1))",
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: r#"{"data_type":"named","name":"BIT","precision":1}"#,
+        },
+        ValueTestCase {
+            description: "a zero scale survives even on an integer type",
+            sql: "SELECT CAST(NULL AS bigint(1,0))",
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: r#"{"data_type":"named","name":"BIGINT","precision":1,"scale":0}"#,
+        },
+        ValueTestCase {
+            description: "a second argument cannot disappear into a length-only node",
+            sql: "SELECT CAST(NULL AS varchar(1,0))",
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: r#"{"data_type":"named","name":"VARCHAR","precision":1,"scale":0}"#,
+        },
+        ValueTestCase {
+            description: "MAX stays with a column type even when execution rejects it",
+            sql: "CREATE TABLE sample_types (item bigint(MAX))",
+            pointer: "/0/create_table/columns/0/data_type",
+            expected_json: r#"{"data_type":"custom","name":"BIGINT(MAX)"}"#,
+        },
+        ValueTestCase {
+            description: "UNION result clause belongs to the whole statement",
+            sql: "SELECT a FROM t UNION SELECT a FROM u FOR XML PATH",
+            pointer: "/0/union/result_clause",
+            expected_json: r#"{"xml":[{"query_option":{"expression":null,"this":{"var":{"this":"PATH"}}}}]}"#,
+        },
+        ValueTestCase {
+            description: "EXCEPT result clause belongs to the whole statement",
+            sql: "SELECT a FROM t EXCEPT SELECT a FROM u FOR JSON PATH",
+            pointer: "/0/except/result_clause",
+            expected_json: r#"{"json":[{"query_option":{"expression":null,"this":{"var":{"this":"PATH"}}}}]}"#,
+        },
+        ValueTestCase {
+            description: "INTERSECT result clause belongs to the whole statement",
+            sql: "SELECT a FROM t INTERSECT SELECT a FROM u FOR JSON AUTO",
+            pointer: "/0/intersect/result_clause",
+            expected_json: r#"{"json":[{"query_option":{"expression":null,"this":{"var":{"this":"AUTO"}}}}]}"#,
+        },
+        ValueTestCase {
+            description: "INSERT TOP belongs to the whole statement",
+            sql: "INSERT TOP (2) INTO items(id,v) SELECT id,v FROM parts",
+            pointer: "/0/insert/top",
+            expected_json: r#"{"parenthesized":true,"percent":false,"this":{"literal":{"literal_type":"number","value":"2"}},"with_ties":false}"#,
+        },
+        ValueTestCase {
+            description: "UPDATE TOP belongs to the whole statement",
+            sql: "UPDATE TOP (2) PERCENT items SET v=0",
+            pointer: "/0/update/top",
+            expected_json: r#"{"parenthesized":true,"percent":true,"this":{"literal":{"literal_type":"number","value":"2"}},"with_ties":false}"#,
+        },
+        ValueTestCase {
+            description: "DELETE TOP belongs to the whole statement",
+            sql: "DELETE TOP (2) FROM items WHERE v=0",
+            pointer: "/0/delete/top",
+            expected_json: r#"{"parenthesized":true,"percent":false,"this":{"literal":{"literal_type":"number","value":"2"}},"with_ties":false}"#,
+        },
+        ValueTestCase {
+            description: "qualified DISTINCT keeps its spelling",
+            sql: "SELECT dbo.f(DISTINCT 1,2)",
+            pointer: "/0/select/expressions/0/modified_call/modifier",
+            expected_json: r#""distinct""#,
+        },
+        ValueTestCase {
+            description: "qualified DISTINCT makes no duplicate removal claim",
+            sql: "SELECT dbo.f(DISTINCT 1,2)",
+            pointer: "/0/select/expressions/0/modified_call/call/set_quantifier",
+            expected_json: r#""none""#,
+        },
+        ValueTestCase {
+            description: "qualified ALL keeps its spelling on a quoted name",
+            sql: "SELECT dbo.[f](ALL a,b)",
+            pointer: "/0/select/expressions/0/modified_call/modifier",
+            expected_json: r#""all""#,
         },
         ValueTestCase {
             description: "a FOR XML clause keeps its mode and each directive, with the name each takes",
