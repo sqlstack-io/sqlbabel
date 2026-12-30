@@ -5,7 +5,9 @@ use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, Steps}
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::divide::stored_digits;
-use crate::expressions::_helpers::whole::{whole_arithmetic, whole_negate, whole_sides};
+use crate::expressions::_helpers::whole::{
+    beside_decimal, whole_arithmetic, whole_negate, whole_sides,
+};
 use crate::expressions::models::Kind;
 
 /// The most digits a decimal has in signed 128 bits. One more can wrap round.
@@ -24,13 +26,16 @@ pub(crate) fn arithmetic(
             (right, right_type),
         ));
     }
+    let (left_own, right_own) = (left_kind, right_kind);
+    let (left, left_kind) = beside_decimal((left, left_own), right_own)?;
+    let (right, right_kind) = beside_decimal((right, right_own), left_own)?;
     let (Some(left_type), Some(right_type)) = (
         decimal(left_kind, right_kind),
         decimal(right_kind, left_kind),
     ) else {
         return Err(Unread::UnsupportedTypes);
     };
-    let result = answer_type(operator, (left_type, left_kind), (right_type, right_kind))?;
+    let result = answer_type(operator, (left_type, left_own), (right_type, right_own))?;
     let node = Node::Operation {
         operation: Operation::Arithmetic {
             operator,
@@ -58,15 +63,15 @@ pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread
     Ok((node, kind))
 }
 
-/// Every decimal, in the larger side's storage. A whole number written in the query leaves the other side's type as it is.
+/// Every decimal, in the larger side's storage. A whole number leaves the other side's type as it is.
 fn answer_type(
     operator: Operator,
     (left, left_kind): (DecimalType, Kind),
     (right, right_kind): (DecimalType, Kind),
 ) -> Result<DecimalType, Unread> {
     let precision = match (left_kind, right_kind) {
-        (Kind::WholeNumber(..), _) => right.precision,
-        (_, Kind::WholeNumber(..)) => left.precision,
+        (Kind::Whole(_) | Kind::WholeNumber(..), _) => right.precision,
+        (_, Kind::Whole(_) | Kind::WholeNumber(..)) => left.precision,
         _ => stored_digits(left.precision.max(right.precision))?,
     };
     let exact = exact_result(operator, left, right).ok_or(Unread::UnsupportedTypes)?;

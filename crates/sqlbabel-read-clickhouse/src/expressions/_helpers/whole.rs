@@ -1,10 +1,12 @@
-//! Whole numbers.
+//! Whole numbers: alone, and beside a decimal.
 
+use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
-use sqlbabel_tree::operations::models::{Operation, Operator, PastType, WholeType};
-use sqlbabel_tree::tree::models::Node;
+use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, WholeType};
+use sqlbabel_tree::tree::models::{Node, Unread};
 
+use crate::expressions::_helpers::divide::stored_digits;
 use crate::expressions::models::Kind;
 
 /// Answers grow to the next size up, but no further than this many bits.
@@ -61,6 +63,26 @@ pub(crate) fn whole_sides(left: Kind, right: Kind) -> Option<(WholeType, WholeTy
         | (Kind::WholeNumber(_, left), Kind::Whole(right)) => Some((left, right)),
         _ => None,
     }
+}
+
+/// A whole number beside a decimal, in that decimal's storage. One too large for it fails. Anything else is left as it is.
+pub(crate) fn beside_decimal(
+    (node, kind): (Node, Kind),
+    other: Kind,
+) -> Result<(Node, Kind), Unread> {
+    let (Kind::Whole(value), Kind::Decimal(decimal)) = (kind, other) else {
+        return Ok((node, kind));
+    };
+    let digits = digits_of_whole(value).ok_or(Unread::UnsupportedTypes)?;
+    let result = DecimalType {
+        precision: digits.min(stored_digits(decimal.precision)?),
+        scale: 0,
+    };
+    let node = Node::Operation {
+        operation: Operation::WholeToDecimal { value, result },
+        operands: vec![node],
+    };
+    Ok((node, Kind::Decimal(result)))
 }
 
 /// Wrapping is only said where some answer can do it.

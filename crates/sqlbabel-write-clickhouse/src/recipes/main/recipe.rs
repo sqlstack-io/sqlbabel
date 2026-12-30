@@ -7,7 +7,9 @@ use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::arithmetic::{arithmetic, wrapping_arithmetic};
 use crate::recipes::_helpers::exact_divide::{exact_divide, own_divide};
-use crate::recipes::_helpers::whole::{own_operator, whole_arithmetic, whole_negate};
+use crate::recipes::_helpers::whole::{
+    own_operator, whole_arithmetic, whole_negate, whole_to_decimal,
+};
 
 /// ClickHouse's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
@@ -62,6 +64,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             past: PastType::Wraps,
             ..
         } => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
-        Operation::ExactDivide { .. } | Operation::WholeToDecimal { .. } => None,
+        Operation::WholeToDecimal { result, .. } => Some(whole_to_decimal(result)),
+        Operation::ExactDivide { .. } => None,
     }
 }

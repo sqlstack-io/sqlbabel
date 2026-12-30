@@ -6,8 +6,13 @@ use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::main::column_type::column_type;
 
-/// Whether `warehouse` uses a `value` beside a decimal as a `result`. PostgreSQL and BigQuery use every digit it has.
-pub(crate) fn converts_itself(value: WholeType, result: DecimalType, warehouse: Warehouse) -> bool {
+/// Whether `warehouse` uses a `value` beside a decimal as a `result`. PostgreSQL and BigQuery use every digit it has. ClickHouse puts it in the storage of the decimal it is `beside`, which must hold the wanted one.
+pub(crate) fn converts_itself(
+    value: WholeType,
+    result: DecimalType,
+    warehouse: Warehouse,
+    beside: Option<DecimalType>,
+) -> bool {
     let own = |precision: u8| {
         result
             == DecimalType {
@@ -27,6 +32,19 @@ pub(crate) fn converts_itself(value: WholeType, result: DecimalType, warehouse: 
         (Some(NumberType::Whole(stored)), Warehouse::DuckDb) if stored.bits <= 64 => {
             digits_of_whole(stored).is_some_and(own)
         }
+        (Some(NumberType::Whole(stored)), Warehouse::ClickHouse) => {
+            beside.is_some_and(|other| storage(other.precision) >= storage(result.precision))
+                && (result.precision == storage(result.precision)
+                    || digits_of_whole(stored).is_some_and(own))
+        }
         _ => false,
     }
+}
+
+/// The digits of the storage ClickHouse keeps a decimal of `digits` digits in.
+fn storage(digits: u8) -> u8 {
+    [9, 18, 38]
+        .into_iter()
+        .find(|stored| digits <= *stored)
+        .unwrap_or(76)
 }

@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operator_sql::operator_sql;
-use sqlbabel_tree::operations::models::{Operator, WholeType};
+use sqlbabel_tree::operations::models::{DecimalType, Operator, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
 /// ClickHouse's own answers grow no further than this many bits.
@@ -74,6 +74,19 @@ pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Pi
     } else {
         accurate_cast(plain, result)
     }
+}
+
+/// A whole number as an exact decimal.
+pub(crate) fn whole_to_decimal(result: DecimalType) -> Vec<Piece> {
+    vec![
+        Piece::Sql("CAST("),
+        Piece::Operand(0),
+        Piece::Sql(", 'Nullable(Decimal("),
+        Piece::Number(result.precision.into()),
+        Piece::Sql(","),
+        Piece::Number(result.scale.into()),
+        Piece::Sql("))')"),
+    ]
 }
 
 /// The type ClickHouse answers in: the next size up, to 64 bits, signed when either side is and for every subtract.

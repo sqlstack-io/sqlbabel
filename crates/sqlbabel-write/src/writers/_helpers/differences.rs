@@ -24,13 +24,14 @@ use crate::writers::models::{Differences, KnownDifference, Target};
 
 /// `node` with each operation `target` cannot write replaced by its approved stand-in, if it has one, and each difference that makes, once.
 pub(crate) fn settle(node: &Node, target: Target) -> Result<(Node, Vec<KnownDifference>), Refusal> {
-    settle_inside(node, target, false)
+    settle_inside(node, target, None, false)
 }
 
-/// `inside` is whether another operation uses the answer.
+/// `beside` is the type of the other side of the operation that uses the answer, and `inside` is whether there is such an operation.
 fn settle_inside(
     node: &Node,
     target: Target,
+    beside: Option<DecimalType>,
     inside: bool,
 ) -> Result<(Node, Vec<KnownDifference>), Refusal> {
     let Node::Operation {
@@ -47,7 +48,10 @@ fn settle_inside(
             .any(|operand| matches!(operand, Node::Operation { .. }));
     let (operands, inner): (Vec<Node>, Vec<Vec<KnownDifference>>) = operands
         .iter()
-        .map(|operand| settle_inside(operand, target, true))
+        .enumerate()
+        .map(|(position, operand)| {
+            settle_inside(operand, target, other_side(*operation, position), true)
+        })
         .collect::<Result<Vec<_>, _>>()?
         .into_iter()
         .unzip();
@@ -59,7 +63,7 @@ fn settle_inside(
     }
     let source = *operation;
     if let Operation::WholeToDecimal { value, result } = source
-        && converts_itself(value, result, target.warehouse)
+        && converts_itself(value, result, target.warehouse, beside)
         && let [alone] = operands.as_slice()
     {
         return Ok((alone.clone(), used));
@@ -112,6 +116,14 @@ fn settle_inside(
         operands,
     };
     Ok((settled, used))
+}
+
+/// The type of the side of an add, a subtract or a multiply that is not at `position`.
+fn other_side(operation: Operation, position: usize) -> Option<DecimalType> {
+    match operation {
+        Operation::Arithmetic { left, right, .. } => Some(if position == 0 { right } else { left }),
+        _ => None,
+    }
 }
 
 /// The same divide with an ordinary error on zero, when `recipe` writes that.
