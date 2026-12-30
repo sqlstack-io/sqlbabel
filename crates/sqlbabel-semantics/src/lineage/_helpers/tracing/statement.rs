@@ -15,10 +15,8 @@ pub(crate) fn analysed_lineage(
     context: LineageContext<'_>,
 ) -> QueryLineage {
     let resolved = resolved_query(statement, &[], None, context);
-    let mut columns = Rc::unwrap_or_clone(resolved.columns);
-    let width = columns.len();
-    columns.retain(|column| !column.name.is_empty() || !column.lineage.unnamed_expansion);
-    let open_star = resolved.open || columns.len() != width;
+    let columns = Rc::unwrap_or_clone(resolved.columns);
+    let mut open_star = resolved.open;
     let mut ranges = byte_ranges(
         context.sql,
         columns.iter().map(|column| column.expression).collect(),
@@ -27,15 +25,22 @@ pub(crate) fn analysed_lineage(
     QueryLineage {
         outputs: columns
             .into_iter()
-            .map(|column| OutputLineage {
-                name: column.name,
-                key: column.key,
-                kind: column.lineage.kind,
-                sources: column.lineage.sources.iter().cloned().collect(),
-                resolved: column.lineage.resolved,
-                data_type: column.lineage.data_type.as_deref().map(str::to_owned),
-                nullability: column.lineage.nullability,
-                expression_range: ranges.next().flatten(),
+            .filter_map(|column| {
+                let expression_range = ranges.next().flatten();
+                if column.name.is_empty() && column.lineage.evidence.unnamed() {
+                    open_star = true;
+                    return None;
+                }
+                Some(OutputLineage {
+                    name: column.name,
+                    key: column.key,
+                    kind: column.lineage.kind,
+                    sources: column.lineage.sources.iter().cloned().collect(),
+                    resolved: column.lineage.resolved,
+                    data_type: column.lineage.data_type.as_deref().map(str::to_owned),
+                    nullability: column.lineage.nullability,
+                    expression_range,
+                })
             })
             .collect(),
         open_star,

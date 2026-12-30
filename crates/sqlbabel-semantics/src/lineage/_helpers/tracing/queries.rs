@@ -34,7 +34,7 @@ use crate::lineage::constants::{
 };
 use crate::lineage::models::{
     Engine, Family, FromItems, Lineage, LineageContext, LineageScope, MergedKey, NamedQuery,
-    Nullability, ResolvedQuery, RowReads, ScopeSource, ScopedColumn, TransformKind,
+    Nullability, ResolvedQuery, RowReads, ScopeSource, ScopedColumn, TransformKind, ValueEvidence,
 };
 
 /// The outputs of `query`, with `ctes` in reach and `outer` the enclosing level.
@@ -605,10 +605,7 @@ fn level_scope_and_rows<'a>(
 }
 
 /// DuckDB's COLUMNS selector in either reader representation.
-fn columns_selector<'a>(
-    projection: &'a Expression,
-    context: LineageContext<'_>,
-) -> Option<&'a Expression> {
+fn columns_selector(projection: &Expression) -> Option<&Expression> {
     let inner = match projection {
         Expression::Columns(columns) if columns.unpack.is_none() => columns.this.as_ref(),
         Expression::Function(call)
@@ -620,7 +617,13 @@ fn columns_selector<'a>(
         }
         _ => return None,
     };
-    (Engine::of(context) == Engine::DuckDB).then_some(inner)
+    Some(inner)
+}
+
+fn expands_projection(projection: &Expression) -> bool {
+    let inner = unwrapped_projection(projection);
+    columns_selector(inner).is_some()
+        || matches!(inner, Expression::Function(call) if call.name.eq_ignore_ascii_case(UNNEST_FUNCTION) && call.qualified_name.is_empty())
 }
 
 /// DuckDB UNNEST fields, empty for an unknown shape and absent for a single list output.
@@ -632,10 +635,7 @@ fn unnest_fields<'a>(
     let Expression::Function(call) = projection else {
         return None;
     };
-    if !call.name.eq_ignore_ascii_case(UNNEST_FUNCTION)
-        || !call.qualified_name.is_empty()
-        || Engine::of(context) != Engine::DuckDB
-    {
+    if !call.name.eq_ignore_ascii_case(UNNEST_FUNCTION) || !call.qualified_name.is_empty() {
         return None;
     }
     let argument = unwrapped_projection(call.args.first()?);
@@ -670,7 +670,9 @@ fn unnest_fields<'a>(
             )
         }
         _ if expression_family(argument, scope, context) == Family::Struct
-            || expression_lineage(argument, scope, context).struct_value =>
+            || expression_lineage(argument, scope, context)
+                .evidence
+                .is_struct() =>
         {
             Some(Vec::new())
         }
@@ -678,7 +680,20 @@ fn unnest_fields<'a>(
     }
 }
 
-fn project_columns<'a>(
+/// Keep DuckDB's expansion path out of the ordinary projection loop.
+#[cold]
+#[inline(never)]
+fn expanded_columns<'a>(
+    select: &Select,
+    scope: LineageScope<'a>,
+    query: ResolvedQuery,
+    context: LineageContext<'_>,
+) -> (LineageScope<'a>, ResolvedQuery, Vec<Lineage>) {
+    project_columns::<true>(select, scope, query, context)
+}
+
+#[inline(always)]
+fn project_columns<'a, const EXPAND: bool>(
     select: &Select,
     mut scope: LineageScope<'a>,
     mut query: ResolvedQuery,
@@ -689,7 +704,11 @@ fn project_columns<'a>(
     for projection in &select.expressions {
         let projection = unannotated(projection);
         let inner = unwrapped_projection(projection);
-        let selector = columns_selector(inner, context);
+        let selector = if EXPAND {
+            columns_selector(inner)
+        } else {
+            None
+        };
         if selector.is_some()
             && (matches!(projection, Expression::Alias(_))
                 || !matches!(selector, Some(Expression::Star(_))))
@@ -707,7 +726,10 @@ fn project_columns<'a>(
                     break;
                 }
                 for column in Rc::make_mut(&mut expanded.columns) {
-                    column.lineage.unnamed_expansion = column.name.is_empty();
+                    column.lineage.evidence = ValueEvidence::expansion(
+                        column.lineage.evidence.is_struct(),
+                        column.name.is_empty(),
+                    );
                 }
             }
             let star_range = projection.source_span();
@@ -727,7 +749,7 @@ fn project_columns<'a>(
             );
             continue;
         }
-        if let Some(fields) = unnest_fields(inner, &scope, context) {
+        if EXPAND && let Some(fields) = unnest_fields(inner, &scope, context) {
             let mut names = FxHashSet::default();
             if fields.is_empty()
                 || fields
@@ -797,7 +819,13 @@ fn select_query(
     for source in &scope.sources {
         query.rows.absorb(&source.query.rows);
     }
-    let (scope, mut query, ungrouped) = project_columns(select, scope, query, context);
+    let (scope, mut query, ungrouped) = if Engine::of(context) == Engine::DuckDB
+        && select.expressions.iter().any(expands_projection)
+    {
+        expanded_columns(select, scope, query, context)
+    } else {
+        project_columns::<false>(select, scope, query, context)
+    };
     for filter in row_filters(select) {
         query
             .rows

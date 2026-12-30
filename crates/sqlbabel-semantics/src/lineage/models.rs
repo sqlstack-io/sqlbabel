@@ -125,6 +125,38 @@ pub struct LineageContext<'a> {
     pub sql: Option<&'a str>,
 }
 
+/// Dialect-specific facts carried through aliases even when no type can be rendered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ValueEvidence {
+    None,
+    /// TO_VARIANT of a value that cannot hold a JSON null.
+    JsonNullFree,
+    /// A struct constructor, possibly reached through an earlier query level.
+    Struct,
+    /// A COLUMNS slot awaiting a positional alias.
+    Unnamed,
+    UnnamedStruct,
+}
+
+impl ValueEvidence {
+    pub(crate) fn is_struct(self) -> bool {
+        matches!(self, Self::Struct | Self::UnnamedStruct)
+    }
+
+    pub(crate) fn unnamed(self) -> bool {
+        matches!(self, Self::Unnamed | Self::UnnamedStruct)
+    }
+
+    pub(crate) fn expansion(struct_value: bool, unnamed: bool) -> Self {
+        match (struct_value, unnamed) {
+            (true, true) => Self::UnnamedStruct,
+            (true, false) => Self::Struct,
+            (false, true) => Self::Unnamed,
+            (false, false) => Self::None,
+        }
+    }
+}
+
 /// The lineage of one value while it is being resolved.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Lineage {
@@ -139,14 +171,9 @@ pub(crate) struct Lineage {
     pub(crate) rows_lost: bool,
     /// The value's type, when known.
     pub(crate) data_type: Option<Rc<str>>,
-    /// A struct constructor can prove the shape even without a rendered type.
-    pub(crate) struct_value: bool,
-    /// An unnamed COLUMNS slot still counts until positional aliases have been applied.
-    pub(crate) unnamed_expansion: bool,
     /// Whether the value may be NULL.
     pub(crate) nullability: Nullability,
-    /// Whether the value is a VARIANT that cannot hold a JSON null, as TO_VARIANT of a non-VARIANT.
-    pub(crate) json_null_free: bool,
+    pub(crate) evidence: ValueEvidence,
 }
 
 /// One column a FROM item offers, with its lineage.
