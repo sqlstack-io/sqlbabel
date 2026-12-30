@@ -74,6 +74,17 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "9000000000000000000 + 9000000000000000000 + a"
+operation = "add"
+operands = [{ operation = "add", operands = ["9000000000000000000", "9000000000000000000"] }, "a"]
+constant_type = [19, 0]
+types = [
+  { a = [10, 2], inner = [20, 0], result = [23, 2] },
+]
+
+[[requirement]]
 warehouse = "databricks"
 features = ["db.functions.plussign"]
 sql = "a + b"
@@ -519,6 +530,18 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + -2147483648"
+operation = "add whole numbers"
+operands = ["a", "-2147483648"]
+constant_type = "int32"
+types = [
+  { a = "int16", result = "int32" },
+  { a = "int32", result = "int32" },
+]
+
+[[requirement]]
 warehouse = "bigquery"
 features = ["bq.expressions.operators.op-plus"]
 sql = "a + b"
@@ -640,6 +663,18 @@ operation = "add"
 operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
 types = [
   { a = "int64", b = [10, 2], as_decimal = { a = [19, 0] }, inner = [29, 2], inner_as_decimal = { a = [19, 0] }, result = [30, 2], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a + -2147483648"
+operation = "add whole numbers"
+operands = ["a", "-2147483648"]
+constant_type = "int32"
+types = [
+  { a = "int16", result = "int32" },
+  { a = "int32", result = "int32" },
 ]
 
 [[requirement]]
@@ -857,6 +892,40 @@ operation = "add"
 operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
 types = [
   { a = "int64", b = [10, 2], as_decimal = { a = [19, 0] }, inner = [29, 2], inner_as_decimal = { a = [19, 0] }, result = [30, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + -2147483648"
+operation = "add whole numbers"
+operands = ["a", "-2147483648"]
+constant_type = "int64"
+types = [
+  { a = "int8", result = "int64" },
+  { a = "uint16", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + -2147483648"
+operation = "add whole numbers"
+operands = ["a", "-2147483648"]
+constant_type = "int32"
+types = [
+  { a = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + -2147483648"
+operation = "add"
+operands = ["a", "-2147483648"]
+constant_type = [19, 0]
+types = [
+  { a = [5, 2], result = [22, 2] },
 ]
 
 # FLOATING POINT

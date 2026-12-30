@@ -45,13 +45,13 @@ fn between(
 
 fn number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {
     match literal {
-        Literal::Number(text) if text.contains('.') => decimal_number(text, sign),
+        Literal::Number(text) if text.contains(['.', 'e', 'E']) => decimal_number(text, sign),
         Literal::Number(text) => whole_number(text, sign),
         _ => Err(Unread::Unsupported),
     }
 }
 
-/// A number with a decimal point, which keeps the decimals it is written with.
+/// A number with a decimal point or an exponent, which keeps the decimals it is written with. PostgreSQL never takes it for floating point.
 fn decimal_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
     let constant = read_decimal(text)?;
     let digits = constant.unscaled.to_string().len();
@@ -75,7 +75,7 @@ fn whole_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
     }
     let number: i64 = text.parse().map_err(|_| Unread::Unsupported)?;
     let digits = u8::try_from(number.to_string().len()).map_err(|_| Unread::Unsupported)?;
-    let bits = if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&number) {
+    let bits = if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&(number * sign)) {
         32
     } else {
         64

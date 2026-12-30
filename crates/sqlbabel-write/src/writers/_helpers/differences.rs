@@ -12,7 +12,7 @@ use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::{Piece, Warehouse};
 
-use crate::writers::_helpers::constant_types::on_constant_types;
+use crate::writers::_helpers::constant_types::{as_decimals, on_constant_types};
 use crate::writers::_helpers::float_limits::{
     equal_operations, other_limits, rounded_once, shortest,
 };
@@ -81,6 +81,7 @@ fn settle_inside(
     } else {
         operands
     };
+    let operands = as_decimals(source, operands, target.warehouse);
     let mut written = on_constant_types(
         on_written_types(source, &operands),
         &operands,

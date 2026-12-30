@@ -82,7 +82,7 @@ pub(crate) fn as_decimal((node, kind): (Node, Kind)) -> Result<(Node, DecimalTyp
     match kind {
         Kind::Decimal(decimal) => Ok((node, decimal)),
         Kind::WholeNumber(number) => {
-            let precision = if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&number) {
+            let precision = if is_integer(number) {
                 INTEGER_DIGITS
             } else {
                 BIGINT_DIGITS
@@ -122,13 +122,14 @@ fn beside(number: i64, other: WholeType) -> WholeType {
         return other;
     }
     WholeType {
-        bits: if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&number) {
-            32
-        } else {
-            64
-        },
+        bits: if is_integer(number) { 32 } else { 64 },
         signed: true,
     }
+}
+
+/// Whether DuckDB takes `number` for an INTEGER on its own. It picks the type before the minus sign, so `-2147483648` is a BIGINT.
+fn is_integer(number: i64) -> bool {
+    number.unsigned_abs() <= u64::from(i32::MAX.unsigned_abs())
 }
 
 fn whole_digits(precision: u8) -> DecimalType {
