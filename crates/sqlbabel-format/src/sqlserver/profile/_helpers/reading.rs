@@ -6,7 +6,7 @@ use std::mem::{Discriminant, discriminant};
 use sqlbabel_parse::sqlserver::scan::models::{NumberKind, Token, TokenKind};
 use sqlbabel_parse::sqlserver::{StrictFailure, parse_strict, scan};
 use sqlbabel_syntax::tokens::models::TokenType;
-use sqlbabel_syntax::{Dialect, Expression};
+use sqlbabel_syntax::{Dialect, Expression, ExpressionWalk};
 
 use crate::dialects::main::gap_comments::gap_comments;
 use crate::dialects::main::shared_type::shared_type;
@@ -25,11 +25,48 @@ const TRANSACT_SQL_COMMENTS: CommentSyntax = CommentSyntax {
     nested: true,
 };
 
-/// The statements Transact-SQL's grammar reads from `sql`, and where each was written, nested ones included; refused when any is kept as opaque text.
+/// Keep the original refusal, including the authored case of a qualified call's modifier.
+fn layout_refusal(sql: &str, statement: &Expression) -> Option<String> {
+    statement.parse_only_clause()?;
+    for node in statement.dfs() {
+        match node {
+            Expression::Insert(write) if write.top.is_some() => break,
+            Expression::Update(write) if write.top.is_some() => break,
+            Expression::Delete(write) if write.top.is_some() => break,
+            Expression::Function(call) if call.argument_modifier.is_some() => {
+                if let Some(span) = call.span.0
+                    && let Some(word) = scan(sql)
+                        .into_iter()
+                        .skip_while(|token| {
+                            token.span.start < span.start || token.kind != TokenKind::Char('(')
+                        })
+                        .nth(1)
+                {
+                    return Some(format!(
+                        "{PARSE_FAILURE}: Incorrect syntax near '{}'.",
+                        word.value
+                    ));
+                }
+                break;
+            }
+            _ => {}
+        }
+    }
+    Some(OPAQUE_STATEMENT_FAILURE.to_string())
+}
+
+/// Read statement spans, refusing opaque or parse-only statements even inside a block.
 pub(crate) fn parse_sqlserver(sql: &str) -> Result<(Vec<Expression>, Vec<StatementSpan>), String> {
     let parsed = parse_strict(sql).map_err(|failure| match failure {
         StrictFailure::Parse(error) => format!("{PARSE_FAILURE}: {}", error.message),
     })?;
+    if let Some(reason) = parsed
+        .statements
+        .iter()
+        .find_map(|tree| layout_refusal(sql, tree))
+    {
+        return Err(reason);
+    }
     if !parsed.gaps.is_empty() {
         return Err(OPAQUE_STATEMENT_FAILURE.to_string());
     }

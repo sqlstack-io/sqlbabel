@@ -259,6 +259,29 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("CREATE INDEX ix ON t(c)"),
         },
         test_types::FormatSqlTestCase {
+            description: "a qualified call retains the refusal at the authored modifier",
+            sql: "select N'猫', dbo.f(/* ALL */ DiStInCt 1)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(
+                "formatter could not parse SQL: Incorrect syntax near 'DiStInCt'.",
+            ),
+        },
+        test_types::FormatSqlTestCase {
+            description: "write TOP still refuses layout before its assignment is read",
+            sql: "update top (2) items set v=dbo.f(all 1)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a result clause on a union still refuses layout",
+            sql: "select 1 union select 2 for json path",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
             description: "CREATE STATISTICS is kept opaque by the parser and refused",
             sql: "create statistics s on t (c)",
             line_width: None,
