@@ -70,7 +70,7 @@ statement, before they convert anything.
 | `--format text\|json` | Print the report as text for people or JSON for programs. Default `text`. |
 | `--json` | The same as `--format json`. |
 | `--color auto\|always\|never` | Colour diagnostics. Default `auto`: only on a terminal, honouring `NO_COLOR` and `CLICOLOR_FORCE`. |
-| `--max-call-depth <n>` | Refuse function calls nested more than `n` deep with [`SBL0107`](/docs/diagnostics/reference/#sbl0107). Default `256`, at most `512`, the parser's fixed nesting limit. |
+| `--max-call-depth <n>` | Snowflake only. Refuse function calls nested more than `n` deep with [`SBL0107`](/docs/diagnostics/reference/#sbl0107). Default `256`, at most `512`, the parser's fixed nesting limit. |
 
 With `--json`, `check` prints `{"ok": …, "diagnostics": [...]}`. See
 [JSON output](/docs/diagnostics/overview/#json-output).
