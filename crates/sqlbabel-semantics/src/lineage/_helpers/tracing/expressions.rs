@@ -32,6 +32,7 @@ use crate::lineage::constants::{
 use crate::lineage::main::rendered_type::rendered_type;
 use crate::lineage::models::{
     Lineage, LineageContext, LineageScope, Nullability, ResolvedQuery, RowReads, TransformKind,
+    ValueEvidence,
 };
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
@@ -147,7 +148,9 @@ fn expression_lineage_level(
             let target: Option<Rc<str>> =
                 target.map(|target| mapped_timestamp(Rc::from(target), context));
             let nullability: Nullability = match expression {
-                Expression::Cast(_) if is_text_type(&cast.to) && inner.json_null_free => {
+                Expression::Cast(_)
+                    if is_text_type(&cast.to) && inner.evidence == ValueEvidence::JsonNullFree =>
+                {
                     inner.nullability
                 }
                 Expression::Cast(_) => cast_nullability(&inner, target.as_deref(), context),
@@ -249,14 +252,14 @@ fn children_lineage(
         })
         .collect();
     let (data_type, nullability): ValueType = computed_type(expression, &parts, context);
-    let json_null_free: bool = json_null_free_variant(expression, &parts, context);
-    let nullability: Nullability = match (json_null_free, parts.as_slice()) {
-        (true, [(_, argument)]) => argument.nullability,
+    let evidence = value_evidence(expression, &parts, context);
+    let nullability: Nullability = match (evidence, parts.as_slice()) {
+        (ValueEvidence::JsonNullFree, [(_, argument)]) => argument.nullability,
         _ => nullability,
     };
     let lineage: Lineage = combined(parts.into_iter().map(|(_, part)| part).collect(), floor);
     Lineage {
-        json_null_free,
+        evidence,
         ..typed(lineage, (data_type, nullability))
     }
 }
@@ -361,21 +364,34 @@ fn is_text_type(data_type: &DataType) -> bool {
     )
 }
 
-/// Whether `expression` is Snowflake's TO_VARIANT of a value whose type no JSON null can hold.
-fn json_null_free_variant(
+/// A constructor may feed UNNEST through a CTE or alias in a different SELECT.
+fn value_evidence(
     expression: &Expression,
     parts: &[(&Expression, Lineage)],
     context: LineageContext<'_>,
-) -> bool {
-    let (Expression::Function(function), [(_, argument)]) = (expression, parts) else {
-        return false;
-    };
-    dialect_rules(context.profile).variants_hold_json_null()
-        && !function.quoted
-        && function.name.eq_ignore_ascii_case(SNOWFLAKE_TO_VARIANT)
-        && argument.data_type.as_deref().is_some_and(|spelling| {
-            !SNOWFLAKE_JSON_HOLDERS.contains(&canonical_type(spelling).as_str())
-        })
+) -> ValueEvidence {
+    match (expression, parts) {
+        (Expression::Struct(_), _) => ValueEvidence::Struct,
+        (Expression::MapFunc(value), _) if value.curly_brace_syntax && !value.with_map_keyword => {
+            ValueEvidence::Struct
+        }
+        (Expression::Function(call), _)
+            if call.name.eq_ignore_ascii_case("struct_pack") && call.qualified_name.is_empty() =>
+        {
+            ValueEvidence::Struct
+        }
+        (Expression::Function(function), [(_, argument)])
+            if dialect_rules(context.profile).variants_hold_json_null()
+                && !function.quoted
+                && function.name.eq_ignore_ascii_case(SNOWFLAKE_TO_VARIANT)
+                && argument.data_type.as_deref().is_some_and(|spelling| {
+                    !SNOWFLAKE_JSON_HOLDERS.contains(&canonical_type(spelling).as_str())
+                }) =>
+        {
+            ValueEvidence::JsonNullFree
+        }
+        _ => ValueEvidence::None,
+    }
 }
 
 /// A cast keeps its value's nullability, unless a Snowflake JSON null may become SQL NULL.
