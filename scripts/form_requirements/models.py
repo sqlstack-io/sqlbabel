@@ -37,3 +37,16 @@ class RoundingPair:
     name: str
     dividend: int
     divisor: int
+
+
+@dataclass(frozen=True)
+class NestedDivide:
+    """`dividend / divisor`, whose answer is divided by, or divides, one of the two again."""
+
+    dividend: DecimalType
+    divisor: DecimalType
+    inner_decimals: int
+    inner_is_dividend: bool
+    other_is_dividend: bool
+    decimals: int
+    rounding: str

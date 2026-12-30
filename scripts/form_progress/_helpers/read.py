@@ -16,6 +16,7 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.exceptions import ConflictingAnswersError
 from scripts.form_progress.models import AnswerFile, Requirement, SavedAnswers
+from scripts.form_progress.types import Operand
 from scripts.form_requirements.models import DecimalType
 
 
@@ -47,7 +48,11 @@ def _requirements(document: dict[str, Any]) -> tuple[Requirement, ...]:
                     warehouse=entry["warehouse"],
                     features=tuple(entry["features"]),
                     sql=entry["sql"],
-                    operands=(_stored(name=left, upper=upper), _stored(name=right, upper=upper)),
+                    operands=(
+                        _operand(value=left, upper=upper),
+                        _operand(value=right, upper=upper),
+                    ),
+                    inner=_decimal(types.get("inner")),
                     columns={
                         _stored(name=name, upper=upper): DecimalType(*types[name])
                         for name in ("a", "b")
@@ -61,6 +66,13 @@ def _requirements(document: dict[str, Any]) -> tuple[Requirement, ...]:
                 )
             )
     return tuple(found)
+
+
+def _operand(*, value: Any, upper: bool) -> Operand:
+    if isinstance(value, str):
+        return _stored(name=value, upper=upper)
+    left, right = value
+    return _stored(name=left, upper=upper), _stored(name=right, upper=upper)
 
 
 def _stored(*, name: str, upper: bool) -> str:

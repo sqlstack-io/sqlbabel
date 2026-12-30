@@ -22,3 +22,10 @@ class DirectionTestCase:
     theirs: dict[tuple[str | None, ...], Answer]
     differences: list[str]
     expected_outcome: str
+
+
+@dataclass(frozen=True)
+class NestedTestCase:
+    description: str
+    tree: dict[str, Any]
+    expected_match: bool

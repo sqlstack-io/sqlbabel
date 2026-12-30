@@ -82,3 +82,8 @@ SIGNIFICANT_DIGITS: int = 16
 MOST_DECIMALS: int = 1_000
 BY_VALUE_DECIMALS: range = range(80)
 NEAR_ZERO_STEPS: int = 9
+INNER_ROUNDING_STEPS: int = 40
+INNER_ROUNDING_PAIRS: int = 3
+
+HALF_TO_EVEN: str = "half to even"
+TOWARD_ZERO: str = "toward zero"

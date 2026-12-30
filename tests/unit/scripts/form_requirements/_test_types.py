@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements.models import DecimalType, NestedDivide
 
 
 @dataclass(frozen=True)
@@ -15,3 +15,10 @@ class DivideCasesTestCase:
     decimals: int | None
     expected_count: int
     expected_pairs: tuple[tuple[str, str | None, str | None], ...]
+
+
+@dataclass(frozen=True)
+class InnerRoundingTestCase:
+    description: str
+    nested: NestedDivide
+    expected_pairs: tuple[tuple[str, str], ...]

@@ -4,10 +4,21 @@ from __future__ import annotations
 
 import pytest
 
+from scripts.form_progress._helpers.trees import is_expected
 from scripts.form_progress.models import Progress
 from scripts.form_progress.types import Answer, Row
-from tests.unit.scripts.form_progress._test_types import DirectionTestCase, ReaderTestCase
-from tests.unit.scripts.form_progress.helpers import TREE, progress, right_answers
+from tests.unit.scripts.form_progress._test_types import (
+    DirectionTestCase,
+    NestedTestCase,
+    ReaderTestCase,
+)
+from tests.unit.scripts.form_progress.helpers import (
+    NESTED,
+    NESTED_TREE,
+    TREE,
+    progress,
+    right_answers,
+)
 
 _RIGHT: dict[Row, Answer] = right_answers()
 _ROW: Row = ("99999999.99", "99999")
@@ -81,3 +92,28 @@ def test_given_saved_answers_when_compared_then_only_a_full_match_is_exact(
         tree=TREE, own=test_case.own, theirs=test_case.theirs, differences=test_case.differences
     )
     assert found.directions["snowflake to duckdb"] == {test_case.expected_outcome: 1}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        NestedTestCase("the required tree", NESTED_TREE, True),
+        NestedTestCase(
+            "the inner inputs swapped",
+            NESTED_TREE
+            | {"operands": [TREE | {"operands": TREE["operands"][::-1]}, {"column": "B"}]},
+            False,
+        ),
+        NestedTestCase(
+            "the inner answer kept to more decimals than the warehouse keeps",
+            NESTED_TREE | {"operands": [TREE | {"result": [38, 20]}, {"column": "B"}]},
+            False,
+        ),
+        NestedTestCase("the inner divide missing", TREE, False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_divide_inside_a_divide_when_compared_then_both_must_be_the_required_ones(
+    test_case: NestedTestCase,
+) -> None:
+    assert is_expected(tree=test_case.tree, requirement=NESTED) is test_case.expected_match

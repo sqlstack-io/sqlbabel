@@ -16,7 +16,7 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.models import AnswerFile, Requirement, SavedAnswers, Shown
-from scripts.form_progress.types import Answer, Row
+from scripts.form_progress.types import Answer, Operand, Row
 
 
 def direction_outcome(
@@ -63,7 +63,26 @@ def _same(*, left: Answer, right: Answer, every_digit: bool) -> bool:
 
 
 def _is_null_over_zero(*, requirement: Requirement, row: Row) -> bool:
+    """Whether a divide in the expression has NULL over a zero that is a column or a constant."""
     values: dict[str, str | None] = dict(zip(requirement.columns, row, strict=True))
-    left, right = requirement.operands
-    divisor: str | None = values.get(right, right)
-    return values.get(left, left) is None and divisor is not None and Decimal(divisor) == 0
+    divides: list[tuple[Operand, Operand]] = [
+        requirement.operands,
+        *(one for one in requirement.operands if isinstance(one, tuple)),
+    ]
+    return any(
+        _is_null(operand=left, values=values) and _is_zero(operand=right, values=values)
+        for left, right in divides
+    )
+
+
+def _is_null(*, operand: Operand, values: dict[str, str | None]) -> bool:
+    if isinstance(operand, tuple):
+        return any(_is_null(operand=one, values=values) for one in operand)
+    return values.get(operand, operand) is None
+
+
+def _is_zero(*, operand: Operand, values: dict[str, str | None]) -> bool:
+    if isinstance(operand, tuple):
+        return False
+    value: str | None = values.get(operand, operand)
+    return value is not None and Decimal(value) == 0

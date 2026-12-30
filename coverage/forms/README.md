@@ -50,14 +50,17 @@ In the others it has `x` and `y`.
 ## Requirement fields
 
 Each `[[requirement]]` is one expression over a column `a`, and usually `b`. `operands` says which input
-goes first. `constant_type` is the type the warehouse gives the number written in the expression. Each
+goes first. An operand that is a list of two is a divide of its own, and `inner` in `types` is the type
+the warehouse gives that divide's answer. `constant_type` is the type the warehouse gives the number written in the expression. Each
 entry of `types` holds the columns' digits and decimals, and the answer's: `result` is what the
 operation asks for, or `"by value"` when the values decide the decimals. `answer_type` is the
 warehouse's own type where that is wider.
 
 `scripts/form_requirements` works out the input rows from the types. For two columns they are NULL,
 zero, the smallest and largest values, every sign, and answers a third, a half and two thirds of the way
-between two last decimals. For one column they are its extremes and the values nearest zero. Nobody lists
+between two last decimals. A divide inside another
+is tested on the inner one's rows, and on pairs whose answer changes if the inner one is not rounded
+first. For one column they are its extremes and the values nearest zero. Nobody lists
 them, so none can be left out.
 
 ## Answers

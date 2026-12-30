@@ -3,4 +3,5 @@
 from __future__ import annotations
 
 type Answer = str | dict[str, str] | None
+type Operand = str | tuple[str, str]
 type Row = tuple[str | None, ...]

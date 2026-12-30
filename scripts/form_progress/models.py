@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from scripts.form_progress.types import Answer, Row
+from scripts.form_progress.types import Answer, Operand, Row
 from scripts.form_requirements.models import DecimalType
 
 
@@ -17,7 +17,8 @@ class Requirement:
     warehouse: str
     features: tuple[str, ...]
     sql: str
-    operands: tuple[str, str]
+    operands: tuple[Operand, Operand]
+    inner: DecimalType | None
     columns: dict[str, DecimalType]
     constant_type: DecimalType | None
     result: DecimalType | None

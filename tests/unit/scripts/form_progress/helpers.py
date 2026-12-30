@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from scripts.form_progress.constants import WAREHOUSES
@@ -19,6 +20,7 @@ REQUIREMENT: Requirement = Requirement(
     features=("divide",),
     sql="a / b",
     operands=("A", "B"),
+    inner=None,
     columns={"A": DecimalType(10, 2), "B": DecimalType(5, 0)},
     constant_type=None,
     result=RESULT,
@@ -34,6 +36,20 @@ TREE: dict[str, Any] = {
     "rounding": "half away from zero",
     "on_zero": "error",
     "operands": [{"column": "A"}, {"column": "B"}],
+}
+
+
+NESTED: Requirement = replace(
+    REQUIREMENT,
+    sql="(a / b) / b",
+    operands=(("A", "B"), "B"),
+    inner=RESULT,
+    result=DecimalType(21, 12),
+)
+NESTED_TREE: dict[str, Any] = TREE | {
+    "dividend": [16, 8],
+    "result": [21, 12],
+    "operands": [TREE, {"column": "B"}],
 }
 
 
