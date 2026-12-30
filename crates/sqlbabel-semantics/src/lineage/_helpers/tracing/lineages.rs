@@ -5,8 +5,9 @@ use std::rc::Rc;
 
 use crate::dialects::main::dialect_rules::dialect_rules;
 use crate::dialects::types::DialectProfile;
+use crate::lineage::_helpers::typing::nested;
 use crate::lineage::models::{
-    Lineage, Nullability, RowReads, SourceColumn, TransformKind, ValueEvidence,
+    Engine, Lineage, Nullability, RowReads, SourceColumn, TransformKind, ValueEvidence,
 };
 use crate::lineage::types::SharedColumns;
 
@@ -163,8 +164,11 @@ pub(crate) fn set_merged(parts: Vec<Lineage>, profile: &dyn DialectProfile) -> L
         .collect();
     let parts_typed: Vec<Lineage> = parts.clone();
     let mut lineage: Lineage = merged(parts, profile);
-    lineage.data_type =
-        dialect_rules(profile).set_type(lineage.data_type.take(), &branches, &parts_typed);
+    let rules = dialect_rules(profile);
+    lineage.data_type = rules.set_type(lineage.data_type.take(), &branches, &parts_typed);
+    if rules.coercion_engine() == Engine::DuckDB && nested::mixed_list(&parts_typed) {
+        lineage.evidence = ValueEvidence::MixedList;
+    }
     coerced(lineage, &parts_typed, profile)
 }
 
