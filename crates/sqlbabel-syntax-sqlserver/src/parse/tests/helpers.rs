@@ -29,6 +29,26 @@ pub(crate) fn verdict(sql: &str) -> ExpectedVerdict {
         })
 }
 
+/// A null expected statement means a syntax refusal, never an opaque tree.
+pub(crate) fn operand_disagreements(examples: &str) -> Vec<String> {
+    examples
+        .lines()
+        .filter_map(|line| {
+            let case: Value = serde_json::from_str(line).expect("statement example");
+            let sql = case["sql"].as_str().expect("SQL text");
+            let agrees = parse_strict(sql).map_or_else(
+                |error| error.parse_error().syntax && case["statement"].is_null(),
+                |parsed| {
+                    let tree = serde_json::to_value(parsed.statements).expect(sql);
+                    let index = case["index"].as_u64().unwrap_or_default() as usize;
+                    parsed.gaps.is_empty() && tree.get(index) == Some(&case["statement"])
+                },
+            );
+            (!agrees).then(|| sql.to_owned())
+        })
+        .collect()
+}
+
 /// Every identifier node in `tree` as its name and its character range.
 fn identifiers(tree: &Value) -> Vec<(String, Option<(usize, usize)>)> {
     let own = tree

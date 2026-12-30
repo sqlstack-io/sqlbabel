@@ -86,8 +86,26 @@ used for the exact SQL it was recorded with, so changing a recipe makes its dire
 - `not_tested`: an answer is missing. Never a pass.
 - `wrong`: a tree or an answer that does not match.
 
-A form is not finished until cases kept outside this repository pass too. Those are not recorded yet, so
-no form is finished.
+A form is not finished until cases kept outside this repository pass too.
+
+## Hidden cases
+
+A reviewer keeps cases for types no requirement lists, in the requirements' own format, as `cases.toml`
+in a directory outside the repository. `python -m scripts.check_hidden_cases <step> --form <form>
+--private <directory>` has three steps:
+
+1. `seal` adds random rows, writes them all to `sealed.json` and records that file's hash and the code's
+   in `hidden/<form>.toml`. The file holds a random secret, so its hash gives nothing away.
+2. `ask` writes `asked.json`: the SQL each warehouse must run, and on which rows. The answers go in
+   `answers/<warehouse>.json`, in the format above.
+3. `judge` compares them as `make form-progress` does and records the result, pass or fail. A pass needs
+   every case read, with the source warehouse's own answer on every row. It prints where the form stands
+   after that, and fails unless that is a pass.
+
+Entries are only ever added. The last sealed cases decide: until they are judged, or once they fail, an
+older pass does not count. `ask` and `judge` build the readers and writers from the commit checked out, from nothing. When the code changes, `judge` on the same directory renews a pass only if
+every tree and all the SQL came out the same. Otherwise seal new cases. `make form-progress` shows where
+each form stands and does not fail on it.
 
 ## Changing the list
 

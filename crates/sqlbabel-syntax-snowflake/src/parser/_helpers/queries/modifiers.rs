@@ -425,6 +425,7 @@ impl Parser {
                     },
                 ) = self.parse_set_operand()?;
                 result = Expression::Union(Box::new(Union {
+                    result_clause: None,
                     outer: false,
                     with_ties: false,
                     keyword: None,
@@ -486,6 +487,7 @@ impl Parser {
                     },
                 ) = self.parse_set_operand()?;
                 result = Expression::Intersect(Box::new(Intersect {
+                    result_clause: None,
                     outer: false,
                     with_ties: false,
                     keyword: None,
@@ -552,6 +554,7 @@ impl Parser {
                     },
                 ) = self.parse_set_operand()?;
                 result = Expression::Except(Box::new(Except {
+                    result_clause: None,
                     outer: false,
                     with_ties: false,
                     keyword: None,
@@ -1185,6 +1188,7 @@ impl Parser {
         };
 
         Ok(Expression::Insert(Box::new(Insert {
+            top: None,
             no_into: false,
             keyword_span,
             column_targets: Vec::new(),
@@ -1280,7 +1284,11 @@ impl Parser {
 
         self.expect_token(TokenType::Set)?;
 
-        let set = self.parse_update_assignments()?;
+        let set: Vec<sqlbabel_syntax::expressions::statements::models::UpdateAssignment> = self
+            .parse_update_assignments()?
+            .into_iter()
+            .map(Into::into)
+            .collect();
 
         let output = if self.match_token(TokenType::Output) {
             Some(self.parse_output_clause()?)
@@ -1328,6 +1336,7 @@ impl Parser {
         };
 
         Ok(Expression::Update(Box::new(Update {
+            top: None,
             on_cluster: None,
             in_partition: None,
             settings: Vec::new(),

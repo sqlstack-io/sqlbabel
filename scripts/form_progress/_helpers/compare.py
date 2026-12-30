@@ -18,26 +18,27 @@ from scripts.form_progress.constants import (
     REFUSED,
     WRONG,
 )
-from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.models import AnswerFile, Requirement, SavedAnswers, Shown
 from scripts.form_progress.types import Answer, Operand, Row
+from scripts.form_requirements.models import DecimalType
 
 
 def direction_outcome(
     *,
     requirement: Requirement,
+    rows: tuple[Row, ...],
     shown: Shown,
     target: str,
-    own: SavedAnswers | None,
-    saved: AnswerFile,
+    answers: dict[str, AnswerFile],
 ) -> str:
     """What the SQL written now for `target` is, judged by what `target` really answered."""
     written: dict[str, object] = shown.written.get(target, {})
     sql: object = written.get("sql")
     if not isinstance(sql, str):
         return REFUSED if shown.tree else NOT_READ
-    rows: tuple[Row, ...] = required_rows(requirement)
-    theirs: SavedAnswers | None = saved.saved.get((sql, tuple(requirement.columns.items())))
+    columns: tuple[tuple[str, DecimalType], ...] = tuple(requirement.columns.items())
+    own: SavedAnswers | None = answers[requirement.warehouse].saved.get((requirement.sql, columns))
+    theirs: SavedAnswers | None = answers[target].saved.get((sql, columns))
     if own is None or theirs is None or not set(rows) <= own.answers.keys() & theirs.answers.keys():
         return NOT_TESTED
     differences: object = written.get("differences")

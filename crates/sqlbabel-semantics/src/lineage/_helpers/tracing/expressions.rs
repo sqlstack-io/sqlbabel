@@ -87,6 +87,7 @@ fn expression_lineage_level(
     context: LineageContext<'_>,
 ) -> Lineage {
     match expression {
+        Expression::ModifiedCall(_) => unresolved(),
         Expression::Column(column) => {
             let read: Lineage = column_lineage(column.table.as_ref(), &column.name, scope, context);
             match required_non_null(column, &scope.non_null, context) {
