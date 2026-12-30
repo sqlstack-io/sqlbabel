@@ -1,5 +1,14 @@
 use crate::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
 use crate::tree::models::{Column, Node};
+use crate::writing::models::{Piece, Recipes};
+
+/// A warehouse that never hides an error.
+pub(crate) fn only(operation: fn(Operation) -> Option<Vec<Piece>>) -> Recipes {
+    Recipes {
+        operation,
+        both_sides: None,
+    }
+}
 
 pub(crate) fn column(name: &str) -> Node {
     Node::Column(Column {

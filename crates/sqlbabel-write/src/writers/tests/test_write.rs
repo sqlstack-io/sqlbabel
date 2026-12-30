@@ -11,10 +11,12 @@ use crate::writers::constants::{
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
-    DIGIT, bigquery_multiply, clickhouse_divide, divide_to_one_decimal, postgres_arithmetic,
-    postgres_divide, whole_add,
+    DIGIT, bigquery_multiply, clickhouse_divide, column_times_divide, divide_to_one_decimal,
+    postgres_arithmetic, postgres_divide, whole_add,
 };
-use crate::writers::tests::test_types::{DifferenceTestCase, MissingRecipeTestCase};
+use crate::writers::tests::test_types::{
+    DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
+};
 
 #[test]
 fn given_an_operation_without_a_recipe_when_writing_then_refuses() {
@@ -303,6 +305,41 @@ fn given_an_answer_wider_than_the_warehouse_holds_when_writing_then_only_whole_d
             write(&test_case.node, test_case.warehouse, test_case.allowed)
                 .map(|written| written.differences),
             test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_divide_beside_a_column_when_writing_then_a_null_column_cannot_hide_its_error() {
+    let test_cases = [
+        HiddenErrorTestCase {
+            description: "Snowflake",
+            warehouse: Warehouse::Snowflake,
+            expected_sql: r#"CAST(GET(ARRAY_CONSTRUCT("n"), 0) AS NUMBER(1,0)) * CAST(GET(ARRAY_CONSTRUCT((CAST(ROUND(CAST("a" AS NUMBER(13,12)) / CAST("b" AS NUMBER(1,0)), 0, 'HALF_TO_EVEN') AS NUMBER(1,0)))), 0) AS NUMBER(1,0))"#,
+        },
+        HiddenErrorTestCase {
+            description: "DuckDB",
+            warehouse: Warehouse::DuckDb,
+            expected_sql: r#"list_transform([{l: "n", r: (CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0)))}], lambda z: z.l * z.r)[1]"#,
+        },
+        HiddenErrorTestCase {
+            description: "Databricks never hides it",
+            warehouse: Warehouse::Databricks,
+            expected_sql: "CAST(`n` * (CAST(BROUND(CAST(`a` AS DECIMAL(1,0)) / CAST(`b` AS DECIMAL(1,0)), 0) AS DECIMAL(1,0))) AS DECIMAL(2,0))",
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(
+                &column_times_divide(),
+                test_case.warehouse,
+                Differences::Refused
+            )
+            .map(|written| written.sql),
+            Ok(test_case.expected_sql.to_owned()),
             "{}",
             test_case.description
         );

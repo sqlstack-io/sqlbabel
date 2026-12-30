@@ -62,6 +62,10 @@ as:
 - `steps = "signed 128-bit"`: on ClickHouse, a number on the way or the answer can wrap round to a wrong
   one without an error.
 
+- `hides`: the warehouse may answer without noticing a divide by zero inside one operand. `"beside zero or
+  NULL"` is Snowflake's: it does so beside a value it knows to be NULL in every row or, in a multiply, zero
+  in every row. `"after NULL"` is DuckDB's: it does so after an operand that is NULL for a whole block of
+  rows. It depends on how the table is stored, so the saved answers cannot show it.
 - `past = "wraps"`: on ClickHouse, a whole-number answer outside its type wraps round to a wrong one
   without an error. Without it, such an answer fails.
 

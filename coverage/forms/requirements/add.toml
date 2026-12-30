@@ -930,3 +930,173 @@ constant_type = [19, 0]
 types = [
   { a = [5, 2], result = [22, 2] },
 ]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "(a / b) + 1"
+operation = "add"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "1"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [15, 6], result = [16, 6] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "(a / b) + a"
+operation = "add"
+hides = "beside zero or NULL"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [15, 6], result = [16, 6] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "a + (a / b)"
+operation = "add"
+hides = "beside zero or NULL"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [15, 6], result = [16, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "(a / b) + 1"
+operation = "add"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "1"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [20, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "(a / b) + a"
+operation = "add"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [20, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + (a / b)"
+operation = "add"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [20, 10] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "(a / b) + 1"
+operation = "add"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "1"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "(a / b) + a"
+operation = "add"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a + (a / b)"
+operation = "add"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "(a / b) + 1"
+operation = "add"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error even for NULL" }, "1"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "(a / b) + a"
+operation = "add"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error even for NULL" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a + (a / b)"
+operation = "add"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error even for NULL" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "decimal_division(a, b) + 1"
+operation = "add"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half to even", on_zero = "error" }, "1"]
+constant_type = [10, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [21, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "decimal_division(a, b) + a"
+operation = "add"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half to even", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [20, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + decimal_division(a, b)"
+operation = "add"
+hides = "after NULL"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half to even", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [20, 10] },
+]

@@ -3,6 +3,8 @@
 use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
 use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
 
+use crate::expressions::_helpers::hidden::between;
+
 /// The most digits a Snowflake number holds.
 const MAX_PRECISION: u8 = 38;
 /// Decimals a divide adds to the dividend's.
@@ -19,16 +21,17 @@ pub(crate) fn divide(
         return Err(Unread::UnsupportedTypes);
     };
     let result = quotient(dividend, divisor);
-    let node = Node::Operation {
-        operation: Operation::ExactDivide {
+    let node = between(
+        Operation::ExactDivide {
             dividend,
             divisor,
             result: DivideResult::Fixed(result),
             rounding: Rounding::HalfAwayFromZero,
             on_zero: OnZero::Error,
         },
-        operands: vec![left, right],
-    };
+        left,
+        right,
+    );
     Ok((node, ColumnType::Decimal(result)))
 }
 

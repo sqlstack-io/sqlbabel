@@ -3,7 +3,7 @@
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, OnZero, Operation, PastType, Rounding, Steps, WholeType,
+    DecimalType, DivideResult, Hides, OnZero, Operation, PastType, Rounding, Steps, WholeType,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -99,6 +99,12 @@ fn operation_shape(operation: Operation) -> Json {
         Operation::WholeToDecimal { value, result } => {
             json!({"value": whole(value), "result": decimal(result)})
         }
+        Operation::MayHideDivideByZero(hides) => json!({
+            "hides": match hides {
+                Hides::BesideZeroOrNull => "beside zero or NULL",
+                Hides::AfterNull => "after NULL",
+            },
+        }),
     }
 }
 

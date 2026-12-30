@@ -2,10 +2,12 @@ use crate::operations::models::Operation;
 use crate::tree::models::Node;
 use crate::writing::errors::Refusal;
 use crate::writing::models::{Piece, Warehouse};
+use crate::writing::types::BothSides;
 
 pub(crate) struct LimitTestCase {
     pub(crate) description: &'static str,
     pub(crate) recipe: fn(Operation) -> Option<Vec<Piece>>,
+    pub(crate) both_sides: Option<BothSides>,
     pub(crate) node: Node,
     pub(crate) expected_length: Result<usize, Refusal>,
 }
@@ -29,4 +31,10 @@ pub(crate) struct UnwritableTestCase {
     pub(crate) description: &'static str,
     pub(crate) node: Node,
     pub(crate) expected_refusal: Refusal,
+}
+
+pub(crate) struct BothSidesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) node: Node,
+    pub(crate) expected_sql: Result<&'static str, Refusal>,
 }

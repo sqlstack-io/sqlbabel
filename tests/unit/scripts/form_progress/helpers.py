@@ -57,15 +57,18 @@ BY_VALUE: Requirement = replace(
     asks=replace(DIVIDE_STEP, result=None),
     answer_type=None,
 )
-NESTED: Requirement = replace(
-    REQUIREMENT,
-    sql="(a / b) / b",
-    asks=replace(DIVIDE_STEP, operands=(DIVIDE_STEP, "B"), result=DecimalType(21, 12)),
-)
+NESTED_STEP: Step = replace(DIVIDE_STEP, operands=(DIVIDE_STEP, "B"), result=DecimalType(21, 12))
+NESTED: Requirement = replace(REQUIREMENT, sql="(a / b) / b", asks=NESTED_STEP)
 NESTED_TREE: dict[str, Any] = TREE | {
     "dividend": [16, 8],
     "result": [21, 12],
     "operands": [TREE, {"column": "B"}],
+}
+HIDING: Requirement = replace(NESTED, asks=replace(NESTED_STEP, hides="beside zero or NULL"))
+HIDING_TREE: dict[str, Any] = {
+    "operation": "divide by zero that may go unnoticed",
+    "hides": "beside zero or NULL",
+    "operands": [NESTED_TREE],
 }
 SUBTRACT: Requirement = Requirement(
     form="Subtract",

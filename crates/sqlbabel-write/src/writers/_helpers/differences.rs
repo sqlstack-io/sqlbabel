@@ -280,6 +280,8 @@ fn can_be_too_large(operation: Operation) -> bool {
         }
         Operation::WholeToDecimal { value, result } => digits_of_whole(value)
             .is_none_or(|digits| digits > result.precision.saturating_sub(result.scale)),
-        Operation::ExactDivide { .. } | Operation::Negate(_) => false,
+        Operation::ExactDivide { .. }
+        | Operation::Negate(_)
+        | Operation::MayHideDivideByZero(_) => false,
     }
 }

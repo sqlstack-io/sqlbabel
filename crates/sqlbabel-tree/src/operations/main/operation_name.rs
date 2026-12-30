@@ -19,5 +19,6 @@ pub fn operation_name(operation: Operation) -> &'static str {
         },
         Operation::WholeNegate { .. } => "negate a whole number",
         Operation::WholeToDecimal { .. } => "whole number as a decimal",
+        Operation::MayHideDivideByZero(_) => "divide by zero that may go unnoticed",
     }
 }

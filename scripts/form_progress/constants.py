@@ -33,6 +33,8 @@ NEGATE: str = "negate"
 SAME_VALUE: str = "same value"
 NEGATE_WHOLE: str = "negate a whole number"
 AS_DECIMAL: str = "whole number as a decimal"
+HIDES: str = "hides"
+MAY_HIDE: str = "divide by zero that may go unnoticed"
 WHOLE_OPERATIONS: dict[str, str] = {
     "add whole numbers": ADD,
     "subtract whole numbers": SUBTRACT,

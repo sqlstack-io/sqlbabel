@@ -60,6 +60,17 @@ pub enum Operation {
         /// The decimal it becomes.
         result: DecimalType,
     },
+    /// An operation on two values, as a warehouse works it out that can answer without noticing a divide by zero in one of them. Whether it does depends on how the table is stored.
+    MayHideDivideByZero(Hides),
+}
+
+/// Beside what a warehouse may not notice a divide by zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Hides {
+    /// A value it knows to be NULL in every row or, in a multiply, zero in every row, as Snowflake does.
+    BesideZeroOrNull,
+    /// A first value that is NULL in every row of a block, as DuckDB does.
+    AfterNull,
 }
 
 /// A whole-number type.

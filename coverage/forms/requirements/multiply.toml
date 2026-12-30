@@ -927,3 +927,293 @@ constant_type = [10, 0]
 types = [
   { a = "int32", as_decimal = { a = [10, 0] }, result = [18, 0] },
 ]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.multiply"]
+sql = "(a / b) * 0"
+operation = "multiply"
+hides = "beside zero or NULL"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "0"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [15, 6], result = [16, 6] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.multiply"]
+sql = "0 * (a / b)"
+operation = "multiply"
+hides = "beside zero or NULL"
+operands = ["0", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [15, 6], result = [16, 6] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.multiply"]
+sql = "(a / b) * 100"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "100"]
+constant_type = [3, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [21, 8] },
+  { a = [5, 0], b = [9, 4], inner = [15, 6], result = [18, 6] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.multiply"]
+sql = "(a / b) * a"
+operation = "multiply"
+hides = "beside zero or NULL"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [28, 10] },
+  { a = [5, 0], b = [9, 4], inner = [15, 6], result = [20, 6] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.multiply"]
+sql = "a * (a / b)"
+operation = "multiply"
+hides = "beside zero or NULL"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [28, 10] },
+  { a = [5, 0], b = [9, 4], inner = [15, 6], result = [20, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.asterisksign"]
+sql = "(a / b) * 0"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "0"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [20, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [21, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.asterisksign"]
+sql = "0 * (a / b)"
+operation = "multiply"
+operands = ["0", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [20, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [21, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.asterisksign"]
+sql = "(a / b) * 100"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "100"]
+constant_type = [3, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [22, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [23, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.asterisksign"]
+sql = "(a / b) * a"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [29, 10] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [25, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.asterisksign"]
+sql = "a * (a / b)"
+operation = "multiply"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [29, 10] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [25, 10] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-multiply"]
+sql = "(a / b) * 0"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "0"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-multiply"]
+sql = "0 * (a / b)"
+operation = "multiply"
+operands = ["0", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-multiply"]
+sql = "(a / b) * 100"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "100"]
+constant_type = [3, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-multiply"]
+sql = "(a / b) * a"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-multiply"]
+sql = "a * (a / b)"
+operation = "multiply"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "(a / b) * 0"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error even for NULL" }, "0"]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "0 * (a / b)"
+operation = "multiply"
+operands = ["0", { operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error even for NULL" }]
+constant_type = [1, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "(a / b) * 100"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error even for NULL" }, "100"]
+constant_type = [3, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "(a / b) * a"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error even for NULL" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 4] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a * (a / b)"
+operation = "multiply"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error even for NULL" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 4] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-star"]
+sql = "decimal_division(a, b) * 0"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half to even", on_zero = "error" }, "0"]
+constant_type = [10, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [18, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [29, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-star"]
+sql = "0 * decimal_division(a, b)"
+operation = "multiply"
+operands = ["0", { operation = "exact divide", operands = ["a", "b"], rounding = "half to even", on_zero = "error" }]
+constant_type = [10, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [18, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [29, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-star"]
+sql = "decimal_division(a, b) * 100"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half to even", on_zero = "error" }, "100"]
+constant_type = [10, 0]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [18, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [29, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-star"]
+sql = "decimal_division(a, b) * a"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half to even", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [18, 10] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [24, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-star"]
+sql = "a * decimal_division(a, b)"
+operation = "multiply"
+hides = "after NULL"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half to even", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [18, 10] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [24, 10] },
+]

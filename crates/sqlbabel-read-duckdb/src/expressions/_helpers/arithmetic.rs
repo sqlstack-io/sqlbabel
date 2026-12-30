@@ -4,6 +4,7 @@ use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, Steps};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
+use crate::expressions::_helpers::hidden::between;
 use crate::expressions::_helpers::whole::{
     as_decimal, whole_arithmetic, whole_negate, whole_sides,
 };
@@ -28,16 +29,17 @@ pub(crate) fn arithmetic(
     let (left, left_type) = as_decimal((left, left_kind))?;
     let (right, right_type) = as_decimal((right, right_kind))?;
     let result = answer_type(operator, left_type, right_type).ok_or(Unread::UnsupportedTypes)?;
-    let node = Node::Operation {
-        operation: Operation::Arithmetic {
+    let node = between(
+        Operation::Arithmetic {
             operator,
             left: left_type,
             right: right_type,
             result,
             steps: Steps::Exact,
         },
-        operands: vec![left, right],
-    };
+        left,
+        right,
+    );
     Ok((node, Kind::Decimal(result)))
 }
 
