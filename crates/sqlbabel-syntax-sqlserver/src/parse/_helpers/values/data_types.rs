@@ -16,66 +16,83 @@ enum Modifier {
 
 /// The shared-tree type for a built-in name and its modifiers; others keep their written text.
 fn built_in(name: &str, modifiers: &[Modifier], text: &str) -> DataType {
-    let first: Option<u32> = match modifiers.first() {
-        Some(Modifier::Number(number)) => Some(*number),
-        _ => None,
+    let (first, second) = match modifiers {
+        [] => (None, None),
+        [Modifier::Number(n)] => (Some(*n), None),
+        [Modifier::Number(n), Modifier::Number(m)] => (Some(*n), Some(*m)),
+        _ => {
+            return DataType::Custom {
+                name: text.to_owned(),
+            };
+        }
     };
-    let second: Option<u32> = match modifiers.get(1) {
-        Some(Modifier::Number(number)) => Some(*number),
-        _ => None,
+    let named = || DataType::Named {
+        name: name.to_owned(),
+        precision: first,
+        scale: second,
+        length: None,
     };
-    let max: bool = matches!(modifiers.first(), Some(Modifier::Max));
-    match (name, max) {
-        ("INT" | "INTEGER", _) => DataType::Int {
+    match name {
+        "INT" | "INTEGER" | "BIGINT" | "SMALLINT" | "TINYINT" | "BIT" | "REAL" | "DATE"
+            if first.is_some() =>
+        {
+            named()
+        }
+        "FLOAT" | "TIME" | "CHAR" | "CHARACTER" | "VARCHAR" | "BINARY" | "VARBINARY"
+            if second.is_some() =>
+        {
+            named()
+        }
+        "INT" | "INTEGER" => DataType::Int {
             length: None,
             integer_spelling: name == INTEGER_SPELLING,
             spelling: None,
         },
-        ("BIGINT", _) => DataType::BigInt {
+        "BIGINT" => DataType::BigInt {
             length: None,
             spelling: None,
         },
-        ("SMALLINT", _) => DataType::SmallInt {
+        "SMALLINT" => DataType::SmallInt {
             length: None,
             spelling: None,
         },
-        ("TINYINT", _) => DataType::TinyInt {
+        "TINYINT" => DataType::TinyInt {
             length: None,
             spelling: None,
         },
-        ("BIT", _) => DataType::Bit { length: None },
-        ("DECIMAL" | "DEC" | "NUMERIC", _) => DataType::Decimal {
+        "BIT" => DataType::Bit { length: None },
+        "DECIMAL" | "DEC" | "NUMERIC" => DataType::Decimal {
             precision: first,
             scale: second,
             spelling: None,
             empty_parens: false,
             empty_scale: false,
         },
-        ("REAL", _) => DataType::Float {
+        "REAL" => DataType::Float {
             precision: None,
             scale: None,
             real_spelling: true,
         },
-        ("FLOAT", _) => DataType::Double {
+        "FLOAT" => DataType::Double {
             precision: first,
             scale: None,
         },
-        ("DATE", _) => DataType::Date,
-        ("TIME", _) => DataType::Time {
+        "DATE" => DataType::Date,
+        "TIME" => DataType::Time {
             spelling: None,
             precision: first,
             timezone: false,
         },
-        ("CHAR" | "CHARACTER", _) => DataType::Char {
+        "CHAR" | "CHARACTER" => DataType::Char {
             length: first,
             empty_length: false,
         },
-        ("VARCHAR", false) => DataType::VarChar {
+        "VARCHAR" => DataType::VarChar {
             length: first,
             parenthesized_length: first.is_some(),
         },
-        ("BINARY", _) => DataType::Binary { length: first },
-        ("VARBINARY", false) => DataType::VarBinary { length: first },
+        "BINARY" => DataType::Binary { length: first },
+        "VARBINARY" => DataType::VarBinary { length: first },
         _ => DataType::Custom {
             name: text.to_owned(),
         },

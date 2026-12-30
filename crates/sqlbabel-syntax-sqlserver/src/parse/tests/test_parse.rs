@@ -638,8 +638,32 @@ fn given_sqlbuild_type_markers_when_parsing_then_well_formed_ones_are_annotation
 }
 
 #[test]
-fn given_for_clauses_when_parsing_then_the_tree_keeps_them() {
+fn given_type_arguments_and_query_clauses_when_parsing_then_the_tree_keeps_them() {
     let test_cases = [
+        ValueTestCase {
+            description: "a single numeric argument is precision even on BIT",
+            sql: "SELECT CAST(NULL AS bit(1))",
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: r#"{"data_type":"named","name":"BIT","precision":1}"#,
+        },
+        ValueTestCase {
+            description: "a zero scale survives even on an integer type",
+            sql: "SELECT CAST(NULL AS bigint(1,0))",
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: r#"{"data_type":"named","name":"BIGINT","precision":1,"scale":0}"#,
+        },
+        ValueTestCase {
+            description: "a second argument cannot disappear into a length-only node",
+            sql: "SELECT CAST(NULL AS varchar(1,0))",
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: r#"{"data_type":"named","name":"VARCHAR","precision":1,"scale":0}"#,
+        },
+        ValueTestCase {
+            description: "MAX stays with a column type even when execution rejects it",
+            sql: "CREATE TABLE sample_types (item bigint(MAX))",
+            pointer: "/0/create_table/columns/0/data_type",
+            expected_json: r#"{"data_type":"custom","name":"BIGINT(MAX)"}"#,
+        },
         ValueTestCase {
             description: "a FOR XML clause keeps its mode and each directive, with the name each takes",
             sql: "SELECT a FROM t FOR XML PATH('r'), TYPE",

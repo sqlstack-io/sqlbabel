@@ -82,6 +82,15 @@ fn past_int(text: &str) -> Option<usize> {
 /// The type of a CAST target as SQL Server stores it, where it differs from the generic spelling.
 pub(crate) fn sqlserver_cast_spelling(data_type: &DataType) -> Option<Option<String>> {
     match data_type {
+        DataType::Custom { name } if matches!(name.as_str(), "FLOAT(MAX)" | "REAL(MAX)") => {
+            Some(Some(REAL.to_owned()))
+        }
+        DataType::Named {
+            name,
+            precision: Some(1..=8000),
+            scale: None,
+            length: None,
+        } if name == REAL => Some(Some(REAL.to_owned())),
         DataType::Float { .. } => Some(Some(REAL.to_owned())),
         DataType::Double {
             precision: Some(precision),
