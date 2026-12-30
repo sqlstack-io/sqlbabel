@@ -12,6 +12,9 @@ impl ExpressionWalk for Expression {
             Expression::Function(call) if call.argument_modifier.is_some() => {
                 Some("qualified call argument modifier")
             }
+            Expression::Insert(write) if write.top.is_some() => Some("INSERT TOP"),
+            Expression::Update(write) if write.top.is_some() => Some("UPDATE TOP"),
+            Expression::Delete(write) if write.top.is_some() => Some("DELETE TOP"),
             _ => None,
         })
     }

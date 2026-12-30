@@ -454,6 +454,7 @@ pub(crate) fn cte(alias: Identifier, columns: Vec<Identifier>, this: Expression)
 
 pub(crate) fn insert(table: TableRef) -> Insert {
     Insert {
+        top: None,
         no_into: false,
         keyword_span: Default::default(),
         table,
@@ -497,6 +498,7 @@ pub(crate) fn insert(table: TableRef) -> Insert {
 
 pub(crate) fn update(table: TableRef) -> Update {
     Update {
+        top: None,
         on_cluster: None,
         in_partition: None,
         settings: Vec::new(),
@@ -525,6 +527,7 @@ pub(crate) fn update(table: TableRef) -> Update {
 
 pub(crate) fn delete(table: TableRef) -> Delete {
     Delete {
+        top: None,
         in_partition: None,
         keyword_span: Default::default(),
         table,

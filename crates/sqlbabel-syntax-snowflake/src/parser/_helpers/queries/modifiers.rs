@@ -1186,6 +1186,7 @@ impl Parser {
         };
 
         Ok(Expression::Insert(Box::new(Insert {
+            top: None,
             no_into: false,
             keyword_span,
             column_targets: Vec::new(),
@@ -1329,6 +1330,7 @@ impl Parser {
         };
 
         Ok(Expression::Update(Box::new(Update {
+            top: None,
             on_cluster: None,
             in_partition: None,
             settings: Vec::new(),

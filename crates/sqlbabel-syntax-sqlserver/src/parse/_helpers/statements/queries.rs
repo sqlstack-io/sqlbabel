@@ -347,7 +347,7 @@ impl<'sql> Parser<'sql> {
     }
 
     /// `TOP (n) [PERCENT] [WITH TIES]`, or `TOP n` with a literal.
-    fn top(&mut self) -> Parsing<Top> {
+    pub(super) fn top(&mut self) -> Parsing<Top> {
         let (this, parenthesized) = match self.eat_char('(') {
             true => {
                 let open: usize = self.at - 1;

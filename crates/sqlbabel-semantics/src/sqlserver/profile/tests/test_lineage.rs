@@ -15,15 +15,44 @@ use crate::statement_lineage_and_findings;
 
 #[test]
 fn given_parse_only_clauses_when_tracing_then_neither_rows_nor_outputs_are_claimed() {
-    let test_cases = [QueryFindingsTestCase {
-        description: "qualified ALL does not imply ordinary function semantics",
-        sql: "SELECT dbo.f(ALL id) FROM orders",
-        expected_findings: &[(
-            "parse_only_clause",
-            "lineage is unavailable for qualified call argument modifier",
-            0,
-        )],
-    }];
+    let test_cases = [
+        QueryFindingsTestCase {
+            description: "INSERT TOP belongs to the whole statement",
+            sql: "INSERT TOP (2) INTO items(id,v) SELECT id,v FROM parts",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for INSERT TOP",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "UPDATE TOP belongs to the whole statement",
+            sql: "UPDATE TOP (2) PERCENT items SET v=0",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for UPDATE TOP",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "DELETE TOP belongs to the whole statement",
+            sql: "DELETE TOP (2) FROM items WHERE v=0",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for DELETE TOP",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "qualified ALL does not imply ordinary function semantics",
+            sql: "SELECT dbo.f(ALL id) FROM orders",
+            expected_findings: &[(
+                "parse_only_clause",
+                "lineage is unavailable for qualified call argument modifier",
+                0,
+            )],
+        },
+    ];
     for test_case in test_cases {
         let schema = sqlserver_shop_schema();
         let context = LineageContext {

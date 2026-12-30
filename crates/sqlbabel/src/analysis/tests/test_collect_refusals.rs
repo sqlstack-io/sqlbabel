@@ -12,11 +12,28 @@ use crate::analysis::tests::test_types::{
 
 #[test]
 fn given_parse_only_clauses_when_converting_trees_then_both_entry_points_refuse() {
-    let test_cases = [ParseOnlyTestCase {
-        description: "a qualified modifier nested inside another call",
-        sql: "SELECT ABS(dbo.f(DISTINCT 1))",
-        expected_reason: "no conversion rule for qualified call argument modifier",
-    }];
+    let test_cases = [
+        ParseOnlyTestCase {
+            description: "INSERT TOP belongs to the whole statement",
+            sql: "INSERT TOP (2) INTO items(id,v) SELECT id,v FROM parts",
+            expected_reason: "no conversion rule for INSERT TOP",
+        },
+        ParseOnlyTestCase {
+            description: "UPDATE TOP belongs to the whole statement",
+            sql: "UPDATE TOP (2) PERCENT items SET v=0",
+            expected_reason: "no conversion rule for UPDATE TOP",
+        },
+        ParseOnlyTestCase {
+            description: "DELETE TOP belongs to the whole statement",
+            sql: "DELETE TOP (2) FROM items WHERE v=0",
+            expected_reason: "no conversion rule for DELETE TOP",
+        },
+        ParseOnlyTestCase {
+            description: "a qualified modifier nested inside another call",
+            sql: "SELECT ABS(dbo.f(DISTINCT 1))",
+            expected_reason: "no conversion rule for qualified call argument modifier",
+        },
+    ];
     for test_case in test_cases {
         let parsed =
             sqlbabel_parse::sqlserver::parse_strict(test_case.sql).expect(test_case.description);

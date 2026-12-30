@@ -2,7 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{BooleanLiteral, Identifier, TableRef};
-use sqlbabel_syntax::expressions::queries::models::{Where, With};
+use sqlbabel_syntax::expressions::queries::models::{Top, Where, With};
 use sqlbabel_syntax::expressions::statements::models::{Merge, OutputClause, When, Whens};
 use sqlbabel_syntax::expressions::types::models::Tuple;
 
@@ -42,11 +42,20 @@ impl<'sql> Parser<'sql> {
         Ok(statement)
     }
 
+    /// Writes require parentheses and cannot extend the selection with ties.
+    fn dml_top(&mut self) -> Parsing<Option<Box<Top>>> {
+        if !self.eat_kw("TOP") {
+            return Ok(None);
+        }
+        let top = self.top()?;
+        if !top.parenthesized || top.with_ties {
+            return Err(self.error());
+        }
+        Ok(Some(Box::new(top)))
+    }
+
     /// The target of a DML statement: a table name and its hints, those in `refused` refused.
     fn dml_target(&mut self, refused: &[(&str, &str)]) -> Parsing<TableRef> {
-        if self.kw("TOP") {
-            return Err(self.gap("dml_top", self.offset()));
-        }
         if self.kw_in(0, &["OPENQUERY", "OPENROWSET", "OPENDATASOURCE"]) {
             return Err(self.gap("rowset_target", self.offset()));
         }
@@ -78,11 +87,18 @@ impl<'sql> Parser<'sql> {
         if self.kw("BULK") {
             return Err(self.gap("insert_bulk", self.offset()));
         }
+        let top = self.dml_top()?;
         self.eat_kw("INTO");
         let mut node = insert(self.dml_target(&DML_TARGET_REFUSED_HINTS)?);
+        node.top = top;
         node.keyword_span = keyword_span;
         if self.is_char('(') {
-            node.columns = self.parenthesized(Parser::name)?;
+            node.columns = self.parenthesized(|parser| {
+                if node.top.is_some() && parser.kw_in(0, &["$FROM_ID", "$TO_ID"]) {
+                    return Err(parser.gap("graph_insert_target", parser.offset()));
+                }
+                parser.name()
+            })?;
         }
         node.output = self.output_clause()?;
         if self.eat_kw("VALUES") {
@@ -122,7 +138,9 @@ impl<'sql> Parser<'sql> {
         }
         self.expect_kw("UPDATE")?;
         let keyword_span = self.token_range(self.at - 1);
+        let top = self.dml_top()?;
         let mut node = update(self.dml_target(&DML_TARGET_REFUSED_HINTS)?);
+        node.top = top;
         node.keyword_span = keyword_span;
         self.expect_kw("SET")?;
         node.set = self.comma_list(|parser| {
@@ -167,8 +185,10 @@ impl<'sql> Parser<'sql> {
     pub(crate) fn delete_statement(&mut self) -> Parsing<Expression> {
         self.expect_kw("DELETE")?;
         let keyword_span = self.token_range(self.at - 1);
+        let top = self.dml_top()?;
         let no_from: bool = !self.eat_kw("FROM");
         let mut node = delete(self.dml_target(&DML_TARGET_REFUSED_HINTS)?);
+        node.top = top;
         node.keyword_span = keyword_span;
         node.no_from = no_from;
         node.output = self.output_clause()?;
@@ -205,6 +225,9 @@ impl<'sql> Parser<'sql> {
     /// `MERGE [INTO] target [[AS] alias] USING source ON condition WHEN ... ;`.
     pub(crate) fn merge_statement(&mut self) -> Parsing<Expression> {
         self.expect_kw("MERGE")?;
+        if self.kw("TOP") {
+            return Err(self.gap("dml_top", self.offset()));
+        }
         self.eat_kw("INTO");
         let mut target: TableRef = self.dml_target(&MERGE_TARGET_REFUSED_HINTS)?;
         let explicit: bool = self.kw("AS");

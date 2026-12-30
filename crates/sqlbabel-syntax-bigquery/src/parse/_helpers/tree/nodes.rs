@@ -604,6 +604,7 @@ pub(crate) fn command(text: &str) -> Expression {
 
 pub(crate) fn insert(table: TableRef) -> Insert {
     Insert {
+        top: None,
         no_into: false,
         keyword_span: Default::default(),
         column_targets: Vec::new(),
@@ -647,6 +648,7 @@ pub(crate) fn insert(table: TableRef) -> Insert {
 
 pub(crate) fn update(table: TableRef) -> Update {
     Update {
+        top: None,
         on_cluster: None,
         in_partition: None,
         settings: Vec::new(),
@@ -675,6 +677,7 @@ pub(crate) fn update(table: TableRef) -> Update {
 
 pub(crate) fn delete(table: TableRef) -> Delete {
     Delete {
+        top: None,
         in_partition: None,
         keyword_span: Default::default(),
         current_of: None,

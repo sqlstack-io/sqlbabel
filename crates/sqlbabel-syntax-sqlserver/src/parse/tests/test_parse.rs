@@ -12,13 +12,13 @@ use crate::parse::tests::test_types::{
 fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
     let test_cases = [
         VerdictTestCase {
-            description: "TRIM takes a position and characters before FROM",
-            sql: "SELECT TRIM(LEADING 'a' + 'b' FROM 'c' + 'd')",
-            expected_verdict: ExpectedVerdict::Tree,
+            description: "a write requires parentheses around the TOP amount (102)",
+            sql: "UPDATE TOP 2 items SET v=0",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
         },
         VerdictTestCase {
-            description: "parentheses around a lone table are refused (102)",
-            sql: "SELECT * FROM (t)",
+            description: "a write cannot include ties (156)",
+            sql: "UPDATE TOP (2) WITH TIES items SET v=0",
             expected_verdict: ExpectedVerdict::Refused { syntax: true },
         },
         VerdictTestCase {
@@ -34,6 +34,16 @@ fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
         VerdictTestCase {
             description: "qualified ALL cannot take WITHIN GROUP (102)",
             sql: "SELECT dbo.f(ALL 1) WITHIN GROUP (ORDER BY a)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "TRIM takes a position and characters before FROM",
+            sql: "SELECT TRIM(LEADING 'a' + 'b' FROM 'c' + 'd')",
+            expected_verdict: ExpectedVerdict::Tree,
+        },
+        VerdictTestCase {
+            description: "parentheses around a lone table are refused (102)",
+            sql: "SELECT * FROM (t)",
             expected_verdict: ExpectedVerdict::Refused { syntax: true },
         },
         VerdictTestCase {
@@ -655,6 +665,24 @@ fn given_sqlbuild_type_markers_when_parsing_then_well_formed_ones_are_annotation
 #[test]
 fn given_clauses_when_parsing_then_the_tree_keeps_them() {
     let test_cases = [
+        ValueTestCase {
+            description: "INSERT TOP belongs to the whole statement",
+            sql: "INSERT TOP (2) INTO items(id,v) SELECT id,v FROM parts",
+            pointer: "/0/insert/top",
+            expected_json: r#"{"parenthesized":true,"percent":false,"this":{"literal":{"literal_type":"number","value":"2"}},"with_ties":false}"#,
+        },
+        ValueTestCase {
+            description: "UPDATE TOP belongs to the whole statement",
+            sql: "UPDATE TOP (2) PERCENT items SET v=0",
+            pointer: "/0/update/top",
+            expected_json: r#"{"parenthesized":true,"percent":true,"this":{"literal":{"literal_type":"number","value":"2"}},"with_ties":false}"#,
+        },
+        ValueTestCase {
+            description: "DELETE TOP belongs to the whole statement",
+            sql: "DELETE TOP (2) FROM items WHERE v=0",
+            pointer: "/0/delete/top",
+            expected_json: r#"{"parenthesized":true,"percent":false,"this":{"literal":{"literal_type":"number","value":"2"}},"with_ties":false}"#,
+        },
         ValueTestCase {
             description: "qualified DISTINCT keeps its spelling",
             sql: "SELECT dbo.f(DISTINCT 1,2)",

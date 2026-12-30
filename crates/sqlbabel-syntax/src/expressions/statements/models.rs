@@ -16,6 +16,7 @@ use crate::expressions::queries::models::Ordered;
 use crate::expressions::queries::models::Over;
 use crate::expressions::queries::models::RowFormat;
 use crate::expressions::queries::models::Sample;
+use crate::expressions::queries::models::Top;
 use crate::expressions::queries::models::Where;
 use crate::expressions::queries::models::With;
 use crate::expressions::tables::models::OnCluster;
@@ -76,6 +77,9 @@ pub struct DirectoryInsert {
 /// INSERT statement
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Insert {
+    /// SQL Server's row count or percentage before the target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top: Option<Box<Top>>,
     pub table: TableRef,
     pub columns: Vec<Identifier>,
     pub values: Vec<Vec<Expression>>,
@@ -198,6 +202,9 @@ pub struct OutputClause {
 /// UPDATE statement
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Update {
+    /// SQL Server's row count or percentage before the target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top: Option<Box<Top>>,
     pub table: TableRef,
     /// ClickHouse distributed mutation target.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -263,6 +270,9 @@ pub struct Update {
 /// DELETE statement
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Delete {
+    /// SQL Server's row count or percentage before the target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top: Option<Box<Top>>,
     pub table: TableRef,
     /// ClickHouse IN PARTITION restriction, independent of WHERE.
     #[serde(default, skip_serializing_if = "Option::is_none")]
