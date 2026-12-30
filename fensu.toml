@@ -75,11 +75,6 @@ reason = "declares the counting global allocator, which must sit in the binary i
 
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL105"
-path = "crates/sqlbabel-write/src/writers/main/write.rs"
-reason = "nothing writes a tree yet: the writers have no recipes, and the first form imports this entry and drops this exception"
-
-[[targets.rust.rule_exceptions]]
-rule = "FPRSL105"
 path = "crates/sqlbabel-convert/src/duckdb/analysis/main/analyze_catalogue_effect.rs"
 reason = "crates/sqlbabel/examples/route_setup.rs imports this entry, but FPRSL105 does not count Cargo example targets as importers"
 

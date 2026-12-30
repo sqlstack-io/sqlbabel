@@ -17,6 +17,14 @@ pub(crate) struct SpellingTestCase {
     pub(crate) expected_text: &'static str,
 }
 
+pub(crate) struct DecimalTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) warehouse: Warehouse,
+    pub(crate) unscaled: i128,
+    pub(crate) scale: u8,
+    pub(crate) expected_sql: &'static str,
+}
+
 pub(crate) struct UnwritableTestCase {
     pub(crate) description: &'static str,
     pub(crate) node: Node,

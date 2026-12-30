@@ -1,0 +1,78 @@
+//! An expression's meaning together with the type ClickHouse gives it.
+
+use sqlbabel_syntax::Expression;
+use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
+use sqlbabel_syntax::expressions::names::models::Literal;
+use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread, Value};
+
+use crate::expressions::_helpers::divide::{divide, divide_decimal};
+use crate::expressions::_helpers::names::column;
+use crate::expressions::models::Kind;
+
+pub(crate) fn typed(
+    expression: &Expression,
+    columns: &[TypedColumn],
+) -> Result<(Node, Kind), Unread> {
+    match expression {
+        Expression::Paren(inner) => typed(&inner.this, columns),
+        Expression::Column(name) if !name.join_mark => column(name, columns),
+        Expression::Literal(literal) => whole_number(literal, 1),
+        Expression::Neg(inner) => match &inner.this {
+            Expression::Literal(literal) => whole_number(literal, -1),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Div(sides) => {
+            divide(typed(&sides.left, columns)?, typed(&sides.right, columns)?)
+        }
+        Expression::Function(call) if is_plain(call, "divideDecimal") => {
+            match call.args.as_slice() {
+                [left, right] => {
+                    divide_decimal(typed(left, columns)?, typed(right, columns)?, None)
+                }
+                [left, right, Expression::Literal(scale)] => divide_decimal(
+                    typed(left, columns)?,
+                    typed(right, columns)?,
+                    Some(decimals(scale)?),
+                ),
+                _ => Err(Unread::Unsupported),
+            }
+        }
+        _ => Err(Unread::Unsupported),
+    }
+}
+
+/// Whether `call` is `name(...)` with nothing but arguments in it. ClickHouse tells upper case from lower.
+fn is_plain(call: &Function, name: &str) -> bool {
+    call.name == name
+        && call.qualified_name.is_empty()
+        && call.name_clause.is_none()
+        && call.on_error.is_none()
+        && call.set_quantifier == SetQuantifier::None
+        && !call.use_bracket_syntax
+        && !call.no_parens
+        && !call.quoted
+        && !call.export_state
+        && !call.from_separator
+}
+
+fn decimals(literal: &Literal) -> Result<u8, Unread> {
+    match literal {
+        Literal::Number(text) => text.parse().map_err(|_| Unread::Unsupported),
+        _ => Err(Unread::Unsupported),
+    }
+}
+
+fn whole_number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {
+    let Literal::Number(text) = literal else {
+        return Err(Unread::Unsupported);
+    };
+    if !text.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(Unread::Unsupported);
+    }
+    let number: i64 = text.parse().map_err(|_| Unread::Unsupported)?;
+    let digits = u8::try_from(number.to_string().len()).map_err(|_| Unread::Unsupported)?;
+    Ok((
+        Node::Value(Value::Integer(number * sign)),
+        Kind::WholeNumber(digits),
+    ))
+}

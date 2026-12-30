@@ -20,6 +20,7 @@ members = [
     "crates/sqlbabel-fingerprint",
     "crates/sqlbabel-format",
     "tools/sqlbabel-format-check",
+    "tools/sqlbabel-form-check",
     "crates/sqlbabel-syntax-duckdb",
     "crates/sqlbabel-syntax-databricks",
     "crates/sqlbabel-syntax-clickhouse",
@@ -101,6 +102,13 @@ sqlbabel-syntax-databricks = { version = "=0.171.1", path = "crates/sqlbabel-syn
 sqlbabel-syntax-clickhouse = { version = "=0.171.1", path = "crates/sqlbabel-syntax-clickhouse" }
 sqlbabel-syntax-sqlserver = { version = "=0.171.1", path = "crates/sqlbabel-syntax-sqlserver" }
 sqlbabel-tree = { version = "=0.171.1", path = "crates/sqlbabel-tree" }
+sqlbabel-read-snowflake = { version = "=0.171.1", path = "crates/sqlbabel-read-snowflake" }
+sqlbabel-read-databricks = { version = "=0.171.1", path = "crates/sqlbabel-read-databricks" }
+sqlbabel-read-bigquery = { version = "=0.171.1", path = "crates/sqlbabel-read-bigquery" }
+sqlbabel-read-postgres = { version = "=0.171.1", path = "crates/sqlbabel-read-postgres" }
+sqlbabel-read-clickhouse = { version = "=0.171.1", path = "crates/sqlbabel-read-clickhouse" }
+sqlbabel-read-duckdb = { version = "=0.171.1", path = "crates/sqlbabel-read-duckdb" }
+sqlbabel-write = { version = "=0.171.1", path = "crates/sqlbabel-write" }
 sqlbabel-write-snowflake = { version = "=0.171.1", path = "crates/sqlbabel-write-snowflake" }
 sqlbabel-write-databricks = { version = "=0.171.1", path = "crates/sqlbabel-write-databricks" }
 sqlbabel-write-bigquery = { version = "=0.171.1", path = "crates/sqlbabel-write-bigquery" }

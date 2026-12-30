@@ -1,0 +1,27 @@
+//! Which column a name means.
+
+use sqlbabel_syntax::expressions::names::models::{Column as Name, Identifier};
+use sqlbabel_tree::tree::models::{ColumnType, Node, TypedColumn, Unread};
+
+pub(crate) fn column(name: &Name, columns: &[TypedColumn]) -> Result<(Node, ColumnType), Unread> {
+    let mut matches = columns.iter().filter(|known| {
+        same(&name.name, &known.column.name)
+            && name.table.as_ref().is_none_or(|table| {
+                known
+                    .column
+                    .relation
+                    .as_ref()
+                    .is_some_and(|relation| same(table, relation))
+            })
+    });
+    match (matches.next(), matches.next()) {
+        (Some(found), None) => Ok((Node::Column(found.column.clone()), found.kind)),
+        (None, _) => Err(Unread::UnknownColumn(name.name.name.clone())),
+        (Some(_), Some(_)) => Err(Unread::AmbiguousColumn(name.name.name.clone())),
+    }
+}
+
+/// Whether two names are the same one: capitals do not matter, with or without quotes.
+fn same(name: &Identifier, stored: &str) -> bool {
+    name.name.to_lowercase() == stored.to_lowercase()
+}

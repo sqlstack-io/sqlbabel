@@ -1,0 +1,49 @@
+//! `/` between two numbers.
+
+use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
+use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
+
+/// The most digits a Snowflake number holds.
+const MAX_PRECISION: u8 = 38;
+/// Decimals a divide adds to the dividend's.
+const ADDED_SCALE: u8 = 6;
+/// Decimals past which a divide adds none.
+const ADDED_SCALE_LIMIT: u8 = 12;
+
+pub(crate) fn divide(
+    (left, left_kind): (Node, ColumnType),
+    (right, right_kind): (Node, ColumnType),
+) -> Result<(Node, ColumnType), Unread> {
+    let (ColumnType::Decimal(dividend), ColumnType::Decimal(divisor)) = (left_kind, right_kind)
+    else {
+        return Err(Unread::UnsupportedTypes);
+    };
+    let result = quotient(dividend, divisor);
+    let node = Node::Operation {
+        operation: Operation::ExactDivide {
+            dividend,
+            divisor,
+            result: DivideResult::Fixed(result),
+            rounding: Rounding::HalfAwayFromZero,
+            on_zero: OnZero::Error,
+        },
+        operands: vec![left, right],
+    };
+    Ok((node, ColumnType::Decimal(result)))
+}
+
+fn quotient(dividend: DecimalType, divisor: DecimalType) -> DecimalType {
+    let scale = dividend
+        .scale
+        .saturating_add(ADDED_SCALE)
+        .min(ADDED_SCALE_LIMIT)
+        .max(dividend.scale);
+    let whole = dividend
+        .precision
+        .saturating_sub(dividend.scale)
+        .saturating_add(divisor.scale);
+    DecimalType {
+        precision: whole.saturating_add(scale).min(MAX_PRECISION),
+        scale,
+    }
+}
