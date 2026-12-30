@@ -31,7 +31,7 @@ pub(crate) fn analysed_findings(
     context: LineageContext<'_>,
 ) -> Vec<NameFinding> {
     let _reuse: Reuse = reusing(&[]);
-    if let Some(clause) = statement.parse_only_clause() {
+    if let Some(clause) = statement.own_parse_only_clause() {
         return vec![NameFinding {
             code: "parse_only_clause",
             message: format!("lineage is unavailable for {clause}"),

@@ -32,6 +32,12 @@ pub trait AstNode {
 
 /// Traversal and search methods on [`Expression`].
 pub trait ExpressionWalk {
+    /// The parse-only clause owned by this node, excluding descendants.
+    fn own_parse_only_clause(&self) -> Option<&'static str>;
+
+    /// Tree depth and a parse-only clause, if any, in one traversal.
+    fn depth_and_clause(&self) -> (usize, Option<&'static str>);
+
     /// First clause preserved only for parsing, including in nested statements.
     fn parse_only_clause(&self) -> Option<&'static str>;
 

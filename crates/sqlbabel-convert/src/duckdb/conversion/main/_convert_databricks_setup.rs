@@ -1,6 +1,5 @@
 //! Bind a temporary input to its consuming query without creating target objects.
 
-use crate::analysis::main::check_clauses::check_clauses;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
@@ -14,8 +13,6 @@ pub(in crate::duckdb) fn convert_databricks_setup(
     setup: &Expression,
     sql: &Expression,
 ) -> Result<Converted, Refusal> {
-    check_clauses(setup)?;
-    check_clauses(sql)?;
     let create = tree(setup)?;
     let statement = tree(sql)?;
     let log = ProvenanceLog::default();

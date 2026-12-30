@@ -1794,7 +1794,6 @@ impl Parser {
             self.skip();
             return Ok(Some(Expression::Function(Box::new(Function {
                 name_clause: None,
-                argument_modifier: None,
                 argument_span: Default::default(),
                 name_span: Default::default(),
                 on_error: None,
@@ -1846,7 +1845,6 @@ impl Parser {
 
         let func_expr = Expression::Function(Box::new(Function {
             name_clause: None,
-            argument_modifier: None,
             argument_span: Default::default(),
             name_span: Default::default(),
             on_error: None,

@@ -1,6 +1,5 @@
 //! Observe both rows and comments around a catalogue change.
 
-use crate::analysis::main::check_effect_clauses::check_effect_clauses;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -18,7 +17,6 @@ pub(in crate::duckdb) fn convert_table_comments(
     (setup, statements): (&[Expression], &[Expression]),
     (rows, comments): (&str, &str),
 ) -> Result<ConvertedEffect, Refusal> {
-    check_effect_clauses(setup, statements)?;
     let ([create, seed @ ..], [comment @ Expression::Comment(_)]) = (setup, statements) else {
         return Err(unsupported("expected a setup table and one comment"));
     };

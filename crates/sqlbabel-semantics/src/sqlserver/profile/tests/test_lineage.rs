@@ -10,6 +10,7 @@ use crate::sqlserver::profile::tests::helpers::sqlserver_findings;
 use crate::sqlserver::profile::tests::helpers::sqlserver_outputs;
 use crate::sqlserver::profile::tests::helpers::sqlserver_shop_schema;
 use crate::sqlserver::profile::tests::helpers::sqlserver_statement;
+use crate::sqlserver::profile::tests::test_types::OutputResolutionTestCase;
 use crate::sqlserver::profile::tests::test_types::SqlServerOutputsTestCase;
 use crate::statement_lineage_and_findings;
 
@@ -70,15 +71,6 @@ fn given_parse_only_clauses_when_tracing_then_neither_rows_nor_outputs_are_claim
                 0,
             )],
         },
-        QueryFindingsTestCase {
-            description: "qualified ALL does not imply ordinary function semantics",
-            sql: "SELECT dbo.f(ALL id) FROM orders",
-            expected_findings: &[(
-                "parse_only_clause",
-                "lineage is unavailable for qualified call argument modifier",
-                0,
-            )],
-        },
     ];
     for test_case in test_cases {
         let schema = sqlserver_shop_schema();
@@ -91,7 +83,10 @@ fn given_parse_only_clauses_when_tracing_then_neither_rows_nor_outputs_are_claim
             statement_lineage_and_findings(&sqlserver_statement(test_case.sql), context);
         assert_eq!(
             lineage,
-            QueryLineage::default(),
+            QueryLineage {
+                open_star: true,
+                ..QueryLineage::default()
+            },
             "{}",
             test_case.description
         );
@@ -104,6 +99,52 @@ fn given_parse_only_clauses_when_tracing_then_neither_rows_nor_outputs_are_claim
         assert_eq!(
             sqlserver_findings(&schema, test_case.sql),
             owned_findings(test_case.expected_findings),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_modified_calls_when_tracing_then_only_independent_outputs_resolve() {
+    let test_cases = [
+        OutputResolutionTestCase {
+            description: "qualified ALL does not imply ordinary function semantics",
+            sql: "SELECT dbo.f(ALL id) FROM orders",
+            expected_resolved: &[false],
+        },
+        OutputResolutionTestCase {
+            description: "arithmetic depends on the modified call",
+            sql: "SELECT id, dbo.f(DISTINCT id) + 1 FROM orders",
+            expected_resolved: &[true, false],
+        },
+        OutputResolutionTestCase {
+            description: "a window depends on the modified call",
+            sql: "SELECT id, dbo.f(ALL id) OVER (ORDER BY id) FROM orders",
+            expected_resolved: &[true, false],
+        },
+        OutputResolutionTestCase {
+            description: "an outer reference depends on the modified call",
+            sql: "SELECT id, x FROM (SELECT id, dbo.f(ALL id) AS x FROM orders) AS t",
+            expected_resolved: &[true, false],
+        },
+    ];
+    for test_case in test_cases {
+        let schema = sqlserver_shop_schema();
+        let context = LineageContext {
+            profile: &SQL_SERVER,
+            schema: &schema,
+            sql: Some(test_case.sql),
+        };
+        let (lineage, _) =
+            statement_lineage_and_findings(&sqlserver_statement(test_case.sql), context);
+        let resolved: Vec<bool> = lineage
+            .outputs
+            .iter()
+            .map(|output| output.resolved)
+            .collect();
+        assert_eq!(
+            resolved, test_case.expected_resolved,
             "{}",
             test_case.description
         );

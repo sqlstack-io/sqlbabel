@@ -322,7 +322,7 @@ pub enum ResultClause {
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Union {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub result_clause: Option<ResultClause>,
+    pub result_clause: Option<Box<ResultClause>>,
     /// The left-hand query operand.
     pub left: Expression,
     /// The right-hand query operand.
@@ -408,7 +408,7 @@ impl Drop for Union {
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Intersect {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub result_clause: Option<ResultClause>,
+    pub result_clause: Option<Box<ResultClause>>,
     /// The left-hand query operand.
     pub left: Expression,
     /// The right-hand query operand.
@@ -493,7 +493,7 @@ impl Drop for Intersect {
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Except {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub result_clause: Option<ResultClause>,
+    pub result_clause: Option<Box<ResultClause>>,
     /// The left-hand query operand.
     pub left: Expression,
     /// The right-hand query operand (rows to subtract).

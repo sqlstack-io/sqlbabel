@@ -1,9 +1,9 @@
 //! `convert_effect`: an effect case's setup, statements and probes as DuckDB SQL, or the first refusal.
 
-use crate::analysis::main::check_effect_clauses::check_effect_clauses;
+use crate::analysis::main::conversion_depth::conversion_depth;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
-use sqlbabel_syntax::{Expression, ExpressionWalk};
+use sqlbabel_syntax::Expression;
 
 use crate::bigquery::conversion::_helpers::effects::catalog::Catalog;
 use crate::bigquery::conversion::_helpers::effects::probes::duckdb_probe;
@@ -17,14 +17,13 @@ pub(crate) fn convert_effect(
     (setup, statements): (&[Expression], &[Expression]),
     probes: &[EffectProbe],
 ) -> Result<ConvertedEffect, Refusal> {
-    check_effect_clauses(setup, statements)?;
     let log = ProvenanceLog::default();
     let mut catalog = Catalog::default();
     let mut converted = |trees: &[Expression]| -> Result<Vec<String>, Refusal> {
         let written = trees
             .iter()
             .map(|tree| {
-                let depth = tree.tree_depth();
+                let depth = conversion_depth(tree)?;
                 if depth > MAX_TREE_DEPTH {
                     return Err(Refusal {
                         construct: None,

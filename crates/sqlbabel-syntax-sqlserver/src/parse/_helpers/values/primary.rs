@@ -2,7 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{
-    ArgumentModifier, Function, JSONArray, WithinGroup,
+    ArgumentModifier, Function, JSONArray, ModifiedCall, WithinGroup,
 };
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, Star};
 use sqlbabel_syntax::expressions::operators::models::{Parameter, ParameterStyle};
@@ -316,14 +316,13 @@ impl<'sql> Parser<'sql> {
             .and_then(|part| part.span)
             .map(|span| span.start);
         let mut node: Function = function(name, args);
-        node.argument_modifier = modifier;
         node.span = SourceSpan(name_start.map(|start| Span {
             start,
             end: self.tokens[self.at - 1].span.end,
             line: 0,
             column: 0,
         }));
-        self.call_tail(node, aggregate_call, distinct)
+        self.call_tail(node, aggregate_call, distinct, modifier)
     }
 
     /// Validate the suffix before choosing a scalar or aggregate node.
@@ -332,6 +331,7 @@ impl<'sql> Parser<'sql> {
         node: Function,
         aggregate_call: bool,
         distinct: bool,
+        modifier: Option<ArgumentModifier>,
     ) -> Parsing<Expression> {
         let ignore_nulls: Option<bool> = match (self.word_at(0).as_deref(), self.kw_at(1, "NULLS"))
         {
@@ -339,7 +339,7 @@ impl<'sql> Parser<'sql> {
             (Some("RESPECT"), true) => Some(false),
             _ => None,
         };
-        if let Some(modifier) = node.argument_modifier {
+        if let Some(modifier) = modifier {
             if self.kw("WITHIN") && self.kw_at(1, "GROUP")
                 || modifier == ArgumentModifier::Distinct
                     && (self.kw("OVER") || ignore_nulls.is_some())
@@ -352,7 +352,10 @@ impl<'sql> Parser<'sql> {
                 }
                 return Err(self.gap("qualified_null_treatment", self.offset()));
             }
-            return self.window_tail(Expression::Function(Box::new(node)));
+            return self.window_tail(Expression::ModifiedCall(Box::new(ModifiedCall {
+                modifier,
+                call: node,
+            })));
         }
         if ignore_nulls.is_some() {
             self.at += 2;

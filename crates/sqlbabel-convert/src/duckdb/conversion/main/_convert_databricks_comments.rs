@@ -1,6 +1,5 @@
 //! Bind a column comment to its declared table and read back the full comment catalogue.
 
-use crate::analysis::main::check_effect_clauses::check_effect_clauses;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -16,7 +15,6 @@ pub(in crate::duckdb) fn convert_databricks_comments(
     (setup, statements): (&[Expression], &[Expression]),
     probe: &str,
 ) -> Result<ConvertedEffect, Refusal> {
-    check_effect_clauses(setup, statements)?;
     let ([create, seed @ ..], [comment]) = (setup, statements) else {
         return Err(unsupported("expected a setup table and one comment"));
     };

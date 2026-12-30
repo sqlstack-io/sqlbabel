@@ -3,8 +3,8 @@
 use std::ops::Range;
 use std::rc::Rc;
 
+use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::tokens::models::Span;
-use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::lineage::_helpers::tracing::queries::{projects_star, resolved_query};
 use crate::lineage::models::{LineageContext, OutputLineage, QueryLineage};
@@ -14,9 +14,6 @@ pub(crate) fn analysed_lineage(
     statement: &Expression,
     context: LineageContext<'_>,
 ) -> QueryLineage {
-    if statement.parse_only_clause().is_some() {
-        return QueryLineage::default();
-    }
     let resolved = resolved_query(statement, &[], None, context);
     let columns = Rc::unwrap_or_clone(resolved.columns);
     let mut ranges = byte_ranges(

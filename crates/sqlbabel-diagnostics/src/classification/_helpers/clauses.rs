@@ -14,10 +14,9 @@ use crate::classification::models::{Construct, ConstructFamily};
 
 pub(crate) fn clause_constructs(node: &Expression) -> Vec<Construct> {
     let names = match node {
-        Expression::Function(call) => match call.argument_modifier {
-            Some(ArgumentModifier::All) => vec!["argument_all".to_owned()],
-            Some(ArgumentModifier::Distinct) => vec!["argument_distinct".to_owned()],
-            None => Vec::new(),
+        Expression::ModifiedCall(call) => match call.modifier {
+            ArgumentModifier::All => vec!["argument_all".to_owned()],
+            ArgumentModifier::Distinct => vec!["argument_distinct".to_owned()],
         },
         Expression::Select(select) => select_clauses(select),
         Expression::Insert(write) => present(&[(write.top.is_some(), "top")]),
@@ -202,11 +201,11 @@ macro_rules! set_operation_clauses {
             } = operation;
             present(&[
                 (
-                    matches!(result_clause, Some(ResultClause::Xml(_))),
+                    matches!(result_clause.as_deref(), Some(ResultClause::Xml(_))),
                     "for_xml",
                 ),
                 (
-                    matches!(result_clause, Some(ResultClause::Json(_))),
+                    matches!(result_clause.as_deref(), Some(ResultClause::Json(_))),
                     "for_json",
                 ),
                 (*all, concat!($prefix, "_all")),

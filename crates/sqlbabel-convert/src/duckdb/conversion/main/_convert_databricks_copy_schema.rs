@@ -1,6 +1,5 @@
 //! Bind a schema copy to the complete setup inventory.
 
-use crate::analysis::main::check_effect_clauses::check_effect_clauses;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
 
@@ -12,7 +11,6 @@ pub(in crate::duckdb) fn convert_databricks_copy_schema(
     (setup, statements): (&[Expression], &[Expression]),
     probe: &str,
 ) -> Result<ConvertedEffect, Refusal> {
-    check_effect_clauses(setup, statements)?;
     let ([create, seed, attach], [copy]) = (setup, statements) else {
         return Err(unsupported("the entire database must be one seeded table"));
     };

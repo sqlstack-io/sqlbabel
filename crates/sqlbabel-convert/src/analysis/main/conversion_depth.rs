@@ -1,11 +1,17 @@
 //! The depth of a tree whose clauses are eligible for conversion.
 
-use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
-use crate::analysis::main::check_clauses::check_clauses;
-
 pub(crate) fn conversion_depth(tree: &Expression) -> Result<usize, Refusal> {
-    check_clauses(tree)?;
-    Ok(tree.tree_depth())
+    let (depth, clause) = tree.depth_and_clause();
+    if let Some(clause) = clause {
+        return Err(Refusal {
+            construct: None,
+            location: None,
+            category: RefusalCategory::MissingRule,
+            reason: format!("no conversion rule for {clause}"),
+        });
+    }
+    Ok(depth)
 }

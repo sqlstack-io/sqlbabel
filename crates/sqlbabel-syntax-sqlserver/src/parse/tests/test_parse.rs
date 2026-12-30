@@ -719,19 +719,19 @@ fn given_clauses_when_parsing_then_the_tree_keeps_them() {
         ValueTestCase {
             description: "qualified DISTINCT keeps its spelling",
             sql: "SELECT dbo.f(DISTINCT 1,2)",
-            pointer: "/0/select/expressions/0/function/argument_modifier",
+            pointer: "/0/select/expressions/0/modified_call/modifier",
             expected_json: r#""distinct""#,
         },
         ValueTestCase {
             description: "qualified DISTINCT makes no duplicate removal claim",
             sql: "SELECT dbo.f(DISTINCT 1,2)",
-            pointer: "/0/select/expressions/0/function/set_quantifier",
+            pointer: "/0/select/expressions/0/modified_call/call/set_quantifier",
             expected_json: r#""none""#,
         },
         ValueTestCase {
             description: "qualified ALL keeps its spelling on a quoted name",
             sql: "SELECT dbo.[f](ALL a,b)",
-            pointer: "/0/select/expressions/0/function/argument_modifier",
+            pointer: "/0/select/expressions/0/modified_call/modifier",
             expected_json: r#""all""#,
         },
         ValueTestCase {

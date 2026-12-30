@@ -590,7 +590,6 @@ impl Parser {
                         let trailing_comments = self.previous_trailing_comments().to_vec();
                         Expression::Function(Box::new(Function {
                             name_clause: None,
-                            argument_modifier: None,
                             argument_span: Default::default(),
                             name_span: Default::default(),
                             on_error: None,
@@ -657,7 +656,6 @@ impl Parser {
                     let trailing_comments = self.previous_trailing_comments().to_vec();
                     Expression::Function(Box::new(Function {
                         name_clause: None,
-                        argument_modifier: None,
                         argument_span: Default::default(),
                         name_span: Default::default(),
                         on_error: None,
@@ -832,7 +830,6 @@ impl Parser {
                         let trailing_comments = self.previous_trailing_comments().to_vec();
                         Expression::Function(Box::new(Function {
                             name_clause: None,
-                            argument_modifier: None,
                             argument_span: Default::default(),
                             name_span: Default::default(),
                             on_error: None,
@@ -896,7 +893,6 @@ impl Parser {
                             };
                             let func = Function {
                                 name_clause: None,
-                                argument_modifier: None,
                                 argument_span: Default::default(),
                                 name_span: Default::default(),
                                 on_error: None,
@@ -1123,7 +1119,6 @@ impl Parser {
                 } else {
                     Expression::Function(Box::new(Function {
                         name_clause: None,
-                        argument_modifier: None,
                         argument_span: Default::default(),
                         name_span: Default::default(),
                         on_error: None,

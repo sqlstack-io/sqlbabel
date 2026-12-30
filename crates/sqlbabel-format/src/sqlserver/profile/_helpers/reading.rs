@@ -33,8 +33,8 @@ fn layout_refusal(sql: &str, statement: &Expression) -> Option<String> {
             Expression::Insert(write) if write.top.is_some() => break,
             Expression::Update(write) if write.top.is_some() => break,
             Expression::Delete(write) if write.top.is_some() => break,
-            Expression::Function(call) if call.argument_modifier.is_some() => {
-                if let Some(span) = call.span.0
+            Expression::ModifiedCall(call) => {
+                if let Some(span) = call.call.span.0
                     && let Some(word) = scan(sql)
                         .into_iter()
                         .skip_while(|token| {

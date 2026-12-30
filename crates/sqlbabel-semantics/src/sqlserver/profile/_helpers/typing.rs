@@ -117,7 +117,7 @@ pub(crate) fn sqlserver_type(
         return Some(trimmed.and_then(|spelled| varying_string(&spelled)));
     }
     let called: Option<(&str, &[Expression])> = match expression {
-        Expression::Function(function) if function.argument_modifier.is_some() => {
+        Expression::ModifiedCall(_) => {
             return Some(None);
         }
         Expression::Function(function) if !function.quoted => {

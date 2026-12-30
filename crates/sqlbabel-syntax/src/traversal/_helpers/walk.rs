@@ -8,10 +8,12 @@ use crate::traversal::types::ExpressionWalk;
 
 impl ExpressionWalk for Expression {
     fn parse_only_clause(&self) -> Option<&'static str> {
-        self.dfs().find_map(|node| match node {
-            Expression::Function(call) if call.argument_modifier.is_some() => {
-                Some("qualified call argument modifier")
-            }
+        self.dfs().find_map(Expression::own_parse_only_clause)
+    }
+
+    fn own_parse_only_clause(&self) -> Option<&'static str> {
+        match self {
+            Expression::ModifiedCall(_) => Some("qualified call argument modifier"),
             Expression::Insert(write) if write.top.is_some() => Some("INSERT TOP"),
             Expression::Update(write) if write.top.is_some() => Some("UPDATE TOP"),
             Expression::Delete(write) if write.top.is_some() => Some("DELETE TOP"),
@@ -21,7 +23,7 @@ impl ExpressionWalk for Expression {
             }
             Expression::Except(set) if set.result_clause.is_some() => Some("EXCEPT result clause"),
             _ => None,
-        })
+        }
     }
 
     fn dfs(&self) -> DfsIter<'_> {
@@ -67,12 +69,18 @@ impl ExpressionWalk for Expression {
     }
 
     fn tree_depth(&self) -> usize {
+        self.depth_and_clause().0
+    }
+
+    fn depth_and_clause(&self) -> (usize, Option<&'static str>) {
+        let mut clause = None;
         let mut max_depth = 0usize;
         let mut stack = vec![(self, 0usize)];
         while let Some((node, depth)) = stack.pop() {
+            clause = clause.or_else(|| node.own_parse_only_clause());
             max_depth = max_depth.max(depth);
             for_each_child_untracked(node, |child| stack.push((child, depth + 1)));
         }
-        max_depth
+        (max_depth, clause)
     }
 }

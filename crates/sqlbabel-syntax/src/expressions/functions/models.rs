@@ -61,6 +61,13 @@ pub enum ArgumentModifier {
     Distinct,
 }
 
+/// Qualified call spelling without a claim about aggregate semantics.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ModifiedCall {
+    pub modifier: ArgumentModifier,
+    pub call: Function,
+}
+
 /// A scalar function call not recognized as a dedicated `Expression` variant.
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct Function {
@@ -70,9 +77,6 @@ pub struct Function {
     /// Databricks: the `IDENTIFIER ( ... )` clause that names the function, its argument, as in `IDENTIFIER('f')(1)`; `name` is then `IDENTIFIER`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name_clause: Option<Box<Expression>>,
-    /// SQL Server qualified calls keep the spelling separately from `set_quantifier`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub argument_modifier: Option<ArgumentModifier>,
     /// Optional DEFAULT/NULL/ERROR behavior after the arguments.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_error: Option<Box<SqlBehavior>>,
@@ -148,7 +152,6 @@ impl Function {
             source_dialect: None,
             qualified_name: Vec::new(),
             name_clause: None,
-            argument_modifier: None,
             on_error: None,
             name: name.into(),
             args,

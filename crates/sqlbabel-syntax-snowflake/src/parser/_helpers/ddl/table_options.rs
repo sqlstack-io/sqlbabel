@@ -1452,7 +1452,6 @@ impl Parser {
 
                 partition_exprs.push(Expression::Function(Box::new(Function {
                     name_clause: None,
-                    argument_modifier: None,
                     argument_span: Default::default(),
                     name_span: Default::default(),
                     on_error: None,

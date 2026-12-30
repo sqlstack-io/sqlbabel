@@ -1,6 +1,5 @@
 //! One mutation whose returned rows and stored rows are observed separately.
 
-use crate::analysis::main::check_effect_clauses::check_effect_clauses;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -16,7 +15,6 @@ pub(in crate::duckdb) fn convert_databricks_returning(
     (setup, statements): (&[Expression], &[Expression]),
     probes: &[String],
 ) -> Result<ConvertedEffect, Refusal> {
-    check_effect_clauses(setup, statements)?;
     let ([create, seed @ ..], [statement], [probe]) = (setup, statements, probes) else {
         return Err(unsupported(
             "expected one returning write and one table probe",

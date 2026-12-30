@@ -45,9 +45,9 @@ pub(crate) fn xml_or_json_clause_name(query: &Expression) -> Option<&'static str
     let clause = match query {
         Expression::Select(select) if !select.for_xml.is_empty() => return Some("XML"),
         Expression::Select(select) if !select.for_json.is_empty() => return Some("JSON"),
-        Expression::Union(set) => set.result_clause.as_ref(),
-        Expression::Intersect(set) => set.result_clause.as_ref(),
-        Expression::Except(set) => set.result_clause.as_ref(),
+        Expression::Union(set) => set.result_clause.as_deref(),
+        Expression::Intersect(set) => set.result_clause.as_deref(),
+        Expression::Except(set) => set.result_clause.as_deref(),
         Expression::Paren(paren) => return xml_or_json_clause_name(&paren.this),
         Expression::Subquery(subquery) if subquery.alias.is_none() => {
             return xml_or_json_clause_name(&subquery.this);
@@ -110,9 +110,9 @@ impl<'sql> Parser<'sql> {
                 return Err(self
                     .error_with("FOR XML and FOR JSON cannot serialize a nested set operation."));
             }
-            Expression::Union(set) => set.result_clause = Some(clause),
-            Expression::Intersect(set) => set.result_clause = Some(clause),
-            Expression::Except(set) => set.result_clause = Some(clause),
+            Expression::Union(set) => set.result_clause = Some(Box::new(clause)),
+            Expression::Intersect(set) => set.result_clause = Some(Box::new(clause)),
+            Expression::Except(set) => set.result_clause = Some(Box::new(clause)),
             _ => return Err(self.gap("set_operation_for_xml_json", start)),
         }
         Ok(query)
