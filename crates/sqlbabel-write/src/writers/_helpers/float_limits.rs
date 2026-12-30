@@ -1,0 +1,155 @@
+//! `float_limits`: the shortest SQL for a floating-point operation, and the approved stand-in for its limits.
+
+use sqlbabel_tree::operations::models::{
+    FloatOnZero, FloatSource, FloatWidth, Operation, PastFloat,
+};
+use sqlbabel_tree::tree::models::{Node, Value};
+use sqlbabel_tree::writing::models::Piece;
+
+use crate::writers::constants::FLOAT_LIMITS;
+use crate::writers::models::KnownDifference;
+
+/// Every way to say `operation` that gives the same answer on these operands. Limits do not matter to operands far inside them. A written divisor that is not zero never meets the zero rule, and an exact dividend is never NaN.
+pub(crate) fn equal_operations(operation: Operation, operands: &[Node]) -> Vec<Operation> {
+    let limits = if operands.iter().all(is_far_inside) {
+        with_all_limits(operation)
+    } else {
+        vec![operation]
+    };
+    limits
+        .into_iter()
+        .flat_map(|one| with_zero_rules(one, operands))
+        .collect()
+}
+
+fn with_zero_rules(operation: Operation, operands: &[Node]) -> Vec<Operation> {
+    let (
+        Operation::FloatDivide {
+            width,
+            on_zero,
+            past,
+        },
+        [dividend, divisor],
+    ) = (operation, operands)
+    else {
+        return vec![operation];
+    };
+    let rules = if is_written_and_not_zero(divisor) {
+        vec![
+            FloatOnZero::Error,
+            FloatOnZero::ErrorUnlessNan,
+            FloatOnZero::InfinityOrNan,
+        ]
+    } else if on_zero != FloatOnZero::InfinityOrNan && is_never_nan(dividend) {
+        vec![FloatOnZero::Error, FloatOnZero::ErrorUnlessNan]
+    } else {
+        vec![on_zero]
+    };
+    rules
+        .into_iter()
+        .map(|on_zero| Operation::FloatDivide {
+            width,
+            on_zero,
+            past,
+        })
+        .collect()
+}
+
+/// The one of `operations` that `recipe` writes with the fewest pieces.
+pub(crate) fn shortest(
+    operations: &[Operation],
+    recipe: fn(Operation) -> Option<Vec<Piece>>,
+) -> Option<Operation> {
+    operations
+        .iter()
+        .filter_map(|operation| Some((*operation, recipe(*operation)?.len())))
+        .min_by_key(|(_, pieces)| *pieces)
+        .map(|(operation, _)| operation)
+}
+
+/// One of `operations` with the limits `recipe` has for floating point.
+pub(crate) fn other_limits(
+    operations: &[Operation],
+    recipe: fn(Operation) -> Option<Vec<Piece>>,
+) -> Option<(Operation, KnownDifference)> {
+    let others: Vec<Operation> = operations
+        .iter()
+        .flat_map(|operation| with_all_limits(*operation))
+        .collect();
+    shortest(&others, recipe).map(|other| (other, FLOAT_LIMITS))
+}
+
+/// `operation` with each of the limits, or on its own when it has none.
+fn with_all_limits(operation: Operation) -> Vec<Operation> {
+    [
+        PastFloat::InfinityOrZero,
+        PastFloat::ErrorOrZero,
+        PastFloat::Error,
+    ]
+    .into_iter()
+    .filter_map(|past| match operation {
+        Operation::FloatArithmetic {
+            operator, width, ..
+        } => Some(Operation::FloatArithmetic {
+            operator,
+            width,
+            past,
+        }),
+        Operation::FloatDivide { width, on_zero, .. } => Some(Operation::FloatDivide {
+            width,
+            on_zero,
+            past,
+        }),
+        _ => None,
+    })
+    .collect()
+}
+
+/// Whether `node` is a 64-bit number made from an exact one. Those are zero or between 1e-76 and 1e77, so one operation on two of them stays inside the limits.
+fn is_far_inside(node: &Node) -> bool {
+    matches!(
+        node,
+        Node::Operation {
+            operation: Operation::ToFloat {
+                value: FloatSource::Exact(_),
+                width: FloatWidth::Double,
+                ..
+            },
+            ..
+        }
+    )
+}
+
+/// Whether `node` is a number written in the query, other than zero, that is still not zero in floating point.
+fn is_written_and_not_zero(node: &Node) -> bool {
+    match node {
+        Node::Value(Value::Integer(number)) => *number != 0,
+        Node::Value(Value::Decimal(number)) => number.unscaled != 0,
+        Node::Value(Value::Double(number)) => f64::from_bits(number.bits) != 0.0,
+        Node::Operation {
+            operation:
+                Operation::ToFloat {
+                    value: FloatSource::Exact(_),
+                    width: FloatWidth::Double,
+                    ..
+                },
+            operands,
+        } => operands.iter().all(is_written_and_not_zero),
+        _ => false,
+    }
+}
+
+/// Whether `node` is a number written in the query or made from an exact one.
+fn is_never_nan(node: &Node) -> bool {
+    matches!(
+        node,
+        Node::Value(Value::Integer(_) | Value::Decimal(_) | Value::Double(_))
+            | Node::Operation {
+                operation: Operation::ToFloat {
+                    value: FloatSource::Exact(_),
+                    ..
+                },
+                ..
+            }
+    )
+}

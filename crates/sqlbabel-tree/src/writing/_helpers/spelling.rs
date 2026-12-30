@@ -1,7 +1,7 @@
 //! Names and values as each warehouse reads them. Nothing else puts a query's own text into SQL.
 
 use crate::tree::constants::{MAX_DIGITS, MAX_SCALE};
-use crate::tree::models::{Column, DecimalConstant, Value};
+use crate::tree::models::{Column, DecimalConstant, DoubleConstant, Value};
 use crate::writing::constants::{NUMERIC_SCALE, NUMERIC_WHOLE};
 use crate::writing::errors::Refusal;
 use crate::writing::models::Warehouse;
@@ -13,6 +13,7 @@ pub(crate) fn value(value: &Value, warehouse: Warehouse) -> Result<String, Refus
         Value::Boolean(false) => Ok("FALSE".to_owned()),
         Value::Integer(number) => Ok(number.to_string()),
         Value::Decimal(number) => decimal(*number, warehouse),
+        Value::Double(number) => double(*number, warehouse),
         Value::Text(text) => quoted(text, '\'', text_escape(warehouse)),
     }
 }
@@ -38,6 +39,21 @@ fn decimal(number: DecimalConstant, warehouse: Warehouse) -> Result<String, Refu
         }
         Warehouse::BigQuery => format!("BIGNUMERIC '{text}'"),
         Warehouse::ClickHouse => format!("toDecimal128('{text}', {scale})"),
+    })
+}
+
+/// The shortest digits that read back as the same number, such as `1.5e0`. Snowflake and PostgreSQL would take that for an exact decimal, so there its type is written too.
+fn double(number: DoubleConstant, warehouse: Warehouse) -> Result<String, Refusal> {
+    let value = f64::from_bits(number.bits);
+    if !value.is_finite() {
+        return Err(Refusal::Unwritable);
+    }
+    Ok(match warehouse {
+        Warehouse::Snowflake => format!("{value:e}::FLOAT"),
+        Warehouse::Postgres => format!("{value:e}::float8"),
+        Warehouse::Databricks | Warehouse::BigQuery | Warehouse::ClickHouse | Warehouse::DuckDb => {
+            format!("{value:e}")
+        }
     })
 }
 

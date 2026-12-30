@@ -2,9 +2,12 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{DecimalType, Operator, WholeType};
+use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, Operator, WholeType};
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
-use sqlbabel_tree::tree::models::{DecimalConstant, Node, TypedColumn, Unread, Value};
+use sqlbabel_tree::tree::main::read_double::read_double;
+use sqlbabel_tree::tree::models::{
+    DecimalConstant, DoubleConstant, Node, TypedColumn, Unread, Value,
+};
 
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
@@ -45,6 +48,7 @@ fn between(
 
 fn number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {
     match literal {
+        Literal::Number(text) if text.contains(['e', 'E']) => float_number(text, sign),
         Literal::Number(text) if text.contains('.') => decimal_number(text, sign),
         Literal::Number(text) => whole_number(text, sign),
         _ => Err(Unread::Unsupported),
@@ -82,5 +86,16 @@ fn whole_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
     Ok((
         Node::Value(Value::Integer(number * sign)),
         Kind::WholeNumber(digits, kind),
+    ))
+}
+
+/// A number with an exponent, which is floating point.
+fn float_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
+    let constant = read_double(text)?;
+    let value = f64::from_bits(constant.bits);
+    let bits = if sign < 0 { -value } else { value }.to_bits();
+    Ok((
+        Node::Value(Value::Double(DoubleConstant { bits })),
+        Kind::Float(FloatWidth::Double),
     ))
 }

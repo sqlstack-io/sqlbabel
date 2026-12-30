@@ -3,6 +3,7 @@
 use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
+use crate::expressions::_helpers::float::{float_operation, is_float};
 use crate::expressions::models::Kind;
 
 /// The most digits a Databricks decimal holds.
@@ -14,6 +15,9 @@ pub(crate) fn divide(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
 ) -> Result<(Node, Kind), Unread> {
+    if is_float(None, left_kind, right_kind) {
+        return float_operation(None, (left, left_kind), (right, right_kind));
+    }
     let (Some(dividend), Some(divisor)) = (
         decimal(left_kind, right_kind),
         decimal(right_kind, left_kind),

@@ -5,6 +5,7 @@ use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::arithmetic::arithmetic;
 use crate::recipes::_helpers::exact_divide::{exact_divide, fits_bignumeric};
+use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::long_divide::long_divide;
 use crate::recipes::_helpers::whole::{whole_arithmetic, whole_negate, whole_to_decimal};
 
@@ -26,7 +27,20 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
             steps: Steps::Exact,
         } => arithmetic(operator, left, right, result),
-        Operation::Negate(_) => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
+        Operation::Negate(_) | Operation::FloatNegate(_) => {
+            Some(vec![Piece::Sql("-"), Piece::Operand(0)])
+        }
+        Operation::FloatArithmetic {
+            operator,
+            width,
+            past,
+        } => float_arithmetic(operator, width, past),
+        Operation::FloatDivide {
+            width,
+            on_zero,
+            past,
+        } => float_divide(width, on_zero, past),
+        Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
         Operation::WholeArithmetic {
             operator,
             left,

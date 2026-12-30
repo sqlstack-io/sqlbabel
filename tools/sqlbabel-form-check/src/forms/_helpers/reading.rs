@@ -3,7 +3,7 @@
 use sqlbabel_parse::Dialect;
 use sqlbabel_parse::parse_native;
 use sqlbabel_syntax::Expression;
-use sqlbabel_tree::operations::models::{DecimalType, WholeType};
+use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, WholeType};
 use sqlbabel_tree::tree::models::{Column, ColumnType, Node, TypedColumn, Unread};
 
 use crate::forms::models::{Asked, Kind};
@@ -35,6 +35,9 @@ pub(crate) fn read(asked: &Asked) -> Result<Node, String> {
                     ColumnType::Decimal(DecimalType { precision, scale })
                 }
                 Kind::Whole(bits, signed) => ColumnType::Whole(WholeType { bits, signed }),
+                Kind::Float(32) => ColumnType::Float(FloatWidth::Single),
+                Kind::Float(64) => ColumnType::Float(FloatWidth::Double),
+                Kind::Float(_) => ColumnType::Other,
             },
         })
         .collect();

@@ -4,6 +4,7 @@ use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, Steps};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
+use crate::expressions::_helpers::float::{float_negate, float_operation, is_float};
 use crate::expressions::_helpers::whole::{
     as_decimal, whole_arithmetic, whole_negate, whole_sides,
 };
@@ -19,6 +20,9 @@ pub(crate) fn arithmetic(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
 ) -> Result<(Node, Kind), Unread> {
+    if is_float(Some(operator), left_kind, right_kind) {
+        return float_operation(Some(operator), (left, left_kind), (right, right_kind));
+    }
     if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
         return whole_arithmetic(operator, (left, left_type), (right, right_type));
     }
@@ -42,6 +46,9 @@ pub(crate) fn arithmetic(
 }
 
 pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
+    if let Kind::Float(width) = kind {
+        return Ok(float_negate(value, width));
+    }
     if let Kind::Whole(whole) = kind {
         return Ok(whole_negate(value, whole));
     }

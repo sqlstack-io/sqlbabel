@@ -7,9 +7,13 @@ pub fn operand_count(operation: Operation) -> usize {
     match operation {
         Operation::ExactDivide { .. }
         | Operation::Arithmetic { .. }
-        | Operation::WholeArithmetic { .. } => 2,
-        Operation::Negate(_) | Operation::WholeNegate { .. } | Operation::WholeToDecimal { .. } => {
-            1
-        }
+        | Operation::WholeArithmetic { .. }
+        | Operation::FloatArithmetic { .. }
+        | Operation::FloatDivide { .. } => 2,
+        Operation::Negate(_)
+        | Operation::WholeNegate { .. }
+        | Operation::WholeToDecimal { .. }
+        | Operation::FloatNegate(_)
+        | Operation::ToFloat { .. } => 1,
     }
 }

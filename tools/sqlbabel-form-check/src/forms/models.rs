@@ -34,6 +34,8 @@ pub enum Kind {
     Decimal(u8, u8),
     /// A whole number: its bits, and whether it holds numbers below zero.
     Whole(u16, bool),
+    /// A floating-point number: its bits.
+    Float(u16),
 }
 
 /// The reader's tree and each writer's SQL, or why there is none.

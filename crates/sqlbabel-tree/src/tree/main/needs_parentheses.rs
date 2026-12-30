@@ -8,6 +8,7 @@ pub fn needs_parentheses(node: &Node) -> bool {
         Node::Operation { .. } => true,
         Node::Value(Value::Integer(number)) => *number < 0,
         Node::Value(Value::Decimal(number)) => number.unscaled < 0,
+        Node::Value(Value::Double(number)) => f64::from_bits(number.bits).is_sign_negative(),
         Node::Value(_) | Node::Column(_) => false,
     }
 }

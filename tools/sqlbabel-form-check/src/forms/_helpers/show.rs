@@ -61,6 +61,12 @@ fn written(asked: &Asked, node: &Node, warehouse: Warehouse) -> ShownSql {
 
 /// The type a column has on `warehouse`.
 fn stored(kind: Kind, warehouse: Warehouse) -> Option<Kind> {
+    // a warehouse without 32-bit numbers keeps them in 64 bits, which holds each of them exactly
+    if matches!(kind, Kind::Float(32))
+        && matches!(warehouse, Warehouse::Snowflake | Warehouse::BigQuery)
+    {
+        return Some(Kind::Float(64));
+    }
     let Kind::Whole(bits, signed) = kind else {
         return Some(kind);
     };

@@ -37,6 +37,13 @@ pub const TOO_LARGE_ELSEWHERE: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes",
 };
 
+/// Warehouses do different things with an answer outside what floating point holds.
+pub const FLOAT_LIMITS: KnownDifference = KnownDifference {
+    name: "outside what floating point holds",
+    reason: "An answer too large for floating point is infinity on some warehouses and an error on others. One too close to zero is zero, except on PostgreSQL, where it is an error. Every other answer is the same.",
+    largest_gap: "none: one side fails",
+};
+
 /// The most digits every warehouse's decimal holds.
 pub(crate) const MAX_PRECISION: u8 = 38;
 /// The fewest digits before the point an answer may be narrowed to: what a 64-bit whole number holds.

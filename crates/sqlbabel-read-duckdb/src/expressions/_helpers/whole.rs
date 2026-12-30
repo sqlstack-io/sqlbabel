@@ -104,7 +104,7 @@ pub(crate) fn as_decimal((node, kind): (Node, Kind)) -> Result<(Node, DecimalTyp
             };
             Ok((node, result))
         }
-        Kind::Other => Err(Unread::UnsupportedTypes),
+        Kind::Float(_) | Kind::Other => Err(Unread::UnsupportedTypes),
     }
 }
 

@@ -3,12 +3,16 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{DecimalType, Operator};
+use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, Operator};
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
-use sqlbabel_tree::tree::models::{DecimalConstant, Node, TypedColumn, Unread, Value};
+use sqlbabel_tree::tree::main::read_double::read_double;
+use sqlbabel_tree::tree::models::{
+    DecimalConstant, DoubleConstant, Node, TypedColumn, Unread, Value,
+};
 
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
+use crate::expressions::_helpers::float::float_operation;
 use crate::expressions::_helpers::names::column;
 use crate::expressions::models::Kind;
 
@@ -31,6 +35,10 @@ pub(crate) fn typed(
         Expression::Add(sides) => between(Operator::Add, &sides.left, &sides.right, columns),
         Expression::Sub(sides) => between(Operator::Subtract, &sides.left, &sides.right, columns),
         Expression::Mul(sides) => between(Operator::Multiply, &sides.left, &sides.right, columns),
+        Expression::Div(sides) => {
+            let (left, right) = (typed(&sides.left, columns)?, typed(&sides.right, columns)?);
+            float_operation(None, left, right)
+        }
         Expression::Function(call) if is_plain(call, "add") => {
             two(Operator::Add, &call.args, columns)
         }
@@ -99,6 +107,7 @@ fn decimals(literal: &Literal) -> Result<u8, Unread> {
 
 fn number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {
     match literal {
+        Literal::Number(text) if text.contains(['e', 'E']) => float_number(text, sign),
         Literal::Number(text) if text.contains('.') => decimal_number(text, sign),
         Literal::Number(text) => whole_number(text, sign),
         _ => Err(Unread::Unsupported),
@@ -132,5 +141,16 @@ fn whole_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
     Ok((
         Node::Value(Value::Integer(number * sign)),
         Kind::WholeNumber(number * sign),
+    ))
+}
+
+/// A number with an exponent, which is floating point.
+fn float_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
+    let constant = read_double(text)?;
+    let value = f64::from_bits(constant.bits);
+    let bits = if sign < 0 { -value } else { value }.to_bits();
+    Ok((
+        Node::Value(Value::Double(DoubleConstant { bits })),
+        Kind::Float(FloatWidth::Double),
     ))
 }

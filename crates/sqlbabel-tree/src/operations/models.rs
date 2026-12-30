@@ -60,6 +60,84 @@ pub enum Operation {
         /// The decimal it becomes.
         result: DecimalType,
     },
+    /// Two floating-point numbers of one width added, subtracted or multiplied, and rounded once to that width, as IEEE 754 says.
+    FloatArithmetic {
+        /// Which of the three.
+        operator: Operator,
+        /// The width of both operands and of the answer.
+        width: FloatWidth,
+        /// What an answer the width cannot hold does.
+        past: PastFloat,
+    },
+    /// The first floating-point number divided by the second, and rounded once, as IEEE 754 says.
+    FloatDivide {
+        /// The width of both operands and of the answer.
+        width: FloatWidth,
+        /// What dividing by zero does.
+        on_zero: FloatOnZero,
+        /// What an answer the width cannot hold does.
+        past: PastFloat,
+    },
+    /// A floating-point number of this width with the other sign. Zero and NaN have one too, but NaN's is not kept.
+    FloatNegate(FloatWidth),
+    /// A number as a floating-point one.
+    ToFloat {
+        /// Its type.
+        value: FloatSource,
+        /// The width it becomes.
+        width: FloatWidth,
+        /// How it is rounded.
+        rule: ToFloatRule,
+    },
+}
+
+/// How many bits a floating-point number has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FloatWidth {
+    /// 32: about 7 digits.
+    Single,
+    /// 64: about 15 digits.
+    Double,
+}
+
+/// What an answer does when it is not zero, infinite or NaN, but its width cannot hold it. An infinite operand is not such a case.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PastFloat {
+    /// Too large becomes infinity, and too small becomes zero.
+    InfinityOrZero,
+    /// Too large fails, and too small becomes zero.
+    ErrorOrZero,
+    /// Both fail.
+    Error,
+}
+
+/// What dividing a floating-point number by zero does. NULL divided by zero is NULL.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FloatOnZero {
+    /// Infinity with the sign both operands give it, or NaN for zero and NaN.
+    InfinityOrNan,
+    /// The query fails.
+    Error,
+    /// The query fails, but NaN divided by zero is NaN.
+    ErrorUnlessNan,
+}
+
+/// The type a floating-point number is made from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FloatSource {
+    /// An exact number.
+    Exact(NumberType),
+    /// A 32-bit floating-point number.
+    Single,
+}
+
+/// How an exact number becomes a floating-point one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ToFloatRule {
+    /// The nearest one, and of two as near, the one whose last bit is 0.
+    Nearest,
+    /// As ClickHouse does for a decimal: the 64-bit number nearest to all its digits as a whole number, divided by the 64-bit number nearest to the power of ten its decimals are, each rounded as `Nearest` says.
+    DigitsThenDivide,
 }
 
 /// A whole-number type.
