@@ -12,6 +12,13 @@ pub enum Refusal {
         /// The operation.
         operation: &'static str,
     },
+    /// The warehouse has no exact SQL for this, only SQL with a known difference, and those are not allowed here.
+    OnlyWithDifference {
+        /// The operation.
+        operation: &'static str,
+        /// The difference's name.
+        difference: &'static str,
+    },
     /// The recipe adds more characters than one operation may.
     TooLong {
         /// The operation.
@@ -51,6 +58,13 @@ impl Display for Refusal {
                     "{operation} is not written for this warehouse yet"
                 )
             }
+            Self::OnlyWithDifference {
+                operation,
+                difference,
+            } => write!(
+                formatter,
+                "{operation} can only be written with a known difference: {difference}"
+            ),
             Self::TooLong { operation, added } => write!(
                 formatter,
                 "{operation} adds {added} characters, over the limit of {MAX_ADDED_CHARACTERS}"

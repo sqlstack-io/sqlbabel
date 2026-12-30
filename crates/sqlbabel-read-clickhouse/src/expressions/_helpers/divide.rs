@@ -1,10 +1,14 @@
-//! `/` between two numbers.
+//! `/` and `divideDecimal` between two numbers.
 
 use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::models::Kind;
 
+/// The digits of every `divideDecimal` answer.
+const DIVIDE_DECIMAL_PRECISION: u8 = 76;
+
+/// `/`, which cuts off after the dividend's decimals. ClickHouse fails on a whole number that does not fit the dividend's storage.
 pub(crate) fn divide(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
@@ -23,11 +27,12 @@ pub(crate) fn divide(
         ),
         Kind::Other => return Err(Unread::UnsupportedTypes),
     };
-    if divisor.scale > dividend.scale {
+    let stored = stored_digits(digits).ok_or(Unread::UnsupportedTypes)?;
+    if divisor.scale > dividend.scale || divisor.precision > stored {
         return Err(Unread::UnsupportedTypes);
     }
     let result = DecimalType {
-        precision: stored_digits(digits).ok_or(Unread::UnsupportedTypes)?,
+        precision: stored,
         scale: dividend.scale,
     };
     let node = Node::Operation {
@@ -41,6 +46,41 @@ pub(crate) fn divide(
         operands: vec![left, right],
     };
     Ok((node, Kind::Decimal(result)))
+}
+
+/// `divideDecimal`, which keeps `decimals`, or as many as the operand with more. Its answer's type has 76 digits, but the operation asks only for as many as the largest answer can have.
+pub(crate) fn divide_decimal(
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+    decimals: Option<u8>,
+) -> Result<(Node, Kind), Unread> {
+    let (Kind::Decimal(dividend), Kind::Decimal(divisor)) = (left_kind, right_kind) else {
+        return Err(Unread::UnsupportedTypes);
+    };
+    let scale = decimals.unwrap_or(dividend.scale.max(divisor.scale));
+    let precision = dividend
+        .precision
+        .saturating_sub(dividend.scale)
+        .saturating_add(divisor.scale)
+        .saturating_add(scale);
+    if precision > DIVIDE_DECIMAL_PRECISION {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let node = Node::Operation {
+        operation: Operation::ExactDivide {
+            dividend,
+            divisor,
+            result: DivideResult::Fixed(DecimalType { precision, scale }),
+            rounding: Rounding::TowardZero,
+            on_zero: OnZero::Error,
+        },
+        operands: vec![left, right],
+    };
+    let kind = Kind::Decimal(DecimalType {
+        precision: DIVIDE_DECIMAL_PRECISION,
+        scale,
+    });
+    Ok((node, kind))
 }
 
 /// The digits of the storage a decimal of `digits` digits takes, which is the answer's type.
