@@ -1,5 +1,6 @@
 pub(crate) mod audit_command;
 pub(crate) mod census_command;
+pub(crate) mod check_sqlserver_source;
 pub(crate) mod convert_command;
 pub(crate) mod evidence;
 pub(crate) mod function_command;

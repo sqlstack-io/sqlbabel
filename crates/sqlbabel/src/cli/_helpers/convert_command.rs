@@ -58,6 +58,7 @@ use crate::analysis::main::stage_script::stage_script;
 use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
 use crate::analysis::models::{ExternalView, PipelineConverter, RuleDialect};
+use crate::cli::_helpers::check_sqlserver_source::check_sqlserver_source;
 use crate::cli::_helpers::project::{
     dialect_choices, duckdb_sources, every_policy, project_choices, refused_uses,
     unconfirmed_assumptions,
@@ -746,11 +747,12 @@ pub(crate) fn check_command(
         CheckDialect::Snowflake => check_source(sql, arguments.parse.max_call_depth),
         CheckDialect::Postgres => check_dialect_source(sql, RuleDialect::Postgres),
         CheckDialect::Sqlite => check_dialect_source(sql, RuleDialect::Sqlite),
+        CheckDialect::Sqlserver => check_sqlserver_source(sql),
         CheckDialect::Databricks
         | CheckDialect::Duckdb
         | CheckDialect::Clickhouse
         | CheckDialect::Bigquery => Err(format!(
-            "check has no rules for {} yet; it checks snowflake, postgres and sqlite",
+            "check has no rules for {} yet; it checks snowflake, postgres, sqlite and sqlserver (syntax only)",
             arguments
                 .dialect
                 .to_possible_value()
