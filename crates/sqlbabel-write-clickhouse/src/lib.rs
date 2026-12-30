@@ -1,4 +1,4 @@
-//! Turns the tree into ClickHouse SQL. No form is written yet.
+//! Turns the tree into ClickHouse SQL.
 
 #![forbid(unsafe_code)]
 

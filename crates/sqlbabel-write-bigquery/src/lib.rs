@@ -1,4 +1,4 @@
-//! Turns the tree into BigQuery SQL. No form is written yet.
+//! Turns the tree into BigQuery SQL.
 
 #![forbid(unsafe_code)]
 

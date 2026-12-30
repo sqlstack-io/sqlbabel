@@ -65,7 +65,7 @@ fn given_an_operation_without_a_recipe_when_writing_then_refuses() {
                 precision: 7,
                 scale: 6,
             },
-            rounding: Rounding::HalfAwayFromZero,
+            rounding: Rounding::HalfToEven,
             on_zero: OnZero::Error,
         },
         operands: vec![

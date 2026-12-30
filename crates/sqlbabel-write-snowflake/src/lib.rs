@@ -1,4 +1,4 @@
-//! Turns the tree into Snowflake SQL. No form is written yet.
+//! Turns the tree into Snowflake SQL.
 
 #![forbid(unsafe_code)]
 
