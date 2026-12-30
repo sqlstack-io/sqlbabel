@@ -14,6 +14,19 @@ pub(crate) struct ScriptTestCase {
     pub(crate) expected_sql: Option<&'static str>,
 }
 
+pub(crate) struct AverageTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_columns: &'static [usize],
+}
+
+pub(crate) struct MappingTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) logical: &'static str,
+    pub(crate) physical: &'static str,
+    pub(crate) expected_name: Option<&'static str>,
+}
+
 pub(crate) struct MetricTestCase {
     pub(crate) description: &'static str,
     pub(crate) setup: Option<String>,

@@ -2,6 +2,8 @@
 
 /// The deepest tree conversion walks.
 pub const MAX_TREE_DEPTH: usize = 128;
+/// Maximum characters in a BigQuery column name.
+pub(crate) const BIGQUERY_COLUMN_LIMIT: usize = 300;
 /// At this row bound with 32-bit values, n²·max(|x|)² stays below 10^25 before rounding.
 #[cfg(feature = "databricks")]
 pub(crate) const VARIANCE_ROWS: usize = 1000;

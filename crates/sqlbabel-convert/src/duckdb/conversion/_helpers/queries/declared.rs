@@ -1,5 +1,7 @@
 //! Bind physical tables by their full declared path. Unlike inline fixtures, their rows are unknown.
 
+use std::collections::BTreeSet;
+
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -14,18 +16,28 @@ use crate::duckdb::conversion::constants::{
     DOUBLE_DECIMAL_DIGITS, INT64_DECIMAL_WIDTH, MAX_DECIMAL_PRECISION, MIN_ADJUSTED_SCALE,
     QUERY_RULE,
 };
-use crate::duckdb::conversion::models::DuckdbType;
+use crate::duckdb::conversion::models::{
+    DeclaredInput as Input, DeclaredOutput as Output, DeclaredProject as Project, DuckdbType,
+};
 
 /// Target SQL, ordered result columns and any warning about a changed label.
-type Projection = (String, Columns, Option<String>);
-type ColumnsByName = [(String, Columns, Option<String>)];
+type Projection<T = Output> = (String, T, Option<String>);
+type ColumnsByName = [Cte];
+
+#[derive(Clone)]
+struct Cte {
+    key: String,
+    physical: String,
+    output: Output,
+    unique_key: Option<Vec<String>>,
+}
 
 /// Keep self-contained fixtures and file readers on their original conversion paths.
 pub(crate) fn declared_query(
     node: &Value,
     tables: &Payload,
     (log, target): (&ProvenanceLog, Dialect),
-) -> Option<Result<Projection, Refusal>> {
+) -> Option<Result<Projection<Columns>, Refusal>> {
     let mut first = node.get("select")?;
     loop {
         if !first["with"].is_null() {
@@ -43,29 +55,34 @@ pub(crate) fn declared_query(
         return None;
     }
     let _rule = log.rule(QUERY_RULE);
-    Some(Project { tables, target }.query(node, &[]))
+    Some(
+        Project {
+            tables,
+            target,
+            log,
+            reserved: BTreeSet::new(),
+        }
+        .query(node, &[])
+        .map(|(sql, output, warning)| {
+            for (column, (name, _)) in output.columns.iter().enumerate() {
+                if let Some(&mark) = output.rounding.get(name) {
+                    log.column_divergences(mark..mark + 1, column);
+                }
+            }
+            (sql, output.columns, warning)
+        }),
+    )
 }
 
-struct Project<'a> {
-    tables: &'a Payload,
-    target: Dialect,
-}
-
-struct Input {
-    qualifier: String,
-    path: Option<Vec<String>>,
-    columns: Columns,
-    unique_key: Option<String>,
-}
-
-struct BoundColumn {
+pub(super) struct BoundColumn {
     key: String,
-    ty: DuckdbType,
+    pub(super) ty: DuckdbType,
     spelling: String,
-    sql: String,
+    rounding: Option<usize>,
+    pub(super) sql: String,
 }
 
-fn plain(name: &str) -> bool {
+pub(crate) fn plain(name: &str) -> bool {
     let mut chars = name.chars();
     chars
         .next()
@@ -93,18 +110,18 @@ impl Project<'_> {
         }
     }
 
-    fn relation(&self, node: &Value, ctes: &ColumnsByName) -> Result<(String, Input), Refusal> {
+    fn relation(&mut self, node: &Value, ctes: &ColumnsByName) -> Result<(String, Input), Refusal> {
         if let Some(sub) = node.get("subquery") {
             let fields = understood(sub, "subquery", &["this", "alias"])?;
             let qualifier = name(field(fields, "alias"))?;
-            let (sql, columns) = self.nested(field(fields, "this"), ctes)?;
+            let (sql, output) = self.nested(field(fields, "this"), ctes)?;
             return Ok((
                 format!("({sql}) AS {}", self.quote(&qualifier)?),
                 Input {
                     qualifier,
-                    columns,
+                    output,
                     path: None,
-                    unique_key: None,
+                    unique_key: spine_key(&field(fields, "this")["select"], ctes),
                 },
             ));
         }
@@ -120,11 +137,22 @@ impl Project<'_> {
             .map(name)
             .collect::<Result<Vec<_>, _>>()?;
         let path = parts.join(".");
-        let (relation, columns, unique_key) = if let Some((key, columns, unique_key)) = ctes
+        let (relation, output, unique_key) = if let Some(cte) = ctes
             .iter()
-            .find(|(key, ..)| parts.len() == 1 && key.eq_ignore_ascii_case(&path))
+            .rev()
+            .find(|cte| parts.len() == 1 && cte.key.eq_ignore_ascii_case(&path))
         {
-            (self.quote(key)?, columns.clone(), unique_key.clone())
+            if cte.output.columns.is_empty() {
+                return Err(outside(
+                    "cte",
+                    format!("ambiguous reference to shadowed CTE `{}`", cte.key),
+                ));
+            }
+            (
+                self.quote(&cte.physical)?,
+                cte.output.clone(),
+                cte.unique_key.clone(),
+            )
         } else {
             let (declared, columns) = self
                 .tables
@@ -143,7 +171,14 @@ impl Project<'_> {
                 .map(|key| self.quote(key))
                 .collect::<Result<Vec<_>, _>>()?
                 .join(".");
-            (relation, declared_columns(columns)?, None)
+            (
+                relation,
+                Output {
+                    columns: declared_columns(columns)?,
+                    ..Output::default()
+                },
+                None,
+            )
         };
         let qualifier = match field(table, "alias") {
             Value::Null => name(field(table, "name"))?,
@@ -155,13 +190,13 @@ impl Project<'_> {
             Input {
                 qualifier,
                 path: field(table, "alias").is_null().then_some(parts),
-                columns,
+                output,
                 unique_key,
             },
         ))
     }
 
-    fn nested(&self, node: &Value, ctes: &ColumnsByName) -> Result<(String, Columns), Refusal> {
+    fn nested(&mut self, node: &Value, ctes: &ColumnsByName) -> Result<(String, Output), Refusal> {
         let (sql, columns, warning) = self.query(node, ctes)?;
         if let Some(reason) = warning {
             return Err(outside("alias", reason));
@@ -169,7 +204,10 @@ impl Project<'_> {
         Ok((sql, columns))
     }
 
-    fn query(&self, node: &Value, inherited: &ColumnsByName) -> Result<Projection, Refusal> {
+    fn query(&mut self, node: &Value, inherited: &ColumnsByName) -> Result<Projection, Refusal> {
+        if !node["select"]["qualify"].is_null() {
+            return self.latest(&node["select"], inherited);
+        }
         let select = understood(
             &node["select"],
             "select",
@@ -190,16 +228,48 @@ impl Project<'_> {
             for entry in list(with, "ctes") {
                 let cte = understood(entry, "cte", &["alias", "this"])?;
                 let key = name(field(cte, "alias"))?;
-                if ctes
+                if ctes[inherited.len()..]
                     .iter()
-                    .any(|(prior, ..)| prior.eq_ignore_ascii_case(&key))
+                    .any(|prior| prior.key.eq_ignore_ascii_case(&key))
                 {
                     return Err(outside("cte", format!("repeated CTE `{key}`")));
                 }
-                let (body, columns) = self.nested(field(cte, "this"), &ctes)?;
-                definitions.push(format!("{} AS ({body})", self.quote(&key)?));
-                let unique_key = grouped_key(&field(cte, "this")["select"], &columns);
-                ctes.push((key, columns, unique_key));
+                let mut physical = key.clone();
+                if self.target == Dialect::Snowflake {
+                    let mut suffix = 0;
+                    while self
+                        .tables
+                        .keys()
+                        .any(|table| table.eq_ignore_ascii_case(&physical))
+                        || !self.reserved.insert(physical.to_ascii_lowercase())
+                    {
+                        suffix += 1;
+                        physical = format!("_cte_{suffix}");
+                    }
+                }
+                let shadows = inherited
+                    .iter()
+                    .any(|prior| prior.key.eq_ignore_ascii_case(&key));
+                if shadows {
+                    ctes.push(Cte {
+                        key: key.clone(),
+                        physical: physical.clone(),
+                        output: Output::default(),
+                        unique_key: None,
+                    });
+                }
+                let (body, output) = self.nested(field(cte, "this"), &ctes)?;
+                if shadows {
+                    ctes.pop();
+                }
+                definitions.push(format!("{} AS ({body})", self.quote(&physical)?));
+                let unique_key = grouped_key(&field(cte, "this")["select"], &output.columns);
+                ctes.push(Cte {
+                    key,
+                    physical,
+                    output,
+                    unique_key,
+                });
             }
         }
         let prefix = if definitions.is_empty() {
@@ -286,6 +356,12 @@ impl Project<'_> {
             (&inputs, !group.is_null(), &mut relation),
         )?;
         let distinct = if field(select, "distinct") == true {
+            if !output.rounding.is_empty() {
+                return Err(outside(
+                    "distinct",
+                    "cannot deduplicate a rounded average".to_owned(),
+                ));
+            }
             "DISTINCT "
         } else {
             ""
@@ -297,6 +373,193 @@ impl Project<'_> {
         ))
     }
 
+    /// The arbitrary row number only partitions matches. It cannot be selected, filtered or used in a join.
+    fn latest(&mut self, node: &Value, ctes: &ColumnsByName) -> Result<Projection, Refusal> {
+        let select = understood(node, "select", &["expressions", "from", "joins", "qualify"])?;
+        let from = understood(field(select, "from"), "from", &["expressions"])?;
+        let ([source], [join]) = (list(from, "expressions"), list(select, "joins")) else {
+            return Err(outside(
+                "qualify",
+                "expected a single inner join".to_owned(),
+            ));
+        };
+        let join = understood(join, "join", &["kind", "this", "on", "use_inner_keyword"])?;
+        let (left, first) = self.relation(source, ctes)?;
+        let (right, second, id) = self.numbered(field(join, "this"), ctes)?;
+        if !matches!(field(join, "kind").as_str(), Some("Inner"))
+            || first.qualifier.eq_ignore_ascii_case(&second.qualifier)
+            || first
+                .output
+                .columns
+                .iter()
+                .any(|(key, _)| key.eq_ignore_ascii_case(&id))
+        {
+            return Err(outside(
+                "qualify",
+                "expected distinct inputs and a private row identifier".to_owned(),
+            ));
+        }
+        let inputs = [first, second];
+        let on = self.condition(field(join, "on"), &inputs)?;
+        let qualify = understood(field(select, "qualify"), "qualify", &["this"])?;
+        let eq = understood(&field(qualify, "this")["eq"], "eq", &["left", "right"])?;
+        let over = row_number(field(eq, "left"))?;
+        let [partition] = list(over, "partition_by") else {
+            return Err(outside(
+                "qualify",
+                "partition by the joined row identifier".to_owned(),
+            ));
+        };
+        let column = understood(&partition["column"], "column", &["table", "name"])?;
+        if !name(field(column, "table"))?.eq_ignore_ascii_case(&inputs[1].qualifier)
+            || !name(field(column, "name"))?.eq_ignore_ascii_case(&id)
+            || !matches!(field(eq, "right")["literal"]["value"].as_str(), Some("1"))
+            || !matches!(
+                field(eq, "right")["literal"]["literal_type"].as_str(),
+                Some("number")
+            )
+        {
+            return Err(outside(
+                "qualify",
+                "expected row number one per joined row".to_owned(),
+            ));
+        }
+        let mut order: Vec<String> = Vec::new();
+        let mut keys: Vec<String> = Vec::new();
+        for sort in list(over, "order_by") {
+            let fields = understood(sort, "order_by", &["this", "desc", "explicit_asc"])?;
+            let col = self.column(field(fields, "this"), &inputs)?;
+            if !field(fields, "nulls_first").is_null()
+                || !matches!(col.ty, DuckdbType::Timestamp | DuckdbType::Date)
+            {
+                return Err(outside(
+                    "qualify",
+                    "expected date or timestamp ordering with default NULL placement".to_owned(),
+                ));
+            }
+            let direction = if field(fields, "desc") == true {
+                "DESC"
+            } else {
+                "ASC"
+            };
+            order.push(format!("{} {direction} NULLS LAST", col.sql));
+            keys.push(col.sql);
+        }
+        let items = list(select, "expressions");
+        for item in items {
+            let expr = item.get("alias").map_or(item, |alias| &alias["this"]);
+            let col = self.column(expr, &inputs)?;
+            if order.is_empty()
+                || (!keys.contains(&col.sql) && col.sql != self.reference(&inputs[1], &col.key)?)
+            {
+                return Err(outside(
+                    "qualify",
+                    "ties could change a projected value".to_owned(),
+                ));
+            }
+        }
+        let mut relation = format!("{left} INNER JOIN {right} ON {on}");
+        let (values, columns, warning) = self.project(items, (&inputs, false, &mut relation))?;
+        let key = self.reference(&inputs[1], &id)?;
+        let order = order.join(", ");
+        Ok((
+            format!(
+                "SELECT {values} FROM {relation} QUALIFY ROW_NUMBER() OVER (PARTITION BY {key} ORDER BY {order}) = 1"
+            ),
+            columns,
+            warning,
+        ))
+    }
+
+    fn numbered(
+        &mut self,
+        node: &Value,
+        ctes: &ColumnsByName,
+    ) -> Result<(String, Input, String), Refusal> {
+        let sub = understood(&node["subquery"], "subquery", &["this", "alias"])?;
+        let qualifier = name(field(sub, "alias"))?;
+        let mut inner = field(sub, "this").clone();
+        let select = understood(&inner["select"], "select", &["expressions", "from"])?;
+        let Some((last, rest)) = list(select, "expressions").split_last() else {
+            return Err(outside("qualify", "expected a numbered input".to_owned()));
+        };
+        let alias = understood(&last["alias"], "alias", &["this", "alias"])?;
+        let id = name(field(alias, "alias"))?;
+        let over = row_number(field(alias, "this"))?;
+        if !list(over, "order_by").is_empty()
+            || !list(over, "partition_by").is_empty()
+            || rest.is_empty()
+        {
+            return Err(outside(
+                "qualify",
+                "expected ROW_NUMBER() OVER ()".to_owned(),
+            ));
+        }
+        inner["select"]["expressions"] = Value::Array(rest.to_vec());
+        let (sql, output) = self.nested(&inner, ctes)?;
+        if output
+            .columns
+            .iter()
+            .any(|(key, _)| key.eq_ignore_ascii_case(&id))
+        {
+            return Err(outside("qualify", "repeated row identifier".to_owned()));
+        }
+        let relation = format!(
+            "(SELECT q.*, ROW_NUMBER() OVER (ORDER BY NULL) AS {} FROM ({sql}) AS q) AS {}",
+            self.quote(&id)?,
+            self.quote(&qualifier)?
+        );
+        Ok((
+            relation,
+            Input {
+                qualifier,
+                path: None,
+                output,
+                unique_key: None,
+            },
+            id,
+        ))
+    }
+
+    fn expand_star(
+        &self,
+        star: &Value,
+        (inputs, grouped): (&[Input], bool),
+        (sql, keys, output): (&mut Vec<String>, &mut Vec<String>, &mut Output),
+    ) -> Result<(), Refusal> {
+        let star = understood(star, "star", &["table"])?;
+        let mut found = false;
+        for input in inputs {
+            if !field(star, "table").is_null()
+                && !name(field(star, "table"))?.eq_ignore_ascii_case(&input.qualifier)
+            {
+                continue;
+            }
+            found = true;
+            if grouped && !input.output.rounding.is_empty() {
+                return Err(outside(
+                    "group_by",
+                    "cannot group by a rounded average".to_owned(),
+                ));
+            }
+            for (key, ty) in &input.output.columns {
+                sql.push(self.reference(input, key)?);
+                keys.push(sql.len().to_string());
+                if let Some(&mark) = input.output.rounding.get(key) {
+                    output.rounding.insert(key.clone(), mark);
+                }
+                output.columns.push((key.clone(), *ty));
+            }
+        }
+        if !found {
+            return Err(unresolved_node(
+                "star",
+                format!("no input named `{}`", name(field(star, "table"))?),
+            ));
+        }
+        Ok(())
+    }
+
     fn project(
         &self,
         items: &[Value],
@@ -305,45 +568,24 @@ impl Project<'_> {
         let target = self.target;
         let mut warning = None;
         let mut sql: Vec<String> = Vec::new();
-        let mut output = Columns::new();
+        let mut output = Output::default();
         let mut keys: Vec<String> = Vec::new();
         let mut aggregated = false;
         for item in items {
             if let Some(star) = item.get("star") {
-                let star = understood(star, "star", &["table"])?;
-                let mut found = false;
-                for input in inputs {
-                    if !field(star, "table").is_null()
-                        && !name(field(star, "table"))?.eq_ignore_ascii_case(&input.qualifier)
-                    {
-                        continue;
-                    }
-                    found = true;
-                    for (key, ty) in &input.columns {
-                        sql.push(self.reference(input, key)?);
-                        keys.push(sql.len().to_string());
-                        output.push((key.clone(), *ty));
-                    }
-                }
-                if !found {
-                    return Err(unresolved_node(
-                        "star",
-                        format!("no input named `{}`", name(field(star, "table"))?),
-                    ));
-                }
+                self.expand_star(star, (inputs, grouped), (&mut sql, &mut keys, &mut output))?;
                 continue;
             }
-            let (expr, alias) = match node_kind(item) {
-                Some(("alias", alias)) => {
-                    let fields = understood(alias, "alias", &["this", "alias"])?;
-                    (field(fields, "this"), Some(name(field(fields, "alias"))?))
-                }
-                _ => (item, None),
-            };
+            let (expr, alias) = projected_value(item)?;
+            let mut rounding = None;
             let function = expr
                 .get("function")
                 .or_else(|| expr.get("aggregate_function"));
-            let (value, key, ty) = if let Some(function) = function.filter(|f| {
+            let (value, key, ty) = if expr["cast"]["this"]["add"].is_object() && alias.is_some() {
+                let (value, ty) = self.interpolation(expr, inputs)?;
+                aggregated = true;
+                (value, String::new(), ty)
+            } else if let Some(function) = function.filter(|f| {
                 f["name"]
                     .as_str()
                     .is_some_and(|s| s.eq_ignore_ascii_case("sum"))
@@ -408,28 +650,45 @@ impl Project<'_> {
                 let (value, ty) = if expr.get("within_group").is_some() {
                     self.percentile(call, inputs)?
                 } else {
-                    self.aggregate(call, inputs)?
+                    let mark = self.log.divergence_mark();
+                    let aggregate = self.aggregate(call, (inputs, grouped))?;
+                    if self.log.divergence_mark() != mark {
+                        rounding = Some(mark);
+                    }
+                    aggregate
                 };
                 (value, key.clone(), ty)
+            } else if expr.get("column").is_some() || expr.get("name_path").is_some() {
+                let column = self.projected_column(expr, inputs)?;
+                rounding = column.rounding;
+                keys.push((output.columns.len() + 1).to_string());
+                (column.sql, column.key, column.ty)
             } else if let Some(key) = &alias {
                 let (sql, ty) = match expr.get("window_function") {
                     Some(window) if !grouped => self.window(window, inputs)?,
                     _ => self.expression(expr, inputs)?,
                 };
                 if reads_input(expr) {
-                    keys.push((output.len() + 1).to_string());
+                    keys.push((output.columns.len() + 1).to_string());
                 }
                 (sql, key.clone(), ty)
             } else {
-                let column = self.column(expr, inputs)?;
-                keys.push((output.len() + 1).to_string());
-                (column.sql, column.key, column.ty)
+                return Err(outside("alias", "provide a result alias".to_owned()));
             };
             let result = alias.unwrap_or(key);
             sql.push(format!("{value} AS {}", self.quote(&result)?));
-            output.push((result, ty));
+            if let Some(mark) = rounding {
+                if grouped && function.is_none() {
+                    return Err(outside(
+                        "group_by",
+                        "cannot group by a rounded average".to_owned(),
+                    ));
+                }
+                output.rounding.insert(result.clone(), mark);
+            }
+            output.columns.push((result, ty));
         }
-        unique(&output)?;
+        unique(&output.columns)?;
         if grouped && !keys.is_empty() {
             relation.push_str(&format!(" GROUP BY {}", keys.join(", ")));
         } else if aggregated && !keys.is_empty() {
@@ -441,7 +700,11 @@ impl Project<'_> {
         Ok((sql.join(", "), output, warning))
     }
 
-    fn exact_sum(&self, reference: &str, ty: DuckdbType) -> Result<(String, DuckdbType), Refusal> {
+    pub(super) fn exact_sum(
+        &self,
+        reference: &str,
+        ty: DuckdbType,
+    ) -> Result<(String, DuckdbType), Refusal> {
         let target = self.target;
         let (scale, result) = match ty {
             DuckdbType::Decimal { scale, .. } => (
@@ -486,7 +749,11 @@ impl Project<'_> {
         Ok((sum, result))
     }
 
-    fn aggregate(&self, call: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+    fn aggregate(
+        &self,
+        call: &Value,
+        (inputs, grouped): (&[Input], bool),
+    ) -> Result<(String, DuckdbType), Refusal> {
         let fields = understood(call, "aggregate", &["name", "args", "set_quantifier"])?;
         let [arg] = list(fields, "args") else {
             return Err(refused("aggregate", "expected one argument".to_owned()));
@@ -509,6 +776,30 @@ impl Project<'_> {
             }
             ("COUNT", Some("none")) => Ok((format!("COUNT({sql})"), DuckdbType::BIGINT)),
             ("MAX", Some("none")) if ty != DuckdbType::Boolean => Ok((format!("MAX({sql})"), ty)),
+            ("AVG", Some("none"))
+                if matches!(
+                    ty,
+                    DuckdbType::Decimal {
+                        precision: 38,
+                        scale: 2
+                    }
+                ) =>
+            {
+                let (sum, _) = self.exact_sum(&sql, ty)?;
+                let cents = match self.target {
+                    Dialect::BigQuery => format!("CAST(({sum}) * 100 AS FLOAT64)"),
+                    Dialect::Snowflake => format!("TO_DOUBLE(REPLACE(TO_VARCHAR({sum}), '.', ''))"),
+                    _ => format!("CAST(REPLACE(CAST({sum} AS STRING), '.', '') AS DOUBLE)"),
+                };
+                let count = format!("NULLIF(COUNT({sql}), 0)");
+                let value = if grouped {
+                    format!("{cents} / ({count} * 100)")
+                } else {
+                    format!("{cents} / 100 / {count}")
+                };
+                self.log.divergence("decimal_avg_rounding", "fn:avg");
+                Ok((value, DuckdbType::Double))
+            }
             ("AVG", Some("none")) if matches!(ty, DuckdbType::Signed { .. }) => {
                 let (sum, _) = self.exact_sum(&sql, ty)?;
                 let float = match self.target {
@@ -588,6 +879,9 @@ impl Project<'_> {
             &["partition_by", "order_by", "frame"],
         )?;
         let frame = field(over, "frame");
+        if frame.is_null() {
+            return self.ranked(call, over, input);
+        }
         understood(frame, "frame", &["kind", "kind_text", "start", "end"])?;
         if !matches!(
             (
@@ -607,14 +901,14 @@ impl Project<'_> {
                 "expected an explicit full-partition ROWS frame".to_owned(),
             ));
         }
-        let ([arg], [partition], [order]) = (
+        let ([arg], partitions, [order]) = (
             list(call, "args"),
             list(over, "partition_by"),
             list(over, "order_by"),
         ) else {
             return Err(outside(
                 "window",
-                "expected one value, partition and ordering key".to_owned(),
+                "expected one value and one ordering key".to_owned(),
             ));
         };
         let sort = understood(order, "order_by", &["this"])?;
@@ -625,10 +919,23 @@ impl Project<'_> {
             ));
         }
         let key = self.column(field(sort, "this"), inputs)?;
-        if input.unique_key.as_ref() != Some(&key.key) {
+        let mut keys = vec![key.key];
+        let mut parts: Vec<String> = Vec::new();
+        for part in partitions {
+            if part.get("column").is_some() {
+                keys.push(self.column(part, inputs)?.key);
+            }
+            parts.push(self.expression(part, inputs)?.0);
+        }
+        if parts.is_empty()
+            || !input
+                .unique_key
+                .as_ref()
+                .is_some_and(|required| required.iter().all(|k| keys.contains(k)))
+        {
             return Err(outside("window", "ordering key is not unique".to_owned()));
         }
-        let (partition, _) = self.expression(partition, inputs)?;
+        let partition = parts.join(", ");
         let value = self.column(arg, inputs)?;
         let spec = format!(
             "OVER (PARTITION BY {partition} ORDER BY {} ASC NULLS LAST ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)",
@@ -656,6 +963,72 @@ impl Project<'_> {
             }
             _ => Err(outside("window", format!("unsupported window {name}"))),
         }
+    }
+
+    /// Tied ranks can be exchanged only when their entire input rows agree.
+    fn ranked(
+        &self,
+        call: &Payload,
+        over: &Payload,
+        input: &Input,
+    ) -> Result<(String, DuckdbType), Refusal> {
+        let inputs = std::slice::from_ref(input);
+        let mut parts: Vec<String> = Vec::new();
+        for item in list(over, "partition_by") {
+            parts.push(self.column(item, inputs)?.sql);
+        }
+        let partition = if parts.is_empty() {
+            String::new()
+        } else {
+            format!("PARTITION BY {}", parts.join(", "))
+        };
+        let op = field(call, "name")
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_uppercase();
+        if !matches!(field(call, "set_quantifier").as_str(), Some("none")) {
+            return Err(outside(
+                "window",
+                "expected ordinary ranking or count".to_owned(),
+            ));
+        }
+        let sql = match (op.as_str(), list(call, "args"), list(over, "order_by")) {
+            ("COUNT", [arg], []) => format!(
+                "COUNT({}) OVER ({partition})",
+                self.column(arg, inputs)?.sql
+            ),
+            ("ROW_NUMBER", [], [order]) => {
+                let sort = understood(order, "order_by", &["this", "explicit_asc"])?;
+                let value = self.column(field(sort, "this"), inputs)?;
+                if field(sort, "nulls_first") == true
+                    || !matches!(value.ty, DuckdbType::Decimal { .. })
+                {
+                    return Err(outside(
+                        "window",
+                        "expected ascending decimal order with NULLs last".to_owned(),
+                    ));
+                }
+                for (key, _) in &input.output.columns {
+                    if *key != value.key && !parts.contains(&self.reference(input, key)?) {
+                        return Err(outside(
+                            "window",
+                            "a rank tie could change another column".to_owned(),
+                        ));
+                    }
+                }
+                format!(
+                    "ROW_NUMBER() OVER ({partition} ORDER BY {} ASC NULLS LAST)",
+                    value.sql
+                )
+            }
+            _ => {
+                return Err(outside(
+                    "window",
+                    "expected a full-partition COUNT or an ordered ROW_NUMBER".to_owned(),
+                ));
+            }
+        };
+        Ok((sql, DuckdbType::BIGINT))
     }
 
     fn reference(&self, input: &Input, key: &str) -> Result<String, Refusal> {
@@ -915,6 +1288,104 @@ impl Project<'_> {
                 Ok((column.sql, column.ty))
             }
             "paren" => self.expression(field(understood(body, kind, &["this"])?, "this"), inputs),
+            "extract" => self.calendar_part(body, inputs),
+            "in" => self.integer_list(body, inputs),
+            "concat" => self.concatenate(body, inputs),
+            "mul" => self.weighted_decimal(body, inputs),
+            _ => self.computed(node, (kind, body), inputs),
+        }
+    }
+
+    fn concatenate(&self, body: &Value, inputs: &[Input]) -> Result<(String, DuckdbType), Refusal> {
+        let fields = understood(body, "concat", &["left", "right"])?;
+        let text = if self.target == Dialect::Snowflake {
+            "VARCHAR"
+        } else {
+            "STRING"
+        };
+        let operand = |key| {
+            let (sql, ty) = self.expression(field(fields, key), inputs)?;
+            match ty {
+                DuckdbType::Varchar => Ok(sql),
+                DuckdbType::Signed { .. } => Ok(format!("CAST({sql} AS {text})")),
+                _ => Err(outside(
+                    "concat",
+                    "expected text or a signed integer".to_owned(),
+                )),
+            }
+        };
+        Ok((
+            format!("CONCAT({}, {})", operand("left")?, operand("right")?),
+            DuckdbType::Varchar,
+        ))
+    }
+
+    fn calendar_part(
+        &self,
+        body: &Value,
+        inputs: &[Input],
+    ) -> Result<(String, DuckdbType), Refusal> {
+        let kind = "extract";
+        let fields = understood(body, kind, &["field", "this"])?;
+        let unit = field(fields, "field");
+        let part = unit
+            .as_str()
+            .or_else(|| unit["Custom"].as_str())
+            .unwrap_or_default();
+        let (value, ty) = self.expression(field(fields, "this"), inputs)?;
+        if !matches!(ty, DuckdbType::Date | DuckdbType::Timestamp) {
+            return Err(outside(kind, "expected a date or timestamp".to_owned()));
+        }
+        let sql = match part.to_ascii_lowercase().as_str() {
+            "month" => format!("EXTRACT(MONTH FROM {value})"),
+            "isodow" => match self.target {
+                Dialect::Snowflake => format!("DAYOFWEEKISO({value})"),
+                Dialect::BigQuery => {
+                    format!("(MOD(EXTRACT(DAYOFWEEK FROM {value}) + 5, 7) + 1)")
+                }
+                _ => format!("(WEEKDAY({value}) + 1)"),
+            },
+            _ => return Err(outside(kind, format!("unsupported calendar part {part}"))),
+        };
+        Ok((sql, DuckdbType::BIGINT))
+    }
+
+    fn integer_list(
+        &self,
+        body: &Value,
+        inputs: &[Input],
+    ) -> Result<(String, DuckdbType), Refusal> {
+        let kind = "in";
+        let fields = understood(body, kind, &["this", "expressions", "not"])?;
+        let (value, ty) = self.expression(field(fields, "this"), inputs)?;
+        let mut values: Vec<String> = Vec::new();
+        for item in list(fields, "expressions") {
+            let (literal, other) = self.expression(item, inputs)?;
+            if item.get("literal").is_none() || other != DuckdbType::INTEGER {
+                return Err(outside(kind, "expected integer literals".to_owned()));
+            }
+            values.push(literal);
+        }
+        if values.is_empty() || ty != DuckdbType::BIGINT {
+            return Err(outside(
+                kind,
+                "expected an integer and a nonempty list".to_owned(),
+            ));
+        }
+        let op = if body["not"] == true { "NOT IN" } else { "IN" };
+        Ok((
+            format!("({value} {op} ({}))", values.join(", ")),
+            DuckdbType::Boolean,
+        ))
+    }
+
+    fn computed(
+        &self,
+        node: &Value,
+        (kind, body): (&str, &Value),
+        inputs: &[Input],
+    ) -> Result<(String, DuckdbType), Refusal> {
+        match kind {
             "function"
                 if body["name"]
                     .as_str()
@@ -1052,6 +1523,8 @@ impl Project<'_> {
         let (mut left, mut ty) = self.expression(field(fields, "left"), inputs)?;
         let (mut right, mut other) = self.expression(field(fields, "right"), inputs)?;
         match (ty, other) {
+            (DuckdbType::INTEGER, DuckdbType::BIGINT | DuckdbType::Hugeint) => ty = other,
+            (DuckdbType::BIGINT | DuckdbType::Hugeint, DuckdbType::INTEGER) => other = ty,
             (DuckdbType::Timestamp, DuckdbType::Varchar)
                 if calendar_literal(field(fields, "right")) =>
             {
@@ -1092,7 +1565,18 @@ impl Project<'_> {
         }
         Ok((format!("({left} {op} {right})"), DuckdbType::Boolean))
     }
-    fn column(&self, node: &Value, inputs: &[Input]) -> Result<BoundColumn, Refusal> {
+    pub(super) fn column(&self, node: &Value, inputs: &[Input]) -> Result<BoundColumn, Refusal> {
+        let column = self.projected_column(node, inputs)?;
+        if column.rounding.is_some() {
+            return Err(outside(
+                "column",
+                "a rounded average requires a direct projection".to_owned(),
+            ));
+        }
+        Ok(column)
+    }
+
+    fn projected_column(&self, node: &Value, inputs: &[Input]) -> Result<BoundColumn, Refusal> {
         let (key, prefix) = if let Some(full) = node.get("name_path") {
             let fields = understood(full, "name_path", &["parts"])?;
             let Some((last, parts)) = list(fields, "parts").split_last() else {
@@ -1134,6 +1618,7 @@ impl Project<'_> {
                 continue;
             }
             if let Some((column, ty)) = input
+                .output
                 .columns
                 .iter()
                 .find(|(column, _)| column.eq_ignore_ascii_case(&key))
@@ -1148,6 +1633,7 @@ impl Project<'_> {
                     key: column.clone(),
                     ty: *ty,
                     spelling: spelling.clone(),
+                    rounding: input.output.rounding.get(column).copied(),
                     sql: self.reference(input, column)?,
                 });
             }
@@ -1205,22 +1691,118 @@ fn reads_input(node: &Value) -> bool {
     }
 }
 
-/// A sole GROUP BY ALL dimension gives the next query a deterministic window order.
-fn grouped_key(select: &Value, columns: &Columns) -> Option<String> {
+fn projected_value(item: &Value) -> Result<(&Value, Option<String>), Refusal> {
+    match node_kind(item) {
+        Some(("alias", alias)) => {
+            let fields = understood(alias, "alias", &["this", "alias"])?;
+            Ok((field(fields, "this"), Some(name(field(fields, "alias"))?)))
+        }
+        _ => Ok((item, None)),
+    }
+}
+
+fn row_number(node: &Value) -> Result<&Payload, Refusal> {
+    let window = understood(
+        &node["window_function"],
+        "window_function",
+        &["this", "over"],
+    )?;
+    let call = understood(
+        &field(window, "this")["function"],
+        "function",
+        &["name", "set_quantifier"],
+    )?;
+    if !field(call, "name")
+        .as_str()
+        .is_some_and(|s| s.eq_ignore_ascii_case("row_number"))
+        || !matches!(field(call, "set_quantifier").as_str(), Some("none"))
+    {
+        return Err(outside("qualify", "expected ROW_NUMBER()".to_owned()));
+    }
+    understood(field(window, "over"), "over", &["partition_by", "order_by"])
+}
+
+/// A distinct spine joined on the first grouping key retains one row per spine value and remaining dimensions.
+fn spine_key(select: &Value, ctes: &ColumnsByName) -> Option<Vec<String>> {
+    if !select["with"].is_null() {
+        return None;
+    }
+    let [join] = select["joins"].as_array()?.as_slice() else {
+        return None;
+    };
+    if !matches!(join["kind"].as_str(), Some("Left")) {
+        return None;
+    }
+    let binding = |node: &Value| {
+        let table = &node["table"];
+        if !table["schema"].is_null() || !table["catalog"].is_null() {
+            return None;
+        }
+        let key = table["name"]["name"].as_str()?;
+        let cte = ctes
+            .iter()
+            .rev()
+            .find(|cte| cte.key.eq_ignore_ascii_case(key))?;
+        Some((
+            table["alias"]["name"].as_str()?.to_owned(),
+            cte.unique_key.as_ref()?,
+        ))
+    };
+    let (left, spine) = binding(&select["from"]["expressions"][0])?;
+    let (right, grouped) = binding(&join["this"])?;
+    let [day] = spine.as_slice() else {
+        return None;
+    };
+    let (date, rest) = grouped.split_first()?;
+    let matches = |node: &Value, alias: &str, key: &str| {
+        let col = &node["column"];
+        col["table"]["name"] == alias && col["name"]["name"] == key
+    };
+    let eq = &join["on"]["eq"];
+    let items = select["expressions"].as_array()?;
+    if !matches(&eq["left"], &right, date)
+        || !matches(&eq["right"], &left, day)
+        || !matches(items.first()?, &left, day)
+    {
+        return None;
+    }
+    for key in rest {
+        if !items.iter().any(|item| matches(item, &right, key)) {
+            return None;
+        }
+    }
+    Some(
+        std::iter::once(day.clone())
+            .chain(rest.iter().cloned())
+            .collect(),
+    )
+}
+
+/// Direct dimensions of GROUP BY ALL and single-column DISTINCT projections identify unique rows.
+fn grouped_key(select: &Value, columns: &Columns) -> Option<Vec<String>> {
+    if select["distinct"] == true && columns.len() == 1 {
+        return Some(vec![columns.first()?.0.clone()]);
+    }
     if select["group_by"]["all"] != true {
         return None;
     }
     let items = select["expressions"].as_array()?;
-    let [dimension, measure] = items.as_slice() else {
+    let (measure, dimensions) = items.split_last()?;
+    if dimensions.is_empty() || !dimensions.iter().all(|item| item.get("column").is_some()) {
         return None;
-    };
-    dimension.get("column")?;
+    }
     let expr = &measure["alias"]["this"];
     let function = expr
         .get("function")
         .or_else(|| expr.get("aggregate_function"))?;
     match function["name"].as_str()?.to_ascii_uppercase().as_str() {
-        "SUM" | "COUNT" | "AVG" | "MAX" => Some(columns.first()?.0.clone()),
+        "SUM" | "COUNT" | "AVG" | "MAX" => Some(
+            columns
+                .iter()
+                .take(dimensions.len())
+                .map(|(key, _)| key.clone())
+                .collect(),
+        ),
         _ => None,
     }
 }

@@ -383,6 +383,9 @@ def test_given_snowflake_sum_when_widening_then_respect_the_scale_limit(
             expected_limit="BIGNUMERIC '1e36'",
             expected_label="sum_Net",
             expected_warning=True,
+            expected_mapping_errors=(
+                "BigQuery needs an explicit output mapping for `orders.status`",
+            ),
         ),
         DuckdbSourceTestCase(
             description="Databricks keeps the scale",
@@ -450,11 +453,16 @@ def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
     assert sqlbabel.convert(
         sql="SELECT marts.orders.net FROM marts.orders", options=options
     ).converted
-    names: Conversion = sqlbabel.convert(
-        sql='WITH "order.items" AS (SELECT "orders.status" AS "item code", '
+    projection: str = (
+        'WITH "order.items" AS (SELECT "orders.status" AS "item code", '
         'orders.status AS "orders.status" FROM marts.orders) '
-        'SELECT "item code", "order.items"."orders.status" FROM "order.items"',
-        options=options,
+        'SELECT "item code", "order.items"."orders.status"'
+    )
+    dotted: Conversion = sqlbabel.convert(sql=f'{projection} FROM "order.items"', options=options)
+    assert dotted.converted == (not test_case.expected_mapping_errors)
+    assert tuple(d.label for d in dotted.diagnostics) == test_case.expected_mapping_errors
+    names: Conversion = sqlbabel.convert(
+        sql=f'{projection} AS status_code FROM "order.items"', options=options
     )
     assert names.converted, names.diagnostics
     assert (
@@ -463,7 +471,9 @@ def test_given_duckdb_sources_when_summing_then_widen_before_aggregation(
         )
         in names.sql
     )
-    assert "`order.items`.`orders.status`".replace("`", test_case.quote) in names.sql
+    assert (
+        "`order.items`.`orders.status` AS `status_code`".replace("`", test_case.quote) in names.sql
+    )
     bad: Conversion = sqlbabel.convert(
         sql="SELECT bad.orders.net FROM marts.orders", options=options
     )

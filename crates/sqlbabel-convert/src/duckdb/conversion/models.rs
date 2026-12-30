@@ -4,6 +4,31 @@ use crate::duckdb::conversion::constants::{NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
+/// Statement-wide bindings and emitted names shared by declared query expressions.
+#[derive(Debug)]
+pub(crate) struct DeclaredProject<'a> {
+    pub(crate) tables: &'a serde_json::Map<String, serde_json::Value>,
+    pub(crate) target: sqlbabel_syntax::tokens::models::Dialect,
+    pub(crate) log: &'a sqlbabel_diagnostics::provenance::models::ProvenanceLog,
+    pub(crate) reserved: std::collections::BTreeSet<String>,
+}
+
+/// Names and types of a declared query, with rounding uses carried through direct projections.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct DeclaredOutput {
+    pub(crate) columns: Vec<(String, DuckdbType)>,
+    pub(crate) rounding: std::collections::BTreeMap<String, usize>,
+}
+
+/// A declared relation visible to expressions in the current SELECT.
+#[derive(Debug)]
+pub(crate) struct DeclaredInput {
+    pub(crate) qualifier: String,
+    pub(crate) path: Option<Vec<String>>,
+    pub(crate) output: DeclaredOutput,
+    pub(crate) unique_key: Option<Vec<String>>,
+}
+
 /// Typed rows available to a Databricks expression, identical across UNION ALL branches.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct DatabricksInput {
@@ -388,6 +413,24 @@ pub struct DuckdbOptions {
     pub view: bool,
     /// The SQL is a reader's output with each site the writer lowers replaced by a step call: lower those calls.
     pub steps: bool,
+}
+
+/// Project declarations and optional exact-case mappings of dotted BigQuery result labels.
+#[derive(Debug)]
+pub struct ProjectBindings<'a> {
+    /// Physical relations with ordered source columns.
+    pub tables: &'a serde_json::Map<String, serde_json::Value>,
+    /// Logical label to physical name, in the returned schema only.
+    pub outputs: Option<&'a std::collections::BTreeMap<String, String>>,
+}
+
+impl<'a> From<&'a serde_json::Map<String, serde_json::Value>> for ProjectBindings<'a> {
+    fn from(tables: &'a serde_json::Map<String, serde_json::Value>) -> Self {
+        Self {
+            tables,
+            outputs: None,
+        }
+    }
 }
 
 /// BigQuery SQL for one DuckDB statement, and what the conversion relied on.

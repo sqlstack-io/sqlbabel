@@ -346,6 +346,13 @@ failure = "loud"
 reason = "DuckDB adds a DOUBLE list's elements, and a vector function's products, in list order, and a group's values in the order it reads its rows, and a DuckDB built for a processor with fused multiply-add may fuse each product into the sum, so a value can round by order and platform, where BigQuery adds UNNEST rows and a group's rows in no fixed order. The converted SQL computes only where every value is a whole multiple of 2^-16 and each sum stays below 2^37, or 2^20 for sums of squares or products, where every product and sum is exact, and raises otherwise. A DOUBLE median adds the halves of its two middle values, exact unless a value lies between zero and 2^-1021, where the converted SQL raises. The failure is loud, never a wrong value."
 native_errors = ["float_sum_order: *"]
 
+[divergences.decimal_avg_rounding]
+constructs = ["fn:avg"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "For a declared decimal AVG, the target divides the scaled sum in double precision. DuckDB can round the last bit differently by platform. For example, group 2,731 DECIMAL(38,2) values, one 1.00 and the rest zero, into one group. DuckDB 2.0.1 returns 0.00036616623947272064 on Linux x86-64 and 0.0003661662394727206 on Linux ARM64. Only the decimal AVG result allows a difference of one unit in the last place."
+
 [divergences.average_rounding_raise]
 constructs = ["fn:list_avg", "fn:array_avg", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:avg", "fn:mean"]
 replay = "warn"

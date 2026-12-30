@@ -1,9 +1,11 @@
 use crate::duckdb::analysis::main::analyze::analyze;
+use crate::duckdb::analysis::main::analyze_project::analyze_project;
 use crate::duckdb::analysis::main::closed_query::closed_query;
-use crate::duckdb::conversion::models::DuckdbOptions;
+use crate::duckdb::conversion::models::{DuckdbOptions, ProjectBindings};
 use crate::duckdb::conversion::tests::test_types::{
-    ConvertTestCase, MetricTestCase, RefuseTestCase,
+    AverageTestCase, ConvertTestCase, MappingTestCase, MetricTestCase, RefuseTestCase,
 };
+use serde_json::{Map, json};
 use sqlbabel_syntax::tokens::models::Dialect;
 
 /// A VARCHAR, a BIGINT and a DOUBLE column, as recorded cases write their input.
@@ -1255,6 +1257,199 @@ fn given_an_unused_metric_column_when_inlining_then_setup_errors_are_not_erased(
                 .map(|program| program.sql.as_str()),
             test_case.expected_sql,
             "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_declared_ctes_when_names_repeat_then_snowflake_binds_each_body_separately() {
+    let tables = Map::from_iter([("orders".to_owned(), json!([["id", "INTEGER"]]))]);
+    let test_cases = [
+        ConvertTestCase {
+            description: "the outer name is reserved before its body",
+            query: "WITH src AS (WITH src AS (SELECT id FROM orders) SELECT src.id FROM src) SELECT id FROM src",
+            expected_sql: "FROM \"src\" AS \"src\"",
+        },
+        ConvertTestCase {
+            description: "an explicit alias still qualifies the inner reference",
+            query: "WITH src AS (WITH src AS (SELECT id FROM orders) SELECT s.id FROM src AS s) SELECT id FROM src AS t",
+            expected_sql: "FROM \"src\" AS \"t\"",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze_project(
+            test_case.query,
+            &tables,
+            (Dialect::Snowflake, DuckdbOptions::default()),
+        )
+        .expect(test_case.description);
+        let sql = converted.sql;
+        assert_eq!(
+            sql.matches("WITH \"src\" AS").count(),
+            1,
+            "{}: {sql}",
+            test_case.description
+        );
+        assert!(
+            sql.ends_with(test_case.expected_sql),
+            "{}: {sql}",
+            test_case.description
+        );
+        let inner = sql
+            .split("WITH ")
+            .nth(2)
+            .expect(test_case.description)
+            .split_whitespace()
+            .next()
+            .expect(test_case.description);
+        assert!(
+            sql.contains(&format!("FROM {inner} AS")),
+            "{}: {sql}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_declared_averages_when_reordered_then_only_decimal_results_allow_rounding() {
+    let tables = Map::from_iter([(
+        "orders".to_owned(),
+        json!([["amount", "DECIMAL(38,2)"], ["id", "INTEGER"]]),
+    )]);
+    let test_cases = [
+        AverageTestCase {
+            description: "repeated and renamed after a star",
+            query: "WITH totals AS (SELECT AVG(amount) AS a, AVG(id) AS b FROM orders) SELECT b, a AS amount, a AS repeated FROM (SELECT * FROM totals) AS t",
+            expected_columns: &[1, 2],
+        },
+        AverageTestCase {
+            description: "grouped average after an exact key",
+            query: "SELECT id, AVG(amount) AS a FROM orders GROUP BY ALL",
+            expected_columns: &[1],
+        },
+        AverageTestCase {
+            description: "only the integer result survives",
+            query: "WITH totals AS (SELECT AVG(amount) AS a, AVG(id) AS b FROM orders) SELECT b FROM totals",
+            expected_columns: &[],
+        },
+    ];
+    for test_case in test_cases {
+        for writer in [Dialect::Snowflake, Dialect::Databricks, Dialect::BigQuery] {
+            let mut converted =
+                analyze_project(test_case.query, &tables, (writer, DuckdbOptions::default()))
+                    .expect(test_case.description);
+            let positions = converted
+                .provenance
+                .column_divergences
+                .remove("decimal_avg_rounding")
+                .unwrap_or_default();
+            assert_eq!(
+                positions,
+                test_case.expected_columns.iter().copied().collect(),
+                "{}: {writer:?}",
+                test_case.description
+            );
+        }
+    }
+}
+
+#[test]
+fn given_declared_tables_when_a_result_is_ambiguous_then_conversion_refuses() {
+    let tables = Map::from_iter([(
+        "orders".to_owned(),
+        json!([
+            ["amount", "DECIMAL(38,2)"],
+            ["id", "INTEGER"],
+            ["a", "DECIMAL(12,2)"]
+        ]),
+    )]);
+    let test_cases = [
+        RefuseTestCase {
+            description: "a numeric weight cannot stand in for a Boolean predicate",
+            query: "SELECT a * (CASE WHEN 1 THEN 2 ELSE 0 END) AS r FROM orders",
+            expected_reason: "Boolean interpolation condition",
+        },
+        RefuseTestCase {
+            description: "the weight overflows INTEGER before multiplication by a decimal",
+            query: "SELECT a * (CASE WHEN a > 0 THEN 255*255*255*255 ELSE 0 END) AS r FROM orders",
+            expected_reason: "overflow before promotion",
+        },
+        RefuseTestCase {
+            description: "a shadowed self-reference could resolve to the wrong body",
+            query: "WITH src AS (SELECT id FROM orders), nested AS (WITH src AS (SELECT id FROM src) SELECT id FROM src) SELECT id FROM nested",
+            expected_reason: "shadowed CTE",
+        },
+        RefuseTestCase {
+            description: "rounding must not decide which rows survive",
+            query: "WITH totals AS (SELECT AVG(amount) AS a FROM orders) SELECT DISTINCT a FROM totals",
+            expected_reason: "rounded average",
+        },
+        RefuseTestCase {
+            description: "ranking ties may assign different row numbers to different ids",
+            query: "SELECT id, ROW_NUMBER() OVER (ORDER BY amount) AS n FROM orders",
+            expected_reason: "rank tie",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze_project(
+            test_case.query,
+            &tables,
+            (Dialect::Snowflake, DuckdbOptions::default()),
+        )
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_declared_outputs_when_mapping_for_bigquery_then_require_distinct_exact_names() {
+    let tables = Map::from_iter([("orders".to_owned(), json!([["id", "INTEGER"]]))]);
+    let query = "SELECT id AS \"Orders.id\", id AS other FROM orders";
+    let test_cases = [
+        MappingTestCase {
+            description: "exact label",
+            logical: "Orders.id",
+            physical: "order_id",
+            expected_name: Some("order_id"),
+        },
+        MappingTestCase {
+            description: "case mismatch",
+            logical: "orders.id",
+            physical: "order_id",
+            expected_name: None,
+        },
+        MappingTestCase {
+            description: "existing label",
+            logical: "Orders.id",
+            physical: "OTHER",
+            expected_name: None,
+        },
+    ];
+    for test_case in test_cases {
+        let outputs = [(test_case.logical.to_owned(), test_case.physical.to_owned())]
+            .into_iter()
+            .collect();
+        let result = analyze_project(
+            query,
+            ProjectBindings {
+                tables: &tables,
+                outputs: Some(&outputs),
+            },
+            (Dialect::BigQuery, DuckdbOptions::default()),
+        );
+        assert_eq!(
+            result
+                .map(|converted| converted.columns[0].0.clone())
+                .ok()
+                .as_deref(),
+            test_case.expected_name,
+            "{}",
             test_case.description
         );
     }
