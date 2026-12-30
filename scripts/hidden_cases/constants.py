@@ -15,23 +15,18 @@ FAILED: str = "failed"
 NONE: str = "none recorded"
 PENDING: str = "sealed, not judged"
 STALE: str = "passed, but on other code"
+UNAVAILABLE: str = "unknown without this repository's Git history"
 
+FORM_CHECK: str = "sqlbabel-form-check"
 SHARED_SOURCES: tuple[str, ...] = (
+    ".cargo",
     "Cargo.lock",
+    "Cargo.toml",
+    "rust-toolchain.toml",
     "coverage/forms/features",
-    "crates/sqlbabel-parse/src",
-    "crates/sqlbabel-syntax/src",
-    "crates/sqlbabel-tree/src",
-    "crates/sqlbabel-write/src",
     "scripts/form_progress",
     "scripts/form_requirements",
     "scripts/hidden_cases",
-    "tools/sqlbabel-form-check/src",
-)
-WAREHOUSE_SOURCES: tuple[str, ...] = (
-    "crates/sqlbabel-read-{}/src",
-    "crates/sqlbabel-syntax-{}/src",
-    "crates/sqlbabel-write-{}/src",
 )
 
 SEAL: str = "seal"

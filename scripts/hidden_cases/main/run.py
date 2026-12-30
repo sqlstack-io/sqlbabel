@@ -9,15 +9,16 @@ import sys
 from pathlib import Path
 
 from scripts.form_progress._helpers.shown import show_requirements
-from scripts.form_progress.constants import SHOW_FORMS
 from scripts.form_progress.models import Shown
+from scripts.hidden_cases._helpers.build import built_program
 from scripts.hidden_cases._helpers.record import append_entry, read_record
 from scripts.hidden_cases._helpers.sealed import read_sealed, sealed_text
 from scripts.hidden_cases._helpers.source import head, source_digest
-from scripts.hidden_cases.constants import ASK, ATTEMPT, JUDGE, SEAL
+from scripts.hidden_cases.constants import ASK, ATTEMPT, JUDGE, PASSED, SEAL
 from scripts.hidden_cases.exceptions import HiddenCasesError
 from scripts.hidden_cases.main.ask import ask
 from scripts.hidden_cases.main.judge import judge
+from scripts.hidden_cases.main.where_it_stands import where_it_stands
 from scripts.hidden_cases.models import Code, Sealed
 
 
@@ -28,7 +29,6 @@ def run_hidden_cases(argv: list[str] | None = None) -> int:
     parser.add_argument("--private", type=Path, required=True, help="a directory outside the repo")
     parser.add_argument("--form", required=True, help="the requirement file's name")
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--show-forms", type=Path, default=Path(SHOW_FORMS))
     arguments: argparse.Namespace = parser.parse_args(argv)
     private: Path = arguments.private.resolve()
     try:
@@ -39,7 +39,6 @@ def run_hidden_cases(argv: list[str] | None = None) -> int:
             root=arguments.root.resolve(),
             form=arguments.form,
             private=private,
-            program=arguments.show_forms.resolve(),
         )
     except HiddenCasesError as error:
         print(f"hidden cases: {error}", file=sys.stderr)
@@ -48,7 +47,7 @@ def run_hidden_cases(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _step(*, step: str, root: Path, form: str, private: Path, program: Path) -> str:
+def _step(*, step: str, root: Path, form: str, private: Path) -> str:
     current: str = head(root)
     if form != Path(form).name:
         raise HiddenCasesError("--form is a file name, not a path")
@@ -70,7 +69,9 @@ def _step(*, step: str, root: Path, form: str, private: Path, program: Path) -> 
     sealed: Sealed = read_sealed(path)
     if sealed.form != form:
         raise HiddenCasesError(f"these cases are for {sealed.form}")
-    shown: tuple[Shown, ...] = show_requirements(program=program, requirements=sealed.requirements)
+    shown: tuple[Shown, ...] = show_requirements(
+        program=built_program(root), requirements=sealed.requirements
+    )
     if step == ASK:
         asked: str = json.dumps(ask(sealed=sealed, shown=shown), ensure_ascii=False)
         (private / "asked.json").write_text(asked, encoding="utf-8")
@@ -83,4 +84,7 @@ def _step(*, step: str, root: Path, form: str, private: Path, program: Path) -> 
         record=read_record(root=root, form=form),
     )
     append_entry(root=root, form=form, lines=result)
-    return result["outcome"].strip('"')
+    stands: str = where_it_stands(root=root, form=form)
+    if stands != PASSED:
+        raise HiddenCasesError(f"{form} stands at: {stands}")
+    return stands

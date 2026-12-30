@@ -12,6 +12,7 @@ from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress.models import Requirement
 from scripts.form_progress.types import Row
 from scripts.hidden_cases._helpers.rows import hidden_rows
+from scripts.hidden_cases.exceptions import HiddenCasesError
 from scripts.hidden_cases.models import Sealed
 
 
@@ -19,6 +20,8 @@ def sealed_text(*, form: str, head: str, cases: str, seed: str) -> str:
     """Everything the run will use. The secret seed also salts the file's hash."""
     random: Random = Random(seed)
     requirements: tuple[Requirement, ...] = parse_requirements(cases)
+    if not requirements:
+        raise HiddenCasesError("cases.toml holds no cases")
     document: dict[str, Any] = {
         "form": form,
         "head": head,

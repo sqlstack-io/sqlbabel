@@ -98,10 +98,12 @@ in a directory outside the repository. `python -m scripts.check_hidden_cases <st
    in `hidden/<form>.toml`. The file holds a random secret, so its hash gives nothing away.
 2. `ask` writes `asked.json`: the SQL each warehouse must run, and on which rows. The answers go in
    `answers/<warehouse>.json`, in the format above.
-3. `judge` compares them as `make form-progress` does and records the result, pass or fail.
+3. `judge` compares them as `make form-progress` does and records the result, pass or fail. A pass needs
+   every case read, with the source warehouse's own answer on every row. It prints where the form stands
+   after that, and fails unless that is a pass.
 
 Entries are only ever added. The last sealed cases decide: until they are judged, or once they fail, an
-older pass does not count. When the code changes, `judge` on the same directory renews a pass only if
+older pass does not count. Each step builds the readers and writers from the commit checked out. When the code changes, `judge` on the same directory renews a pass only if
 every tree and all the SQL came out the same. Otherwise seal new cases. `make form-progress` shows where
 each form stands and does not fail on it.
 

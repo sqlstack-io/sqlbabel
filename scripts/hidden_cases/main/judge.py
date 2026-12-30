@@ -6,7 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 from scripts.form_progress._helpers.read import read_answers
-from scripts.form_progress.constants import NOT_TESTED
+from scripts.form_progress.constants import NOT_TESTED, READ
 from scripts.form_progress.main.work_out import work_out
 from scripts.form_progress.models import Progress, Shown
 from scripts.hidden_cases._helpers.digest import answers_digest, made_digest
@@ -27,6 +27,8 @@ def judge(
     attempts: list[Recorded] = [one for one in record if one.kind == ATTEMPT]
     if not attempts or attempts[-1].sealed != sealed.digest:
         raise HiddenCasesError("these cases are not the last ones sealed in the record")
+    if not sealed.requirements or not all(sealed.rows):
+        raise HiddenCasesError("no cases, or a case with no rows, proves nothing")
     before: list[Recorded] = [
         one for one in record if one.kind == RESULT and one.sealed == sealed.digest
     ]
@@ -40,11 +42,15 @@ def judge(
     )
     made: str = made_digest(shown)
     given: str = answers_digest(answers)
-    counts: Counter[str] = Counter()
-    for one in (*progress.readers.values(), *progress.directions.values()):
-        counts.update(one)
+    readers: Counter[str] = Counter()
+    directions: Counter[str] = Counter()
+    for one in progress.readers.values():
+        readers.update(one)
+    for one in progress.directions.values():
+        directions.update(one)
+    proven: bool = readers[READ] == len(sealed.requirements) and not directions[NOT_TESTED]
     same: bool = not before or (before[0].made, before[0].answers) == (made, given)
-    passed: bool = same and not progress.problems and not counts[NOT_TESTED]
+    passed: bool = same and proven and not progress.problems
     return {
         "kind": f'"{RESULT}"',
         "sealed": f'"{sealed.digest}"',
