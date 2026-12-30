@@ -72,7 +72,7 @@ fn whole_number(literal: &Literal, sign: i64) -> Result<(Node, ColumnType), Unre
     }
     let number: i64 = text.parse().map_err(|_| Unread::Unsupported)?;
     let kind = ColumnType::Decimal(DecimalType {
-        precision: if i32::try_from(number).is_ok() {
+        precision: if number <= i64::from(i32::MAX) {
             INTEGER_DIGITS
         } else {
             BIGINT_DIGITS
