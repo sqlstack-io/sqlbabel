@@ -1669,6 +1669,7 @@ dependencies = [
 name = "sqlbabel-read-snowflake"
 version = "0.171.1"
 dependencies = [
+ "sqlbabel-syntax",
  "sqlbabel-tree",
 ]
 
