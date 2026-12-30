@@ -68,7 +68,10 @@ def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[R
     if any(step.operation != DIVIDE for step in steps):
         rows += product(first, second)
     for step in steps:
-        if None in [column_of(operand=one, requirement=requirement) for one in step.operands]:
+        sides: list[str | None] = [
+            column_of(operand=one, requirement=requirement) for one in step.operands
+        ]
+        if None in sides or len(set(sides)) < len(sides):
             continue
         if step.operation in (*FLOAT_OPERATIONS, AS_FLOAT):
             continue

@@ -13,9 +13,9 @@ use crate::writers::constants::{
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
-    DIGIT, as_float, bigquery_multiply, clickhouse_divide, column_times_divide, digit_divide,
-    divide_to_one_decimal, float_divide, postgres_arithmetic, postgres_divide, unsigned_round,
-    whole_add,
+    DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
+    column_times_divide, digit_divide, divide_to_one_decimal, float_divide, postgres_arithmetic,
+    postgres_divide, unsigned_round, whole_add,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -169,6 +169,16 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             }),
         },
         DifferenceTestCase {
+            description: "PostgreSQL's decimals are named around a calculation nothing rounds",
+            node: postgres_divide(Node::Operation {
+                operation: Operation::Negate(DIGIT),
+                operands: vec![one()],
+            }),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![QUOTIENT_DECIMALS]),
+        },
+        DifferenceTestCase {
             description: "PostgreSQL's divide inside another is refused",
             node: clickhouse_divide(OnZero::Error, postgres_divide(one())),
             warehouse: Warehouse::Databricks,
@@ -308,6 +318,13 @@ fn given_an_answer_wider_than_the_warehouse_holds_when_writing_then_only_whole_d
             description: "a wide type whose answers always fit needs no difference",
             node: bigquery_multiply(),
             warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "decimals an answer inside never has take no room",
+            node: bigquery_square_plus(),
+            warehouse: Warehouse::Databricks,
             allowed: Differences::Refused,
             expected_differences: Ok(vec![]),
         },

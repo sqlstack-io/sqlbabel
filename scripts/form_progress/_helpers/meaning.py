@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 
-from scripts.form_progress._helpers.steps import kind_of, signed_128
+from scripts.form_progress._helpers.steps import kind_of, signed_128, steps_of
 from scripts.form_progress.constants import (
     ADD,
     AS_DECIMAL,
@@ -65,7 +65,7 @@ def kept_elsewhere(requirement: Requirement) -> DecimalType | None:
         not isinstance(step, Step)
         or step.operation != DIVIDE
         or step.result is not None
-        or any(isinstance(operand, Step) for operand in step.operands)
+        or any(inner.operation == DIVIDE for one in step.operands for inner in steps_of(one))
     ):
         return None
     dividend, divisor = (

@@ -1665,3 +1665,177 @@ past = "infinity or zero"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
 ]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.subtract"]
+sql = "(a + b) - b"
+operation = "subtract"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [12, 2] },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], result = [11, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 10], result = [38, 10] },
+  { a = [20, 2], b = [18, 4], inner = [23, 4], result = [24, 4] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.subtract"]
+sql = "(a * b) - b"
+operation = "subtract"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = [16, 4] },
+  { a = [5, 0], b = [9, 4], inner = [14, 4], result = [15, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 12], result = [38, 12] },
+  { a = [20, 2], b = [18, 4], inner = [38, 6], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussign"]
+sql = "(a + b) - b"
+operation = "subtract"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [12, 2] },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], result = [11, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 6], result = [38, 6] },
+  { a = [20, 2], b = [18, 4], inner = [23, 4], result = [24, 4] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussign"]
+sql = "(a * b) - b"
+operation = "subtract"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [16, 4], result = [17, 4] },
+  { a = [5, 0], b = [9, 4], inner = [15, 4], result = [16, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 6], result = [38, 6] },
+  { a = [20, 2], b = [18, 4], inner = [38, 6], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-minus"]
+sql = "(a + b) - b"
+operation = "subtract"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+  { a = [38, 10], b = [38, 2], inner = [76, 38], result = [76, 38] },
+  { a = [20, 2], b = [18, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-minus"]
+sql = "(a * b) - b"
+operation = "subtract"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+  { a = [38, 10], b = [38, 2], inner = [76, 38], result = [76, 38] },
+  { a = [20, 2], b = [18, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-minus"]
+sql = "(a + b) - b"
+operation = "subtract"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [12, 2], answer_type = "by value" },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], result = [11, 4], answer_type = "by value" },
+  { a = [38, 10], b = [38, 2], inner = [47, 10], result = [48, 10], answer_type = "by value" },
+  { a = [20, 2], b = [18, 4], inner = [23, 4], result = [24, 4], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-minus"]
+sql = "(a * b) - b"
+operation = "subtract"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = [16, 4], answer_type = "by value" },
+  { a = [5, 0], b = [9, 4], inner = [14, 4], result = [15, 4], answer_type = "by value" },
+  { a = [38, 10], b = [38, 2], inner = [76, 12], result = [77, 12], answer_type = "by value" },
+  { a = [20, 2], b = [18, 4], inner = [38, 6], result = [39, 6], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "(a + b) - b"
+operation = "subtract"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 2] },
+  { a = [5, 0], b = [9, 4], inner = [9, 4], result = [9, 4] },
+  { a = [20, 2], b = [18, 4], inner = [38, 4], result = [38, 4] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "(a + b) - b"
+operation = "subtract"
+operands = [{ operation = "add", operands = ["a", "b"], steps = "signed 128-bit" }, "b"]
+types = [
+  { a = [38, 10], b = [38, 2], inner = [38, 10], result = [38, 10], steps = "signed 128-bit" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "(a * b) - b"
+operation = "subtract"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 4], result = [18, 4] },
+  { a = [5, 0], b = [9, 4], inner = [9, 4], result = [9, 4] },
+  { a = [20, 2], b = [18, 4], inner = [38, 6], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "(a * b) - b"
+operation = "subtract"
+operands = [{ operation = "multiply", operands = ["a", "b"], steps = "signed 128-bit" }, "b"]
+types = [
+  { a = [38, 10], b = [38, 2], inner = [38, 12], result = [38, 12], steps = "signed 128-bit" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "(a + b) - b"
+operation = "subtract"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [12, 2] },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], result = [11, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 10], result = [38, 10] },
+  { a = [20, 2], b = [18, 4], inner = [23, 4], result = [24, 4] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "(a * b) - b"
+operation = "subtract"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = [16, 4] },
+  { a = [5, 0], b = [9, 4], inner = [14, 4], result = [15, 4] },
+  { a = [38, 10], b = [38, 2], inner = [38, 12], result = [38, 12] },
+  { a = [20, 2], b = [18, 4], inner = [38, 6], result = [38, 6] },
+]

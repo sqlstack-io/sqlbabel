@@ -1596,3 +1596,16 @@ past = "infinity or zero"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
 ]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a * a + b"
+operation = "add"
+operands = [{ operation = "multiply", operands = ["a", "a"] }, "b"]
+types = [
+  { a = [25, 1], b = [38, 2], inner = [38, 9], result = [76, 38] },
+  { a = [10, 2], b = [33, 1], inner = [38, 9], result = [76, 38] },
+  { a = [26, 1], b = [38, 0], inner = [38, 9], result = [76, 38] },
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]

@@ -100,6 +100,37 @@ pub(crate) fn as_float(node: Node, value: NumberType, rule: ToFloatRule) -> Node
     }
 }
 
+/// BigQuery's `a * a + b`, whose product has 4 decimals in a type with 9.
+pub(crate) fn bigquery_square_plus() -> Node {
+    let kind = |precision: u8, scale: u8| DecimalType { precision, scale };
+    let column = |name: &str| {
+        Node::Column(Column {
+            relation: None,
+            name: name.to_owned(),
+        })
+    };
+    let square = Node::Operation {
+        operation: Operation::Arithmetic {
+            operator: Operator::Multiply,
+            left: kind(10, 2),
+            right: kind(10, 2),
+            result: kind(38, 9),
+            steps: Steps::Exact,
+        },
+        operands: vec![column("a"), column("a")],
+    };
+    Node::Operation {
+        operation: Operation::Arithmetic {
+            operator: Operator::Add,
+            left: kind(38, 9),
+            right: kind(33, 1),
+            result: kind(76, 38),
+            steps: Steps::Exact,
+        },
+        operands: vec![square, column("b")],
+    }
+}
+
 /// BigQuery's multiply of a BIGNUMERIC and a digit. Its answer's type has 76 digits, but no answer needs more than 20.
 pub(crate) fn bigquery_multiply() -> Node {
     Node::Operation {
