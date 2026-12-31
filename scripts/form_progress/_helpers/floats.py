@@ -5,26 +5,22 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 
-from scripts.form_progress._helpers.meaning import values_of, worked_out
+from scripts.form_progress._helpers.meaning import truth_of, values_of, worked_out
 from scripts.form_progress._helpers.steps import kind_of
 from scripts.form_progress.constants import (
     ABSOLUTE_FLOAT,
     AS_FLOAT,
     BELOW_ZERO,
-    CHECKED_NULL,
     DIGITS_THEN_DIVIDE,
     DIVIDE_BY_ZERO,
     ERROR,
     ERROR_UNLESS_NAN,
-    FALSE,
     FLOAT_CHECKS,
     FLOAT_DIVIDE,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
     GREATEST_FLOAT,
     INFINITY_OR_ZERO,
-    IS_INFINITE,
-    IS_NAN,
     KEEPS_SIGN,
     LONG_DIGITS,
     NAN,
@@ -114,7 +110,7 @@ def worked_float(
         )
         if checked.errors or operand.operation == TRUTH_AS_NUMBER:
             return checked
-        return replace(checked, number=_truth(step=operand, number=checked.number), base=None)
+        return replace(checked, number=truth_of(step=operand, number=checked.number), base=None)
     kind: FloatType = _float_type(operand=operand, requirement=requirement)
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)
@@ -187,15 +183,6 @@ def worked_float(
     return WorkedFloat(
         number=found.number, errors=errors, past=past or found.past, too_large=too_large
     )
-
-
-def _truth(*, step: Step, number: float | None) -> float | None:
-    if number is None:
-        return 0.0 if step.settings[CHECKED_NULL] == FALSE else None
-    if step.operation == IS_NAN:
-        return float(math.isnan(number))
-    is_infinite: bool = math.isinf(number)
-    return float(is_infinite if step.operation == IS_INFINITE else math.isfinite(number))
 
 
 def _from_exact(

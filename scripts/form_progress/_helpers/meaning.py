@@ -5,20 +5,31 @@ from __future__ import annotations
 import math
 from fractions import Fraction
 
-from scripts.form_progress._helpers.steps import decimal_of, kind_of, negated, signed_128, steps_of
+from scripts.form_progress._helpers.steps import (
+    column_of,
+    decimal_of,
+    kind_of,
+    negated,
+    signed_128,
+    steps_of,
+)
 from scripts.form_progress.constants import (
     ABSOLUTE,
     ABSOLUTE_WHOLE,
     ADD,
     AS_DECIMAL,
+    CHECKED_NULL,
     DIGITS,
     DIVIDE,
     DIVIDEND_SIGN,
     DIVIDES,
     ERROR,
     EXTREMES,
+    FALSE,
     FEWEST_DECIMALS,
     GREATEST,
+    IS_INFINITE,
+    IS_NAN,
     LARGEST_GAP,
     MAX_PRECISION,
     MOST_DECIMALS,
@@ -44,6 +55,7 @@ from scripts.form_progress.constants import (
     STEPS,
     SUBTRACT,
     SUM_WRAPS,
+    TRUTH_AS_NUMBER,
     WHOLE_DIVIDE,
     WHOLE_OPERATIONS,
     WRAPS,
@@ -148,6 +160,8 @@ def worked_out(
         kind := kind_of(operand=operand.operands[0], requirement=requirement), FloatType
     ):
         return _sign_of_float(step=operand, kind=kind, values=values, requirement=requirement)
+    if operand.operation == TRUTH_AS_NUMBER:
+        return _checked_column(step=operand, values=values, requirement=requirement)
     sides: list[Worked] = [
         worked_out(
             operand=one,
@@ -270,6 +284,31 @@ def _sign_of_float(
     if math.isnan(number):
         return Worked(number=Fraction(step.settings[NAN]), too_large=False)
     return Worked(number=Fraction(sign_of(number)), too_large=False)
+
+
+def _checked_column(*, step: Step, values: Values, requirement: Requirement) -> Worked:
+    """What a check says of a column. A calculation there is not worked out."""
+    (check,) = step.operands
+    name: str | None = (
+        column_of(operand=check.operands[0], requirement=requirement)
+        if isinstance(check, Step)
+        else None
+    )
+    if name is None or not isinstance(check, Step):
+        raise UnsupportedColumnsError(requirement.sql)
+    text: str | None = values[name]
+    said: float | None = truth_of(step=check, number=None if text is None else float(text))
+    return Worked(number=None if said is None else Fraction(said), too_large=False)
+
+
+def truth_of(*, step: Step, number: float | None) -> float | None:
+    """What a check says of a number: 1 for true and 0 for false."""
+    if number is None:
+        return 0.0 if step.settings[CHECKED_NULL] == FALSE else None
+    if step.operation == IS_NAN:
+        return float(math.isnan(number))
+    is_infinite: bool = math.isinf(number)
+    return float(is_infinite if step.operation == IS_INFINITE else math.isfinite(number))
 
 
 def _whole(*, step: Step, numbers: list[Fraction]) -> Fraction:
