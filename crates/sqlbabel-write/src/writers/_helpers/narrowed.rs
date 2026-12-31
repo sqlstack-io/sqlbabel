@@ -123,6 +123,22 @@ pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
     })
 }
 
+/// Whether the answer's type has decimals no answer has, as BigQuery's fixed types do. Elsewhere they would take digits from the operation around it.
+pub(crate) fn wastes_digits(operation: Operation, warehouse: Warehouse) -> bool {
+    let Operation::Arithmetic {
+        operator,
+        left,
+        right,
+        result,
+        ..
+    } = operation
+    else {
+        return false;
+    };
+    warehouse != Warehouse::BigQuery
+        && exact_result(operator, left, right).is_some_and(|exact| result.scale > exact.scale)
+}
+
 /// `operation` on the types its operands were written in, which are narrower where one was narrowed, and wider where a whole number was widened.
 pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Operation {
     let written = |position: usize, declared: DecimalType| {

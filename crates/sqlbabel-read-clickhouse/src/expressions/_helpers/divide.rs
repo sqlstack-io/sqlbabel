@@ -1,6 +1,9 @@
 //! `/` and `divideDecimal` between two numbers.
 
-use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
+use sqlbabel_tree::operations::main::exact_result::exact_result;
+use sqlbabel_tree::operations::models::{
+    DecimalType, DivideResult, OnZero, Operation, Rounding, Steps,
+};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::float::{float_operation, is_float};
@@ -9,7 +12,7 @@ use crate::expressions::models::Kind;
 /// The digits of every `divideDecimal` answer.
 const DIVIDE_DECIMAL_PRECISION: u8 = 76;
 
-/// `/`, which cuts off after the dividend's decimals. ClickHouse first writes the dividend with the divisor's decimals added. A dividend that no longer fits its storage fails, or in 38 digits gives a wrong number, so types that allow one are not read. Nor is a whole number that does not fit that storage, which always fails. The answer has as many digits as the storage, except that dividing by a whole number keeps the dividend's type.
+/// `/`, which cuts off after the dividend's decimals. ClickHouse first writes the dividend with the divisor's decimals added. A dividend that no longer fits its storage fails, or in 38 digits gives a wrong number, so one that can be that large is not read. Nor is a whole number that does not fit that storage, which always fails. The answer has as many digits as the storage, except that dividing by a whole number keeps the dividend's type.
 pub(crate) fn divide(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
@@ -37,7 +40,10 @@ pub(crate) fn divide(
     };
     if divisor.scale > dividend.scale
         || divisor.precision > stored
-        || dividend.precision.saturating_add(divisor.scale) > stored
+        || most_digits(&left, dividend)
+            .precision
+            .saturating_add(divisor.scale)
+            > stored
     {
         return Err(Unread::UnsupportedTypes);
     }
@@ -56,6 +62,34 @@ pub(crate) fn divide(
         operands: vec![left, right],
     };
     Ok((node, Kind::Decimal(result)))
+}
+
+/// The digits an answer of type `declared` can really have. ClickHouse calls every sum 9, 18 or 38 digits long, however short its two sides are.
+fn most_digits(node: &Node, declared: DecimalType) -> DecimalType {
+    let Node::Operation {
+        operation:
+            Operation::Arithmetic {
+                operator,
+                left,
+                right,
+                steps: Steps::Exact,
+                ..
+            },
+        operands,
+    } = node
+    else {
+        return declared;
+    };
+    let [first, second] = operands.as_slice() else {
+        return declared;
+    };
+    exact_result(
+        *operator,
+        most_digits(first, *left),
+        most_digits(second, *right),
+    )
+    .filter(|exact| exact.scale == declared.scale && exact.precision < declared.precision)
+    .unwrap_or(declared)
 }
 
 /// `divideDecimal`, which keeps `decimals`, or as many as the operand with more. Its answer's type has 76 digits, but the operation asks only for as many as the largest answer can have.

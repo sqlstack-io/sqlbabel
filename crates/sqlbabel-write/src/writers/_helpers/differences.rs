@@ -21,7 +21,7 @@ use crate::writers::_helpers::float_limits::{
 };
 use crate::writers::_helpers::float_sides::without_conversions;
 use crate::writers::_helpers::hidden_zero::{can_hide_as_zero, changes_zero};
-use crate::writers::_helpers::narrowed::{narrowed, on_written_types, tightened};
+use crate::writers::_helpers::narrowed::{narrowed, on_written_types, tightened, wastes_digits};
 use crate::writers::_helpers::own_conversion::converts_itself;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
@@ -56,10 +56,7 @@ fn settle_inside(
         });
     }
     let recipe = target.recipe;
-    let alone = !inside
-        && !operands
-            .iter()
-            .any(|operand| matches!(operand, Node::Operation { .. }));
+    let alone = !inside && operands.iter().all(keeps_every_digit);
     let (operands, inner): (Vec<Node>, Vec<Vec<KnownDifference>>) = operands
         .iter()
         .enumerate()
@@ -111,7 +108,7 @@ fn settle_inside(
         &operands,
         target.warehouse,
     );
-    if recipe(written).is_none()
+    if (recipe(written).is_none() || wastes_digits(written, target.warehouse))
         && let Some(other) = tightened(written)
         && recipe(other).is_some()
     {
@@ -289,7 +286,23 @@ fn rounded_up(
     recipe(other).map(|_| (other, ROUNDED_DOWN))
 }
 
-/// A PostgreSQL divide with the most decimals that fit, if `recipe` writes that. The caller uses it only for a divide on its own: rounding a small divisor to zero would turn an answer into an error.
+/// Whether `node` is a column, a number, or a calculation that no warehouse rounds in its own way.
+fn keeps_every_digit(node: &Node) -> bool {
+    match node {
+        Node::Operation {
+            operation:
+                Operation::Arithmetic { .. }
+                | Operation::Negate(_)
+                | Operation::Round { .. }
+                | Operation::WholeToDecimal { .. },
+            operands,
+        } => operands.iter().all(keeps_every_digit),
+        Node::Operation { .. } => false,
+        _ => true,
+    }
+}
+
+/// A PostgreSQL divide with the most decimals that fit, if `recipe` writes that. The caller uses it only for a divide that is not inside another calculation, and has no divide inside it: rounding a small divisor to zero would turn an answer into an error.
 fn quotient_decimals(
     operation: Operation,
     recipe: fn(Operation) -> Option<Vec<Piece>>,

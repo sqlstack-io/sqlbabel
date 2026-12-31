@@ -3,6 +3,21 @@
 # reviewer's approval.
 form = "Divide, exact decimal"
 
+[not_covered.columns]
+"a ClickHouse dividend that can outgrow its storage, such as (a + b) / b on 16 digits" = "fails, or in 38 digits gives a wrong number; the tree cannot say that yet"
+
+[[left_out]]
+claim = "a ClickHouse dividend that can outgrow its storage, such as (a + b) / b on 16 digits"
+warehouse = "clickhouse"
+refused = [
+  { sql = "(a + b) / b", a = [16, 2], b = [5, 2] },
+  { sql = "(a + b) / b", a = [7, 2], b = [5, 2] },
+  { sql = "(a + b) / b", a = [36, 2], b = [5, 2] },
+  { sql = "(a * b) / b", a = [11, 2], b = [6, 2] },
+  { sql = "a / b", a = [17, 2], b = [5, 2] },
+]
+read = { sql = "(a + b) / b", a = [15, 2], b = [5, 2] }
+
 [[requirement]]
 warehouse = "snowflake"
 features = ["sf.expressions.operators-arithmetic.divide"]
@@ -830,3 +845,240 @@ constant_type = [10, 0]
 rounding = "half to even"
 on_zero = "error"
 types = [{ a = [10, 2], result = [21, 13] }]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "(a + b) / b"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], result = [20, 10] },
+  { a = [38, 10], b = [38, 2], inner = [38, 10], result = [38, 12] },
+  { a = [20, 2], b = [18, 4], inner = [23, 4], result = [33, 10] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "(a * b) / b"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = [23, 10] },
+  { a = [5, 0], b = [9, 4], inner = [14, 4], result = [24, 10] },
+  { a = [38, 10], b = [38, 2], inner = [38, 12], result = [38, 12] },
+  { a = [20, 2], b = [18, 4], inner = [38, 6], result = [38, 12] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "-a / b"
+operands = [{ operation = "negate", operands = ["a"] }, "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], result = [18, 8] },
+  { a = [5, 0], b = [9, 4], result = [15, 6] },
+  { a = [38, 10], b = [38, 2], result = [38, 12] },
+  { a = [20, 2], b = [18, 4], result = [30, 8] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "(a + b) / b"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], result = [24, 14] },
+  { a = [38, 10], b = [38, 2], inner = [38, 6], result = [38, 6] },
+  { a = [20, 2], b = [18, 4], inner = [23, 4], result = [38, 15] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "(a * b) / b"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [16, 4], result = [24, 10] },
+  { a = [5, 0], b = [9, 4], inner = [15, 4], result = [29, 14] },
+  { a = [38, 10], b = [38, 2], inner = [38, 6], result = [38, 6] },
+  { a = [20, 2], b = [18, 4], inner = [38, 6], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "-a / b"
+operands = [{ operation = "negate", operands = ["a"] }, "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], result = [18, 8] },
+  { a = [5, 0], b = [9, 4], result = [19, 10] },
+  { a = [38, 10], b = [38, 2], result = [38, 8] },
+  { a = [20, 2], b = [18, 4], result = [38, 16] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "(a + b) / b"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+  { a = [38, 10], b = [38, 2], inner = [76, 38], result = [76, 38] },
+  { a = [20, 2], b = [18, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "(a * b) / b"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+  { a = [38, 10], b = [38, 2], inner = [76, 38], result = [76, 38] },
+  { a = [20, 2], b = [18, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "-a / b"
+operands = [{ operation = "negate", operands = ["a"] }, "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], result = [38, 9] },
+  { a = [38, 10], b = [38, 2], result = [76, 38] },
+  { a = [20, 2], b = [18, 4], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "(a + b) / b"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = "by value" },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], result = "by value" },
+  { a = [38, 10], b = [38, 2], inner = [47, 10], result = "by value" },
+  { a = [20, 2], b = [18, 4], inner = [23, 4], result = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "(a * b) / b"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = "by value" },
+  { a = [5, 0], b = [9, 4], inner = [14, 4], result = "by value" },
+  { a = [38, 10], b = [38, 2], inner = [76, 12], result = "by value" },
+  { a = [20, 2], b = [18, 4], inner = [38, 6], result = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "-a / b"
+operands = [{ operation = "negate", operands = ["a"] }, "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], result = "by value" },
+  { a = [5, 0], b = [9, 4], result = "by value" },
+  { a = [38, 10], b = [38, 2], result = "by value" },
+  { a = [20, 2], b = [18, 4], result = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "(a + b) / b"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+rounding = "toward zero"
+on_zero = "error even for NULL"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "(a * b) / b"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "b"]
+rounding = "toward zero"
+on_zero = "error even for NULL"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 4], result = [18, 4] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "-a / b"
+operands = [{ operation = "negate", operands = ["a"] }, "b"]
+rounding = "toward zero"
+on_zero = "error even for NULL"
+types = [
+  { a = [10, 2], b = [5, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.decimal-division"]
+sql = "decimal_division(a + b, b)"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+rounding = "half to even"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [11, 2], result = [19, 8] },
+  { a = [5, 0], b = [9, 4], inner = [10, 4], result = [24, 14] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.decimal-division"]
+sql = "decimal_division(a * b, b)"
+operands = [{ operation = "multiply", operands = ["a", "b"] }, "b"]
+rounding = "half to even"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [15, 4], result = [23, 10] },
+  { a = [5, 0], b = [9, 4], inner = [14, 4], result = [28, 14] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.decimal-division"]
+sql = "decimal_division(-a, b)"
+operands = [{ operation = "negate", operands = ["a"] }, "b"]
+rounding = "half to even"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], result = [18, 8] },
+  { a = [5, 0], b = [9, 4], result = [19, 10] },
+]
