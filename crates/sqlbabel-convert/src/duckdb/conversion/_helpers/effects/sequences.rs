@@ -1,10 +1,11 @@
 //! A private sequence read exactly once per unconditional single-row insert.
 
+use crate::analysis::main::conversion_depth::conversion_depth;
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_parse::bigquery::parse_strict;
-use sqlbabel_syntax::{Expression, ExpressionWalk};
+use sqlbabel_syntax::Expression;
 
 use crate::duckdb::conversion::_helpers::effects::catalog::{Catalog, Table};
 use crate::duckdb::conversion::_helpers::support::scope::Columns;
@@ -17,7 +18,7 @@ fn unsupported(reason: &str) -> Refusal {
 }
 
 fn tree(item: &Expression) -> Result<Value, Refusal> {
-    if item.tree_depth() > MAX_TREE_DEPTH {
+    if conversion_depth(item)? > MAX_TREE_DEPTH {
         return Err(unsupported("statement exceeds the conversion depth limit"));
     }
     serde_json::to_value(item).map_err(|error| unsupported(&error.to_string()))

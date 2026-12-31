@@ -1,5 +1,5 @@
 use crate::duckdb::profile::tests::test_types::{
-    AliasReadTestCase, ResolvedReadTestCase, SingleAnalysisTestCase,
+    AliasReadTestCase, ExpansionTestCase, ResolvedReadTestCase, SingleAnalysisTestCase,
 };
 
 use crate::lineage::main::statement_lineage::statement_lineage;
@@ -106,6 +106,107 @@ fn given_a_query_when_tracing_lineage_then_each_output_names_its_sources_and_tra
             ],
             expected_open_star: false,
         },
+        QueryLineageTestCase {
+            description: "a struct opens into fields even when UNNEST has an alias",
+            sql: "SELECT UNNEST({'a': 1, 'b': 2}) AS opened",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[
+                ("a", TransformKind::Constant, &[]),
+                ("b", TransformKind::Constant, &[]),
+            ],
+            expected_open_star: false,
+        },
+        QueryLineageTestCase {
+            description: "an unaliased struct opens into its fields in declaration order",
+            sql: "SELECT UNNEST({'a': 1, 'b': 2})",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[
+                ("a", TransformKind::Constant, &[]),
+                ("b", TransformKind::Constant, &[]),
+            ],
+            expected_open_star: false,
+        },
+        QueryLineageTestCase {
+            description: "each field retains its own source between neighboring outputs",
+            sql: "SELECT id, UNNEST({'Z': status, 'a': amount}), customer_id FROM orders",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[
+                ("id", TransformKind::Direct, &["orders.id"]),
+                ("Z", TransformKind::Direct, &["orders.status"]),
+                ("a", TransformKind::Direct, &["orders.amount"]),
+                (
+                    "customer_id",
+                    TransformKind::Direct,
+                    &["orders.customer_id"],
+                ),
+            ],
+            expected_open_star: false,
+        },
+        QueryLineageTestCase {
+            description: "COLUMNS(*) projects the columns offered by a CTE",
+            sql: "WITH pair AS (SELECT 1 AS a, 2 AS b) SELECT COLUMNS(*) FROM pair",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[
+                ("a", TransformKind::Constant, &[]),
+                ("b", TransformKind::Constant, &[]),
+            ],
+            expected_open_star: false,
+        },
+        QueryLineageTestCase {
+            description: "a struct without traced fields does not promise a column named by its alias",
+            sql: "WITH t AS (SELECT {'a': 1, 'b': 2} AS items) SELECT UNNEST(items) AS opened FROM t",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[],
+            expected_open_star: true,
+        },
+        QueryLineageTestCase {
+            description: "COLUMNS(*) leaves an unknown input open",
+            sql: "SELECT COLUMNS(*) FROM missing_table",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[],
+            expected_open_star: true,
+        },
+        QueryLineageTestCase {
+            description: "COLUMNS(*) does not invent a name for an unnamed scalar",
+            sql: "WITH pair AS (SELECT 1::INT, 2 AS b) SELECT COLUMNS(*) FROM pair",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[("b", TransformKind::Constant, &[])],
+            expected_open_star: true,
+        },
+        QueryLineageTestCase {
+            description: "list UNNEST still produces one aliased column",
+            sql: "SELECT UNNEST([1, 2]) AS item",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[("item", TransformKind::Constant, &[])],
+            expected_open_star: false,
+        },
+        QueryLineageTestCase {
+            description: "positional CTE aliases still name scalar outputs",
+            sql: "WITH pair(x, y) AS (SELECT amount::INT, id FROM orders) SELECT * FROM pair",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[
+                ("x", TransformKind::Cast, &["orders.amount"]),
+                ("y", TransformKind::Direct, &["orders.id"]),
+            ],
+            expected_open_star: false,
+        },
+        QueryLineageTestCase {
+            description: "a scalar cast keeps its unmodeled name and position",
+            sql: "SELECT amount::INT FROM orders",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[("", TransformKind::Cast, &["orders.amount"])],
+            expected_open_star: false,
+        },
     ];
     let schema = shop_schema();
     for test_case in test_cases {
@@ -153,6 +254,164 @@ fn given_a_query_when_tracing_lineage_then_each_output_names_its_sources_and_tra
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_duckdb_expansions_when_tracing_outputs_then_only_known_positions_are_named() {
+    let test_cases = [
+        ExpansionTestCase {
+            description: "a typed list produces one output",
+            sql: "SELECT UNNEST(ls) AS item FROM src",
+            expected_outputs: &[("item", true, &["ls"])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "a list literal through a CTE produces one output",
+            sql: "WITH t AS (SELECT [1,2] ls) SELECT UNNEST(ls) AS item FROM t",
+            expected_outputs: &[("item", true, &[])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "a range produces one output",
+            sql: "SELECT UNNEST(range(3)) AS item",
+            expected_outputs: &[("item", true, &[])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "concatenated lists produce one output",
+            sql: "SELECT UNNEST([1,2] || [3]) AS item",
+            expected_outputs: &[("item", true, &[])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "an untyped column retains its alias",
+            sql: "SELECT UNNEST(col) AS item FROM untyped",
+            expected_outputs: &[("item", true, &["col"])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "an untyped column through a CTE retains its alias",
+            sql: "WITH t AS (SELECT col FROM untyped) SELECT UNNEST(col) AS item FROM t",
+            expected_outputs: &[("item", true, &["col"])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "a declared struct is not one aliased output",
+            sql: "SELECT UNNEST(st) AS item FROM src",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "recursive struct expansion does not claim the alias",
+            sql: "SELECT UNNEST({'s': {'a': 1, 'b': 2}}, recursive := true) AS opened",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "depth-limited struct expansion does not claim an unnamed output",
+            sql: "SELECT UNNEST({'s': {'a': 1, 'b': 2}}, max_depth := 2)",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "duplicate struct keys do not produce duplicate outputs",
+            sql: "SELECT UNNEST({'a': 1, 'a': 2})",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "an alias over multiple selected columns is not a single output",
+            sql: "SELECT COLUMNS(*) AS opened FROM src",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "a pattern leaves the selection open",
+            sql: "SELECT COLUMNS('^i') FROM src",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "a lambda leaves the selection open",
+            sql: "SELECT COLUMNS(lambda c: c != 'id') FROM src",
+            expected_outputs: &[],
+            expected_open: true,
+        },
+        ExpansionTestCase {
+            description: "parentheses preserve star selection",
+            sql: "SELECT (COLUMNS(*)) FROM src",
+            expected_outputs: &[
+                ("st", true, &["st"]),
+                ("id", true, &["id"]),
+                ("amount", true, &["amount"]),
+                ("ls", true, &["ls"]),
+            ],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "an unknown width cannot move id into the first slot",
+            sql: "WITH t(x,y,z) AS (SELECT UNNEST(st), id FROM src) SELECT x FROM t",
+            expected_outputs: &[("x", false, &[])],
+            expected_open: false,
+        },
+        ExpansionTestCase {
+            description: "an unnamed scalar still occupies its position under COLUMNS",
+            sql: "WITH t(x,y,z) AS (SELECT COLUMNS(*) FROM (SELECT amount::INT, id, ls FROM src)) SELECT x FROM t",
+            expected_outputs: &[("x", true, &["amount"])],
+            expected_open: false,
+        },
+    ];
+    let schema = TypedShopSchema {
+        closed: HashMap::from([(
+            "src".to_owned(),
+            vec![
+                typed_column("st", "STRUCT(z INT, a INT)"),
+                typed_column("id", "INT"),
+                typed_column("amount", "INT"),
+                typed_column("ls", "INT[]"),
+            ],
+        )]),
+        ..TypedShopSchema::default()
+    };
+    for test_case in test_cases {
+        let query = query_lineage(
+            test_case.sql,
+            Dialect::DuckDB,
+            &ParseOptions::default(),
+            LineageContext {
+                profile: &DUCKDB,
+                schema: &schema,
+                sql: None,
+            },
+        )
+        .unwrap_or_else(|error| panic!("{}: {error}", test_case.description));
+        assert_eq!(
+            query.open_star, test_case.expected_open,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            query.outputs.len(),
+            test_case.expected_outputs.len(),
+            "{}",
+            test_case.description
+        );
+        for (output, (name, resolved, sources)) in
+            query.outputs.iter().zip(test_case.expected_outputs)
+        {
+            let columns: Vec<&str> = output
+                .sources
+                .iter()
+                .map(|source| source.column.as_str())
+                .collect();
+            assert_eq!(
+                (output.name.as_str(), output.resolved, columns.as_slice()),
+                (*name, *resolved, *sources),
+                "{}",
+                test_case.description
+            );
+        }
     }
 }
 

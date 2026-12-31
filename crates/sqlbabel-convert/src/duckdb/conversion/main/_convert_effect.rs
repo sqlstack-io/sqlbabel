@@ -1,9 +1,10 @@
 //! `convert_effect`: an effect case's setup, statements and probes as BigQuery SQL over the scratch datasets, or the first refusal.
 
+use crate::analysis::main::conversion_depth::conversion_depth;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 use sqlbabel_parse::bigquery::parse_strict;
-use sqlbabel_syntax::{Expression, ExpressionWalk};
+use sqlbabel_syntax::Expression;
 
 use crate::duckdb::conversion::_helpers::effects::catalog::{Catalog, object_name, path};
 use crate::duckdb::conversion::_helpers::effects::sequences::{
@@ -75,7 +76,7 @@ fn converted(
 ) -> Result<(Vec<String>, Catalog), Refusal> {
     let mut written: Vec<String> = Vec::new();
     for tree in trees {
-        let depth = tree.tree_depth();
+        let depth = conversion_depth(tree)?;
         if depth > MAX_TREE_DEPTH {
             return Err(Refusal {
                 construct: None,

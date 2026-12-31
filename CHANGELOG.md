@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.172.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.171.1...v0.172.0) (2026-12-30)
+
+
+### Features
+
+* add, subtract and multiply through the shared tree ([#1142](https://github.com/sqlstack-io/sqlbabel/issues/1142)) ([8980c53](https://github.com/sqlstack-io/sqlbabel/commit/8980c536bc6e5b9542cbdad114824399b63268cd))
+* **sqlserver:** parse queries, writes and administration and retain type arguments ([#1133](https://github.com/sqlstack-io/sqlbabel/issues/1133)) ([4637664](https://github.com/sqlstack-io/sqlbabel/commit/46376644f7daf00b6dda253a35958284396dbd17))
+* **sqlserver:** track recorded syntax and close 13 parser gaps ([#1124](https://github.com/sqlstack-io/sqlbabel/issues/1124)) ([cd6641a](https://github.com/sqlstack-io/sqlbabel/commit/cd6641a7bb2735b8509672c6abe83eb371fcc84a))
+
+
+### Bug Fixes
+
+* **semantics:** expand DuckDB struct UNNEST and COLUMNS(*) outputs ([#1141](https://github.com/sqlstack-io/sqlbabel/issues/1141)) ([b5c857b](https://github.com/sqlstack-io/sqlbabel/commit/b5c857bc2dd7fb32edc3c1f33b3d3327bebb2579))
+
 ## [0.171.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.171.0...v0.171.1) (2026-12-29)
 
 
