@@ -1,9 +1,10 @@
 //! Convert a self-contained DuckDB query to Snowflake SQL.
 
+use crate::analysis::main::conversion_depth::conversion_depth;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_parse::parse_strict;
-use sqlbabel_syntax::{Dialect, Expression, ExpressionWalk, ParseOptions};
+use sqlbabel_syntax::{Dialect, Expression, ParseOptions};
 
 use crate::duckdb::conversion::_helpers::queries::declared::declared_query;
 use crate::duckdb::conversion::_helpers::queries::snowflake::query;
@@ -15,7 +16,7 @@ pub(in crate::duckdb) fn convert_snowflake(
     tree: &Expression,
     tables: Option<&serde_json::Map<String, serde_json::Value>>,
 ) -> Result<Converted, Refusal> {
-    if tree.tree_depth() > MAX_TREE_DEPTH {
+    if conversion_depth(tree)? > MAX_TREE_DEPTH {
         return Err(refused(
             "statement",
             "query exceeds the conversion depth limit".to_owned(),

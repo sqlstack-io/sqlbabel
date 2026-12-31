@@ -1,23 +1,25 @@
 //! `CREATE`, `ALTER`, `DROP` and `TRUNCATE` for the objects SQLBuild manages; other kinds are gaps.
 
 use sqlbabel_syntax::DataType;
-use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::columns::models::{
-    AlterColumnAction, AlterTable, AlterTableAction, ColumnConstraint, ColumnDef, TableConstraint,
+    AlterColumnAction, AlterTable, AlterTableAction, ColumnConstraint, ColumnDef, ComputedColumn,
+    GeneratedAsIdentity, TableConstraint,
 };
 use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
 use sqlbabel_syntax::expressions::schema_objects::models::{
-    AlterView, AlterViewAction, CreateFunction, CreateProcedure, CreateSchema, CreateView,
-    DropSchema, DropView, FunctionBody, FunctionParameter, ParameterMode, ViewColumn,
+    AlterView, AlterViewAction, CreateDatabase, CreateFunction, CreateProcedure, CreateSchema,
+    CreateSynonym, CreateTrigger, CreateView, DatabaseOption, DropSchema, DropView, FunctionBody,
+    FunctionParameter, ParameterMode, TriggerBody, TriggerEvent, TriggerTiming, ViewColumn,
 };
 use sqlbabel_syntax::expressions::statements::models::Truncate;
 use sqlbabel_syntax::expressions::tables::models::{
     CreateIndex, CreateTable, DropTable, IndexColumn,
 };
 use sqlbabel_syntax::tokens::models::SourceSpan;
+use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::keywords::main::is_reserved::is_reserved;
-use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier};
+use crate::parse::_helpers::tree::cursor::{Parser, Parsing, ReturnValue, identifier};
 use crate::parse::_helpers::tree::nodes::{column_from, table, var};
 use crate::scan::models::{Token, TokenKind};
 
@@ -41,10 +43,34 @@ impl<'sql> Parser<'sql> {
                 self.create_index()
             }
             Some("PROC" | "PROCEDURE") => self.create_procedure(or_alter),
-            Some("TRIGGER" | "TYPE" | "SEQUENCE" | "SYNONYM" | "DEFAULT") => {
+            Some("TRIGGER") => self.create_trigger(or_alter),
+            Some("DATABASE") if !or_alter => {
+                self.at += 1;
+                let mut node = CreateDatabase::new("");
+                node.name = self.name()?;
+                if self.eat_kw("COLLATE") {
+                    node.options
+                        .push(DatabaseOption::Collate(self.name()?.name));
+                }
+                if self.kw_in(0, &["ON", "LOG", "WITH", "FOR", "AS", "CONTAINMENT"]) {
+                    return Err(self.gap("database_options", start));
+                }
+                Ok(Expression::CreateDatabase(Box::new(node)))
+            }
+            Some("SYNONYM") if !or_alter => {
+                self.at += 1;
+                let name = table(self.multipart(2)?);
+                self.expect_kw("FOR")?;
+                let target = self.object_name()?;
+                Ok(Expression::CreateSynonym(Box::new(CreateSynonym {
+                    name,
+                    target,
+                })))
+            }
+            Some(_) if !or_alter => self.admin_object(false, start),
+            Some("TYPE" | "SEQUENCE" | "SYNONYM" | "DEFAULT") => {
                 Err(self.gap("create_object", start))
             }
-            Some(_) if !or_alter => Err(self.gap("create_object", start)),
             _ => Err(self.error()),
         }
     }
@@ -73,11 +99,30 @@ impl<'sql> Parser<'sql> {
             self.expect_char(')')?;
         }
         if self.eat_kw("WITH") {
+            let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
             node.with_options = self.comma_list(|parser| match parser.word_at(0).as_deref() {
                 Some(option @ ("RECOMPILE" | "ENCRYPTION")) => {
+                    if !seen.insert(option.to_owned()) {
+                        return Err(parser.error());
+                    }
                     let option: String = option.to_owned();
                     parser.at += 1;
                     Ok(option)
+                }
+                Some("EXECUTE" | "EXEC") => {
+                    if !seen.insert("EXECUTE".to_owned()) {
+                        return Err(parser.error());
+                    }
+                    let first = parser.offset();
+                    parser.at += 1;
+                    parser.expect_kw("AS")?;
+                    if !parser.kw_in(0, &["CALLER", "OWNER", "SELF"])
+                        && !parser.is(|t| matches!(t.kind, TokenKind::String { .. }))
+                    {
+                        return Err(parser.error());
+                    }
+                    parser.at += 1;
+                    Ok(parser.sql[first..parser.last_end()].to_owned())
                 }
                 _ => Err(parser.gap("procedure_option", parser.offset())),
             })?;
@@ -89,6 +134,12 @@ impl<'sql> Parser<'sql> {
         if self.kw("EXTERNAL") {
             return Err(self.gap("clr_procedure", start));
         }
+        self.return_value = ReturnValue::Optional;
+        node.body = Some(FunctionBody::Statements(self.batch_body()?));
+        Ok(Expression::CreateProcedure(Box::new(node)))
+    }
+
+    fn batch_body(&mut self) -> Parsing<Vec<Expression>> {
         let mut body: Vec<Expression> = Vec::new();
         loop {
             while self.eat_char(';') {}
@@ -97,8 +148,71 @@ impl<'sql> Parser<'sql> {
             }
             body.push(self.statement()?);
         }
-        node.body = Some(FunctionBody::Statements(body));
-        Ok(Expression::CreateProcedure(Box::new(node)))
+        Ok(body)
+    }
+
+    fn create_trigger(&mut self, or_alter: bool) -> Parsing<Expression> {
+        let start = self.offset();
+        self.at += 1;
+        let name = table(self.multipart(2)?);
+        self.expect_kw("ON")?;
+        if self.kw_in(0, &["DATABASE", "ALL"]) {
+            return Err(self.gap("ddl_trigger", start));
+        }
+        let target = table(self.multipart(3)?);
+        if target.name.name.starts_with('#') {
+            return Err(self.error_with("A trigger cannot target a temporary table."));
+        }
+        if self.kw("WITH") {
+            return Err(self.gap("trigger_options", start));
+        }
+        let timing = if self.eat_kws(&["INSTEAD", "OF"]) {
+            TriggerTiming::InsteadOf
+        } else if self.eat_kw("AFTER") || self.eat_kw("FOR") {
+            TriggerTiming::After
+        } else {
+            return Err(self.error());
+        };
+        let mut events: Vec<TriggerEvent> = Vec::new();
+        loop {
+            let event = match self.word_at(0).as_deref() {
+                Some("INSERT") => TriggerEvent::Insert,
+                Some("UPDATE") => TriggerEvent::Update(None),
+                Some("DELETE") => TriggerEvent::Delete,
+                _ => return Err(self.error()),
+            };
+            if events.contains(&event) {
+                return Err(self.error());
+            }
+            events.push(event);
+            self.at += 1;
+            if !self.eat_char(',') {
+                break;
+            }
+        }
+        if self.kw_in(0, &["NOT", "WITH"]) {
+            return Err(self.gap("trigger_options", start));
+        }
+        self.expect_kw("AS")?;
+        if self.kw("EXTERNAL") {
+            return Err(self.gap("clr_trigger", start));
+        }
+        self.in_trigger = true;
+        let body = self.batch_body()?;
+        if body.is_empty() {
+            return Err(self.error());
+        }
+        Ok(Expression::CreateTrigger(Box::new(CreateTrigger {
+            name: name.name,
+            schema: name.schema,
+            table: target,
+            timing,
+            events,
+            or_alter,
+            for_each: None,
+            body: TriggerBody::Statements(body),
+            ..CreateTrigger::new("", "")
+        })))
     }
 
     /// `@name [AS] type [= default] [OUT | OUTPUT]`; `VARYING`, `NULL` and `READONLY` are gaps.
@@ -213,10 +327,54 @@ impl<'sql> Parser<'sql> {
     /// `name type [NULL | NOT NULL | DEFAULT value | IDENTITY [(seed, step)] | PRIMARY KEY | UNIQUE]...`.
     fn column_definition(&mut self) -> Parsing<ColumnDef> {
         let name: Identifier = self.name()?;
-        if self.kw("AS") {
-            return Err(self.gap("computed_column", self.offset()));
+        if self.eat_kw("AS") {
+            let expression = self.scalar()?;
+            if expression.contains(|expr| matches!(expr, Expression::Select(_))) {
+                return Err(self.error());
+            }
+            let persisted = self.eat_kw("PERSISTED");
+            let not_null = persisted && self.eat_kws(&["NOT", "NULL"]);
+            let mut column = ColumnDef::new(String::new(), DataType::Unknown);
+            column.name = name;
+            column
+                .constraints
+                .push(ColumnConstraint::ComputedColumn(ComputedColumn {
+                    expression: Box::new(expression),
+                    persisted,
+                    not_null,
+                    persistence_kind: persisted.then(|| "PERSISTED".to_owned()),
+                    data_type: None,
+                    generated_always: false,
+                }));
+            if self.eat_kw("UNIQUE") {
+                if (self.is_char('(') && self.char_at(1, ')')) || (!persisted && self.kw("CHECK")) {
+                    return Err(self.error());
+                }
+                if self.is_char('(')
+                    || self.kw_in(
+                        0,
+                        &[
+                            "CLUSTERED",
+                            "NONCLUSTERED",
+                            "WITH",
+                            "ON",
+                            "CHECK",
+                            "CONSTRAINT",
+                            "PRIMARY",
+                            "REFERENCES",
+                        ],
+                    )
+                {
+                    return Err(self.gap("computed_unique_options", self.offset()));
+                }
+                column.unique = true;
+                column.constraints.push(ColumnConstraint::Unique);
+            } else if self.kw_in(0, &["PRIMARY", "CONSTRAINT", "CHECK", "REFERENCES"]) {
+                return Err(self.gap("computed_constraint", self.offset()));
+            }
+            return Ok(column);
         }
-        let data_type: DataType = self.data_type()?;
+        let data_type: DataType = self.column_type()?;
         let mut column: ColumnDef = ColumnDef::new(String::new(), data_type);
         column.name = name;
         loop {
@@ -241,11 +399,44 @@ impl<'sql> Parser<'sql> {
                 if !self.eat_kw("CLUSTERED") {
                     self.eat_kw("NONCLUSTERED");
                 }
+            } else if self.eat_kw("IDENTITY") {
+                let mut identity = GeneratedAsIdentity {
+                    always: false,
+                    on_null: false,
+                    start: None,
+                    increment: None,
+                    minvalue: None,
+                    maxvalue: None,
+                    cycle: None,
+                };
+                if self.eat_char('(') {
+                    for (index, slot) in [&mut identity.start, &mut identity.increment]
+                        .into_iter()
+                        .enumerate()
+                    {
+                        if index == 1 {
+                            self.expect_char(',')?;
+                        }
+                        let positive = self.eat_char('+');
+                        if positive && self.is_char('-') {
+                            return Err(self.error());
+                        }
+                        *slot = Some(Box::new(self.signed_number(true)?));
+                    }
+                    self.expect_char(')')?;
+                }
+                if self.kw("NOT") && self.kw_at(1, "FOR") {
+                    return Err(self.gap("identity_replication", self.offset()));
+                }
+                column.auto_increment = true;
+                column.identity_spelling = true;
+                column
+                    .constraints
+                    .push(ColumnConstraint::GeneratedAsIdentity(identity));
             } else if self.kw_in(
                 0,
                 &[
                     "COLLATE",
-                    "IDENTITY",
                     "CONSTRAINT",
                     "CHECK",
                     "REFERENCES",
@@ -277,6 +468,19 @@ impl<'sql> Parser<'sql> {
             true => Some(self.name()?),
             false => None,
         };
+        if self.eat_kw("CHECK") {
+            self.expect_char('(')?;
+            let expression = self.condition()?;
+            if expression.contains(|expr| matches!(expr, Expression::Select(_))) {
+                return Err(self.error_with("Subqueries are not allowed in CHECK constraints."));
+            }
+            self.expect_char(')')?;
+            return Ok(TableConstraint::Check {
+                name,
+                expression,
+                modifiers: Default::default(),
+            });
+        }
         let primary: bool = match self.word_at(0).as_deref() {
             Some("PRIMARY") if self.kw_at(1, "KEY") => {
                 self.at += 2;
@@ -337,7 +541,7 @@ impl<'sql> Parser<'sql> {
             return Err(self.gap("view_options", self.offset()));
         }
         self.expect_kw("AS")?;
-        let query: Expression = self.query_with_ctes()?;
+        let query: Expression = self.query_with_ctes(false)?;
         self.refuse_nested_browse()?;
         if self.kw("OPTION") {
             return Err(self.error());
@@ -416,7 +620,7 @@ impl<'sql> Parser<'sql> {
             if wrapped {
                 self.at += 1;
             }
-            let query: Expression = self.query_with_ctes()?;
+            let query: Expression = self.query_with_ctes(false)?;
             self.refuse_nested_browse()?;
             if wrapped {
                 self.expect_char(')')?;
@@ -434,6 +638,7 @@ impl<'sql> Parser<'sql> {
             return Err(self.error());
         }
         self.at += 1;
+        self.return_value = ReturnValue::Required;
         let body: Vec<Expression> = self.block_body(&["END"])?;
         node.body = Some(FunctionBody::Statements(body));
         Ok(Expression::CreateFunction(Box::new(node)))
@@ -510,6 +715,9 @@ impl<'sql> Parser<'sql> {
         if self.eat_kw("AUTHORIZATION") {
             node.authorization = Some(self.name()?);
         }
+        if self.is_char(',') {
+            return Err(self.error());
+        }
         if !self.at_end() && !self.is_char(';') {
             return Err(self.gap("schema_element", self.offset()));
         }
@@ -566,7 +774,7 @@ impl<'sql> Parser<'sql> {
         match self.word_at(0).as_deref() {
             Some("TABLE") => self.alter_table(),
             Some("VIEW") => self.create_view(false, true),
-            _ => Err(self.gap("alter_object", start)),
+            _ => self.admin_object(true, start),
         }
     }
 
@@ -578,23 +786,13 @@ impl<'sql> Parser<'sql> {
         node.name = self.object_name()?;
         match self.word_at(0).as_deref() {
             Some("ADD")
-                if !self.kw_in(
-                    1,
-                    &[
-                        "CONSTRAINT",
-                        "PRIMARY",
-                        "UNIQUE",
-                        "FOREIGN",
-                        "CHECK",
-                        "PERIOD",
-                        "INDEX",
-                        "DEFAULT",
-                        "CONNECTION",
-                    ],
-                ) =>
+                if !self.kw_in(1, &["FOREIGN", "PERIOD", "INDEX", "DEFAULT", "CONNECTION"]) =>
             {
                 self.at += 1;
                 node.actions = self.comma_list(|parser| {
+                    if parser.kw_in(0, &["CONSTRAINT", "PRIMARY", "UNIQUE", "CHECK"]) {
+                        return Ok(AlterTableAction::AddConstraint(parser.table_constraint()?));
+                    }
                     Ok(AlterTableAction::AddColumn {
                         column: parser.column_definition()?,
                         if_not_exists: false,
@@ -623,7 +821,7 @@ impl<'sql> Parser<'sql> {
                 if self.kw_in(0, &["ADD", "DROP"]) {
                     return Err(self.gap("alter_column_option", start));
                 }
-                let data_type: DataType = self.data_type()?;
+                let data_type: DataType = self.column_type()?;
                 if self.kw_in(0, &["COLLATE", "SPARSE", "HIDDEN", "MASKED", "ENCRYPTED"]) {
                     return Err(self.gap("alter_column_option", start));
                 }
@@ -673,25 +871,26 @@ impl<'sql> Parser<'sql> {
         Ok(Expression::AlterTable(Box::new(node)))
     }
 
-    /// `DROP { TABLE | VIEW | SCHEMA } [IF EXISTS] name, ...`; other kinds are gaps.
+    /// `DROP` of tables, views, schemas or another named object.
     pub(crate) fn drop_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.expect_kw("DROP")?;
         let kind: Option<String> = self.word_at(0);
         match kind.as_deref() {
             Some("TABLE" | "VIEW" | "SCHEMA") => self.at += 1,
-            _ => return Err(self.gap("drop_object", start)),
+            _ => return self.drop_named_object(start),
         }
         let if_exists: bool = self.eat_kws(&["IF", "EXISTS"]);
         match kind.as_deref() {
             Some("TABLE") => {
                 let mut node: DropTable = DropTable::new(String::new());
-                node.names = self.comma_list(Parser::object_name)?;
+                node.names = self.comma_list(|parser| Ok(table(parser.multipart(3)?)))?;
                 node.if_exists = if_exists;
                 Ok(Expression::DropTable(Box::new(node)))
             }
             Some("VIEW") => {
-                let names: Vec<TableRef> = self.comma_list(Parser::object_name)?;
+                let names: Vec<TableRef> =
+                    self.comma_list(|parser| Ok(table(parser.multipart(2)?)))?;
                 if names.len() > 1 {
                     return Err(self.gap("drop_views", start));
                 }

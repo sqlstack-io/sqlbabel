@@ -497,7 +497,7 @@ impl Parser<'_> {
         node.set = self.comma_list(|parser| {
             let key: Identifier = joined(parser.multipart_identifier()?);
             parser.expect_char('=')?;
-            Ok((key, default_value(parser.expression()?)))
+            Ok((key, default_value(parser.expression()?)).into())
         })?;
         if self.eat_kw("WHERE") {
             node.where_clause = Some(Where {

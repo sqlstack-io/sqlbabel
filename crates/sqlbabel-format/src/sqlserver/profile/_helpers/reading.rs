@@ -6,7 +6,7 @@ use std::mem::{Discriminant, discriminant};
 use sqlbabel_parse::sqlserver::scan::models::{NumberKind, Token, TokenKind};
 use sqlbabel_parse::sqlserver::{StrictFailure, parse_strict, scan};
 use sqlbabel_syntax::tokens::models::TokenType;
-use sqlbabel_syntax::{Dialect, Expression};
+use sqlbabel_syntax::{Dialect, Expression, ExpressionWalk};
 
 use crate::dialects::main::gap_comments::gap_comments;
 use crate::dialects::main::shared_type::shared_type;
@@ -16,7 +16,7 @@ use crate::dialects::models::Lexeme;
 use crate::dialects::models::StatementSpan;
 use crate::format::constants::{PARSE_FAILURE, TOKENIZE_FAILURE};
 use crate::sqlserver::profile::constants::{
-    BATCH_SEPARATOR, BATCH_SEPARATOR_FAILURE, OPAQUE_STATEMENT_FAILURE,
+    BATCH_SEPARATOR, BATCH_SEPARATOR_FAILURE, OPAQUE_STATEMENT_FAILURE, PARTITION_SCHEME,
 };
 
 /// Transact-SQL's comments: `--` to the end of the line, and `/* */`, which nest.
@@ -25,12 +25,87 @@ const TRANSACT_SQL_COMMENTS: CommentSyntax = CommentSyntax {
     nested: true,
 };
 
-/// The statements Transact-SQL's grammar reads from `sql`, and where each was written, nested ones included; refused when any is kept as opaque text.
+/// Keep the existing refusal until layout can distinguish these statements' keywords from names.
+fn lacks_layout(node: &Expression) -> bool {
+    match node {
+        Expression::UtilityStatement(statement) => matches!(
+            statement.kind.as_str(),
+            "READTEXT"
+                | "UPDATETEXT"
+                | "WRITETEXT"
+                | "EXECUTE AS"
+                | "REVERT"
+                | "REVERT WITH COOKIE"
+                | "ENABLE TRIGGER"
+                | "DISABLE TRIGGER"
+                | "WAITFOR DELAY"
+                | "WAITFOR TIME"
+                | "THROW"
+                | "RAISERROR"
+                | "CREATE STATISTICS"
+                | "UPDATE STATISTICS"
+        ),
+        Expression::AlterObject(object) => object.kind == PARTITION_SCHEME,
+        Expression::Set(set) => matches!(set.expressions.as_slice(), [Expression::MethodCall(_)]),
+        Expression::SetStatement(set) => set
+            .items
+            .iter()
+            .any(|item| matches!(item.kind.as_deref(), Some("IDENTITY_INSERT" | "OFFSETS"))),
+        Expression::Transaction(transaction) => matches!(
+            transaction.modes.as_deref(), Some(Expression::Var(mode)) if mode.this == "DISTRIBUTED"
+        ),
+        _ => false,
+    }
+}
+
+/// Keep the original refusal, including the authored case of a qualified call's modifier.
+fn layout_refusal(sql: &str, statement: &Expression) -> Option<String> {
+    statement.parse_only_clause()?;
+    for node in statement.dfs() {
+        match node {
+            Expression::Insert(write) if write.top.is_some() => break,
+            Expression::Update(write) if write.top.is_some() => break,
+            Expression::Delete(write) if write.top.is_some() => break,
+            Expression::ModifiedCall(call) => {
+                if let Some(span) = call.call.span.0
+                    && let Some(word) = scan(sql)
+                        .into_iter()
+                        .skip_while(|token| {
+                            token.span.start < span.start || token.kind != TokenKind::Char('(')
+                        })
+                        .nth(1)
+                {
+                    return Some(format!(
+                        "{PARSE_FAILURE}: Incorrect syntax near '{}'.",
+                        word.value
+                    ));
+                }
+                break;
+            }
+            _ => {}
+        }
+    }
+    Some(OPAQUE_STATEMENT_FAILURE.to_string())
+}
+
+/// Read statement spans, refusing opaque or parse-only statements even inside a block.
 pub(crate) fn parse_sqlserver(sql: &str) -> Result<(Vec<Expression>, Vec<StatementSpan>), String> {
     let parsed = parse_strict(sql).map_err(|failure| match failure {
         StrictFailure::Parse(error) => format!("{PARSE_FAILURE}: {}", error.message),
     })?;
-    if !parsed.gaps.is_empty() {
+    if let Some(reason) = parsed
+        .statements
+        .iter()
+        .find_map(|tree| layout_refusal(sql, tree))
+    {
+        return Err(reason);
+    }
+    if !parsed.gaps.is_empty()
+        || parsed
+            .statements
+            .iter()
+            .any(|tree| tree.contains(lacks_layout))
+    {
         return Err(OPAQUE_STATEMENT_FAILURE.to_string());
     }
     let spans: Vec<StatementSpan> = parsed
@@ -70,11 +145,14 @@ pub(crate) fn lex_sqlserver(sql: &str) -> Result<(Vec<Lexeme>, Vec<Comment>), St
     }
     let mut kinds: HashMap<(&str, Discriminant<TokenKind>), TokenType> = HashMap::new();
     let mut lexemes: Vec<Lexeme> = Vec::with_capacity(tokens.len());
-    for token in &tokens {
+    for (index, token) in tokens.iter().enumerate() {
         let raw = &sql[token.start..token.end];
-        let kind = *kinds
+        let mut kind = *kinds
             .entry((raw, discriminant(&token.kind)))
             .or_insert_with(|| token_type(token, raw));
+        if token.kind == TokenKind::Word && is_type_identifier(&tokens, index) {
+            kind = TokenType::Identifier;
+        }
         lexemes.push(Lexeme {
             start: token.start,
             end: token.end,
@@ -83,6 +161,28 @@ pub(crate) fn lex_sqlserver(sql: &str) -> Result<(Vec<Lexeme>, Vec<Comment>), St
         });
     }
     Ok((lexemes, comments))
+}
+
+/// A qualifier or an XML collection name can have the spelling of a built-in type.
+fn is_type_identifier(tokens: &[Token], index: usize) -> bool {
+    match tokens.get(index + 1).map(|token| &token.kind) {
+        Some(TokenKind::Char('.')) => return true,
+        Some(TokenKind::Char(')')) => {}
+        _ => return false,
+    }
+    let before = match &tokens[..index] {
+        [before @ .., mode]
+            if mode.kind == TokenKind::Word
+                && (mode.value.eq_ignore_ascii_case("CONTENT")
+                    || mode.value.eq_ignore_ascii_case("DOCUMENT")) =>
+        {
+            before
+        }
+        before => before,
+    };
+    matches!(before, [.., xml, open] if open.kind == TokenKind::Char('(')
+        && matches!(xml.kind, TokenKind::Word | TokenKind::Quoted(_))
+        && xml.value.eq_ignore_ascii_case("XML"))
 }
 
 /// The first byte the scanner skipped that is neither whitespace nor inside a comment, which a layout would drop.
