@@ -76,7 +76,7 @@ pub const WRAPPED_ROUNDING: KnownDifference = KnownDifference {
 pub const FLOAT_LIMITS: KnownDifference = KnownDifference {
     name: "outside what floating point holds",
     reason: "An answer too large for floating point is infinity on some warehouses and an error on others. One too close to zero is zero, except on PostgreSQL, where it is an error. A `hypot` whose exact answer is just past the largest number may be that number on one and infinity on another. Every other answer is the same.",
-    largest_gap: "none: at least one side fails",
+    largest_gap: "none where both answers are inside the limits. Past them, one side is infinity, zero or an error. For a `hypot` it can be infinity beside the largest number, which is at most 2 steps short of the exact answer",
 };
 
 /// Snowflake, DuckDB, BigQuery and Databricks can answer without noticing a divide by zero.

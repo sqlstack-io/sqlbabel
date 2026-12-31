@@ -10,12 +10,15 @@ from scripts.form_progress._helpers.floats import float_answer
 from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress.main.judging.float_row import float_row
 from scripts.form_progress.models import Requirement, WorkedFloat
+from scripts.form_progress.types import Answer
 from tests.unit.scripts.form_progress._test_types import (
     LargestPairTestCase,
     LargestTestCase,
     MathsGapTestCase,
     MathsStepsTestCase,
+    PastTheTopTestCase,
     PowerTestCase,
+    SameLargestTestCase,
 )
 
 _FILE: str = """
@@ -159,6 +162,8 @@ _DIGITS: list[str] = ["last digits of a maths function"]
 _LIMITS: list[str] = ["outside what floating point holds"]
 _BOTH: list[str] = [*_DIGITS, *_LIMITS]
 _MAX: str = "1.7976931348623157e308"
+_FAILED: Answer = {"error": "out of range"}
+_ALLOWED: str = "known_difference"
 _BELOW: str = "1.7976931348623155e308"
 
 
@@ -346,5 +351,57 @@ def test_given_a_long_side_near_the_largest_number_when_judged_then_nothing_else
         pair=test_case.pair,
         differences=_BOTH,
         target_warehouse="duckdb",
+    )
+    assert found == test_case.expected_verdict
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        PastTheTopTestCase("infinity on DuckDB", "duckdb", (_MAX, _MAX), "inf", "exact"),
+        PastTheTopTestCase("a made-up failure on DuckDB", "duckdb", (_MAX, _MAX), _FAILED, "wrong"),
+        PastTheTopTestCase("and on Snowflake", "snowflake", (_MAX, _MAX), _FAILED, "wrong"),
+        PastTheTopTestCase("and just past the top", "postgres", (_MAX, "2e300"), _FAILED, "wrong"),
+        PastTheTopTestCase("BigQuery fails", "bigquery", (_MAX, _MAX), _FAILED, "known_difference"),
+        PastTheTopTestCase("BigQuery never gives it", "bigquery", (_MAX, _MAX), "inf", "wrong"),
+        PastTheTopTestCase("but for an infinite side", "bigquery", ("inf", "1"), "inf", "exact"),
+        PastTheTopTestCase("or stops at the top", "bigquery", (_MAX, "2e300"), _MAX, _ALLOWED),
+        PastTheTopTestCase("NULL is never one", "duckdb", (_MAX, _MAX), None, "wrong"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_long_side_past_the_top_when_judged_then_only_the_targets_own_overflow_is_right(
+    test_case: PastTheTopTestCase,
+) -> None:
+    found: str = float_row(
+        requirement=_REQUIREMENTS["hypot"],
+        row=test_case.row,
+        pair=("inf", test_case.answer),
+        differences=_BOTH,
+        target_warehouse=test_case.target,
+    )
+    assert found == test_case.expected_verdict
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        SameLargestTestCase("both are named", "postgres", _BOTH, "exact"),
+        SameLargestTestCase("the limits are not named", "postgres", _DIGITS, "wrong"),
+        SameLargestTestCase("the digits are not named", "postgres", _LIMITS, "wrong"),
+        SameLargestTestCase("nothing is named", "postgres", [], "wrong"),
+        SameLargestTestCase("the same warehouse again", "databricks", [], "exact"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_two_long_sides_that_stop_at_the_top_when_judged_then_another_warehouse_names_it(
+    test_case: SameLargestTestCase,
+) -> None:
+    found: str = float_row(
+        requirement=_REQUIREMENTS["hypot"],
+        row=(_MAX, "2e300"),
+        pair=(_MAX, _MAX),
+        differences=test_case.differences,
+        target_warehouse=test_case.target,
     )
     assert found == test_case.expected_verdict

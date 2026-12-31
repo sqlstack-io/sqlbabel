@@ -22,6 +22,7 @@ from scripts.form_progress.main.judging.last_steps import last_steps
 from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.null_float import is_null_float
+from scripts.form_progress.main.judging.own_overflow import is_own_overflow
 from scripts.form_progress.models import Allowance, Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row
 
@@ -42,6 +43,24 @@ def float_row(
         requirement=requirement,
     ):
         return WRONG
+    target: str = target_warehouse or requirement.warehouse
+    if not is_own_overflow(requirement=requirement, row=row, answer=theirs, warehouse=target):
+        return WRONG
+    return _judged(
+        requirement=requirement, row=row, pair=pair, differences=differences, warehouse=target
+    )
+
+
+def _judged(
+    *,
+    requirement: Requirement,
+    row: Row,
+    pair: tuple[Answer, Answer],
+    differences: list[str],
+    warehouse: str,
+) -> str:
+    """The same for two answers that are shown as their warehouses show them."""
+    own, theirs = pair
     same: bool = own == theirs
     if isinstance(own, str) and isinstance(theirs, str):
         same = is_answer(requirement=requirement, answer=theirs, number=float(TRUTHS.get(own, own)))
@@ -58,15 +77,23 @@ def float_row(
     target: WorkedFloat = float_answer(requirement=requirement, row=row, differences=other)
     limits: list[Allowance] = [
         last_steps(worked=source, warehouse=requirement.warehouse),
-        last_steps(worked=target, warehouse=target_warehouse or requirement.warehouse),
+        last_steps(worked=target, warehouse=warehouse),
     ]
+    named: list[Allowance] = _named(
+        limits=limits,
+        sides=(source, target),
+        digits=digits in differences,
+        past=FLOAT_LIMITS in differences,
+    )
     if same:
+        is_replay: bool = warehouse == requirement.warehouse or not target.steps_past
         is_right: bool = isinstance(theirs, dict) or is_answer(
-            requirement=requirement, answer=theirs, number=target.number, allowed=limits[1]
+            requirement=requirement,
+            answer=theirs,
+            number=target.number,
+            allowed=(limits if is_replay else named)[1],
         )
         return EXACT if is_right else WRONG
-    if digits not in differences or FLOAT_LIMITS not in differences:
-        limits = _named(limits=limits, sides=(source, target), digits=digits in differences)
     if {"error": OUT_OF_RANGE} in pair:
         others: list[Answer] = [one for one in pair if one != {"error": OUT_OF_RANGE}]
         expected: WorkedFloat = target if theirs in others else source
@@ -83,7 +110,7 @@ def float_row(
                 requirement=requirement,
                 answer=one,
                 number=expected.number,
-                allowed=limits[theirs in others],
+                allowed=named[theirs in others],
             )
             for one in others
         ):
@@ -96,16 +123,20 @@ def float_row(
         return KNOWN_DIFFERENCE if past and FLOAT_LIMITS in differences else WRONG
     agreed: bool = all(
         is_answer(requirement=requirement, answer=one, number=worked.number, allowed=allowed)
-        for one, worked, allowed in zip(pair, (source, target), limits, strict=True)
+        for one, worked, allowed in zip(pair, (source, target), named, strict=True)
     )
-    return KNOWN_DIFFERENCE if (other or any(one.steps for one in limits)) and agreed else WRONG
+    return KNOWN_DIFFERENCE if (other or any(one.steps for one in named)) and agreed else WRONG
 
 
 def _named(
-    *, limits: list[Allowance], sides: tuple[WorkedFloat, WorkedFloat], digits: bool
+    *,
+    limits: list[Allowance],
+    sides: tuple[WorkedFloat, WorkedFloat],
+    digits: bool,
+    past: bool,
 ) -> list[Allowance]:
     """What is left of the limits when the last digits, or an answer past the top, is not named."""
     return [
-        allowed if digits and not side.steps_past else Allowance()
+        allowed if digits and (past or not side.steps_past) else Allowance()
         for side, allowed in zip(sides, limits, strict=True)
     ]
