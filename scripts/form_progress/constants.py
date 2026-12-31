@@ -116,7 +116,11 @@ MATHS_LIMITS: dict[str, dict[str, int]] = {
     LOG_GAMMA: {"postgres": 3, "clickhouse": 3, "duckdb": 3},
 }
 LOG_GAMMA_GAP: float = 3e-13
-FAILS_PAST: dict[str, tuple[str, ...]] = {LONG_SIDE: ("bigquery",)}
+FAILS_PAST: dict[str, tuple[str, ...]] = {
+    LONG_SIDE: ("bigquery",),
+    GAMMA: ("postgres",),
+    LOG_GAMMA: ("postgres",),
+}
 MAX_ULPS_NEAR_ONE: str = "measured_max_ulps_near_one"
 NEAR_ONE: float = 0.0625
 POWER_LIMITS: dict[str, tuple[int, int]] = {
