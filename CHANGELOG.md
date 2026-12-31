@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.175.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.175.0...v0.175.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **tree:** fail where ClickHouse would give back a number with the wrong sign ([#1159](https://github.com/sqlstack-io/sqlbabel/issues/1159)) ([f66e05b](https://github.com/sqlstack-io/sqlbabel/commit/f66e05b53ee08a4fca5fa7983e23484ce1b05f75))
+
 ## [0.175.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.174.0...v0.175.0) (2026-12-31)
 
 
