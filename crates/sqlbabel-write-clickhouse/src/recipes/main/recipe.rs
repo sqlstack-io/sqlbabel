@@ -52,9 +52,15 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             rounding,
             result,
         } => round(value, digits, rounding, result),
-        Operation::Negate(_) | Operation::FloatNegate(_) => {
-            Some(vec![Piece::Sql("-"), Piece::Operand(0)])
+        Operation::Negate {
+            past: PastType::Error,
+            ..
+        } => Some(vec![Piece::Sql("0 - "), Piece::Operand(0)]),
+        Operation::Negate {
+            past: PastType::Wraps,
+            ..
         }
+        | Operation::FloatNegate(_) => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
         Operation::FloatArithmetic {
             operator,
             width,

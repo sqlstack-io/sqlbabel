@@ -34,6 +34,16 @@ class StepPairsTestCase:
 
 
 @dataclass(frozen=True)
+class StorageEdgesTestCase:
+    description: str
+    operator: str
+    left: DecimalType
+    right: DecimalType
+    result: DecimalType
+    expected_pairs: set[tuple[int, int]]
+
+
+@dataclass(frozen=True)
 class WholePairsTestCase:
     description: str
     operator: str

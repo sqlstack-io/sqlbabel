@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 
-from scripts.form_progress._helpers.steps import kind_of, signed_128, steps_of
+from scripts.form_progress._helpers.steps import decimal_of, kind_of, negated, signed_128, steps_of
 from scripts.form_progress.constants import (
     ADD,
     AS_DECIMAL,
@@ -129,7 +129,11 @@ def worked_out(
     if len(numbers) != len(sides) or (operand.operation == DIVIDE and not numbers[1]):
         return Worked(number=None, too_large=too_large)
     if operand.operation == NEGATE:
-        return Worked(number=-numbers[0], too_large=too_large)
+        opposite: Fraction = -numbers[0]
+        if wraps and operand.settings[PAST] == WRAPS:
+            kind: DecimalType = decimal_of(operand=operand, requirement=requirement)
+            opposite = negated(number=numbers[0], kind=kind)
+        return Worked(number=opposite, too_large=too_large)
     if operand.result is None or isinstance(operand.result, FloatType):
         return Worked(number=None, too_large=too_large)
     if isinstance(operand.result, WholeType):
@@ -147,10 +151,10 @@ def worked_out(
                 step=operand,
                 numbers=numbers,
                 scales=[
-                    kind.scale
+                    side.scale
                     for one in operand.operands
                     if isinstance(
-                        kind := kind_of(operand=one, requirement=requirement), DecimalType
+                        side := kind_of(operand=one, requirement=requirement), DecimalType
                     )
                 ],
             ),

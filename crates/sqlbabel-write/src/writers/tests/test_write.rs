@@ -14,8 +14,8 @@ use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
-    column_times_divide, digit_divide, divide_to_one_decimal, float_divide, postgres_arithmetic,
-    postgres_divide, unsigned_round, whole_add,
+    column_times_divide, digit_divide, divide_to_one_decimal, float_divide, plain_column,
+    postgres_arithmetic, postgres_divide, unsigned_round, whole_add, whole_sum, wrapping_negate,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -171,7 +171,10 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
         DifferenceTestCase {
             description: "PostgreSQL's decimals are named around a calculation nothing rounds",
             node: postgres_divide(Node::Operation {
-                operation: Operation::Negate(DIGIT),
+                operation: Operation::Negate {
+                    value: DIGIT,
+                    past: PastType::Error,
+                },
                 operands: vec![one()],
             }),
             warehouse: Warehouse::Databricks,
@@ -233,6 +236,37 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
                 operation: "add whole numbers",
                 difference: WRAPPED.name,
             }),
+        },
+        DifferenceTestCase {
+            description: "a minus sign keeps ClickHouse's own answer on ClickHouse",
+            node: wrapping_negate(whole_sum()),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![TOO_LARGE]),
+        },
+        DifferenceTestCase {
+            description: "elsewhere it is right or fails, which is named beside the sum's own",
+            node: wrapping_negate(whole_sum()),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![TOO_LARGE, WRAPPED]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that minus sign",
+            node: wrapping_negate(whole_sum()),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "negate",
+                difference: WRAPPED.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "a column never holds the number a minus sign wraps",
+            node: wrapping_negate(plain_column("a")),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
         },
         DifferenceTestCase {
             description: "an unsigned number ClickHouse rounds down is right elsewhere, and fits",
@@ -504,7 +538,10 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             node: with_digit(
                 Operator::Add,
                 Node::Operation {
-                    operation: Operation::Negate(two_digits),
+                    operation: Operation::Negate {
+                        value: two_digits,
+                        past: PastType::Error,
+                    },
                     operands: vec![hidden()],
                 },
             ),

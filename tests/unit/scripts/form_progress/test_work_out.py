@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 import pytest
 
 from scripts.form_progress._helpers.trees import is_expected
@@ -24,6 +26,7 @@ from tests.unit.scripts.form_progress.helpers import (
     BY_VALUE,
     HIDING,
     HIDING_TREE,
+    NEGATED,
     NESTED,
     NESTED_TREE,
     ROUNDED,
@@ -60,6 +63,8 @@ _OUT_OF_RANGE: Answer = {"error": "out of range"}
 _PAST_64_BITS: Row = ("9223372036854775807", "1")
 _ROUND_64_BITS: str = "-9223372036854775808"
 _ZERO_ERROR: Answer = {"error": "division by zero"}
+_LOWEST_32_BITS: Row = ("3276.8", "-6553.6")
+_BESIDE_LOWEST: Row = ("3276.8", "-6553.5")
 
 
 @pytest.mark.parametrize(
@@ -412,6 +417,42 @@ def test_given_a_whole_number_that_wrapped_when_compared_then_only_the_right_ans
         theirs=right | {_PAST_64_BITS: test_case.theirs},
         differences=test_case.differences,
         requirement=WHOLE_NUMBERS,
+    )
+    assert found.directions["clickhouse to duckdb"] == {test_case.expected_outcome: 1}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ElsewhereTestCase(
+            "the lowest number unchanged",
+            _LOWEST_32_BITS,
+            "21474836.48",
+            _WRAPS_NAMED,
+            "known_difference",
+        ),
+        ElsewhereTestCase("the same, not named", _LOWEST_32_BITS, "21474836.48", _NAMED, "wrong"),
+        ElsewhereTestCase(
+            "an error for it", _LOWEST_32_BITS, _OUT_OF_RANGE, _WRAPS_NAMED, "known_difference"
+        ),
+        ElsewhereTestCase("a third number", _LOWEST_32_BITS, "0", _WRAPS_NAMED, "wrong"),
+        ElsewhereTestCase(
+            "the number beside it unchanged", _BESIDE_LOWEST, "21474508.80", _WRAPS_NAMED, "wrong"
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_minus_sign_that_changes_nothing_when_compared_then_only_the_lowest_number_is_excused(
+    test_case: ElsewhereTestCase,
+) -> None:
+    right: dict[Row, Answer] = dict.fromkeys(required_rows(NEGATED), "0")
+    left, other = map(Decimal, test_case.row)
+    found: Progress = progress(
+        tree=TREE,
+        own=right | {test_case.row: str(left * other)},
+        theirs=right | {test_case.row: test_case.theirs},
+        differences=test_case.differences,
+        requirement=NEGATED,
     )
     assert found.directions["clickhouse to duckdb"] == {test_case.expected_outcome: 1}
 

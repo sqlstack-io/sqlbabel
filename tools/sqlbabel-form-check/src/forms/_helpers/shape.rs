@@ -74,7 +74,9 @@ fn operation_shape(operation: Operation) -> Json {
                 Steps::Signed128 => "signed 128-bit",
             },
         }),
-        Operation::Negate(kind) => json!({"value": decimal(kind)}),
+        Operation::Negate { value, past } => {
+            json!({"value": decimal(value), "past": past_name(past)})
+        }
         Operation::Round {
             value,
             digits,
