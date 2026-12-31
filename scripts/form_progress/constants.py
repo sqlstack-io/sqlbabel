@@ -560,6 +560,10 @@ REPLACED: str = "replaced"
 WITH: str = "with"
 TEXT: str = "text"
 COUNTED: str = "counted"
+BUCKET: str = "bucket from a list of bounds"
+BUCKET_FLOAT: str = "bucket of a floating-point number from a list of bounds"
+LAST_BUCKET: str = "the last bucket"
+BOUNDS: str = "bounds"
 COMMON_DIVISOR: str = "greatest common divisor"
 COMMON_MULTIPLE: str = "lowest common multiple"
 COMMON: tuple[str, ...] = (COMMON_DIVISOR, COMMON_MULTIPLE)
@@ -667,6 +671,8 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(EXTREMES, (NULLS,)),
     **dict.fromkeys(FLOAT_EXTREMES, (NULLS, NAN)),
     COUNT_BITS: (COUNTED,),
+    BUCKET: (),
+    BUCKET_FLOAT: (NAN,),
     WHOLE_DIGITS: (BASE, DIGITS_BELOW_ZERO, LETTERS, WHOLE_GROUPS_OF),
     REPLACE_WHOLE: (REPLACED, WITH),
     **dict.fromkeys(COMMON, (PAST, FAILS)),

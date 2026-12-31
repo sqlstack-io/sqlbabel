@@ -21,6 +21,7 @@ from scripts.form_progress.constants import (
     AT_POLE,
     AT_ZERO,
     BELOW_ZERO,
+    BUCKET_FLOAT,
     COSECANT,
     DIGITS_THEN_DIVIDE,
     DIVIDE_BY_ZERO,
@@ -34,6 +35,7 @@ from scripts.form_progress.constants import (
     GREATEST_FLOAT,
     INFINITY_OR_ZERO,
     KEEPS_SIGN,
+    LAST_BUCKET,
     LOG_GAMMA,
     LOG_OF_ONE_PLUS,
     LONG_DIGITS,
@@ -141,6 +143,15 @@ def worked_float(
             return checked
         said: float | None = truth_of(step=operand, number=checked.number)
         return replace(checked, number=said, base=None, function=None)
+    if isinstance(operand, Step) and operand.operation == BUCKET_FLOAT:
+        inside: WorkedFloat = worked_float(
+            operand=operand.operands[0],
+            values=values,
+            requirement=requirement,
+            differences=differences,
+        )
+        reached: float | None = _bounds_reached(step=operand, number=inside.number)
+        return replace(inside, number=reached, base=None, function=None)
     kind: FloatType = _float_type(operand=operand, requirement=requirement)
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)
@@ -225,6 +236,16 @@ def worked_float(
     return WorkedFloat(
         number=found.number, errors=errors, past=past or found.past, too_large=too_large
     )
+
+
+def _bounds_reached(*, step: Step, number: float | None) -> float | None:
+    """How many bounds are not above the number. 0 and -0 are the same one."""
+    bounds: list[float] = [float(str(bound)) for bound in step.operands[1:]]
+    if number is None:
+        return None
+    if math.isnan(number):
+        return float(len(bounds)) if step.settings[NAN] == LAST_BUCKET else None
+    return float(sum(bound <= number for bound in bounds))
 
 
 def _maths(*, step: Step, numbers: list[float], kind: FloatType) -> WorkedFloat:

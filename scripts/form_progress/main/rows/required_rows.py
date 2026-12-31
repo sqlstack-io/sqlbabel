@@ -19,6 +19,8 @@ from scripts.form_progress.constants import (
     ABSOLUTE,
     ADD,
     AS_FLOAT,
+    BUCKET,
+    BUCKET_FLOAT,
     COMMON,
     COUNT_BITS,
     DIVIDE,
@@ -39,6 +41,7 @@ from scripts.form_progress.constants import (
     WHOLE_DIVIDE,
     WHOLE_OPERATIONS,
 )
+from scripts.form_progress.main.rows.bucket_rows import bucket_rows
 from scripts.form_progress.main.rows.common_rows import common_rows
 from scripts.form_progress.main.rows.cut_rows import cut_rows
 from scripts.form_progress.main.rows.digit_rows import digit_rows
@@ -71,6 +74,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += cut_rows(requirement=requirement, step=step)
         if step.operation == WHOLE_DIGITS:
             rows += digit_rows(requirement=requirement, step=step)
+        if step.operation in (BUCKET, BUCKET_FLOAT):
+            rows += bucket_rows(requirement=requirement, step=step)
         if step.operation == COUNT_BITS:
             rows += bit_rows(requirement=requirement, step=step)
         if step.operation in COMMON:

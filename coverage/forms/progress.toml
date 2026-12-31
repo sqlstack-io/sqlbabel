@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 42
+forms_with_requirements = 43
 forms_finished = 0
 
 [absolute-value.readers]
@@ -145,6 +145,57 @@ duckdb = { read = 82 }
 "duckdb to postgres" = { exact = 47, known_difference = 25, overflow_differs = 10 }
 "duckdb to clickhouse" = { exact = 69, known_difference = 5, overflow_differs = 8 }
 "duckdb to duckdb" = { exact = 77, known_difference = 5 }
+
+[bucket-number-from-a-list-of-bounds.not_covered]
+"a bound that is not a written number" = "whether the bounds are in order is only known when the query runs, and out of order the answer means nothing"
+"an empty list, or one out of order" = "an empty one always gives 0, and out of order the answer means nothing"
+"a REAL column on PostgreSQL" = "it compares in 32 bits or in 64 by how the bounds are written"
+
+[bucket-number-from-a-list-of-bounds.readers]
+snowflake = {}
+databricks = {}
+bigquery = { read = 20 }
+postgres = { read = 22 }
+clickhouse = {}
+duckdb = {}
+
+[bucket-number-from-a-list-of-bounds.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = {}
+"databricks to databricks" = {}
+"databricks to bigquery" = {}
+"databricks to postgres" = {}
+"databricks to clickhouse" = {}
+"databricks to duckdb" = {}
+"bigquery to snowflake" = { exact = 18, overflow_differs = 1, refused = 1 }
+"bigquery to databricks" = { exact = 19, refused = 1 }
+"bigquery to bigquery" = { exact = 20 }
+"bigquery to postgres" = { exact = 20 }
+"bigquery to clickhouse" = { exact = 20 }
+"bigquery to duckdb" = { exact = 19, refused = 1 }
+"postgres to snowflake" = { exact = 18, overflow_differs = 3, refused = 1 }
+"postgres to databricks" = { exact = 21, refused = 1 }
+"postgres to bigquery" = { exact = 19, overflow_differs = 3 }
+"postgres to postgres" = { exact = 22 }
+"postgres to clickhouse" = { exact = 22 }
+"postgres to duckdb" = { exact = 21, refused = 1 }
+"clickhouse to snowflake" = {}
+"clickhouse to databricks" = {}
+"clickhouse to bigquery" = {}
+"clickhouse to postgres" = {}
+"clickhouse to clickhouse" = {}
+"clickhouse to duckdb" = {}
+"duckdb to snowflake" = {}
+"duckdb to databricks" = {}
+"duckdb to bigquery" = {}
+"duckdb to postgres" = {}
+"duckdb to clickhouse" = {}
+"duckdb to duckdb" = {}
 
 [ceiling.not_covered]
 "a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"

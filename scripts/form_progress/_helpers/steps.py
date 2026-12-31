@@ -9,6 +9,7 @@ from scripts.form_progress.constants import (
     ADD,
     AS_DECIMAL,
     AS_FLOAT,
+    BUCKET_FLOAT,
     MULTIPLE_BELOW,
     MULTIPLY,
     NEGATE,
@@ -59,9 +60,12 @@ def kind_of(*, operand: Operand, requirement: Requirement) -> AnswerType | None:
 
 
 def is_float_answer(*, operand: Operand, requirement: Requirement) -> bool:
-    """Whether the answer comes of floating point: a number there, or what a check says of one."""
+    """Whether it comes of floating point: a number there, a check of one, or its bucket."""
     kind: AnswerType | None = kind_of(operand=operand, requirement=requirement)
-    is_number: bool = isinstance(operand, Step) and operand.operation == TRUTH_AS_NUMBER
+    is_number: bool = isinstance(operand, Step) and operand.operation in (
+        TRUTH_AS_NUMBER,
+        BUCKET_FLOAT,
+    )
     return is_number or isinstance(kind, (FloatType, TruthType))
 
 

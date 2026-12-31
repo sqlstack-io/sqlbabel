@@ -168,6 +168,10 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   first side, or `always`, where it fails there too. SQL is refused for a warehouse that would fail on other rows than the source.
 - `counted` of a `count of the 1 bits`: the bits the number is written in first. One below zero is written as 2 to that power
   more than it is, so -1 has that many. Databricks and BigQuery count in 64 whatever the type.
+- `operands` of a `bucket from a list of bounds` or a `bucket of a floating-point number from a list of bounds`: the number, then each
+  bound, lowest first. The answer is how many bounds are not above the number, so equal bounds each count, and NULL for NULL. An exact number is
+  compared exactly, whatever its decimals are. `nan` of the second is the bucket of NaN: `NULL`, or `the last bucket`. A calculated number too large for the
+  source's type fails there and may give its bucket elsewhere, which is the known difference "answer too large for its type".
 - `base`, `below_zero`, `letters` and `whole_groups_of` of the `digits of a whole number`. The answer is `text`, compared letter by
   letter. `below_zero` is `"minus sign"`, `"error"`, or `{ bits = 64 }`, where a number below zero is written as 2 to that power more
   than it is. `letters` is `capital` unless it says `small`, and always `capital` up to base 10, which has no letters. Zeros go in
@@ -222,7 +226,8 @@ having halves. A square root is tested on whole roots, both ends, numbers just b
 roots come closest to the middle of two floating-point ones. A power is tested on every pair of special numbers, on numbers near 1 to huge
 powers, on both sides of the edge of `measured_max_ulps_near_one`, and on answers closest to the middle of two floating-point ones. The other maths functions are tested on special numbers, both ends of
 what they take, and the numbers whose answers were measured furthest off, such as angles closest to a pole. Rounding a sum or a quotient is tested on answers at, beside and only just reaching each half, and a
-column that is rounded before it divides on each of its values beside a finite number and NaN. An exact column
+column that is rounded before it divides on each of its values beside a finite number and NaN. A number
+put in a bucket is tested on each bound, or the nearest its type has, and the next numbers either side. An exact column
 beside one is tested on numbers next to the middle of two floating-point ones, where rounding twice shows. Nobody lists them, so none can be left out.
 
 ## Answers

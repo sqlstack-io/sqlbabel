@@ -12,6 +12,9 @@ from scripts.form_progress.constants import (
     ABSOLUTE_WHOLE,
     AS_DECIMAL,
     AS_FLOAT,
+    BOUNDS,
+    BUCKET,
+    BUCKET_FLOAT,
     BY_VALUE,
     COUNT_BITS,
     DIVIDES,
@@ -117,13 +120,24 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         ROUND_WHOLE,
         ABSOLUTE,
         ABSOLUTE_WHOLE,
+        BUCKET_FLOAT,
         COUNT_BITS,
         REPLACE_WHOLE,
         SIGN,
         SIGN_FLOAT,
     ):
         return {"value": kinds[0], "result": result}
+    if step.operation == BUCKET:
+        return {"value": kinds[0], BOUNDS: _every_bound(step.operands[1:]), "result": result}
     names: tuple[str, str] = (
         ("dividend", "divisor") if step.operation in DIVIDES else ("left", "right")
     )
     return dict(zip(names, kinds, strict=True)) | {"result": result}
+
+
+def _every_bound(bounds: tuple[Operand, ...]) -> list[int]:
+    """The fewest digits, and decimals, that hold every bound."""
+    numbers: list[Decimal] = [Decimal(str(bound)) for bound in bounds]
+    decimals: int = max(-int(number.as_tuple().exponent) for number in numbers)
+    whole: int = max(number.adjusted() + 1 if number else 1 for number in numbers)
+    return [max(whole, 0) + decimals, decimals]

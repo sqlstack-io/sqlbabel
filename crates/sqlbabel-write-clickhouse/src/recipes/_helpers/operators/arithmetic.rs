@@ -75,7 +75,7 @@ fn own_operator(operator: Operator) -> Vec<Piece> {
 }
 
 /// The digits of the storage a decimal of `digits` digits takes.
-fn stored_digits(digits: u8) -> Option<u8> {
+pub(crate) fn stored_digits(digits: u8) -> Option<u8> {
     [9, 18, MAX_PRECISION, WIDE_PRECISION]
         .into_iter()
         .find(|stored| digits <= *stored)
@@ -89,7 +89,7 @@ fn widened(operator: Operator, left: DecimalType) -> Vec<Piece> {
 }
 
 /// `value` as an exact number of `kind`.
-fn cast(value: Vec<Piece>, kind: DecimalType) -> Vec<Piece> {
+pub(crate) fn cast(value: Vec<Piece>, kind: DecimalType) -> Vec<Piece> {
     let mut pieces = vec![Piece::Sql("CAST(")];
     pieces.extend(value);
     pieces.extend([
