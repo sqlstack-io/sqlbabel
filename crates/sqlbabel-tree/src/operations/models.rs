@@ -29,8 +29,13 @@ pub enum Operation {
         /// What happens on the way to the answer.
         steps: Steps,
     },
-    /// A decimal of this type with the other sign.
-    Negate(DecimalType),
+    /// A decimal with the other sign.
+    Negate {
+        /// Its type.
+        value: DecimalType,
+        /// What it does to a calculated number past the type, at the smallest one that 32, 64, 128 or 256 bits hold. No column holds that number.
+        past: PastType,
+    },
     /// A decimal rounded once to a written number of digits. An answer with more digits before the point than the result holds may fail or be exact.
     Round {
         /// Its type.

@@ -12,13 +12,14 @@ from scripts.form_requirements.types import NumberType
 
 @dataclass(frozen=True)
 class Step:
-    """One operation. `hides` is beside what it may not notice a divide by zero in an operand."""
+    """One operation. `hides` is what can hide a zero divisor, `answer_type` the type if larger."""
 
     operation: str
     operands: tuple[Operand, ...]
     result: NumberType | None
     settings: dict[str, Any] = field(hash=False)
     hides: str | None = None
+    answer_type: NumberType | None = None
 
 
 @dataclass(frozen=True)

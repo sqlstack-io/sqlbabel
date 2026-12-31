@@ -139,7 +139,7 @@ sql = "-(a - b)"
 operation = "negate"
 operands = [{ operation = "subtract", operands = ["a", "b"], steps = "signed 128-bit" }]
 types = [
-  { a = [38, 10], b = [38, 2], inner = [38, 10], answer_type = [38, 10] },
+  { a = [38, 10], b = [38, 2], inner = [38, 10], answer_type = [38, 10], past = "wraps" },
 ]
 
 [[requirement]]
@@ -333,8 +333,8 @@ sql = "-(a - b)"
 operation = "negate"
 operands = [{ operation = "subtract", operands = ["a", "b"] }]
 types = [
-  { a = "int64", b = [10, 2], inner = [18, 2], inner_as_decimal = { a = [18, 0] }, answer_type = [10, 2] },
-  { a = [38, 2], b = "uint64", inner = [38, 2], inner_as_decimal = { b = [20, 0] }, answer_type = [38, 2] },
+  { a = "int64", b = [10, 2], inner = [18, 2], inner_as_decimal = { a = [18, 0] }, answer_type = [10, 2], past = "wraps" },
+  { a = [38, 2], b = "uint64", inner = [38, 2], inner_as_decimal = { b = [20, 0] }, answer_type = [38, 2], past = "wraps" },
 ]
 
 [[requirement]]
@@ -371,6 +371,161 @@ operation = "negate"
 operands = [{ operation = "subtract", operands = ["a", "b"] }]
 types = [
   { a = "int64", b = [10, 2], inner = [22, 2], inner_as_decimal = { a = [19, 0] }, answer_type = [22, 2] },
+]
+
+# CALCULATIONS THAT REACH THE SMALLEST NUMBER 32, 64 OR 128 BITS HOLD
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.unary-minus"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], answer_type = [38, 0] },
+  { a = [38, 10], b = [38, 10], inner = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.unary-minus"]
+sql = "-(a * b)"
+operation = "negate"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [
+  { a = [9, 0], b = [9, 0], inner = [18, 0], answer_type = [18, 0] },
+  { a = [18, 0], b = [18, 0], inner = [36, 0], answer_type = [36, 0] },
+  { a = [38, 0], b = [38, 0], inner = [38, 0], answer_type = [38, 0] },
+  { a = [18, 6], b = [18, 6], inner = [36, 12], answer_type = [36, 12] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussignunary"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], answer_type = [38, 0] },
+  { a = [38, 10], b = [38, 10], inner = [38, 9], answer_type = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.minussignunary"]
+sql = "-(a * b)"
+operation = "negate"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [
+  { a = [9, 0], b = [9, 0], inner = [19, 0], answer_type = [19, 0] },
+  { a = [18, 0], b = [18, 0], inner = [37, 0], answer_type = [37, 0] },
+  { a = [38, 0], b = [38, 0], inner = [38, 0], answer_type = [38, 0] },
+  { a = [18, 6], b = [18, 6], inner = [37, 12], answer_type = [37, 12] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [76, 38], answer_type = [76, 38] },
+  { a = [38, 10], b = [38, 10], inner = [76, 38], answer_type = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = []
+sql = "-(a * b)"
+operation = "negate"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [
+  { a = [9, 0], b = [9, 0], inner = [38, 9], answer_type = [38, 9] },
+  { a = [18, 0], b = [18, 0], inner = [38, 9], answer_type = [38, 9] },
+  { a = [38, 0], b = [38, 0], inner = [76, 38], answer_type = [76, 38] },
+  { a = [18, 6], b = [18, 6], inner = [38, 9], answer_type = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-minus"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [39, 0], answer_type = "by value" },
+  { a = [38, 10], b = [38, 10], inner = [39, 10], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-minus"]
+sql = "-(a * b)"
+operation = "negate"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [
+  { a = [9, 0], b = [9, 0], inner = [18, 0], answer_type = "by value" },
+  { a = [18, 0], b = [18, 0], inner = [36, 0], answer_type = "by value" },
+  { a = [38, 0], b = [38, 0], inner = [76, 0], answer_type = "by value" },
+  { a = [18, 6], b = [18, 6], inner = [36, 12], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], answer_type = [38, 0], past = "wraps" },
+  { a = [38, 10], b = [38, 10], inner = [38, 10], answer_type = [38, 10], past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-(a * b)"
+operation = "negate"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [
+  { a = [9, 0], b = [9, 0], inner = [9, 0], answer_type = [9, 0], past = "wraps" },
+  { a = [18, 0], b = [18, 0], inner = [18, 0], answer_type = [18, 0], past = "wraps" },
+  { a = [18, 6], b = [18, 6], inner = [18, 12], answer_type = [18, 12], past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-(a * b)"
+operation = "negate"
+operands = [{ operation = "multiply", operands = ["a", "b"], steps = "signed 128-bit" }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], answer_type = [38, 0], past = "wraps" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "-(a - b)"
+operation = "negate"
+operands = [{ operation = "subtract", operands = ["a", "b"] }]
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], answer_type = [38, 0] },
+  { a = [38, 10], b = [38, 10], inner = [38, 10], answer_type = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-minus"]
+sql = "-(a * b)"
+operation = "negate"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [
+  { a = [9, 0], b = [9, 0], inner = [18, 0], answer_type = [18, 0] },
+  { a = [18, 0], b = [18, 0], inner = [18, 0], answer_type = [18, 0] },
+  { a = [38, 0], b = [38, 0], inner = [38, 0], answer_type = [38, 0] },
+  { a = [18, 6], b = [18, 6], inner = [18, 12], answer_type = [18, 12] },
 ]
 
 # FLOATING POINT
@@ -669,7 +824,7 @@ sql = "-(a + b)"
 operation = "negate"
 operands = [{ operation = "add", operands = ["a", "b"], steps = "signed 128-bit" }]
 types = [
-  { a = [38, 10], b = [38, 2], inner = [38, 10], answer_type = [38, 10] },
+  { a = [38, 10], b = [38, 2], inner = [38, 10], answer_type = [38, 10], past = "wraps" },
 ]
 
 [[requirement]]
@@ -680,7 +835,7 @@ operation = "negate"
 operands = [{ operation = "multiply", operands = ["a", "b"] }]
 types = [
   { a = [10, 2], b = [5, 2], inner = [18, 4], answer_type = [18, 4] },
-  { a = [5, 0], b = [9, 4], inner = [9, 4], answer_type = [9, 4] },
+  { a = [5, 0], b = [9, 4], inner = [9, 4], answer_type = [9, 4], past = "wraps" },
   { a = [20, 2], b = [18, 4], inner = [38, 6], answer_type = [38, 6] },
 ]
 
@@ -691,7 +846,7 @@ sql = "-(a * b)"
 operation = "negate"
 operands = [{ operation = "multiply", operands = ["a", "b"], steps = "signed 128-bit" }]
 types = [
-  { a = [38, 10], b = [38, 2], inner = [38, 12], answer_type = [38, 12] },
+  { a = [38, 10], b = [38, 2], inner = [38, 12], answer_type = [38, 12], past = "wraps" },
 ]
 
 [[requirement]]
@@ -702,6 +857,17 @@ operation = "negate"
 operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error even for NULL" }]
 types = [
   { a = [10, 2], b = [5, 2], inner = [18, 2], answer_type = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-divideDecimal(a, b, 2)"
+operation = "negate"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [10, 2], inner = [12, 2], inner_type = [76, 2], answer_type = [76, 2] },
+  { a = [38, 0], b = [38, 0], inner = [40, 2], inner_type = [76, 2], answer_type = [76, 2] },
 ]
 
 [[requirement]]

@@ -37,9 +37,11 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             rounding,
             result,
         } => round(value, digits, rounding, result),
-        Operation::Negate(_) | Operation::FloatNegate(_) => {
-            Some(vec![Piece::Sql("-"), Piece::Operand(0)])
+        Operation::Negate {
+            past: PastType::Error,
+            ..
         }
+        | Operation::FloatNegate(_) => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
         Operation::FloatArithmetic {
             operator,
             width,
@@ -79,6 +81,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::ExactDivide { .. }
         | Operation::Arithmetic { .. }
         | Operation::WholeArithmetic { .. }
+        | Operation::Negate { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
         | Operation::MayHideDivideByZero(_) => None,

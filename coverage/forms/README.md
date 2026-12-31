@@ -57,7 +57,8 @@ as:
   numbers`, `multiply whole numbers`, `negate a whole number`
   and `round a whole number`.
 - `operands`: which input goes first. One that is a table is an operation of its own, and one that is a
-  list of two is the same operation again. `inner` in `types` is the type the warehouse gives its answer.
+  list of two is the same operation again. `inner` in `types` is the type the warehouse gives its answer, and
+  `inner_type` that type where the operation asks for a smaller one, as ClickHouse's `divideDecimal` does.
 - `constant_type`: the type the warehouse gives the number written in the expression.
 - `rounding` and `on_zero`: how a divide ends. An add, a subtract and a multiply round halves away from zero.
 - `digits` and `rounding` of a `round` or a `round a whole number`: the decimals it keeps, or below zero how many digits before the point
@@ -80,6 +81,8 @@ as:
   without an error. `past = "multiple below"` is what it does when it rounds an unsigned number: 255 to tens is
   250, not 260. Other warehouses must then give the right number, which is the known difference "ClickHouse
   rounded down on unsigned overflow". Without `past`, such an answer fails.
+  On a `negate`, `past = "wraps"` is a decimal minus sign that gives back the smallest number 32, 64 or 128 bits
+  hold unchanged, still negative. No column holds that number, but a sum or a product can be it.
 
 Between floating-point numbers the operations are `add floating-point numbers` and so on, `divide
 floating-point numbers`, `negate a floating-point number` and `round a floating-point number`. Each one's answer is
@@ -115,7 +118,8 @@ because it is not read. When a reader learns to read such SQL, it becomes a requ
 zero, the smallest and largest values, every sign, answers a third, a half and two thirds of the way
 between two last decimals, answers as close to a last decimal or a half as the types allow, and answers
 around the largest one the answer's type holds. An add, a subtract and a multiply are also tested
-around the largest number 128 bits hold, and on sides past the answer's type that cancel out. Whole numbers
+around the largest number 128 bits hold, and on sides past the answer's type that cancel out. Behind a minus
+sign they are also tested on the smallest number each storage of ClickHouse holds, and on the one beside it. Whole numbers
 are tested at both ends of their type, on answers at both ends of the answer's type and just past them, and
 around the most digits of each decimal they are turned into. A divide
 inside another is tested on the inner one's rows, and on pairs whose answer changes if the inner one is

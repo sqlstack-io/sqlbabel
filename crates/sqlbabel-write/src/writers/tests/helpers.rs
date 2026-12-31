@@ -10,6 +10,11 @@ pub(crate) const DIGIT: DecimalType = DecimalType {
     scale: 0,
 };
 
+const MOST_DIGITS: DecimalType = DecimalType {
+    precision: 38,
+    scale: 0,
+};
+
 /// PostgreSQL's `+`, `-` or `*`, which keeps every digit of two 38-digit sides with these decimals.
 pub(crate) fn postgres_arithmetic(operator: Operator, left: u8, right: u8) -> Node {
     let kind = |scale: u8| DecimalType {
@@ -37,12 +42,6 @@ pub(crate) fn whole_add(past: PastType) -> Node {
         bits: 64,
         signed: true,
     };
-    let column = |name: &str| {
-        Node::Column(Column {
-            relation: None,
-            name: name.to_owned(),
-        })
-    };
     Node::Operation {
         operation: Operation::WholeArithmetic {
             operator: Operator::Add,
@@ -51,7 +50,7 @@ pub(crate) fn whole_add(past: PastType) -> Node {
             result: kind,
             past,
         },
-        operands: vec![column("a"), column("b")],
+        operands: ["a", "b"].map(plain_column).to_vec(),
     }
 }
 
@@ -253,5 +252,38 @@ pub(crate) fn column_times_divide() -> Node {
             steps: Steps::Exact,
         },
         operands: vec![column, digit_divide()],
+    }
+}
+
+/// A column of the only table.
+pub(crate) fn plain_column(name: &str) -> Node {
+    Node::Column(Column {
+        relation: None,
+        name: name.to_owned(),
+    })
+}
+
+/// A sum of two columns of 38 digits, which can have 39.
+pub(crate) fn whole_sum() -> Node {
+    Node::Operation {
+        operation: Operation::Arithmetic {
+            operator: Operator::Add,
+            left: MOST_DIGITS,
+            right: MOST_DIGITS,
+            result: MOST_DIGITS,
+            steps: Steps::Exact,
+        },
+        operands: ["a", "b"].map(plain_column).to_vec(),
+    }
+}
+
+/// ClickHouse's minus sign before `value`.
+pub(crate) fn wrapping_negate(value: Node) -> Node {
+    Node::Operation {
+        operation: Operation::Negate {
+            value: MOST_DIGITS,
+            past: PastType::Wraps,
+        },
+        operands: vec![value],
     }
 }

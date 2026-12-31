@@ -1,7 +1,7 @@
 //! `+`, `-` and `*` between two decimals, and a minus sign before one.
 
 use sqlbabel_tree::operations::main::exact_result::exact_result;
-use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, Steps};
+use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, Steps};
 use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
 
 use crate::expressions::_helpers::float::{float_negate, float_operation, is_float};
@@ -49,7 +49,10 @@ pub(crate) fn negate((value, kind): (Node, ColumnType)) -> Result<(Node, ColumnT
         return Err(Unread::UnsupportedTypes);
     };
     let node = Node::Operation {
-        operation: Operation::Negate(decimal),
+        operation: Operation::Negate {
+            value: decimal,
+            past: PastType::Error,
+        },
         operands: vec![value],
     };
     Ok((node, kind))
