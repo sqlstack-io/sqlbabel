@@ -17,6 +17,7 @@ pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
             close: ")",
             nulls: Nulls::Skipped,
             stored,
+            by_itself: |_, _, _| true,
             cast: |side, _, wanted| cast(side, wanted),
         },
     )

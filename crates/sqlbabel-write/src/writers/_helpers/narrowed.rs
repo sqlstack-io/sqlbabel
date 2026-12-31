@@ -1,6 +1,7 @@
 //! `narrowed`: an answer with more digits than the warehouse holds, in the widest type it has.
 
 use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
+use sqlbabel_tree::operations::main::exact_extreme::exact_extreme;
 use sqlbabel_tree::operations::main::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::main::exact_remainder::exact_remainder;
 use sqlbabel_tree::operations::main::exact_result::exact_result;
@@ -47,6 +48,9 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
             on_zero,
         });
     }
+    if let Operation::Extreme { .. } = operation {
+        return narrowed_extreme(operation, warehouse);
+    }
     let Operation::Arithmetic {
         operator,
         left,
@@ -80,6 +84,39 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
         },
         steps: Steps::Exact,
     })
+}
+
+/// A greatest or least whose sides together have more digits than `warehouse` holds. It fails on a side that needs them, even one that is not the answer.
+fn narrowed_extreme(operation: Operation, warehouse: Warehouse) -> Option<Operation> {
+    let mut other = operation;
+    let Operation::Extreme {
+        value:
+            ExtremeOf::Exact {
+                left,
+                right,
+                result: NumberType::Decimal(result),
+            },
+        ..
+    } = &mut other
+    else {
+        return None;
+    };
+    let scale = exact_extreme(&[*left, *right])?.scale.min(result.scale);
+    let held = match warehouse {
+        Warehouse::Snowflake | Warehouse::Databricks | Warehouse::DuckDb => {
+            MAX_PRECISION.checked_sub(scale)?
+        }
+        Warehouse::BigQuery => MAX_PRECISION,
+        Warehouse::Postgres | Warehouse::ClickHouse => return None,
+    };
+    if whole(*result) <= held || held < FEWEST_WHOLE {
+        return None;
+    }
+    *result = DecimalType {
+        precision: held.checked_add(scale)?,
+        scale,
+    };
+    Some(other)
 }
 
 /// The type `warehouse` cuts a quotient to when it has none that holds every answer. Databricks's `DIV` always gives a BIGINT, and Snowflake's divide keeps 6 decimals or more beside the answer.
@@ -168,6 +205,9 @@ pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
     if let Operation::WholeDivide { .. } | Operation::Remainder { .. } = operation {
         return tightened_divide(operation);
     }
+    if let Operation::Extreme { .. } = operation {
+        return tightened_extreme(operation);
+    }
     let Operation::Arithmetic {
         operator,
         left,
@@ -236,8 +276,35 @@ fn tightened_divide(operation: Operation) -> Option<Operation> {
     }
 }
 
-/// Whether the answer's type has decimals no answer has, as BigQuery's fixed types do. Elsewhere they would take digits from the operation around it.
+/// A greatest or least in the smallest decimal that holds both sides, when its own is larger.
+fn tightened_extreme(operation: Operation) -> Option<Operation> {
+    let mut other = operation;
+    let Operation::Extreme {
+        value:
+            ExtremeOf::Exact {
+                left,
+                right,
+                result: NumberType::Decimal(result),
+            },
+        ..
+    } = &mut other
+    else {
+        return None;
+    };
+    let every = exact_extreme(&[*left, *right])?;
+    let smaller = every.scale <= result.scale && whole(every) <= whole(*result);
+    if !smaller || every == *result {
+        return None;
+    }
+    *result = every;
+    Some(other)
+}
+
+/// Whether the answer's type has decimals no answer has, as BigQuery's fixed types do. Elsewhere they would take digits from the operation around it. A greatest or least never needs a larger type than its sides do.
 pub(crate) fn wastes_digits(operation: Operation, warehouse: Warehouse) -> bool {
+    if let Operation::Extreme { .. } = operation {
+        return tightened_extreme(operation).is_some();
+    }
     let Operation::Arithmetic {
         operator,
         left,

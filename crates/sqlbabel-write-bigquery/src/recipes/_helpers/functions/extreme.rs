@@ -19,12 +19,12 @@ pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
         return (width == FloatWidth::Double).then(|| float_extreme(pick, nulls, nan));
     }
     let (greatest, least, close) = match nulls {
-        Nulls::NullIfAny => ("GREATEST(", "LEAST(", ")"),
         Nulls::Skipped => (
             "(SELECT MAX(v) FROM UNNEST([",
             "(SELECT MIN(v) FROM UNNEST([",
             "]) v)",
         ),
+        _ => ("GREATEST(", "LEAST(", ")"),
     };
     extreme_sql(
         operation,
@@ -37,6 +37,7 @@ pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
                 NumberType::Whole(whole) => column_type(whole),
                 NumberType::Decimal(decimal) => fits_bignumeric(decimal).then_some(kind),
             },
+            by_itself: |_, _, _| true,
             cast: |side, _, wanted| cast(side, wanted),
         },
     )
@@ -44,26 +45,25 @@ pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
 
 /// NaN is the answer of every one of its functions. Skipping it takes the numbers that are not NaN first, and `MAX` gives the NaN when there is no other.
 fn float_extreme(pick: Pick, nulls: Nulls, nan: NanBeside) -> Vec<Piece> {
-    let (open, close) = match (pick, nulls, nan) {
-        (Pick::Greatest, Nulls::NullIfAny, NanBeside::Wins) => ("GREATEST(", ")"),
-        (Pick::Least, Nulls::NullIfAny, NanBeside::Wins) => ("LEAST(", ")"),
-        (Pick::Greatest, Nulls::Skipped, NanBeside::Wins) => {
-            ("(SELECT MAX(v) FROM UNNEST([", "]) v)")
-        }
-        (Pick::Least, Nulls::Skipped, NanBeside::Wins) => ("(SELECT MIN(v) FROM UNNEST([", "]) v)"),
-        (Pick::Greatest, Nulls::Skipped, NanBeside::Skipped) => (
+    let skipped = nulls == Nulls::Skipped;
+    let (open, close) = match (pick, skipped, nan) {
+        (Pick::Greatest, false, NanBeside::Wins) => ("GREATEST(", ")"),
+        (Pick::Least, false, NanBeside::Wins) => ("LEAST(", ")"),
+        (Pick::Greatest, true, NanBeside::Wins) => ("(SELECT MAX(v) FROM UNNEST([", "]) v)"),
+        (Pick::Least, true, NanBeside::Wins) => ("(SELECT MIN(v) FROM UNNEST([", "]) v)"),
+        (Pick::Greatest, true, NanBeside::Skipped) => (
             "(SELECT COALESCE(MAX(IF(IS_NAN(v), NULL, v)), MAX(v)) FROM UNNEST([",
             "]) v)",
         ),
-        (Pick::Least, Nulls::Skipped, NanBeside::Skipped) => (
+        (Pick::Least, true, NanBeside::Skipped) => (
             "(SELECT COALESCE(MIN(IF(IS_NAN(v), NULL, v)), MAX(v)) FROM UNNEST([",
             "]) v)",
         ),
-        (Pick::Greatest, Nulls::NullIfAny, NanBeside::Skipped) => (
+        (Pick::Greatest, false, NanBeside::Skipped) => (
             "(SELECT IF(COUNTIF(v IS NULL) > 0, NULL, COALESCE(MAX(IF(IS_NAN(v), NULL, v)), MAX(v))) FROM UNNEST([",
             "]) v)",
         ),
-        (Pick::Least, Nulls::NullIfAny, NanBeside::Skipped) => (
+        (Pick::Least, false, NanBeside::Skipped) => (
             "(SELECT IF(COUNTIF(v IS NULL) > 0, NULL, COALESCE(MIN(IF(IS_NAN(v), NULL, v)), MAX(v))) FROM UNNEST([",
             "]) v)",
         ),

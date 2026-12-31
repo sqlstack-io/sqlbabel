@@ -1,2 +1,3 @@
 pub(crate) mod absolute;
+pub(crate) mod extreme;
 pub(crate) mod round;

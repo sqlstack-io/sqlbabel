@@ -228,6 +228,8 @@ fn operation_shape(operation: Operation) -> Json {
             let nulls = match nulls {
                 Nulls::Skipped => "skipped",
                 Nulls::NullIfAny => "NULL if any",
+                Nulls::NullIfFirst => "NULL if the first is",
+                Nulls::NullIfSecond => "NULL if the second is",
             };
             match value {
                 ExtremeOf::Exact {

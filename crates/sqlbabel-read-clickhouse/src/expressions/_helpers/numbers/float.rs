@@ -94,7 +94,7 @@ fn is_long(kind: Kind) -> bool {
 }
 
 /// `node` in this width.
-fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
+pub(crate) fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
     let (value, rule) = match kind {
         Kind::Float(FloatWidth::Double) => return Ok(node),
         Kind::Float(FloatWidth::Single) => (FloatSource::Single, ToFloatRule::Nearest),

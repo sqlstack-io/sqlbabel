@@ -12,17 +12,19 @@ pub(crate) fn exact_sides(
     functions: ExtremeFunctions,
 ) -> Option<[Vec<Piece>; 2]> {
     let (left, right) = ((functions.stored)(left)?, (functions.stored)(right)?);
-    let every = NumberType::Decimal(exact_extreme(left, right)?);
+    let every = NumberType::Decimal(exact_extreme(&[left, right])?);
     let wanted = match (functions.stored)(result) {
         Some(wanted) => wanted,
         None if matches!(result, NumberType::Whole(_)) => (functions.stored)(every)?,
         None => return None,
     };
-    let both_decimal = matches!(
-        (left, right),
-        (NumberType::Decimal(_), NumberType::Decimal(_))
-    );
-    let by_itself = left == wanted || right == wanted || (both_decimal && every == wanted);
+    let by_itself = match (left, right, wanted) {
+        (NumberType::Decimal(left), NumberType::Decimal(right), NumberType::Decimal(kind)) => {
+            (left == kind || right == kind || every == wanted)
+                && (functions.by_itself)(left, right, kind)
+        }
+        _ => left == wanted || right == wanted,
+    };
     let side = |position: usize, own: NumberType, alone: bool| {
         let operand = vec![Piece::Operand(position)];
         if alone {

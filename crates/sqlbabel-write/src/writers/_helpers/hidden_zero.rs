@@ -1,6 +1,6 @@
 //! Where a divide by zero that went unnoticed would end as something other than NULL or zero.
 
-use sqlbabel_tree::operations::models::{Hides, Operation, Operator};
+use sqlbabel_tree::operations::models::{Hides, Nulls, Operation, Operator};
 use sqlbabel_tree::tree::models::Node;
 
 /// Whether `operation` can turn a zero on one side into anything but zero, NULL or an error. In floating point even a multiply or a divide can: beside NaN the answer is NaN, and zero times infinity is NaN too. Every operation is listed, so a new one has to be decided.
@@ -32,7 +32,30 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
     }
 }
 
-/// Whether `node`, or anything inside it, is a multiply that may give zero without noticing a divide by zero. NULL, the other answer it may give, stays NULL whatever is done to it.
+/// Whether `node`, or anything inside it, may give NULL or zero without noticing a divide by zero.
+pub(crate) fn can_hide(node: &Node) -> bool {
+    let Node::Operation {
+        operation,
+        operands,
+    } = node
+    else {
+        return false;
+    };
+    matches!(operation, Operation::MayHideDivideByZero(_)) || operands.iter().any(can_hide)
+}
+
+/// Whether `operation` can turn a NULL on one side into an ordinary number.
+pub(crate) fn skips_null(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::Extreme {
+            nulls: Nulls::Skipped,
+            ..
+        }
+    )
+}
+
+/// Whether `node`, or anything inside it, is a multiply that may give zero without noticing a divide by zero. NULL, the other answer it may give, stays NULL whatever is done to it, except by an operation that `skips_null`.
 pub(crate) fn can_hide_as_zero(node: &Node) -> bool {
     let Node::Operation {
         operation,

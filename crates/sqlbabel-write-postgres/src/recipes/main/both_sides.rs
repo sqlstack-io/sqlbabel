@@ -8,7 +8,7 @@ pub fn both_sides(operation: Operation, recipe: Vec<Piece>) -> Option<Vec<Piece>
     if let Operation::Extreme { nulls, .. } = operation {
         return Some(match nulls {
             Nulls::Skipped => recipe,
-            Nulls::NullIfAny => both_first(recipe),
+            _ => both_first(recipe),
         });
     }
     Some(

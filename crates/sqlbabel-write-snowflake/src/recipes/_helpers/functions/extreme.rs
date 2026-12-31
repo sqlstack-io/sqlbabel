@@ -13,7 +13,7 @@ pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
     };
     let (greatest, least) = match nulls {
         Nulls::Skipped => ("GREATEST_IGNORE_NULLS(", "LEAST_IGNORE_NULLS("),
-        Nulls::NullIfAny => ("GREATEST(", "LEAST("),
+        _ => ("GREATEST(", "LEAST("),
     };
     extreme_sql(
         operation,
@@ -23,6 +23,7 @@ pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
             close: ")",
             nulls,
             stored: |kind| stored(kind).map(NumberType::Decimal),
+            by_itself: |_, _, _| true,
             cast: |side, _, wanted| cast(side, stored(wanted)?),
         },
     )

@@ -38,21 +38,26 @@ pub fn extreme_sql(operation: Operation, functions: ExtremeFunctions) -> Option<
     pieces.extend(second);
     pieces.push(Piece::Sql(functions.close));
     match (nulls, functions.nulls) {
-        (Nulls::Skipped, Nulls::NullIfAny) => None,
-        (Nulls::NullIfAny, Nulls::Skipped) => Some(unless_null(pieces)),
+        (Nulls::Skipped, Nulls::Skipped) => Some(pieces),
+        (Nulls::Skipped, _) => None,
+        (_, Nulls::Skipped) => Some(unless_null(nulls, pieces)),
         _ => Some(pieces),
     }
 }
 
-/// `answer`, or NULL when either side is.
-fn unless_null(answer: Vec<Piece>) -> Vec<Piece> {
-    let mut pieces = vec![
-        Piece::Sql("CASE WHEN "),
-        Piece::Operand(0),
-        Piece::Sql(" IS NOT NULL AND "),
-        Piece::Operand(1),
-        Piece::Sql(" IS NOT NULL THEN "),
-    ];
+/// `answer`, or NULL when a side that `nulls` names is.
+fn unless_null(nulls: Nulls, answer: Vec<Piece>) -> Vec<Piece> {
+    let mut pieces = vec![Piece::Sql("CASE WHEN ")];
+    if nulls != Nulls::NullIfSecond {
+        pieces.push(Piece::Operand(0));
+    }
+    if nulls == Nulls::NullIfAny {
+        pieces.push(Piece::Sql(" IS NOT NULL AND "));
+    }
+    if nulls != Nulls::NullIfFirst {
+        pieces.push(Piece::Operand(1));
+    }
+    pieces.push(Piece::Sql(" IS NOT NULL THEN "));
     pieces.extend(answer);
     pieces.push(Piece::Sql(" END"));
     pieces

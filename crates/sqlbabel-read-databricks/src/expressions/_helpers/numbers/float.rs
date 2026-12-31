@@ -93,7 +93,7 @@ fn width(operator: Option<Operator>, left: Kind, right: Kind) -> FloatWidth {
 }
 
 /// `node` in this width.
-fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
+pub(crate) fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
     let (value, rule) = match kind {
         Kind::Float(own) if own == width => return Ok(node),
         Kind::Float(_) => (FloatSource::Single, ToFloatRule::Nearest),

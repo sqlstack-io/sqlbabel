@@ -36,6 +36,9 @@ pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
                     (decimal.precision <= MAX_PRECISION).then_some(kind)
                 }
             },
+            by_itself: |left, right, wanted| {
+                storage(left.precision.max(right.precision)) >= wanted.precision
+            },
             cast: in_type,
         },
     )
@@ -43,15 +46,21 @@ pub(crate) fn extreme(operation: Operation) -> Option<Vec<Piece>> {
 
 fn float_extreme(pick: Pick, nulls: Nulls, nan: NanBeside) -> Vec<Piece> {
     let (first, second) = (Piece::Operand(0), Piece::Operand(1));
-    let mut pieces = Vec::new();
+    let mut pieces: Vec<Piece> = Vec::new();
+    if nulls != Nulls::Skipped {
+        pieces.push(Piece::Sql("if("));
+    }
+    if matches!(nulls, Nulls::NullIfAny | Nulls::NullIfFirst) {
+        pieces.push(first);
+    }
     if nulls == Nulls::NullIfAny {
-        pieces.extend([
-            Piece::Sql("if("),
-            first,
-            Piece::Sql(" IS NULL OR "),
-            second,
-            Piece::Sql(" IS NULL, NULL, "),
-        ]);
+        pieces.push(Piece::Sql(" IS NULL OR "));
+    }
+    if matches!(nulls, Nulls::NullIfAny | Nulls::NullIfSecond) {
+        pieces.push(second);
+    }
+    if nulls != Nulls::Skipped {
+        pieces.push(Piece::Sql(" IS NULL, NULL, "));
     }
     if nan == NanBeside::Wins {
         pieces.extend([
@@ -73,7 +82,7 @@ fn float_extreme(pick: Pick, nulls: Nulls, nan: NanBeside) -> Vec<Piece> {
         second,
         Piece::Sql(")"),
     ]);
-    if nulls == Nulls::NullIfAny {
+    if nulls != Nulls::Skipped {
         pieces.push(Piece::Sql(")"));
     }
     if nan == NanBeside::Wins {
@@ -109,4 +118,12 @@ fn in_type(side: Vec<Piece>, own: NumberType, wanted: NumberType) -> Option<Vec<
             })
             .collect(),
     )
+}
+
+/// The digits of the storage ClickHouse keeps a decimal of `digits` digits in.
+fn storage(digits: u8) -> u8 {
+    [9, 18, 38]
+        .into_iter()
+        .find(|stored| digits <= *stored)
+        .unwrap_or(MAX_PRECISION)
 }

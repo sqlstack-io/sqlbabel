@@ -214,6 +214,10 @@ pub enum Nulls {
     Skipped,
     /// NULL.
     NullIfAny,
+    /// NULL when it is the first. Writers use this where the second is a number written in the query, which is never NULL.
+    NullIfFirst,
+    /// NULL when it is the second, where the first is such a number.
+    NullIfSecond,
 }
 
 /// What `Extreme` compares.
@@ -259,6 +263,8 @@ pub struct ExtremeFunctions {
     pub nulls: Nulls,
     /// The type a side or an answer has there.
     pub stored: StoredType,
+    /// Whether they put two decimals in the last type, or one that holds as much, without being told.
+    pub by_itself: fn(DecimalType, DecimalType, DecimalType) -> bool,
     /// A side in another type.
     pub cast: CastSide,
 }

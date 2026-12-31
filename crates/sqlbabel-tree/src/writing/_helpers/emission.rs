@@ -39,10 +39,14 @@ fn operation_sql(
     }
     let recipe = (recipes.operation)(operation);
     let pieces = match recipes.both_sides {
-        Some(both_sides) if can_hide_an_error(operands) => {
-            recipe.and_then(|pieces| both_sides(operation, pieces))
-        }
-        _ => recipe,
+        Some(both_sides) => recipe.and_then(|pieces| {
+            if can_hide_an_error(operands) || repeats(&pieces, operands) {
+                both_sides(operation, pieces)
+            } else {
+                Some(pieces)
+            }
+        }),
+        None => recipe,
     }
     .ok_or(Refusal::NoRecipe { operation: name })?;
     let written = operands
@@ -59,6 +63,21 @@ fn operation_sql(
         }
     }
     Ok(sql)
+}
+
+/// Whether `pieces` use a side that is a greatest or a least more than once. Each level of a long list would then double the SQL. Both sides are worked out once instead.
+fn repeats(pieces: &[Piece], operands: &[Node]) -> bool {
+    operands.iter().enumerate().any(|(position, node)| {
+        let is_extreme = matches!(
+            node,
+            Node::Operation {
+                operation: Operation::Extreme { .. },
+                ..
+            }
+        );
+        let is_side = |piece: &&Piece| matches!(piece, Piece::Operand(at) if *at == position);
+        is_extreme && pieces.iter().filter(is_side).count() > 1
+    })
 }
 
 /// Whether an operand can divide by zero while the other one could be zero or NULL. Some warehouses then answer without working the divide out. A written number other than zero hides nothing.

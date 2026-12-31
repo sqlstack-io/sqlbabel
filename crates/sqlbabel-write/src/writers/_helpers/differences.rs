@@ -10,10 +10,11 @@ use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::main::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, ExtremeOf, NumberType, OnZero, Operation, Operator, PastRounding,
-    PastType, RemainderSign, Steps, WholeType,
+    DecimalType, DivideResult, ExtremeOf, NanBeside, Nulls, NumberType, OnZero, Operation,
+    Operator, PastRounding, PastType, Pick, RemainderSign, Steps, WholeType,
 };
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
+use sqlbabel_tree::tree::main::is_written_number::is_written_number;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::{Piece, Warehouse};
@@ -22,12 +23,12 @@ use crate::writers::_helpers::constant_types::{as_decimals, on_constant_types};
 use crate::writers::_helpers::float_limits::{
     equal_operations, other_limits, rounded_once, shortest,
 };
-use crate::writers::_helpers::float_sides::without_conversions;
-use crate::writers::_helpers::hidden_zero::{can_hide_as_zero, changes_zero};
+use crate::writers::_helpers::float_sides::{extreme_without_conversions, without_conversions};
+use crate::writers::_helpers::hidden_zero::{can_hide, can_hide_as_zero, changes_zero, skips_null};
 use crate::writers::_helpers::narrowed::{
     in_own_type, narrowed, on_written_types, tightened, wastes_digits,
 };
-use crate::writers::_helpers::own_conversion::converts_itself;
+use crate::writers::_helpers::own_conversion::{converts_itself, extreme_of_decimals};
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS,
@@ -55,7 +56,9 @@ fn settle_inside(
     else {
         return Ok((node.clone(), Vec::new()));
     };
-    if changes_zero(*operation) && operands.iter().any(can_hide_as_zero) {
+    if (changes_zero(*operation) && operands.iter().any(can_hide_as_zero))
+        || (skips_null(*operation) && operands.iter().any(can_hide))
+    {
         return Err(Refusal::NoRecipe {
             operation: UNNOTICED_INSIDE,
         });
@@ -104,15 +107,27 @@ fn settle_inside(
         Operation::FloatArithmetic { .. } | Operation::FloatDivide { .. }
     ) {
         without_conversions(operands, target.warehouse)
+    } else if let Operation::Extreme {
+        pick,
+        value: ExtremeOf::Float { nan, .. },
+        ..
+    } = source
+    {
+        let usual = (pick == Pick::Greatest) == (nan == NanBeside::Wins);
+        extreme_without_conversions(operands, usual, target.warehouse)
     } else {
         operands
     };
-    let operands = as_decimals(source, operands, target.warehouse);
+    let operands = as_decimals(source, operands, target.warehouse, inside);
     let mut written = on_constant_types(
         on_written_types(source, &operands),
         &operands,
         target.warehouse,
     );
+    written = without_needless_null(written, &operands);
+    if !inside {
+        written = extreme_of_decimals(written);
+    }
     if (recipe(written).is_none() || wastes_digits(written, target.warehouse))
         && let Some(other) = tightened(written)
         && recipe(other).is_some()
@@ -170,6 +185,22 @@ fn settle_inside(
         operands,
     };
     Ok((settled, used))
+}
+
+/// `operation`, without looking for NULL in a number written in the query.
+fn without_needless_null(operation: Operation, operands: &[Node]) -> Operation {
+    let mut other = operation;
+    if let Operation::Extreme { nulls, .. } = &mut other
+        && *nulls == Nulls::NullIfAny
+        && let [first, second] = operands
+    {
+        if is_written_number(second) {
+            *nulls = Nulls::NullIfFirst;
+        } else if is_written_number(first) {
+            *nulls = Nulls::NullIfSecond;
+        }
+    }
+    other
 }
 
 /// The type of the side of an add, a subtract or a multiply that is not at `position`.
@@ -345,6 +376,10 @@ fn keeps_every_digit(node: &Node) -> bool {
                 | Operation::Sign { .. }
                 | Operation::Round { .. }
                 | Operation::Remainder { .. }
+                | Operation::Extreme {
+                    value: ExtremeOf::Exact { .. },
+                    ..
+                }
                 | Operation::WholeToDecimal { .. },
             operands,
         } => operands.iter().all(keeps_every_digit),

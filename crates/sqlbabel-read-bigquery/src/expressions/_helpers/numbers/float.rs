@@ -78,7 +78,7 @@ pub(crate) fn float_round(
 }
 
 /// `node` in this width.
-fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
+pub(crate) fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
     let (value, rule) = match kind {
         Kind::Float(_) | Kind::DoubleNumber => return Ok(node),
         Kind::Decimal(decimal) | Kind::DecimalNumber(decimal) => (
