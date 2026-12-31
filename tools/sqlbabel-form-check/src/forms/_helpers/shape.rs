@@ -3,10 +3,10 @@
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
-    BelowZero, CheckedNull, DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource,
-    FloatWidth, Hides, NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation,
-    PastFloat, PastRounding, PastType, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding,
-    SignOf, SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
+    BelowZero, CheckedNull, CommonFails, DecimalType, DivideResult, ExtremeOf, FloatOnZero,
+    FloatSource, FloatWidth, Hides, NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower,
+    Operation, PastFloat, PastRounding, PastType, PowerLimit, PowerRules, RemainderSign, Replaces,
+    Rounding, SignOf, SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -222,6 +222,23 @@ fn operation_shape(operation: Operation) -> Json {
             counted,
             result,
         } => json!({"value": whole(value), "counted": counted, "result": whole(result)}),
+        Operation::Common {
+            of: _,
+            left,
+            right,
+            result,
+            past,
+            fails,
+        } => json!({
+            "left": whole(left),
+            "right": whole(right),
+            "result": whole(result),
+            "past": past_name(past),
+            "fails": match fails {
+                CommonFails::Never => "never",
+                CommonFails::ZeroAndLimits => "on zero and the type's limits",
+            },
+        }),
         Operation::TruthAsNumber(kind) => json!({"result": whole(kind)}),
         Operation::FloatReplace {
             width,

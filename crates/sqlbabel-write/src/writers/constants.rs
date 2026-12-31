@@ -30,6 +30,13 @@ pub const WRAPPED: KnownDifference = KnownDifference {
     largest_gap: "any size, but only where ClickHouse's own answer is wrong",
 };
 
+/// ClickHouse's `gcd` and `lcm` fail on numbers that have an answer.
+pub const COMMON_FAILS: KnownDifference = KnownDifference {
+    name: "ClickHouse gcd or lcm that fails",
+    reason: "ClickHouse's `gcd` and `lcm` fail with \"division by zero\" when a side is 0. They fail with \"out of range\" on a type's smallest number beside -1, and on the smallest and largest numbers of a signed answer of 64 bits or more. The SQL here gives the right number: `gcd(0, 5)` is 5, and `lcm(0, 5)` is 0.",
+    largest_gap: "none: no number changes, but an error can become the right number",
+};
+
 /// Databricks's `pmod` adds two negative whole numbers without checking the sum.
 pub const WRAPPED_PMOD: KnownDifference = KnownDifference {
     name: "Databricks pmod that wrapped round",

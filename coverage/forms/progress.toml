@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 32
+forms_with_requirements = 34
 forms_finished = 0
 
 [absolute-value.readers]
@@ -609,6 +609,57 @@ duckdb = { read = 18 }
 "duckdb to clickhouse" = { exact = 17, overflow_differs = 1 }
 "duckdb to duckdb" = { exact = 18 }
 
+[greatest-common-divisor.not_covered]
+"a NUMERIC column on PostgreSQL" = "it takes numbers with decimals too, and keeps them"
+"a signed number beside an unsigned one of 64 bits or more and no smaller, on ClickHouse" = "it turns one of them into another number first, so its answer can be wrong"
+"a 256-bit number on ClickHouse" = "not measured"
+
+[greatest-common-divisor.readers]
+snowflake = {}
+databricks = {}
+bigquery = {}
+postgres = { not_tested = 13 }
+clickhouse = { not_tested = 26 }
+duckdb = { not_tested = 21 }
+
+[greatest-common-divisor.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = {}
+"databricks to databricks" = {}
+"databricks to bigquery" = {}
+"databricks to postgres" = {}
+"databricks to clickhouse" = {}
+"databricks to duckdb" = {}
+"bigquery to snowflake" = {}
+"bigquery to databricks" = {}
+"bigquery to bigquery" = {}
+"bigquery to postgres" = {}
+"bigquery to clickhouse" = {}
+"bigquery to duckdb" = {}
+"postgres to snowflake" = { refused = 1, not_tested = 12 }
+"postgres to databricks" = { not_tested = 13 }
+"postgres to bigquery" = { refused = 13 }
+"postgres to postgres" = { not_tested = 13 }
+"postgres to clickhouse" = { not_tested = 13 }
+"postgres to duckdb" = { not_tested = 13 }
+"clickhouse to snowflake" = { refused = 3, not_tested = 23 }
+"clickhouse to databricks" = { refused = 3, not_tested = 23 }
+"clickhouse to bigquery" = { refused = 26 }
+"clickhouse to postgres" = { not_tested = 26 }
+"clickhouse to clickhouse" = { not_tested = 26 }
+"clickhouse to duckdb" = { refused = 1, not_tested = 25 }
+"duckdb to snowflake" = { refused = 2, not_tested = 19 }
+"duckdb to databricks" = { refused = 1, not_tested = 20 }
+"duckdb to bigquery" = { refused = 21 }
+"duckdb to postgres" = { not_tested = 21 }
+"duckdb to clickhouse" = { not_tested = 21 }
+"duckdb to duckdb" = { not_tested = 21 }
+
 [greatest-null-if-any-is-null.not_covered]
 "db.functions.greatest" = "takes a CASE around it, which comes with CASE's own forms"
 "pg.functions.conditional.greatest" = "takes a CASE around it, which comes with CASE's own forms"
@@ -941,6 +992,57 @@ duckdb = { read = 47 }
 "duckdb to postgres" = { exact = 47 }
 "duckdb to clickhouse" = { exact = 45, overflow_differs = 1, refused = 1 }
 "duckdb to duckdb" = { exact = 47 }
+
+[lowest-common-multiple.not_covered]
+"a NUMERIC column on PostgreSQL" = "it takes numbers with decimals too, and keeps them"
+"a signed number beside an unsigned one of 64 bits or more and no smaller, on ClickHouse" = "it turns one of them into another number first, so its answer can be wrong"
+"a 256-bit number on ClickHouse" = "not measured"
+
+[lowest-common-multiple.readers]
+snowflake = {}
+databricks = {}
+bigquery = {}
+postgres = { not_tested = 13 }
+clickhouse = { not_tested = 26 }
+duckdb = { not_tested = 21 }
+
+[lowest-common-multiple.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = {}
+"databricks to databricks" = {}
+"databricks to bigquery" = {}
+"databricks to postgres" = {}
+"databricks to clickhouse" = {}
+"databricks to duckdb" = {}
+"bigquery to snowflake" = {}
+"bigquery to databricks" = {}
+"bigquery to bigquery" = {}
+"bigquery to postgres" = {}
+"bigquery to clickhouse" = {}
+"bigquery to duckdb" = {}
+"postgres to snowflake" = { refused = 1, not_tested = 12 }
+"postgres to databricks" = { not_tested = 13 }
+"postgres to bigquery" = { refused = 13 }
+"postgres to postgres" = { not_tested = 13 }
+"postgres to clickhouse" = { not_tested = 13 }
+"postgres to duckdb" = { not_tested = 13 }
+"clickhouse to snowflake" = { refused = 3, not_tested = 23 }
+"clickhouse to databricks" = { refused = 3, not_tested = 23 }
+"clickhouse to bigquery" = { refused = 26 }
+"clickhouse to postgres" = { not_tested = 26 }
+"clickhouse to clickhouse" = { not_tested = 26 }
+"clickhouse to duckdb" = { refused = 1, not_tested = 25 }
+"duckdb to snowflake" = { refused = 4, not_tested = 17 }
+"duckdb to databricks" = { refused = 3, not_tested = 18 }
+"duckdb to bigquery" = { refused = 21 }
+"duckdb to postgres" = { not_tested = 21 }
+"duckdb to clickhouse" = { not_tested = 21 }
+"duckdb to duckdb" = { not_tested = 21 }
 
 [multiply.not_covered]
 "ch.functions.distance.l2squarednorm" = "writes a vector length elsewhere with a multiply; waits for vectors"

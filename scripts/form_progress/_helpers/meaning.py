@@ -19,6 +19,8 @@ from scripts.form_progress.constants import (
     ADD,
     AS_DECIMAL,
     CHECKED_NULL,
+    COMMON,
+    COMMON_DIVISOR,
     COUNT_BITS,
     COUNTED,
     DIGITS,
@@ -337,6 +339,10 @@ def _whole(*, step: Step, numbers: list[Fraction]) -> Fraction:
         return -numbers[0]
     if step.operation == COUNT_BITS:
         return Fraction((int(numbers[0]) % 2 ** step.settings[COUNTED]).bit_count())
+    if step.operation in COMMON:
+        first, second = (int(number) for number in numbers)
+        is_divisor: bool = step.operation == COMMON_DIVISOR
+        return Fraction(math.gcd(first, second) if is_divisor else math.lcm(first, second))
     if step.operation == ROUND_WHOLE:
         return signed_rounded(
             value=numbers[0], decimals=step.settings[DIGITS], rounding=step.settings[ROUNDING]

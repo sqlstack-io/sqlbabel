@@ -1,3 +1,4 @@
+pub(crate) mod common;
 pub(crate) mod count_bits;
 pub(crate) mod extreme;
 pub(crate) mod float_check;

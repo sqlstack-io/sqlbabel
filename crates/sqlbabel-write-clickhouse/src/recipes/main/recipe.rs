@@ -7,6 +7,7 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::functions::common::common;
 use crate::recipes::_helpers::functions::count_bits::count_bits;
 use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_function::float_function;
@@ -85,6 +86,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             counted,
             result,
         } => count_bits(value, counted, result),
+        Operation::Common { .. } => common(operation),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {
             operator,

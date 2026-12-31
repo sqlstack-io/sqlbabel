@@ -48,7 +48,9 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         }
         | Operation::FloatAbsolute(_) => Some(filled("ABS(#)")),
-        Operation::WholeAbsolute { .. } | Operation::CountBits { .. } => whole_function(operation),
+        Operation::WholeAbsolute { .. }
+        | Operation::CountBits { .. }
+        | Operation::Common { .. } => whole_function(operation),
         Operation::Sign { value, result } => sign(value, result),
         Operation::FloatSign { width, zero } => Some(float_sign(width, zero)),
         Operation::FloatArithmetic {

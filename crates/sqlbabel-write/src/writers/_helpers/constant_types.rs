@@ -32,23 +32,12 @@ pub(crate) fn on_constant_types(
         (*left, *right) = (kind(0, *left, *right), kind(1, *right, *left));
         return typed;
     }
-    let Operation::WholeArithmetic {
-        operator,
-        left,
-        right,
-        result,
-        past,
-    } = operation
-    else {
-        return operation;
-    };
-    Operation::WholeArithmetic {
-        operator,
-        left: kind(0, left, right),
-        right: kind(1, right, left),
-        result,
-        past,
+    if let Operation::WholeArithmetic { left, right, .. } | Operation::Common { left, right, .. } =
+        &mut typed
+    {
+        (*left, *right) = (kind(0, *left, *right), kind(1, *right, *left));
     }
+    typed
 }
 
 /// `operands` of a decimal operation, with a whole number written as a decimal where `warehouse` would not make it one. With no decimal beside it, it would be worked out in whole numbers, which hold fewer digits. ClickHouse also squeezes it into the storage of the decimal beside it, and in a remainder DuckDB counts it as 10 digits, which can make the answer floating point. In a greatest or least Databricks and DuckDB count it as 10 or more too, which matters to an operation around it (`inside`) and beside many decimals.

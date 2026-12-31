@@ -126,6 +126,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Absolute { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
+        | Operation::Common { .. }
         | Operation::MayHideFailure(_) => None,
     }
 }

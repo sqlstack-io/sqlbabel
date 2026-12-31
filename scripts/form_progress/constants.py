@@ -146,6 +146,13 @@ DIGITS: str = "digits"
 SAME_VALUE: str = "same value"
 COUNT_BITS: str = "count of the 1 bits"
 COUNTED: str = "counted"
+COMMON_DIVISOR: str = "greatest common divisor"
+COMMON_MULTIPLE: str = "lowest common multiple"
+COMMON: tuple[str, ...] = (COMMON_DIVISOR, COMMON_MULTIPLE)
+FAILS: str = "fails"
+NEVER: str = "never"
+ZERO_AND_LIMITS: str = "on zero and the type's limits"
+FEWEST_LIMITED_BITS: int = 64
 NEGATE_WHOLE: str = "negate a whole number"
 ROUND_WHOLE: str = "round a whole number"
 AS_DECIMAL: str = "whole number as a decimal"
@@ -186,7 +193,7 @@ PAST: str = "past"
 WRAPS: str = "wraps"
 MULTIPLE_BELOW: str = "multiple below"
 WRAPS_BEFORE_CUT: str = "wraps before digits are cut"
-DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: ERROR, NAN: NO_NAN}
+DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: ERROR, NAN: NO_NAN, FAILS: NEVER}
 SIGNED_128: str = "signed 128-bit"
 SETTINGS: dict[str, tuple[str, ...]] = {
     DIVIDE: (ROUNDING, ON_ZERO),
@@ -220,6 +227,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(EXTREMES, (NULLS,)),
     **dict.fromkeys(FLOAT_EXTREMES, (NULLS, NAN)),
     COUNT_BITS: (COUNTED,),
+    **dict.fromkeys(COMMON, (PAST, FAILS)),
     NEGATE_WHOLE: (PAST,),
     ROUND_WHOLE: (DIGITS, ROUNDING, PAST),
     AS_DECIMAL: (),
@@ -245,6 +253,7 @@ MISSED_ZERO: str = "divide by zero that went unnoticed"
 MISSED_ROOT: str = "square root of a negative number that went unnoticed"
 MISSED_FAILURES: tuple[str, ...] = (MISSED_ZERO, MISSED_ROOT)
 WRAPPED: str = "ClickHouse answer that wrapped round"
+COMMON_FAILS: str = "ClickHouse gcd or lcm that fails"
 WRAPPED_PMOD: str = "Databricks pmod that wrapped round"
 WRAPPED_ROUNDING: str = "rounding past 38 digits that wrapped round"
 ROUNDED_DOWN: str = "ClickHouse rounded down on unsigned overflow"

@@ -1,0 +1,292 @@
+# What the greatest common divisor means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types are the
+# ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+form = "Greatest common divisor"
+
+[not_covered.columns]
+"a NUMERIC column on PostgreSQL" = "it takes numbers with decimals too, and keeps them"
+"a signed number beside an unsigned one of 64 bits or more and no smaller, on ClickHouse" = "it turns one of them into another number first, so its answer can be wrong"
+"a 256-bit number on ClickHouse" = "not measured"
+
+[[left_out]]
+claim = "a NUMERIC column on PostgreSQL"
+warehouse = "postgres"
+refused = [
+  { sql = "gcd(a, b)", a = [10, 2], b = [10, 2] },
+  { sql = "gcd(a, b)", a = [10, 0], b = "int32" },
+]
+read = { sql = "gcd(a, b)", a = "int32", b = "int32" }
+
+[[left_out]]
+claim = "a signed number beside an unsigned one of 64 bits or more and no smaller, on ClickHouse"
+warehouse = "clickhouse"
+refused = [
+  { sql = "gcd(a, b)", a = "int64", b = "uint64" },
+  { sql = "gcd(a, b)", a = "uint64", b = "int64" },
+  { sql = "gcd(a, b)", a = "int8", b = "uint64" },
+  { sql = "gcd(a, b)", a = "uint128", b = "int128" },
+  { sql = "gcd(a, b)", a = "int64", b = "uint128" },
+]
+read = { sql = "gcd(a, b)", a = "int64", b = "uint32" }
+
+[[left_out]]
+claim = "a 256-bit number on ClickHouse"
+warehouse = "clickhouse"
+refused = [
+  { sql = "gcd(a, b)", a = "int256", b = "int256" },
+  { sql = "gcd(a, b)", a = "uint256", b = "uint8" },
+]
+read = { sql = "gcd(a, b)", a = "uint128", b = "uint128" }
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.gcd"]
+sql = "gcd(a, b)"
+operation = "greatest common divisor"
+operands = ["a", "b"]
+types = [
+  { a = "int32", b = "int32", result = "int32" },
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int16", b = "int32", result = "int32" },
+  { a = "int32", b = "int16", result = "int32" },
+  { a = "int32", b = "int64", result = "int64" },
+  { a = "int64", b = "int16", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.gcd"]
+sql = "gcd(a, 12)"
+operation = "greatest common divisor"
+constant_type = "int32"
+operands = ["a", "12"]
+types = [
+  { a = "int16", result = "int32" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.gcd"]
+sql = "gcd(-6, a)"
+operation = "greatest common divisor"
+constant_type = "int32"
+operands = ["-6", "a"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.gcd"]
+sql = "gcd(a + b, b)"
+operation = "greatest common divisor"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "b"]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.gcd"]
+sql = "gcd(a, b) + b"
+operation = "add whole numbers"
+operands = [{ operation = "greatest common divisor", operands = ["a", "b"] }, "b"]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.gcd"]
+sql = "gcd(a, a % b)"
+operation = "greatest common divisor"
+hides = "beside NULL"
+operands = ["a", { operation = "remainder", operands = ["a", "b"], sign = "the dividend's", on_zero = "error" }]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.gcd"]
+sql = "gcd(a, b)"
+operation = "greatest common divisor"
+operands = ["a", "b"]
+types = [
+  { a = "int8", b = "int8", result = "int64" },
+  { a = "int16", b = "int16", result = "int64" },
+  { a = "int32", b = "int32", result = "int64" },
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int128", b = "int128", result = "int128" },
+  { a = "uint8", b = "uint8", result = "int64" },
+  { a = "uint16", b = "uint16", result = "int64" },
+  { a = "uint32", b = "uint32", result = "int64" },
+  { a = "uint64", b = "uint64", result = "int128" },
+  { a = "int32", b = "int64", result = "int64" },
+  { a = "int64", b = "uint64", result = "int128" },
+  { a = "uint32", b = "int32", result = "int64" },
+  { a = "uint64", b = "int8", result = "int128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.greatest-common-divisor"]
+sql = "greatest_common_divisor(a, b)"
+operation = "greatest common divisor"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.gcd"]
+sql = "gcd(a, 12)"
+operation = "greatest common divisor"
+constant_type = "int32"
+operands = ["a", "12"]
+types = [
+  { a = "int32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.gcd"]
+sql = "gcd(a, 12)"
+operation = "greatest common divisor"
+constant_type = "int64"
+operands = ["a", "12"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.gcd"]
+sql = "gcd(a, 12)"
+operation = "greatest common divisor"
+constant_type = "uint64"
+operands = ["a", "12"]
+types = [
+  { a = "uint64", result = "int128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.gcd"]
+sql = "gcd(-6, a)"
+operation = "greatest common divisor"
+constant_type = "int64"
+operands = ["-6", "a"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.gcd"]
+sql = "gcd(a + b, b)"
+operation = "greatest common divisor"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "b"]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.gcd"]
+sql = "gcd(a, b) + b"
+operation = "add whole numbers"
+operands = [{ operation = "greatest common divisor", operands = ["a", "b"] }, "b"]
+types = [
+  { a = "int32", b = "int32", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.gcd"]
+sql = "gcd(a, a % b)"
+operation = "greatest common divisor"
+hides = "after NULL"
+operands = ["a", { operation = "remainder", operands = ["a", "b"], sign = "the dividend's", on_zero = "error" }]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.gcd"]
+sql = "gcd(a, b)"
+operation = "greatest common divisor"
+fails = "on zero and the type's limits"
+operands = ["a", "b"]
+types = [
+  { a = "int8", b = "int8", result = "int16" },
+  { a = "uint8", b = "uint8", result = "uint16" },
+  { a = "int16", b = "int16", result = "int32" },
+  { a = "uint16", b = "uint16", result = "uint32" },
+  { a = "int32", b = "int32", result = "int64" },
+  { a = "uint32", b = "uint32", result = "uint64" },
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "uint64", b = "uint64", result = "uint64" },
+  { a = "int128", b = "int128", result = "int128" },
+  { a = "uint128", b = "uint128", result = "uint128" },
+  { a = "int8", b = "uint8", result = "int16" },
+  { a = "uint32", b = "int32", result = "int64" },
+  { a = "int64", b = "uint32", result = "int64" },
+  { a = "uint32", b = "int64", result = "int64" },
+  { a = "int32", b = "int64", result = "int64" },
+  { a = "int128", b = "uint64", result = "int128" },
+  { a = "uint8", b = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.gcd"]
+sql = "gcd(a, 12)"
+operation = "greatest common divisor"
+constant_type = "uint8"
+fails = "on zero and the type's limits"
+operands = ["a", "12"]
+types = [
+  { a = "int8", result = "int16" },
+  { a = "int32", result = "int64" },
+  { a = "int64", result = "int64" },
+  { a = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.gcd"]
+sql = "gcd(a, -1)"
+operation = "greatest common divisor"
+constant_type = "int8"
+fails = "on zero and the type's limits"
+operands = ["a", "-1"]
+types = [
+  { a = "int8", result = "int16" },
+  { a = "int32", result = "int64" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.gcd"]
+sql = "gcd(a + b, b)"
+operation = "greatest common divisor"
+fails = "on zero and the type's limits"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "b"]
+types = [
+  { a = "int16", b = "int16", inner = "int32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.gcd"]
+sql = "gcd(a, b) + b"
+operation = "add whole numbers"
+operands = [{ operation = "greatest common divisor", operands = ["a", "b"], fails = "on zero and the type's limits" }, "b"]
+types = [
+  { a = "int16", b = "int16", inner = "int32", result = "int64" },
+]

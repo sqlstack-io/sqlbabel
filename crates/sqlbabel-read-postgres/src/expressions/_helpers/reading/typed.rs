@@ -7,6 +7,7 @@ use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::models::{DecimalConstant, Node, TypedColumn, Unread, Value};
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
+use crate::expressions::_helpers::functions::common;
 use crate::expressions::_helpers::functions::count_bits::{as_bits, count_bits};
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::power::power;
@@ -38,6 +39,9 @@ pub(crate) fn typed(
             .map(|argument| typed(argument, columns))
             .collect::<Result<Vec<_>, _>>()?;
         return extreme::extreme(asked, sides);
+    }
+    if let Some((of, left, right)) = common::asked(expression) {
+        return common::common(of, typed(left, columns)?, typed(right, columns)?);
     }
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),

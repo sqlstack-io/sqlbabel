@@ -5,9 +5,10 @@ from __future__ import annotations
 from fractions import Fraction
 
 from scripts.form_progress._helpers.floats import float_answer, is_answer
-from scripts.form_progress._helpers.meaning import values_of, worked_out
+from scripts.form_progress._helpers.meaning import divides_by_zero, values_of, worked_out
 from scripts.form_progress._helpers.steps import is_float_answer, steps_of
-from scripts.form_progress.constants import POWER_LIMITS
+from scripts.form_progress.constants import FAILS, POWER_LIMITS, ZERO_AND_LIMITS
+from scripts.form_progress.main.common_failure import common_failure
 from scripts.form_progress.main.must_fail import must_fail
 from scripts.form_progress.main.power_steps import power_steps
 from scripts.form_progress.models import Requirement, Worked, WorkedFloat
@@ -37,9 +38,18 @@ def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
 
 
 def _is_exact_answer(*, requirement: Requirement, row: Row, own: Answer) -> bool:
-    """The same for a decimal or a whole number. A failure is judged beside another warehouse's."""
+    """The same for a decimal or a whole number. Other failures are judged beside other answers."""
+    failure: str | None = common_failure(requirement=requirement, row=row)
+    if failure:
+        return own == {"error": failure}
     if isinstance(own, dict):
-        return True
+        return not any(
+            step.settings.get(FAILS) == ZERO_AND_LIMITS for step in steps_of(requirement.asks)
+        ) or divides_by_zero(
+            operand=requirement.asks,
+            values=values_of(requirement=requirement, row=row),
+            requirement=requirement,
+        )
     try:
         worked: Worked = worked_out(
             operand=requirement.asks,

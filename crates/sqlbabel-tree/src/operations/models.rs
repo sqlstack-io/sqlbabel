@@ -98,6 +98,21 @@ pub enum Operation {
         /// The answer's type.
         result: WholeType,
     },
+    /// The greatest number that divides two whole numbers, or the lowest one that both divide. It is exact and never below zero. Beside 0, the greatest divisor is the other number without its sign, and the lowest multiple is 0.
+    Common {
+        /// Which of the two.
+        of: CommonOf,
+        /// The first one's type.
+        left: WholeType,
+        /// The second one's type.
+        right: WholeType,
+        /// The answer's type.
+        result: WholeType,
+        /// What an answer outside that type does.
+        past: PastType,
+        /// Which numbers fail although they have an answer.
+        fails: CommonFails,
+    },
     /// A whole number rounded once to a written number of digits.
     WholeRound {
         /// Its type.
@@ -231,6 +246,24 @@ pub enum Operation {
     },
     /// An operation on two values, as a warehouse works it out that can answer without noticing that one of them fails, on a divide by zero for one. Whether it does depends on how the table is stored.
     MayHideFailure(Hides),
+}
+
+/// Which of the two `Common` gives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CommonOf {
+    /// The greatest common divisor.
+    Divisor,
+    /// The lowest common multiple.
+    Multiple,
+}
+
+/// Which numbers `Common` fails on although they have an answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CommonFails {
+    /// None.
+    Never,
+    /// ClickHouse's: 0 on either side, the smallest number of a signed type beside -1 of another, and, where the answer's type is signed and has 64 bits or more, the smallest or largest number of that type on either side.
+    ZeroAndLimits,
 }
 
 /// Which of two values `Extreme` gives.
