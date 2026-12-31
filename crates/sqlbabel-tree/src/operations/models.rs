@@ -89,6 +89,15 @@ pub enum Operation {
         /// The answer's type.
         result: WholeType,
     },
+    /// How many bits are 1 in a whole number written in `counted` bits. One below zero is written as 2 to that power more than it is, so -1 has `counted` of them. Only the lowest bits are counted of one that needs more. The result holds every answer.
+    CountBits {
+        /// Its type.
+        value: WholeType,
+        /// The bits it is written in, at most 256.
+        counted: u16,
+        /// The answer's type.
+        result: WholeType,
+    },
     /// A whole number rounded once to a written number of digits.
     WholeRound {
         /// Its type.

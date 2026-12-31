@@ -217,6 +217,11 @@ fn operation_shape(operation: Operation) -> Json {
                 CheckedNull::False => "false",
             },
         }),
+        Operation::CountBits {
+            value,
+            counted,
+            result,
+        } => json!({"value": whole(value), "counted": counted, "result": whole(result)}),
         Operation::TruthAsNumber(kind) => json!({"result": whole(kind)}),
         Operation::FloatReplace {
             width,

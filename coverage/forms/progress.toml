@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 31
+forms_with_requirements = 32
 forms_finished = 0
 
 [absolute-value.readers]
@@ -150,6 +150,59 @@ duckdb = { read = 20 }
 "duckdb to postgres" = { exact = 17, known_difference = 3 }
 "duckdb to clickhouse" = { exact = 19, overflow_differs = 1 }
 "duckdb to duckdb" = { exact = 20 }
+
+[count-the-1-bits-in-a-number.not_covered]
+"ch.functions.bit.bithammingdistance" = "counts the bits in which two numbers differ, which waits for Bitwise XOR"
+"dd.functions.bitstring.bit-count" = "counts the bits of a bit string, which comes with Bit strings"
+"pg.functions.binarystring.bit-count" = "counts the bits of bytes, which are not numbers"
+"a floating-point column on ClickHouse" = "counts the bits it is stored in, not those of the number"
+"a SMALLINT, or another number of bits, on PostgreSQL" = "a SMALLINT cannot be turned into bits by itself, and only 8, 16, 32 and 64 were measured"
+
+[count-the-1-bits-in-a-number.readers]
+snowflake = {}
+databricks = { read = 7 }
+bigquery = { read = 3 }
+postgres = { read = 10 }
+clickhouse = { read = 15 }
+duckdb = { read = 11 }
+
+[count-the-1-bits-in-a-number.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = { exact = 4, overflow_differs = 3 }
+"databricks to databricks" = { exact = 7 }
+"databricks to bigquery" = { exact = 4, overflow_differs = 3 }
+"databricks to postgres" = { exact = 6, overflow_differs = 1 }
+"databricks to clickhouse" = { exact = 7 }
+"databricks to duckdb" = { exact = 7 }
+"bigquery to snowflake" = { exact = 1, overflow_differs = 2 }
+"bigquery to databricks" = { exact = 3 }
+"bigquery to bigquery" = { exact = 3 }
+"bigquery to postgres" = { exact = 3 }
+"bigquery to clickhouse" = { exact = 3 }
+"bigquery to duckdb" = { exact = 3 }
+"postgres to snowflake" = { exact = 9, overflow_differs = 1 }
+"postgres to databricks" = { exact = 10 }
+"postgres to bigquery" = { exact = 9, overflow_differs = 1 }
+"postgres to postgres" = { exact = 10 }
+"postgres to clickhouse" = { exact = 10 }
+"postgres to duckdb" = { exact = 10 }
+"clickhouse to snowflake" = { exact = 11, refused = 4 }
+"clickhouse to databricks" = { exact = 11, refused = 4 }
+"clickhouse to bigquery" = { exact = 11, refused = 4 }
+"clickhouse to postgres" = { exact = 11, refused = 4 }
+"clickhouse to clickhouse" = { exact = 15 }
+"clickhouse to duckdb" = { exact = 12, refused = 3 }
+"duckdb to snowflake" = { exact = 8, overflow_differs = 2, refused = 1 }
+"duckdb to databricks" = { exact = 10, refused = 1 }
+"duckdb to bigquery" = { exact = 8, overflow_differs = 2, refused = 1 }
+"duckdb to postgres" = { exact = 10, refused = 1 }
+"duckdb to clickhouse" = { exact = 11 }
+"duckdb to duckdb" = { exact = 11 }
 
 [divide-0-on-zero-or-null.not_covered]
 "a floating-point column" = "next, with floating-point rows"

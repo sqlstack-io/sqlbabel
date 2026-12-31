@@ -7,6 +7,7 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::functions::count_bits::count_bits;
 use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_function::float_function;
 use crate::recipes::_helpers::functions::round::round_decimal;
@@ -48,6 +49,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         }
         | Operation::FloatAbsolute(_) => Some(filled("ABS(#)")),
         Operation::WholeAbsolute { value, .. } => whole_absolute(value),
+        Operation::CountBits { value, counted, .. } => count_bits(value, counted),
         Operation::Sign { value, result } => sign(value, result),
         Operation::FloatSign { width, zero } => Some(float_sign(width, zero)),
         Operation::FloatArithmetic {

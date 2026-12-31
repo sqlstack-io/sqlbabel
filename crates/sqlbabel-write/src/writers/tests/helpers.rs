@@ -12,6 +12,11 @@ pub(crate) const DIGIT: DecimalType = DecimalType {
     scale: 0,
 };
 
+pub(crate) const BIGINT: WholeType = WholeType {
+    bits: 64,
+    signed: true,
+};
+
 const MOST_DIGITS: DecimalType = DecimalType {
     precision: 38,
     scale: 0,

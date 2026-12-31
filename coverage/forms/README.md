@@ -142,6 +142,8 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   second side comes back as it is, also when it is NULL, NaN or infinite. A failure of the first side is never replaced.
 - `worked_out` of the same: `when needed`, where a replacement that would fail does no harm on a row that keeps its
   first side, or `always`, where it fails there too. SQL is refused for a warehouse that would fail on other rows than the source.
+- `counted` of a `count of the 1 bits`: the bits the number is written in first. One below zero is written as 2 to that power
+  more than it is, so -1 has that many. Databricks and BigQuery count in 64 whatever the type.
 - `nan` of a `greatest floating-point number` or a `least floating-point number`: `wins` when one NaN makes the answer NaN,
   or `skipped` when only NaNs do. Of 0 and -0, the first is the answer.
 - `as_float` in `types`: how each side that is another type becomes floating point first. `nearest` rounds

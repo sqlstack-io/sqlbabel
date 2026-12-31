@@ -14,7 +14,7 @@ use crate::writers::constants::{
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
-    DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
+    BIGINT, DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
     column_times_divide, digit_divide, divide_to_one_decimal, float_divide, float_power,
     greatest_beside_digit, is_nan, missed_root, nan_replaced, plain_column, plus_column,
     postgres_arithmetic, postgres_divide, safe_divide, unsigned_round, whole_add, whole_sum,
@@ -1044,4 +1044,24 @@ fn given_a_replacement_that_can_fail_when_its_failure_would_count_on_one_side_on
             test_case.description
         );
     }
+}
+
+#[test]
+fn given_a_column_named_like_a_lambdas_own_name_when_counting_bits_then_it_stays_outside_it() {
+    let count = Node::Operation {
+        operation: Operation::CountBits {
+            value: BIGINT,
+            counted: 64,
+            result: BIGINT,
+        },
+        operands: vec![plain_column("I")],
+    };
+
+    let sql = write(&count, Warehouse::Snowflake, Differences::Refused).map(|written| written.sql);
+
+    let lambda = sql.as_deref().ok().and_then(|sql| sql.split_once("->"));
+    assert_eq!(
+        lambda.map(|(before, inside)| (before.contains("\"I\""), inside.contains("\"I\""))),
+        Some((true, false))
+    );
 }

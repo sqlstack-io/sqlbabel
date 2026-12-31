@@ -5,6 +5,7 @@ use sqlbabel_tree::operations::main::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{OnZero, Operation, PastRounding, PastType, Steps};
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::functions::count_bits::count_bits;
 use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_function::float_function;
 use crate::recipes::_helpers::functions::round::round;
@@ -49,6 +50,11 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         }
         | Operation::FloatAbsolute(_) => Some(filled("ABS(#)")),
         Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
+        Operation::CountBits {
+            value,
+            counted,
+            result,
+        } => count_bits(value, counted, result),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic { operator, past, .. } => float_arithmetic(operator, past),
         Operation::FloatDivide {

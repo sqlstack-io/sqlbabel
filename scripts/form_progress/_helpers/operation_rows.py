@@ -14,6 +14,7 @@ from scripts.form_progress.constants import (
     AS_FLOAT,
     BESIDE_ROUNDED,
     BIGINT_LIMIT,
+    COUNTED,
     DIVIDE,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
@@ -215,6 +216,21 @@ def rows_beside_a_constant(*, requirement: Requirement, step: Step) -> list[Row]
     )
     rows: list[Row] = [(pair[place],) for pair in texts]
     return [row for row in rows if are_held(requirement=requirement, row=row)]
+
+
+def bit_rows(*, requirement: Requirement, step: Step) -> list[Row]:
+    """Numbers on both sides of each width a warehouse may count in, and every other bit."""
+    name: str | None = column_of(operand=step.operands[0], requirement=requirement)
+    if name is None or len(requirement.columns) > 1:
+        return []
+    kind: NumberType = requirement.columns[name]
+    if not isinstance(kind, WholeType):
+        return []
+    edges: set[int] = {1 << bits for bits in (7, 8, 15, 16, 31, 32, 63, 64, step.settings[COUNTED])}
+    sizes: set[int] = {edge + near for edge in edges for near in (-1, 0, 1)}
+    alternate: int = ((1 << kind.bits) - 1) // 3
+    numbers: set[int] = {*sizes, *(-size for size in sizes), alternate, 2 * alternate, ~alternate}
+    return [(str(number),) for number in sorted(numbers) if holds(kind=kind, number=number)]
 
 
 def divide_rows(*, requirement: Requirement, step: Step) -> list[Row]:
