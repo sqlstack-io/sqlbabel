@@ -589,12 +589,12 @@ clickhouse = { read = 45, not_read = 1 }
 duckdb = { read = 45 }
 
 [greatest-skipping-nulls.directions]
-"snowflake to snowflake" = { exact = 26, known_difference = 2 }
-"snowflake to databricks" = { exact = 26, known_difference = 2 }
-"snowflake to bigquery" = { exact = 22, known_difference = 2, overflow_differs = 4 }
-"snowflake to postgres" = { exact = 26, known_difference = 2 }
-"snowflake to clickhouse" = { exact = 24, known_difference = 2, overflow_differs = 2 }
-"snowflake to duckdb" = { exact = 26, known_difference = 2 }
+"snowflake to snowflake" = { exact = 28 }
+"snowflake to databricks" = { exact = 28 }
+"snowflake to bigquery" = { exact = 24, overflow_differs = 4 }
+"snowflake to postgres" = { exact = 28 }
+"snowflake to clickhouse" = { exact = 26, overflow_differs = 2 }
+"snowflake to duckdb" = { exact = 28 }
 "databricks to snowflake" = { exact = 39 }
 "databricks to databricks" = { exact = 39 }
 "databricks to bigquery" = { exact = 39 }
@@ -703,12 +703,12 @@ clickhouse = { read = 45, not_read = 1 }
 duckdb = { read = 45 }
 
 [least-skipping-nulls.directions]
-"snowflake to snowflake" = { exact = 26, known_difference = 2 }
-"snowflake to databricks" = { exact = 26, known_difference = 2 }
-"snowflake to bigquery" = { exact = 22, known_difference = 2, overflow_differs = 4 }
-"snowflake to postgres" = { exact = 26, known_difference = 2 }
-"snowflake to clickhouse" = { exact = 24, known_difference = 2, overflow_differs = 2 }
-"snowflake to duckdb" = { exact = 26, known_difference = 2 }
+"snowflake to snowflake" = { exact = 28 }
+"snowflake to databricks" = { exact = 28 }
+"snowflake to bigquery" = { exact = 24, overflow_differs = 4 }
+"snowflake to postgres" = { exact = 28 }
+"snowflake to clickhouse" = { exact = 26, overflow_differs = 2 }
+"snowflake to duckdb" = { exact = 28 }
 "databricks to snowflake" = { exact = 39 }
 "databricks to databricks" = { exact = 39 }
 "databricks to bigquery" = { exact = 39 }

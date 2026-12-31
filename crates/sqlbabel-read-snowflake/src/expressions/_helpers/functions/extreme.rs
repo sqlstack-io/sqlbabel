@@ -3,7 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::main::exact_extreme::exact_extreme;
 use sqlbabel_tree::operations::models::{
-    DecimalType, ExtremeOf, FloatWidth, NanBeside, Nulls, NumberType, Pick,
+    DecimalType, ExtremeOf, FloatWidth, NanBeside, Nulls, NumberType, Operation, Pick,
 };
 use sqlbabel_tree::tree::main::extreme_in_order::extreme_in_order;
 use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
@@ -63,7 +63,7 @@ pub(crate) fn extreme(
         right,
         result,
     };
-    let node = extreme_in_order(asked, (sides, result), of, between).ok_or(Unread::Unsupported)?;
+    let node = extreme_in_order(asked, (sides, result), of, joined).ok_or(Unread::Unsupported)?;
     Ok((node, ColumnType::Decimal(decimal)))
 }
 
@@ -82,6 +82,21 @@ fn float_extreme(
         .map(|(node, kind)| Ok((to_float(node, kind, width)?, ())))
         .collect::<Result<Vec<(Node, ())>, Unread>>()?;
     let of = |(), ()| ExtremeOf::Float { width, nan };
-    let node = extreme_in_order(asked, (sides, ()), of, between).ok_or(Unread::Unsupported)?;
+    let node = extreme_in_order(asked, (sides, ()), of, joined).ok_or(Unread::Unsupported)?;
     Ok((node, ColumnType::Float(width)))
+}
+
+/// `operation` on `left` and `right`. The functions that skip NULL always work out both sides.
+fn joined(operation: Operation, left: Node, right: Node) -> Node {
+    if let Operation::Extreme {
+        nulls: Nulls::Skipped,
+        ..
+    } = operation
+    {
+        return Node::Operation {
+            operation,
+            operands: vec![left, right],
+        };
+    }
+    between(operation, left, right)
 }
