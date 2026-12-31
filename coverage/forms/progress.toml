@@ -314,7 +314,7 @@ snowflake = { read = 26 }
 databricks = { read = 39 }
 bigquery = { read = 29 }
 postgres = { read = 33 }
-clickhouse = { read = 43 }
+clickhouse = { read = 45 }
 duckdb = { read = 38 }
 
 [negate.directions]
@@ -342,12 +342,12 @@ duckdb = { read = 38 }
 "postgres to postgres" = { exact = 33 }
 "postgres to clickhouse" = { exact = 30, known_difference = 3 }
 "postgres to duckdb" = { exact = 24, known_difference = 3, overflow_differs = 4, refused = 2 }
-"clickhouse to snowflake" = { exact = 20, known_difference = 10, overflow_differs = 2, known_difference_and_overflow_differs = 9, refused = 2 }
-"clickhouse to databricks" = { exact = 20, known_difference = 6, overflow_differs = 2, known_difference_and_overflow_differs = 13, refused = 2 }
-"clickhouse to bigquery" = { exact = 19, known_difference = 13, known_difference_and_overflow_differs = 10, refused = 1 }
-"clickhouse to postgres" = { exact = 17, known_difference = 11, overflow_differs = 2, known_difference_and_overflow_differs = 13 }
-"clickhouse to clickhouse" = { exact = 43 }
-"clickhouse to duckdb" = { exact = 20, known_difference = 7, overflow_differs = 2, known_difference_and_overflow_differs = 13, refused = 1 }
+"clickhouse to snowflake" = { exact = 21, known_difference = 10, overflow_differs = 2, known_difference_and_overflow_differs = 9, refused = 3 }
+"clickhouse to databricks" = { exact = 21, known_difference = 6, overflow_differs = 2, known_difference_and_overflow_differs = 13, refused = 3 }
+"clickhouse to bigquery" = { exact = 20, known_difference = 13, known_difference_and_overflow_differs = 10, refused = 2 }
+"clickhouse to postgres" = { exact = 19, known_difference = 11, overflow_differs = 2, known_difference_and_overflow_differs = 13 }
+"clickhouse to clickhouse" = { exact = 45 }
+"clickhouse to duckdb" = { exact = 21, known_difference = 7, overflow_differs = 2, known_difference_and_overflow_differs = 13, refused = 2 }
 "duckdb to snowflake" = { exact = 23, overflow_differs = 14, refused = 1 }
 "duckdb to databricks" = { exact = 35, overflow_differs = 3 }
 "duckdb to bigquery" = { exact = 22, known_difference = 2, overflow_differs = 13, refused = 1 }

@@ -15,6 +15,9 @@ use crate::expressions::models::Kind;
 /// The most digits a decimal has in signed 128 bits. One more can wrap round.
 const MAX_PRECISION: u8 = 38;
 
+/// The digits 256 bits hold. A column can have them, and `divideDecimal` always does, but no `+`, `-` or `*` of one is read.
+const MOST_STORED: u8 = 76;
+
 /// A 38-digit answer can wrap round without an error, which the steps say.
 pub(crate) fn arithmetic(
     operator: Operator,
@@ -98,7 +101,8 @@ pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread
     let Kind::Decimal(decimal) = kind else {
         return Err(Unread::UnsupportedTypes);
     };
-    let past = if may_be_smallest(&value, stored_digits(decimal.precision)?) {
+    let stored = stored_digits(decimal.precision).unwrap_or(MOST_STORED);
+    let past = if may_be_smallest(&value, stored) {
         PastType::Wraps
     } else {
         PastType::Error

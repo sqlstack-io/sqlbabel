@@ -57,7 +57,8 @@ as:
   numbers`, `multiply whole numbers`, `negate a whole number`
   and `round a whole number`.
 - `operands`: which input goes first. One that is a table is an operation of its own, and one that is a
-  list of two is the same operation again. `inner` in `types` is the type the warehouse gives its answer.
+  list of two is the same operation again. `inner` in `types` is the type the warehouse gives its answer, and
+  `inner_type` that type where the operation asks for a smaller one, as ClickHouse's `divideDecimal` does.
 - `constant_type`: the type the warehouse gives the number written in the expression.
 - `rounding` and `on_zero`: how a divide ends. An add, a subtract and a multiply round halves away from zero.
 - `digits` and `rounding` of a `round` or a `round a whole number`: the decimals it keeps, or below zero how many digits before the point
