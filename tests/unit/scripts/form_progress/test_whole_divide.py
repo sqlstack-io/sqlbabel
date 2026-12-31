@@ -16,6 +16,7 @@ from scripts.form_requirements.models import DecimalType, WholeType
 from tests.unit.scripts.form_progress._test_types import (
     AnswersTestCase,
     QuotientLimitTestCase,
+    QuotientRowTestCase,
     WholeDivideTestCase,
 )
 from tests.unit.scripts.form_progress.helpers import REQUIREMENT, TREE, progress
@@ -48,6 +49,18 @@ _CUT: Requirement = replace(
     asks=Step(operation=_DIVIDE, operands=("A", "B"), result=_WIDE, settings={"on_zero": "error"}),
     columns={"A": _WIDE, "B": _WIDE},
     answer_type=_WIDE,
+)
+_BIGNUMERIC: Requirement = replace(
+    _CUT,
+    warehouse="bigquery",
+    asks=Step(
+        operation=_DIVIDE,
+        operands=("A", "B"),
+        result=DecimalType(76, 38),
+        settings={"on_zero": "error"},
+    ),
+    columns={"A": _WIDE, "B": DecimalType(5, 2)},
+    answer_type=DecimalType(76, 38),
 )
 _MINUS_ONE_OVER_LOWEST: Row = ("-1", "-2147483648")
 
@@ -131,3 +144,17 @@ def test_given_a_quotient_that_fails_elsewhere_when_judged_then_only_one_that_ca
         target=test_case.target,
     )
     assert found is test_case.expected_too_large
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        QuotientRowTestCase("the first of 39 digits", ("1" + "0" * 36, "0.01")),
+        QuotientRowTestCase("the last below it", ("9" * 36, "0.01")),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_quotient_type_when_rows_are_asked_for_then_both_sides_of_its_limit_are(
+    test_case: QuotientRowTestCase,
+) -> None:
+    assert test_case.expected_row in required_rows(_BIGNUMERIC)

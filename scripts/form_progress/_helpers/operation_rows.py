@@ -356,7 +356,7 @@ def cut_pairs(
         dividend=dividend,
         divisor=divisor,
         written=steps,
-        most=_largest(result) if result else None,
+        most=_largest(result) // 10 ** _scale(result) if result else None,
     ):
         for one, other in product((left, -left), (right, -right)):
             pair: tuple[str, str] = (
@@ -371,7 +371,7 @@ def cut_pairs(
 def _above_zero(
     *, dividend: NumberType, divisor: NumberType, written: int | None, most: int | None
 ) -> list[tuple[int, int]]:
-    """In steps of last decimals. `most` is the largest answer the type holds."""
+    """In steps of last decimals. `most` is the largest whole answer the type holds."""
     finer: int = 10 ** max(_scale(divisor) - _scale(dividend), 0)
     coarser: int = 10 ** max(_scale(dividend) - _scale(divisor), 0)
     largest: int = _largest(divisor) // finer
@@ -385,6 +385,10 @@ def _above_zero(
         ends: tuple[int, ...] = () if most is None else (most, most + 1)
         for times in {one for one in (1, fits, *ends) if 0 < one <= fits}:
             found += [(times * unit + more, steps) for more in (-1, 0, 1)]
+    if most is not None:
+        smallest: int = written or 1
+        past: int = -(-(most + 1) * smallest * coarser // finer)
+        found += [(past + more, smallest) for more in (-1, 0)]
     return found
 
 
@@ -393,7 +397,7 @@ def _scale(kind: NumberType) -> int:
 
 
 def _largest(kind: NumberType | None) -> int:
-    """In steps of last decimals, but for an answer that is cut, which has none."""
+    """In steps of last decimals."""
     if isinstance(kind, WholeType):
         return whole_limits(kind)[1]
     return largest_steps(kind) if isinstance(kind, DecimalType) else 0

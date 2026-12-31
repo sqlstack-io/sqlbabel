@@ -136,3 +136,9 @@ class QuotientLimitTestCase:
     target: str
     dividend: str
     expected_too_large: bool
+
+
+@dataclass(frozen=True)
+class QuotientRowTestCase:
+    description: str
+    expected_row: Row
