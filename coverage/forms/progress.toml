@@ -223,21 +223,21 @@ duckdb = { read = 11 }
 "snowflake to postgres" = {}
 "snowflake to clickhouse" = {}
 "snowflake to duckdb" = {}
-"databricks to snowflake" = { exact = 4, overflow_differs = 3 }
+"databricks to snowflake" = { exact = 6, overflow_differs = 1 }
 "databricks to databricks" = { exact = 7 }
-"databricks to bigquery" = { exact = 4, overflow_differs = 3 }
-"databricks to postgres" = { exact = 6, overflow_differs = 1 }
+"databricks to bigquery" = { exact = 6, overflow_differs = 1 }
+"databricks to postgres" = { exact = 7 }
 "databricks to clickhouse" = { exact = 7 }
 "databricks to duckdb" = { exact = 7 }
-"bigquery to snowflake" = { exact = 1, overflow_differs = 2 }
+"bigquery to snowflake" = { exact = 2, overflow_differs = 1 }
 "bigquery to databricks" = { exact = 3 }
 "bigquery to bigquery" = { exact = 3 }
 "bigquery to postgres" = { exact = 3 }
 "bigquery to clickhouse" = { exact = 3 }
 "bigquery to duckdb" = { exact = 3 }
-"postgres to snowflake" = { exact = 9, overflow_differs = 1 }
+"postgres to snowflake" = { exact = 10 }
 "postgres to databricks" = { exact = 10 }
-"postgres to bigquery" = { exact = 9, overflow_differs = 1 }
+"postgres to bigquery" = { exact = 10 }
 "postgres to postgres" = { exact = 10 }
 "postgres to clickhouse" = { exact = 10 }
 "postgres to duckdb" = { exact = 10 }
@@ -247,9 +247,9 @@ duckdb = { read = 11 }
 "clickhouse to postgres" = { exact = 11, refused = 4 }
 "clickhouse to clickhouse" = { exact = 15 }
 "clickhouse to duckdb" = { exact = 12, refused = 3 }
-"duckdb to snowflake" = { exact = 8, overflow_differs = 2, refused = 1 }
+"duckdb to snowflake" = { exact = 9, overflow_differs = 1, refused = 1 }
 "duckdb to databricks" = { exact = 10, refused = 1 }
-"duckdb to bigquery" = { exact = 8, overflow_differs = 2, refused = 1 }
+"duckdb to bigquery" = { exact = 9, overflow_differs = 1, refused = 1 }
 "duckdb to postgres" = { exact = 10, refused = 1 }
 "duckdb to clickhouse" = { exact = 11 }
 "duckdb to duckdb" = { exact = 11 }
