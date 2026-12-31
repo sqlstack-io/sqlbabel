@@ -525,6 +525,19 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             value: whole_written(0, value),
             result,
         },
+        Operation::WholeDigits {
+            value,
+            base,
+            below_zero,
+            letters,
+            whole_groups_of,
+        } => Operation::WholeDigits {
+            value: whole_written(0, value),
+            base,
+            below_zero,
+            letters,
+            whole_groups_of,
+        },
         Operation::CountBits {
             value,
             counted,
@@ -608,6 +621,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
         | Operation::CountBits { .. }
+        | Operation::WholeDigits { .. }
         | Operation::Common { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }

@@ -8,3 +8,4 @@ pub(crate) mod maths;
 pub(crate) mod power;
 pub(crate) mod round;
 pub(crate) mod sign;
+pub(crate) mod whole_digits;

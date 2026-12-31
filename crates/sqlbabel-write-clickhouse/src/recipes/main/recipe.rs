@@ -13,6 +13,7 @@ use crate::recipes::_helpers::functions::float_function::float_function;
 use crate::recipes::_helpers::functions::gcd_lcm::gcd_lcm;
 use crate::recipes::_helpers::functions::round::{round, rounded};
 use crate::recipes::_helpers::functions::sign::sign;
+use crate::recipes::_helpers::functions::whole_digits::whole_digits;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::numbers::whole::whole;
 use crate::recipes::_helpers::operators::arithmetic::{arithmetic, wrapping_arithmetic};
@@ -87,6 +88,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
         } => count_bits(value, counted, result),
         Operation::Common { .. } => gcd_lcm(operation),
+        Operation::WholeDigits { .. } => whole_digits(operation),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {
             operator,

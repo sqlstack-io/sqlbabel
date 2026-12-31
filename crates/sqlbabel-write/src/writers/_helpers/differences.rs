@@ -828,6 +828,7 @@ fn can_be_too_large(operation: Operation) -> bool {
         Operation::ExactDivide { .. }
         | Operation::Extreme { .. }
         | Operation::CountBits { .. }
+        | Operation::WholeDigits { .. }
         | Operation::Remainder { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }

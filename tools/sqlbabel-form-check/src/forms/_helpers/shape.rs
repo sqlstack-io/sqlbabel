@@ -2,11 +2,11 @@
 
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::models::{
-    AtPole, AtZero, BelowZero, CheckedNull, CommonFails, DecimalType, DivideResult, ExtremeOf,
-    FloatOnZero, FloatSource, FloatWidth, Hides, MathsFunction, MathsRules, MinusOneAndBelow,
-    NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding,
-    PastType, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, SignOf, SignType, Steps,
-    ToFloatRule, WholeType, WorkedOut, ZeroSign,
+    AtPole, AtZero, BelowZero, CheckedNull, CommonFails, DecimalType, DigitsBelowZero,
+    DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Hides, Letters, MathsFunction,
+    MathsRules, MinusOneAndBelow, NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower,
+    Operation, PastFloat, PastRounding, PastType, PowerLimit, PowerRules, RemainderSign, Replaces,
+    Rounding, SignOf, SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::main::operation_name::operation_name;
@@ -219,6 +219,26 @@ fn operation_shape(operation: Operation) -> Json {
                 CheckedNull::Null => "NULL",
                 CheckedNull::False => "false",
             },
+        }),
+        Operation::WholeDigits {
+            value,
+            base,
+            below_zero,
+            letters,
+            whole_groups_of,
+        } => json!({
+            "value": whole(value),
+            "base": base,
+            "below_zero": match below_zero {
+                DigitsBelowZero::MinusSign => json!("minus sign"),
+                DigitsBelowZero::Bits(bits) => json!({"bits": bits}),
+                DigitsBelowZero::Error => json!("error"),
+            },
+            "letters": match letters {
+                Letters::Capital => "capital",
+                Letters::Small => "small",
+            },
+            "whole_groups_of": whole_groups_of,
         }),
         Operation::CountBits {
             value,

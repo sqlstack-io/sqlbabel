@@ -50,6 +50,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::FloatAbsolute(_) => Some(filled("ABS(#)")),
         Operation::WholeAbsolute { .. }
         | Operation::CountBits { .. }
+        | Operation::WholeDigits { .. }
         | Operation::Common { .. }
         | Operation::WholeArithmetic {
             past: PastType::Null,

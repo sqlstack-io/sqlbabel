@@ -25,6 +25,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::WholeNegate { .. } => "negate a whole number",
         Operation::WholeAbsolute { .. } => "absolute value of a whole number",
         Operation::CountBits { .. } => "count of the 1 bits",
+        Operation::WholeDigits { .. } => "digits of a whole number",
         Operation::Common {
             of: CommonOf::Divisor,
             ..

@@ -98,6 +98,19 @@ pub enum Operation {
         /// The answer's type.
         result: WholeType,
     },
+    /// A whole number as text, in the digits of another base, then the letters from A. Zero is `0`, and there are no other zeros in front unless `whole_groups_of` asks for them.
+    WholeDigits {
+        /// Its type.
+        value: WholeType,
+        /// The base, from 2 to 36.
+        base: u8,
+        /// What a number below zero gives.
+        below_zero: DigitsBelowZero,
+        /// The size of the letters.
+        letters: Letters,
+        /// Zeros are added in front until the number of digits is a multiple of this. 1 adds none.
+        whole_groups_of: u8,
+    },
     /// The greatest number that divides two whole numbers, or the lowest one that both divide. It is exact and never below zero. Beside 0, the greatest divisor is the other number without its sign, and the lowest multiple is 0.
     Common {
         /// Which of the two.
@@ -498,6 +511,26 @@ pub enum NumberType {
     Decimal(DecimalType),
     /// A whole number.
     Whole(WholeType),
+}
+
+/// What the digits of a number below zero are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DigitsBelowZero {
+    /// A minus sign, then the digits of its size.
+    MinusSign,
+    /// The digits of 2 to the power of this many bits more than it is, so -1 has every bit set.
+    Bits(u16),
+    /// The query fails.
+    Error,
+}
+
+/// The size of the letters used as digits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Letters {
+    /// A to Z.
+    Capital,
+    /// a to z.
+    Small,
 }
 
 /// What a whole-number answer outside its type does.
