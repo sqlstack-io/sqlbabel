@@ -34,4 +34,6 @@ def test_given_a_safe_divide_when_worked_out_then_only_its_own_rule_gives_zero(
         DIVIDE_STEP, settings=DIVIDE_STEP.settings | {"on_zero": test_case.on_zero}
     )
     requirement: Requirement = replace(REQUIREMENT, asks=step)
-    assert right_answer(requirement=requirement, row=test_case.row).number == test_case.expected
+    assert (
+        right_answer(requirement=requirement, row=test_case.row).number == test_case.expected_number
+    )

@@ -118,4 +118,4 @@ class SafeDivideTestCase:
     description: str
     on_zero: str
     row: Row
-    expected: Fraction | None
+    expected_number: Fraction | None

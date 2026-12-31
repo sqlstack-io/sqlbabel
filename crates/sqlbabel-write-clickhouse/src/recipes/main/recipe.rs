@@ -1,9 +1,9 @@
 //! `recipe`: ClickHouse's SQL for each operation.
 
+use sqlbabel_tree::operations::main::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
     DivideResult, OnZero, Operation, PastRounding, PastType, Rounding, Steps,
 };
-use sqlbabel_tree::writing::main::safe_divide::safe_divide;
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::arithmetic::{arithmetic, wrapping_arithmetic};
