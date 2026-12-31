@@ -43,7 +43,13 @@ fn given_user_type_identifiers_when_formatting_then_their_case_survives_reformat
                 "([a, b])",
                 "(\"date\")",
             ],
-            statements: &["DECLARE @x xml?", "DECLARE @x sys.[xml]?"],
+            statements: &[
+                "DECLARE @x xml?",
+                "DECLARE @x sys.[xml]?",
+                "SELECT CAST(NULL AS xml?)",
+                "SELECT CONVERT(xml?, NULL)",
+                "CREATE TABLE orders(v xml?)",
+            ],
         },
     ];
     for test_case in test_cases {
@@ -71,6 +77,13 @@ fn given_user_type_identifiers_when_formatting_then_their_case_survives_reformat
 #[test]
 fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_refused() {
     let test_cases = [
+        test_types::FormatSqlTestCase {
+            description: "an XML collection named max retains its case",
+            sql: "select convert(sys.[xml](max), NULL)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Ok("SELECT CONVERT(sys.[xml](max), NULL)"),
+        },
         test_types::FormatSqlTestCase {
             description: "a bare type keeps keyword casing beside the same word as a collection name",
             sql: "declare @x date, @y xml(date)",

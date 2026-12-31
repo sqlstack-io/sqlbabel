@@ -85,6 +85,7 @@ pub(crate) fn sqlserver_cast_spelling(data_type: &DataType) -> Option<Option<Str
         DataType::Custom { name } if matches!(name.as_str(), "FLOAT(MAX)" | "REAL(MAX)") => {
             Some(Some(REAL.to_owned()))
         }
+        DataType::Custom { name } if name.contains(['[', '"']) => Some(Some(name.clone())),
         DataType::Named {
             name,
             precision: Some(1..=8000),
