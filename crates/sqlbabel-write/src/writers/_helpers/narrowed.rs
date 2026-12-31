@@ -11,6 +11,8 @@ use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{FEWEST_WHOLE, MAX_PRECISION};
 
+/// The fewest digits before the point that Snowflake's `ABS` answers with.
+const LEAST_WHOLE: u8 = 2;
 /// What holds -1, 0 and 1.
 const ONE_DIGIT: DecimalType = DecimalType {
     precision: 1,
@@ -156,6 +158,27 @@ pub(crate) fn wastes_digits(operation: Operation, warehouse: Warehouse) -> bool 
         && exact_result(operator, left, right).is_some_and(|exact| result.scale > exact.scale)
 }
 
+/// A decimal without its sign in the type `warehouse` really answers in, which the operation around it depends on. Every warehouse keeps the type, but Snowflake's has at least two digits before the point where 38 allow them, and it refuses some divides of an answer cast to fewer.
+pub(crate) fn in_own_type(operation: Operation, warehouse: Warehouse) -> Operation {
+    let Operation::Absolute { value, past, .. } = operation else {
+        return operation;
+    };
+    let precision = if warehouse == Warehouse::Snowflake {
+        let least = value.scale.saturating_add(LEAST_WHOLE).min(MAX_PRECISION);
+        value.precision.max(least)
+    } else {
+        value.precision
+    };
+    Operation::Absolute {
+        value,
+        result: DecimalType {
+            precision,
+            scale: value.scale,
+        },
+        past,
+    }
+}
+
 /// `operation` on the types its operands were written in, which are narrower where one was narrowed, and wider where a whole number was widened.
 pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Operation {
     let written = |position: usize, declared: DecimalType| {
@@ -201,14 +224,15 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             value: written(0, value),
             past,
         },
-        Operation::Absolute { value, past, .. } => {
-            let held = written(0, value);
-            Operation::Absolute {
-                value: held,
-                result: held,
-                past,
-            }
-        }
+        Operation::Absolute {
+            value,
+            result,
+            past,
+        } => Operation::Absolute {
+            value: written(0, value),
+            result,
+            past,
+        },
         Operation::WholeAbsolute { value, result } => {
             let held = whole_written(0, value);
             Operation::WholeAbsolute {
