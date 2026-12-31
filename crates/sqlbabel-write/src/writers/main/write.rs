@@ -34,7 +34,9 @@ pub fn write(
         }
         Warehouse::BigQuery => Some(sqlbabel_write_bigquery::recipes::main::both_sides::both_sides),
         Warehouse::Postgres => Some(sqlbabel_write_postgres::recipes::main::both_sides::both_sides),
-        Warehouse::ClickHouse => None,
+        Warehouse::ClickHouse => {
+            Some(sqlbabel_write_clickhouse::recipes::main::both_sides::both_sides)
+        }
     };
     let recipes = Recipes {
         operation: recipe,

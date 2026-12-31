@@ -1,10 +1,17 @@
 //! `both_sides`: a recipe in which DuckDB always works out both operands.
 
-use sqlbabel_tree::operations::models::Operation;
+use sqlbabel_tree::operations::models::{Nulls, Operation};
 use sqlbabel_tree::writing::models::Piece;
 
-/// DuckDB skips the second operand of a block of rows in which the first is always NULL. A list holds both before either is used.
-pub fn both_sides(_: Operation, recipe: Vec<Piece>) -> Option<Vec<Piece>> {
+/// DuckDB skips the second operand of a block of rows in which the first is always NULL. A list holds both before either is used. `GREATEST` and `LEAST` always work out both.
+pub fn both_sides(operation: Operation, recipe: Vec<Piece>) -> Option<Vec<Piece>> {
+    if let Operation::Extreme {
+        nulls: Nulls::Skipped,
+        ..
+    } = operation
+    {
+        return Some(recipe);
+    }
     let mut pieces = vec![
         Piece::Sql("list_transform([{l: "),
         Piece::Operand(0),

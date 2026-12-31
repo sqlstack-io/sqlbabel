@@ -1,5 +1,6 @@
 pub(crate) mod arithmetic;
 pub(crate) mod exact_divide;
+pub(crate) mod extreme;
 pub(crate) mod float;
 pub(crate) mod float_round;
 pub(crate) mod round;

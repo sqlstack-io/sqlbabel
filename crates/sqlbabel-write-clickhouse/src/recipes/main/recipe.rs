@@ -9,6 +9,7 @@ use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::arithmetic::{arithmetic, wrapping_arithmetic};
 use crate::recipes::_helpers::exact_divide::{exact_divide, own_divide, zero};
+use crate::recipes::_helpers::extreme::extreme;
 use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::float_round::float_round;
 use crate::recipes::_helpers::round::round;
@@ -87,6 +88,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             rounding,
             zero,
         } => float_round(width, rounding, zero),
+        Operation::Extreme { .. } => extreme(operation),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
         Operation::WholeArithmetic { .. }
         | Operation::WholeNegate { .. }
@@ -116,7 +118,6 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }
-        | Operation::Extreme { .. }
         | Operation::MayHideDivideByZero(_) => None,
     }
 }

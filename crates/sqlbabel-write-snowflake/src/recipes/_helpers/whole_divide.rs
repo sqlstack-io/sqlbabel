@@ -83,7 +83,7 @@ pub(crate) fn stored(kind: NumberType) -> Option<DecimalType> {
     }
 }
 
-fn cast(value: Vec<Piece>, kind: DecimalType) -> Option<Vec<Piece>> {
+pub(crate) fn cast(value: Vec<Piece>, kind: DecimalType) -> Option<Vec<Piece>> {
     let mut pieces = vec![Piece::Sql("CAST(")];
     pieces.extend(value);
     pieces.extend([

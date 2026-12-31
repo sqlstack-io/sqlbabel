@@ -1,11 +1,13 @@
 pub mod digits_of_whole;
 pub mod digits_sql;
 pub mod exact_decimal;
+pub mod exact_extreme;
 pub mod exact_quotient;
 pub mod exact_remainder;
 pub mod exact_result;
 pub mod exact_rounded;
 pub mod exact_whole;
+pub mod extreme_sql;
 pub mod filled;
 pub mod holds_whole;
 pub mod operand_count;

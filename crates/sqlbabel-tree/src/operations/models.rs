@@ -1,5 +1,7 @@
 //! The operations. None can hold a query's own names, values or SQL, so a recipe cannot depend on them.
 
+use crate::operations::types::{CastSide, StoredType};
+
 /// What an operation means. Every option that changes an answer is a typed field.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Operation {
@@ -242,6 +244,23 @@ pub enum NanBeside {
     Wins,
     /// The number.
     Skipped,
+}
+
+/// A warehouse's own functions for `Extreme`.
+#[derive(Clone, Copy, Debug)]
+pub struct ExtremeFunctions {
+    /// The text before the two sides, for the greatest.
+    pub greatest: &'static str,
+    /// The text before the two sides, for the least.
+    pub least: &'static str,
+    /// The text after the two sides.
+    pub close: &'static str,
+    /// What they do with NULL.
+    pub nulls: Nulls,
+    /// The type a side or an answer has there.
+    pub stored: StoredType,
+    /// A side in another type.
+    pub cast: CastSide,
 }
 
 /// How many bits a floating-point number has.
