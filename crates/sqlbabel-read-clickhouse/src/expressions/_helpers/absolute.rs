@@ -21,7 +21,7 @@ pub(crate) fn absolute((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unre
             Operation::Absolute {
                 value: decimal,
                 result: decimal,
-                past: past_of_sign(&value, decimal)?,
+                past: past_of_sign(&value, decimal),
             },
             kind,
         ),

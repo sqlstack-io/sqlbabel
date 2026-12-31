@@ -860,6 +860,17 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.numeric-negation-operator"]
+sql = "-divideDecimal(a, b, 2)"
+operation = "negate"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "toward zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [10, 2], inner = [12, 2], inner_type = [76, 2], answer_type = [76, 2] },
+  { a = [38, 0], b = [38, 0], inner = [40, 2], inner_type = [76, 2], answer_type = [76, 2] },
+]
+
+[[requirement]]
 warehouse = "duckdb"
 features = ["dd.expressions.numeric.op-minus"]
 sql = "-(a + b)"

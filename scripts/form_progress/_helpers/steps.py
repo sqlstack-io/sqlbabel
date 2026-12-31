@@ -46,7 +46,7 @@ def kind_of(*, operand: Operand, requirement: Requirement) -> NumberType | None:
         return requirement.columns.get(operand, requirement.constant_type)
     if operand.operation in (NEGATE, NEGATE_FLOAT, ABSOLUTE_FLOAT):
         return kind_of(operand=operand.operands[0], requirement=requirement)
-    return operand.result
+    return operand.answer_type or operand.result
 
 
 def decimal_of(*, operand: Operand, requirement: Requirement) -> DecimalType:

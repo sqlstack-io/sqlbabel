@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import tomllib
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -147,7 +148,7 @@ def _operand(
     if isinstance(value, str):
         return _stored(name=value, upper=upper)
     table: dict[str, Any] = {"operands": value} if isinstance(value, list) else value
-    return _step(
+    step: Step = _step(
         operation=table.get("operation", outer),
         operands=tuple(
             _converted(
@@ -162,6 +163,7 @@ def _operand(
         settings=entry | table,
         hides=table.get(HIDES),
     )
+    return replace(step, answer_type=number_type(types.get("inner_type")))
 
 
 def _converted(

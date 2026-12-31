@@ -15,6 +15,9 @@ use crate::expressions::models::Kind;
 /// The most digits a decimal has in signed 128 bits. One more can wrap round.
 const MAX_PRECISION: u8 = 38;
 
+/// The digits 256 bits hold. A column can have them, and `divideDecimal` always does, but no `+`, `-` or `*` of one is read.
+const MOST_STORED: u8 = 76;
+
 /// A 38-digit answer can wrap round without an error, which the steps say.
 pub(crate) fn arithmetic(
     operator: Operator,
@@ -88,12 +91,13 @@ fn may_be_smallest(value: &Node, stored: u8) -> bool {
 }
 
 /// What changing the sign of `value` does past its type. A calculation can give the smallest number the storage holds, which comes back unchanged.
-pub(crate) fn past_of_sign(value: &Node, kind: DecimalType) -> Result<PastType, Unread> {
-    Ok(if may_be_smallest(value, stored_digits(kind.precision)?) {
+pub(crate) fn past_of_sign(value: &Node, kind: DecimalType) -> PastType {
+    let stored = stored_digits(kind.precision).unwrap_or(MOST_STORED);
+    if may_be_smallest(value, stored) {
         PastType::Wraps
     } else {
         PastType::Error
-    })
+    }
 }
 
 /// A minus sign keeps the type.
@@ -110,7 +114,7 @@ pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread
     let node = Node::Operation {
         operation: Operation::Negate {
             value: decimal,
-            past: past_of_sign(&value, decimal)?,
+            past: past_of_sign(&value, decimal),
         },
         operands: vec![value],
     };
