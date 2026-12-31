@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.173.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.172.0...v0.173.0) (2026-12-31)
+
+
+### Features
+
+* **cli:** check SQL Server syntax without converting it ([#1153](https://github.com/sqlstack-io/sqlbabel/issues/1153)) ([b0c9eb4](https://github.com/sqlstack-io/sqlbabel/commit/b0c9eb4bd27ff3cef02e226e815a748afc1b6dff))
+* **tree:** apply two approved known differences ([#1146](https://github.com/sqlstack-io/sqlbabel/issues/1146)) ([8183990](https://github.com/sqlstack-io/sqlbabel/commit/8183990c13a23136ce4d290e1ce203feef19ed9b))
+* **tree:** prove floating-point arithmetic on six warehouses ([#1143](https://github.com/sqlstack-io/sqlbabel/issues/1143)) ([56ab8f0](https://github.com/sqlstack-io/sqlbabel/commit/56ab8f02a353100b46c86f30714af9c1a1eec302))
+* **tree:** round whole numbers on six warehouses ([#1148](https://github.com/sqlstack-io/sqlbabel/issues/1148)) ([3556e06](https://github.com/sqlstack-io/sqlbabel/commit/3556e06dbc0f849451a7dbeead7b2180a5a6cd67))
+* **tree:** translate decimal rounding between six warehouses ([#1145](https://github.com/sqlstack-io/sqlbabel/issues/1145)) ([f1b4f34](https://github.com/sqlstack-io/sqlbabel/commit/f1b4f3445113743a22af2ef702801be02fb03dec))
+
+
+### Bug Fixes
+
+* **semantics:** infer nested DuckDB types and recursive UNNEST outputs ([#1147](https://github.com/sqlstack-io/sqlbabel/issues/1147)) ([ad0a8f2](https://github.com/sqlstack-io/sqlbabel/commit/ad0a8f2f6404478eed0f77f482108e1376d5ae06))
+* **sqlserver:** keep schema and XML collection identifiers case-sensitive when formatting ([#1161](https://github.com/sqlstack-io/sqlbabel/issues/1161)) ([a2ea81c](https://github.com/sqlstack-io/sqlbabel/commit/a2ea81c465b7a512bf8637a8d1cd0d67b54092cf))
+* **sqlserver:** name the type when zero length or precision is invalid ([#1157](https://github.com/sqlstack-io/sqlbabel/issues/1157)) ([73c450d](https://github.com/sqlstack-io/sqlbabel/commit/73c450d9c30fbf5a8c910a4340bd31f76719e7a4))
+
 ## [0.172.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.171.1...v0.172.0) (2026-12-30)
 
 
