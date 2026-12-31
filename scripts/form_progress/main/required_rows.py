@@ -20,6 +20,7 @@ from scripts.form_progress.constants import (
     FLOAT_OPERATIONS,
     MULTIPLY,
     ROUND,
+    ROUND_WHOLE,
     SUBTRACT,
     WHOLE_OPERATIONS,
 )
@@ -40,7 +41,7 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
     )
     for step in steps:
         rows += float_rows(requirement=requirement, step=step)
-        if step.operation == ROUND:
+        if step.operation in (ROUND, ROUND_WHOLE):
             rows += round_rows(requirement=requirement, step=step)
     return tuple(dict.fromkeys(rows))
 

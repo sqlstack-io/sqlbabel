@@ -52,6 +52,14 @@ class WrittenTestCase:
 
 
 @dataclass(frozen=True)
+class WholeRoundingTestCase:
+    description: str
+    kind: WholeType
+    digits: int
+    expected_numbers: set[int]
+
+
+@dataclass(frozen=True)
 class ExtremesTestCase:
     description: str
     kind: WholeType

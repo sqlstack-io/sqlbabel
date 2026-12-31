@@ -3,8 +3,11 @@
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operator_sql::operator_sql;
-use sqlbabel_tree::operations::models::{DecimalType, Operator, WholeType};
+use sqlbabel_tree::operations::main::rounds_past::rounds_past;
+use sqlbabel_tree::operations::models::{DecimalType, Operator, Rounding, WholeType};
 use sqlbabel_tree::writing::models::Piece;
+
+use crate::recipes::_helpers::round::rounded;
 
 /// ClickHouse's own answers grow no further than this many bits.
 const LARGEST_GROWN: u16 = 64;
@@ -76,6 +79,51 @@ pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Pi
     } else {
         accurate_cast(plain, result)
     }
+}
+
+/// Rounding to tens and up. ClickHouse keeps the type and gives a wrong number, without an error, for an answer it does not hold. Where that can happen the value is widened first, and `accurateCast` fails when the answer does not fit the wanted type.
+pub(crate) fn whole_round(
+    value: WholeType,
+    digits: i8,
+    rounding: Rounding,
+    result: WholeType,
+) -> Option<Vec<Piece>> {
+    let operand = vec![Piece::Operand(0)];
+    if digits >= 0 {
+        return if value == result {
+            Some(operand)
+        } else {
+            accurate_cast(operand, result)
+        };
+    }
+    if !rounds_past(value, digits, rounding) {
+        let plain = rounded(operand, digits, rounding);
+        return if value == result {
+            Some(plain)
+        } else {
+            accurate_cast(plain, result)
+        };
+    }
+    let wide = if result.bits > value.bits && holds_whole(result, value) {
+        result
+    } else {
+        WholeType {
+            bits: value.bits.saturating_mul(2),
+            signed: value.signed,
+        }
+    };
+    let widened = vec![
+        Piece::Sql("CAST("),
+        Piece::Operand(0),
+        Piece::Sql(", '"),
+        Piece::Sql(name(wide)?),
+        Piece::Sql("')"),
+    ];
+    let answer = rounded(widened, digits, rounding);
+    if wide == result {
+        return Some(answer);
+    }
+    accurate_cast(answer, result)
 }
 
 /// A whole number as an exact decimal. ClickHouse has no cast for one of more than 64 bits, but converts it itself beside a decimal, here zero, and fails when it does not fit.

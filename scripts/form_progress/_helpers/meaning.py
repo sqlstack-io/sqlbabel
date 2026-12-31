@@ -14,12 +14,14 @@ from scripts.form_progress.constants import (
     LARGEST_GAP,
     MAX_PRECISION,
     MOST_DECIMALS,
+    MULTIPLE_BELOW,
     MULTIPLY,
     NEGATE,
     NEGATE_WHOLE,
     OUT_OF_RANGE,
     PAST,
     ROUND,
+    ROUND_WHOLE,
     ROUNDING,
     SIGNED_128,
     STEPS,
@@ -109,7 +111,7 @@ def values_of(*, requirement: Requirement, row: Row) -> Values:
 def worked_out(
     *, operand: Operand, values: Values, requirement: Requirement, wraps: bool = False
 ) -> Worked:
-    """The answer of one part of the expression."""
+    """One part's answer. A wider type holds what ClickHouse rounds down, so that never fails."""
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)
         return Worked(number=None if text is None else Fraction(text), too_large=False)
@@ -126,10 +128,13 @@ def worked_out(
     if operand.result is None or isinstance(operand.result, FloatType):
         return Worked(number=None, too_large=too_large)
     if isinstance(operand.result, WholeType):
-        number: int = int(_whole(operation=operand.operation, numbers=numbers))
+        number: int = int(_whole(step=operand, numbers=numbers))
         if wraps and operand.settings[PAST] == WRAPS:
             number = wrapped(kind=operand.result, number=number)
         fits: bool = holds(kind=operand.result, number=number)
+        if operand.settings[PAST] == MULTIPLE_BELOW and not fits:
+            below: int = number - 10 ** -operand.settings[DIGITS]
+            return Worked(number=Fraction(below if wraps else number), too_large=too_large)
         return Worked(number=Fraction(number), too_large=too_large or not fits)
     if wraps and operand.settings.get(STEPS) == SIGNED_128:
         return Worked(
@@ -160,10 +165,14 @@ def worked_out(
     return Worked(number=answer, too_large=too_large or abs(answer) >= limit)
 
 
-def _whole(*, operation: str, numbers: list[Fraction]) -> Fraction:
-    if operation == NEGATE_WHOLE:
+def _whole(*, step: Step, numbers: list[Fraction]) -> Fraction:
+    if step.operation == NEGATE_WHOLE:
         return -numbers[0]
-    return _exact(operation=WHOLE_OPERATIONS[operation], numbers=numbers)
+    if step.operation == ROUND_WHOLE:
+        return signed_rounded(
+            value=numbers[0], decimals=step.settings[DIGITS], rounding=step.settings[ROUNDING]
+        )
+    return _exact(operation=WHOLE_OPERATIONS[step.operation], numbers=numbers)
 
 
 def _exact(*, operation: str, numbers: list[Fraction]) -> Fraction:

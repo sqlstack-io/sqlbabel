@@ -16,13 +16,18 @@ pub(crate) fn round(
     if i16::from(digits) >= i16::from(value.scale) {
         return Some(cast(own, result));
     }
+    Some(cast(rounded(own, digits, rounding)?, result))
+}
+
+/// `own`, a decimal or a whole number, rounded to fewer digits than it has.
+pub(crate) fn rounded(own: Vec<Piece>, digits: i8, rounding: Rounding) -> Option<Vec<Piece>> {
     let cut = || called("TRUNC(", vec![Piece::Sql("v")], digits);
     let from_cut = |chosen: Vec<Piece>| {
         joined([
             vec![Piece::Sql("(SELECT ")],
             chosen,
             vec![Piece::Sql(" FROM (SELECT ")],
-            cast(vec![Piece::Operand(0)], value),
+            own.clone(),
             vec![Piece::Sql(" AS v) AS r)")],
         ])
     };
@@ -40,7 +45,7 @@ pub(crate) fn round(
             vec![Piece::Sql(" ELSE 0 END")],
         ])))
     };
-    let rounded = match rounding {
+    Some(match rounding {
         Rounding::HalfAwayFromZero => called("ROUND(", own, digits),
         Rounding::TowardZero => called("TRUNC(", own, digits),
         Rounding::Down => moved(" - ", "< ")?,
@@ -56,8 +61,7 @@ pub(crate) fn round(
             called("ROUND(", vec![Piece::Sql("v")], digits),
             vec![Piece::Sql(" END")],
         ])),
-    };
-    Some(cast(rounded, result))
+    })
 }
 
 /// `value` through a function that takes the digits to keep.

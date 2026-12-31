@@ -6,8 +6,10 @@ use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operation_name::operation_name;
+use sqlbabel_tree::operations::main::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, OnZero, Operation, Operator, PastType, Steps,
+    DecimalType, DivideResult, OnZero, Operation, Operator, PastRounding, PastType, Steps,
+    WholeType,
 };
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
@@ -23,8 +25,9 @@ use crate::writers::_helpers::narrowed::{narrowed, on_written_types, tightened};
 use crate::writers::_helpers::own_conversion::converts_itself;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
-    FEWEST_DECIMALS, FLOAT_LIMITS, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS, NULL_OVER_ZERO,
-    QUOTIENT_DECIMALS, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED,
+    FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS,
+    NULL_OVER_ZERO, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
+    UNNOTICED_INSIDE, WRAPPED,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -124,6 +127,7 @@ fn settle_inside(
     } else {
         null_over_zero(written, recipe)
             .or_else(|| unwrapped(written, recipe))
+            .or_else(|| rounded_up(written, recipe))
             .or_else(|| other_limits(&equal, recipe))
             .or_else(|| rounded_once(written, recipe))
             .or_else(|| quotient_decimals(written, recipe).filter(|_| alone))
@@ -151,7 +155,10 @@ fn settle_inside(
         }
         None => written,
     };
-    let smallest = on_constant_types(source, &operands, Warehouse::ClickHouse);
+    let smallest = match operation {
+        Operation::WholeRound { .. } => operation,
+        _ => on_constant_types(source, &operands, Warehouse::ClickHouse),
+    };
     if !wraps(operation) && can_be_too_large(smallest) && !used.contains(&TOO_LARGE) {
         used.push(TOO_LARGE);
     }
@@ -236,9 +243,50 @@ fn unwrapped(
             result,
             past: PastType::Error,
         },
+        Operation::WholeRound {
+            value,
+            digits,
+            rounding,
+            result,
+            past: PastRounding::Wraps,
+        } => Operation::WholeRound {
+            value,
+            digits,
+            rounding,
+            result,
+            past: PastRounding::Error,
+        },
         _ => return None,
     };
     recipe(other).map(|_| (other, WRAPPED))
+}
+
+/// The correct rounding of an unsigned number, in the next size up, which always holds it. There is none past 256 bits, where a decimal column holds it.
+fn rounded_up(
+    operation: Operation,
+    recipe: fn(Operation) -> Option<Vec<Piece>>,
+) -> Option<(Operation, KnownDifference)> {
+    let Operation::WholeRound {
+        value,
+        digits,
+        rounding,
+        result,
+        past: PastRounding::MultipleBelow,
+    } = operation
+    else {
+        return None;
+    };
+    let other = Operation::WholeRound {
+        value,
+        digits,
+        rounding,
+        result: WholeType {
+            bits: result.bits.saturating_mul(2).min(LARGEST_WHOLE),
+            signed: false,
+        },
+        past: PastRounding::Error,
+    };
+    recipe(other).map(|_| (other, ROUNDED_DOWN))
 }
 
 /// A PostgreSQL divide with the most decimals that fit, if `recipe` writes that. The caller uses it only for a divide on its own: rounding a small divisor to zero would turn an answer into an error.
@@ -280,6 +328,9 @@ fn wraps(operation: Operation) -> bool {
             ..
         } | Operation::WholeNegate {
             past: PastType::Wraps,
+            ..
+        } | Operation::WholeRound {
+            past: PastRounding::Wraps | PastRounding::MultipleBelow,
             ..
         }
     )
@@ -329,6 +380,16 @@ fn can_be_too_large(operation: Operation) -> bool {
         Operation::WholeNegate { value, result, .. } => {
             exact_whole(Operator::Subtract, value, value)
                 .is_none_or(|exact| !holds_whole(result, exact))
+        }
+        Operation::WholeRound {
+            value,
+            digits,
+            rounding,
+            result,
+            ..
+        } => {
+            !holds_whole(result, value)
+                || (result.bits == value.bits && rounds_past(value, digits, rounding))
         }
         Operation::WholeToDecimal { value, result } => digits_of_whole(value)
             .is_none_or(|digits| digits > result.precision.saturating_sub(result.scale)),

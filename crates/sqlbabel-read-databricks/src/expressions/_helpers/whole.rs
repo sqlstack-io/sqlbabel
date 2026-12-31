@@ -1,6 +1,9 @@
 //! Whole numbers: alone, and beside a decimal.
 
-use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, WholeType};
+use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
+use sqlbabel_tree::operations::models::{
+    DecimalType, Operation, Operator, PastRounding, PastType, Rounding, WholeType,
+};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::models::Kind;
@@ -42,6 +45,30 @@ pub(crate) fn whole_negate(value: Node, kind: WholeType) -> (Node, Kind) {
     (node, Kind::Whole(kind))
 }
 
+/// Rounding to `result`, which fails past it. More zeros than the type can round to are not read.
+pub(crate) fn whole_round(
+    (node, value): (Node, WholeType),
+    digits: i8,
+    rounding: Rounding,
+    result: WholeType,
+) -> Result<(Node, Kind), Unread> {
+    let most = digits_of_whole(value).ok_or(Unread::UnsupportedTypes)?;
+    if digits < 0 && digits.unsigned_abs() >= most {
+        return Err(Unread::Unsupported);
+    }
+    let node = Node::Operation {
+        operation: Operation::WholeRound {
+            value,
+            digits,
+            rounding,
+            result,
+            past: PastRounding::Error,
+        },
+        operands: vec![node],
+    };
+    Ok((node, Kind::Whole(result)))
+}
+
 /// The two types when both sides are whole numbers and one is a column or an answer.
 pub(crate) fn whole_sides(left: Kind, right: Kind) -> Option<(WholeType, WholeType)> {
     match (left, right) {
@@ -59,6 +86,15 @@ pub(crate) fn beside_decimal(
     let (Kind::Whole(value), Kind::Decimal(_)) = (kind, other) else {
         return Ok((node, kind));
     };
+    let (node, result) = whole_as_decimal(node, value)?;
+    Ok((node, Kind::Decimal(result)))
+}
+
+/// A whole number as the decimal Databricks makes of it.
+pub(crate) fn whole_as_decimal(
+    node: Node,
+    value: WholeType,
+) -> Result<(Node, DecimalType), Unread> {
     let precision = match value.bits {
         8 => 3,
         16 => 5,
@@ -74,5 +110,5 @@ pub(crate) fn beside_decimal(
         operation: Operation::WholeToDecimal { value, result },
         operands: vec![node],
     };
-    Ok((node, Kind::Decimal(result)))
+    Ok((node, result))
 }

@@ -4,7 +4,8 @@
 form = "Truncate"
 
 [not_covered.columns]
-"whole-number columns" = "next, with their own types"
+"a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"
+"a PostgreSQL whole-number column without digits, such as trunc(a)" = "answers in floating point; next, with floating-point columns"
 "floating-point columns" = "next, with their own types"
 "a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
 "a DuckDB divide inside the rounding" = "answers in floating point; waits for floating-point columns"
@@ -744,4 +745,363 @@ digits = -1
 rounding = "toward zero"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a, -1)"
+operation = "round"
+operands = ["a"]
+digits = -1
+rounding = "toward zero"
+types = [
+  { a = "int16", as_decimal = { a = [5, 0] }, result = [5, 0], answer_type = "by value" },
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [10, 0], answer_type = "by value" },
+  { a = "int64", as_decimal = { a = [19, 0] }, result = [19, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a, 0)"
+operation = "round"
+operands = ["a"]
+digits = 0
+rounding = "toward zero"
+types = [
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [10, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a, 2)"
+operation = "round"
+operands = ["a"]
+digits = 2
+rounding = "toward zero"
+types = [
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [12, 2], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a, -4)"
+operation = "round"
+operands = ["a"]
+digits = -4
+rounding = "toward zero"
+types = [
+  { a = "int16", as_decimal = { a = [5, 0] }, result = [5, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a, -5)"
+operation = "round"
+operands = ["a"]
+digits = -5
+rounding = "toward zero"
+types = [
+  { a = "int32", as_decimal = { a = [10, 0] }, result = [10, 0], answer_type = "by value" },
+  { a = "int64", as_decimal = { a = [19, 0] }, result = [19, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a, -18)"
+operation = "round"
+operands = ["a"]
+digits = -18
+rounding = "toward zero"
+types = [
+  { a = "int64", as_decimal = { a = [19, 0] }, result = [19, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -1)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -1
+rounding = "toward zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint8", result = "uint8" },
+  { a = "int16", result = "int16" },
+  { a = "uint16", result = "uint16" },
+  { a = "int32", result = "int32" },
+  { a = "uint32", result = "uint32" },
+  { a = "int64", result = "int64" },
+  { a = "uint64", result = "uint64" },
+  { a = "int128", result = "int128" },
+  { a = "uint128", result = "uint128" },
+  { a = "int256", result = "int256" },
+  { a = "uint256", result = "uint256" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a)"
+operation = "round a whole number"
+operands = ["a"]
+digits = 0
+rounding = "toward zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, 1)"
+operation = "round a whole number"
+operands = ["a"]
+digits = 1
+rounding = "toward zero"
+types = [
+  { a = "int16", result = "int16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -2)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -2
+rounding = "toward zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint8", result = "uint8" },
+  { a = "uint16", result = "uint16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -5)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -5
+rounding = "toward zero"
+types = [
+  { a = "int32", result = "int32" },
+  { a = "uint32", result = "uint32" },
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -9)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -9
+rounding = "toward zero"
+types = [
+  { a = "uint32", result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -18)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -18
+rounding = "toward zero"
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -19)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -19
+rounding = "toward zero"
+types = [
+  { a = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -38)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -38
+rounding = "toward zero"
+types = [
+  { a = "int128", result = "int128" },
+  { a = "uint128", result = "uint128" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -1) + a"
+operation = "add whole numbers"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "toward zero" }, "a"]
+types = [
+  { a = "int8", inner = "int8", result = "int16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -1) * 2"
+operation = "multiply whole numbers"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "toward zero" }, "2"]
+constant_type = "uint8"
+types = [
+  { a = "int8", inner = "int8", result = "int16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -1) + a"
+operation = "add whole numbers"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "toward zero" }, "a"]
+types = [
+  { a = "uint8", inner = "uint8", result = "uint16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -1) * 2"
+operation = "multiply whole numbers"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "toward zero" }, "2"]
+constant_type = "uint8"
+types = [
+  { a = "uint8", inner = "uint8", result = "uint16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.truncate"]
+sql = "trunc(a, -1) * b"
+operation = "multiply"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "toward zero" }, "b"]
+types = [
+  { a = "uint8", b = [10, 2], inner = "uint8", as_decimal = { inner = [3, 0] }, result = [18, 2], answer_type = [10, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, -1)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -1
+rounding = "toward zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "int16", result = "int16" },
+  { a = "int32", result = "int32" },
+  { a = "int64", result = "int64" },
+  { a = "int128", result = "int128" },
+  { a = "uint8", result = "uint8" },
+  { a = "uint16", result = "uint16" },
+  { a = "uint32", result = "uint32" },
+  { a = "uint64", result = "uint64" },
+  { a = "uint128", result = "uint128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a)"
+operation = "round a whole number"
+operands = ["a"]
+digits = 0
+rounding = "toward zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint32", result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, 1)"
+operation = "round a whole number"
+operands = ["a"]
+digits = 1
+rounding = "toward zero"
+types = [
+  { a = "int16", result = "int16" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, -2)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -2
+rounding = "toward zero"
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint8", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, -9)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -9
+rounding = "toward zero"
+types = [
+  { a = "uint32", result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, -18)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -18
+rounding = "toward zero"
+types = [
+  { a = "int64", result = "int64" },
+  { a = "uint64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, -38)"
+operation = "round a whole number"
+operands = ["a"]
+digits = -38
+rounding = "toward zero"
+types = [
+  { a = "int128", result = "int128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.trunc"]
+sql = "trunc(a, -1) + a"
+operation = "add whole numbers"
+operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "toward zero" }, "a"]
+types = [
+  { a = "int8", inner = "int8", result = "int8" },
+  { a = "int64", inner = "int64", result = "int64" },
 ]

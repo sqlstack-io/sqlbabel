@@ -60,6 +60,15 @@ pub(crate) fn beside_decimal(
     let (Kind::Whole(value), Kind::Decimal(_)) = (kind, other) else {
         return Ok((node, kind));
     };
+    let (node, result) = whole_as_decimal(node, value)?;
+    Ok((node, Kind::Decimal(result)))
+}
+
+/// A whole number as the decimal that holds all its values.
+pub(crate) fn whole_as_decimal(
+    node: Node,
+    value: WholeType,
+) -> Result<(Node, DecimalType), Unread> {
     let precision = digits_of_whole(value).ok_or(Unread::UnsupportedTypes)?;
     let result = DecimalType {
         precision,
@@ -69,5 +78,5 @@ pub(crate) fn beside_decimal(
         operation: Operation::WholeToDecimal { value, result },
         operands: vec![node],
     };
-    Ok((node, Kind::Decimal(result)))
+    Ok((node, result))
 }

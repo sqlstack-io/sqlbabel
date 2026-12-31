@@ -26,6 +26,8 @@ from tests.unit.scripts.form_progress.helpers import (
     HIDING_TREE,
     NESTED,
     NESTED_TREE,
+    ROUNDED,
+    ROUNDED_THEN_DOUBLED,
     SUBTRACT,
     SUBTRACT_TREE,
     SUM_LESS_A_SIDE,
@@ -52,6 +54,7 @@ _WRAPPED: str = "-170141183460469231731687303715884105723"
 _UNWRAPPED: str = "170141183460469231731687303715884105733"
 _WRAPS_NAMED: list[str] = ["ClickHouse answer that wrapped round"]
 _LARGEST: str = "9" * 38
+_ROUNDED_NAMED: list[str] = ["ClickHouse rounded down on unsigned overflow"]
 _ELSEWHERE: list[str] = ["answer too large for the other warehouse"]
 _OUT_OF_RANGE: Answer = {"error": "out of range"}
 _PAST_64_BITS: Row = ("9223372036854775807", "1")
@@ -409,6 +412,57 @@ def test_given_a_whole_number_that_wrapped_when_compared_then_only_the_right_ans
         theirs=right | {_PAST_64_BITS: test_case.theirs},
         differences=test_case.differences,
         requirement=WHOLE_NUMBERS,
+    )
+    assert found.directions["clickhouse to duckdb"] == {test_case.expected_outcome: 1}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        AnswersTestCase("the right number", "250", "260", _ROUNDED_NAMED, "known_difference"),
+        AnswersTestCase("the right number, not named", "250", "260", [], "wrong"),
+        AnswersTestCase("called the other difference", "250", "260", _WRAPS_NAMED, "wrong"),
+        AnswersTestCase("an error", "250", _OUT_OF_RANGE, _ROUNDED_NAMED, "wrong"),
+        AnswersTestCase("a third number", "250", "255", _ROUNDED_NAMED, "wrong"),
+        AnswersTestCase("ClickHouse's answer is another", "4", "260", _ROUNDED_NAMED, "wrong"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_unsigned_number_rounded_down_when_compared_then_only_the_right_answer_may_differ(
+    test_case: AnswersTestCase,
+) -> None:
+    right: dict[Row, Answer] = dict.fromkeys(required_rows(ROUNDED), "0")
+    found: Progress = progress(
+        tree=TREE,
+        own=right | {("255",): test_case.own},
+        theirs=right | {("255",): test_case.theirs},
+        differences=test_case.differences,
+        requirement=ROUNDED,
+    )
+    assert found.directions["clickhouse to duckdb"] == {test_case.expected_outcome: 1}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        AnswersTestCase("the right number", "500", "520", _ROUNDED_NAMED, "known_difference"),
+        AnswersTestCase(
+            "an error, though 260 and 520 fit", "500", _OUT_OF_RANGE, _ROUNDED_NAMED, "wrong"
+        ),
+        AnswersTestCase("a third number", "500", "519", _ROUNDED_NAMED, "wrong"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_step_after_rounding_down_when_compared_then_the_rounding_excuses_no_error(
+    test_case: AnswersTestCase,
+) -> None:
+    right: dict[Row, Answer] = dict.fromkeys(required_rows(ROUNDED_THEN_DOUBLED), "0")
+    found: Progress = progress(
+        tree=TREE,
+        own=right | {("255",): test_case.own},
+        theirs=right | {("255",): test_case.theirs},
+        differences=test_case.differences,
+        requirement=ROUNDED_THEN_DOUBLED,
     )
     assert found.directions["clickhouse to duckdb"] == {test_case.expected_outcome: 1}
 

@@ -4,7 +4,7 @@ use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
     DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, Hides, NumberType, OnZero,
-    Operation, PastFloat, PastType, Rounding, Steps, ToFloatRule, WholeType,
+    Operation, PastFloat, PastRounding, PastType, Rounding, Steps, ToFloatRule, WholeType,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -104,6 +104,19 @@ fn operation_shape(operation: Operation) -> Json {
             "result": whole(result),
             "past": past_name(past),
         }),
+        Operation::WholeRound {
+            value,
+            digits,
+            rounding,
+            result,
+            past,
+        } => json!({
+            "value": whole(value),
+            "digits": digits,
+            "rounding": rounding_name(rounding),
+            "result": whole(result),
+            "past": past_rounding(past),
+        }),
         Operation::WholeToDecimal { value, result } => {
             json!({"value": whole(value), "result": decimal(result)})
         }
@@ -175,6 +188,14 @@ fn past_name(past: PastType) -> &'static str {
     match past {
         PastType::Error => "error",
         PastType::Wraps => "wraps",
+    }
+}
+
+fn past_rounding(past: PastRounding) -> &'static str {
+    match past {
+        PastRounding::Error => "error",
+        PastRounding::Wraps => "wraps",
+        PastRounding::MultipleBelow => "multiple below",
     }
 }
 

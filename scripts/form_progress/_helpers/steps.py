@@ -8,9 +8,16 @@ from scripts.form_progress.constants import (
     ADD,
     AS_DECIMAL,
     AS_FLOAT,
+    MULTIPLE_BELOW,
     MULTIPLY,
     NEGATE,
     NEGATE_FLOAT,
+    PAST,
+    ROUNDED_DOWN,
+    SIGNED_128,
+    STEPS,
+    WRAPPED,
+    WRAPS,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step
@@ -70,6 +77,17 @@ def constant_of(operand: Operand) -> str | None:
     if isinstance(operand, Step):
         return constant_of(operand.operands[0]) if operand.operation == AS_FLOAT else None
     return operand
+
+
+def names_of_wrong_answers(requirement: Requirement) -> set[str]:
+    """The differences that must be named where ClickHouse's own answer can be a wrong number."""
+    found: set[str] = set()
+    for step in steps_of(requirement.asks):
+        if step.settings.get(PAST) == WRAPS or step.settings.get(STEPS) == SIGNED_128:
+            found.add(WRAPPED)
+        if step.settings.get(PAST) == MULTIPLE_BELOW:
+            found.add(ROUNDED_DOWN)
+    return found
 
 
 def signed_128(*, step: Step, numbers: list[Fraction], scales: list[int]) -> Fraction:

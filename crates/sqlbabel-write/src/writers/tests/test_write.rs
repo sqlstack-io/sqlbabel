@@ -7,14 +7,15 @@ use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
-    FLOAT_LIMITS, LONG_DIGITS, MISSED_ZERO, NULL_OVER_ZERO, QUOTIENT_DECIMALS, TOO_LARGE,
-    TOO_LARGE_ELSEWHERE, WRAPPED,
+    FLOAT_LIMITS, LONG_DIGITS, MISSED_ZERO, NULL_OVER_ZERO, QUOTIENT_DECIMALS, ROUNDED_DOWN,
+    TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, as_float, bigquery_multiply, clickhouse_divide, column_times_divide, digit_divide,
-    divide_to_one_decimal, float_divide, postgres_arithmetic, postgres_divide, whole_add,
+    divide_to_one_decimal, float_divide, postgres_arithmetic, postgres_divide, unsigned_round,
+    whole_add,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -221,6 +222,23 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             expected_differences: Err(Refusal::OnlyWithDifference {
                 operation: "add whole numbers",
                 difference: WRAPPED.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "an unsigned number ClickHouse rounds down is right elsewhere, and fits",
+            node: unsigned_round(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![ROUNDED_DOWN]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that too",
+            node: unsigned_round(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "round a whole number",
+                difference: ROUNDED_DOWN.name,
             }),
         },
         DifferenceTestCase {

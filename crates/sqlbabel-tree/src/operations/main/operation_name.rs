@@ -19,6 +19,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
             Operator::Multiply => "multiply whole numbers",
         },
         Operation::WholeNegate { .. } => "negate a whole number",
+        Operation::WholeRound { .. } => "round a whole number",
         Operation::WholeToDecimal { .. } => "whole number as a decimal",
         Operation::FloatArithmetic { operator, .. } => match operator {
             Operator::Add => "add floating-point numbers",

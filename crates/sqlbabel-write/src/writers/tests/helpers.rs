@@ -1,7 +1,7 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
     DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation,
-    Operator, PastFloat, PastType, Rounding, Steps, ToFloatRule, WholeType,
+    Operator, PastFloat, PastRounding, PastType, Rounding, Steps, ToFloatRule, WholeType,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -52,6 +52,27 @@ pub(crate) fn whole_add(past: PastType) -> Node {
             past,
         },
         operands: vec![column("a"), column("b")],
+    }
+}
+
+/// ClickHouse's rounding of an unsigned column to tens, which gives 250 for 255.
+pub(crate) fn unsigned_round() -> Node {
+    let kind = WholeType {
+        bits: 8,
+        signed: false,
+    };
+    Node::Operation {
+        operation: Operation::WholeRound {
+            value: kind,
+            digits: -1,
+            rounding: Rounding::HalfAwayFromZero,
+            result: kind,
+            past: PastRounding::MultipleBelow,
+        },
+        operands: vec![Node::Column(Column {
+            relation: None,
+            name: "a".to_owned(),
+        })],
     }
 }
 

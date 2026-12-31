@@ -1,15 +1,24 @@
 //! `whole`: DuckDB's SQL for whole numbers.
 
+use sqlbabel_tree::operations::main::digits_sql::digits_sql;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operator_sql::operator_sql;
-use sqlbabel_tree::operations::models::{DecimalType, Operator, WholeType};
+use sqlbabel_tree::operations::main::step_sql::step_sql;
+use sqlbabel_tree::operations::models::{DecimalType, Operator, Rounding, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
 /// The most bits a DuckDB whole number has.
 const MAX_BITS: u16 = 128;
 /// The bits of a BIGINT.
 const BIGINT_BITS: u16 = 64;
+/// The type `trunc` gets wrong.
+const UBIGINT: WholeType = WholeType {
+    bits: 64,
+    signed: false,
+};
+/// `trunc` gives 0 for every UBIGINT cut to this, though 10000000000000000000 is one.
+const MISCUT_DIGITS: i8 = -19;
 
 /// DuckDB answers in the wider side's type and fails past it. The left side is widened first when the answer needs more, and the answer is put in the wanted type, which fails when it does not fit. `None` when no DuckDB type holds every step.
 pub(crate) fn whole_arithmetic(
@@ -57,6 +66,80 @@ pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Pi
     cast(pieces, result)
 }
 
+/// Rounding to tens and up. `round` and `round_even` keep a signed type and fail past it, and give an unsigned number a BIGINT, or a HUGEINT for a UBIGINT, but a UHUGEINT floating point. `floor` and `ceil` always give floating point, so those start from the cut-off number.
+pub(crate) fn whole_round(
+    value: WholeType,
+    digits: i8,
+    rounding: Rounding,
+    result: WholeType,
+) -> Option<Vec<Piece>> {
+    let is_half = matches!(rounding, Rounding::HalfAwayFromZero | Rounding::HalfToEven);
+    let own = match (is_half && digits < 0 && !value.signed, value.bits) {
+        (true, MAX_BITS) => return None,
+        (true, _) => signed_answer(value.bits),
+        (false, _) if holds_whole(result, value) => result,
+        (false, _) => value,
+    };
+    let own = if own == UBIGINT && digits == MISCUT_DIGITS {
+        WholeType {
+            bits: MAX_BITS,
+            signed: false,
+        }
+    } else {
+        own
+    };
+    let operand = if own == value || (is_half && digits < 0 && !value.signed) {
+        vec![Piece::Operand(0)]
+    } else {
+        cast(vec![Piece::Operand(0)], own)?
+    };
+    let answer = match rounding {
+        _ if digits >= 0 => operand,
+        Rounding::HalfAwayFromZero => called("round(", operand, digits),
+        Rounding::HalfToEven => called("round_even(", operand, digits),
+        Rounding::TowardZero => called("trunc(", operand, digits),
+        Rounding::Down => moved(operand, digits, own, [" - ", "< "])?,
+        Rounding::Up => moved(operand, digits, own, [" + ", "> "])?,
+    };
+    if own == result {
+        return Some(answer);
+    }
+    cast(answer, result)
+}
+
+/// `operand` cut off, and one step further where that went the wrong way.
+fn moved(
+    operand: Vec<Piece>,
+    digits: i8,
+    kind: WholeType,
+    [sign, compare]: [&'static str; 2],
+) -> Option<Vec<Piece>> {
+    let cut = || called("trunc(", vec![Piece::Sql("v")], digits);
+    let mut pieces = vec![Piece::Sql("list_transform([")];
+    pieces.extend(operand);
+    pieces.push(Piece::Sql("], lambda v: "));
+    pieces.extend(cut());
+    pieces.extend([
+        Piece::Sql(sign),
+        Piece::Sql("CASE WHEN v "),
+        Piece::Sql(compare),
+    ]);
+    pieces.extend(cut());
+    pieces.push(Piece::Sql(" THEN "));
+    pieces.extend(cast(step_sql(1, digits)?, kind)?);
+    pieces.push(Piece::Sql(" ELSE 0 END)[1]"));
+    Some(pieces)
+}
+
+fn called(function: &'static str, value: Vec<Piece>, digits: i8) -> Vec<Piece> {
+    let mut pieces = vec![Piece::Sql(function)];
+    pieces.extend(value);
+    pieces.push(Piece::Sql(", "));
+    pieces.extend(digits_sql(digits));
+    pieces.push(Piece::Sql(")"));
+    pieces
+}
+
 /// A whole number as an exact decimal.
 pub(crate) fn whole_to_decimal(result: DecimalType) -> Vec<Piece> {
     vec![
@@ -86,8 +169,15 @@ fn own_type(left: WholeType, right: WholeType) -> Option<WholeType> {
     if signed.bits > unsigned.bits {
         return Some(signed);
     }
-    let bits = unsigned.bits.saturating_mul(2).max(BIGINT_BITS);
-    (bits <= MAX_BITS).then_some(WholeType { bits, signed: true })
+    Some(signed_answer(unsigned.bits)).filter(|kind| kind.bits <= MAX_BITS)
+}
+
+/// The signed type DuckDB makes of an unsigned number of this many bits: a BIGINT, or twice the size when that is more.
+fn signed_answer(bits: u16) -> WholeType {
+    WholeType {
+        bits: bits.saturating_mul(2).max(BIGINT_BITS),
+        signed: true,
+    }
 }
 
 fn cast(value: Vec<Piece>, kind: WholeType) -> Option<Vec<Piece>> {

@@ -1,6 +1,9 @@
 //! Whole numbers: alone, and beside a decimal.
 
-use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, WholeType};
+use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
+use sqlbabel_tree::operations::models::{
+    DecimalType, Operation, Operator, PastRounding, PastType, Rounding, WholeType,
+};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::models::Kind;
@@ -9,6 +12,13 @@ use crate::expressions::models::Kind;
 const MAX_BITS: u16 = 128;
 /// The bits of a BIGINT.
 const BIGINT_BITS: u16 = 64;
+/// The type `trunc` gets wrong.
+const UBIGINT: WholeType = WholeType {
+    bits: 64,
+    signed: false,
+};
+/// `trunc` gives 0 for every UBIGINT cut to this, though 10000000000000000000 is one.
+const MISCUT_DIGITS: i8 = -19;
 /// Digits an INTEGER counts as beside a decimal.
 const INTEGER_DIGITS: u8 = 10;
 /// Digits a BIGINT counts as beside a decimal.
@@ -48,8 +58,13 @@ fn signed_beside_unsigned(signed: WholeType, unsigned: WholeType) -> WholeType {
     if signed.bits > unsigned.bits {
         return signed;
     }
+    signed_answer(unsigned.bits)
+}
+
+/// The signed type DuckDB makes of an unsigned number of this many bits: a BIGINT, or twice the size when that is more.
+fn signed_answer(bits: u16) -> WholeType {
     WholeType {
-        bits: unsigned.bits.saturating_mul(2).max(BIGINT_BITS),
+        bits: bits.saturating_mul(2).max(BIGINT_BITS),
         signed: true,
     }
 }
@@ -65,6 +80,40 @@ pub(crate) fn whole_negate(value: Node, kind: WholeType) -> (Node, Kind) {
         operands: vec![value],
     };
     (node, Kind::Whole(kind))
+}
+
+/// Rounding, which fails past the answer's type. `trunc` keeps the type, and so do `round` and `round_even` when it is signed. An unsigned number becomes a BIGINT there, or a HUGEINT when it was a UBIGINT. A UHUGEINT becomes floating point, and so does everything in `floor` and `ceil`, which is not read yet. Nor are more zeros than the type can round to, nor the one `trunc` DuckDB gets wrong.
+pub(crate) fn whole_round(
+    node: Node,
+    value: WholeType,
+    digits: i8,
+    rounding: Rounding,
+) -> Result<(Node, Kind), Unread> {
+    let result = match rounding {
+        Rounding::TowardZero => value,
+        Rounding::HalfAwayFromZero | Rounding::HalfToEven if value.signed => value,
+        Rounding::HalfAwayFromZero | Rounding::HalfToEven => signed_answer(value.bits),
+        Rounding::Down | Rounding::Up => return Err(Unread::UnsupportedTypes),
+    };
+    let most = digits_of_whole(value).ok_or(Unread::UnsupportedTypes)?;
+    if result.bits > MAX_BITS {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let miscut = rounding == Rounding::TowardZero && value == UBIGINT && digits == MISCUT_DIGITS;
+    if miscut || (digits < 0 && digits.unsigned_abs() >= most) {
+        return Err(Unread::Unsupported);
+    }
+    let node = Node::Operation {
+        operation: Operation::WholeRound {
+            value,
+            digits,
+            rounding,
+            result,
+            past: PastRounding::Error,
+        },
+        operands: vec![node],
+    };
+    Ok((node, Kind::Whole(result)))
 }
 
 /// The two types when both sides are whole numbers and one is a column or an answer.

@@ -5,9 +5,10 @@ from __future__ import annotations
 from decimal import Decimal
 from fractions import Fraction
 
-from scripts.form_progress._helpers.steps import decimal_of
+from scripts.form_progress._helpers.steps import decimal_of, kind_of
 from scripts.form_progress.constants import (
     ADD,
+    AS_DECIMAL,
     DIGITS,
     DIVIDE,
     MULTIPLY,
@@ -21,21 +22,33 @@ from scripts.form_progress.types import Row
 from scripts.form_requirements._helpers.decimals import decimal_text, largest_steps
 from scripts.form_requirements.main.rounded_quotient_pairs import rounded_quotient_pairs
 from scripts.form_requirements.main.rounding_steps import rounding_steps
-from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements.main.whole_rounding import whole_rounding
+from scripts.form_requirements.models import DecimalType, WholeType
+from scripts.form_requirements.types import NumberType
 
 
 def round_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     """The rows whose rounded number is beside a point where the answer changes."""
     (operand,) = step.operands
-    while isinstance(operand, Step) and operand.operation in (NEGATE, ROUND):
+    while isinstance(operand, Step) and operand.operation in (AS_DECIMAL, NEGATE, ROUND):
         (operand,) = operand.operands
     digits: int = step.settings[DIGITS]
+    column: NumberType | None = kind_of(operand=operand, requirement=requirement)
     if not isinstance(operand, Step):
-        kind: DecimalType = decimal_of(operand=operand, requirement=requirement)
-        return [
-            (decimal_text(steps=steps, kind=kind),)
-            for steps in rounding_steps(kind=kind, digits=digits)
-        ]
+        texts: list[str] = []
+        if isinstance(column, WholeType):
+            texts = [str(number) for number in whole_rounding(kind=column, digits=digits)]
+        else:
+            kind: DecimalType = decimal_of(operand=operand, requirement=requirement)
+            texts = [
+                decimal_text(steps=steps, kind=kind)
+                for steps in rounding_steps(kind=kind, digits=digits)
+            ]
+        before: int = list(requirement.columns).index(operand)
+        after: int = len(requirement.columns) - before - 1
+        return [("1",) * before + (text,) + ("1",) * after for text in texts]
+    if isinstance(column, WholeType):
+        raise UnsupportedColumnsError(requirement.sql)
     if all(one in requirement.columns for one in operand.operands):
         return _of_two_columns(requirement=requirement, inner=operand, digits=digits)
     return _beside_a_constant(requirement=requirement, inner=operand, digits=digits)

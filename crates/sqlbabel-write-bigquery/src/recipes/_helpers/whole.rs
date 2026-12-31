@@ -1,12 +1,15 @@
 //! `whole`: BigQuery's SQL for whole numbers.
 
+use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operator_sql::operator_sql;
-use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, WholeType};
+use sqlbabel_tree::operations::main::step_sql::step_sql;
+use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, Rounding, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::exact_divide::fits_numeric;
+use crate::recipes::_helpers::round::rounded;
 use crate::recipes::main::column_type::column_type;
 
 /// The largest whole number type.
@@ -73,6 +76,44 @@ pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Pi
         return Some(plain);
     }
     cast(plain, wanted)
+}
+
+/// Rounding to tens and up. BigQuery's own functions turn a whole number into floating point, so it is made an exact decimal first. Cutting off is a whole divide.
+pub(crate) fn whole_round(
+    value: WholeType,
+    digits: i8,
+    rounding: Rounding,
+    result: WholeType,
+) -> Option<Vec<Piece>> {
+    let (own, wanted) = (column_type(value)?, column_type(result)?);
+    let operand = vec![Piece::Operand(0)];
+    if digits >= 0 {
+        return if own == wanted {
+            Some(operand)
+        } else {
+            cast(operand, wanted)
+        };
+    }
+    if own == NumberType::Whole(LARGEST) && rounding == Rounding::TowardZero {
+        let mut pieces = vec![Piece::Sql("DIV("), Piece::Operand(0), Piece::Sql(", ")];
+        pieces.extend(step_sql(1, digits)?);
+        pieces.push(Piece::Sql(") * "));
+        pieces.extend(step_sql(1, digits)?);
+        return if own == wanted {
+            Some(pieces)
+        } else {
+            cast(pieces, wanted)
+        };
+    }
+    let exact = DecimalType {
+        precision: digits_of_whole(value)?,
+        scale: 0,
+    };
+    let operand = match own {
+        NumberType::Whole(_) => cast(operand, NumberType::Decimal(exact))?,
+        NumberType::Decimal(_) => operand,
+    };
+    cast(rounded(operand, exact, digits, rounding)?, wanted)
 }
 
 /// A whole number as an exact decimal.

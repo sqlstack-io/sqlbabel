@@ -23,13 +23,6 @@ pub(crate) fn round(
     if i16::from(digits) >= i16::from(value.scale) {
         return Some(cast(own, result));
     }
-    let function = match rounding {
-        Rounding::HalfAwayFromZero => "round(",
-        Rounding::HalfToEven => "roundBankers(",
-        Rounding::TowardZero => "trunc(",
-        Rounding::Down => "floor(",
-        Rounding::Up => "ceiling(",
-    };
     let own = if value.precision == NARROW_PRECISION && rounding != Rounding::TowardZero {
         let wide = DecimalType {
             precision: MAX_PRECISION,
@@ -39,11 +32,18 @@ pub(crate) fn round(
     } else {
         own
     };
-    Some(cast(called(function, own, digits), result))
+    Some(cast(rounded(own, digits, rounding), result))
 }
 
-/// `value` through a function that takes the digits to keep.
-fn called(function: &'static str, value: Vec<Piece>, digits: i8) -> Vec<Piece> {
+/// ClickHouse's own function on `value`, which gives a wrong number, without an error, for a whole number its type does not hold.
+pub(crate) fn rounded(value: Vec<Piece>, digits: i8, rounding: Rounding) -> Vec<Piece> {
+    let function = match rounding {
+        Rounding::HalfAwayFromZero => "round(",
+        Rounding::HalfToEven => "roundBankers(",
+        Rounding::TowardZero => "trunc(",
+        Rounding::Down => "floor(",
+        Rounding::Up => "ceiling(",
+    };
     let mut pieces = vec![Piece::Sql(function)];
     pieces.extend(value);
     pieces.push(Piece::Sql(", "));
