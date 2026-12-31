@@ -371,6 +371,7 @@ fn value_evidence(
     context: LineageContext<'_>,
 ) -> ValueEvidence {
     match (expression, parts) {
+        (Expression::ArrayFunc(_), _) => ValueEvidence::List,
         (Expression::Struct(_), _) => ValueEvidence::Struct,
         (Expression::MapFunc(value), _) if value.curly_brace_syntax && !value.with_map_keyword => {
             ValueEvidence::Struct

@@ -27,11 +27,13 @@ use crate::lineage::_helpers::tracing::reuse::{
 use crate::lineage::_helpers::tracing::sources::{
     from_sources, listed, pivot_sources, values_query,
 };
+use crate::lineage::_helpers::typing::nested;
 use crate::lineage::_helpers::typing::rules::filtered_non_null;
 use crate::lineage::constants::{
     COLUMNS_FUNCTION, ORDINAL_BASE, RECURSION_LIMIT, SQL_STAR, SUBTOTAL_GROUPINGS,
     UNNAMED_CHARACTERS, UNNEST_FUNCTION,
 };
+use crate::lineage::main::unnest_depth::unnest_depth;
 use crate::lineage::models::{
     Engine, Family, FromItems, Lineage, LineageContext, LineageScope, MergedKey, NamedQuery,
     Nullability, ResolvedQuery, RowReads, ScopeSource, ScopedColumn, TransformKind, ValueEvidence,
@@ -274,13 +276,15 @@ fn left_typed_by_both(
         .iter_mut()
         .zip(right.columns.iter())
     {
-        let data_type: Option<Rc<str>> = set_merged(
+        let merged = set_merged(
             vec![column.lineage.clone(), other.lineage.clone()],
             context.profile,
-        )
-        .data_type;
+        );
         let left_branch: Lineage = column.lineage.clone();
-        column.lineage.data_type = data_type;
+        column.lineage.data_type = merged.data_type;
+        if merged.evidence == ValueEvidence::MixedList {
+            column.lineage.evidence = merged.evidence;
+        }
         column.lineage = coerced(column.lineage.clone(), &[left_branch], context.profile);
     }
     left
@@ -626,12 +630,15 @@ fn expands_projection(projection: &Expression) -> bool {
         || matches!(inner, Expression::Function(call) if call.name.eq_ignore_ascii_case(UNNEST_FUNCTION) && call.qualified_name.is_empty())
 }
 
+/// A literal has its own expression per field; a typed column supplies all fields.
+type Unnested<'a> = (String, &'a Expression, Option<String>);
+
 /// DuckDB UNNEST fields, empty for an unknown shape and absent for a single list output.
 fn unnest_fields<'a>(
     projection: &'a Expression,
     scope: &LineageScope<'_>,
     context: LineageContext<'_>,
-) -> Option<Vec<(&'a str, &'a Expression)>> {
+) -> Option<Vec<Unnested<'a>>> {
     let Expression::Function(call) = projection else {
         return None;
     };
@@ -644,7 +651,7 @@ fn unnest_fields<'a>(
             value
                 .fields
                 .iter()
-                .map(|(name, field)| (name.as_deref().unwrap_or_default(), field))
+                .map(|(name, field)| (name.clone().unwrap_or_default(), field, None))
                 .collect(),
         ),
         (Expression::MapFunc(value), 1) if value.curly_brace_syntax && !value.with_map_keyword => {
@@ -664,19 +671,38 @@ fn unnest_fields<'a>(
                             }
                             _ => "",
                         };
-                        (name, field)
+                        (name.to_owned(), field, None)
                     })
                     .collect(),
             )
         }
-        _ if expression_family(argument, scope, context) == Family::Struct
-            || expression_lineage(argument, scope, context)
-                .evidence
-                .is_struct() =>
-        {
-            Some(Vec::new())
+        _ => {
+            let read = expression_lineage(argument, scope, context);
+            let depth = unnest_depth(&call.args);
+            let family = expression_family(argument, scope, context);
+            let recursive = depth != Some(1);
+            if recursive && read.evidence == ValueEvidence::MixedList {
+                return Some(Vec::new());
+            }
+            if family != Family::Struct
+                && !read.evidence.is_struct()
+                && !(recursive && (family == Family::Array || read.evidence == ValueEvidence::List))
+            {
+                return None;
+            }
+            let fields = depth
+                .and_then(|levels| nested::fields(read.data_type.as_deref()?, levels, context));
+            match fields {
+                None => Some(Vec::new()),
+                Some(fields) if fields.is_empty() => None,
+                Some(fields) => Some(
+                    fields
+                        .into_iter()
+                        .map(|(name, ty)| (name, argument, Some(ty)))
+                        .collect(),
+                ),
+            }
         }
-        _ => None,
     }
 }
 
@@ -726,6 +752,13 @@ fn project_columns<'a, const EXPAND: bool>(
                     break;
                 }
                 for column in Rc::make_mut(&mut expanded.columns) {
+                    if matches!(
+                        column.lineage.evidence,
+                        ValueEvidence::List | ValueEvidence::MixedList
+                    ) && !column.name.is_empty()
+                    {
+                        continue;
+                    }
                     column.lineage.evidence = ValueEvidence::expansion(
                         column.lineage.evidence.is_struct(),
                         column.name.is_empty(),
@@ -754,23 +787,27 @@ fn project_columns<'a, const EXPAND: bool>(
             if fields.is_empty()
                 || fields
                     .iter()
-                    .any(|(name, _)| name.is_empty() || !names.insert(name.to_ascii_lowercase()))
+                    .any(|(name, _, _)| name.is_empty() || !names.insert(name.to_ascii_lowercase()))
             {
                 query.open = true;
                 query.rows.read(&expression_lineage(inner, &scope, context));
                 query.rows.lost = true;
                 break;
             }
-            for (name, field) in fields {
-                let lineage = expression_lineage(field, &scope, context);
+            for (name, field, data_type) in fields {
+                let mut lineage = expression_lineage(field, &scope, context);
+                if let Some(ty) = data_type {
+                    lineage = combined(vec![lineage], TransformKind::Expression);
+                    lineage.data_type = Some(Rc::from(ty));
+                }
                 query.rows.rows_of(&lineage);
                 if !holds_aggregate(field, context) {
                     ungrouped.push(lineage.clone());
                 }
                 aggregated.push(is_aggregate(unwrapped_projection(field), context));
                 Rc::make_mut(&mut query.columns).push(ScopedColumn {
-                    name: name.to_owned(),
-                    key: plain_key(name, context),
+                    key: plain_key(&name, context),
+                    name,
                     lineage,
                     expression: item_range(field),
                 });
