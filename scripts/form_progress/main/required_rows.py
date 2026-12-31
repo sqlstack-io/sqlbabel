@@ -27,6 +27,7 @@ from scripts.form_progress.constants import (
     REMAINDER,
     ROUND,
     ROUND_WHOLE,
+    SQUARE_ROOT,
     SUBTRACT,
     WHOLE_DIVIDE,
     WHOLE_OPERATIONS,
@@ -34,6 +35,7 @@ from scripts.form_progress.constants import (
 from scripts.form_progress.main.cut_rows import cut_rows
 from scripts.form_progress.main.extreme_rows import extreme_rows
 from scripts.form_progress.main.round_rows import round_rows
+from scripts.form_progress.main.square_root_rows import square_root_rows
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
 from scripts.form_requirements.main.near_zero_values import near_zero_values
@@ -56,6 +58,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += round_rows(requirement=requirement, step=step)
         if step.operation in (WHOLE_DIVIDE, REMAINDER):
             rows += cut_rows(requirement=requirement, step=step)
+        if step.operation == SQUARE_ROOT:
+            rows += square_root_rows(requirement=requirement, step=step)
         if step.operation in (*EXTREMES, *FLOAT_EXTREMES):
             rows += extreme_rows(requirement=requirement, step=step)
     return tuple(dict.fromkeys(rows))

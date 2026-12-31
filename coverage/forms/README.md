@@ -101,7 +101,7 @@ as:
 Between floating-point numbers the operations are `add floating-point numbers` and so on, `divide
 floating-point numbers`, `negate a floating-point number`, `absolute value of a floating-point number`, `sign of a
 floating-point number`, whose answer is floating point too and NaN for NaN, `greatest floating-point number`, `least
-floating-point number` and `round a floating-point number`. Each one's answer is
+floating-point number`, `square root` and `round a floating-point number`. Each one's answer is
 rounded once, to the width `result` says, and of two numbers as near, to the one whose last bit is 0. They have:
 
 - `past`: what an answer too large for the width, or rounded to zero from another number, becomes:
@@ -111,6 +111,8 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as
   above, and the sign of an answer that is zero. -0.4 becomes -0 where `zero` is `keeps its sign`, and 0 where it
   is `has no sign`. The two are different answers, because 1 divided by them can be two different infinities.
+- `below_zero` of a `square root`: `error` or `NaN`. The root of -0 is -0. An `error` is a failure of its own, "square root
+  of a negative number", so failing for another reason is wrong.
 - `nan` of a `greatest floating-point number` or a `least floating-point number`: `wins` when one NaN makes the answer NaN,
   or `skipped` when only NaNs do. Of 0 and -0, the first is the answer.
 - `as_float` in `types`: how each side that is another type becomes floating point first. `nearest` rounds
@@ -151,7 +153,8 @@ A greatest and a least are tested on equal numbers and the closest ones either s
 around the number written beside a column. Floating-point columns are tested on both zeros, both infinities, NaN, both ends of the
 type, answers halfway between two numbers and just past it, and answers just past both ends. Rounding one is tested
 on both signs of whole numbers, of halves and of the numbers next to them, near zero and where the numbers stop
-having halves. One of a sum or a quotient is tested on answers at, beside and only just reaching each half, and a
+having halves. A square root is tested on whole roots, both ends, numbers just below zero and those whose exact
+roots come closest to the middle of two floating-point ones. One of a sum or a quotient is tested on answers at, beside and only just reaching each half, and a
 column that is rounded before it divides on each of its values beside a finite number and NaN. An exact column
 beside one is tested on numbers next to the middle of two floating-point ones, where rounding twice shows. Nobody lists them, so none can be left out.
 

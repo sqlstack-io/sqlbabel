@@ -44,6 +44,8 @@ ABSOLUTE_WHOLE: str = "absolute value of a whole number"
 ABSOLUTE_FLOAT: str = "absolute value of a floating-point number"
 SIGN: str = "sign"
 SIGN_FLOAT: str = "sign of a floating-point number"
+SQUARE_ROOT: str = "square root"
+BELOW_ZERO: str = "below_zero"
 GREATEST: str = "greatest"
 LEAST: str = "least"
 GREATEST_FLOAT: str = "greatest floating-point number"
@@ -111,6 +113,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     ABSOLUTE_FLOAT: (),
     SIGN: (NAN,),
     SIGN_FLOAT: (ZERO,),
+    SQUARE_ROOT: (BELOW_ZERO,),
     ROUND: (DIGITS, ROUNDING),
     **dict.fromkeys(EXTREMES, (NULLS,)),
     **dict.fromkeys(FLOAT_EXTREMES, (NULLS, NAN)),
@@ -128,6 +131,7 @@ INTEGER: str = "integer"
 UNSCALED: str = "unscaled"
 DOUBLE: str = "double"
 DIVIDE_BY_ZERO: str = "division by zero"
+NEGATIVE_ROOT: str = "square root of a negative number"
 NULL_OVER_ZERO: str = "NULL divided by zero"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
 MISSED_ZERO: str = "divide by zero that went unnoticed"

@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 24
+forms_with_requirements = 25
 forms_finished = 0
 
 [absolute-value.readers]
@@ -1140,6 +1140,55 @@ duckdb = { read = 27 }
 "duckdb to postgres" = { exact = 27 }
 "duckdb to clickhouse" = { exact = 22, overflow_differs = 5 }
 "duckdb to duckdb" = { exact = 27 }
+
+[square-root.not_covered]
+"a decimal column on BigQuery or PostgreSQL" = "the root is a decimal there, except with PostgreSQL's |/, and was not measured"
+
+[square-root.readers]
+snowflake = { read = 16 }
+databricks = { read = 22 }
+bigquery = { read = 8 }
+postgres = { read = 28 }
+clickhouse = { read = 31 }
+duckdb = { read = 28 }
+
+[square-root.directions]
+"snowflake to snowflake" = { exact = 16 }
+"snowflake to databricks" = { exact = 15, wrong = 1 }
+"snowflake to bigquery" = { exact = 13, known_difference = 3 }
+"snowflake to postgres" = { exact = 13, known_difference = 2, wrong = 1 }
+"snowflake to clickhouse" = { exact = 15, wrong = 1 }
+"snowflake to duckdb" = { exact = 15, wrong = 1 }
+"databricks to snowflake" = { exact = 21, overflow_differs = 1 }
+"databricks to databricks" = { exact = 22 }
+"databricks to bigquery" = { exact = 19, known_difference = 3 }
+"databricks to postgres" = { exact = 19, known_difference = 3 }
+"databricks to clickhouse" = { exact = 22 }
+"databricks to duckdb" = { exact = 22 }
+"bigquery to snowflake" = { exact = 4, known_difference = 3, overflow_differs = 1 }
+"bigquery to databricks" = { exact = 5, known_difference = 2, wrong = 1 }
+"bigquery to bigquery" = { exact = 8 }
+"bigquery to postgres" = { exact = 5, known_difference = 2, wrong = 1 }
+"bigquery to clickhouse" = { exact = 5, known_difference = 2, wrong = 1 }
+"bigquery to duckdb" = { exact = 5, known_difference = 2, wrong = 1 }
+"postgres to snowflake" = { exact = 22, known_difference = 5, overflow_differs = 1 }
+"postgres to databricks" = { exact = 23, known_difference = 5 }
+"postgres to bigquery" = { exact = 23, known_difference = 3, wrong = 2 }
+"postgres to postgres" = { exact = 28 }
+"postgres to clickhouse" = { exact = 23, known_difference = 5 }
+"postgres to duckdb" = { exact = 23, known_difference = 5 }
+"clickhouse to snowflake" = { exact = 23, known_difference = 4, refused = 4 }
+"clickhouse to databricks" = { exact = 23, known_difference = 4, refused = 4 }
+"clickhouse to bigquery" = { exact = 22, known_difference = 7, refused = 2 }
+"clickhouse to postgres" = { exact = 20, known_difference = 11 }
+"clickhouse to clickhouse" = { exact = 31 }
+"clickhouse to duckdb" = { exact = 23, known_difference = 6, refused = 2 }
+"duckdb to snowflake" = { exact = 25, overflow_differs = 1, refused = 2 }
+"duckdb to databricks" = { exact = 26, refused = 2 }
+"duckdb to bigquery" = { exact = 27, known_difference = 1 }
+"duckdb to postgres" = { exact = 25, known_difference = 3 }
+"duckdb to clickhouse" = { exact = 28 }
+"duckdb to duckdb" = { exact = 28 }
 
 [subtract.not_covered]
 "ch.functions.date-time.dayofweek" = "writes a day of the week elsewhere with a subtract; waits for dates"

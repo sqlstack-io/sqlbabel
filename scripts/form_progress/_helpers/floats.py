@@ -9,6 +9,7 @@ from scripts.form_progress._helpers.steps import kind_of
 from scripts.form_progress.constants import (
     ABSOLUTE_FLOAT,
     AS_FLOAT,
+    BELOW_ZERO,
     DIGITS_THEN_DIVIDE,
     DIVIDE_BY_ZERO,
     ERROR,
@@ -22,6 +23,7 @@ from scripts.form_progress.constants import (
     LONG_DIGITS,
     NAN,
     NEGATE_FLOAT,
+    NEGATIVE_ROOT,
     NULLS,
     ON_ZERO,
     OUT_OF_RANGE,
@@ -32,6 +34,7 @@ from scripts.form_progress.constants import (
     SIGN,
     SIGN_FLOAT,
     SKIPPED,
+    SQUARE_ROOT,
     WINS,
     WRAPPED,
     ZERO,
@@ -112,6 +115,12 @@ def worked_float(
             past=past,
             too_large=too_large,
         )
+    if operand.operation == SQUARE_ROOT:
+        if numbers[0] < 0 and operand.settings[BELOW_ZERO] == ERROR:
+            errors |= {NEGATIVE_ROOT}
+            return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
+        root: float = math.nan if numbers[0] < 0 else math.sqrt(numbers[0])
+        return WorkedFloat(number=root, errors=errors, past=past, too_large=too_large)
     if operand.operation == ROUND_FLOAT:
         rounded: float = rounded_float(
             value=numbers[0],

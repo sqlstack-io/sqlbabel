@@ -174,3 +174,20 @@ class LosingSideTestCase:
     target: str
     losing: str
     expected_excused: bool
+
+
+@dataclass(frozen=True)
+class SquareRootTestCase:
+    description: str
+    sql: str
+    number: str
+    expected_answer: str
+    expected_errors: frozenset[str]
+
+
+@dataclass(frozen=True)
+class NegativeRootTestCase:
+    description: str
+    number: str
+    theirs: Answer
+    expected_outcome: str
