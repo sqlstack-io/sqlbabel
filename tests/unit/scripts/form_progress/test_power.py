@@ -59,7 +59,6 @@ _ANSWERS: str = "answers"
 _ZERO: frozenset[str] = frozenset({"zero to a negative power"})
 _INVALID: frozenset[str] = frozenset({"invalid power of a negative base"})
 _NONE: frozenset[str] = frozenset()
-_DIGITS: str = "last digits of a power"
 # How far apart neighbouring 64-bit numbers are just above 1, and just above 8.
 _STEP: float = 2.0**-52
 _STEP_AT_EIGHT: float = 2.0**-49
@@ -116,6 +115,9 @@ def test_given_a_power_when_worked_out_then_each_special_case_follows_its_own_se
         PowerDigitsTestCase(
             "another at 1, two steps off", ("1", "3"), 1 + 2 * _STEP, "snowflake", "wrong"
         ),
+        PowerDigitsTestCase(
+            "one step off, but not named", ("2", "3"), 8 + _STEP_AT_EIGHT, "clickhouse", "wrong", ()
+        ),
         PowerDigitsTestCase("the other sign", ("2", "3"), -8.0, "clickhouse", "wrong"),
         PowerDigitsTestCase("0 for a tiny one", ("2", "-1074"), 0.0, "clickhouse", "wrong"),
     ),
@@ -130,21 +132,10 @@ def test_given_two_answers_to_a_power_when_compared_then_only_the_measured_steps
         requirement=requirement,
         row=test_case.row,
         pair=(own, repr(test_case.theirs)),
-        differences=[_DIGITS],
+        differences=[*test_case.differences],
         target_warehouse=test_case.target,
     )
     assert outcome.startswith(test_case.expected_outcome)
-
-
-def test_given_a_power_one_step_off_when_no_difference_is_named_then_it_is_wrong() -> None:
-    outcome: str = float_row(
-        requirement=_REQUIREMENTS[_ANSWERS],
-        row=("2", "3"),
-        pair=("8.0", repr(8 + _STEP_AT_EIGHT)),
-        differences=[],
-        target_warehouse="clickhouse",
-    )
-    assert outcome == "wrong"
 
 
 @pytest.mark.parametrize(

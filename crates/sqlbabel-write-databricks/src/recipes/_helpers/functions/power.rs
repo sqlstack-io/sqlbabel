@@ -1,7 +1,7 @@
 //! `power`: Databricks's SQL for one number to the power of another.
 
+use sqlbabel_tree::operations::main::power_sql::power_sql;
 use sqlbabel_tree::operations::models::{BelowZero, OnePower, PastFloat, PowerLimit, PowerRules};
-use sqlbabel_tree::writing::main::power_sql::power_sql;
 use sqlbabel_tree::writing::models::{Piece, PowerWords};
 
 /// `POWER`. `FLOOR` gives a whole-number type here, which does not hold every number, so `RINT` says what is whole.

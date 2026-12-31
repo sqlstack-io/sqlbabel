@@ -1,7 +1,7 @@
 //! `power`: Snowflake's SQL for one number to the power of another.
 
+use sqlbabel_tree::operations::main::power_sql::power_sql;
 use sqlbabel_tree::operations::models::{BelowZero, OnePower, PastFloat, PowerLimit, PowerRules};
-use sqlbabel_tree::writing::main::power_sql::power_sql;
 use sqlbabel_tree::writing::models::{Piece, PowerWords};
 
 /// `POWER`. Snowflake has no way to fail on purpose, but text that is not a number fails when it is made one, and its error holds the text.

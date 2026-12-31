@@ -5,6 +5,8 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
+use crate::writers::constants::NOTHING;
+
 /// Whether `node` is a power, or one that may hide a failure.
 pub(crate) fn is_power(node: &Node) -> bool {
     match node {
@@ -23,14 +25,14 @@ pub(crate) fn is_power(node: &Node) -> bool {
 /// Every way to say this power that gives the same answers on these two sides. A rule for a base or an exponent that a side can never be does not matter.
 pub(crate) fn equal_powers(rules: PowerRules, base: &Node, exponent: &Node) -> Vec<Operation> {
     let (base_number, number) = (written(base), written(exponent));
-    let above_zero = base_number.is_some_and(|value| value > 0.0);
-    let not_below_zero = base_number.is_some_and(|value| value >= 0.0);
+    let above_zero = base_number.is_some_and(|value| value > NOTHING);
+    let not_below_zero = base_number.is_some_and(|value| value >= NOTHING);
     let finite = number.is_some_and(f64::is_finite) || is_exact(exponent);
-    let whole = number.is_some_and(|value| value.fract().abs() <= 0.0) || is_whole(exponent);
+    let whole = number.is_some_and(|value| value.fract().abs() <= NOTHING) || is_whole(exponent);
     let limits = [PowerLimit::Error, PowerLimit::Float];
     let below = [BelowZero::Error, BelowZero::Nan];
     let mut equal = vec![rules];
-    if above_zero || number.is_some_and(|value| value >= 0.0) {
+    if above_zero || number.is_some_and(|value| value >= NOTHING) {
         equal = with(equal, limits, |rules, limit| rules.zero_to_negative = limit);
     }
     if above_zero || finite {
@@ -65,27 +67,27 @@ fn with<Choice: Copy>(
     choices: [Choice; 2],
     set: fn(&mut PowerRules, Choice),
 ) -> Vec<PowerRules> {
-    rules
-        .into_iter()
-        .flat_map(|one| {
-            choices.map(|choice| {
-                let mut other = one;
-                set(&mut other, choice);
-                other
-            })
-        })
-        .collect()
+    let mut every: Vec<PowerRules> = Vec::new();
+    for mut other in rules {
+        for choice in choices {
+            set(&mut other, choice);
+            every.push(other);
+        }
+    }
+    every
 }
 
 /// The number written in the query, in floating point. Only its sign, its size beside zero and whether it is whole are used, and rounding it once keeps them unless it is too long, so a long one is left out.
 fn written(node: &Node) -> Option<f64> {
     const MOST_EXACT: u128 = 1 << 53;
     match node {
-        Node::Value(Value::Integer(number)) => number.to_string().parse().ok(),
+        Node::Value(Value::Integer(number)) => Some(number.to_string().parse().unwrap_or(f64::NAN)),
         Node::Value(Value::Decimal(number)) if number.unscaled.unsigned_abs() <= MOST_EXACT => {
-            format!("{}e-{}", number.unscaled, number.scale)
-                .parse()
-                .ok()
+            Some(
+                format!("{}e-{}", number.unscaled, number.scale)
+                    .parse()
+                    .unwrap_or(f64::NAN),
+            )
         }
         Node::Value(Value::Double(number)) => Some(f64::from_bits(number.bits)),
         Node::Operation {

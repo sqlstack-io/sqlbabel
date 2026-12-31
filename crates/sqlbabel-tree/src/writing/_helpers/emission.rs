@@ -1,12 +1,12 @@
 //! Joining recipes and operands into SQL, and measuring what each operation adds.
 
-use crate::operations::main::operand_count::operand_count;
 use crate::operations::main::operation_name::operation_name;
 use crate::operations::models::Operation;
 use crate::tree::main::can_fail_unnoticed::can_fail_unnoticed;
 use crate::tree::main::is_nonzero_number::is_nonzero_number;
 use crate::tree::main::needs_parentheses::needs_parentheses;
 use crate::tree::models::Node;
+use crate::writing::_helpers::operand_count::operand_count;
 use crate::writing::_helpers::spelling::{column, value};
 use crate::writing::constants::MAX_ADDED_CHARACTERS;
 use crate::writing::errors::Refusal;

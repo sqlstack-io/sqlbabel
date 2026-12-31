@@ -17,7 +17,7 @@ from scripts.form_progress.constants import (
     ZERO_TO_NEGATIVE,
 )
 from scripts.form_progress.models import Step
-from scripts.form_requirements.main.exact_power import exact_power
+from scripts.form_requirements.main.float_result import float_result
 from scripts.form_requirements.models import FloatResult, FloatType
 
 
@@ -33,7 +33,7 @@ def power_answer(
     if setting == NAN_WORD:
         return FloatResult(number=math.nan, past=False), None
     return (
-        exact_power(base=base, exponent=exponent, kind=kind),
+        float_result(operator=step.operation, left=base, right=exponent, kind=kind),
         failure if setting == ERROR else None,
     )
 

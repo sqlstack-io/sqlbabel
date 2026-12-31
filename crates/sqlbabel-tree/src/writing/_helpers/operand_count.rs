@@ -3,7 +3,7 @@
 use crate::operations::models::Operation;
 
 /// How many operands `operation` takes.
-pub fn operand_count(operation: Operation) -> usize {
+pub(crate) fn operand_count(operation: Operation) -> usize {
     match operation {
         Operation::ExactDivide { .. }
         | Operation::Arithmetic { .. }

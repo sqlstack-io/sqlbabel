@@ -5,13 +5,15 @@ from __future__ import annotations
 import math
 from fractions import Fraction
 
-from scripts.form_requirements._helpers.floats import nearest_float
-from scripts.form_requirements.constants import ADD, MULTIPLY, QUOTIENT
+from scripts.form_requirements._helpers.floats import exact_power, nearest_float
+from scripts.form_requirements.constants import ADD, MULTIPLY, POWER, QUOTIENT
 from scripts.form_requirements.models import FloatResult, FloatType
 
 
 def float_result(*, operator: str, left: float, right: float, kind: FloatType) -> FloatResult:
     """The exact answer rounded once to `kind`, or what IEEE 754 says where there is none."""
+    if operator == POWER:
+        return exact_power(base=left, exponent=right, kind=kind)
     if not (math.isfinite(left) and math.isfinite(right)) or not left or not right:
         return FloatResult(number=_special(operator=operator, left=left, right=right), past=False)
     one, other = Fraction(left), Fraction(right)

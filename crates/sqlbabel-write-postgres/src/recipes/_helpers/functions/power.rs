@@ -1,7 +1,7 @@
 //! `power`: PostgreSQL's SQL for one number to the power of another.
 
+use sqlbabel_tree::operations::main::power_sql::power_sql;
 use sqlbabel_tree::operations::models::{BelowZero, OnePower, PastFloat, PowerLimit, PowerRules};
-use sqlbabel_tree::writing::main::power_sql::power_sql;
 use sqlbabel_tree::writing::models::{Piece, PowerWords};
 
 /// `POWER`. PostgreSQL has no way to fail on purpose, so a failure is one of its own: 0 to the power of -1, or a number below zero to the power of a half.

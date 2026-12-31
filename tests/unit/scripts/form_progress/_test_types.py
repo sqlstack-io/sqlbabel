@@ -209,3 +209,4 @@ class PowerDigitsTestCase:
     theirs: float
     target: str
     expected_outcome: str
+    differences: tuple[str, ...] = ("last digits of a power",)

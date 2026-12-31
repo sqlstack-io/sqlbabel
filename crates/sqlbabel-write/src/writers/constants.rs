@@ -100,3 +100,5 @@ pub(crate) const FEWEST_DECIMALS: u8 = 16;
 pub(crate) const MOST_DECIMALS: u8 = 20;
 /// The most bits a whole number has on any warehouse.
 pub(crate) const LARGEST_WHOLE: u16 = 256;
+/// Zero in floating point.
+pub(crate) const NOTHING: f64 = 0.0;

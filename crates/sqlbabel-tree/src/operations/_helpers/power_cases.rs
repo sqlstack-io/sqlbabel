@@ -1,52 +1,10 @@
-//! `power_sql`: a power, written with a warehouse's own function and a case for each rule it does not follow.
+//! The cases a power is written with where a warehouse does not follow a rule itself.
 
-use crate::operations::models::{BelowZero, OnePower, PowerLimit, PowerRules};
-use crate::writing::models::{Piece, PowerWords};
-
-/// `words.power`, after a case for each of `rules` that is not the warehouse's own. In `words`, `#` is the base and `@` the exponent. `None` where the warehouse has no words for a rule.
-pub fn power_sql(rules: PowerRules, words: PowerWords) -> Option<Vec<Piece>> {
-    if rules.past != words.own.past {
-        return None;
-    }
-    let mut cases = zero_cases(rules, words)?;
-    cases.extend(fraction_cases(rules, words));
-    if rules.negative_to_nan != words.own.negative_to_nan {
-        cases.push(below_zero(
-            vec!["# < 0 AND ", words.is_nan],
-            rules.negative_to_nan,
-            words,
-        ));
-    }
-    if rules.one != words.own.one {
-        let answer = match rules.one {
-            OnePower::One => "1",
-            OnePower::Nan => words.nan,
-        };
-        cases.push(vec![
-            "# = 1 AND ",
-            words.is_nan,
-            " OR ABS(#) = 1 AND ABS(@) = ",
-            words.infinity,
-            " THEN ",
-            answer,
-        ]);
-    }
-    if cases.is_empty() {
-        return Some(pieces(words.power));
-    }
-    let mut sql = vec![Piece::Sql("CASE")];
-    for case in cases {
-        sql.push(Piece::Sql(" WHEN "));
-        sql.extend(case.into_iter().flat_map(pieces));
-    }
-    sql.push(Piece::Sql(" ELSE "));
-    sql.extend(pieces(words.power));
-    sql.push(Piece::Sql(" END"));
-    Some(sql)
-}
+use crate::operations::models::{BelowZero, PowerLimit, PowerRules};
+use crate::writing::models::PowerWords;
 
 /// Zero to a power below zero.
-fn zero_cases(rules: PowerRules, words: PowerWords) -> Option<Vec<Vec<&'static str>>> {
+pub(crate) fn zero_cases(rules: PowerRules, words: PowerWords) -> Option<Vec<Vec<&'static str>>> {
     let own = words.own;
     let (usual, last) = (rules.zero_to_negative, rules.zero_to_minus_infinity);
     let (condition, limit, infinity) = match (
@@ -79,7 +37,7 @@ fn zero_cases(rules: PowerRules, words: PowerWords) -> Option<Vec<Vec<&'static s
 }
 
 /// A number below zero to a power that is not whole. Minus infinity comes first, so the case after it may leave it out.
-fn fraction_cases(rules: PowerRules, words: PowerWords) -> Vec<Vec<&'static str>> {
+pub(crate) fn fraction_cases(rules: PowerRules, words: PowerWords) -> Vec<Vec<&'static str>> {
     let own = words.own;
     let mut cases: Vec<Vec<&'static str>> = Vec::new();
     let usual = rules.negative_to_fraction != own.negative_to_fraction;
@@ -107,7 +65,7 @@ fn fraction_cases(rules: PowerRules, words: PowerWords) -> Vec<Vec<&'static str>
 }
 
 /// `condition`, and what `rule` makes of it.
-fn below_zero(
+pub(crate) fn below_zero(
     condition: Vec<&'static str>,
     rule: BelowZero,
     words: PowerWords,
@@ -121,23 +79,4 @@ fn below_zero(
         BelowZero::Nan => case.extend([" THEN ", words.nan]),
     }
     case
-}
-
-/// `text` with the base in place of each `#` and the exponent in place of each `@`.
-fn pieces(text: &'static str) -> Vec<Piece> {
-    let mut pieces: Vec<Piece> = Vec::new();
-    for (position, part) in text.split('#').enumerate() {
-        if position > 0 {
-            pieces.push(Piece::Operand(0));
-        }
-        for (position, part) in part.split('@').enumerate() {
-            if position > 0 {
-                pieces.push(Piece::Operand(1));
-            }
-            if !part.is_empty() {
-                pieces.push(Piece::Sql(part));
-            }
-        }
-    }
-    pieces
 }
