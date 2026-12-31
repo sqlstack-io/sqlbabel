@@ -13,7 +13,101 @@ form = "Floor"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
 "a Databricks floating-point column" = "answers in BIGINT, and gives a wrong one past it; next"
-"a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
+"a PostgreSQL divide inside the rounding, such as floor(a / b)" = "its decimals depend on the values; next"
+
+[[left_out]]
+claim = "dd.functions.numeric.fdiv"
+warehouse = "duckdb"
+refused = [
+  { sql = "fdiv(a, b)", a = "float64", b = "float64" },
+]
+read = { sql = "floor(a / b)", a = "float64", b = "float64" }
+
+[[left_out]]
+claim = "a BigQuery whole-number column"
+warehouse = "bigquery"
+refused = [
+  { sql = "FLOOR(a)", a = "int64" },
+]
+read = { sql = "FLOOR(a)", a = [38, 9] }
+
+[[left_out]]
+claim = "a PostgreSQL whole-number column without digits, such as floor(a)"
+warehouse = "postgres"
+refused = [
+  { sql = "floor(a)", a = "int64" },
+]
+read = { sql = "floor(a)", a = [10, 2] }
+
+[[left_out]]
+claim = "a DuckDB whole-number column"
+warehouse = "duckdb"
+refused = [
+  { sql = "floor(a)", a = "int64" },
+]
+read = { sql = "floor(a)", a = [10, 2] }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "snowflake"
+refused = [
+  { sql = "FLOOR(a, 2)", a = "float64" },
+  { sql = "FLOOR(a, -1)", a = "float64" },
+]
+read = { sql = "FLOOR(a)", a = "float64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "clickhouse"
+refused = [
+  { sql = "floor(a, 2)", a = "float64" },
+  { sql = "floor(a, -1)", a = "float64" },
+]
+read = { sql = "floor(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "postgres"
+refused = [
+  { sql = "floor(a)", a = "float32" },
+]
+read = { sql = "floor(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "clickhouse"
+refused = [
+  { sql = "floor(a)", a = "float32" },
+]
+read = { sql = "floor(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "duckdb"
+refused = [
+  { sql = "floor(a)", a = "float32" },
+]
+read = { sql = "floor(a)", a = "float64" }
+
+[[left_out]]
+claim = "a Databricks floating-point column"
+warehouse = "databricks"
+refused = [
+  { sql = "floor(a)", a = "float64" },
+  { sql = "floor(a, 0)", a = "float64" },
+  { sql = "floor(a, 2)", a = "float64" },
+  { sql = "floor(a, -1)", a = "float64" },
+  { sql = "floor(a)", a = "float32" },
+]
+read = { sql = "floor(a)", a = [10, 2] }
+
+[[left_out]]
+claim = "a PostgreSQL divide inside the rounding, such as floor(a / b)"
+warehouse = "postgres"
+refused = [
+  { sql = "floor(a / b)", a = [10, 2], b = [10, 2] },
+]
+read = { sql = "floor(a)", a = [10, 2] }
 
 [[requirement]]
 warehouse = "snowflake"

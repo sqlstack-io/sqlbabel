@@ -9,13 +9,15 @@ from typing import Any
 
 from scripts.form_progress.constants import DECIMAL, FLOAT, WHOLE
 from scripts.form_progress.exceptions import ShowFormsError
-from scripts.form_progress.models import Requirement, Shown
+from scripts.form_progress.models import LeftOutExample, Requirement, Shown
 from scripts.form_requirements.models import DecimalType, FloatType, WholeType
 from scripts.form_requirements.types import NumberType
 
 
-def show_requirements(*, program: Path, requirements: tuple[Requirement, ...]) -> tuple[Shown, ...]:
-    """One result for each requirement, in order."""
+def show_requirements(
+    *, program: Path, requirements: tuple[Requirement | LeftOutExample, ...]
+) -> tuple[Shown, ...]:
+    """One result for each requirement or example, in order."""
     questions: str = "".join(_question(requirement) for requirement in requirements)
     done: subprocess.CompletedProcess[str] = subprocess.run(
         [str(program)], input=questions, capture_output=True, text=True, check=False
@@ -43,7 +45,7 @@ def _number_type(kind: dict[str, Any]) -> NumberType:
     return WholeType(*kind[WHOLE]) if WHOLE in kind else DecimalType(*kind[DECIMAL])
 
 
-def _question(requirement: Requirement) -> str:
+def _question(requirement: Requirement | LeftOutExample) -> str:
     """The requirement as one line of the program's input."""
     columns: list[dict[str, Any]] = [
         {"name": name, **_kind(kind)} for name, kind in requirement.columns.items()

@@ -128,3 +128,4 @@ OUTCOMES: tuple[str, ...] = (
     NOT_TESTED,
     WRONG,
 )
+REFUSALS: tuple[str, ...] = ("Unsupported", "UnsupportedTypes")

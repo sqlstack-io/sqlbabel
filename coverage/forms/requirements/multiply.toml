@@ -7,6 +7,15 @@ form = "Multiply"
 "ch.functions.distance.l2squarednorm" = "writes a vector length elsewhere with a multiply; waits for vectors"
 "ch.functions.arithmetic.multiplydecimal" = "answers in 76 digits and cuts decimals off; its meaning is not measured yet"
 
+[[left_out]]
+claim = "ch.functions.arithmetic.multiplydecimal"
+warehouse = "clickhouse"
+refused = [
+  { sql = "multiplyDecimal(a, b)", a = [10, 2], b = [10, 2] },
+  { sql = "multiplyDecimal(a, b, 4)", a = [10, 2], b = [10, 2] },
+]
+read = { sql = "a * b", a = [10, 2], b = [10, 2] }
+
 [[requirement]]
 warehouse = "snowflake"
 features = ["sf.expressions.operators-arithmetic.multiply"]

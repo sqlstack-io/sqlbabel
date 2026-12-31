@@ -6,6 +6,14 @@ form = "Divide, floating point"
 [not_covered.features]
 "dd.functions.numeric.fdiv" = "divides and rounds down; waits for Floor"
 
+[[left_out]]
+claim = "dd.functions.numeric.fdiv"
+warehouse = "duckdb"
+refused = [
+  { sql = "fdiv(a, b)", a = "float64", b = "float64" },
+]
+read = { sql = "a / b", a = "float64", b = "float64" }
+
 [[requirement]]
 warehouse = "snowflake"
 features = ["sf.expressions.operators-arithmetic.divide"]

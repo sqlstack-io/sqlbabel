@@ -8,7 +8,92 @@ form = "Truncate"
 "a PostgreSQL whole-number column without digits, such as trunc(a)" = "answers in floating point; next, with floating-point columns"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
-"a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
+"a PostgreSQL divide inside the rounding, such as trunc(a / b)" = "its decimals depend on the values; next"
+
+[[left_out]]
+claim = "a BigQuery whole-number column"
+warehouse = "bigquery"
+refused = [
+  { sql = "TRUNC(a)", a = "int64" },
+  { sql = "TRUNC(a, -1)", a = "int64" },
+]
+read = { sql = "TRUNC(a)", a = [38, 9] }
+
+[[left_out]]
+claim = "a PostgreSQL whole-number column without digits, such as trunc(a)"
+warehouse = "postgres"
+refused = [
+  { sql = "trunc(a)", a = "int64" },
+]
+read = { sql = "trunc(a, -1)", a = "int64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "snowflake"
+refused = [
+  { sql = "TRUNC(a, 2)", a = "float64" },
+  { sql = "TRUNC(a, -1)", a = "float64" },
+]
+read = { sql = "TRUNC(a)", a = "float64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "bigquery"
+refused = [
+  { sql = "TRUNC(a, 2)", a = "float64" },
+  { sql = "TRUNC(a, -1)", a = "float64" },
+]
+read = { sql = "TRUNC(a)", a = "float64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "clickhouse"
+refused = [
+  { sql = "trunc(a, 2)", a = "float64" },
+  { sql = "trunc(a, -1)", a = "float64" },
+]
+read = { sql = "trunc(a)", a = "float64" }
+
+[[left_out]]
+claim = "a floating-point column rounded to decimals or to tens"
+warehouse = "duckdb"
+refused = [
+  { sql = "trunc(a, 2)", a = "float64" },
+  { sql = "trunc(a, -1)", a = "float64" },
+]
+read = { sql = "trunc(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "postgres"
+refused = [
+  { sql = "trunc(a)", a = "float32" },
+]
+read = { sql = "trunc(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "clickhouse"
+refused = [
+  { sql = "trunc(a)", a = "float32" },
+]
+read = { sql = "trunc(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "duckdb"
+refused = [
+  { sql = "trunc(a)", a = "float32" },
+]
+read = { sql = "trunc(a)", a = "float64" }
+
+[[left_out]]
+claim = "a PostgreSQL divide inside the rounding, such as trunc(a / b)"
+warehouse = "postgres"
+refused = [
+  { sql = "trunc(a / b)", a = [10, 2], b = [10, 2] },
+]
+read = { sql = "trunc(a)", a = [10, 2] }
 
 [[requirement]]
 warehouse = "snowflake"

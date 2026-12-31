@@ -23,7 +23,14 @@ from scripts.form_progress.constants import (
     WAREHOUSES,
 )
 from scripts.form_progress.exceptions import ConflictingAnswersError
-from scripts.form_progress.models import AnswerFile, NotCovered, Requirement, SavedAnswers, Step
+from scripts.form_progress.models import (
+    AnswerFile,
+    LeftOutExample,
+    NotCovered,
+    Requirement,
+    SavedAnswers,
+    Step,
+)
 from scripts.form_progress.types import Operand
 from scripts.form_requirements._helpers.wholes import whole_type
 from scripts.form_requirements.models import DecimalType, FloatType
@@ -45,6 +52,16 @@ def read_not_covered(*, root: Path, name: str) -> NotCovered:
     return NotCovered(features=left_out.get("features", {}), columns=left_out.get("columns", {}))
 
 
+def read_left_out(*, root: Path, name: str) -> tuple[LeftOutExample, ...]:
+    """The examples of what a form's requirements leave out, each beside one that is read."""
+    text: str = (root / REQUIREMENTS_DIRECTORY / f"{name}.toml").read_text(encoding="utf-8")
+    found: list[LeftOutExample] = []
+    for entry in tomllib.loads(text).get("left_out", []):
+        found += [_example(entry=entry, one=one, is_refused=True) for one in entry["refused"]]
+        found.append(_example(entry=entry, one=entry["read"], is_refused=False))
+    return tuple(found)
+
+
 def read_answers(*, directory: Path) -> dict[str, AnswerFile]:
     """Every warehouse's answers in one form's directory. A missing file holds none."""
     return {warehouse: _answers(path=directory / f"{warehouse}.json") for warehouse in WAREHOUSES}
@@ -64,16 +81,30 @@ def parse_requirements(text: str) -> tuple[Requirement, ...]:
                     features=tuple(entry["features"]),
                     sql=entry["sql"],
                     asks=_asks(entry=entry, types=types, upper=upper),
-                    columns={
-                        _stored(name=name, upper=upper): kind
-                        for name in ("a", "b")
-                        if (kind := number_type(types.get(name)))
-                    },
+                    columns=_columns(types=types, upper=upper),
                     constant_type=number_type(entry.get("constant_type")),
                     answer_type=number_type(types.get("answer_type", types.get("result"))),
                 )
             )
     return tuple(found)
+
+
+def _example(*, entry: dict[str, Any], one: dict[str, Any], is_refused: bool) -> LeftOutExample:
+    return LeftOutExample(
+        claim=entry["claim"],
+        warehouse=entry["warehouse"],
+        sql=one["sql"],
+        columns=_columns(types=one, upper=entry["warehouse"] in UPPER_CASE_NAMES),
+        is_refused=is_refused,
+    )
+
+
+def _columns(*, types: dict[str, Any], upper: bool) -> dict[str, NumberType]:
+    return {
+        _stored(name=name, upper=upper): kind
+        for name in ("a", "b")
+        if (kind := number_type(types.get(name)))
+    }
 
 
 def number_type(value: Any) -> NumberType | None:
