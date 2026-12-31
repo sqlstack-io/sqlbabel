@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.175.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.174.0...v0.175.0) (2026-12-31)
+
+
+### Features
+
+* **tree:** keep calculations inside decimal calculations exact and short ([#1154](https://github.com/sqlstack-io/sqlbabel/issues/1154)) ([afe268a](https://github.com/sqlstack-io/sqlbabel/commit/afe268acef0300e4a42f0b65170a6a7b3508277a))
+
+
+### Bug Fixes
+
+* **sqlserver:** preserve typed XML spelling and identify invalid zero precision ([#1174](https://github.com/sqlstack-io/sqlbabel/issues/1174)) ([7a4fde5](https://github.com/sqlstack-io/sqlbabel/commit/7a4fde5bd3215a1639f74636ec9c26c18fb22496))
+* **tree:** notice every divide by zero on BigQuery, Databricks and PostgreSQL ([#1155](https://github.com/sqlstack-io/sqlbabel/issues/1155)) ([67a6e9c](https://github.com/sqlstack-io/sqlbabel/commit/67a6e9c32f1d380e73e48dda1c1e608e182b854e))
+
 ## [0.174.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.173.0...v0.174.0) (2026-12-31)
 
 
