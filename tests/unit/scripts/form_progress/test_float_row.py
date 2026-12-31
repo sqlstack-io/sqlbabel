@@ -235,6 +235,15 @@ _ROUNDED_ONCE: str = "1.2089258196146294e+24"
             _LAST_BIT,
             "wrong",
         ),
+        FloatRowTestCase(
+            "NULL where both have to fail",
+            _MINUS,
+            (_LEAST_WHOLE, "0.0"),
+            _OUT_OF_RANGE,
+            None,
+            ["answer too large for its type"],
+            "wrong",
+        ),
     ),
     ids=lambda case: case.description,
 )

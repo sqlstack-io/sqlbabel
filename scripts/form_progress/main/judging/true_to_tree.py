@@ -17,6 +17,7 @@ from scripts.form_progress.constants import (
     STEPS,
     ZERO_AND_LIMITS,
 )
+from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.power_steps import power_steps
@@ -53,10 +54,15 @@ def _is_exact_answer(*, requirement: Requirement, row: Row, own: Answer) -> bool
         return own == {"error": failure}
     if isinstance(own, dict):
         return _is_explained(requirement=requirement, row=row, error=own["error"])
+    values: Values = values_of(requirement=requirement, row=row)
+    if own is None and child_fails(
+        operand=requirement.asks, values=values, requirement=requirement
+    ):
+        return False
     try:
         worked: Worked = worked_out(
             operand=requirement.asks,
-            values=values_of(requirement=requirement, row=row),
+            values=values,
             requirement=requirement,
             wraps=True,
         )

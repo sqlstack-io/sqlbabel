@@ -2,17 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 import pytest
 
-from scripts.form_progress._helpers.compare import direction_outcome
 from scripts.form_progress._helpers.read import parse_requirements
-from scripts.form_progress._helpers.shown import stored_columns
 from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
-from scripts.form_progress.models import AnswerFile, Requirement, SavedAnswers, Shown
-from scripts.form_requirements.types import NumberType
+from scripts.form_progress.models import Requirement
 from tests.unit.scripts.form_progress._test_types import FloatCheckTestCase, FloatRowTestCase
+from tests.unit.scripts.form_progress.helpers import direction_of
 
 _FILE: str = """
 form = "Add, subtract and multiply, NULL on overflow"
@@ -74,6 +70,14 @@ operands = [{ operation = "add", operands = ["a", "b"] }, "a"]
 types = [
   { a = [38, 10], b = [38, 2], inner = [38, 6], steps = "exact, NULL when too large", result = [38, 6] },
 ]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["try_add"]
+sql = "safe around plain whole"
+operation = "add whole numbers"
+operands = [{ operation = "multiply whole numbers", operands = ["a", "b"] }, "a"]
+types = [{ a = "int64", b = "int64", inner = "int64", past = "NULL", result = "int64" }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
 _MOST: str = "9" * 36 + ".99"
@@ -82,6 +86,10 @@ _NULL: str = "NULL for an answer too large"
 _TYPE: str = "answer too large for its type"
 _SIDE: Requirement = _REQUIREMENTS["a longer side"]
 _AROUND: Requirement = _REQUIREMENTS["safe around plain"]
+_WHOLE: str = "safe around plain whole"
+_LARGEST: str = str(2**63 - 1)
+# Seven of these need 19 digits, which Snowflake's column holds, but not a BIGINT.
+_SEVENTH: str = str(2**63 // 7 + 1)
 # 10^32 has a digit more than the answer's type holds before the point.
 _PAST: str = "1" + "0" * 32
 
@@ -105,6 +113,14 @@ _PAST: str = "1" + "0" * 32
         FloatCheckTestCase(
             "and is not NULL itself", "plain around safe", ("127", "1"), None, False
         ),
+        FloatCheckTestCase(
+            "a plain step inside a safe one fails", _WHOLE, (_LARGEST, _LARGEST), _RANGE, True
+        ),
+        FloatCheckTestCase(
+            "and the safe step does not hide it", _WHOLE, (_LARGEST, _LARGEST), None, False
+        ),
+        FloatCheckTestCase("but does hide its own", _WHOLE, (_LARGEST, "1"), None, True),
+        FloatCheckTestCase("NULL inside stays NULL", _WHOLE, (_LARGEST, None), None, True),
         FloatCheckTestCase(
             "the largest that rounds to fit", "decimal", (_MOST, "1.00"), _MOST, True
         ),
@@ -186,37 +202,75 @@ def test_given_a_safe_calculation_when_its_own_warehouse_answers_then_only_its_o
             [_TYPE],
             "wrong",
         ),
+        FloatRowTestCase("nor NULL", _AROUND, ("1", _PAST), _RANGE, None, [_NULL, _TYPE], "wrong"),
     ),
     ids=lambda case: case.description,
 )
 def test_given_a_long_decimal_when_another_warehouse_differs_then_each_cause_has_to_be_named(
     test_case: FloatRowTestCase,
 ) -> None:
-    requirement: Requirement = test_case.requirement
-    written: dict[str, Any] = {
-        "sql": "written",
-        "columns": [{"decimal": [38, 10]}] * 2,
-        "differences": test_case.differences,
-    }
-    stored: tuple[tuple[str, NumberType], ...] = stored_columns(
-        requirement=requirement, written=written
-    )
-    found: str = direction_outcome(
-        requirement=requirement,
-        rows=(test_case.row,),
-        shown=Shown(tree={}, unread=None, written={"postgres": written}),
-        target="postgres",
-        answers={
-            "databricks": AnswerFile(
-                {
-                    (requirement.sql, tuple(requirement.columns.items())): SavedAnswers(
-                        {test_case.row: test_case.own}, None
-                    )
-                }
-            ),
-            "postgres": AnswerFile(
-                {("written", stored): SavedAnswers({test_case.row: test_case.theirs}, None)}
-            ),
-        },
-    )
+    found: str = direction_of(test_case=test_case, column={"decimal": [38, 10]})
+    assert found == test_case.expected_outcome
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FloatRowTestCase(
+            "Snowflake holds the step inside",
+            _REQUIREMENTS[_WHOLE],
+            (_SEVENTH, "7"),
+            _RANGE,
+            None,
+            [_TYPE],
+            "overflow_differs",
+            "snowflake",
+        ),
+        FloatRowTestCase(
+            "but not every one",
+            _REQUIREMENTS[_WHOLE],
+            (_LARGEST, _LARGEST),
+            _RANGE,
+            None,
+            [_TYPE],
+            "wrong",
+            "snowflake",
+        ),
+        FloatRowTestCase(
+            "where it fails too",
+            _REQUIREMENTS[_WHOLE],
+            (_LARGEST, _LARGEST),
+            _RANGE,
+            _RANGE,
+            [_TYPE],
+            "exact",
+            "snowflake",
+        ),
+        FloatRowTestCase(
+            "DuckDB does not hold it",
+            _REQUIREMENTS[_WHOLE],
+            (_SEVENTH, "7"),
+            _RANGE,
+            None,
+            [_TYPE],
+            "wrong",
+            "duckdb",
+        ),
+        FloatRowTestCase(
+            "nor a longer one",
+            _REQUIREMENTS[_WHOLE],
+            (_LARGEST, _LARGEST),
+            _RANGE,
+            None,
+            [_TYPE],
+            "wrong",
+            "duckdb",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_step_that_fails_inside_a_safe_one_when_a_target_gives_null_then_it_must_hold_that_step(
+    test_case: FloatRowTestCase,
+) -> None:
+    found: str = direction_of(test_case=test_case, column={"decimal": [19, 0]})
     assert found == test_case.expected_outcome

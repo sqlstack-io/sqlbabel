@@ -74,6 +74,12 @@ def float_row(
     if {"error": OUT_OF_RANGE} in pair:
         others: list[Answer] = [one for one in pair if one != {"error": OUT_OF_RANGE}]
         expected: WorkedFloat = target if theirs in others else source
+        if None in others and must_fail(
+            operand=asked,
+            values=values_of(requirement=requirement, row=row),
+            requirement=requirement,
+        ):
+            return WRONG
         if any(
             one["error"] not in expected.errors
             if isinstance(one, dict)

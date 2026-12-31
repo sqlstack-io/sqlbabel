@@ -6,7 +6,9 @@ from dataclasses import astuple, replace
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import Any
 
+from scripts.form_progress._helpers.compare import direction_outcome
 from scripts.form_progress._helpers.read import parse_requirements
+from scripts.form_progress._helpers.shown import stored_columns
 from scripts.form_progress.constants import WAREHOUSES
 from scripts.form_progress.main.progress.work_out import work_out
 from scripts.form_progress.main.rows.required_rows import required_rows
@@ -21,6 +23,7 @@ from scripts.form_progress.models import (
 from scripts.form_progress.types import Answer, Row
 from scripts.form_requirements.models import DecimalType, WholeType
 from scripts.form_requirements.types import NumberType
+from tests.unit.scripts.form_progress._test_types import FloatRowTestCase
 
 WRITTEN: str = "written"
 RESULT: DecimalType = DecimalType(16, 8)
@@ -284,3 +287,35 @@ def _quotient(dividend: str, divisor: str) -> str:
 def _shown(kind: NumberType) -> dict[str, Any]:
     names: dict[type[object], str] = {WholeType: "whole", DecimalType: "decimal"}
     return {names[type(kind)]: list(astuple(kind))}
+
+
+def direction_of(*, test_case: FloatRowTestCase, column: dict[str, Any]) -> str:
+    """What `test_case` is, with both columns stored in `column` on its target."""
+    target: str = test_case.target
+    requirement: Requirement = test_case.requirement
+    written: dict[str, Any] = {
+        "sql": "written",
+        "columns": [column] * 2,
+        "differences": test_case.differences,
+    }
+    stored: tuple[tuple[str, NumberType], ...] = stored_columns(
+        requirement=requirement, written=written
+    )
+    return direction_outcome(
+        requirement=requirement,
+        rows=(test_case.row,),
+        shown=Shown(tree={}, unread=None, written={target: written}),
+        target=target,
+        answers={
+            "databricks": AnswerFile(
+                {
+                    (requirement.sql, tuple(requirement.columns.items())): SavedAnswers(
+                        {test_case.row: test_case.own}, None
+                    )
+                }
+            ),
+            target: AnswerFile(
+                {("written", stored): SavedAnswers({test_case.row: test_case.theirs}, None)}
+            ),
+        },
+    )

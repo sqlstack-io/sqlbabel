@@ -92,6 +92,7 @@ class FloatRowTestCase:
     theirs: Answer
     differences: list[str]
     expected_outcome: str
+    target: str = "postgres"
 
 
 @dataclass(frozen=True)
