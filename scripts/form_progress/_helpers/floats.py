@@ -28,6 +28,7 @@ from scripts.form_progress.constants import (
     ON_ZERO,
     OUT_OF_RANGE,
     PAST,
+    POWER,
     ROUND_FLOAT,
     ROUNDING,
     RULE,
@@ -40,6 +41,8 @@ from scripts.form_progress.constants import (
     ZERO,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
+from scripts.form_progress.main.power_answer import power_answer
+from scripts.form_progress.main.power_steps import is_within
 from scripts.form_progress.models import Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of, is_same_float
@@ -62,14 +65,17 @@ def float_answer(
     )
 
 
-def is_answer(*, requirement: Requirement, answer: Answer, number: float | None) -> bool:
-    """Whether `answer` is this number, in the width the source answers in."""
+def is_answer(
+    *, requirement: Requirement, answer: Answer, number: float | None, steps: int = 0
+) -> bool:
+    """Whether `answer` is this number in the source's width, or this many steps from it."""
     if not isinstance(answer, str) or number is None:
         return answer is None and number is None
     kind: FloatType = _float_type(operand=requirement.asks, requirement=requirement)
-    return is_same_float(
-        left=float_of(text=answer, kind=kind), right=float_of(text=repr(number), kind=kind)
-    )
+    found: float = float_of(text=answer, kind=kind)
+    if steps and is_within(left=found, right=number, steps=steps):
+        return True
+    return is_same_float(left=found, right=float_of(text=repr(number), kind=kind))
 
 
 def worked_float(
@@ -121,6 +127,19 @@ def worked_float(
             return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
         root: float = math.nan if numbers[0] < 0 else math.sqrt(numbers[0])
         return WorkedFloat(number=root, errors=errors, past=past, too_large=too_large)
+    if operand.operation == POWER:
+        power, failure = power_answer(step=operand, base=numbers[0], exponent=numbers[1], kind=kind)
+        if failure:
+            errors |= {failure}
+        elif power.past and _fails_past(setting=operand.settings[PAST], number=power.number):
+            errors |= {OUT_OF_RANGE}
+        return WorkedFloat(
+            number=None if failure else power.number,
+            errors=errors,
+            past=past or power.past,
+            too_large=too_large,
+            base=numbers[0],
+        )
     if operand.operation == ROUND_FLOAT:
         rounded: float = rounded_float(
             value=numbers[0],

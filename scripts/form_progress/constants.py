@@ -48,6 +48,74 @@ SQUARE_ROOT: str = "square root"
 BELOW_ZERO: str = "below_zero"
 WHOLE_ROOTS: tuple[float, ...] = (4.0, 2.0, 0.25)
 SQUARE_REMAINDERS: range = range(-31, 34, 8)
+POWER: str = "power"
+ZERO_TO_NEGATIVE: str = "zero_to_negative"
+ZERO_TO_MINUS_INFINITY: str = "zero_to_minus_infinity"
+NEGATIVE_TO_FRACTION: str = "negative_to_fraction"
+MINUS_INFINITY_TO_FRACTION: str = "minus_infinity_to_fraction"
+NEGATIVE_TO_NAN: str = "negative_to_nan"
+ONE: str = "one"
+NAN_WORD: str = "NaN"
+MAX_ULPS: str = "measured_max_ulps"
+MAX_ULPS_NEAR_ONE: str = "measured_max_ulps_near_one"
+NEAR_ONE: float = 0.0625
+POWER_LIMITS: dict[str, tuple[int, int]] = {
+    "snowflake": (1, 1),
+    "databricks": (1, 1),
+    "bigquery": (1, 1),
+    "postgres": (1, 1),
+    "clickhouse": (2, 89),
+    "duckdb": (1, 1),
+}
+SPECIAL_BASES: tuple[str, ...] = (
+    *("0", "-0.0", "1", "-1", "2", "-2", "0.5", "-0.5", "inf", "-inf", "nan"),
+)
+SPECIAL_EXPONENTS: tuple[str, ...] = (
+    *("0", "1", "2", "3", "-1", "-2", "-3", "0.5", "-0.5", "-1.5", "5e-324", "inf", "-inf", "nan"),
+)
+HARD_POWERS: tuple[tuple[str, str], ...] = (
+    ("0.9996821811494964", "-2165338.7779068914"),
+    ("0.9999999594421511", "16372565217.0"),
+    ("0.9989824197276285", "-669926.1766618933"),
+    ("-0.999999999", "-500000000000.0"),
+    ("0.9990593153142071", "97351.07851866123"),
+    ("0.9891845718861921", "63043.0"),
+    ("1.0860322287712754", "8079.0"),
+    ("1.0625", "10722.5"),
+    ("-1.0625", "10723.0"),
+    ("1.0625000000000002", "10722.5"),
+    ("-1.0625000000000002", "10723.0"),
+    ("1.0624999999999998", "10722.5"),
+    ("-1.0624999999999998", "10723.0"),
+    ("0.9375", "-10072.5"),
+    ("-0.9375", "-10071.0"),
+    ("0.9375000000000001", "-10072.5"),
+    ("-0.9375000000000001", "-10071.0"),
+    ("0.9374999999999999", "-10072.5"),
+    ("-0.9374999999999999", "-10071.0"),
+    ("217673", "3"),
+    ("-245801", "3"),
+    ("21322", "4"),
+    ("1555", "5"),
+    ("253967", "3"),
+    ("106135561", "2"),
+    ("2.3760825449740825e+294", "-0.907681487126695"),
+    ("6.435006721396087e+201", "-0.05904379076173677"),
+    ("2", "-0.5"),
+    ("33.47", "38"),
+    ("805.39", "0.25"),
+    ("4503599627370497", "0.5"),
+    ("2", "1023"),
+    ("2", "-1074"),
+    ("2", "-1075"),
+    ("-2", "-1074"),
+    ("2", "1024"),
+    ("-2", "1025"),
+    ("3", "-700"),
+    ("1e200", "2"),
+    ("1e-200", "2"),
+    ("-1e-200", "3"),
+)
 GREATEST: str = "greatest"
 LEAST: str = "least"
 GREATEST_FLOAT: str = "greatest floating-point number"
@@ -116,6 +184,17 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     SIGN: (NAN,),
     SIGN_FLOAT: (ZERO,),
     SQUARE_ROOT: (BELOW_ZERO,),
+    POWER: (
+        ZERO_TO_NEGATIVE,
+        ZERO_TO_MINUS_INFINITY,
+        NEGATIVE_TO_FRACTION,
+        MINUS_INFINITY_TO_FRACTION,
+        NEGATIVE_TO_NAN,
+        ONE,
+        PAST,
+        MAX_ULPS,
+        MAX_ULPS_NEAR_ONE,
+    ),
     ROUND: (DIGITS, ROUNDING),
     **dict.fromkeys(EXTREMES, (NULLS,)),
     **dict.fromkeys(FLOAT_EXTREMES, (NULLS, NAN)),
@@ -134,6 +213,9 @@ UNSCALED: str = "unscaled"
 DOUBLE: str = "double"
 DIVIDE_BY_ZERO: str = "division by zero"
 NEGATIVE_ROOT: str = "square root of a negative number"
+ZERO_POWER: str = "zero to a negative power"
+INVALID_POWER: str = "invalid power of a negative base"
+POWER_DIGITS: str = "last digits of a power"
 NULL_OVER_ZERO: str = "NULL divided by zero"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
 MISSED_ZERO: str = "divide by zero that went unnoticed"

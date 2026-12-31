@@ -40,3 +40,13 @@ pub(crate) fn power(
         Kind::Float(width),
     ))
 }
+
+/// `SQUARE`: a column times itself, once it is floating point. The square of a calculation is not read, because it would be written twice.
+pub(crate) fn square((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
+    if !matches!(value, Node::Column(_)) {
+        return Err(Unread::Unsupported);
+    }
+    let width = FloatWidth::Double;
+    let side = (to_float(value, kind, width)?, Kind::Float(width));
+    float_operation(Some(Operator::Multiply), side.clone(), side)
+}

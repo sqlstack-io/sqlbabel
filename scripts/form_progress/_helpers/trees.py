@@ -24,6 +24,7 @@ from scripts.form_progress.constants import (
     NEGATE_FLOAT,
     NEGATE_WHOLE,
     OPERANDS,
+    POWER,
     ROUND,
     ROUND_FLOAT,
     ROUND_WHOLE,
@@ -88,7 +89,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         for operand in step.operands
     ]
     result: list[int] | str = shape_of(step.result) if step.result else BY_VALUE
-    if step.operation in (*FLOAT_OPERATIONS, *FLOAT_EXTREMES, ROUND_FLOAT, SQUARE_ROOT):
+    if step.operation in (*FLOAT_OPERATIONS, *FLOAT_EXTREMES, ROUND_FLOAT, SQUARE_ROOT, POWER):
         return {"result": result}
     if step.operation in (NEGATE, NEGATE_FLOAT, ABSOLUTE_FLOAT):
         return {"value": kinds[0]}

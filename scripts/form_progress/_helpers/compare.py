@@ -84,6 +84,7 @@ def direction_outcome(
                 differences=[name for name in differences if name == MISSED_ZERO]
                 if requirement.warehouse == target
                 else differences,
+                target_warehouse=target,
             )
             if outcome == WRONG:
                 return WRONG

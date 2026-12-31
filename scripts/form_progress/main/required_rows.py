@@ -24,6 +24,7 @@ from scripts.form_progress.constants import (
     FLOAT_OPERATIONS,
     MULTIPLY,
     NEGATE,
+    POWER,
     REMAINDER,
     ROUND,
     ROUND_WHOLE,
@@ -34,6 +35,7 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.main.cut_rows import cut_rows
 from scripts.form_progress.main.extreme_rows import extreme_rows
+from scripts.form_progress.main.power_rows import power_rows
 from scripts.form_progress.main.round_rows import round_rows
 from scripts.form_progress.main.square_root_rows import square_root_rows
 from scripts.form_progress.models import Requirement, Step
@@ -58,6 +60,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += round_rows(requirement=requirement, step=step)
         if step.operation in (WHOLE_DIVIDE, REMAINDER):
             rows += cut_rows(requirement=requirement, step=step)
+        if step.operation == POWER:
+            rows += power_rows(requirement=requirement, step=step)
         if step.operation == SQUARE_ROOT:
             rows += square_root_rows(requirement=requirement, step=step)
         if step.operation in (*EXTREMES, *FLOAT_EXTREMES):
@@ -92,7 +96,7 @@ def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[R
         ]
         if None in sides or len(set(sides)) < len(sides):
             continue
-        if step.operation in (*FLOAT_OPERATIONS, AS_FLOAT, WHOLE_DIVIDE, REMAINDER):
+        if step.operation in (*FLOAT_OPERATIONS, AS_FLOAT, WHOLE_DIVIDE, REMAINDER, POWER):
             continue
         if step.operation in (*EXTREMES, *FLOAT_EXTREMES):
             continue

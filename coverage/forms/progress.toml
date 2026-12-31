@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 25
+forms_with_requirements = 26
 forms_finished = 0
 
 [absolute-value.readers]
@@ -881,6 +881,61 @@ duckdb = { read = 13 }
 "duckdb to postgres" = { exact = 13 }
 "duckdb to clickhouse" = { exact = 13 }
 "duckdb to duckdb" = { exact = 13 }
+
+[power.not_covered]
+"ch.functions.math.exp10" = "10 to a power with a function of its own, whose last digits were not measured"
+"ch.functions.math.exp2" = "2 to a power with a function of its own, whose last digits were not measured"
+"ch.functions.math.intexp10" = "gives a whole number, and 0 or the largest one where it does not fit; not measured"
+"ch.functions.math.intexp2" = "gives a whole number, and 0 or the largest one where it does not fit; not measured"
+"ch.functions.rounding.roundtoexp2" = "rounds a number down to a power of 2, and raises nothing to a power"
+"a decimal column without a floating-point one on BigQuery or PostgreSQL" = "the power is a decimal there, and was not measured"
+"a whole number of more than 64 bits on ClickHouse" = "ClickHouse takes no power of one"
+
+[power.readers]
+snowflake = { not_tested = 30 }
+databricks = { not_tested = 33 }
+bigquery = { not_tested = 25 }
+postgres = { not_tested = 32 }
+clickhouse = { not_tested = 43 }
+duckdb = { not_tested = 46 }
+
+[power.directions]
+"snowflake to snowflake" = { not_tested = 30 }
+"snowflake to databricks" = { not_tested = 30 }
+"snowflake to bigquery" = { not_tested = 30 }
+"snowflake to postgres" = { not_tested = 30 }
+"snowflake to clickhouse" = { refused = 19, not_tested = 11 }
+"snowflake to duckdb" = { not_tested = 30 }
+"databricks to snowflake" = { not_tested = 33 }
+"databricks to databricks" = { not_tested = 33 }
+"databricks to bigquery" = { not_tested = 33 }
+"databricks to postgres" = { not_tested = 33 }
+"databricks to clickhouse" = { refused = 29, not_tested = 4 }
+"databricks to duckdb" = { not_tested = 33 }
+"bigquery to snowflake" = { not_tested = 25 }
+"bigquery to databricks" = { not_tested = 25 }
+"bigquery to bigquery" = { not_tested = 25 }
+"bigquery to postgres" = { not_tested = 25 }
+"bigquery to clickhouse" = { refused = 22, not_tested = 3 }
+"bigquery to duckdb" = { not_tested = 25 }
+"postgres to snowflake" = { not_tested = 32 }
+"postgres to databricks" = { not_tested = 32 }
+"postgres to bigquery" = { not_tested = 32 }
+"postgres to postgres" = { not_tested = 32 }
+"postgres to clickhouse" = { refused = 31, not_tested = 1 }
+"postgres to duckdb" = { not_tested = 32 }
+"clickhouse to snowflake" = { refused = 39, not_tested = 4 }
+"clickhouse to databricks" = { refused = 39, not_tested = 4 }
+"clickhouse to bigquery" = { refused = 39, not_tested = 4 }
+"clickhouse to postgres" = { refused = 39, not_tested = 4 }
+"clickhouse to clickhouse" = { refused = 39, not_tested = 4 }
+"clickhouse to duckdb" = { refused = 39, not_tested = 4 }
+"duckdb to snowflake" = { refused = 4, not_tested = 42 }
+"duckdb to databricks" = { refused = 4, not_tested = 42 }
+"duckdb to bigquery" = { not_tested = 46 }
+"duckdb to postgres" = { not_tested = 46 }
+"duckdb to clickhouse" = { refused = 45, not_tested = 1 }
+"duckdb to duckdb" = { not_tested = 46 }
 
 [remainder-never-negative.not_covered]
 "ch.functions.arithmetic.pmodornull" = "what it gives where positiveModulo fails was not measured"
