@@ -1,9 +1,10 @@
 //! One statement of an effect case as DuckDB SQL, by its kind.
 
+use crate::analysis::main::conversion_depth::conversion_depth;
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
-use sqlbabel_syntax::{Expression, ExpressionWalk};
+use sqlbabel_syntax::Expression;
 
 use crate::sqlite::conversion::_helpers::effects::catalog::Catalog;
 use crate::sqlite::conversion::_helpers::effects::objects::{
@@ -23,7 +24,7 @@ pub(crate) fn effect_statement(
     bindings: &[(String, String)],
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
-    if tree.tree_depth() > MAX_TREE_DEPTH {
+    if conversion_depth(tree)? > MAX_TREE_DEPTH {
         return Err(refused(
             "statement",
             format!("the statement nests beyond the {MAX_TREE_DEPTH} levels conversion accepts"),

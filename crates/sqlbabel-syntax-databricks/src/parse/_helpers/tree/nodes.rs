@@ -582,6 +582,7 @@ pub(crate) fn set_operation(
     macro_rules! node {
         ($variant:ident, $node:ident) => {
             Expression::$variant(Box::new($node {
+                result_clause: None,
                 outer: false,
                 left,
                 right,
@@ -663,6 +664,7 @@ pub(crate) fn command(text: &str) -> Expression {
 
 pub(crate) fn insert(table: TableRef) -> Insert {
     Insert {
+        top: None,
         no_into: false,
         keyword_span: Default::default(),
         table,
@@ -706,6 +708,7 @@ pub(crate) fn insert(table: TableRef) -> Insert {
 
 pub(crate) fn update(table: TableRef) -> Update {
     Update {
+        top: None,
         on_cluster: None,
         in_partition: None,
         settings: Vec::new(),
@@ -734,6 +737,7 @@ pub(crate) fn update(table: TableRef) -> Update {
 
 pub(crate) fn delete(table: TableRef) -> Delete {
     Delete {
+        top: None,
         in_partition: None,
         keyword_span: Default::default(),
         table,
