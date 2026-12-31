@@ -37,8 +37,9 @@ use crate::writers::_helpers::power::is_power;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS,
-    NULL_OVER_ZERO, NULL_SKIPPED, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, ROUNDED_DOWN,
-    TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, UNNOTICED_ROOT, WRAPPED, WRAPPED_PMOD,
+    NULL_OVER_ZERO, NULL_SKIPPED, NULL_WHEN_LARGE, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS,
+    ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, UNNOTICED_ROOT, WRAPPED,
+    WRAPPED_PMOD,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -115,12 +116,26 @@ fn settle_inside(
             used.push(difference);
         }
     }
-    if skips_null(*operation) && used.contains(&NULL_OVER_ZERO) {
+    if skips_null(*operation) && (used.contains(&NULL_OVER_ZERO) || used.contains(&NULL_WHEN_LARGE))
+    {
         return Err(Refusal::NoRecipe {
             operation: NULL_SKIPPED,
         });
     }
     let source = never_over_zero(*operation, &operands);
+    let failing = fails_when_large(source, &operands, target);
+    if failing.is_some() && can_be_too_large(source) {
+        if target.differences == Differences::Refused {
+            return Err(Refusal::OnlyWithDifference {
+                operation: operation_name(source),
+                difference: NULL_WHEN_LARGE.name,
+            });
+        }
+        if !used.contains(&NULL_WHEN_LARGE) {
+            used.push(NULL_WHEN_LARGE);
+        }
+    }
+    let source = failing.unwrap_or(source);
     if let Operation::MayHideFailure(_) = source
         && let [noticing] = operands.as_slice()
     {
@@ -228,7 +243,11 @@ fn settle_inside(
         Operation::WholeRound { .. } => operation,
         _ => on_constant_types(source, &operands, Warehouse::ClickHouse),
     };
-    if !wraps(operation) && can_be_too_large(smallest) && !used.contains(&TOO_LARGE) {
+    if failing.is_none()
+        && !wraps(operation)
+        && can_be_too_large(smallest)
+        && !used.contains(&TOO_LARGE)
+    {
         used.push(TOO_LARGE);
     }
     let settled = Node::Operation {
@@ -280,6 +299,21 @@ fn never_over_zero(operation: Operation, operands: &[Node]) -> Operation {
     } else {
         operation
     }
+}
+
+/// The same divide that is NULL on zero only, when `operation` is also NULL for an answer too large and `target` has no such divide.
+fn fails_when_large(operation: Operation, operands: &[Node], target: Target) -> Option<Operation> {
+    let mut other = operation;
+    let Operation::ExactDivide { on_zero, .. } = &mut other else {
+        return None;
+    };
+    if *on_zero != OnZero::NullOrTooLarge
+        || (target.recipe)(on_written_types(operation, operands)).is_some()
+    {
+        return None;
+    }
+    *on_zero = OnZero::Null;
+    Some(other)
 }
 
 /// The same divide with an ordinary error on zero, when `recipe` writes that.

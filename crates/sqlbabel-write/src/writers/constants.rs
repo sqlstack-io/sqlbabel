@@ -9,6 +9,13 @@ pub const NULL_OVER_ZERO: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes",
 };
 
+/// Databricks's `try_divide` and BigQuery's `SAFE_DIVIDE` do not fail when an answer is too large.
+pub const NULL_WHEN_LARGE: KnownDifference = KnownDifference {
+    name: "NULL for an answer too large",
+    reason: "Databricks's `try_divide` and BigQuery's `SAFE_DIVIDE` give NULL when an answer has more digits than its type holds, as well as for zero. The SQL here gives NULL for zero only. It fails on such an answer, or returns the right number where its own type holds it.",
+    largest_gap: "none: no number changes, but NULL can become an error or the right number",
+};
+
 /// PostgreSQL's `/` picks its decimals from the two values, which no other warehouse can do.
 pub const QUOTIENT_DECIMALS: KnownDifference = KnownDifference {
     name: "decimals of a PostgreSQL divide",
@@ -79,7 +86,7 @@ pub(crate) const UNNOTICED_ROOT: &str = "a square root of a negative number that
 /// What is refused where a calculation would turn that 0 into another number, which `MISSED_ZERO` does not cover.
 pub(crate) const UNNOTICED_INSIDE: &str =
     "calculating with a multiply that may miss a divide by zero";
-/// What is refused where the NULL of a divide by zero, missed or allowed by a difference, would be skipped and an ordinary number take its place.
+/// What is refused where the NULL of a divide by zero, or of an answer too large, missed or allowed by a difference, would be skipped and an ordinary number take its place.
 pub(crate) const NULL_SKIPPED: &str =
     "a greatest or least that would skip the NULL of a divide by zero";
 
