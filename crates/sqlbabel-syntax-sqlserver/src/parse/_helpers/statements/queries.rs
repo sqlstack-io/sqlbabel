@@ -4,10 +4,10 @@ use sqlbabel_syntax::expressions::functions::models::{Function, OpenJSON, OpenJS
 use sqlbabel_syntax::expressions::names::models::{
     BooleanLiteral, Identifier, Literal, Star, TableRef,
 };
-use sqlbabel_syntax::expressions::operators::models::Alias;
+use sqlbabel_syntax::expressions::operators::models::{Alias, Cube, GroupingSets, Rollup};
 use sqlbabel_syntax::expressions::queries::models::{
-    Fetch, From, GroupBy, Having, Join, JoinKind, Offset, OrderBy, Pivot, Sample, SampleMethod,
-    Select, SelectInto, Top, Where, With,
+    Fetch, From, GroupBy, Having, Join, JoinKind, NamedWindow, Offset, OrderBy, Pivot, Sample,
+    SampleMethod, Select, SelectInto, Top, Unpivot, Where, With,
 };
 use sqlbabel_syntax::expressions::statements::models::Version;
 use sqlbabel_syntax::expressions::tables::models::{IndexTableHint, WithTableHint};
@@ -15,7 +15,7 @@ use sqlbabel_syntax::expressions::types::models::Tuple;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::{SourceSpan, Span};
 use sqlbabel_syntax::traversal::types::AstNode;
-use sqlbabel_syntax::{DataType, Expression};
+use sqlbabel_syntax::{DataType, Expression, ExpressionWalk};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_any_name, is_name};
 use crate::parse::_helpers::tree::nodes::{
@@ -58,7 +58,7 @@ const NOT_ALIASES: [&str; 22] = [
 /// The physical join hints that may stand between `INNER`, or a side and its `OUTER`, and `JOIN`; `REMOTE` only after `INNER` (1072).
 const JOIN_HINTS: [&str; 4] = ["LOOP", "HASH", "MERGE", "REMOTE"];
 
-fn empty_star(table: Option<Identifier>) -> Star {
+pub(crate) fn empty_star(table: Option<Identifier>) -> Star {
     Star {
         table,
         ilike: None,
@@ -73,15 +73,15 @@ fn empty_star(table: Option<Identifier>) -> Star {
 
 impl<'sql> Parser<'sql> {
     /// A whole query: `[WITH ...] body [ORDER BY ...] [OFFSET ... FETCH ...] [OPTION (...)]`.
-    pub(crate) fn query_statement(&mut self) -> Parsing<Expression> {
-        let query: Expression = self.query_with_ctes()?;
+    pub(crate) fn query_statement(&mut self, outer: bool) -> Parsing<Expression> {
+        let query: Expression = self.query_with_ctes(outer)?;
         self.query_tail(query)
     }
 
     /// A query including its CTEs, before statement-only clauses.
-    pub(crate) fn query_with_ctes(&mut self) -> Parsing<Expression> {
+    pub(crate) fn query_with_ctes(&mut self, outer: bool) -> Parsing<Expression> {
         let with: Option<With> = self.with_clause()?;
-        let mut query: Expression = self.query_expression()?;
+        let mut query: Expression = self.query_body(outer)?;
         if let Some(with) = with {
             set_with(&mut query, with);
         }
@@ -124,25 +124,58 @@ impl<'sql> Parser<'sql> {
         }))
     }
 
+    /// A simple projection after WITH has no query operation that can consume the CTE (422).
+    pub(crate) fn cte_query(&mut self, with: With) -> Parsing<Expression> {
+        let mut query = self.query_body(true)?;
+        if let Expression::Select(select) = &query
+            && select.from.is_none()
+            && select.into.is_none()
+            && !select.distinct
+            && select.top.is_none()
+            && select.where_clause.is_none()
+            && select.group_by.is_none()
+            && select.having.is_none()
+            && select.windows.is_none()
+            && select.order_by.is_none()
+            && select.for_xml.is_empty()
+            && select.for_json.is_empty()
+            && !self.kw_in(0, &["OPTION", "FOR"])
+            && !select.expressions.iter().any(|projection| {
+                projection.contains(|item| {
+                    matches!(
+                        item,
+                        Expression::AggregateFunction(_)
+                            | Expression::WindowFunction(_)
+                            | Expression::Select(_)
+                    )
+                })
+            })
+        {
+            return Err(self.error_with("Common table expression defined but not used."));
+        }
+        set_with(&mut query, with);
+        self.query_tail(query)
+    }
+
     /// A query expression with its `ORDER BY`, `OFFSET`/`FETCH` and `FOR XML` or `FOR JSON`.
     pub(crate) fn query_expression(&mut self) -> Parsing<Expression> {
+        self.query_body(false)
+    }
+
+    /// A query expression with its `ORDER BY`, `OFFSET`/`FETCH` and `FOR XML` or `FOR JSON`.
+    pub(super) fn query_body(&mut self, outer: bool) -> Parsing<Expression> {
         self.deeper(|parser| {
             let mut query: Expression = parser.union_expression()?;
             if parser.kw("ORDER") && parser.kw_at(1, "BY") {
-                let keyword_span = parser.token_range(parser.at);
-                let order = parser.order_by_clause()?;
-                let order_by: OrderBy = OrderBy {
-                    keyword_span,
-                    expressions: order,
-                    siblings: false,
-                    comments: Vec::new(),
-                    all: None,
-                };
+                let order_by: OrderBy = parser.order_node()?;
                 let keyword: SourceSpan = match parser.kw("OFFSET") {
                     true => parser.token_range(parser.at),
                     false => SourceSpan::default(),
                 };
                 let (offset, fetch) = parser.offset_fetch()?;
+                if offset.is_none() && parser.is_char(')') && !ends_in_top(&query) {
+                    return Err(parser.error_with("The ORDER BY clause is invalid in views, inline functions, derived tables, subqueries, and common table expressions, unless TOP, OFFSET or FOR XML is also specified."));
+                }
                 let offset_node = |offset: Option<Offset>| {
                     offset.map(|found| Box::new(Expression::Offset(Box::new(found))))
                 };
@@ -171,7 +204,7 @@ impl<'sql> Parser<'sql> {
                     _ => return Err(parser.gap("set_operation_order", parser.offset())),
                 }
             }
-            parser.xml_or_json_clause(query)
+            parser.xml_or_json_clause(query, outer)
         })
     }
 
@@ -273,14 +306,21 @@ impl<'sql> Parser<'sql> {
             select.top = Some(self.top()?);
         }
         let mut item_head: usize = self.at;
+        let mut identity = false;
         let mut item_spans = sqlbabel_syntax::tokens::models::ItemSpans::default();
         select.expressions = self.comma_list(|parser| {
+            if parser.kw("IDENTITY") && parser.char_at(1, '(') {
+                identity = true;
+            }
             let item: Expression = parser.select_item()?;
             item_spans.0.extend(parser.item_range(item_head));
             item_head = parser.at + 1;
             Ok(item)
         })?;
         select.item_spans = item_spans;
+        if identity && !self.kw("INTO") {
+            return Err(self.error_with("The IDENTITY function can only be used when the SELECT statement has an INTO clause."));
+        }
         if self.eat_kw("INTO") {
             let name: Vec<Identifier> = self.multipart(4)?;
             if self.kw("ON") {
@@ -312,12 +352,11 @@ impl<'sql> Parser<'sql> {
         if self.kw("GROUP") && self.kw_at(1, "BY") {
             let keyword_span = self.token_range(self.at);
             self.at += 2;
-            if self.kw_in(0, &["ROLLUP", "CUBE", "GROUPING", "ALL"])
-                || (self.is_char('(') && self.char_at(1, ')'))
-            {
+            if self.kw("ALL") {
                 return Err(self.gap("group_by_extension", self.offset()));
             }
-            let expressions: Vec<Expression> = self.comma_list(Self::scalar)?;
+            let expressions: Vec<Expression> =
+                self.comma_list(|parser| parser.group_item(false))?;
             if self.kw("WITH") && self.kw_in(1, &["CUBE", "ROLLUP"]) {
                 return Err(self.gap("group_by_extension", self.offset()));
             }
@@ -337,13 +376,80 @@ impl<'sql> Parser<'sql> {
             });
         }
         if self.kw("WINDOW") && self.is_at(1, is_name) {
-            return Err(self.gap("window_clause", self.offset()));
+            self.at += 1;
+            select.windows = Some(self.comma_list(|parser| {
+                let name: Identifier = parser.name()?;
+                parser.expect_kw("AS")?;
+                Ok(NamedWindow {
+                    name,
+                    spec: parser.window_spec()?,
+                })
+            })?);
         }
         Ok(Expression::Select(Box::new(select)))
     }
 
+    /// A grouping set may contain a subtotal operation but not another GROUPING SETS.
+    fn group_item(&mut self, in_sets: bool) -> Parsing<Expression> {
+        if self.kw("GROUPING") && self.kw_at(1, "SETS") {
+            if in_sets {
+                return Err(self.error());
+            }
+            self.at += 2;
+            let expressions = self.parenthesized(|parser| parser.group_item(true))?;
+            return Ok(Expression::GroupingSets(Box::new(GroupingSets {
+                options: None,
+                expressions,
+            })));
+        }
+        if self.kw_in(0, &["ROLLUP", "CUBE"]) && self.char_at(1, '(') {
+            let cube = self.kw("CUBE");
+            self.at += 1;
+            let expressions = self.parenthesized(Self::group_column)?;
+            return Ok(if cube {
+                Expression::Cube(Box::new(Cube {
+                    options: None,
+                    expressions,
+                }))
+            } else {
+                Expression::Rollup(Box::new(Rollup {
+                    options: None,
+                    expressions,
+                }))
+            });
+        }
+        if self.is_char('(') && self.char_at(1, ')') {
+            self.at += 2;
+            return Ok(Expression::Tuple(Box::new(Tuple {
+                expressions: Vec::new(),
+            })));
+        }
+        if in_sets {
+            self.group_column()
+        } else {
+            self.scalar()
+        }
+    }
+
+    fn group_column(&mut self) -> Parsing<Expression> {
+        if self.is_char('(') {
+            match self.attempt(|parser| {
+                let columns = parser.parenthesized(Self::scalar)?;
+                if columns.len() == 1 {
+                    return Err(parser.error());
+                }
+                Ok(columns)
+            }) {
+                Ok(expressions) => return Ok(Expression::Tuple(Box::new(Tuple { expressions }))),
+                Err(error) if self.gapped() || !error.syntax => return Err(error),
+                Err(_) => {}
+            }
+        }
+        self.scalar()
+    }
+
     /// `TOP (n) [PERCENT] [WITH TIES]`, or `TOP n` with a literal.
-    fn top(&mut self) -> Parsing<Top> {
+    pub(super) fn top(&mut self) -> Parsing<Top> {
         let (this, parenthesized) = match self.eat_char('(') {
             true => {
                 let open: usize = self.at - 1;
@@ -396,7 +502,7 @@ impl<'sql> Parser<'sql> {
     }
 
     /// One select item: `*`, `t.*`, `expr [[AS] alias]`, `alias = expr` or `@v = expr`.
-    fn unranged_select_item(&mut self) -> Parsing<Expression> {
+    pub(crate) fn unranged_select_item(&mut self) -> Parsing<Expression> {
         if self.eat_char('*') {
             return Ok(Expression::Star(Box::new(empty_star(None))));
         }
@@ -443,7 +549,12 @@ impl<'sql> Parser<'sql> {
             };
             return Ok(alias(value, name, false));
         }
-        let value: Expression = self.scalar()?;
+        let identity = self.kw("IDENTITY") && self.char_at(1, '(');
+        let value: Expression = if identity {
+            self.identity_column()?
+        } else {
+            self.scalar()?
+        };
         let explicit: bool = self.eat_kw("AS");
         let alias_name: Option<Identifier> = match self.peek() {
             Some(token) if matches!(token.kind, TokenKind::String { national: false }) => {
@@ -453,13 +564,41 @@ impl<'sql> Parser<'sql> {
             Some(token) if is_name(token) && (explicit || !self.not_alias()) => {
                 Some(identifier(&self.advance()?))
             }
-            _ if explicit => return Err(self.error()),
+            _ if explicit || identity => return Err(self.error()),
             _ => None,
         };
         Ok(match alias_name {
             Some(name) => alias(value, name, explicit),
             None => value,
         })
+    }
+
+    /// `IDENTITY(type [, seed, increment])` in a SELECT INTO projection.
+    fn identity_column(&mut self) -> Parsing<Expression> {
+        let first = self.at;
+        let name = identifier(&self.advance()?);
+        self.expect_char('(')?;
+        let mut args = vec![Expression::DataType(self.identity_type()?)];
+        if self.is_char(',') {
+            for _ in 0..2 {
+                self.expect_char(',')?;
+                let sign = self.at;
+                let negative = self.eat_char('-');
+                let positive = !negative && self.eat_char('+');
+                let value = self.integer()?;
+                args.push(if negative {
+                    self.unary(sign, Expression::Neg, value)
+                } else if positive {
+                    self.unary(sign, Expression::Pos, value)
+                } else {
+                    value
+                });
+            }
+        }
+        self.expect_char(')')?;
+        let mut node = function(vec![name], args);
+        node.span = self.range_from(first);
+        Ok(Expression::Function(Box::new(node)))
     }
 
     /// Whether a compound assignment operator is `offset` tokens ahead.
@@ -491,18 +630,44 @@ impl<'sql> Parser<'sql> {
     fn table_source(&mut self) -> Parsing<Expression> {
         let mut source: Expression = self.deeper(|parser| parser.table_primary())?;
         let depth: usize = self.depth();
-        while self.eat_kw("PIVOT") {
+        while self.kw_in(0, &["PIVOT", "UNPIVOT"]) {
             self.link()?;
-            source = self.pivot(source)?;
+            source = if self.eat_kw("PIVOT") {
+                self.pivot(source)?
+            } else {
+                self.at += 1;
+                self.unpivot(source)?
+            };
         }
         self.restore_depth(depth);
-        if self.kw("UNPIVOT") {
-            return Err(self.gap("pivot", self.offset()));
-        }
         if self.kw("TABLESAMPLE") {
             return Err(self.error());
         }
         Ok(source)
+    }
+
+    /// `UNPIVOT (value FOR name IN (columns)) [AS] alias`.
+    fn unpivot(&mut self, source: Expression) -> Parsing<Expression> {
+        self.expect_char('(')?;
+        let value_column = self.name()?;
+        self.expect_kw("FOR")?;
+        let name_column = self.name()?;
+        self.expect_kw("IN")?;
+        let columns = self.parenthesized(|parser| Ok(column_from(parser.multipart(4)?)))?;
+        self.expect_char(')')?;
+        let alias_explicit_as = self.eat_kw("AS");
+        Ok(Expression::Unpivot(Box::new(Unpivot {
+            this: source,
+            value_column,
+            name_column,
+            columns,
+            alias: Some(self.name()?),
+            alias_explicit_as,
+            alias_columns: Vec::new(),
+            value_column_parenthesized: false,
+            include_nulls: None,
+            extra_value_columns: Vec::new(),
+        })))
     }
 
     /// `PIVOT (aggregate(value_columns) FOR key_column IN (names)) [AS] alias`.
@@ -632,7 +797,18 @@ impl<'sql> Parser<'sql> {
             .peek()
             .is_some_and(|token| token.kind == TokenKind::Variable)
         {
-            let mut reference: TableRef = table(vec![identifier(&self.advance()?)]);
+            let token = self.advance()?;
+            if self.is_char('.') && self.kw_at(1, "NODES") {
+                let call = self.xml_nodes(&token)?;
+                let explicit = self.eat_kw("AS");
+                let mut node = Alias::new(call, self.name()?);
+                node.alias_explicit_as = explicit;
+                self.expect_char('(')?;
+                node.column_aliases.push(self.name()?);
+                self.expect_char(')')?;
+                return Ok(Expression::Alias(Box::new(node)));
+            }
+            let mut reference: TableRef = table(vec![identifier(&token)]);
             let explicit: bool = self.kw("AS");
             reference.alias = self.table_alias()?;
             reference.alias_explicit_as = explicit;
@@ -644,17 +820,10 @@ impl<'sql> Parser<'sql> {
         if self.kw("PREDICT") && self.char_at(1, '(') {
             return Err(self.gap("predict", start));
         }
-        if self.kw_in(
-            0,
-            &[
-                "OPENROWSET",
-                "OPENQUERY",
-                "OPENXML",
-                "OPENDATASOURCE",
-                "CONTAINSTABLE",
-                "FREETEXTTABLE",
-            ],
-        ) {
+        if self.kw_in(0, &["OPENROWSET", "OPENQUERY", "OPENXML"]) && self.char_at(1, '(') {
+            return self.open_rowset();
+        }
+        if self.kw_in(0, &["OPENDATASOURCE", "CONTAINSTABLE", "FREETEXTTABLE"]) {
             return Err(self.gap("rowset_function", start));
         }
         let name: Vec<Identifier> = self.multipart(4)?;
@@ -937,6 +1106,64 @@ impl<'sql> Parser<'sql> {
         Ok(Expression::Alias(Box::new(node)))
     }
 
+    pub(crate) fn rowset_string(&mut self) -> Parsing<Expression> {
+        if !self.is(|token| matches!(token.kind, TokenKind::String { .. })) {
+            return Err(self.error());
+        }
+        self.primary_value()
+    }
+
+    /// Linked server queries, provider rowsets and schema-free XML rowsets.
+    fn open_rowset(&mut self) -> Parsing<Expression> {
+        let first = self.at;
+        let start = self.offset();
+        let name = identifier(&self.advance()?);
+        self.expect_char('(')?;
+        let xml = name.name.eq_ignore_ascii_case("OPENXML");
+        let args = if xml {
+            let handle = self.scalar()?;
+            self.expect_char(',')?;
+            let mut args = vec![handle, self.scalar()?];
+            if self.eat_char(',') {
+                args.push(self.scalar()?);
+            }
+            args
+        } else if name.name.eq_ignore_ascii_case("OPENQUERY") {
+            let server = self.name()?;
+            self.expect_char(',')?;
+            vec![Expression::Identifier(server), self.rowset_string()?]
+        } else {
+            if self.kw("BULK") {
+                return Err(self.gap("openrowset_bulk", start));
+            }
+            let provider = self.rowset_string()?;
+            self.expect_char(',')?;
+            let connection = self.rowset_string()?;
+            if self.is_char(';') {
+                return Err(self.gap("openrowset_credentials", start));
+            }
+            self.expect_char(',')?;
+            let source = if self.is(|token| matches!(token.kind, TokenKind::String { .. })) {
+                self.rowset_string()?
+            } else {
+                Expression::Table(Box::new(table(self.multipart(3)?)))
+            };
+            vec![provider, connection, source]
+        };
+        self.expect_char(')')?;
+        if xml && self.kw("WITH") {
+            return Err(self.gap("openxml_schema", start));
+        }
+        let mut node = function(vec![name], args);
+        node.span = self.range_from(first);
+        let call = Expression::Function(Box::new(node));
+        let explicit = self.kw("AS");
+        Ok(match self.table_alias()? {
+            Some(name) => alias(call, name, explicit),
+            None => call,
+        })
+    }
+
     /// `OPENJSON ( json [, path] ) [WITH ( column type ['path'] [AS JSON], ... )] [[AS] alias]`.
     fn open_json(&mut self) -> Parsing<Expression> {
         self.at += 1;
@@ -952,7 +1179,7 @@ impl<'sql> Parser<'sql> {
             self.at += 1;
             columns = self.parenthesized(|parser| {
                 let name: Identifier = identifier(&parser.expect_token(is_any_name)?);
-                let data_type: DataType = parser.data_type()?;
+                let data_type: DataType = parser.column_type()?;
                 if parser.kw("COLLATE") {
                     return Err(parser.gap("openjson_collate", parser.offset()));
                 }
@@ -1117,6 +1344,17 @@ impl<'sql> Parser<'sql> {
             node.keyword_span = keyword_span;
             joins.push(node);
         }
+    }
+}
+
+/// In a set operation, the final SELECT supplies TOP for a nested ORDER BY.
+fn ends_in_top(query: &Expression) -> bool {
+    match query {
+        Expression::Select(select) => select.top.is_some(),
+        Expression::Union(node) => ends_in_top(&node.right),
+        Expression::Except(node) => ends_in_top(&node.right),
+        Expression::Intersect(node) => ends_in_top(&node.right),
+        _ => false,
     }
 }
 

@@ -1,28 +1,31 @@
 //! Primaries: literals, variables, names, calls, `CASE`, casts, subqueries and windows.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_syntax::expressions::functions::models::{Function, JSONArray, WithinGroup};
+use sqlbabel_syntax::expressions::functions::models::{
+    ArgumentModifier, Function, JSONArray, ModifiedCall, WithinGroup,
+};
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, Star};
-use sqlbabel_syntax::expressions::operators::models::{Parameter, ParameterStyle};
+use sqlbabel_syntax::expressions::operators::models::{MethodCall, Parameter, ParameterStyle};
 use sqlbabel_syntax::expressions::queries::models::{
-    Ordered, Over, WindowFrame, WindowFrameBound, WindowFrameKind,
+    OrderBy, Ordered, Over, WindowFrame, WindowFrameBound, WindowFrameKind,
 };
 use sqlbabel_syntax::expressions::statements::models::NextValueFor;
 use sqlbabel_syntax::expressions::typed_functions::models::{
-    ConvertFunc, IfFunc, JsonNullHandling, JsonObjectFunc, TrimFunc, TrimPosition,
+    ConvertFunc, IfFunc, JsonNullHandling, JsonObjectFunc, ScopeResolution, TrimFunc, TrimPosition,
 };
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::{SourceSpan, Span};
 
-use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_any_name, is_name};
+use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_name};
 use crate::parse::_helpers::tree::nodes::{
-    aggregate, case, cast, column_from, function, literal, null, over, paren, subquery, var,
+    aggregate, case, cast, column_from, dot, function, literal, null, over, paren, subquery, var,
     window_function,
 };
+use crate::parse::_helpers::values::expressions::is_condition;
 use crate::parse::constants::{
     AGGREGATES, BUILT_IN_FUNCTIONS, DATE_PARTS, DATEPART_FUNCTIONS, IIF_FUNCTION, MAX_NAME_PARTS,
-    MIN_COALESCE_ARGUMENTS, NILADIC_FUNCTIONS, NULLIF_ARGUMENTS, RESERVED_CALLS,
-    TRY_CONVERT_FUNCTION,
+    MAX_TRIGGER_ARGUMENTS, MAX_TYPE_PARTS, MIN_COALESCE_ARGUMENTS, NILADIC_FUNCTIONS,
+    NULLIF_ARGUMENTS, PARSE_TARGETS, RESERVED_CALLS, TRY_CONVERT_FUNCTION,
 };
 use crate::scan::models::{NumberKind, Token, TokenKind};
 
@@ -59,10 +62,27 @@ impl<'sql> Parser<'sql> {
 
     pub(crate) fn primary(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
-        let this: Expression = self.primary_value()?;
-        if self.is_char('.') && self.is_at(1, is_any_name) {
-            return Err(self.gap("method_call", start));
+        let mut this: Expression = self.primary_value()?;
+        let depth = self.depth();
+        while self.eat_char('.') {
+            if is_condition(&this) {
+                return Err(self.error());
+            }
+            if self.kw("MODIFY") && self.char_at(1, '(') {
+                return Err(self.gap("method_call", start));
+            }
+            self.link()?;
+            let member = self.name()?;
+            this = match self.is_char('(') {
+                true => Expression::MethodCall(Box::new(MethodCall::new(
+                    this,
+                    member,
+                    self.method_arguments()?,
+                ))),
+                false => dot(this, member),
+            };
         }
+        self.restore_depth(depth);
         Ok(this)
     }
 
@@ -88,9 +108,6 @@ impl<'sql> Parser<'sql> {
             }
             TokenKind::Variable => {
                 self.at += 1;
-                if self.is_char('.') {
-                    return Err(self.gap("variable_method", token.start));
-                }
                 Ok(variable(&token))
             }
             TokenKind::Char('(') => self.parenthesized_primary(),
@@ -142,13 +159,12 @@ impl<'sql> Parser<'sql> {
                 "CASE" => return self.case_expression(),
                 "CAST" | "TRY_CAST" if call => return self.cast_expression(&upper),
                 "CONVERT" | "TRY_CONVERT" if call => return self.convert_expression(&upper),
-                "PARSE" | "TRY_PARSE" if call => {
-                    return Err(self.gap("parse_function", token.start));
-                }
+                "PARSE" | "TRY_PARSE" if call => return self.parse_expression(),
+                "$PARTITION" => return self.partition_call(Vec::new()),
                 "NEXT" if self.kw_at(1, "VALUE") && self.kw_at(2, "FOR") => {
                     return self.next_value_for();
                 }
-                "$ACTION" | "$IDENTITY" | "$ROWGUID" => {
+                "$ACTION" | "$IDENTITY" | "$ROWGUID" | "$NODE_ID" | "$FROM_ID" | "$TO_ID" => {
                     self.at += 1;
                     return Ok(column_from(vec![identifier(token)]));
                 }
@@ -189,6 +205,13 @@ impl<'sql> Parser<'sql> {
                 parts.push(Identifier::empty());
                 continue;
             }
+            if parts.len() == 1 && self.kw("$PARTITION") {
+                return self.partition_call(parts);
+            }
+            if parts.len() == 1 && self.kw_in(0, &["$NODE_ID", "$FROM_ID", "$TO_ID"]) {
+                parts.push(identifier(&self.advance()?));
+                return Ok(column_from(parts));
+            }
             if self
                 .peek()
                 .is_some_and(|token| token.kind == TokenKind::Word && token.value.starts_with('$'))
@@ -198,7 +221,19 @@ impl<'sql> Parser<'sql> {
             parts.push(identifier(&self.expect_token(is_name)?));
         }
         if self.is_op("::") {
-            return Err(self.gap("static_method", start));
+            if parts.len() > MAX_TYPE_PARTS {
+                return Err(self.gap("static_method", start));
+            }
+            self.at += 1;
+            let method = self.name()?;
+            if !self.is_char('(') {
+                return Err(self.gap("static_property", start));
+            }
+            let args = self.method_arguments()?;
+            return Ok(Expression::ScopeResolution(Box::new(ScopeResolution {
+                this: Some(Box::new(column_from(parts))),
+                expression: Box::new(Expression::Function(Box::new(function(vec![method], args)))),
+            })));
         }
         if !self.is_char('(') {
             if parts.len() > MAX_NAME_PARTS {
@@ -207,6 +242,33 @@ impl<'sql> Parser<'sql> {
             return Ok(column_from(parts));
         }
         self.call(parts)
+    }
+
+    /// The table source `@x.nodes(path)` has its own grammar, unlike scalar members.
+    pub(crate) fn xml_nodes(&mut self, receiver: &Token) -> Parsing<Expression> {
+        self.expect_char('.')?;
+        let method = identifier(&self.advance()?);
+        self.expect_char('(')?;
+        let path = self.rowset_string()?;
+        self.expect_char(')')?;
+        Ok(Expression::MethodCall(Box::new(MethodCall::new(
+            variable(receiver),
+            method,
+            vec![path],
+        ))))
+    }
+
+    fn method_arguments(&mut self) -> Parsing<Vec<Expression>> {
+        self.expect_char('(')?;
+        if self.eat_char(')') {
+            return Ok(Vec::new());
+        }
+        let args = self.comma_list(|parser| match parser.eat_kw("DEFAULT") {
+            true => Ok(var("DEFAULT")),
+            false => parser.scalar(),
+        })?;
+        self.expect_char(')')?;
+        Ok(args)
     }
 
     /// A call of `name`, the cursor at its `(`.
@@ -256,6 +318,7 @@ impl<'sql> Parser<'sql> {
         }
         self.expect_char('(')?;
         let aggregate_call: bool = bare && AGGREGATES.contains(&upper.as_str());
+        let mut modifier = None;
         let mut distinct: bool = false;
         let mut args: Vec<Expression> = Vec::new();
         let star_call: bool =
@@ -278,6 +341,10 @@ impl<'sql> Parser<'sql> {
                 if !distinct {
                     self.eat_kw("ALL");
                 }
+            } else if !bare && self.eat_kw("DISTINCT") {
+                modifier = Some(ArgumentModifier::Distinct);
+            } else if !bare && self.eat_kw("ALL") {
+                modifier = Some(ArgumentModifier::All);
             }
             if bare && DATEPART_FUNCTIONS.contains(&upper.as_str()) {
                 let part: Token = self.expect_token(|token| {
@@ -298,6 +365,8 @@ impl<'sql> Parser<'sql> {
         let arity_ok: bool = match (bare, upper.as_str()) {
             (true, "COALESCE") => args.len() >= MIN_COALESCE_ARGUMENTS,
             (true, "NULLIF") => args.len() == NULLIF_ARGUMENTS,
+            (true, "COLUMNS_UPDATED" | "EVENTDATA") => args.is_empty(),
+            (true, "TRIGGER_NESTLEVEL") => args.len() <= MAX_TRIGGER_ARGUMENTS,
             _ => true,
         };
         if !arity_ok {
@@ -315,12 +384,41 @@ impl<'sql> Parser<'sql> {
             line: 0,
             column: 0,
         }));
+        self.call_tail(node, aggregate_call, distinct, modifier)
+    }
+
+    /// Validate the suffix before choosing a scalar or aggregate node.
+    fn call_tail(
+        &mut self,
+        node: Function,
+        aggregate_call: bool,
+        distinct: bool,
+        modifier: Option<ArgumentModifier>,
+    ) -> Parsing<Expression> {
         let ignore_nulls: Option<bool> = match (self.word_at(0).as_deref(), self.kw_at(1, "NULLS"))
         {
             (Some("IGNORE"), true) => Some(true),
             (Some("RESPECT"), true) => Some(false),
             _ => None,
         };
+        if let Some(modifier) = modifier {
+            if self.kw("WITHIN") && self.kw_at(1, "GROUP")
+                || modifier == ArgumentModifier::Distinct
+                    && (self.kw("OVER") || ignore_nulls.is_some())
+            {
+                return Err(self.error());
+            }
+            if ignore_nulls.is_some() {
+                if !self.kw_at(2, "OVER") {
+                    return Err(self.error());
+                }
+                return Err(self.gap("qualified_null_treatment", self.offset()));
+            }
+            return self.window_tail(Expression::ModifiedCall(Box::new(ModifiedCall {
+                modifier,
+                call: node,
+            })));
+        }
         if ignore_nulls.is_some() {
             self.at += 2;
         }
@@ -651,17 +749,70 @@ impl<'sql> Parser<'sql> {
         })))
     }
 
-    /// `NEXT VALUE FOR sequence`.
+    /// `PARSE` and `TRY_PARSE` keep the type and culture separate from the value.
+    fn parse_expression(&mut self) -> Parsing<Expression> {
+        let first = self.at;
+        let name = identifier(&self.advance()?);
+        self.expect_char('(')?;
+        let value = self.scalar()?;
+        self.expect_kw("AS")?;
+        let valid_target = self.peek().is_some_and(|token| {
+            PARSE_TARGETS
+                .iter()
+                .any(|name| token.value.eq_ignore_ascii_case(name))
+        }) || (self.kw("DOUBLE") && self.kw_at(1, "PRECISION"));
+        if !valid_target || self.char_at(1, '.') {
+            return Err(self.error());
+        }
+        let mut args = vec![value, Expression::DataType(self.data_type()?)];
+        if self.eat_kw("USING") {
+            args.push(self.scalar()?);
+        }
+        self.expect_char(')')?;
+        let mut node = function(vec![name], args);
+        node.span = self.range_from(first);
+        Ok(Expression::Function(Box::new(node)))
+    }
+
+    /// `[database.]$PARTITION.function_name(expression)`.
+    fn partition_call(&mut self, mut parts: Vec<Identifier>) -> Parsing<Expression> {
+        let first = self.at - parts.len() * 2;
+        parts.push(identifier(&self.advance()?));
+        self.expect_char('.')?;
+        parts.push(self.name()?);
+        self.expect_char('(')?;
+        let value = self.scalar()?;
+        self.expect_char(')')?;
+        let mut node = function(parts, vec![value]);
+        node.span = self.range_from(first);
+        Ok(Expression::Function(Box::new(node)))
+    }
+
+    /// `NEXT VALUE FOR sequence [OVER (ORDER BY ...)]`.
     fn next_value_for(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
         self.at += 3;
         let name: Vec<Identifier> = self.multipart(3)?;
-        if self.kw("OVER") {
-            return Err(self.gap("next_value_over", start));
-        }
+        let order = if self.eat_kw("OVER") {
+            self.expect_char('(')?;
+            let order = self.order_node()?;
+            self.expect_char(')')?;
+            Some(Box::new(Expression::OrderBy(Box::new(order))))
+        } else {
+            None
+        };
         Ok(Expression::NextValueFor(Box::new(NextValueFor {
             this: Box::new(column_from(name)),
-            order: None,
+            order,
         })))
+    }
+
+    pub(crate) fn order_node(&mut self) -> Parsing<OrderBy> {
+        Ok(OrderBy {
+            keyword_span: self.token_range(self.at),
+            expressions: self.order_by_clause()?,
+            siblings: false,
+            comments: Vec::new(),
+            all: None,
+        })
     }
 }

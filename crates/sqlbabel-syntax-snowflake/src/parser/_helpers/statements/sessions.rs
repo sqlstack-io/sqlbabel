@@ -1799,7 +1799,6 @@ impl Parser {
                 on_error: None,
                 qualified_name: Vec::new(),
                 source_dialect: None,
-
                 name,
                 args: Vec::new(),
                 set_quantifier: SetQuantifier::None,
@@ -1851,7 +1850,6 @@ impl Parser {
             on_error: None,
             qualified_name: Vec::new(),
             source_dialect: None,
-
             name,
             args,
             set_quantifier: SetQuantifier::from_distinct(distinct),

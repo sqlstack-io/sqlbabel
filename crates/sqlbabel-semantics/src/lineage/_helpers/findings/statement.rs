@@ -31,6 +31,16 @@ pub(crate) fn analysed_findings(
     context: LineageContext<'_>,
 ) -> Vec<NameFinding> {
     let _reuse: Reuse = reusing(&[]);
+    if let Some(clause) = statement.own_parse_only_clause() {
+        return vec![NameFinding {
+            code: "parse_only_clause",
+            message: format!("lineage is unavailable for {clause}"),
+            span: None,
+            written: String::new(),
+            phase: crate::lineage::constants::SCOPE_PHASE,
+            node: std::ptr::from_ref(statement) as usize,
+        }];
+    }
     query_findings(statement, (&[], None, &[]), context)
 }
 
