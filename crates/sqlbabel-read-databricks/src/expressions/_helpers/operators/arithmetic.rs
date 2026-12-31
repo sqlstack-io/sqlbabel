@@ -1,8 +1,8 @@
 //! `+`, `-` and `*` between two decimals, and a minus sign before one.
 
 use sqlbabel_tree::operations::main::exact_result::exact_result;
-use sqlbabel_tree::operations::main::regroups::regroups;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, Steps};
+use sqlbabel_tree::tree::main::regroups::regroups;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::numbers::float::{float_negate, float_operation, is_float};

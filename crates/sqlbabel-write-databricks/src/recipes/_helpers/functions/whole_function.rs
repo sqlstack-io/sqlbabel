@@ -5,9 +5,10 @@ use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::count_bits::count_bits;
 use crate::recipes::_helpers::functions::gcd_lcm::gcd_lcm;
+use crate::recipes::_helpers::numbers::safe::{safe_arithmetic, safe_negate};
 use crate::recipes::_helpers::numbers::whole::whole_absolute;
 
-/// The size without a sign, a count of the 1 bits, or a greatest common divisor or lowest common multiple. `None` for any other operation.
+/// The size without a sign, a count of the 1 bits, a greatest common divisor or lowest common multiple, or an answer that is NULL when it is too large. `None` for any other operation.
 pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
     match operation {
         Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
@@ -24,6 +25,18 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
             past: PastType::Error,
             fails: CommonFails::Never,
         } => gcd_lcm(of, left, right, result),
+        Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            past: PastType::Null,
+        } => safe_arithmetic(operator, left, right, result),
+        Operation::WholeNegate {
+            value,
+            result,
+            past: PastType::Null,
+        } => safe_negate(value, result),
         _ => None,
     }
 }

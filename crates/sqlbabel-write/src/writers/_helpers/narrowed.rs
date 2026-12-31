@@ -3,13 +3,13 @@
 use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::main::exact_extreme::exact_extreme;
 use sqlbabel_tree::operations::main::exact_quotient::exact_quotient;
-use sqlbabel_tree::operations::main::exact_remainder::exact_remainder;
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::models::{
     DecimalType, DivideResult, ExtremeOf, NumberType, Operation, Operator, PastRounding, Rounding,
     SignOf, SignType, Steps, WholeType,
 };
+use sqlbabel_tree::tree::main::exact_remainder::exact_remainder;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
 

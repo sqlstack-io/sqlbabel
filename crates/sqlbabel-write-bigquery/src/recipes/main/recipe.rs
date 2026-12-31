@@ -5,15 +5,14 @@ use sqlbabel_tree::operations::main::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{OnZero, Operation, PastRounding, PastType, Steps};
 use sqlbabel_tree::writing::models::Piece;
 
-use crate::recipes::_helpers::functions::count_bits::count_bits;
 use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_function::float_function;
 use crate::recipes::_helpers::functions::round::round;
 use crate::recipes::_helpers::functions::sign::sign;
+use crate::recipes::_helpers::functions::whole_function::whole_function;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
-use crate::recipes::_helpers::numbers::safe::{safe_arithmetic, safe_negate};
 use crate::recipes::_helpers::numbers::whole::{
-    whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
+    whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
 use crate::recipes::_helpers::operators::arithmetic::arithmetic;
 use crate::recipes::_helpers::operators::exact_divide::{divide, fits_bignumeric, zero};
@@ -52,12 +51,16 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         }
         | Operation::FloatAbsolute(_) => Some(filled("ABS(#)")),
-        Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
-        Operation::CountBits {
-            value,
-            counted,
-            result,
-        } => count_bits(value, counted, result),
+        Operation::WholeAbsolute { .. }
+        | Operation::CountBits { .. }
+        | Operation::WholeArithmetic {
+            past: PastType::Null,
+            ..
+        }
+        | Operation::WholeNegate {
+            past: PastType::Null,
+            ..
+        } => whole_function(operation),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {
             operator,
@@ -77,18 +80,6 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::SquareRoot(_) => float_function(operation),
         Operation::Extreme { .. } => extreme(operation),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
-        Operation::WholeArithmetic {
-            operator,
-            left,
-            right,
-            result,
-            past: PastType::Null,
-        } => safe_arithmetic(operator, left, right, result),
-        Operation::WholeNegate {
-            value,
-            result,
-            past: PastType::Null,
-        } => safe_negate(value, result),
         Operation::WholeArithmetic {
             operator,
             left,

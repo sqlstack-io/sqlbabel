@@ -8,7 +8,6 @@ use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operation_name::operation_name;
-use sqlbabel_tree::operations::main::regroups::regroups;
 use sqlbabel_tree::operations::main::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, NanBeside, Nulls, NumberType,
@@ -16,6 +15,7 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::is_written_number::is_written_number;
+use sqlbabel_tree::tree::main::regroups::regroups;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::{Piece, Warehouse};

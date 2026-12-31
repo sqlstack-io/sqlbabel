@@ -11,7 +11,6 @@ use crate::recipes::_helpers::functions::round::round;
 use crate::recipes::_helpers::functions::sign::sign;
 use crate::recipes::_helpers::functions::whole_function::whole_function;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
-use crate::recipes::_helpers::numbers::safe::{safe_arithmetic, safe_negate};
 use crate::recipes::_helpers::numbers::whole::{
     whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
@@ -52,7 +51,15 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::FloatAbsolute(_) => Some(filled("ABS(#)")),
         Operation::WholeAbsolute { .. }
         | Operation::CountBits { .. }
-        | Operation::Common { .. } => whole_function(operation),
+        | Operation::Common { .. }
+        | Operation::WholeArithmetic {
+            past: PastType::Null,
+            ..
+        }
+        | Operation::WholeNegate {
+            past: PastType::Null,
+            ..
+        } => whole_function(operation),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic { operator, past, .. } => float_arithmetic(operator, past),
         Operation::FloatDivide {
@@ -68,18 +75,6 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::SquareRoot(_) => float_function(operation),
         Operation::Extreme { .. } => extreme(operation),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
-        Operation::WholeArithmetic {
-            operator,
-            left,
-            right,
-            result,
-            past: PastType::Null,
-        } => safe_arithmetic(operator, left, right, result),
-        Operation::WholeNegate {
-            value,
-            result,
-            past: PastType::Null,
-        } => safe_negate(value, result),
         Operation::WholeArithmetic {
             operator,
             left,

@@ -6,6 +6,9 @@ use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::numbers::whole::name;
 
+/// The most bits a side has.
+const MOST_BITS: u16 = 64;
+
 /// The answer is worked out in 256 bits, which hold every one of two numbers of up to 64 bits, and the cast gives NULL for one that the wanted type does not hold.
 pub(crate) fn safe_arithmetic(
     operator: Operator,
@@ -33,9 +36,6 @@ pub(crate) fn safe_negate(value: WholeType, result: WholeType) -> Option<Vec<Pie
     }
     or_null("-CAST(#, 'Nullable(Int256)')", result)
 }
-
-/// The most bits a side has.
-const MOST_BITS: u16 = 64;
 
 fn or_null(exact: &'static str, result: WholeType) -> Option<Vec<Piece>> {
     let mut pieces = vec![Piece::Sql("accurateCastOrNull(")];
