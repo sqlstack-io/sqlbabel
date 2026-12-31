@@ -1,5 +1,6 @@
 //! `whole_function`: Snowflake's SQL for the functions of whole numbers alone.
 
+use sqlbabel_tree::operations::main::replaced_whole::replaced_whole;
 use sqlbabel_tree::operations::models::{CommonFails, Operation, PastType};
 use sqlbabel_tree::writing::models::Piece;
 
@@ -35,6 +36,7 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
             past: PastType::Null,
         } => safe_negate(value, result),
         Operation::WholeDigits { .. } => whole_digits(operation),
+        Operation::WholeReplace { replaced, with, .. } => Some(replaced_whole(replaced, with)),
         _ => None,
     }
 }

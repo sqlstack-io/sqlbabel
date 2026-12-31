@@ -220,6 +220,16 @@ fn operation_shape(operation: Operation) -> Json {
                 CheckedNull::False => "false",
             },
         }),
+        Operation::WholeReplace {
+            value,
+            replaced,
+            with,
+        } => json!({
+            "value": whole(value),
+            "result": whole(value),
+            "replaced": replaced.to_string(),
+            "with": with.to_string(),
+        }),
         Operation::WholeDigits {
             value,
             base,

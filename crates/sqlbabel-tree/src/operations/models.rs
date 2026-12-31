@@ -111,6 +111,15 @@ pub enum Operation {
         /// Zeros are added in front until the number of digits is a multiple of this. 1 adds none.
         whole_groups_of: u8,
     },
+    /// A whole number, or another one in its place where it is the one named. NULL stays NULL.
+    WholeReplace {
+        /// Its type and the answer's.
+        value: WholeType,
+        /// The number that is replaced.
+        replaced: i128,
+        /// What takes its place.
+        with: i128,
+    },
     /// The greatest number that divides two whole numbers, or the lowest one that both divide. It is exact and never below zero. Beside 0, the greatest divisor is the other number without its sign, and the lowest multiple is 0.
     Common {
         /// Which of the two.

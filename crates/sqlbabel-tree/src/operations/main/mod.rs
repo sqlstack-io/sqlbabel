@@ -13,6 +13,7 @@ pub mod null_past;
 pub mod null_past_float;
 pub mod operator_sql;
 pub mod power_sql;
+pub mod replaced_whole;
 pub mod rounds_past;
 pub mod safe_divide;
 pub mod settled_decimals;
