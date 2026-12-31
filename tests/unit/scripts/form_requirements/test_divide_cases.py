@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.form_requirements.main.divide_cases import divide_cases
+from scripts.form_requirements.main.decimals.divide_cases import divide_cases
 from scripts.form_requirements.models import DecimalType, DivideCase
 from tests.unit.scripts.form_requirements._test_types import DivideCasesTestCase
 

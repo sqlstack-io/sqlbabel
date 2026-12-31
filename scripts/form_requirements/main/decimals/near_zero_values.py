@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from scripts.form_requirements._helpers.decimals import decimal_text, largest_steps
 from scripts.form_requirements.constants import NEAR_ZERO_STEPS
-from scripts.form_requirements.main.decimal_extremes import decimal_extremes
+from scripts.form_requirements.main.decimals.decimal_extremes import decimal_extremes
 from scripts.form_requirements.models import DecimalType
 
 

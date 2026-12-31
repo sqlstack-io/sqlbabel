@@ -35,14 +35,15 @@ use crate::writers::_helpers::narrowed::{
     in_own_type, narrowed, on_written_types, tightened, wastes_digits, written_type,
 };
 use crate::writers::_helpers::own_conversion::{converts_itself, extreme_of_decimals};
-use crate::writers::_helpers::power::is_power;
+use crate::writers::_helpers::power::is_inexact;
 use crate::writers::_helpers::replacement::fails_unneeded;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
-    COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ROOT,
-    MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO, NULL_SKIPPED, NULL_WHEN_LARGE,
-    POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, ROUNDED_DOWN, TOO_LARGE,
-    TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
+    COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MATHS_DIGITS, MAX_PRECISION,
+    MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO, NULL_SKIPPED,
+    NULL_WHEN_LARGE, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, ROUNDED_DOWN,
+    TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD,
+    WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -118,30 +119,14 @@ fn settle_inside(
         _ => None,
     };
     if let Some(difference) = first {
-        if target.differences == Differences::Refused {
-            return Err(Refusal::OnlyWithDifference {
-                operation: operation_name(source),
-                difference: difference.name,
-            });
-        }
-        if !used.contains(&difference) {
-            used.push(difference);
-        }
+        used = with_difference(used, difference, source, target)?;
     }
     let source = failing.or(answering).unwrap_or(source);
     if let Operation::MayHideFailure(_) = source
         && let [noticing] = operands.as_slice()
     {
         for difference in missed_failures(noticing) {
-            if target.differences == Differences::Refused {
-                return Err(Refusal::OnlyWithDifference {
-                    operation: operation_name(source),
-                    difference: difference.name,
-                });
-            }
-            if !used.contains(&difference) {
-                used.push(difference);
-            }
+            used = with_difference(used, difference, source, target)?;
         }
         return Ok((noticing.clone(), used));
     }
@@ -167,17 +152,13 @@ fn settle_inside(
     {
         let usual = (pick == Pick::Greatest) == (nan == NanBeside::Wins);
         extreme_without_conversions(operands, usual, target.warehouse)
-    } else if let Operation::Power(_) = source {
-        if target.differences == Differences::Refused {
-            return Err(Refusal::OnlyWithDifference {
-                operation: operation_name(source),
-                difference: POWER_DIGITS.name,
-            });
+    } else if let Some(difference) = last_digits(source) {
+        used = with_difference(used, difference, source, target)?;
+        if difference == POWER_DIGITS {
+            with_short_numbers(operands, target.warehouse)
+        } else {
+            operands
         }
-        if !used.contains(&POWER_DIGITS) {
-            used.push(POWER_DIGITS);
-        }
-        with_short_numbers(operands, target.warehouse)
     } else if let Operation::FloatReplace { .. } = source {
         with_short_numbers(operands, target.warehouse)
     } else {
@@ -253,12 +234,40 @@ fn settle_inside(
     Ok((settled, used))
 }
 
+/// `used` and `difference`, once, or a refusal of `operation` where `target` allows none.
+fn with_difference(
+    mut used: Vec<KnownDifference>,
+    difference: KnownDifference,
+    operation: Operation,
+    target: Target,
+) -> Result<Vec<KnownDifference>, Refusal> {
+    if target.differences == Differences::Refused {
+        return Err(Refusal::OnlyWithDifference {
+            operation: operation_name(operation),
+            difference: difference.name,
+        });
+    }
+    if !used.contains(&difference) {
+        used.push(difference);
+    }
+    Ok(used)
+}
+
+/// The difference in last digits that `operation` has between any two warehouses.
+fn last_digits(operation: Operation) -> Option<KnownDifference> {
+    match operation {
+        Operation::Power(_) => Some(POWER_DIGITS),
+        Operation::Maths(_) => Some(MATHS_DIGITS),
+        _ => None,
+    }
+}
+
 /// What is refused about `operation` around these operands, whichever differences are allowed.
 fn never_around(operation: Operation, operands: &[Node]) -> Option<&'static str> {
     let is_mark = matches!(operation, Operation::MayHideFailure(_));
     if changes_zero(operation) && operands.iter().any(can_hide_as_zero) {
         Some(UNNOTICED_INSIDE)
-    } else if !is_mark && operands.iter().any(is_power) {
+    } else if !is_mark && operands.iter().any(is_inexact) {
         Some(POWER_INSIDE)
     } else if skips_null(operation) && operands.iter().any(can_hide) {
         Some(NULL_SKIPPED)
@@ -822,6 +831,7 @@ fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
         | Operation::Power(_)
+        | Operation::Maths(_)
         | Operation::Sign { .. }
         | Operation::FloatSign { .. }
         | Operation::FloatArithmetic { .. }

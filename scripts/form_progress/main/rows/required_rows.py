@@ -25,6 +25,7 @@ from scripts.form_progress.constants import (
     EXTREMES,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
+    HARD_NUMBERS,
     MULTIPLY,
     NEGATE,
     POWER,
@@ -40,12 +41,13 @@ from scripts.form_progress.constants import (
 from scripts.form_progress.main.rows.common_rows import common_rows
 from scripts.form_progress.main.rows.cut_rows import cut_rows
 from scripts.form_progress.main.rows.extreme_rows import extreme_rows
+from scripts.form_progress.main.rows.maths_rows import maths_rows
 from scripts.form_progress.main.rows.power_rows import power_rows
 from scripts.form_progress.main.rows.round_rows import round_rows
 from scripts.form_progress.main.rows.square_root_rows import square_root_rows
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
-from scripts.form_requirements.main.near_zero_values import near_zero_values
+from scripts.form_requirements.main.decimals.near_zero_values import near_zero_values
 from scripts.form_requirements.models import DecimalType
 
 
@@ -71,6 +73,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += common_rows(requirement=requirement, step=step)
         if step.operation == POWER:
             rows += power_rows(requirement=requirement, step=step)
+        if step.operation in HARD_NUMBERS:
+            rows += maths_rows(requirement=requirement, step=step)
         if step.operation == SQUARE_ROOT:
             rows += square_root_rows(requirement=requirement, step=step)
         if step.operation in (*EXTREMES, *FLOAT_EXTREMES):
@@ -105,7 +109,14 @@ def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[R
         ]
         if None in sides or len(set(sides)) < len(sides):
             continue
-        if step.operation in (*FLOAT_OPERATIONS, AS_FLOAT, WHOLE_DIVIDE, REMAINDER, POWER):
+        if step.operation in (
+            *FLOAT_OPERATIONS,
+            AS_FLOAT,
+            WHOLE_DIVIDE,
+            REMAINDER,
+            POWER,
+            *HARD_NUMBERS,
+        ):
             continue
         if step.operation in (*EXTREMES, *FLOAT_EXTREMES, *COMMON, REPLACE_FLOAT):
             continue

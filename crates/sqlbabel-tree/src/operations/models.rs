@@ -197,6 +197,8 @@ pub enum Operation {
     SquareRoot(BelowZero),
     /// The first 64-bit floating-point number to the power of the second. No warehouse promises the last digits, so the answer is only near the exact one, as `measured_max_ulps` says. Where the rules say nothing, C's `pow` does: anything to the power of 0 is 1, and a zero or an infinity below zero keeps its sign only to an odd power.
     Power(PowerRules),
+    /// A maths function of 64-bit floating-point numbers. As for a power, the answer is only near the exact one.
+    Maths(MathsRules),
     /// Whether a floating-point number is NaN, infinite or finite: true or false.
     FloatCheck {
         /// The operand's width.
@@ -551,6 +553,48 @@ pub enum BelowZero {
     Error,
     /// NaN.
     Nan,
+}
+
+/// Which maths function, and what one warehouse gives where others do not agree.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct MathsRules {
+    /// The function.
+    pub function: MathsFunction,
+    /// What an answer that floating point cannot hold does.
+    pub past: PastFloat,
+    /// The most neighbouring 64-bit floating-point numbers the answer may be from the exact one rounded once. It comes from what was measured, and is not a promise.
+    pub measured_max_ulps: u8,
+}
+
+/// The functions of `Maths`. NaN gives NaN, and NULL gives NULL.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MathsFunction {
+    /// The square root of both squares added up, as C's `hypot` gives it: only the answer itself can be too large, and an infinity beside NaN gives infinity.
+    LongSide,
+    /// The natural logarithm of 1 plus the operand, close for a tiny one too.
+    LogOfOnePlus(MinusOneAndBelow),
+    /// 1 divided by the cosine. NaN for an infinity.
+    Secant,
+    /// 1 divided by the sine. NaN for an infinity.
+    Cosecant(AtZero),
+}
+
+/// What the logarithm of 1 plus a number gives for -1 and every number below it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MinusOneAndBelow {
+    /// NULL.
+    Null,
+    /// Minus infinity for -1, and NaN below it.
+    Float,
+}
+
+/// What a cosecant gives for zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum AtZero {
+    /// It fails.
+    Error,
+    /// Infinity with the sign of the zero.
+    Infinity,
 }
 
 /// What a power gives in the cases warehouses do not agree on.

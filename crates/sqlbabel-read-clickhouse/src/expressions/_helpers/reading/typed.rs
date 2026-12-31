@@ -3,7 +3,9 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{FloatWidth, OnZero, Operator, WholeType};
+use sqlbabel_tree::operations::models::{
+    FloatWidth, MathsFunction, MinusOneAndBelow, OnZero, Operator, WholeType,
+};
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{DoubleConstant, Node, TypedColumn, Unread, Value};
 
@@ -12,6 +14,7 @@ use crate::expressions::_helpers::functions::count_bits::count_bits;
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::float_check;
 use crate::expressions::_helpers::functions::gcd_lcm;
+use crate::expressions::_helpers::functions::maths::maths;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::round;
 use crate::expressions::_helpers::functions::square_root::square_root;
@@ -92,6 +95,20 @@ pub(crate) fn typed(
                 _ => Err(Unread::Unsupported),
             }
         }
+        Expression::Function(call) if is_plain(call, "hypot") => match call.args.as_slice() {
+            [left, right] => maths(
+                MathsFunction::LongSide,
+                vec![typed(left, columns)?, typed(right, columns)?],
+            ),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "log1p") => match call.args.as_slice() {
+            [value] => maths(
+                MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float),
+                vec![typed(value, columns)?],
+            ),
+            _ => Err(Unread::Unsupported),
+        },
         Expression::Function(call) if is_plain(call, "ifNotFinite") => match call.args.as_slice() {
             [value, other] => if_not_finite(typed(value, columns)?, typed(other, columns)?),
             _ => Err(Unread::Unsupported),

@@ -1,6 +1,6 @@
 //! `operand_count`: how many operands an operation takes.
 
-use crate::operations::models::Operation;
+use crate::operations::models::{MathsFunction, MathsRules, Operation};
 
 /// How many operands `operation` takes.
 pub(crate) fn operand_count(operation: Operation) -> usize {
@@ -14,6 +14,10 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::FloatDivide { .. }
         | Operation::FloatReplace { .. }
         | Operation::Power(_)
+        | Operation::Maths(MathsRules {
+            function: MathsFunction::LongSide,
+            ..
+        })
         | Operation::Common { .. }
         | Operation::Extreme { .. } => 2,
         Operation::Negate { .. }
@@ -21,6 +25,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::WholeAbsolute { .. }
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
+        | Operation::Maths(_)
         | Operation::Sign { .. }
         | Operation::FloatSign { .. }
         | Operation::Round { .. }

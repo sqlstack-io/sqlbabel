@@ -100,8 +100,15 @@ pub const POWER_DIGITS: KnownDifference = KnownDifference {
     largest_gap: "measured: 2 neighbouring 64-bit floating-point numbers, 3 when one side is ClickHouse, or 90 (about the 14th digit) when one side is ClickHouse and the size of the number raised is within 0.0625 of 1",
 };
 
-/// What is refused where a calculation uses a power, whose last digits it could make larger.
-pub(crate) const POWER_INSIDE: &str = "calculating with a power";
+/// The last digits of the other maths functions differ too.
+pub const MATHS_DIGITS: KnownDifference = KnownDifference {
+    name: "last digits of a maths function",
+    reason: "Warehouses do not agree on the last digits of functions such as `hypot`, `log1p`, `sec` and `csc`, and none promises them. The limits are the most that was measured on real warehouses, and not a promise. 0, infinity, NaN, NULL and errors are the same.",
+    largest_gap: "measured: 4 neighbouring 64-bit floating-point numbers, at most 2 on each side. For a secant or cosecant of 10^12 or more in size, of an angle above 1, up to 150,002 (about the 11th digit) when one side is Snowflake or DuckDB, and 300,000 when both are",
+};
+
+/// What is refused where a calculation uses a power or a maths function, whose last digits it could make larger.
+pub(crate) const POWER_INSIDE: &str = "calculating with a power or a maths function";
 /// What is refused where a calculation uses a rounding whose wrong number `WRAPPED_ROUNDING` replaces, since that difference only explains the rounding's own answer.
 pub(crate) const WRAPPED_INSIDE: &str = "calculating with a rounding that may wrap round";
 /// What is refused where a calculation would turn that 0 into another number, which `MISSED_ZERO` does not cover.

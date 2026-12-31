@@ -7,17 +7,17 @@ use sqlbabel_tree::tree::models::{Node, Value};
 
 use crate::writers::constants::NOTHING;
 
-/// Whether `node` is a power, or one that may hide a failure.
-pub(crate) fn is_power(node: &Node) -> bool {
+/// Whether the last digits of `node` are not certain: a power or a maths function, or one that may hide a failure.
+pub(crate) fn is_inexact(node: &Node) -> bool {
     match node {
         Node::Operation {
-            operation: Operation::Power(_),
+            operation: Operation::Power(_) | Operation::Maths(_),
             ..
         } => true,
         Node::Operation {
             operation: Operation::MayHideFailure(_),
             operands,
-        } => operands.iter().any(is_power),
+        } => operands.iter().any(is_inexact),
         _ => false,
     }
 }

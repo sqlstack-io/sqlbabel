@@ -3,8 +3,8 @@
 use std::num::FpCategory;
 
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, PastFloat, PastType, PowerRules,
-    ToFloatRule,
+    FloatOnZero, FloatSource, FloatWidth, MathsFunction, MathsRules, NumberType, Operation,
+    PastFloat, PastType, PowerRules, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::models::Piece;
@@ -36,7 +36,7 @@ pub(crate) fn equal_operations(operation: Operation, operands: &[Node]) -> Vec<O
     if let (Operation::Power(rules), [base, exponent]) = (operation, operands) {
         return equal_powers(rules, base, exponent);
     }
-    let limits = if operands.iter().all(is_far_inside) {
+    let limits = if operands.iter().all(is_far_inside) || never_past(operation) {
         with_all_limits(operation)
     } else {
         vec![operation]
@@ -125,6 +125,17 @@ pub(crate) fn rounded_once(
     recipe(other).map(|_| (other, LONG_DIGITS))
 }
 
+/// Whether every answer of `operation` that is not infinite or NaN is one that floating point holds.
+fn never_past(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::Maths(MathsRules {
+            function: MathsFunction::LogOfOnePlus(_) | MathsFunction::Secant,
+            ..
+        })
+    )
+}
+
 /// `operation` with each of the limits, or on its own when it has none.
 fn with_all_limits(operation: Operation) -> Vec<Operation> {
     [
@@ -147,6 +158,7 @@ fn with_all_limits(operation: Operation) -> Vec<Operation> {
             past,
         }),
         Operation::Power(rules) => Some(Operation::Power(PowerRules { past, ..rules })),
+        Operation::Maths(rules) => Some(Operation::Maths(MathsRules { past, ..rules })),
         _ => None,
     })
     .collect()

@@ -33,20 +33,20 @@ from scripts.form_requirements._helpers.floats import float_of, is_same_float
 from scripts.form_requirements._helpers.nearest import nearest_to
 from scripts.form_requirements._helpers.wholes import holds, whole_limits
 from scripts.form_requirements.constants import QUOTIENT
-from scripts.form_requirements.main.decimal_extremes import decimal_extremes
-from scripts.form_requirements.main.divide_cases import divide_cases
-from scripts.form_requirements.main.float_extremes import float_extremes
-from scripts.form_requirements.main.float_pairs import float_pairs
-from scripts.form_requirements.main.float_rounding import float_rounding
-from scripts.form_requirements.main.halfway_steps import halfway_steps
-from scripts.form_requirements.main.inner_rounding_cases import inner_rounding_cases
-from scripts.form_requirements.main.product_pairs import product_pairs
-from scripts.form_requirements.main.rounded_pairs import rounded_pairs
-from scripts.form_requirements.main.storage_edges import storage_edges
-from scripts.form_requirements.main.sum_pairs import sum_pairs
-from scripts.form_requirements.main.turning_points import turning_points
-from scripts.form_requirements.main.whole_extremes import whole_extremes
-from scripts.form_requirements.main.whole_pairs import whole_pairs
+from scripts.form_requirements.main.decimals.decimal_extremes import decimal_extremes
+from scripts.form_requirements.main.decimals.divide_cases import divide_cases
+from scripts.form_requirements.main.decimals.product_pairs import product_pairs
+from scripts.form_requirements.main.decimals.storage_edges import storage_edges
+from scripts.form_requirements.main.decimals.sum_pairs import sum_pairs
+from scripts.form_requirements.main.decimals.turning_points import turning_points
+from scripts.form_requirements.main.floats.float_extremes import float_extremes
+from scripts.form_requirements.main.floats.float_pairs import float_pairs
+from scripts.form_requirements.main.floats.float_rounding import float_rounding
+from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
+from scripts.form_requirements.main.roundings.inner_rounding_cases import inner_rounding_cases
+from scripts.form_requirements.main.roundings.rounded_pairs import rounded_pairs
+from scripts.form_requirements.main.wholes.whole_extremes import whole_extremes
+from scripts.form_requirements.main.wholes.whole_pairs import whole_pairs
 from scripts.form_requirements.models import (
     DecimalType,
     DivideCase,

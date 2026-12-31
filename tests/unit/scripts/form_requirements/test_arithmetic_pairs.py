@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.form_requirements.main.product_pairs import product_pairs
-from scripts.form_requirements.main.storage_edges import storage_edges
-from scripts.form_requirements.main.sum_pairs import sum_pairs
+from scripts.form_requirements.main.decimals.product_pairs import product_pairs
+from scripts.form_requirements.main.decimals.storage_edges import storage_edges
+from scripts.form_requirements.main.decimals.sum_pairs import sum_pairs
 from scripts.form_requirements.models import DecimalType
 from tests.unit.scripts.form_requirements._test_types import StepPairsTestCase, StorageEdgesTestCase
 

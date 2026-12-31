@@ -1,0 +1,189 @@
+# What this means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types
+# are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+form = "Secant and cosecant"
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.sec"]
+sql = "sec(a)"
+operation = "secant"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 2
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.sec"]
+sql = "sec(a)"
+operation = "secant"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 2
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.sec"]
+sql = "sec(abs(a))"
+operation = "secant"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+past = "infinity or zero"
+measured_max_ulps = 2
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.csc"]
+sql = "csc(a)"
+operation = "cosecant"
+operands = ["a"]
+at_zero = "infinity"
+past = "infinity or zero"
+measured_max_ulps = 2
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.csc"]
+sql = "csc(a)"
+operation = "cosecant"
+operands = ["a"]
+at_zero = "infinity"
+past = "infinity or zero"
+measured_max_ulps = 2
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.csc"]
+sql = "csc(abs(a))"
+operation = "cosecant"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+at_zero = "infinity"
+past = "infinity or zero"
+measured_max_ulps = 2
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sec"]
+sql = "SEC(a)"
+operation = "secant"
+operands = ["a"]
+past = "error"
+measured_max_ulps = 2
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sec"]
+sql = "SEC(a)"
+operation = "secant"
+operands = ["a"]
+past = "error"
+measured_max_ulps = 2
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sec"]
+sql = "SEC(ABS(a))"
+operation = "secant"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+past = "error"
+measured_max_ulps = 2
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.csc"]
+sql = "CSC(a)"
+operation = "cosecant"
+operands = ["a"]
+at_zero = "error"
+past = "error"
+measured_max_ulps = 2
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.csc"]
+sql = "CSC(a)"
+operation = "cosecant"
+operands = ["a"]
+at_zero = "error"
+past = "error"
+measured_max_ulps = 2
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.csc"]
+sql = "CSC(ABS(a))"
+operation = "cosecant"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+at_zero = "error"
+past = "error"
+measured_max_ulps = 2
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]

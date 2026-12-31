@@ -10,7 +10,7 @@ from scripts.form_progress.constants import MULTIPLY
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
 from scripts.form_requirements._helpers.wholes import whole_limits
-from scripts.form_requirements.main.whole_pairs import whole_pairs
+from scripts.form_requirements.main.wholes.whole_pairs import whole_pairs
 from scripts.form_requirements.models import WholeType
 
 

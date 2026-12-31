@@ -22,9 +22,9 @@ from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
 from scripts.form_requirements._helpers.decimals import decimal_text, largest_steps
 from scripts.form_requirements._helpers.steps import past_38_digits
-from scripts.form_requirements.main.rounded_quotient_pairs import rounded_quotient_pairs
-from scripts.form_requirements.main.rounding_steps import rounding_steps
-from scripts.form_requirements.main.whole_rounding import whole_rounding
+from scripts.form_requirements.main.roundings.rounded_quotient_pairs import rounded_quotient_pairs
+from scripts.form_requirements.main.roundings.rounding_steps import rounding_steps
+from scripts.form_requirements.main.wholes.whole_rounding import whole_rounding
 from scripts.form_requirements.models import DecimalType, WholeType
 from scripts.form_requirements.types import AnswerType
 

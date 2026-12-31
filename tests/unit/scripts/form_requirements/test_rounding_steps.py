@@ -7,9 +7,9 @@ from fractions import Fraction
 import pytest
 
 from scripts.form_requirements._helpers.rounded import signed_rounded
-from scripts.form_requirements.main.rounded_quotient_pairs import rounded_quotient_pairs
-from scripts.form_requirements.main.rounding_steps import rounding_steps
-from scripts.form_requirements.main.whole_rounding import whole_rounding
+from scripts.form_requirements.main.roundings.rounded_quotient_pairs import rounded_quotient_pairs
+from scripts.form_requirements.main.roundings.rounding_steps import rounding_steps
+from scripts.form_requirements.main.wholes.whole_rounding import whole_rounding
 from scripts.form_requirements.models import DecimalType, WholeType
 from tests.unit.scripts.form_requirements._test_types import (
     RoundedQuotientTestCase,

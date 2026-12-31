@@ -13,14 +13,13 @@ from scripts.form_progress.constants import (
     NULL_STEPS,
     OUT_OF_RANGE,
     PAST,
-    POWER_LIMITS,
     STEPS,
     ZERO_AND_LIMITS,
 )
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_failure import common_failure
+from scripts.form_progress.main.judging.last_steps import last_steps
 from scripts.form_progress.main.judging.must_fail import must_fail
-from scripts.form_progress.main.judging.power_steps import power_steps
 from scripts.form_progress.models import Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Row, Values
 
@@ -38,10 +37,7 @@ def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
         requirement=requirement,
     ):
         return False
-    usual, near_one = POWER_LIMITS[requirement.warehouse]
-    steps: int = (
-        0 if worked.base is None else power_steps(base=worked.base, usual=usual, near_one=near_one)
-    )
+    steps: int = last_steps(worked=worked, warehouse=requirement.warehouse)
     return (own is None or not worked.errors) and is_answer(
         requirement=requirement, answer=own, number=worked.number, steps=steps
     )

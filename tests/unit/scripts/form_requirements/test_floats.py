@@ -6,11 +6,11 @@ from fractions import Fraction
 
 import pytest
 
-from scripts.form_requirements.main.as_float import as_float
-from scripts.form_requirements.main.float_result import float_result
-from scripts.form_requirements.main.float_rounding import float_rounding
-from scripts.form_requirements.main.halfway_steps import halfway_steps
-from scripts.form_requirements.main.rounded_pairs import rounded_pairs
+from scripts.form_requirements.main.floats.as_float import as_float
+from scripts.form_requirements.main.floats.float_result import float_result
+from scripts.form_requirements.main.floats.float_rounding import float_rounding
+from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
+from scripts.form_requirements.main.roundings.rounded_pairs import rounded_pairs
 from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
 from tests.unit.scripts.form_requirements._test_types import (
     FloatResultTestCase,

@@ -1,6 +1,8 @@
 //! `can_fail_unnoticed`: whether working a node out can fail in a way that another side may hide.
 
-use crate::operations::models::{BelowZero, FloatOnZero, OnZero, Operation, PowerLimit};
+use crate::operations::models::{
+    AtZero, BelowZero, FloatOnZero, MathsFunction, OnZero, Operation, PowerLimit,
+};
 use crate::tree::main::is_nonzero_number::is_nonzero_number;
 use crate::tree::models::Node;
 
@@ -35,6 +37,7 @@ pub fn can_fail_unnoticed(node: &Node) -> bool {
             rules.zero_to_negative == PowerLimit::Error
                 || rules.negative_to_fraction == BelowZero::Error
         }
+        Operation::Maths(rules) => rules.function == MathsFunction::Cosecant(AtZero::Error),
         _ => false,
     };
     fails_inside

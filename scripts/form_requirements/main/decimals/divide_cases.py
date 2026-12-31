@@ -6,7 +6,7 @@ from scripts.form_requirements._helpers.decimals import decimal_text
 from scripts.form_requirements._helpers.largest import largest_answers
 from scripts.form_requirements._helpers.rounding import by_value_rounding_pairs, rounding_pairs
 from scripts.form_requirements.constants import SIGNS
-from scripts.form_requirements.main.decimal_extremes import decimal_extremes
+from scripts.form_requirements.main.decimals.decimal_extremes import decimal_extremes
 from scripts.form_requirements.models import DecimalType, DivideCase, RoundingPair
 
 

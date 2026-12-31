@@ -1,9 +1,9 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
     BelowZero, CheckedNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, FloatIs,
-    FloatOnZero, FloatSource, FloatWidth, Hides, Nulls, NumberType, OnZero, OnePower, Operation,
-    Operator, PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign,
-    Replaces, Rounding, Steps, ToFloatRule, WholeType, WorkedOut,
+    FloatOnZero, FloatSource, FloatWidth, Hides, MathsFunction, MathsRules, Nulls, NumberType,
+    OnZero, OnePower, Operation, Operator, PastFloat, PastRounding, PastType, Pick, PowerLimit,
+    PowerRules, RemainderSign, Replaces, Rounding, Steps, ToFloatRule, WholeType, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -498,6 +498,18 @@ pub(crate) fn float_power() -> Node {
             measured_max_ulps_near_one: 1,
         }),
         operands: ["a", "b"].map(plain_column).to_vec(),
+    }
+}
+
+/// Snowflake's `SEC`.
+pub(crate) fn float_secant() -> Node {
+    Node::Operation {
+        operation: Operation::Maths(MathsRules {
+            function: MathsFunction::Secant,
+            past: PastFloat::Error,
+            measured_max_ulps: 2,
+        }),
+        operands: vec![plain_column("a")],
     }
 }
 

@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from itertools import product
 
-from scripts.form_requirements._helpers.whole_sides import firsts, is_asked, seconds, tried
-from scripts.form_requirements._helpers.wholes import whole_limits
+from scripts.form_requirements._helpers.wholes import firsts, is_asked, seconds, tried, whole_limits
 from scripts.form_requirements.models import WholeType
 
 

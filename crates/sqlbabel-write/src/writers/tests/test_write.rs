@@ -7,17 +7,17 @@ use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
-    COMMON_FAILS, FLOAT_LIMITS, LONG_DIGITS, MISSED_ROOT, MISSED_ZERO, NULL_OVER_ZERO,
-    NULL_WHEN_LARGE, POWER_DIGITS, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
-    WRAPPED, WRAPPED_PMOD, WRAPPED_ROUNDING,
+    COMMON_FAILS, FLOAT_LIMITS, LONG_DIGITS, MATHS_DIGITS, MISSED_ROOT, MISSED_ZERO,
+    NULL_OVER_ZERO, NULL_WHEN_LARGE, POWER_DIGITS, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE,
+    TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, around_safe, around_safe_beside, as_float, bigquery_multiply, bigquery_square_plus,
     bits_of, clickhouse_common, clickhouse_divide, column_times_divide, digit_divide,
-    divide_to_one_decimal, float_divide, float_power, greatest_beside_digit, is_nan, missed_root,
-    nan_replaced, plain_column, plus_column, postgres_arithmetic, postgres_divide,
+    divide_to_one_decimal, float_divide, float_power, float_secant, greatest_beside_digit, is_nan,
+    missed_root, nan_replaced, plain_column, plus_column, postgres_arithmetic, postgres_divide,
     safe_decimal_add, safe_divide, safe_float_multiply, unsigned_round, whole_add, whole_sum,
     wrapping_negate, wrapping_pmod, wrapping_round,
 };
@@ -596,7 +596,8 @@ fn given_a_floating_point_divide_when_writing_then_each_difference_is_named_only
 }
 
 #[test]
-fn given_a_power_when_writing_then_its_last_digits_are_named_and_nothing_calculates_with_it() {
+fn given_a_power_or_a_maths_function_when_writing_then_its_last_digits_are_named_and_nothing_calculates_with_it()
+ {
     let refused = || {
         Err(Refusal::OnlyWithDifference {
             operation: "power",
@@ -624,7 +625,33 @@ fn given_a_power_when_writing_then_its_last_digits_are_named_and_nothing_calcula
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
-                operation: "calculating with a power",
+                operation: "calculating with a power or a maths function",
+            }),
+        },
+        DifferenceTestCase {
+            description: "a maths function's last digits are named too, also on the warehouse it came from",
+            node: float_secant(),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![MATHS_DIGITS]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses a maths function",
+            node: float_secant(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "secant",
+                difference: MATHS_DIGITS.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "nothing calculates with a maths function",
+            node: float_divide(float_secant(), plain_column("b")),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "calculating with a power or a maths function",
             }),
         },
         DifferenceTestCase {
@@ -639,7 +666,7 @@ fn given_a_power_when_writing_then_its_last_digits_are_named_and_nothing_calcula
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
-                operation: "calculating with a power",
+                operation: "calculating with a power or a maths function",
             }),
         },
     ];

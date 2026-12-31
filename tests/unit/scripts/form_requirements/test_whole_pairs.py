@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.form_requirements.main.whole_extremes import whole_extremes
-from scripts.form_requirements.main.whole_pairs import whole_pairs
+from scripts.form_requirements.main.wholes.whole_extremes import whole_extremes
+from scripts.form_requirements.main.wholes.whole_pairs import whole_pairs
 from scripts.form_requirements.models import DecimalType, Extreme, WholeType
 from tests.unit.scripts.form_requirements._test_types import (
     ExtremesTestCase,

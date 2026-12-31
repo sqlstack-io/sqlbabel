@@ -21,6 +21,7 @@ from scripts.form_progress.constants import (
     FLOAT_OPERATIONS,
     HIDES,
     INTEGER,
+    MATHS_LIMITS,
     MAY_HIDE,
     NEGATE,
     NEGATE_FLOAT,
@@ -99,6 +100,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         ROUND_FLOAT,
         SQUARE_ROOT,
         POWER,
+        *MATHS_LIMITS,
         REPLACE_FLOAT,
         TRUTH_AS_NUMBER,
     ):

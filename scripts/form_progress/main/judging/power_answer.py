@@ -17,7 +17,7 @@ from scripts.form_progress.constants import (
     ZERO_TO_NEGATIVE,
 )
 from scripts.form_progress.models import Step
-from scripts.form_requirements.main.float_result import float_result
+from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.models import FloatResult, FloatType
 
 

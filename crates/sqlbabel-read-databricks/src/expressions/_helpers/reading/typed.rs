@@ -4,7 +4,8 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::models::{
-    DecimalType, FloatWidth, OnZero, Operator, PastType, WholeType,
+    AtZero, DecimalType, FloatWidth, MathsFunction, MinusOneAndBelow, OnZero, Operator, PastType,
+    WholeType,
 };
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
@@ -16,6 +17,7 @@ use crate::expressions::_helpers::functions::absolute::{absolute, sign};
 use crate::expressions::_helpers::functions::count_bits::count_bits;
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::float_check;
+use crate::expressions::_helpers::functions::maths::maths;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::round;
 use crate::expressions::_helpers::functions::square_root::square_root;
@@ -93,6 +95,31 @@ pub(crate) fn typed(
                 _ => Err(Unread::Unsupported),
             }
         }
+        Expression::Function(call) if is_plain(call, "hypot") => match call.args.as_slice() {
+            [left, right] => maths(
+                MathsFunction::LongSide,
+                vec![typed(left, columns)?, typed(right, columns)?],
+            ),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "log1p") => match call.args.as_slice() {
+            [value] => maths(
+                MathsFunction::LogOfOnePlus(MinusOneAndBelow::Null),
+                vec![typed(value, columns)?],
+            ),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "sec") => match call.args.as_slice() {
+            [value] => maths(MathsFunction::Secant, vec![typed(value, columns)?]),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "csc") => match call.args.as_slice() {
+            [value] => maths(
+                MathsFunction::Cosecant(AtZero::Infinity),
+                vec![typed(value, columns)?],
+            ),
+            _ => Err(Unread::Unsupported),
+        },
         Expression::Function(call) if is_plain(call, "nanvl") => match call.args.as_slice() {
             [value, other] => nanvl(typed(value, columns)?, typed(other, columns)?),
             _ => Err(Unread::Unsupported),

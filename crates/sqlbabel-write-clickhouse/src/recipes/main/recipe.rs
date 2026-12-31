@@ -103,6 +103,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::Power(_)
+        | Operation::Maths(_)
         | Operation::SquareRoot(_) => float_function(operation),
         Operation::Extreme { .. } => extreme(operation),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),

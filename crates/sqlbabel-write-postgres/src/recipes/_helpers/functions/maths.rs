@@ -1,0 +1,36 @@
+//! `maths`: PostgreSQL's SQL for maths functions whose last digits are not certain.
+
+use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::models::{
+    AtZero, MathsFunction, MathsRules, MinusOneAndBelow, PastFloat,
+};
+use sqlbabel_tree::writing::models::Piece;
+
+/// PostgreSQL's distance between two points is C's `hypot`. It gives infinity past the limits, where the other functions fail. Its cosine and sine fail for an infinity. `None` for other limits than these.
+pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
+    let past = match rules.function {
+        MathsFunction::LongSide => PastFloat::InfinityOrZero,
+        _ => PastFloat::Error,
+    };
+    if rules.past != past {
+        return None;
+    }
+    Some(filled(match rules.function {
+        MathsFunction::LongSide => "point(0, 0) <-> point(#, @)",
+        MathsFunction::LogOfOnePlus(MinusOneAndBelow::Null) => {
+            "CASE WHEN # <= -1 THEN NULL WHEN 1 + # = 1 THEN # WHEN # > 1 THEN LN(1 + #) ELSE LN(1 + #) * # / ((1 + #) - 1) END"
+        }
+        MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float) => {
+            "CASE WHEN # = -1 THEN -'Infinity'::float8 WHEN # < -1 THEN 'NaN'::float8 WHEN 1 + # = 1 THEN # WHEN # > 1 THEN LN(1 + #) ELSE LN(1 + #) * # / ((1 + #) - 1) END"
+        }
+        MathsFunction::Secant => {
+            "CASE WHEN ABS(#) = 'Infinity'::float8 THEN 'NaN'::float8 ELSE 1 / COS(#) END"
+        }
+        MathsFunction::Cosecant(AtZero::Error) => {
+            "CASE WHEN ABS(#) = 'Infinity'::float8 THEN 'NaN'::float8 ELSE 1 / SIN(#) END"
+        }
+        MathsFunction::Cosecant(AtZero::Infinity) => {
+            "CASE WHEN # = 0 AND CAST(# AS text) LIKE '-%' THEN -'Infinity'::float8 WHEN # = 0 THEN 'Infinity'::float8 WHEN ABS(#) = 'Infinity'::float8 THEN 'NaN'::float8 ELSE 1 / SIN(#) END"
+        }
+    }))
+}
