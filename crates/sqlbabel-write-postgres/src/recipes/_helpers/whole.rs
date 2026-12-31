@@ -76,6 +76,19 @@ pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Pi
     cast(plain, wanted)
 }
 
+/// The size without its sign, in the wanted type. PostgreSQL keeps the type and fails past it, so a value whose answer takes a wider type is widened first.
+pub(crate) fn whole_absolute(value: WholeType, result: WholeType) -> Option<Vec<Piece>> {
+    let wanted = column_type(result)?;
+    let mut pieces = vec![Piece::Sql("ABS(")];
+    if column_type(value)? == wanted {
+        pieces.push(Piece::Operand(0));
+    } else {
+        pieces.extend(cast(vec![Piece::Operand(0)], wanted)?);
+    }
+    pieces.push(Piece::Sql(")"));
+    Some(pieces)
+}
+
 /// Rounding to tens and up. PostgreSQL answers in numeric, which is put in the wanted type and fails past it.
 pub(crate) fn whole_round(
     value: WholeType,
@@ -100,7 +113,7 @@ pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Option<
     cast(vec![Piece::Operand(0)], NumberType::Decimal(result))
 }
 
-fn cast(value: Vec<Piece>, kind: NumberType) -> Option<Vec<Piece>> {
+pub(crate) fn cast(value: Vec<Piece>, kind: NumberType) -> Option<Vec<Piece>> {
     let mut pieces = vec![Piece::Sql("CAST(")];
     pieces.extend(value);
     match kind {

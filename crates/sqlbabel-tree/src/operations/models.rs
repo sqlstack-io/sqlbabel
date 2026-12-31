@@ -31,6 +31,13 @@ pub enum Operation {
     },
     /// A decimal of this type with the other sign.
     Negate(DecimalType),
+    /// A decimal without its sign. The result holds every answer.
+    Absolute {
+        /// Its type.
+        value: DecimalType,
+        /// The answer's type.
+        result: DecimalType,
+    },
     /// A decimal rounded once to a written number of digits. An answer with more digits before the point than the result holds may fail or be exact.
     Round {
         /// Its type.
@@ -63,6 +70,13 @@ pub enum Operation {
         result: WholeType,
         /// What an answer outside that type does.
         past: PastType,
+    },
+    /// A whole number without its sign. An answer outside the result's type fails.
+    WholeAbsolute {
+        /// Its type.
+        value: WholeType,
+        /// The answer's type.
+        result: WholeType,
     },
     /// A whole number rounded once to a written number of digits.
     WholeRound {
@@ -104,6 +118,22 @@ pub enum Operation {
     },
     /// A floating-point number of this width with the other sign. Zero and NaN have one too, but NaN's is not kept.
     FloatNegate(FloatWidth),
+    /// A floating-point number of this width without its sign: -0 becomes 0. NaN stays NaN.
+    FloatAbsolute(FloatWidth),
+    /// -1 for a number below zero, 0 for zero and 1 for one above. NaN gives what `value` says.
+    Sign {
+        /// What the number is.
+        value: SignOf,
+        /// The answer's type.
+        result: SignType,
+    },
+    /// The same for a floating-point number, as a 64-bit one, but NaN stays NaN.
+    FloatSign {
+        /// The operand's width.
+        width: FloatWidth,
+        /// What -0 gives.
+        zero: ZeroSign,
+    },
     /// A floating-point number rounded to a whole one, which is always exact. Infinity and NaN stay as they are.
     FloatRound {
         /// The width of the operand and of the answer.
@@ -157,12 +187,44 @@ pub enum FloatOnZero {
     ErrorUnlessNan,
 }
 
-/// The sign of a zero that rounding gives.
+/// The number `Sign` is asked about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SignOf {
+    /// An exact number.
+    Exact(NumberType),
+    /// A floating-point number.
+    Float {
+        /// Its width.
+        width: FloatWidth,
+        /// What NaN gives.
+        nan: NanSign,
+    },
+}
+
+/// What `Sign` gives for NaN.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NanSign {
+    /// 0.
+    Zero,
+    /// 1, as ClickHouse answers.
+    One,
+}
+
+/// The type of `Sign`'s answer. Each holds -1, 0 and 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SignType {
+    /// An exact one.
+    Exact(NumberType),
+    /// A 64-bit floating-point number, whose zero has no sign.
+    Double,
+}
+
+/// The sign of a zero answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ZeroSign {
-    /// The operand's: -0.4 becomes -0.
+    /// The operand's: -0.4 rounds to -0.
     Kept,
-    /// None: -0.4, and -0 itself, become 0.
+    /// None: -0.4 rounds to 0, and -0 itself becomes 0.
     Dropped,
 }
 

@@ -37,7 +37,10 @@ pub fn may_pass_digits(node: &Node, most: u8) -> bool {
         Operation::WholeToDecimal { value, result } => {
             digits_of_whole(value).and_then(|whole| whole.checked_add(result.scale))
         }
-        Operation::Negate(_) | Operation::MayHideDivideByZero(_) => Some(0),
+        Operation::Negate(_)
+        | Operation::Absolute { .. }
+        | Operation::Sign { .. }
+        | Operation::MayHideDivideByZero(_) => Some(0),
         _ => None,
     };
     digits.is_none_or(|digits| digits > most)

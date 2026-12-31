@@ -51,7 +51,7 @@ pub(crate) fn as_decimals(
                     },
                 )
         }
-        Operation::Negate(_) => false,
+        Operation::Negate(_) | Operation::Absolute { .. } => false,
         _ => return operands,
     };
     if !squeezed && !operands.iter().all(is_whole) {

@@ -1,0 +1,78 @@
+//! The size of a number without its sign, and its sign.
+
+use sqlbabel_tree::operations::models::{
+    DecimalType, FloatWidth, NumberType, Operation, SignOf, SignType, ZeroSign,
+};
+use sqlbabel_tree::tree::models::{Node, Unread};
+
+use crate::expressions::_helpers::arithmetic::BIGNUMERIC;
+use crate::expressions::_helpers::divide::{NUMERIC, is_numeric};
+use crate::expressions::models::Kind;
+
+/// `ABS` keeps the type, and fails on the smallest whole number.
+pub(crate) fn absolute((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
+    let (operation, result) = match kind {
+        Kind::Decimal(value) => {
+            let result = own_type(value);
+            (Operation::Absolute { value, result }, Kind::Decimal(result))
+        }
+        Kind::Whole(value) => (
+            Operation::WholeAbsolute {
+                value,
+                result: value,
+            },
+            kind,
+        ),
+        Kind::Float(width) => (Operation::FloatAbsolute(width), kind),
+        _ => return Err(Unread::UnsupportedTypes),
+    };
+    Ok((on(operation, value), result))
+}
+
+/// `SIGN` keeps the type and NaN, and gives 0 for -0.
+pub(crate) fn sign((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
+    let (operation, result) = match kind {
+        Kind::Decimal(value) => {
+            let result = own_type(value);
+            (
+                Operation::Sign {
+                    value: SignOf::Exact(NumberType::Decimal(value)),
+                    result: SignType::Exact(NumberType::Decimal(result)),
+                },
+                Kind::Decimal(result),
+            )
+        }
+        Kind::Whole(value) => (
+            Operation::Sign {
+                value: SignOf::Exact(NumberType::Whole(value)),
+                result: SignType::Exact(NumberType::Whole(value)),
+            },
+            kind,
+        ),
+        Kind::Float(width) => (
+            Operation::FloatSign {
+                width,
+                zero: ZeroSign::Dropped,
+            },
+            Kind::Float(FloatWidth::Double),
+        ),
+        _ => return Err(Unread::UnsupportedTypes),
+    };
+    Ok((on(operation, value), result))
+}
+
+fn on(operation: Operation, value: Node) -> Node {
+    Node::Operation {
+        operation,
+        operands: vec![value],
+    }
+}
+
+/// The type BigQuery keeps a decimal in.
+fn own_type(value: DecimalType) -> DecimalType {
+    if is_numeric(value) {
+        NUMERIC
+    } else {
+        BIGNUMERIC
+    }
+}

@@ -1,5 +1,6 @@
 //! `recipe`: BigQuery's SQL for each operation.
 
+use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::main::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
     DivideResult, OnZero, Operation, PastRounding, PastType, Steps,
@@ -12,8 +13,9 @@ use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::float_round::float_round;
 use crate::recipes::_helpers::long_divide::long_divide;
 use crate::recipes::_helpers::round::round;
+use crate::recipes::_helpers::sign::{float_sign, sign};
 use crate::recipes::_helpers::whole::{
-    whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
+    whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
 
 /// BigQuery's SQL for `operation`, or `None` when it is not written yet.
@@ -45,6 +47,10 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::Negate(_) | Operation::FloatNegate(_) => {
             Some(vec![Piece::Sql("-"), Piece::Operand(0)])
         }
+        Operation::Absolute { .. } | Operation::FloatAbsolute(_) => Some(filled("ABS(#)")),
+        Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
+        Operation::Sign { value, result } => sign(value, result),
+        Operation::FloatSign { width, zero } => Some(float_sign(width, zero)),
         Operation::FloatArithmetic {
             operator,
             width,

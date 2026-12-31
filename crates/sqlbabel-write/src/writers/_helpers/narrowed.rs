@@ -3,7 +3,8 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, Operation, Operator, Rounding, Steps, WholeType,
+    DecimalType, DivideResult, NumberType, Operation, Operator, Rounding, SignOf, SignType, Steps,
+    WholeType,
 };
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
@@ -181,6 +182,30 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             on_zero,
         },
         Operation::Negate(value) => Operation::Negate(written(0, value)),
+        Operation::Absolute { value, result } => {
+            let held = written(0, value);
+            Operation::Absolute {
+                value: held,
+                result: if held == value { result } else { held },
+            }
+        }
+        Operation::WholeAbsolute { value, result } => {
+            let held = whole_written(0, value);
+            Operation::WholeAbsolute {
+                value: held,
+                result: if held == value { result } else { held },
+            }
+        }
+        Operation::Sign {
+            value: SignOf::Exact(kind),
+            result,
+        } => Operation::Sign {
+            value: SignOf::Exact(match kind {
+                NumberType::Decimal(value) => NumberType::Decimal(written(0, value)),
+                NumberType::Whole(value) => NumberType::Whole(whole_written(0, value)),
+            }),
+            result,
+        },
         Operation::Round {
             value,
             digits,
@@ -234,6 +259,12 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
+        | Operation::FloatAbsolute(_)
+        | Operation::FloatSign { .. }
+        | Operation::Sign {
+            value: SignOf::Float { .. },
+            ..
+        }
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => operation,
@@ -251,6 +282,11 @@ fn written_type(node: &Node) -> Option<DecimalType> {
             result: DivideResult::Fixed(result),
             ..
         }
+        | Operation::Absolute { result, .. }
+        | Operation::Sign {
+            result: SignType::Exact(NumberType::Decimal(result)),
+            ..
+        }
         | Operation::Round { result, .. }
         | Operation::WholeToDecimal { result, .. } => Some(result),
         Operation::Negate(value) => Some(value),
@@ -261,17 +297,22 @@ fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
+        | Operation::FloatAbsolute(_)
+        | Operation::FloatSign { .. }
+        | Operation::Sign { .. }
+        | Operation::WholeAbsolute { .. }
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => None,
     }
 }
 
-/// The type of a rounded whole number. Nothing else widens one.
+/// The type of a rounded whole number, or of its size without a sign. Nothing else widens one.
 fn written_whole(node: &Node) -> Option<WholeType> {
     match node {
         Node::Operation {
-            operation: Operation::WholeRound { result, .. },
+            operation:
+                Operation::WholeRound { result, .. } | Operation::WholeAbsolute { result, .. },
             ..
         } => Some(*result),
         _ => None,

@@ -1,6 +1,7 @@
 //! `whole`: ClickHouse's SQL for whole numbers.
 
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
+use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operator_sql::operator_sql;
 use sqlbabel_tree::operations::main::rounds_past::rounds_past;
@@ -73,6 +74,20 @@ pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Pi
     let own = WholeType {
         bits: value.bits.saturating_mul(2),
         signed: true,
+    };
+    if own == result {
+        Some(plain)
+    } else {
+        accurate_cast(plain, result)
+    }
+}
+
+/// The size without its sign. ClickHouse answers in the unsigned type of the same size, which holds it. `accurateCast` fails where the wanted type is signed and does not.
+pub(crate) fn whole_absolute(value: WholeType, result: WholeType) -> Option<Vec<Piece>> {
+    let plain = filled("abs(#)");
+    let own = WholeType {
+        bits: value.bits,
+        signed: false,
     };
     if own == result {
         Some(plain)
@@ -170,7 +185,7 @@ fn accurate_cast(value: Vec<Piece>, kind: WholeType) -> Option<Vec<Piece>> {
     Some(pieces)
 }
 
-fn name(kind: WholeType) -> Option<&'static str> {
+pub(crate) fn name(kind: WholeType) -> Option<&'static str> {
     Some(match (kind.bits, kind.signed) {
         (8, true) => "Nullable(Int8)",
         (16, true) => "Nullable(Int16)",

@@ -7,6 +7,7 @@ use sqlbabel_tree::operations::models::{FloatWidth, OnZero, Operator, WholeType}
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{DoubleConstant, Node, TypedColumn, Unread, Value};
 
+use crate::expressions::_helpers::absolute::{absolute, sign};
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::{divide, divide_decimal};
 use crate::expressions::_helpers::names::column;
@@ -43,6 +44,18 @@ pub(crate) fn typed(
             [value] => negate(typed(value, columns)?),
             _ => Err(Unread::Unsupported),
         },
+        Expression::Function(call) if is_plain(call, "abs") || is_plain(call, "ABS") => {
+            match call.args.as_slice() {
+                [value] => absolute(typed(value, columns)?),
+                _ => Err(Unread::Unsupported),
+            }
+        }
+        Expression::Function(call) if is_plain(call, "sign") || is_plain(call, "SIGN") => {
+            match call.args.as_slice() {
+                [value] => sign(typed(value, columns)?),
+                _ => Err(Unread::Unsupported),
+            }
+        }
         Expression::Div(sides) => {
             let (right, on_zero) = divisor(&sides.right, OnZero::ErrorEvenIfDividendNull);
             divide(

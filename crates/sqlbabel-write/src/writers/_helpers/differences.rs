@@ -293,6 +293,8 @@ fn keeps_every_digit(node: &Node) -> bool {
             operation:
                 Operation::Arithmetic { .. }
                 | Operation::Negate(_)
+                | Operation::Absolute { .. }
+                | Operation::Sign { .. }
                 | Operation::Round { .. }
                 | Operation::WholeToDecimal { .. },
             operands,
@@ -394,6 +396,9 @@ fn can_be_too_large(operation: Operation) -> bool {
             exact_whole(Operator::Subtract, value, value)
                 .is_none_or(|exact| !holds_whole(result, exact))
         }
+        Operation::WholeAbsolute { value, result } => {
+            value.signed && result.signed && result.bits <= value.bits
+        }
         Operation::WholeRound {
             value,
             digits,
@@ -408,6 +413,10 @@ fn can_be_too_large(operation: Operation) -> bool {
             .is_none_or(|digits| digits > result.precision.saturating_sub(result.scale)),
         Operation::ExactDivide { .. }
         | Operation::Negate(_)
+        | Operation::Absolute { .. }
+        | Operation::FloatAbsolute(_)
+        | Operation::Sign { .. }
+        | Operation::FloatSign { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)

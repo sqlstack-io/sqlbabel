@@ -1,0 +1,42 @@
+//! `sign`: Databricks's SQL for whether a number is below zero, zero or above it.
+
+use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::models::{
+    FloatWidth, NanSign, NumberType, SignOf, SignType, ZeroSign,
+};
+use sqlbabel_tree::writing::models::Piece;
+
+use crate::recipes::_helpers::whole::cast;
+use crate::recipes::main::column_type::column_type;
+
+/// `SIGN` gives a DOUBLE for everything. NaN gives NaN, and -0 gives -0, which adding 0 drops.
+pub(crate) fn sign(value: SignOf, result: SignType) -> Option<Vec<Piece>> {
+    let (text, is_float) = match value {
+        SignOf::Exact(_) => ("SIGN(#)", false),
+        SignOf::Float {
+            nan: NanSign::Zero, ..
+        } => ("SIGN(NANVL(#, 0))", true),
+        SignOf::Float {
+            nan: NanSign::One, ..
+        } => ("SIGN(NANVL(#, 1))", true),
+    };
+    let mut pieces = filled(text);
+    match result {
+        SignType::Double => {
+            if is_float {
+                pieces.push(Piece::Sql(" + 0"));
+            }
+            Some(pieces)
+        }
+        SignType::Exact(NumberType::Whole(whole)) => cast(pieces, column_type(whole)?),
+        SignType::Exact(decimal @ NumberType::Decimal(_)) => cast(pieces, decimal),
+    }
+}
+
+/// `SIGN` keeps NaN and the sign of zero.
+pub(crate) fn float_sign(_: FloatWidth, zero: ZeroSign) -> Vec<Piece> {
+    filled(match zero {
+        ZeroSign::Kept => "SIGN(#)",
+        ZeroSign::Dropped => "SIGN(#) + 0",
+    })
+}
