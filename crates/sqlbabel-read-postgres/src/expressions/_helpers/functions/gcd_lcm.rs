@@ -30,7 +30,7 @@ pub(crate) fn asked(expression: &Expression) -> Option<(CommonOf, &Expression, &
 }
 
 /// They answer in the wider side's type and fail past it. Two SMALLINT sides fail, and a decimal is not read.
-pub(crate) fn common(
+pub(crate) fn gcd_lcm(
     of: CommonOf,
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),

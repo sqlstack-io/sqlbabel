@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 
-from scripts.form_progress._helpers.meaning import right_answer, values_of, worked_out
+from scripts.form_progress._helpers.meaning import values_of, worked_out
 from scripts.form_progress._helpers.steps import kind_of, steps_of
 from scripts.form_progress.constants import (
     DIVIDE_BY_ZERO,
@@ -13,8 +13,8 @@ from scripts.form_progress.constants import (
     OUT_OF_RANGE,
     ZERO_AND_LIMITS,
 )
-from scripts.form_progress.models import Requirement, Step, Worked
-from scripts.form_progress.types import Answer, Row, Values
+from scripts.form_progress.models import Requirement, Step
+from scripts.form_progress.types import Row, Values
 from scripts.form_requirements._helpers.wholes import whole_limits
 from scripts.form_requirements.models import WholeType
 
@@ -33,14 +33,6 @@ def common_failure(*, requirement: Requirement, row: Row) -> str | None:
         if error:
             return error
     return None
-
-
-def is_answered(*, requirement: Requirement, row: Row, theirs: Answer) -> bool:
-    """Whether another warehouse gives the right number there, or fails because it has no room."""
-    right: Worked = right_answer(requirement=requirement, row=row)
-    if theirs == {"error": OUT_OF_RANGE}:
-        return right.too_large
-    return isinstance(theirs, str) and Fraction(theirs) == right.number
 
 
 def _failure(*, step: Step, numbers: list[Fraction | None], requirement: Requirement) -> str | None:

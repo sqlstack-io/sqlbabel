@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from scripts.form_progress._helpers.read import parse_requirements
-from scripts.form_progress.main.float_row import float_row
-from scripts.form_progress.main.true_to_tree import is_true_to_tree
+from scripts.form_progress.main.judging.float_row import float_row
+from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
 from scripts.form_progress.models import Requirement
 from scripts.form_progress.types import Answer
 from tests.unit.scripts.form_progress._test_types import (

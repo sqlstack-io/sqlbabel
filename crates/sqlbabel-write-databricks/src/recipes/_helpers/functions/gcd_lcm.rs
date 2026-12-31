@@ -1,4 +1,4 @@
-//! `common`: Databricks's SQL for the greatest common divisor and the lowest common multiple.
+//! `gcd_lcm`: Databricks's SQL for the greatest common divisor and the lowest common multiple.
 
 use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::main::filled::filled;
@@ -12,7 +12,7 @@ use crate::recipes::main::column_type::column_type;
 const MAX_PRECISION: u8 = 38;
 
 /// Databricks has neither, so `aggregate` works out Euclid's method: the pair becomes the second number and the remainder until that is zero. A multiple keeps both numbers beside the pair, and divides one by the answer before it multiplies, so no step is larger than the multiple. Adding the second number, which is zero by then, keeps a NULL.
-pub(crate) fn common(
+pub(crate) fn gcd_lcm(
     of: CommonOf,
     left: WholeType,
     right: WholeType,

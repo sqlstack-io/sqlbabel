@@ -34,7 +34,7 @@ pub(crate) fn asked(expression: &Expression) -> Option<(CommonOf, &Expression, &
 }
 
 /// They answer in the next size up, to 64 bits, signed when either side is. Both sides are first put in that type, so where it does not hold them, as for a signed number beside a UInt64, the answer can be wrong and is not read. A multiple past 64 bits or more wraps round.
-pub(crate) fn common(
+pub(crate) fn gcd_lcm(
     of: CommonOf,
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),

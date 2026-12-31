@@ -8,10 +8,10 @@ use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{DoubleConstant, Node, TypedColumn, Unread, Value};
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
-use crate::expressions::_helpers::functions::common;
 use crate::expressions::_helpers::functions::count_bits::count_bits;
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::float_check;
+use crate::expressions::_helpers::functions::gcd_lcm;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::round;
 use crate::expressions::_helpers::functions::square_root::square_root;
@@ -46,8 +46,8 @@ pub(crate) fn typed(
     if let Some((is, value)) = float_check::asked(expression) {
         return float_check::float_check(is, typed(value, columns)?);
     }
-    if let Some((of, left, right)) = common::asked(expression) {
-        return common::common(of, typed(left, columns)?, typed(right, columns)?);
+    if let Some((of, left, right)) = gcd_lcm::asked(expression) {
+        return gcd_lcm::gcd_lcm(of, typed(left, columns)?, typed(right, columns)?);
     }
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),

@@ -1,4 +1,4 @@
-//! `common`: Snowflake's SQL for the greatest common divisor and the lowest common multiple.
+//! `gcd_lcm`: Snowflake's SQL for the greatest common divisor and the lowest common multiple.
 
 use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::main::filled::filled;
@@ -11,7 +11,7 @@ use crate::recipes::main::column_type::column_type;
 const MAX_PRECISION: u8 = 38;
 
 /// Snowflake has neither, so `REDUCE` works out Euclid's method: the pair becomes the second number and the remainder until that is zero. A multiple divides one number by the answer before it multiplies, so no step is larger than the multiple. The numbers go in from outside the lambda: a column named like one of its own names would be taken for that.
-pub(crate) fn common(
+pub(crate) fn gcd_lcm(
     of: CommonOf,
     left: WholeType,
     right: WholeType,

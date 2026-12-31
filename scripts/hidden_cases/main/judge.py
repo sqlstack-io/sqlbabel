@@ -7,7 +7,7 @@ from pathlib import Path
 
 from scripts.form_progress._helpers.read import read_answers
 from scripts.form_progress.constants import NOT_TESTED, READ
-from scripts.form_progress.main.work_out import work_out
+from scripts.form_progress.main.progress.work_out import work_out
 from scripts.form_progress.models import Progress, Shown
 from scripts.hidden_cases._helpers.digest import answers_digest, made_digest
 from scripts.hidden_cases.constants import ATTEMPT, FAILED, PASSED, RESULT

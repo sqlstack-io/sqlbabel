@@ -68,7 +68,7 @@ from scripts.form_progress.constants import (
     ZERO_EVEN_FOR_NULL,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
-from scripts.form_progress.main.wrapped_round import wrapped_round
+from scripts.form_progress.main.judging.wrapped_round import wrapped_round
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of

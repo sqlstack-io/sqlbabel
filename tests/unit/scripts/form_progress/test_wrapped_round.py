@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.form_progress.main.required_rows import required_rows
-from scripts.form_progress.main.true_to_tree import is_true_to_tree
+from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
+from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import Progress, Requirement
 from scripts.form_progress.types import Answer, Row
 from tests.unit.scripts.form_progress._test_types import (

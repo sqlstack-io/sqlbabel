@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from scripts.form_progress._helpers.read import parse_requirements
-from scripts.form_progress.main.true_to_tree import is_true_to_tree
+from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
 from scripts.form_progress.models import Requirement
 from tests.unit.scripts.form_progress._test_types import FloatCheckTestCase
 

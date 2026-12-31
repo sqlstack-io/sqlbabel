@@ -1,4 +1,4 @@
-//! `common`: PostgreSQL's SQL for the greatest common divisor and the lowest common multiple.
+//! `gcd_lcm`: PostgreSQL's SQL for the greatest common divisor and the lowest common multiple.
 
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::models::{CommonOf, DecimalType, NumberType, WholeType};
@@ -19,7 +19,7 @@ const LONG: NumberType = NumberType::Decimal(DecimalType {
 });
 
 /// They answer in the wider side's type and fail past it. The left side is widened first when the answer has a wider type, or when both are SMALLINT, which they do not take. Beside a decimal they answer in one of any size.
-pub(crate) fn common(
+pub(crate) fn gcd_lcm(
     of: CommonOf,
     left: WholeType,
     right: WholeType,

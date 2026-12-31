@@ -55,8 +55,8 @@ from scripts.form_progress.constants import (
     ZERO,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
-from scripts.form_progress.main.is_within import is_within
-from scripts.form_progress.main.power_answer import power_answer
+from scripts.form_progress.main.judging.is_within import is_within
+from scripts.form_progress.main.judging.power_answer import power_answer
 from scripts.form_progress.models import Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of, is_same_float

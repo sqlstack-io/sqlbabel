@@ -8,8 +8,8 @@ from fractions import Fraction
 import pytest
 
 from scripts.form_progress._helpers.meaning import right_answer
-from scripts.form_progress.main.null_when_large import is_null_when_large
-from scripts.form_progress.main.true_to_tree import is_true_to_tree
+from scripts.form_progress.main.judging.null_when_large import is_null_when_large
+from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Answer
 from scripts.form_requirements.models import DecimalType

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from scripts.form_progress.main.check import run_form_progress
+from scripts.form_progress.main.progress.check import run_form_progress
 
 
 def main(argv: list[str] | None = None) -> int:

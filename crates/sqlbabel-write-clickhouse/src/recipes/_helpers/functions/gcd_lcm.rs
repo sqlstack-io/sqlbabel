@@ -1,4 +1,4 @@
-//! `common`: ClickHouse's SQL for the greatest common divisor and the lowest common multiple.
+//! `gcd_lcm`: ClickHouse's SQL for the greatest common divisor and the lowest common multiple.
 
 use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::models::{CommonFails, CommonOf, Operation, PastType, WholeType};
@@ -12,7 +12,7 @@ const LARGEST_GROWN: u16 = 64;
 const MOST_BITS: u16 = 128;
 
 /// ClickHouse's own functions fail on zero and on the limits of the types, and `lcm` wraps round past 64 bits or more. They are used alone only where that is what is wanted. Otherwise both sides are widened to 256 bits, whose limits they never reach, and `nullIf` keeps zero away: `coalesce` then gives the other side, or zero. `None` for any other operation.
-pub(crate) fn common(operation: Operation) -> Option<Vec<Piece>> {
+pub(crate) fn gcd_lcm(operation: Operation) -> Option<Vec<Piece>> {
     let Operation::Common {
         of,
         left,

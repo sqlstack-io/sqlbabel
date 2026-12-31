@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from scripts.form_progress._helpers.read import parse_requirements
-from scripts.form_progress.main.missed_failure import missed_failure
+from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.types import Answer
 from tests.unit.scripts.form_progress._test_types import MissedFailureTestCase
 

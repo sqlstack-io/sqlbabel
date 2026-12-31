@@ -10,7 +10,7 @@ from scripts.form_progress._helpers.read import read_left_out, read_not_covered
 from scripts.form_progress._helpers.shown import show_requirements
 from scripts.form_progress._helpers.steps import steps_of
 from scripts.form_progress.constants import MAX_ULPS, MAX_ULPS_NEAR_ONE, POWER, POWER_LIMITS
-from scripts.form_progress.main.left_out_problems import left_out_problems
+from scripts.form_progress.main.progress.left_out_problems import left_out_problems
 from scripts.form_progress.models import LeftOutExample, NotCovered, Requirement
 
 

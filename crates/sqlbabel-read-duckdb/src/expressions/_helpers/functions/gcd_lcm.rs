@@ -36,7 +36,7 @@ pub(crate) fn asked(expression: &Expression) -> Option<(CommonOf, &Expression, &
 }
 
 /// They answer in a BIGINT, or in a HUGEINT where a side does not fit one, and fail past it. They do not take a UHUGEINT.
-pub(crate) fn common(
+pub(crate) fn gcd_lcm(
     of: CommonOf,
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),

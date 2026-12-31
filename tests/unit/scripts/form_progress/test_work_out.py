@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 
 from scripts.form_progress._helpers.trees import is_expected
-from scripts.form_progress.main.required_rows import required_rows
+from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import Progress
 from scripts.form_progress.types import Answer, Row
 from scripts.form_requirements.models import DecimalType

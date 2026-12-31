@@ -144,6 +144,11 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   first side, or `always`, where it fails there too. SQL is refused for a warehouse that would fail on other rows than the source.
 - `counted` of a `count of the 1 bits`: the bits the number is written in first. One below zero is written as 2 to that power
   more than it is, so -1 has that many. Databricks and BigQuery count in 64 whatever the type.
+- `fails` of a `greatest common divisor` or a `lowest common multiple`: `"on zero and the type's limits"` is ClickHouse's. It fails with
+  "division by zero" when a side is 0, and with "out of range" on a type's smallest number beside -1, and on the smallest and largest
+  number of a signed answer of 64 bits or more. Other warehouses give the right number, or fail where it does not fit, which is the known
+  difference "ClickHouse gcd or lcm that fails". The checker works out which rows fail, and any other failure is wrong. A multiple that
+  does not fit 64 bits or more has `past = "wraps"` as well, which is a difference of its own.
 - `nan` of a `greatest floating-point number` or a `least floating-point number`: `wins` when one NaN makes the answer NaN,
   or `skipped` when only NaNs do. Of 0 and -0, the first is the answer.
 - `as_float` in `types`: how each side that is another type becomes floating point first. `nearest` rounds

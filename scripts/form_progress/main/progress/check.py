@@ -12,9 +12,9 @@ from scripts.form_progress._helpers.read import read_answers, read_not_covered, 
 from scripts.form_progress._helpers.shown import show_requirements
 from scripts.form_progress._helpers.summary import progress_text
 from scripts.form_progress.constants import ANSWERS_DIRECTORY, PROGRESS_FILE, SHOW_FORMS
-from scripts.form_progress.main.required_rows import required_rows
-from scripts.form_progress.main.requirement_problems import requirement_problems
-from scripts.form_progress.main.work_out import work_out
+from scripts.form_progress.main.progress.requirement_problems import requirement_problems
+from scripts.form_progress.main.progress.work_out import work_out
+from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import NotCovered, Progress, Requirement
 from scripts.hidden_cases.main.where_it_stands import where_it_stands
 

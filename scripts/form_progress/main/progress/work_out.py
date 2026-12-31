@@ -9,7 +9,7 @@ from scripts.form_progress._helpers.compare import direction_outcome
 from scripts.form_progress._helpers.steps import shape_of
 from scripts.form_progress._helpers.trees import is_expected
 from scripts.form_progress.constants import NOT_READ, NOT_TESTED, READ, WAREHOUSES, WRONG
-from scripts.form_progress.main.true_to_tree import is_true_to_tree
+from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
 from scripts.form_progress.models import AnswerFile, Progress, Requirement, SavedAnswers, Shown
 from scripts.form_progress.types import Row
 

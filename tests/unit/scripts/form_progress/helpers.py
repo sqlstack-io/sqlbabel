@@ -8,8 +8,8 @@ from typing import Any
 
 from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress.constants import WAREHOUSES
-from scripts.form_progress.main.required_rows import required_rows
-from scripts.form_progress.main.work_out import work_out
+from scripts.form_progress.main.progress.work_out import work_out
+from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import (
     AnswerFile,
     Progress,

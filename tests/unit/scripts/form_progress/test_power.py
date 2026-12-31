@@ -6,8 +6,8 @@ import pytest
 
 from scripts.form_progress._helpers.floats import float_answer
 from scripts.form_progress._helpers.read import parse_requirements
-from scripts.form_progress.main.float_row import float_row
-from scripts.form_progress.main.required_rows import required_rows
+from scripts.form_progress.main.judging.float_row import float_row
+from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import Requirement, WorkedFloat
 from scripts.form_progress.types import Row
 from tests.unit.scripts.form_progress._test_types import (

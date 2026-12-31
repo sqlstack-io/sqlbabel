@@ -19,9 +19,9 @@ from scripts.form_progress.constants import (
     WRAPPED,
     WRONG,
 )
-from scripts.form_progress.main.missed_failure import missed_failure
-from scripts.form_progress.main.must_fail import must_fail
-from scripts.form_progress.main.power_steps import power_steps
+from scripts.form_progress.main.judging.missed_failure import missed_failure
+from scripts.form_progress.main.judging.must_fail import must_fail
+from scripts.form_progress.main.judging.power_steps import power_steps
 from scripts.form_progress.models import Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row
 

@@ -38,11 +38,12 @@ from scripts.form_progress.constants import (
     WRAPPED_ROUNDING,
     WRONG,
 )
-from scripts.form_progress.main.common_failure import common_failure, is_answered
-from scripts.form_progress.main.float_row import float_row
-from scripts.form_progress.main.missed_failure import missed_failure
-from scripts.form_progress.main.null_when_large import is_null_when_large
-from scripts.form_progress.main.too_large_elsewhere import is_too_large_elsewhere
+from scripts.form_progress.main.judging.common_answered import is_common_answered
+from scripts.form_progress.main.judging.common_failure import common_failure
+from scripts.form_progress.main.judging.float_row import float_row
+from scripts.form_progress.main.judging.missed_failure import missed_failure
+from scripts.form_progress.main.judging.null_when_large import is_null_when_large
+from scripts.form_progress.main.judging.too_large_elsewhere import is_too_large_elsewhere
 from scripts.form_progress.models import (
     AnswerFile,
     Requirement,
@@ -95,7 +96,7 @@ def direction_outcome(
             continue
         pair: tuple[Answer, Answer] = (own.answers[row], theirs.answers[row])
         if COMMON_FAILS in differences and common_failure(requirement=requirement, row=row):
-            if not is_answered(requirement=requirement, row=row, theirs=pair[1]):
+            if not is_common_answered(requirement=requirement, row=row, theirs=pair[1]):
                 return WRONG
             if isinstance(pair[1], dict) and TOO_LARGE not in differences:
                 return WRONG
