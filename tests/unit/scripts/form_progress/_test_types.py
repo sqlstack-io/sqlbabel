@@ -325,6 +325,17 @@ class PastTheTopTestCase:
 
 
 @dataclass(frozen=True)
+class OwnOverflowTestCase:
+    description: str
+    sql: str
+    value: str
+    own: Answer
+    theirs: Answer
+    expected_verdict: str
+    target: str = "duckdb"
+
+
+@dataclass(frozen=True)
 class SameLargestTestCase:
     description: str
     target: str

@@ -16,6 +16,7 @@ from tests.unit.scripts.form_progress._test_types import (
     LargestTestCase,
     MathsGapTestCase,
     MathsStepsTestCase,
+    OwnOverflowTestCase,
     PastTheTopTestCase,
     PowerTestCase,
     SameLargestTestCase,
@@ -164,6 +165,7 @@ _BOTH: list[str] = [*_DIGITS, *_LIMITS]
 _MAX: str = "1.7976931348623157e308"
 _FAILED: Answer = {"error": "out of range"}
 _ALLOWED: str = "known_difference"
+_POSTGRES: str = "postgres"
 _BELOW: str = "1.7976931348623155e308"
 
 
@@ -402,6 +404,36 @@ def test_given_two_long_sides_that_stop_at_the_top_when_judged_then_another_ware
         row=(_MAX, "2e300"),
         pair=(_MAX, _MAX),
         differences=test_case.differences,
+        target_warehouse=test_case.target,
+    )
+    assert found == test_case.expected_verdict
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        OwnOverflowTestCase("DuckDB gives infinity", "gamma fails", _MAX, _FAILED, "inf", _ALLOWED),
+        OwnOverflowTestCase("and never fails", "gamma fails", _MAX, _FAILED, _FAILED, "wrong"),
+        OwnOverflowTestCase("nor for a log", "log gamma fails", _MAX, _FAILED, _FAILED, "wrong"),
+        OwnOverflowTestCase("nor near zero", "gamma fails", "-178.9", _FAILED, _FAILED, "wrong"),
+        OwnOverflowTestCase("which gives -0", "gamma fails", "-178.9", _FAILED, "-0.0", _ALLOWED),
+        OwnOverflowTestCase("a pole does fail", "gamma fails", "-3", _FAILED, _FAILED, "exact"),
+        OwnOverflowTestCase("PostgreSQL fails", "gamma", _MAX, "inf", _FAILED, _ALLOWED, _POSTGRES),
+        OwnOverflowTestCase("not infinity", "gamma", _MAX, "inf", "inf", "wrong", _POSTGRES),
+        OwnOverflowTestCase("nor for its log", "log gamma", _MAX, "inf", "inf", "wrong", _POSTGRES),
+        OwnOverflowTestCase("nor -0", "gamma", "-178.9", "-0.0", "-0.0", "wrong", _POSTGRES),
+        OwnOverflowTestCase("infinity's own", "gamma", "inf", "inf", "inf", "exact", _POSTGRES),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_gamma_past_the_limits_when_judged_then_only_the_targets_own_overflow_is_right(
+    test_case: OwnOverflowTestCase,
+) -> None:
+    found: str = float_row(
+        requirement=_REQUIREMENTS[test_case.sql],
+        row=(test_case.value,),
+        pair=(test_case.own, test_case.theirs),
+        differences=_BOTH,
         target_warehouse=test_case.target,
     )
     assert found == test_case.expected_verdict
