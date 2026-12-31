@@ -93,7 +93,8 @@ as:
 - `past = "wraps"`: on ClickHouse, a whole-number answer outside its type wraps round to a wrong one
   without an error. `past = "multiple below"` is what it does when it rounds an unsigned number: 255 to tens is
   250, not 260. Other warehouses must then give the right number, which is the known difference "ClickHouse
-  rounded down on unsigned overflow". Without `past`, such an answer fails.
+  rounded down on unsigned overflow". `past = "NULL"` is what `try_add` and `SAFE_ADD` do: only the step's own answer becomes NULL, and a failure
+  inside one of its sides still fails. Without `past`, such an answer fails.
   On a `negate`, `past = "wraps"` is a decimal minus sign that gives back the smallest number 32, 64 or 128 bits
   hold unchanged, still negative. No column holds that number, but a sum or a product can be it. On an `absolute
   value` it is the same.
