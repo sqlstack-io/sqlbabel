@@ -2,6 +2,7 @@ pub(crate) mod absolute;
 pub(crate) mod count_bits;
 pub(crate) mod extreme;
 pub(crate) mod gcd_lcm;
+pub(crate) mod maths;
 pub(crate) mod power;
 pub(crate) mod round;
 pub(crate) mod square_root;

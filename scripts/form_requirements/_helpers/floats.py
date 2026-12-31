@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from decimal import Context, Decimal
 from fractions import Fraction
 
@@ -44,7 +45,7 @@ def nearest_float(*, value: Fraction, kind: FloatType) -> float:
     )
     if abs(found) >= Fraction(2) ** (LARGEST_POWER[kind.bits] + 1):
         return math.inf if value > 0 else -math.inf
-    return float(found) or math.copysign(0, value.numerator)
+    return float(found) or (-0.0 if value < 0 else 0.0)
 
 
 def float_of(*, text: str, kind: FloatType) -> float:
@@ -123,3 +124,18 @@ def _exact_root(*, value: Fraction, halvings: int) -> Fraction | None:
             return None
         value = Fraction(top, bottom)
     return value
+
+
+def settled(*, work: Callable[[Context], Decimal], kind: FloatType) -> FloatResult:
+    """What `work` comes to, with more digits until they settle the rounding."""
+    digits: int = FIRST_PRECISION
+    while True:
+        near: Fraction = Fraction(work(Context(prec=digits)))
+        slack: Fraction = abs(near) / 10 ** (digits // 2)
+        ends: set[float] = {nearest_float(value=near + part, kind=kind) for part in (-slack, slack)}
+        if len(ends) == 1:
+            number: float = ends.pop()
+            return FloatResult(number=number, past=math.isinf(number) or number == 0)
+        if digits > FIRST_PRECISION * 2:
+            return FloatResult(number=nearest_float(value=near, kind=kind), past=False)
+        digits *= 2

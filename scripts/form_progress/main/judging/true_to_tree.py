@@ -20,7 +20,7 @@ from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.last_steps import last_steps
 from scripts.form_progress.main.judging.must_fail import must_fail
-from scripts.form_progress.models import Requirement, Step, Worked, WorkedFloat
+from scripts.form_progress.models import Allowance, Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Row, Values
 
 
@@ -37,9 +37,9 @@ def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
         requirement=requirement,
     ):
         return False
-    steps: int = last_steps(worked=worked, warehouse=requirement.warehouse)
+    allowed: Allowance = last_steps(worked=worked, warehouse=requirement.warehouse)
     return (own is None or not worked.errors) and is_answer(
-        requirement=requirement, answer=own, number=worked.number, steps=steps
+        requirement=requirement, answer=own, number=worked.number, allowed=allowed
     )
 
 

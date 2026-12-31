@@ -115,8 +115,9 @@ as:
 Between floating-point numbers the operations are `add floating-point numbers` and so on, `divide
 floating-point numbers`, `negate a floating-point number`, `absolute value of a floating-point number`, `sign of a
 floating-point number`, whose answer is floating point too and NaN for NaN, `greatest floating-point number`, `least
-floating-point number`, `square root`, `power`, `long side of a right triangle`, `logarithm of 1 plus a number`, `secant`, `cosecant` and
-`round a floating-point number`. Each one's answer but that of a power and of the four after it is
+floating-point number`, `square root`, `power`, `long side of a right triangle`, `logarithm of 1 plus a number`, `secant`, `cosecant`, `error function`,
+`1 less the error function`, `gamma`, `logarithm of gamma` and
+`round a floating-point number`. Each one's answer but that of a power and of the eight after it is
 rounded once, to the width `result` says, and of two numbers as near, to the one whose last bit is 0. They have:
 
 - `past`: what an answer too large for the width, or rounded to zero from another number, becomes:
@@ -140,11 +141,17 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   difference "last digits of a power". 0, infinity, NaN, NULL and failures have no such room, and neither has a power of 0, 1 or -1, or a number to the power of 0. Two equal answers still have to be within the target's own limit. Calculating with a power could make the
   gap any size, so that is refused. A column to a written 2 is one multiply on Snowflake, Databricks, BigQuery and
   ClickHouse, so it is required to be `multiply floating-point numbers` there, with no room at all.
-- `measured_max_ulps` of a `long side of a right triangle`, a `logarithm of 1 plus a number`, a `secant` or a `cosecant`: the same, for
+- `measured_max_ulps` of the eight maths functions from `long side of a right triangle` to `logarithm of gamma`: the same, for
   the known difference "last digits of a maths function". It is the most measured of the warehouse's own function, or of the SQL
   written there in its place. The checker allows no more, except that Snowflake and DuckDB lose digits of a secant or cosecant of an
   angle above 1 in size that is close to a pole. There the limit grows with the size of the exact answer: 6 from 10^12, 50 from 10^13,
   700 from 10^14, 7,500 from 10^15, 42,000 from 10^16 and 150,000 from 10^17. Calculating with one is refused as well.
+  The logarithm of gamma below zero crosses zero between whole numbers, where a few steps mean nothing, so there an answer may also
+  be 0.0000000000003 off. ClickHouse's own `lgamma` can be off by more than 2 beside a whole number below zero, so it is read only for
+  an operand that cannot be below zero, and SQL written for ClickHouse does not use it there.
+- `at_pole` of `gamma` and of its logarithm: what they give for zero, for a whole number below it and for minus infinity. `error`
+  fails with "out of range", but the logarithm for minus infinity is infinity. `infinity or NaN` is gamma's infinity with the sign
+  of a zero, and NaN for the others. `infinity` is the logarithm's.
 - `minus_one_and_below` of a `logarithm of 1 plus a number`: `NULL`, or `minus infinity or NaN`, which is minus infinity for -1 and
   NaN below it. `at_zero` of a `cosecant`: `error`, or `infinity` with the sign of the zero.
 - `null` of `is not a number`, `is infinite` and `is finite`: whether NULL gives `NULL` or `false`. NaN is neither infinite

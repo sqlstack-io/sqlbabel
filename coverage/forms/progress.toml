@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 38
+forms_with_requirements = 41
 forms_finished = 0
 
 [absolute-value.readers]
@@ -603,6 +603,55 @@ duckdb = { read = 11 }
 "duckdb to clickhouse" = { exact = 11 }
 "duckdb to duckdb" = { exact = 11 }
 
+[error-function-erf.not_covered]
+"a whole number of more than 64 bits on ClickHouse" = "not measured"
+
+[error-function-erf.readers]
+snowflake = {}
+databricks = {}
+bigquery = {}
+postgres = { read = 26 }
+clickhouse = { read = 36 }
+duckdb = {}
+
+[error-function-erf.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = {}
+"databricks to databricks" = {}
+"databricks to bigquery" = {}
+"databricks to postgres" = {}
+"databricks to clickhouse" = {}
+"databricks to duckdb" = {}
+"bigquery to snowflake" = {}
+"bigquery to databricks" = {}
+"bigquery to bigquery" = {}
+"bigquery to postgres" = {}
+"bigquery to clickhouse" = {}
+"bigquery to duckdb" = {}
+"postgres to snowflake" = { refused = 26 }
+"postgres to databricks" = { refused = 26 }
+"postgres to bigquery" = { refused = 26 }
+"postgres to postgres" = { known_difference = 26 }
+"postgres to clickhouse" = { known_difference = 26 }
+"postgres to duckdb" = { refused = 26 }
+"clickhouse to snowflake" = { refused = 36 }
+"clickhouse to databricks" = { refused = 36 }
+"clickhouse to bigquery" = { refused = 36 }
+"clickhouse to postgres" = { known_difference = 36 }
+"clickhouse to clickhouse" = { known_difference = 36 }
+"clickhouse to duckdb" = { refused = 36 }
+"duckdb to snowflake" = {}
+"duckdb to databricks" = {}
+"duckdb to bigquery" = {}
+"duckdb to postgres" = {}
+"duckdb to clickhouse" = {}
+"duckdb to duckdb" = {}
+
 [floor.not_covered]
 "dd.functions.numeric.fdiv" = "divides in floating point and rounds down; waits for floating-point columns"
 "a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"
@@ -658,6 +707,56 @@ duckdb = { read = 18 }
 "duckdb to postgres" = { exact = 15, known_difference = 3 }
 "duckdb to clickhouse" = { exact = 17, overflow_differs = 1 }
 "duckdb to duckdb" = { exact = 18 }
+
+[gamma-and-log-gamma.not_covered]
+"a whole number of more than 64 bits on ClickHouse" = "not measured"
+"a number that can be below zero, in lgamma on ClickHouse" = "its answer can be off by more than 2 beside a whole number below zero"
+
+[gamma-and-log-gamma.readers]
+snowflake = {}
+databricks = {}
+bigquery = {}
+postgres = { read = 26 }
+clickhouse = { read = 24 }
+duckdb = { read = 38 }
+
+[gamma-and-log-gamma.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = {}
+"databricks to databricks" = {}
+"databricks to bigquery" = {}
+"databricks to postgres" = {}
+"databricks to clickhouse" = {}
+"databricks to duckdb" = {}
+"bigquery to snowflake" = {}
+"bigquery to databricks" = {}
+"bigquery to bigquery" = {}
+"bigquery to postgres" = {}
+"bigquery to clickhouse" = {}
+"bigquery to duckdb" = {}
+"postgres to snowflake" = { refused = 26 }
+"postgres to databricks" = { refused = 26 }
+"postgres to bigquery" = { refused = 26 }
+"postgres to postgres" = { known_difference = 26 }
+"postgres to clickhouse" = { known_difference = 26 }
+"postgres to duckdb" = { known_difference = 26 }
+"clickhouse to snowflake" = { refused = 24 }
+"clickhouse to databricks" = { refused = 24 }
+"clickhouse to bigquery" = { refused = 24 }
+"clickhouse to postgres" = { known_difference = 24 }
+"clickhouse to clickhouse" = { known_difference = 24 }
+"clickhouse to duckdb" = { known_difference = 24 }
+"duckdb to snowflake" = { refused = 38 }
+"duckdb to databricks" = { refused = 38 }
+"duckdb to bigquery" = { refused = 38 }
+"duckdb to postgres" = { known_difference = 38 }
+"duckdb to clickhouse" = { known_difference = 38 }
+"duckdb to duckdb" = { known_difference = 38 }
 
 [greatest-common-divisor.not_covered]
 "a NUMERIC column on PostgreSQL" = "it takes numbers with decimals too, and keeps them"
@@ -1889,6 +1988,52 @@ duckdb = { read = 83 }
 "duckdb to postgres" = { exact = 47, known_difference = 22, overflow_differs = 14 }
 "duckdb to clickhouse" = { exact = 67, known_difference = 2, overflow_differs = 14 }
 "duckdb to duckdb" = { exact = 81, known_difference = 2 }
+
+[the-number-e.readers]
+snowflake = {}
+databricks = { read = 9 }
+bigquery = {}
+postgres = {}
+clickhouse = { read = 9 }
+duckdb = {}
+
+[the-number-e.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = { exact = 9 }
+"databricks to databricks" = { exact = 9 }
+"databricks to bigquery" = { known_difference = 9 }
+"databricks to postgres" = { known_difference = 9 }
+"databricks to clickhouse" = { exact = 9 }
+"databricks to duckdb" = { exact = 9 }
+"bigquery to snowflake" = {}
+"bigquery to databricks" = {}
+"bigquery to bigquery" = {}
+"bigquery to postgres" = {}
+"bigquery to clickhouse" = {}
+"bigquery to duckdb" = {}
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = { exact = 8, known_difference = 1 }
+"clickhouse to databricks" = { exact = 8, known_difference = 1 }
+"clickhouse to bigquery" = { known_difference = 9 }
+"clickhouse to postgres" = { known_difference = 9 }
+"clickhouse to clickhouse" = { exact = 9 }
+"clickhouse to duckdb" = { exact = 8, known_difference = 1 }
+"duckdb to snowflake" = {}
+"duckdb to databricks" = {}
+"duckdb to bigquery" = {}
+"duckdb to postgres" = {}
+"duckdb to clickhouse" = {}
+"duckdb to duckdb" = {}
 
 [truncate.not_covered]
 "a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"

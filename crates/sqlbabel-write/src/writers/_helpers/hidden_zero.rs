@@ -1,8 +1,8 @@
 //! Where a divide by zero that went unnoticed would end as something other than NULL or zero.
 
 use sqlbabel_tree::operations::models::{
-    AtZero, BelowZero, CheckedNull, CommonOf, FloatOnZero, Hides, MathsFunction, MathsRules, Nulls,
-    OnZero, Operation, Operator, Replaces,
+    AtPole, AtZero, BelowZero, CheckedNull, CommonOf, FloatOnZero, Hides, MathsFunction,
+    MathsRules, Nulls, OnZero, Operation, Operator, Replaces,
 };
 use sqlbabel_tree::tree::models::Node;
 
@@ -93,7 +93,9 @@ pub(crate) fn can_divide_by_zero(node: &Node) -> bool {
             ..
         } | Operation::Power(_)
             | Operation::Maths(MathsRules {
-                function: MathsFunction::Cosecant(AtZero::Error),
+                function: MathsFunction::Cosecant(AtZero::Error)
+                    | MathsFunction::Gamma(AtPole::Error)
+                    | MathsFunction::LogGamma(AtPole::Error),
                 ..
             })
     ) || operands.iter().any(can_divide_by_zero)
