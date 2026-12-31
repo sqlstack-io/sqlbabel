@@ -215,6 +215,29 @@ pub(crate) fn clickhouse_divide(on_zero: OnZero, dividend: Node, divisor: Node) 
     }
 }
 
+/// Databricks's `try_divide` of a whole number with this many digits by a number with 5 decimals. The answer has room for 32 digits before the point.
+pub(crate) fn safe_divide(digits: u8) -> Node {
+    Node::Operation {
+        operation: Operation::ExactDivide {
+            dividend: DecimalType {
+                precision: digits,
+                scale: 0,
+            },
+            divisor: DecimalType {
+                precision: 10,
+                scale: 5,
+            },
+            result: DivideResult::Fixed(DecimalType {
+                precision: 38,
+                scale: 6,
+            }),
+            rounding: Rounding::HalfAwayFromZero,
+            on_zero: OnZero::NullOrTooLarge,
+        },
+        operands: vec![plain_column("a"), plain_column("b")],
+    }
+}
+
 /// The greatest of a digit and `node`.
 pub(crate) fn greatest_beside_digit(nulls: Nulls, node: Node) -> Node {
     let kind = DecimalType {

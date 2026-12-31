@@ -243,7 +243,8 @@ fn settle_inside(
         Operation::WholeRound { .. } => operation,
         _ => on_constant_types(source, &operands, Warehouse::ClickHouse),
     };
-    if failing.is_none()
+    if !is_null_when_large(source)
+        && failing.is_none()
         && !wraps(operation)
         && can_be_too_large(smallest)
         && !used.contains(&TOO_LARGE)
@@ -299,6 +300,17 @@ fn never_over_zero(operation: Operation, operands: &[Node]) -> Operation {
     } else {
         operation
     }
+}
+
+/// Whether `operation` gives NULL for an answer too large, so that it never fails for one.
+fn is_null_when_large(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::ExactDivide {
+            on_zero: OnZero::NullOrTooLarge,
+            ..
+        }
+    )
 }
 
 /// The same divide that is NULL on zero only, when `operation` is also NULL for an answer too large and `target` has no such divide.

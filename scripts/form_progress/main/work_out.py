@@ -6,13 +6,12 @@ from collections import Counter
 from itertools import product
 
 from scripts.form_progress._helpers.compare import direction_outcome
-from scripts.form_progress._helpers.steps import kind_of, shape_of
+from scripts.form_progress._helpers.steps import shape_of
 from scripts.form_progress._helpers.trees import is_expected
 from scripts.form_progress.constants import NOT_READ, NOT_TESTED, READ, WAREHOUSES, WRONG
 from scripts.form_progress.main.true_to_tree import is_true_to_tree
 from scripts.form_progress.models import AnswerFile, Progress, Requirement, SavedAnswers, Shown
 from scripts.form_progress.types import Row
-from scripts.form_requirements.models import FloatType
 
 
 def work_out(
@@ -67,7 +66,7 @@ def _reader_outcome(
         return WRONG
     if own is None or not set(rows) <= own.answers.keys():
         return NOT_TESTED
-    if isinstance(kind_of(operand=requirement.asks, requirement=requirement), FloatType) and any(
+    if any(
         not is_true_to_tree(requirement=requirement, row=row, own=own.answers[row]) for row in rows
     ):
         return WRONG

@@ -4,8 +4,6 @@
 form = "Divide, NULL on zero"
 
 [not_covered.features]
-"db.functions.try-divide" = "also gives NULL for an answer too large for its type; waits for a decision on that difference"
-"bq.functions.mathematical.safe-divide" = "also gives NULL for an answer too large for its type; waits for a decision on that difference"
 "ch.functions.arithmetic.divideornull" = "takes no decimals; next, with floating-point rows"
 "ch.functions.arithmetic.intdivornull" = "answers in whole numbers; next, with the whole-number divide"
 
@@ -125,6 +123,42 @@ types = [
   { a = [20, 2], b = [18, 0], result = [38, 20] },
   { a = [38, 10], b = [38, 2], result = [38, 8] },
   { a = [5, 0], b = [38, 37], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-divide"]
+sql = "try_divide(a, b)"
+operands = ["a", "b"]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+types = [
+  { a = [10, 2], b = [5, 2], result = [18, 8] },
+  { a = [5, 0], b = [9, 4], result = [19, 10] },
+  { a = [10, 2], b = [38, 0], result = [38, 30] },
+  { a = [38, 0], b = [38, 0], result = [38, 6] },
+  { a = [20, 8], b = [20, 8], result = [38, 18] },
+  { a = [1, 0], b = [1, 0], result = [7, 6] },
+  { a = [38, 10], b = [38, 2], result = [38, 8] },
+  { a = [5, 0], b = [38, 37], result = [38, 6] },
+  { a = [38, 0], b = [10, 5], result = [38, 6] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-divide"]
+sql = "SAFE_DIVIDE(a, b)"
+operands = ["a", "b"]
+rounding = "half away from zero"
+on_zero = "NULL, also when too large"
+types = [
+  { a = [10, 2], b = [5, 2], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], result = [38, 9] },
+  { a = [29, 0], b = [29, 0], result = [38, 9] },
+  { a = [20, 8], b = [20, 8], result = [38, 9] },
+  { a = [1, 0], b = [1, 0], result = [38, 9] },
+  { a = [38, 9], b = [38, 9], result = [38, 9] },
+  { a = [29, 0], b = [10, 5], result = [38, 9] },
 ]
 
 [[requirement]]

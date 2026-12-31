@@ -138,7 +138,7 @@ def worked_float(
             errors=errors,
             past=past or power.past,
             too_large=too_large,
-            base=numbers[0],
+            base=None if _is_identity(base=numbers[0], exponent=numbers[1]) else numbers[0],
         )
     if operand.operation == ROUND_FLOAT:
         rounded: float = rounded_float(
@@ -220,6 +220,15 @@ def _without_size_or_sign(*, step: Step, number: float) -> float:
     if number == 0 and step.settings.get(ZERO) == KEEPS_SIGN:
         return number
     return float(sign_of(number))
+
+
+def _is_identity(*, base: float, exponent: float) -> bool:
+    """Whether a rule gives the power, so no digits are worked out and none may be off."""
+    return (
+        exponent == 0
+        or abs(base) in (0, 1)
+        or not (math.isfinite(base) and math.isfinite(exponent))
+    )
 
 
 def _fails_on_zero(*, step: Step, numbers: list[float]) -> bool:

@@ -201,6 +201,17 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "databricks"
+features = ["db.functions.asterisksign"]
+sql = "try_divide(a, b) * b"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "NULL, also when too large" }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], result = [24, 10] },
+  { a = [38, 0], b = [10, 5], inner = [38, 6], result = [38, 6] },
+]
+
+[[requirement]]
 warehouse = "bigquery"
 features = ["bq.expressions.operators.op-multiply"]
 sql = "a * b"
@@ -267,6 +278,17 @@ types = [
   { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
   { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
   { a = [38, 10], b = [38, 2], inner = [76, 38], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-multiply"]
+sql = "SAFE_DIVIDE(a, b) * b"
+operation = "multiply"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "NULL, also when too large" }, "b"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [29, 0], b = [10, 5], inner = [38, 9], result = [38, 9] },
 ]
 
 [[requirement]]

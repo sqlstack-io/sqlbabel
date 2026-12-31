@@ -27,6 +27,7 @@ from scripts.form_progress.constants import (
     NEGATE,
     NEGATE_WHOLE,
     NEVER_NEGATIVE,
+    NULL_OR_TOO_LARGE,
     NULLS,
     ON_ZERO,
     OUT_OF_RANGE,
@@ -130,9 +131,17 @@ def values_of(*, requirement: Requirement, row: Row) -> Values:
 
 
 def worked_out(
-    *, operand: Operand, values: Values, requirement: Requirement, wraps: bool = False
+    *,
+    operand: Operand,
+    values: Values,
+    requirement: Requirement,
+    wraps: bool = False,
+    keeps_large: bool = False,
 ) -> Worked:
-    """One part's answer. A wider type holds what ClickHouse rounds down, so that never fails."""
+    """One part's answer. A wider type holds what ClickHouse rounds down, so that never fails.
+
+    `keeps_large` has a safe divide give a number too large for its type, where it gives NULL.
+    """
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)
         return Worked(number=None if text is None else Fraction(text), too_large=False)
@@ -141,7 +150,13 @@ def worked_out(
     ):
         return _sign_of_float(step=operand, kind=kind, values=values, requirement=requirement)
     sides: list[Worked] = [
-        worked_out(operand=one, values=values, requirement=requirement, wraps=wraps)
+        worked_out(
+            operand=one,
+            values=values,
+            requirement=requirement,
+            wraps=wraps,
+            keeps_large=keeps_large,
+        )
         for one in operand.operands
     ]
     too_large: bool = any(side.too_large for side in sides)
@@ -153,6 +168,8 @@ def worked_out(
         )
     if operand.operation == DIVIDE and _gives_zero(step=operand, sides=sides):
         return Worked(number=Fraction(0), too_large=too_large)
+    if operand.operation in (ADD, SUBTRACT):
+        too_large = too_large or any(not _fits(step=operand, number=one) for one in numbers)
     if len(numbers) != len(sides) or (operand.operation in DIVIDES and not numbers[1]):
         return Worked(number=None, too_large=too_large)
     if operand.operation in (NEGATE, ABSOLUTE):
@@ -197,15 +214,16 @@ def worked_out(
     limit: int = 10 ** (operand.result.precision - operand.result.scale)
     if operand.operation == AS_DECIMAL:
         return Worked(number=numbers[0], too_large=too_large or abs(numbers[0]) >= limit)
-    if operand.operation in (ADD, SUBTRACT):
-        too_large = too_large or any(abs(number) >= limit for number in numbers)
     is_round: bool = operand.operation == ROUND
     answer: Fraction = signed_rounded(
         value=numbers[0] if is_round else _exact(step=operand, numbers=numbers),
         decimals=operand.settings[DIGITS] if is_round else operand.result.scale,
         rounding=operand.settings.get(ROUNDING, HALF_AWAY_FROM_ZERO),
     )
-    return Worked(number=answer, too_large=too_large or abs(answer) >= limit)
+    is_past: bool = abs(answer) >= limit
+    if is_past and not keeps_large and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE:
+        return Worked(number=None, too_large=too_large)
+    return Worked(number=answer, too_large=too_large or is_past)
 
 
 def _extreme(*, step: Step, sides: list[Worked]) -> Fraction | None:

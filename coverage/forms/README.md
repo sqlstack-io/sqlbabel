@@ -65,7 +65,10 @@ as:
   are, or wraps"` is Databricks's `pmod` between INT or BIGINT: it adds the divisor to every negative remainder, and
   between two negative numbers that sum can wrap round to a wrong one without an error. Other warehouses must then
   give the right number, which is the known difference "Databricks pmod that wrapped round".
-- `rounding` and `on_zero`: how a divide ends. A `whole-number divide` is cut to a whole number from the exact quotient. An add, a subtract and a multiply round halves away from zero.
+- `rounding` and `on_zero`: how a divide ends. `"NULL, also when too large"` is Databricks's `try_divide`
+  and BigQuery's `SAFE_DIVIDE`: an answer that does not fit its type once rounded is NULL there as well. Elsewhere such a
+  divide fails, or gives the right number where a larger type holds it, which is the known difference "NULL for an answer too
+  large". A greatest or a least that skips NULL would hide it, so that is refused. A `whole-number divide` is cut to a whole number from the exact quotient. An add, a subtract and a multiply round halves away from zero.
 - `digits` and `rounding` of a `round` or a `round a whole number`: the decimals it keeps, or below zero how many digits before the point
   become zeros, and which way: `half away from zero`, `half to even`, `toward zero`, `down` or `up`. Floor is
   `down`, ceiling is `up` and truncate is `toward zero`.
@@ -122,7 +125,7 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   warehouse's answer may be from the exact one rounded once. No warehouse promises the last digits of a power, so these are the most
   that was measured, and not a promise. The second is for a base whose size is within 1/16 of 1, where ClickHouse was up to 89 off
   and is 2 off at most elsewhere. The others are 1 off at most. Two warehouses are then up to both limits apart, which is the known
-  difference "last digits of a power". 0, infinity, NaN, NULL and failures have no such room. Calculating with a power could make the
+  difference "last digits of a power". 0, infinity, NaN, NULL and failures have no such room, and neither has a power of 0, 1 or -1, or a number to the power of 0. Two equal answers still have to be within the target's own limit. Calculating with a power could make the
   gap any size, so that is refused. A column to a written 2 is one multiply on Snowflake, Databricks, BigQuery and
   ClickHouse, so it is required to be `multiply floating-point numbers` there, with no room at all.
 - `nan` of a `greatest floating-point number` or a `least floating-point number`: `wins` when one NaN makes the answer NaN,
@@ -180,9 +183,13 @@ each: text, `null`, or the kind of error. `statement` shows how the rows are giv
 used for the exact SQL and column types it was recorded with, so changing a recipe or a column type makes
 its directions untested. A value that does not fit a column's type is an error of the test, never an answer.
 
+The source warehouse's own number, or NULL, must be what the required operations give, worked out with exact
+fractions and with any wrapping they name. PostgreSQL's divide is left out, as the values decide its decimals.
+
 A floating-point answer is compared to the last bit, zero's sign included, in the width of the source's
 answer. NaN is the same as any other NaN. The source warehouse's own answer must also be what the required
-operations give, worked out with exact fractions.
+operations give, worked out with exact fractions. NULL where it should fail is wrong,
+unless a NULL on the other side of a step marked `hides` lets that failure go unnoticed, or the failure is a number too large beside a NULL.
 
 ## Progress
 
