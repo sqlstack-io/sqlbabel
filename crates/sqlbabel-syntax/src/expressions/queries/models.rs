@@ -310,9 +310,19 @@ impl Default for Select {
     }
 }
 
+/// SQL Server serialization of the complete set, including mode and ordered directives.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ResultClause {
+    Xml(Vec<Expression>),
+    Json(Vec<Expression>),
+}
+
 /// UNION [ALL] of two queries, with optional ORDER BY, LIMIT, OFFSET and BY NAME.
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Union {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result_clause: Option<Box<ResultClause>>,
     /// The left-hand query operand.
     pub left: Expression,
     /// The right-hand query operand.
@@ -397,6 +407,8 @@ impl Drop for Union {
 /// INTERSECT [ALL] of two queries: rows in both, duplicates kept by multiplicity under ALL.
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Intersect {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result_clause: Option<Box<ResultClause>>,
     /// The left-hand query operand.
     pub left: Expression,
     /// The right-hand query operand.
@@ -480,6 +492,8 @@ impl Drop for Intersect {
 /// EXCEPT (MINUS) [ALL]: left rows not in the right, subtracted by multiplicity under ALL.
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Except {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result_clause: Option<Box<ResultClause>>,
     /// The left-hand query operand.
     pub left: Expression,
     /// The right-hand query operand (rows to subtract).

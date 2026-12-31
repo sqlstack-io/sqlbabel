@@ -1,13 +1,13 @@
 ---
 title: "sqlbabel check"
-description: "Check that Snowflake, PostgreSQL or SQLite SQL parses and holds nothing its engine rejects, without converting it."
+description: "Check Snowflake, PostgreSQL, SQLite or SQL Server syntax without converting the SQL."
 sidebar:
   label: "check"
 ---
 
-`sqlbabel check` parses SQL and reports what its engine would reject: Snowflake by default,
-PostgreSQL with `--dialect postgres` and SQLite with `--dialect sqlite`. It needs no schema and no
-policy, and it converts nothing.
+`sqlbabel check` checks SQL syntax without a schema, a policy or a database connection.
+For Snowflake (the default), PostgreSQL and SQLite, it also checks dialect rules.
+For SQL Server, it checks syntax only.
 
 ## Usage
 
@@ -17,6 +17,7 @@ sqlbabel check [OPTIONS] [PATH]
 
 ```bash
 sqlbabel check query.sql
+sqlbabel check --dialect sqlserver query.sql
 echo "SELECT 1 QUALIFY TRUE" | sqlbabel check --json
 echo "SELECT ARRAY[]" | sqlbabel check --dialect postgres
 ```
@@ -54,6 +55,9 @@ sqlbabel check: found 1 problem
   number of arguments to a built-in function or `OVER` after a scalar function: the `SBL04xx`
   codes. The name and type checks shared with other dialects are not reported for SQLite yet,
   since SQLite accepts their errors in code it never compiles, such as a CTE no query reads.
+- With `--dialect sqlserver`, syntax SQLBabel cannot parse also produces `SBL0001`.
+  A successful check does not guarantee that SQL Server can run the batch.
+  `convert` does not accept SQL Server input.
 
 `convert --dialect postgres` and `convert --dialect sqlite` report the same rules, and refuse the
 statement, before they convert anything.
@@ -62,11 +66,11 @@ statement, before they convert anything.
 
 | Option | Meaning |
 |--------|---------|
-| `--dialect snowflake\|postgres\|sqlite` | The dialect the SQL is written in. Default `snowflake`. `databricks`, `duckdb`, `clickhouse` and `bigquery` are refused with exit status `2`: `check` has no rules for them yet. |
+| `--dialect snowflake\|postgres\|sqlite\|sqlserver` | The dialect the SQL is written in. Default `snowflake`. `sqlserver` checks syntax only. `databricks`, `duckdb`, `clickhouse` and `bigquery` are refused with exit status `2`. |
 | `--format text\|json` | Print the report as text for people or JSON for programs. Default `text`. |
 | `--json` | The same as `--format json`. |
 | `--color auto\|always\|never` | Colour diagnostics. Default `auto`: only on a terminal, honouring `NO_COLOR` and `CLICOLOR_FORCE`. |
-| `--max-call-depth <n>` | Refuse function calls nested more than `n` deep with [`SBL0107`](/docs/diagnostics/reference/#sbl0107). Default `256`, at most `512`, the parser's fixed nesting limit. |
+| `--max-call-depth <n>` | Snowflake only. Refuse function calls nested more than `n` deep with [`SBL0107`](/docs/diagnostics/reference/#sbl0107). Default `256`, at most `512`, the parser's fixed nesting limit. |
 
 With `--json`, `check` prints `{"ok": …, "diagnostics": [...]}`. See
 [JSON output](/docs/diagnostics/overview/#json-output).

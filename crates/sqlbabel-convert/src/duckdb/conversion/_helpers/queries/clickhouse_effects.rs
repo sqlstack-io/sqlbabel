@@ -1,10 +1,11 @@
 //! The statements of a DuckDB effect case on tables it creates, as ClickHouse statements.
 
+use crate::analysis::main::conversion_depth::conversion_depth;
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_parse::clickhouse::parse::main::parse::parse;
-use sqlbabel_syntax::{Expression, ExpressionWalk};
+use sqlbabel_syntax::Expression;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::target_type;
 use crate::duckdb::conversion::_helpers::queries::clickhouse::{
@@ -211,7 +212,7 @@ impl Tables {
 }
 
 fn tree(item: &Expression) -> Result<Value, Refusal> {
-    if item.tree_depth() > MAX_TREE_DEPTH {
+    if conversion_depth(item)? > MAX_TREE_DEPTH {
         return Err(unsupported("statement depth"));
     }
     serde_json::to_value(item).map_err(|error| unsupported(&error.to_string()))

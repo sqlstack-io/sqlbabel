@@ -8,7 +8,7 @@ use crate::lineage::tests::helpers::typed_column;
 use crate::lineage::tests::test_types::TypedShopSchema;
 
 /// The one statement SQL Server's parser reads from `sql`.
-fn sqlserver_statement(sql: &str) -> sqlbabel_syntax::Expression {
+pub(crate) fn sqlserver_statement(sql: &str) -> sqlbabel_syntax::Expression {
     let parsed = sqlbabel_syntax_sqlserver::parse_strict(sql)
         .unwrap_or_else(|failure| panic!("{sql}: {failure:?}"));
     assert!(parsed.gaps.is_empty(), "{sql}: {:?}", parsed.gaps);

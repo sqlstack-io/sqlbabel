@@ -1,9 +1,10 @@
 //! `convert_statement`: DuckDB SQL for one SQLite statement, or the first refusal.
 
+use crate::analysis::main::conversion_depth::conversion_depth;
 use sqlbabel_blocks::checking::main::check_printed::check_printed;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
-use sqlbabel_syntax::{Expression, ExpressionWalk};
+use sqlbabel_syntax::Expression;
 
 use crate::sqlite::conversion::_helpers::queries::query::statement;
 use crate::sqlite::conversion::_helpers::support::parameters::bind_parameters;
@@ -17,7 +18,7 @@ pub(crate) fn convert_statement(
     source: &str,
     bound: (&[(String, String)], bool),
 ) -> Result<Converted, Refusal> {
-    let depth = tree.tree_depth();
+    let depth = conversion_depth(tree)?;
     if depth > MAX_TREE_DEPTH {
         return Err(Refusal {
             construct: None,

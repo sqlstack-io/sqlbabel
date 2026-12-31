@@ -1,16 +1,17 @@
 //! The bound on how deep a converted tree may nest, checked before conversion recurses into it.
 
+use crate::analysis::main::conversion_depth::conversion_depth;
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
-use sqlbabel_syntax::{Expression, ExpressionWalk};
+use sqlbabel_syntax::Expression;
 
 use crate::snowflake::conversion::_helpers::support::tree::node_construct;
 use crate::snowflake::conversion::constants::MAX_TREE_DEPTH;
 
 /// Nothing, or a budget refusal when `tree` nests deeper than conversion can recurse safely.
 pub(crate) fn within_depth(tree: &Expression) -> Result<(), Refusal> {
-    let depth = tree.tree_depth();
+    let depth = conversion_depth(tree)?;
     match depth > MAX_TREE_DEPTH {
         false => Ok(()),
         true => Err(Refusal {

@@ -53,6 +53,21 @@ impl SetQuantifier {
     }
 }
 
+/// Spelling before a qualified call's arguments, without an aggregate or deduplication claim.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ArgumentModifier {
+    All,
+    Distinct,
+}
+
+/// Qualified call spelling without a claim about aggregate semantics.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ModifiedCall {
+    pub modifier: ArgumentModifier,
+    pub call: Function,
+}
+
 /// A scalar function call not recognized as a dedicated `Expression` variant.
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct Function {
