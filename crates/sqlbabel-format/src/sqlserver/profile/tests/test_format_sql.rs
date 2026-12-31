@@ -5,8 +5,92 @@ use crate::sqlserver::profile::constants::{BATCH_SEPARATOR_FAILURE, OPAQUE_STATE
 use crate::sqlserver::profile::tests::test_types;
 
 #[test]
+fn given_user_type_identifiers_when_formatting_then_their_case_survives_reformatting() {
+    let test_cases = [
+        test_types::TypeNameTestCase {
+            description: "schema and type identifiers that resemble keywords",
+            expected_names: &[
+                "date.quantity",
+                "time.quantity",
+                "timestamp.quantity",
+                "dbo.date",
+                "[sys].[Xml]",
+            ],
+            statements: &[
+                "DECLARE @x ?",
+                "SELECT CAST(NULL AS ?)",
+                "SELECT CONVERT(?, NULL)",
+                "CREATE TABLE orders(v ?)",
+                "CREATE PROCEDURE dbo.p @x ? AS SELECT @x",
+                "CREATE FUNCTION dbo.f(@x ?) RETURNS int AS BEGIN RETURN 1 END",
+            ],
+        },
+        test_types::TypeNameTestCase {
+            description: "an XML collection or its schema can be a type or keyword",
+            expected_names: &[
+                "(date)",
+                "(time)",
+                "(int)",
+                "(max)",
+                "(row)",
+                "(type)",
+                "([select])",
+                "(dbo.content)",
+                "(dbo.document)",
+                "(CONTENT date)",
+                "(DOCUMENT time)",
+                "(date.time)",
+                "([a, b])",
+                "(\"date\")",
+            ],
+            statements: &[
+                "DECLARE @x xml?",
+                "DECLARE @x sys.[xml]?",
+                "SELECT CAST(NULL AS xml?)",
+                "SELECT CONVERT(xml?, NULL)",
+                "CREATE TABLE orders(v xml?)",
+            ],
+        },
+    ];
+    for test_case in test_cases {
+        for statement in test_case.statements {
+            for (index, name) in test_case.expected_names.iter().enumerate() {
+                let sql = statement.replace('?', name);
+                let formatted = format_outcome(&sql, FormatDialect::SqlServer, None)
+                    .expect(test_case.description);
+                assert!(
+                    formatted.contains(test_case.expected_names[index]),
+                    "{}: {sql} became {formatted}",
+                    test_case.description
+                );
+                assert_eq!(
+                    format_outcome(&formatted, FormatDialect::SqlServer, None),
+                    Ok(formatted),
+                    "{}: {sql}",
+                    test_case.description
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_refused() {
     let test_cases = [
+        test_types::FormatSqlTestCase {
+            description: "an XML collection named max retains its case",
+            sql: "select convert(sys.[xml](max), NULL)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Ok("SELECT CONVERT(sys.[xml](max), NULL)"),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a bare type keeps keyword casing beside the same word as a collection name",
+            sql: "declare @x date, @y xml(date)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Ok("DECLARE @x DATE, @y XML(date)"),
+        },
         test_types::FormatSqlTestCase {
             description: "SQL Server bracketed names stay as written, a keyword inside brackets included",
             sql: "select [Order Id], [select] from [dbo].[Orders] o",
@@ -259,8 +343,45 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("CREATE INDEX ix ON t(c)"),
         },
         test_types::FormatSqlTestCase {
-            description: "CREATE STATISTICS is kept opaque by the parser and refused",
+            description: "a qualified call retains the refusal at the authored modifier",
+            sql: "select N'猫', dbo.f(/* ALL */ DiStInCt 1)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(
+                "formatter could not parse SQL: Incorrect syntax near 'DiStInCt'.",
+            ),
+        },
+        test_types::FormatSqlTestCase {
+            description: "write TOP still refuses layout before its assignment is read",
+            sql: "update top (2) items set v=dbo.f(all 1)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a result clause on a union still refuses layout",
+            sql: "select 1 union select 2 for json path",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "CREATE STATISTICS still refuses layout with structured operands",
             sql: "create statistics s on t (c)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a nested text write refuses layout for the whole batch",
+            sql: "if 1=1 writetext items.body @p 'x'",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a SET mutator has no layout even when the declaration does",
+            sql: "declare @doc xml; set @doc.modify('delete /items/item')",
             line_width: None,
             dialect: FormatDialect::SqlServer,
             expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
@@ -289,11 +410,11 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             ),
         },
         test_types::FormatSqlTestCase {
-            description: "PRINT is kept opaque by the parser and refused",
+            description: "PRINT preserves the string argument (CU28 receipt 3b2302291a08)",
             sql: "print 'x'",
             line_width: None,
             dialect: FormatDialect::SqlServer,
-            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+            expected_outcome: Ok("print 'x'"),
         },
         test_types::FormatSqlTestCase {
             description: "a procedure name keeps its case before its parameter list",
@@ -303,7 +424,7 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("CREATE PROCEDURE p(@a int)\nAS\nSELECT @a"),
         },
         test_types::FormatSqlTestCase {
-            description: "UPDATE STATISTICS is kept opaque by the parser and refused",
+            description: "UPDATE STATISTICS still refuses layout with structured operands",
             sql: "update statistics t (ix)",
             line_width: None,
             dialect: FormatDialect::SqlServer,
@@ -315,6 +436,20 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             line_width: None,
             dialect: FormatDialect::SqlServer,
             expected_outcome: Ok("DELETE t FROM t JOIN s(nolock) ON t.a = s.a"),
+        },
+        test_types::FormatSqlTestCase {
+            description: "each UPDATE operator stays with its own target and value",
+            sql: "update t set x+=1,y=3,z^=2",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Ok("UPDATE t SET x += 1, y = 3, z ^= 2"),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a qualified target and a comment before a compound operator keep their boundaries",
+            sql: "UPDATE items SET [x].[y]+=-3,z /* c */&=1",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Ok("UPDATE items SET [x].[y] += -3, z /* c */ &= 1"),
         },
         test_types::FormatSqlTestCase {
             description: "an UPDATE's joined table keeps its case before an old-style hint",
@@ -391,11 +526,12 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("SELECT *\nFROM t OPTION(MAXDOP 1)"),
         },
         test_types::FormatSqlTestCase {
-            description: "a SQL Server statement the parser keeps as opaque text is refused",
+            // SQL Server 2022 CU28: use_hint_cu28_receipts.jsonl, 549db7ff3ffa.
+            description: "OPTIMIZE FOR UNKNOWN stays with its SELECT",
             sql: "SELECT * FROM t OPTION (OPTIMIZE FOR UNKNOWN)",
             line_width: None,
             dialect: FormatDialect::SqlServer,
-            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+            expected_outcome: Ok("SELECT *\nFROM t OPTION(OPTIMIZE FOR UNKNOWN)"),
         },
     ];
     for test_case in test_cases {
