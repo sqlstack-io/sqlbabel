@@ -4,9 +4,6 @@ use sqlbabel_tree::operations::models::{
     BelowZero, FloatSource, NumberType, OnePower, Operation, PowerLimit, PowerRules,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
-use sqlbabel_tree::writing::models::Warehouse;
-
-use crate::writers::constants::NEAR_ONE;
 
 /// Whether `node` is a power, or one that may hide a failure.
 pub(crate) fn is_power(node: &Node) -> bool {
@@ -21,14 +18,6 @@ pub(crate) fn is_power(node: &Node) -> bool {
         } => operands.iter().any(is_power),
         _ => false,
     }
-}
-
-/// Whether a power of `base` may be further off than the approved difference allows: on ClickHouse, for every base but a written number that is not close to 1.
-pub(crate) fn may_be_far_off(rules: PowerRules, base: &Node, warehouse: Warehouse) -> bool {
-    let has_clickhouse = warehouse == Warehouse::ClickHouse
-        || rules.measured_max_ulps_near_one > rules.measured_max_ulps;
-    let is_near_one = |value: f64| (value.abs() - 1.0).abs() <= NEAR_ONE;
-    has_clickhouse && written(base).is_none_or(is_near_one)
 }
 
 /// Every way to say this power that gives the same answers on these two sides. A rule for a base or an exponent that a side can never be does not matter.

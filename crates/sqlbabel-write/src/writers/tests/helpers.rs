@@ -1,8 +1,8 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Nulls, NumberType,
-    OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick, RemainderSign, Rounding,
-    Steps, ToFloatRule, WholeType,
+    BelowZero, DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Nulls,
+    NumberType, OnZero, OnePower, Operation, Operator, PastFloat, PastRounding, PastType, Pick,
+    PowerLimit, PowerRules, RemainderSign, Rounding, Steps, ToFloatRule, WholeType,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -323,6 +323,24 @@ pub(crate) fn wrapping_pmod() -> Node {
             sign: RemainderSign::NegativeWhenBothAreOrWraps,
             on_zero: OnZero::Error,
         },
+        operands: ["a", "b"].map(plain_column).to_vec(),
+    }
+}
+
+/// DuckDB's power of two floating-point columns.
+pub(crate) fn float_power() -> Node {
+    Node::Operation {
+        operation: Operation::Power(PowerRules {
+            zero_to_negative: PowerLimit::Float,
+            zero_to_minus_infinity: PowerLimit::Float,
+            negative_to_fraction: BelowZero::Nan,
+            minus_infinity_to_fraction: PowerLimit::Float,
+            negative_to_nan: BelowZero::Nan,
+            one: OnePower::One,
+            past: PastFloat::InfinityOrZero,
+            measured_max_ulps: 1,
+            measured_max_ulps_near_one: 1,
+        }),
         operands: ["a", "b"].map(plain_column).to_vec(),
     }
 }

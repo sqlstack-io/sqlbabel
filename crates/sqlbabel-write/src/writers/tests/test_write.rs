@@ -7,16 +7,16 @@ use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
-    FLOAT_LIMITS, LONG_DIGITS, MISSED_ZERO, NULL_OVER_ZERO, QUOTIENT_DECIMALS, ROUNDED_DOWN,
-    TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD,
+    FLOAT_LIMITS, LONG_DIGITS, MISSED_ZERO, NULL_OVER_ZERO, POWER_DIGITS, QUOTIENT_DECIMALS,
+    ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
-    column_times_divide, digit_divide, divide_to_one_decimal, float_divide, greatest_beside_digit,
-    plain_column, postgres_arithmetic, postgres_divide, unsigned_round, whole_add, whole_sum,
-    wrapping_negate, wrapping_pmod,
+    column_times_divide, digit_divide, divide_to_one_decimal, float_divide, float_power,
+    greatest_beside_digit, plain_column, postgres_arithmetic, postgres_divide, unsigned_round,
+    whole_add, whole_sum, wrapping_negate, wrapping_pmod,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -494,6 +494,66 @@ fn given_a_floating_point_divide_when_writing_then_each_difference_is_named_only
             expected_differences: Err(Refusal::OnlyWithDifference {
                 operation: "number as floating point",
                 difference: LONG_DIGITS.name,
+            }),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_power_when_writing_then_its_last_digits_are_named_and_nothing_calculates_with_it() {
+    let refused = || {
+        Err(Refusal::OnlyWithDifference {
+            operation: "power",
+            difference: POWER_DIGITS.name,
+        })
+    };
+    let test_cases = [
+        DifferenceTestCase {
+            description: "the warehouses' last digits can differ, which is named",
+            node: float_power(),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![POWER_DIGITS]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that and names it",
+            node: float_power(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: refused(),
+        },
+        DifferenceTestCase {
+            description: "a calculation could make the gap larger",
+            node: float_divide(plain_column("a"), float_power()),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "calculating with a power",
+            }),
+        },
+        DifferenceTestCase {
+            description: "so could one around a mark",
+            node: float_divide(
+                Node::Operation {
+                    operation: Operation::MayHideFailure(Hides::BesideNull),
+                    operands: vec![float_power()],
+                },
+                plain_column("a"),
+            ),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "calculating with a power",
             }),
         },
     ];

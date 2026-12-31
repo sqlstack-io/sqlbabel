@@ -102,7 +102,7 @@ as:
 Between floating-point numbers the operations are `add floating-point numbers` and so on, `divide
 floating-point numbers`, `negate a floating-point number`, `absolute value of a floating-point number`, `sign of a
 floating-point number`, whose answer is floating point too and NaN for NaN, `greatest floating-point number`, `least
-floating-point number`, `square root` and `round a floating-point number`. Each one's answer is
+floating-point number`, `square root`, `power` and `round a floating-point number`. Each one's answer but a power's is
 rounded once, to the width `result` says, and of two numbers as near, to the one whose last bit is 0. They have:
 
 - `past`: what an answer too large for the width, or rounded to zero from another number, becomes:
@@ -114,6 +114,17 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   is `has no sign`. The two are different answers, because 1 divided by them can be two different infinities.
 - `below_zero` of a `square root`: `error` or `NaN`. The root of -0 is -0. An `error` is a failure of its own, "square root
   of a negative number", so failing for another reason is wrong.
+- `zero_to_negative`, `zero_to_minus_infinity`, `negative_to_fraction`, `minus_infinity_to_fraction`, `negative_to_nan`
+  and `one` of a `power`: the cases that warehouses answer differently, each `error`, `infinity`, `NaN` or `1`. 0 to a
+  power below zero is infinity, with the sign of the 0 when the power is odd. `one` is 1 to the power of NaN, and 1 or -1 to
+  the power of an infinity.
+- `measured_max_ulps` and `measured_max_ulps_near_one` of a `power`: how many neighbouring 64-bit numbers the
+  warehouse's answer may be from the exact one rounded once. No warehouse promises the last digits of a power, so these are the most
+  that was measured, and not a promise. The second is for a base whose size is within 1/16 of 1, where ClickHouse was up to 89 off
+  and is 2 off at most elsewhere. The others are 1 off at most. Two warehouses are then up to both limits apart, which is the known
+  difference "last digits of a power". 0, infinity, NaN, NULL and failures have no such room. Calculating with a power could make the
+  gap any size, so that is refused. A column to a written 2 is one multiply on Snowflake, Databricks, BigQuery and
+  ClickHouse, so it is required to be `multiply floating-point numbers` there, with no room at all.
 - `nan` of a `greatest floating-point number` or a `least floating-point number`: `wins` when one NaN makes the answer NaN,
   or `skipped` when only NaNs do. Of 0 and -0, the first is the answer.
 - `as_float` in `types`: how each side that is another type becomes floating point first. `nearest` rounds
@@ -155,7 +166,8 @@ around the number written beside a column. Floating-point columns are tested on 
 type, answers halfway between two numbers and just past it, and answers just past both ends. Rounding one is tested
 on both signs of whole numbers, of halves and of the numbers next to them, near zero and where the numbers stop
 having halves. A square root is tested on whole roots, both ends, numbers just below zero and those whose exact
-roots come closest to the middle of two floating-point ones. One of a sum or a quotient is tested on answers at, beside and only just reaching each half, and a
+roots come closest to the middle of two floating-point ones. A power is tested on every pair of special numbers, on numbers near 1 to huge
+powers, on both sides of the edge of `measured_max_ulps_near_one`, and on answers closest to the middle of two floating-point ones. One of a sum or a quotient is tested on answers at, beside and only just reaching each half, and a
 column that is rounded before it divides on each of its values beside a finite number and NaN. An exact column
 beside one is tested on numbers next to the middle of two floating-point ones, where rounding twice shows. Nobody lists them, so none can be left out.
 

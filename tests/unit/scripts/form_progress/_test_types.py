@@ -191,3 +191,21 @@ class NegativeRootTestCase:
     number: str
     theirs: Answer
     expected_outcome: str
+
+
+@dataclass(frozen=True)
+class PowerTestCase:
+    description: str
+    sql: str
+    row: Row
+    expected_answer: str
+    expected_errors: frozenset[str]
+
+
+@dataclass(frozen=True)
+class PowerDigitsTestCase:
+    description: str
+    row: Row
+    theirs: float
+    target: str
+    expected_outcome: str

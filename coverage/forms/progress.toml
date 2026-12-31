@@ -892,50 +892,50 @@ duckdb = { read = 13 }
 "a whole number of more than 64 bits on ClickHouse" = "ClickHouse takes no power of one"
 
 [power.readers]
-snowflake = { not_tested = 30 }
-databricks = { not_tested = 33 }
-bigquery = { not_tested = 25 }
-postgres = { not_tested = 32 }
-clickhouse = { not_tested = 43 }
-duckdb = { not_tested = 46 }
+snowflake = { read = 30 }
+databricks = { read = 33 }
+bigquery = { read = 25 }
+postgres = { read = 32 }
+clickhouse = { read = 43 }
+duckdb = { read = 46 }
 
 [power.directions]
-"snowflake to snowflake" = { not_tested = 30 }
-"snowflake to databricks" = { not_tested = 30 }
-"snowflake to bigquery" = { not_tested = 30 }
-"snowflake to postgres" = { not_tested = 30 }
-"snowflake to clickhouse" = { refused = 19, not_tested = 11 }
-"snowflake to duckdb" = { not_tested = 30 }
-"databricks to snowflake" = { not_tested = 33 }
-"databricks to databricks" = { not_tested = 33 }
-"databricks to bigquery" = { not_tested = 33 }
-"databricks to postgres" = { not_tested = 33 }
-"databricks to clickhouse" = { refused = 29, not_tested = 4 }
-"databricks to duckdb" = { not_tested = 33 }
-"bigquery to snowflake" = { not_tested = 25 }
-"bigquery to databricks" = { not_tested = 25 }
-"bigquery to bigquery" = { not_tested = 25 }
-"bigquery to postgres" = { not_tested = 25 }
-"bigquery to clickhouse" = { refused = 22, not_tested = 3 }
-"bigquery to duckdb" = { not_tested = 25 }
-"postgres to snowflake" = { not_tested = 32 }
-"postgres to databricks" = { not_tested = 32 }
-"postgres to bigquery" = { not_tested = 32 }
-"postgres to postgres" = { not_tested = 32 }
-"postgres to clickhouse" = { refused = 31, not_tested = 1 }
-"postgres to duckdb" = { not_tested = 32 }
-"clickhouse to snowflake" = { refused = 39, not_tested = 4 }
-"clickhouse to databricks" = { refused = 39, not_tested = 4 }
-"clickhouse to bigquery" = { refused = 39, not_tested = 4 }
-"clickhouse to postgres" = { refused = 39, not_tested = 4 }
-"clickhouse to clickhouse" = { refused = 39, not_tested = 4 }
-"clickhouse to duckdb" = { refused = 39, not_tested = 4 }
-"duckdb to snowflake" = { refused = 4, not_tested = 42 }
-"duckdb to databricks" = { refused = 4, not_tested = 42 }
-"duckdb to bigquery" = { not_tested = 46 }
-"duckdb to postgres" = { not_tested = 46 }
-"duckdb to clickhouse" = { refused = 45, not_tested = 1 }
-"duckdb to duckdb" = { not_tested = 46 }
+"snowflake to snowflake" = { exact = 10, known_difference = 20 }
+"snowflake to databricks" = { exact = 10, known_difference = 20 }
+"snowflake to bigquery" = { exact = 8, known_difference = 22 }
+"snowflake to postgres" = { exact = 8, known_difference = 22 }
+"snowflake to clickhouse" = { exact = 10, known_difference = 20 }
+"snowflake to duckdb" = { exact = 10, known_difference = 20 }
+"databricks to snowflake" = { exact = 3, known_difference = 30 }
+"databricks to databricks" = { exact = 3, known_difference = 30 }
+"databricks to bigquery" = { exact = 1, known_difference = 32 }
+"databricks to postgres" = { exact = 1, known_difference = 32 }
+"databricks to clickhouse" = { exact = 3, known_difference = 30 }
+"databricks to duckdb" = { exact = 3, known_difference = 30 }
+"bigquery to snowflake" = { exact = 1, known_difference = 24 }
+"bigquery to databricks" = { exact = 1, known_difference = 24 }
+"bigquery to bigquery" = { exact = 2, known_difference = 23 }
+"bigquery to postgres" = { exact = 1, known_difference = 24 }
+"bigquery to clickhouse" = { exact = 1, known_difference = 24 }
+"bigquery to duckdb" = { exact = 1, known_difference = 24 }
+"postgres to snowflake" = { known_difference = 32 }
+"postgres to databricks" = { known_difference = 32 }
+"postgres to bigquery" = { known_difference = 32 }
+"postgres to postgres" = { known_difference = 32 }
+"postgres to clickhouse" = { known_difference = 32 }
+"postgres to duckdb" = { known_difference = 32 }
+"clickhouse to snowflake" = { exact = 3, known_difference = 40 }
+"clickhouse to databricks" = { exact = 3, known_difference = 40 }
+"clickhouse to bigquery" = { exact = 1, known_difference = 42 }
+"clickhouse to postgres" = { exact = 1, known_difference = 42 }
+"clickhouse to clickhouse" = { exact = 3, known_difference = 40 }
+"clickhouse to duckdb" = { exact = 3, known_difference = 40 }
+"duckdb to snowflake" = { known_difference = 42, refused = 4 }
+"duckdb to databricks" = { known_difference = 42, refused = 4 }
+"duckdb to bigquery" = { known_difference = 46 }
+"duckdb to postgres" = { known_difference = 46 }
+"duckdb to clickhouse" = { known_difference = 46 }
+"duckdb to duckdb" = { known_difference = 46 }
 
 [remainder-never-negative.not_covered]
 "ch.functions.arithmetic.pmodornull" = "what it gives where positiveModulo fails was not measured"

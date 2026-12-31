@@ -69,13 +69,9 @@ pub const MISSED_ZERO: KnownDifference = KnownDifference {
 pub const POWER_DIGITS: KnownDifference = KnownDifference {
     name: "last digits of a power",
     reason: "Warehouses do not agree on the last digits of a power, and none promises them. The limits are the most that was measured on real warehouses, and not a promise. 0, infinity, NaN, NULL and errors are the same.",
-    largest_gap: "measured: 2 neighbouring 64-bit floating-point numbers, or 3 when one side is ClickHouse",
+    largest_gap: "measured: 2 neighbouring 64-bit floating-point numbers, 3 when one side is ClickHouse, or 90 (about the 14th digit) when one side is ClickHouse and the size of the number raised is within 0.0625 of 1",
 };
 
-/// What is refused where ClickHouse may be much further from the exact answer than `POWER_DIGITS` allows. No approved difference covers it.
-pub(crate) const POWER_NEAR_ONE: &str = "a ClickHouse power of a number that may be close to 1";
-/// How far from 1 the size of a number is, at the most, where ClickHouse was measured to be that far off.
-pub(crate) const NEAR_ONE: f64 = 0.0625;
 /// What is refused where a calculation uses a power, whose last digits it could make larger.
 pub(crate) const POWER_INSIDE: &str = "calculating with a power";
 /// What is refused where a warehouse may miss the failure of a square root, which no approved difference covers.

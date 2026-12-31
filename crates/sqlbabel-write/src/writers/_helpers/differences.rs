@@ -33,13 +33,12 @@ use crate::writers::_helpers::narrowed::{
     in_own_type, narrowed, on_written_types, tightened, wastes_digits, written_type,
 };
 use crate::writers::_helpers::own_conversion::{converts_itself, extreme_of_decimals};
-use crate::writers::_helpers::power::{is_power, may_be_far_off};
+use crate::writers::_helpers::power::is_power;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS,
-    NULL_OVER_ZERO, NULL_SKIPPED, POWER_DIGITS, POWER_INSIDE, POWER_NEAR_ONE, QUOTIENT_DECIMALS,
-    ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, UNNOTICED_ROOT, WRAPPED,
-    WRAPPED_PMOD,
+    NULL_OVER_ZERO, NULL_SKIPPED, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, ROUNDED_DOWN,
+    TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, UNNOTICED_ROOT, WRAPPED, WRAPPED_PMOD,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -156,15 +155,7 @@ fn settle_inside(
     {
         let usual = (pick == Pick::Greatest) == (nan == NanBeside::Wins);
         extreme_without_conversions(operands, usual, target.warehouse)
-    } else if let Operation::Power(rules) = source {
-        if operands
-            .first()
-            .is_none_or(|base| may_be_far_off(rules, base, target.warehouse))
-        {
-            return Err(Refusal::NoRecipe {
-                operation: POWER_NEAR_ONE,
-            });
-        }
+    } else if let Operation::Power(_) = source {
         if target.differences == Differences::Refused {
             return Err(Refusal::OnlyWithDifference {
                 operation: operation_name(source),
