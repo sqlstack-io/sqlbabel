@@ -13,6 +13,7 @@ use sqlbabel_tree::operations::models::{
     DecimalType, DivideResult, NumberType, OnZero, Operation, Operator, PastRounding, PastType,
     Steps, WholeType,
 };
+use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::{Piece, Warehouse};
@@ -76,7 +77,7 @@ fn settle_inside(
             used.push(difference);
         }
     }
-    let source = *operation;
+    let source = never_over_zero(*operation, &operands);
     if let Operation::MayHideDivideByZero(_) = source
         && let [noticing] = operands.as_slice()
     {
@@ -179,11 +180,26 @@ fn other_side(operation: Operation, position: usize) -> Option<DecimalType> {
     }
 }
 
+/// `operation`, with an ordinary error on zero when its divisor is a written number other than zero, which NULL is never divided by.
+fn never_over_zero(operation: Operation, operands: &[Node]) -> Operation {
+    if operands.get(1).is_some_and(is_nonzero_number) {
+        plain_on_zero(operation).unwrap_or(operation)
+    } else {
+        operation
+    }
+}
+
 /// The same divide with an ordinary error on zero, when `recipe` writes that.
 fn null_over_zero(
     operation: Operation,
     recipe: fn(Operation) -> Option<Vec<Piece>>,
 ) -> Option<(Operation, KnownDifference)> {
+    let other = plain_on_zero(operation)?;
+    recipe(other).map(|_| (other, NULL_OVER_ZERO))
+}
+
+/// The same divide with an ordinary error on zero. `None` when it is not one that fails even for NULL.
+fn plain_on_zero(operation: Operation) -> Option<Operation> {
     let mut other = operation;
     let (Operation::ExactDivide { on_zero, .. }
     | Operation::WholeDivide { on_zero, .. }
@@ -195,7 +211,7 @@ fn null_over_zero(
         return None;
     }
     *on_zero = OnZero::Error;
-    recipe(other).map(|_| (other, NULL_OVER_ZERO))
+    Some(other)
 }
 
 /// The same calculation with every step exact, when `recipe` writes that.

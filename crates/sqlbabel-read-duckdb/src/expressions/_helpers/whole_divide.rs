@@ -4,9 +4,9 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::models::{
     DecimalType, NumberType, OnZero, Operation, RemainderSign,
 };
-use sqlbabel_tree::tree::main::can_divide_by_zero::can_divide_by_zero;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
+use crate::expressions::_helpers::hidden::between;
 use crate::expressions::_helpers::typed::is_plain;
 use crate::expressions::_helpers::whole::{as_decimal, common_type, whole_sides};
 use crate::expressions::models::Kind;
@@ -33,8 +33,7 @@ pub(crate) fn asked(expression: &Expression) -> Option<(Asked, &Expression, &Exp
                 &sides.right,
             ));
         }
-        Expression::Operator(sides)
-            if matches!(sides.operator.as_deref(), Some(Expression::Var(name)) if name.this == "//") =>
+        Expression::Operator(sides) if matches!(sides.operator.as_deref(), Some(Expression::Var(name)) if name.this == "//") =>
         {
             return Some((Asked::WholeDivide, &sides.this, &sides.expression));
         }
@@ -67,7 +66,7 @@ pub(crate) fn whole_divide(
             [left_type, right_type, result].map(NumberType::Whole),
             on_zero,
         );
-        return Ok((node(operation, left, right)?, Kind::Whole(result)));
+        return Ok((between(operation, left, right), Kind::Whole(result)));
     }
     let has_decimal = [left_kind, right_kind]
         .iter()
@@ -93,7 +92,7 @@ pub(crate) fn whole_divide(
         [left_type, right_type, result].map(NumberType::Decimal),
         on_zero,
     );
-    Ok((node(operation, left, right)?, Kind::Decimal(result)))
+    Ok((between(operation, left, right), Kind::Decimal(result)))
 }
 
 fn operation(
@@ -116,15 +115,4 @@ fn operation(
             on_zero,
         },
     }
-}
-
-/// The node, or a refusal when a side can divide by zero itself: whether that goes unnoticed here was not measured.
-fn node(operation: Operation, left: Node, right: Node) -> Result<Node, Unread> {
-    if can_divide_by_zero(&left) || can_divide_by_zero(&right) {
-        return Err(Unread::Unsupported);
-    }
-    Ok(Node::Operation {
-        operation,
-        operands: vec![left, right],
-    })
 }

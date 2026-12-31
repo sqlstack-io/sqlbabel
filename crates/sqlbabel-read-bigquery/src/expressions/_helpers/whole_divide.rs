@@ -3,11 +3,11 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::models::{NumberType, OnZero, Operation, RemainderSign};
-use sqlbabel_tree::tree::main::can_divide_by_zero::can_divide_by_zero;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::arithmetic::BIGNUMERIC;
 use crate::expressions::_helpers::divide::{NUMERIC, decimal, is_numeric};
+use crate::expressions::_helpers::hidden::between;
 use crate::expressions::_helpers::round::is_plain;
 use crate::expressions::_helpers::whole::whole_sides;
 use crate::expressions::models::Kind;
@@ -86,7 +86,7 @@ pub(crate) fn whole_divide(
         NumberType::Decimal(kind) => Kind::Decimal(kind),
         NumberType::Whole(kind) => Kind::Whole(kind),
     };
-    Ok((node(operation, left, right)?, kind))
+    Ok((between(operation, left, right), kind))
 }
 
 /// The type `kind` is divided as beside `other`, one of which is a decimal.
@@ -95,15 +95,4 @@ fn number(kind: Kind, other: Kind) -> Option<NumberType> {
         (Kind::Whole(whole), Kind::Decimal(_)) => Some(NumberType::Whole(whole)),
         _ => decimal(kind, other).map(NumberType::Decimal),
     }
-}
-
-/// The node, or a refusal when a side can divide by zero itself: whether that goes unnoticed here was not measured.
-fn node(operation: Operation, left: Node, right: Node) -> Result<Node, Unread> {
-    if can_divide_by_zero(&left) || can_divide_by_zero(&right) {
-        return Err(Unread::Unsupported);
-    }
-    Ok(Node::Operation {
-        operation,
-        operands: vec![left, right],
-    })
 }

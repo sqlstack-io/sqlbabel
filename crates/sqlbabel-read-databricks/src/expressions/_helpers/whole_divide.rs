@@ -5,10 +5,10 @@ use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::models::{
     DecimalType, NumberType, OnZero, Operation, RemainderSign, WholeType,
 };
-use sqlbabel_tree::tree::main::can_divide_by_zero::can_divide_by_zero;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::divide::decimal;
+use crate::expressions::_helpers::hidden::between;
 use crate::expressions::_helpers::typed::is_plain;
 use crate::expressions::_helpers::whole::whole_sides;
 use crate::expressions::models::Kind;
@@ -117,7 +117,7 @@ pub(crate) fn whole_divide(
         NumberType::Decimal(kind) => Kind::Decimal(kind),
         NumberType::Whole(kind) => Kind::Whole(kind),
     };
-    Ok((node(operation, left, right)?, kind))
+    Ok((between(operation, left, right), kind))
 }
 
 fn decimal_remainder(
@@ -146,15 +146,4 @@ fn number(kind: Kind, other: Kind) -> Option<NumberType> {
         (Kind::Whole(whole), Kind::Decimal(_)) => Some(NumberType::Whole(whole)),
         _ => decimal(kind, other).map(NumberType::Decimal),
     }
-}
-
-/// The node, or a refusal when a side can divide by zero itself: whether that goes unnoticed here was not measured.
-fn node(operation: Operation, left: Node, right: Node) -> Result<Node, Unread> {
-    if can_divide_by_zero(&left) || can_divide_by_zero(&right) {
-        return Err(Unread::Unsupported);
-    }
-    Ok(Node::Operation {
-        operation,
-        operands: vec![left, right],
-    })
 }

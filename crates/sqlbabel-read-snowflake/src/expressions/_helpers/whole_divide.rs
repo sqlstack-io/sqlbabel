@@ -4,9 +4,9 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::models::{
     DecimalType, NumberType, OnZero, Operation, RemainderSign,
 };
-use sqlbabel_tree::tree::main::can_divide_by_zero::can_divide_by_zero;
 use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
 
+use crate::expressions::_helpers::hidden::between;
 use crate::expressions::_helpers::round::is_plain;
 
 /// The most digits a Snowflake number holds.
@@ -50,16 +50,5 @@ pub(crate) fn remainder(
         sign: RemainderSign::Dividend,
         on_zero,
     };
-    Ok((node(operation, left, right)?, ColumnType::Decimal(result)))
-}
-
-/// The node, or a refusal when a side can divide by zero itself: whether that goes unnoticed here was not measured.
-fn node(operation: Operation, left: Node, right: Node) -> Result<Node, Unread> {
-    if can_divide_by_zero(&left) || can_divide_by_zero(&right) {
-        return Err(Unread::Unsupported);
-    }
-    Ok(Node::Operation {
-        operation,
-        operands: vec![left, right],
-    })
+    Ok((between(operation, left, right), ColumnType::Decimal(result)))
 }

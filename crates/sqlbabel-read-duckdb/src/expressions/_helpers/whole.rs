@@ -6,6 +6,7 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
+use crate::expressions::_helpers::hidden::between;
 use crate::expressions::models::Kind;
 
 /// The most bits a DuckDB whole number has.
@@ -33,16 +34,17 @@ pub(crate) fn whole_arithmetic(
     (right, right_type): (Node, WholeType),
 ) -> Result<(Node, Kind), Unread> {
     let result = common_type(left_type, right_type)?;
-    let node = Node::Operation {
-        operation: Operation::WholeArithmetic {
+    let node = between(
+        Operation::WholeArithmetic {
             operator,
             left: left_type,
             right: right_type,
             result,
             past: PastType::Error,
         },
-        operands: vec![left, right],
-    };
+        left,
+        right,
+    );
     Ok((node, Kind::Whole(result)))
 }
 
