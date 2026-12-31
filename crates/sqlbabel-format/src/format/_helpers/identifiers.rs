@@ -4,7 +4,7 @@ use serde_json::Value;
 use sqlbabel_syntax::Expression;
 
 use crate::dialects::models::Lexeme;
-use crate::format::constants::{ASSIGNMENT_OPERATOR, BINARY_OPERATOR_NODES};
+use crate::format::constants::{ASSIGNMENT_OPERATOR, BINARY_OPERATOR_NODES, COMPOUND_OPERATORS};
 
 /// The fields of a serialised identifier node.
 const IDENTIFIER_FIELDS: [&str; 4] = ["name", "quoted", "trailing_comments", "span"];
@@ -20,7 +20,7 @@ const RIGHT_FIELD: &str = "right";
 const FUNCTION_LEFT_FIELD: &str = "this";
 const FUNCTION_RIGHT_FIELD: &str = "expression";
 const COLUMN_ALIASES_FIELD: &str = "column_aliases";
-/// The field of a serialised UPDATE that holds its `column = value` pairs.
+/// The field of a serialised UPDATE that holds assignments and their optional operators.
 const SET_FIELD: &str = "set";
 /// The fields and nodes of the assignments the tree keeps outside binary operator nodes.
 const NAME_FIELD: &str = "name";
@@ -329,7 +329,7 @@ fn binary(value: &Value) -> Option<Binary> {
     })
 }
 
-/// The `=` of each assignment the tree keeps outside a binary operator node: an UPDATE's `column = value` pairs, a `SET @v = value` item, a `SELECT @v = value` item, and the value of a declared variable, a procedure parameter or an EXEC argument.
+/// Assignment operators kept outside binary nodes, including UPDATE's compound operators.
 fn assignments(value: &Value) -> Vec<Binary> {
     let after = |end: usize| Binary {
         spellings: &[ASSIGNMENT_OPERATOR],
@@ -343,8 +343,14 @@ fn assignments(value: &Value) -> Vec<Binary> {
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-        .filter_map(|pair| identifier_range(pair.as_array()?.first()?))
-        .map(|(_, end)| end);
+        .filter_map(|pair| {
+            let (_, end) = identifier_range(pair.as_array()?.first()?)?;
+            let mut binary = after(end);
+            if pair.get(2).is_some() {
+                binary.spellings = COMPOUND_OPERATORS;
+            }
+            Some(binary)
+        });
     let set_item = value
         .get(VALUE_FIELD)
         .filter(|_| value.get(KIND_FIELD).is_some_and(Value::is_null))
@@ -359,10 +365,11 @@ fn assignments(value: &Value) -> Vec<Binary> {
         })
         .and_then(|node| node_range(node.get(ALIASED_FIELD)?))
         .map(|(_, end)| end);
-    pairs
-        .chain(set_item)
+    set_item
+        .into_iter()
         .chain(select_assignment)
         .map(after)
+        .chain(pairs)
         .chain(valued(value))
         .collect()
 }

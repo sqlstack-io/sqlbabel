@@ -258,7 +258,7 @@ impl Parser<'_> {
         let mut statement: Update = update(target);
         statement.keyword_span = keyword_span;
         statement.with = with;
-        statement.set = self.set_clauses()?;
+        statement.set = self.set_clauses()?.into_iter().map(Into::into).collect();
         if self.kw("FROM") {
             let source: Select = self.select_from_clause(Select::new())?;
             statement.from_clause = source.from;

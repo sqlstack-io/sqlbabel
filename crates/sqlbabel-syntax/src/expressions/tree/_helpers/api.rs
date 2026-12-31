@@ -94,6 +94,7 @@ impl Expression {
             Expression::Exists(_) => "exists",
             Expression::MemberOf(_) => "member_of",
             Expression::Function(_) => "function",
+            Expression::ModifiedCall(_) => "modified_call",
             Expression::Upsert(_) => "upsert",
             Expression::StorageProperty(_) => "storage_property",
             Expression::Hierarchy(_) => "hierarchy",

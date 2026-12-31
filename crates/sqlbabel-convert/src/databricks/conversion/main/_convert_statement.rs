@@ -1,11 +1,12 @@
 //! `convert_statement`: DuckDB SQL for one Databricks statement, or the first refusal.
 
+use crate::analysis::main::conversion_depth::conversion_depth;
 use sqlbabel_blocks::checking::main::check_printed::check_printed;
 use sqlbabel_diagnostics::classification::models::ConstructFamily;
 use sqlbabel_diagnostics::failures::constants::RAISE_ID_MARKER;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
-use sqlbabel_syntax::{Expression, ExpressionWalk};
+use sqlbabel_syntax::Expression;
 
 use crate::databricks::conversion::_helpers::queries::query::statement;
 use crate::databricks::conversion::_helpers::support::tree::{refused, refused_function};
@@ -14,7 +15,7 @@ use crate::databricks::conversion::models::Converted;
 
 /// Converts a statement that defines every relation it reads; DuckDB must parse and bind the result.
 pub(crate) fn convert_statement(tree: &Expression) -> Result<Converted, Refusal> {
-    let depth = tree.tree_depth();
+    let depth = conversion_depth(tree)?;
     if depth > MAX_TREE_DEPTH {
         return Err(Refusal {
             construct: None,

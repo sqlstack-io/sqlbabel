@@ -1,10 +1,11 @@
 //! Convert a self-contained DuckDB query to Databricks SQL.
 
+use crate::analysis::main::conversion_depth::conversion_depth;
 use sqlbabel_blocks::macros::constants::{DECIMAL_QUOTIENT_V2, JSON_CHECKED_V7};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_parse::databricks::parse_strict;
-use sqlbabel_syntax::{Expression, ExpressionWalk};
+use sqlbabel_syntax::Expression;
 
 use crate::duckdb::conversion::_helpers::databricks::json_types::json_query;
 use crate::duckdb::conversion::_helpers::databricks::query::query;
@@ -22,7 +23,7 @@ pub(in crate::duckdb) fn convert_databricks(
     tables: Option<&serde_json::Map<String, serde_json::Value>>,
     (helper, steps): (Option<&str>, bool),
 ) -> Result<Converted, Refusal> {
-    if tree.tree_depth() > MAX_TREE_DEPTH {
+    if conversion_depth(tree)? > MAX_TREE_DEPTH {
         return Err(refused(
             "statement",
             "query exceeds the conversion depth limit".to_owned(),
