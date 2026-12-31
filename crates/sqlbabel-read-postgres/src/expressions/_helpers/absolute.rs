@@ -1,7 +1,7 @@
 //! The size of a number without its sign, and its sign.
 
 use sqlbabel_tree::operations::models::{
-    DecimalType, FloatWidth, NanSign, NumberType, Operation, SignOf, SignType,
+    DecimalType, FloatWidth, NanSign, NumberType, Operation, PastType, SignOf, SignType,
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
@@ -20,6 +20,7 @@ pub(crate) fn absolute((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unre
             Operation::Absolute {
                 value,
                 result: value,
+                past: PastType::Error,
             },
             kind,
         ),

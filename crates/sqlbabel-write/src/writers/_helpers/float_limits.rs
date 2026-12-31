@@ -3,7 +3,7 @@
 use std::num::FpCategory;
 
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, PastFloat, ToFloatRule,
+    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, PastFloat, PastType, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::models::Piece;
@@ -11,8 +11,26 @@ use sqlbabel_tree::writing::models::Piece;
 use crate::writers::constants::{FLOAT_LIMITS, LONG_DIGITS};
 use crate::writers::models::KnownDifference;
 
-/// Every way to say `operation` that gives the same answer on these operands. Limits do not matter to operands far inside them. A written divisor that is not zero never meets the zero rule, and an exact dividend is never NaN.
+/// Every way to say `operation` that gives the same answer on these operands. Limits do not matter to operands far inside them, nor to the sign of a column or a number. A written divisor that is not zero never meets the zero rule, and an exact dividend is never NaN.
 pub(crate) fn equal_operations(operation: Operation, operands: &[Node]) -> Vec<Operation> {
+    if let [Node::Column(_) | Node::Value(_)] = operands {
+        let pasts = [PastType::Wraps, PastType::Error];
+        match operation {
+            Operation::Negate { value, .. } => {
+                return pasts.map(|past| Operation::Negate { value, past }).to_vec();
+            }
+            Operation::Absolute { value, result, .. } => {
+                return pasts
+                    .map(|past| Operation::Absolute {
+                        value,
+                        result,
+                        past,
+                    })
+                    .to_vec();
+            }
+            _ => {}
+        }
+    }
     let limits = if operands.iter().all(is_far_inside) {
         with_all_limits(operation)
     } else {

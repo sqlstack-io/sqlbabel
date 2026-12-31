@@ -11,7 +11,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
             Operator::Subtract => "subtract",
             Operator::Multiply => "multiply",
         },
-        Operation::Negate(_) => "negate",
+        Operation::Negate { .. } => "negate",
         Operation::Absolute { .. } => "absolute value",
         Operation::Sign { .. } => "sign",
         Operation::Round { .. } => "round",

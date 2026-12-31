@@ -12,7 +12,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         Operation::FloatArithmetic { .. } | Operation::FloatDivide { .. } => true,
         Operation::ExactDivide { .. }
         | Operation::Round { .. }
-        | Operation::Negate(_)
+        | Operation::Negate { .. }
         | Operation::Absolute { .. }
         | Operation::WholeAbsolute { .. }
         | Operation::FloatAbsolute(_)

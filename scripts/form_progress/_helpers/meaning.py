@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from fractions import Fraction
 
-from scripts.form_progress._helpers.steps import kind_of, signed_128, steps_of
+from scripts.form_progress._helpers.steps import decimal_of, kind_of, negated, signed_128, steps_of
 from scripts.form_progress.constants import (
     ABSOLUTE,
     ABSOLUTE_WHOLE,
@@ -41,10 +41,9 @@ from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of
-from scripts.form_requirements._helpers.rounded import signed_rounded
+from scripts.form_requirements._helpers.rounded import sign_of, signed_rounded
 from scripts.form_requirements._helpers.wholes import holds, wrapped
 from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
-from scripts.form_requirements.main.sign_of import sign_of
 from scripts.form_requirements.models import DecimalType, FloatType, WholeType
 
 
@@ -140,10 +139,13 @@ def worked_out(
         return Worked(number=Fraction(0), too_large=too_large)
     if len(numbers) != len(sides) or (operand.operation == DIVIDE and not numbers[1]):
         return Worked(number=None, too_large=too_large)
-    if operand.operation == NEGATE:
-        return Worked(number=-numbers[0], too_large=too_large)
-    if operand.operation == ABSOLUTE:
-        return Worked(number=abs(numbers[0]), too_large=too_large)
+    if operand.operation in (NEGATE, ABSOLUTE):
+        opposite: Fraction = -numbers[0]
+        if wraps and operand.settings[PAST] == WRAPS:
+            stored: DecimalType = decimal_of(operand=operand.operands[0], requirement=requirement)
+            opposite = negated(number=numbers[0], kind=stored)
+        is_kept: bool = operand.operation == ABSOLUTE and numbers[0] >= 0
+        return Worked(number=numbers[0] if is_kept else opposite, too_large=too_large)
     if operand.operation == SIGN:
         return Worked(number=Fraction(sign_of(numbers[0])), too_large=too_large)
     if operand.result is None or isinstance(operand.result, FloatType):
@@ -163,10 +165,10 @@ def worked_out(
                 step=operand,
                 numbers=numbers,
                 scales=[
-                    kind.scale
+                    side.scale
                     for one in operand.operands
                     if isinstance(
-                        kind := kind_of(operand=one, requirement=requirement), DecimalType
+                        side := kind_of(operand=one, requirement=requirement), DecimalType
                     )
                 ],
             ),

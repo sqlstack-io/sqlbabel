@@ -44,10 +44,16 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         } if fits_bignumeric(result) && fits_bignumeric(value) => {
             round(value, digits, rounding, result)
         }
-        Operation::Negate(_) | Operation::FloatNegate(_) => {
-            Some(vec![Piece::Sql("-"), Piece::Operand(0)])
+        Operation::Negate {
+            past: PastType::Error,
+            ..
         }
-        Operation::Absolute { .. } | Operation::FloatAbsolute(_) => Some(filled("ABS(#)")),
+        | Operation::FloatNegate(_) => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
+        Operation::Absolute {
+            past: PastType::Error,
+            ..
+        }
+        | Operation::FloatAbsolute(_) => Some(filled("ABS(#)")),
         Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
         Operation::Sign { value, result } => sign(value, result),
         Operation::FloatSign { width, zero } => Some(float_sign(width, zero)),
@@ -95,6 +101,8 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Arithmetic { .. }
         | Operation::Round { .. }
         | Operation::WholeArithmetic { .. }
+        | Operation::Negate { .. }
+        | Operation::Absolute { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
         | Operation::MayHideDivideByZero(_) => None,

@@ -5,6 +5,7 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
+use crate::expressions::_helpers::arithmetic::past_of_sign;
 use crate::expressions::models::Kind;
 
 /// The type of its sign.
@@ -13,13 +14,14 @@ const TINY: WholeType = WholeType {
     signed: true,
 };
 
-/// `abs` gives the unsigned type of the same size for a whole number, which holds every answer.
+/// `abs` gives the unsigned type of the same size for a whole number, which holds every answer. A decimal keeps its type.
 pub(crate) fn absolute((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
     let (operation, result) = match kind {
-        Kind::Decimal(value) => (
+        Kind::Decimal(decimal) => (
             Operation::Absolute {
-                value,
-                result: value,
+                value: decimal,
+                result: decimal,
+                past: past_of_sign(&value, decimal)?,
             },
             kind,
         ),

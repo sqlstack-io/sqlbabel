@@ -10,7 +10,7 @@ pub fn operand_count(operation: Operation) -> usize {
         | Operation::WholeArithmetic { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. } => 2,
-        Operation::Negate(_)
+        Operation::Negate { .. }
         | Operation::Absolute { .. }
         | Operation::WholeAbsolute { .. }
         | Operation::FloatAbsolute(_)

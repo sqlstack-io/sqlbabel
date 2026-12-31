@@ -25,7 +25,7 @@ from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
 from scripts.form_requirements._helpers.floats import float_name
 from scripts.form_requirements._helpers.wholes import whole_name
-from scripts.form_requirements.constants import SIGNED_128_LIMIT
+from scripts.form_requirements.constants import SIGNED_128_LIMIT, STORAGE_BITS
 from scripts.form_requirements.models import DecimalType, FloatType, WholeType
 from scripts.form_requirements.types import NumberType
 
@@ -103,6 +103,13 @@ def signed_128(*, step: Step, numbers: list[Fraction], scales: list[int]) -> Fra
     if not -SIGNED_128_LIMIT <= total < SIGNED_128_LIMIT:
         raise OverflowError
     return Fraction(total, unit)
+
+
+def negated(*, number: Fraction, kind: DecimalType) -> Fraction:
+    """On ClickHouse, the smallest number the type's storage holds comes back unchanged."""
+    bits: int = next(bits for digits, bits in STORAGE_BITS.items() if kind.precision <= digits)
+    is_smallest: bool = number * 10**kind.scale == -(2 ** (bits - 1))
+    return number if is_smallest else -number
 
 
 def _wrapped(number: int) -> int:

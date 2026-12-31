@@ -29,14 +29,21 @@ pub enum Operation {
         /// What happens on the way to the answer.
         steps: Steps,
     },
-    /// A decimal of this type with the other sign.
-    Negate(DecimalType),
-    /// A decimal without its sign. The result holds every answer.
+    /// A decimal with the other sign.
+    Negate {
+        /// Its type.
+        value: DecimalType,
+        /// What it does to a calculated number past the type, at the smallest one that 32, 64, 128 or 256 bits hold. No column holds that number.
+        past: PastType,
+    },
+    /// A decimal without its sign. The result holds the answer for every number its type holds.
     Absolute {
         /// Its type.
         value: DecimalType,
         /// The answer's type.
         result: DecimalType,
+        /// The same as for a minus sign.
+        past: PastType,
     },
     /// A decimal rounded once to a written number of digits. An answer with more digits before the point than the result holds may fail or be exact.
     Round {

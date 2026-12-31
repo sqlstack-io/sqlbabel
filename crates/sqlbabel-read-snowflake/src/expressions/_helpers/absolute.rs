@@ -1,7 +1,7 @@
 //! The size of a number without its sign, and its sign.
 
 use sqlbabel_tree::operations::models::{
-    DecimalType, FloatWidth, NanSign, NumberType, Operation, SignOf, SignType,
+    DecimalType, FloatWidth, NanSign, NumberType, Operation, PastType, SignOf, SignType,
 };
 use sqlbabel_tree::tree::models::{ColumnType as Kind, Node, Unread};
 
@@ -24,7 +24,14 @@ pub(crate) fn absolute((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unre
                 precision: value.precision.max(least),
                 scale: value.scale,
             };
-            (Operation::Absolute { value, result }, Kind::Decimal(result))
+            (
+                Operation::Absolute {
+                    value,
+                    result,
+                    past: PastType::Error,
+                },
+                Kind::Decimal(result),
+            )
         }
         Kind::Float(width) => (Operation::FloatAbsolute(width), kind),
         _ => return Err(Unread::UnsupportedTypes),
