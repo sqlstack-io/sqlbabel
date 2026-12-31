@@ -6,8 +6,8 @@ use sqlbabel_tree::operations::main::exact_remainder::exact_remainder;
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, NumberType, Operation, Operator, Rounding, SignOf, SignType, Steps,
-    WholeType,
+    DecimalType, DivideResult, ExtremeOf, NumberType, Operation, Operator, Rounding, SignOf,
+    SignType, Steps, WholeType,
 };
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
@@ -316,6 +316,24 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             sign,
             on_zero,
         },
+        Operation::Extreme {
+            pick,
+            nulls,
+            value:
+                ExtremeOf::Exact {
+                    left,
+                    right,
+                    result,
+                },
+        } => Operation::Extreme {
+            pick,
+            nulls,
+            value: ExtremeOf::Exact {
+                left: number_written(0, left),
+                right: number_written(1, right),
+                result,
+            },
+        },
         Operation::Arithmetic {
             operator,
             left,
@@ -430,6 +448,10 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         }
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
+        | Operation::Extreme {
+            value: ExtremeOf::Float { .. },
+            ..
+        }
         | Operation::MayHideDivideByZero(_) => operation,
     }
 }
@@ -455,6 +477,14 @@ fn written_type(node: &Node) -> Option<DecimalType> {
             result: NumberType::Decimal(result),
             ..
         }
+        | Operation::Extreme {
+            value:
+                ExtremeOf::Exact {
+                    result: NumberType::Decimal(result),
+                    ..
+                },
+            ..
+        }
         | Operation::Remainder {
             result: NumberType::Decimal(result),
             ..
@@ -475,6 +505,7 @@ fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::Sign { .. }
         | Operation::WholeAbsolute { .. }
         | Operation::FloatRound { .. }
+        | Operation::Extreme { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => None,
     }

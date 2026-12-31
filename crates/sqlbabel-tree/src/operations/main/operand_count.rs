@@ -11,7 +11,8 @@ pub fn operand_count(operation: Operation) -> usize {
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }
         | Operation::FloatArithmetic { .. }
-        | Operation::FloatDivide { .. } => 2,
+        | Operation::FloatDivide { .. }
+        | Operation::Extreme { .. } => 2,
         Operation::Negate { .. }
         | Operation::Absolute { .. }
         | Operation::WholeAbsolute { .. }

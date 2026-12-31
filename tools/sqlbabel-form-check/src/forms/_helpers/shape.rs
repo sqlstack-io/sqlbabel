@@ -3,9 +3,9 @@
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, Hides, NanSign, NumberType,
-    OnZero, Operation, PastFloat, PastRounding, PastType, RemainderSign, Rounding, SignOf,
-    SignType, Steps, ToFloatRule, WholeType, ZeroSign,
+    DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Hides, NanBeside,
+    NanSign, Nulls, NumberType, OnZero, Operation, PastFloat, PastRounding, PastType,
+    RemainderSign, Rounding, SignOf, SignType, Steps, ToFloatRule, WholeType, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -220,6 +220,36 @@ fn operation_shape(operation: Operation) -> Json {
                 ToFloatRule::LongDigitsThenDivide => "digits to 64 bits, then divide",
             },
         }),
+        Operation::Extreme {
+            pick: _,
+            nulls,
+            value,
+        } => {
+            let nulls = match nulls {
+                Nulls::Skipped => "skipped",
+                Nulls::NullIfAny => "NULL if any",
+            };
+            match value {
+                ExtremeOf::Exact {
+                    left,
+                    right,
+                    result,
+                } => json!({
+                    "nulls": nulls,
+                    "left": exact(left),
+                    "right": exact(right),
+                    "result": exact(result),
+                }),
+                ExtremeOf::Float { width, nan } => json!({
+                    "nulls": nulls,
+                    "nan": match nan {
+                        NanBeside::Wins => "wins",
+                        NanBeside::Skipped => "skipped",
+                    },
+                    "result": float(width),
+                }),
+            }
+        }
         Operation::MayHideDivideByZero(hides) => json!({
             "hides": match hides {
                 Hides::BesideZeroOrNull => "beside zero or NULL",

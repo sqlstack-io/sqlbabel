@@ -9,7 +9,9 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         Operation::Arithmetic { operator, .. } | Operation::WholeArithmetic { operator, .. } => {
             operator != Operator::Multiply
         }
-        Operation::FloatArithmetic { .. } | Operation::FloatDivide { .. } => true,
+        Operation::FloatArithmetic { .. }
+        | Operation::FloatDivide { .. }
+        | Operation::Extreme { .. } => true,
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }

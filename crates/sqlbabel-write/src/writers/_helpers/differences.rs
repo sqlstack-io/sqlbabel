@@ -10,8 +10,8 @@ use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::main::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, NumberType, OnZero, Operation, Operator, PastRounding, PastType,
-    RemainderSign, Steps, WholeType,
+    DecimalType, DivideResult, ExtremeOf, NumberType, OnZero, Operation, Operator, PastRounding,
+    PastType, RemainderSign, Steps, WholeType,
 };
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::models::Node;
@@ -466,7 +466,19 @@ fn can_be_too_large(operation: Operation) -> bool {
         } => quotient_can_pass(dividend, divisor, result),
         Operation::WholeToDecimal { value, result } => digits_of_whole(value)
             .is_none_or(|digits| digits > result.precision.saturating_sub(result.scale)),
+        Operation::Extreme {
+            value:
+                ExtremeOf::Exact {
+                    left,
+                    right,
+                    result,
+                },
+            ..
+        } => [left, right]
+            .into_iter()
+            .any(|side| can_lose_digits(side, result)),
         Operation::ExactDivide { .. }
+        | Operation::Extreme { .. }
         | Operation::Remainder { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }
@@ -479,6 +491,18 @@ fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideDivideByZero(_) => false,
+    }
+}
+
+/// Whether a number of type `side` can have more digits before the point than `result` holds.
+fn can_lose_digits(side: NumberType, result: NumberType) -> bool {
+    if let (NumberType::Whole(side), NumberType::Whole(result)) = (side, result) {
+        return !holds_whole(result, side);
+    }
+    let whole = |kind| exact_decimal(kind).map(|kind| kind.precision.saturating_sub(kind.scale));
+    match (whole(side), whole(result)) {
+        (Some(side), Some(result)) => side > result,
+        _ => true,
     }
 }
 

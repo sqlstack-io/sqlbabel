@@ -116,6 +116,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }
+        | Operation::Extreme { .. }
         | Operation::MayHideDivideByZero(_) => None,
     }
 }

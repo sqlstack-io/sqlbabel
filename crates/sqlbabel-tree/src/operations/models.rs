@@ -183,8 +183,65 @@ pub enum Operation {
         /// How it is rounded.
         rule: ToFloatRule,
     },
+    /// The greatest or the least of two values, both converted to one type first. Of two that are equal, such as 0 and -0, the first.
+    Extreme {
+        /// Which of the two.
+        pick: Pick,
+        /// What NULL on one side does.
+        nulls: Nulls,
+        /// What the two values are.
+        value: ExtremeOf,
+    },
     /// An operation on two values, as a warehouse works it out that can answer without noticing a divide by zero in one of them. Whether it does depends on how the table is stored.
     MayHideDivideByZero(Hides),
+}
+
+/// Which of two values `Extreme` gives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Pick {
+    /// The greatest.
+    Greatest,
+    /// The least.
+    Least,
+}
+
+/// What NULL on one side of `Extreme` gives. NULL on both always gives NULL.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Nulls {
+    /// The other side.
+    Skipped,
+    /// NULL.
+    NullIfAny,
+}
+
+/// What `Extreme` compares.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ExtremeOf {
+    /// Exact numbers. One that `result` cannot hold is an error, whichever side is the answer.
+    Exact {
+        /// The first one's type.
+        left: NumberType,
+        /// The second one's type.
+        right: NumberType,
+        /// The type both become. It has every decimal of both.
+        result: NumberType,
+    },
+    /// Floating-point numbers of one width.
+    Float {
+        /// Their width.
+        width: FloatWidth,
+        /// What NaN on one side does.
+        nan: NanBeside,
+    },
+}
+
+/// What NaN beside a number gives in `Extreme`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NanBeside {
+    /// NaN.
+    Wins,
+    /// The number.
+    Skipped,
 }
 
 /// How many bits a floating-point number has.
