@@ -96,6 +96,8 @@ warehouse = "duckdb"
 refused = [
   { sql = "greatest(a, b)", a = "uint128", b = "int8" },
   { sql = "greatest(a, b)", a = "uint128", b = "int128" },
+  { sql = "greatest(a, b, 1.5)", a = "int128", b = "uint128" },
+  { sql = "greatest(a, b, 1.5)", a = "int8", b = "uint128" },
 ]
 read = { sql = "greatest(a, b)", a = "uint128", b = "uint8" }
 
@@ -796,6 +798,19 @@ constant_type = [2, 1]
 types = [
   { a = [1, 0], result = [2, 1] },
   { a = [10, 2], result = [10, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.greatest"]
+sql = "greatest(a, b, 1.5)"
+operation = "greatest"
+operands = [["a", "b"], "1.5"]
+nulls = "skipped"
+constant_type = [2, 1]
+types = [
+  { a = "int8", b = "uint8", inner = [6, 1], result = [6, 1] },
+  { a = "int32", b = "uint32", inner = [20, 1], result = [20, 1] },
 ]
 
 [[requirement]]

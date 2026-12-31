@@ -33,63 +33,31 @@ pub(crate) fn asked(expression: &Expression) -> Option<(Pick, &[Expression])> {
     Some((pick, call.args.as_slice()))
 }
 
-/// Whole numbers take the smallest type that holds every side. Beside a decimal each counts as many digits as its type has. Where decimals of different types need more than 38 digits, DuckDB rounds them without an error, so that is not read. A whole number that does not fit beside one fails.
+/// DuckDB takes one type for the first two sides, then one for that type and the third side, and so on. Every side is converted to the last of them. A whole number that does not fit it fails.
 pub(crate) fn extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kind), Unread> {
     if sides.iter().any(|(_, kind)| matches!(kind, Kind::Float(_))) {
         return float_extreme(pick, sides);
     }
-    let decimals: Vec<NumberType> = sides
+    let shared = sides
         .iter()
-        .filter_map(|(_, kind)| match kind {
-            Kind::Decimal(decimal) => Some(NumberType::Decimal(*decimal)),
-            _ => None,
-        })
-        .collect();
-    let whole = if decimals.is_empty() {
-        let kinds = sides.iter().map(|(_, kind)| Ok(*kind));
-        let shared = kinds.reduce(|held, kind| common_whole(held?, kind?));
-        Some(shared.ok_or(Unread::Unsupported)??)
-    } else {
-        None
+        .map(|(_, kind)| Ok(*kind))
+        .reduce(|held, kind| common(held?, kind?))
+        .ok_or(Unread::Unsupported)??;
+    let result = match shared {
+        Kind::Whole(whole) => NumberType::Whole(whole),
+        Kind::Decimal(decimal) => NumberType::Decimal(decimal),
+        Kind::WholeNumber(_) | Kind::Float(_) | Kind::Other => {
+            return Err(Unread::UnsupportedTypes);
+        }
     };
-    let beside_decimal = !decimals.is_empty();
-    let counted: Vec<NumberType> = sides
-        .iter()
-        .filter_map(|(_, kind)| match kind {
-            Kind::Decimal(decimal) => Some(NumberType::Decimal(*decimal)),
-            Kind::Whole(own) => Some(NumberType::Whole(*own)),
-            Kind::WholeNumber(number) => Some(NumberType::Whole(written_type(*number))),
-            Kind::Float(_) | Kind::Other => None,
-        })
-        .collect();
+    let beside_decimal = matches!(shared, Kind::Decimal(_));
     let sides = sides
         .into_iter()
         .map(|(node, kind)| match kind {
-            Kind::Decimal(decimal) => Ok((node, NumberType::Decimal(decimal))),
-            Kind::Whole(own) => Ok((node, NumberType::Whole(own))),
-            Kind::WholeNumber(number) => {
-                let own = NumberType::Whole(written_type(number));
-                Ok((node, if beside_decimal { digits(number)? } else { own }))
-            }
-            Kind::Float(_) | Kind::Other => Err(Unread::UnsupportedTypes),
+            Kind::WholeNumber(number) if beside_decimal => Ok((node, digits(number)?)),
+            _ => Ok((node, own_type(kind)?)),
         })
         .collect::<Result<Vec<(Node, NumberType)>, Unread>>()?;
-    let result = match whole {
-        Some(Kind::Whole(whole)) => NumberType::Whole(whole),
-        Some(_) => return Err(Unread::UnsupportedTypes),
-        None => {
-            let too_long = decimals.iter().any(|kind| Some(kind) != decimals.first())
-                && exact_extreme(&decimals).is_none_or(|kind| kind.precision > MAX_PRECISION);
-            if too_long {
-                return Err(Unread::UnsupportedTypes);
-            }
-            let every = exact_extreme(&counted).ok_or(Unread::UnsupportedTypes)?;
-            NumberType::Decimal(DecimalType {
-                precision: every.precision.min(MAX_PRECISION),
-                scale: every.scale,
-            })
-        }
-    };
     let of = |left, right| ExtremeOf::Exact {
         left,
         right,
@@ -111,6 +79,33 @@ fn digits(number: i64) -> Result<NumberType, Unread> {
     Ok(NumberType::Decimal(DecimalType {
         precision,
         scale: 0,
+    }))
+}
+
+/// The type of one side on its own.
+fn own_type(kind: Kind) -> Result<NumberType, Unread> {
+    match kind {
+        Kind::Decimal(decimal) => Ok(NumberType::Decimal(decimal)),
+        Kind::Whole(whole) => Ok(NumberType::Whole(whole)),
+        Kind::WholeNumber(number) => Ok(NumberType::Whole(written_type(number))),
+        Kind::Float(_) | Kind::Other => Err(Unread::UnsupportedTypes),
+    }
+}
+
+/// The type DuckDB takes for two sides. Beside a decimal, a whole number counts as many digits as its type has. Where two decimals need more than 38 digits, DuckDB rounds them without an error, so that is not read.
+fn common(left: Kind, right: Kind) -> Result<Kind, Unread> {
+    let is_decimal = |kind: Kind| matches!(kind, Kind::Decimal(_));
+    if !is_decimal(left) && !is_decimal(right) {
+        return common_whole(left, right);
+    }
+    let every =
+        exact_extreme(&[own_type(left)?, own_type(right)?]).ok_or(Unread::UnsupportedTypes)?;
+    if is_decimal(left) && is_decimal(right) && every.precision > MAX_PRECISION {
+        return Err(Unread::UnsupportedTypes);
+    }
+    Ok(Kind::Decimal(DecimalType {
+        precision: every.precision.min(MAX_PRECISION),
+        scale: every.scale,
     }))
 }
 
