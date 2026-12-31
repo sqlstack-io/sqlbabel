@@ -1,0 +1,271 @@
+# What a floating-point divide that gives infinity or NaN on zero means on each warehouse, and the types it must be tested on.
+# README.md describes the fields. Result types are the ones the real warehouse gave its own answer. DuckDB's and ClickHouse's
+# `/` is tested further under "Divide, floating point". A change here needs a reviewer's approval.
+form = "Divide, infinity on zero"
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "IEEE_DIVIDE(a, b)"
+operation = "divide floating-point numbers"
+operands = ["a", "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 9], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 20], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = [5, 2], as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = [38, 9], b = [38, 9], as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = [38, 20], b = [10, 2], as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "IEEE_DIVIDE(b, a)"
+operation = "divide floating-point numbers"
+operands = ["b", "a"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float64", b = [38, 9], as_float = { b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = [5, 2], as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "IEEE_DIVIDE(a, 3)"
+operation = "divide floating-point numbers"
+operands = ["a", "3"]
+constant_type = "int64"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "3" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "IEEE_DIVIDE(a, 0)"
+operation = "divide floating-point numbers"
+operands = ["a", "0"]
+constant_type = "int64"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "IEEE_DIVIDE(a, 1.5)"
+operation = "divide floating-point numbers"
+operands = ["a", "1.5"]
+constant_type = [2, 1]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "1.5" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "IEEE_DIVIDE(1, a)"
+operation = "divide floating-point numbers"
+operands = ["1", "a"]
+constant_type = "int64"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "IEEE_DIVIDE(a + b, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "error or zero" }, "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "IEEE_DIVIDE(a + b, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add", operands = ["a", "b"] }, "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = [10, 2], b = [10, 2], inner = [38, 9], as_float = { inner = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "IEEE_DIVIDE(a, IEEE_DIVIDE(b, a))"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "a"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "IEEE_DIVIDE(a, b / a)"
+operation = "divide floating-point numbers"
+hides = "beside NULL"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "a"], on_zero = "error", past = "error or zero" }]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "a / IEEE_DIVIDE(b, a)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "a"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "a + IEEE_DIVIDE(b, a)"
+operation = "add floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "a"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "ABS(IEEE_DIVIDE(a, b))"
+operation = "absolute value of a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ieee-divide"]
+sql = "IEEE_DIVIDE(-a, b)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "negate a floating-point number", operands = ["a"] }, "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a / b"
+operation = "divide floating-point numbers"
+operands = ["a", "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.multiplication-and-division-operators", "ch.expressions.operator.multiplication-and-division-operators-2", "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+sql = "a / 0"
+operation = "divide floating-point numbers"
+operands = ["a", "0"]
+constant_type = "uint8"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.divide"]
+sql = "divide(a, b)"
+operation = "divide floating-point numbers"
+operands = ["a", "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.divide"]
+sql = "divide(a, 0)"
+operation = "divide floating-point numbers"
+operands = ["a", "0"]
+constant_type = "uint8"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "a / b"
+operation = "divide floating-point numbers"
+operands = ["a", "b"]
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
+  { a = "int64", b = "int64", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash"]
+sql = "a / 0"
+operation = "divide floating-point numbers"
+operands = ["a", "0"]
+constant_type = "int32"
+on_zero = "infinity or NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]

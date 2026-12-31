@@ -14,6 +14,7 @@ use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::{is_plain, round};
 use crate::expressions::_helpers::functions::square_root::square_root;
+use crate::expressions::_helpers::numbers::float::ieee_divide;
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::divide;
 use crate::expressions::_helpers::operators::divide::{divisor, safe_function};
@@ -63,6 +64,10 @@ pub(crate) fn typed(
         },
         Expression::Function(call) if is_plain(call, "SQRT") => match call.args.as_slice() {
             [value] => square_root(typed(value, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "IEEE_DIVIDE") => match call.args.as_slice() {
+            [left, right] => ieee_divide(typed(left, columns)?, typed(right, columns)?),
             _ => Err(Unread::Unsupported),
         },
         Expression::Function(call) if is_plain(call, "POWER") || is_plain(call, "POW") => {

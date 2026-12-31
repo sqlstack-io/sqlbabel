@@ -48,6 +48,24 @@ pub(crate) fn float_operation(
     Ok((node, Kind::Float(width)))
 }
 
+/// `IEEE_DIVIDE`, which turns both sides into floating point whatever they are, and answers infinity or NaN where `/` fails.
+pub(crate) fn ieee_divide(
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+) -> Result<(Node, Kind), Unread> {
+    let width = FloatWidth::Double;
+    let node = between(
+        Operation::FloatDivide {
+            width,
+            on_zero: FloatOnZero::InfinityOrNan,
+            past: PastFloat::InfinityOrZero,
+        },
+        to_float(left, left_kind, width)?,
+        to_float(right, right_kind, width)?,
+    );
+    Ok((node, Kind::Float(width)))
+}
+
 /// A minus sign.
 pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     let node = Node::Operation {

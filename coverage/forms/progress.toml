@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 26
+forms_with_requirements = 27
 forms_finished = 0
 
 [absolute-value.readers]
@@ -349,6 +349,52 @@ duckdb = { read = 37 }
 "duckdb to postgres" = { exact = 5, known_difference = 32 }
 "duckdb to clickhouse" = { exact = 37 }
 "duckdb to duckdb" = { exact = 37 }
+
+[divide-infinity-on-zero.readers]
+snowflake = {}
+databricks = {}
+bigquery = { read = 27 }
+postgres = {}
+clickhouse = { read = 10 }
+duckdb = { read = 5 }
+
+[divide-infinity-on-zero.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = {}
+"databricks to databricks" = {}
+"databricks to bigquery" = {}
+"databricks to postgres" = {}
+"databricks to clickhouse" = {}
+"databricks to duckdb" = {}
+"bigquery to snowflake" = { exact = 23, known_difference = 4 }
+"bigquery to databricks" = { exact = 23, known_difference = 4 }
+"bigquery to bigquery" = { exact = 26, known_difference = 1 }
+"bigquery to postgres" = { exact = 7, known_difference = 20 }
+"bigquery to clickhouse" = { exact = 23, known_difference = 4 }
+"bigquery to duckdb" = { exact = 23, known_difference = 4 }
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = { exact = 10 }
+"clickhouse to databricks" = { exact = 10 }
+"clickhouse to bigquery" = { exact = 10 }
+"clickhouse to postgres" = { exact = 2, known_difference = 8 }
+"clickhouse to clickhouse" = { exact = 10 }
+"clickhouse to duckdb" = { exact = 10 }
+"duckdb to snowflake" = { exact = 5 }
+"duckdb to databricks" = { exact = 5 }
+"duckdb to bigquery" = { exact = 5 }
+"duckdb to postgres" = { exact = 1, known_difference = 4 }
+"duckdb to clickhouse" = { exact = 5 }
+"duckdb to duckdb" = { exact = 5 }
 
 [divide-null-on-zero.not_covered]
 "ch.functions.arithmetic.divideornull" = "takes no decimals; next, with floating-point rows"
