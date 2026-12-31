@@ -2,7 +2,9 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{DecimalType, OnZero, Operator, PastType, WholeType};
+use sqlbabel_tree::operations::models::{
+    AtZero, DecimalType, MathsFunction, OnZero, Operator, PastType, WholeType,
+};
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{
@@ -13,6 +15,7 @@ use crate::expressions::_helpers::functions::absolute::{absolute, sign};
 use crate::expressions::_helpers::functions::count_bits::count_bits;
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::float_check;
+use crate::expressions::_helpers::functions::maths::maths;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::{is_plain, round};
 use crate::expressions::_helpers::functions::square_root::square_root;
@@ -70,6 +73,17 @@ pub(crate) fn typed(
         },
         Expression::Function(call) if is_plain(call, "SQRT") => match call.args.as_slice() {
             [value] => square_root(typed(value, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "SEC") => match call.args.as_slice() {
+            [value] => maths(MathsFunction::Secant, vec![typed(value, columns)?]),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "CSC") => match call.args.as_slice() {
+            [value] => maths(
+                MathsFunction::Cosecant(AtZero::Error),
+                vec![typed(value, columns)?],
+            ),
             _ => Err(Unread::Unsupported),
         },
         Expression::Function(call) if is_plain(call, "IEEE_DIVIDE") => match call.args.as_slice() {
