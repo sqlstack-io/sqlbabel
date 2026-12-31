@@ -14,11 +14,11 @@ use crate::writers::constants::{
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
-    DIGIT, as_float, bigquery_multiply, bigquery_square_plus, bits_of, clickhouse_common,
-    clickhouse_divide, column_times_divide, digit_divide, divide_to_one_decimal, float_divide,
-    float_power, greatest_beside_digit, is_nan, missed_root, nan_replaced, plain_column,
-    plus_column, postgres_arithmetic, postgres_divide, safe_divide, unsigned_round, whole_add,
-    whole_sum, wrapping_negate, wrapping_pmod, wrapping_round,
+    DIGIT, around_safe, as_float, bigquery_multiply, bigquery_square_plus, bits_of,
+    clickhouse_common, clickhouse_divide, column_times_divide, digit_divide, divide_to_one_decimal,
+    float_divide, float_power, greatest_beside_digit, is_nan, missed_root, nan_replaced,
+    plain_column, plus_column, postgres_arithmetic, postgres_divide, safe_divide, unsigned_round,
+    whole_add, whole_sum, wrapping_negate, wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -1120,6 +1120,63 @@ fn given_a_clickhouse_common_divisor_when_writing_then_its_failures_and_its_wrap
             expected_differences: Err(Refusal::NoRecipe {
                 operation: "greatest common divisor",
             }),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+/// On a stored table Databricks works out `try_add(a, b) + 1` as one add, which fails where the safe one is NULL.
+#[test]
+fn given_a_safe_step_when_writing_the_step_around_it_then_databricks_refuses_the_two_it_joins() {
+    let joined = || {
+        Err(Refusal::NoRecipe {
+            operation: "calculating with an answer that is NULL when it is too large",
+        })
+    };
+    let test_cases = [
+        DifferenceTestCase {
+            description: "an add around an add",
+            node: around_safe(Operator::Add, Operator::Add),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: joined(),
+        },
+        DifferenceTestCase {
+            description: "a subtract around an add",
+            node: around_safe(Operator::Add, Operator::Subtract),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: joined(),
+        },
+        DifferenceTestCase {
+            description: "a multiply around a multiply",
+            node: around_safe(Operator::Multiply, Operator::Multiply),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: joined(),
+        },
+        DifferenceTestCase {
+            description: "an add around a multiply stays apart",
+            node: around_safe(Operator::Multiply, Operator::Add),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![TOO_LARGE]),
+        },
+        DifferenceTestCase {
+            description: "Snowflake joins nothing",
+            node: around_safe(Operator::Add, Operator::Add),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![TOO_LARGE]),
         },
     ];
 

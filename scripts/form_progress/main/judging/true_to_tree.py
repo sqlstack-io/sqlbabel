@@ -7,12 +7,19 @@ from fractions import Fraction
 from scripts.form_progress._helpers.floats import float_answer, is_answer
 from scripts.form_progress._helpers.meaning import divides_by_zero, values_of, worked_out
 from scripts.form_progress._helpers.steps import is_float_answer, steps_of
-from scripts.form_progress.constants import FAILS, POWER_LIMITS, ZERO_AND_LIMITS
+from scripts.form_progress.constants import (
+    FAILS,
+    NULL_PAST,
+    OUT_OF_RANGE,
+    PAST,
+    POWER_LIMITS,
+    ZERO_AND_LIMITS,
+)
 from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.power_steps import power_steps
-from scripts.form_progress.models import Requirement, Worked, WorkedFloat
-from scripts.form_progress.types import Answer, Row
+from scripts.form_progress.models import Requirement, Step, Worked, WorkedFloat
+from scripts.form_progress.types import Answer, Row, Values
 
 
 def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
@@ -43,13 +50,7 @@ def _is_exact_answer(*, requirement: Requirement, row: Row, own: Answer) -> bool
     if failure:
         return own == {"error": failure}
     if isinstance(own, dict):
-        return not any(
-            step.settings.get(FAILS) == ZERO_AND_LIMITS for step in steps_of(requirement.asks)
-        ) or divides_by_zero(
-            operand=requirement.asks,
-            values=values_of(requirement=requirement, row=row),
-            requirement=requirement,
-        )
+        return _is_explained(requirement=requirement, row=row, error=own["error"])
     try:
         worked: Worked = worked_out(
             operand=requirement.asks,
@@ -64,4 +65,20 @@ def _is_exact_answer(*, requirement: Requirement, row: Row, own: Answer) -> bool
     return any(
         step.result is None or (step.hides is not None and not Fraction(own))
         for step in steps_of(requirement.asks)
+    )
+
+
+def _is_explained(*, requirement: Requirement, row: Row, error: str) -> bool:
+    """Whether it may fail there. A step that is NULL past its type leaves that to the others."""
+    steps: tuple[Step, ...] = steps_of(requirement.asks)
+    is_safe: bool = any(step.settings.get(PAST) == NULL_PAST for step in steps)
+    if not is_safe and not any(step.settings.get(FAILS) == ZERO_AND_LIMITS for step in steps):
+        return True
+    values: Values = values_of(requirement=requirement, row=row)
+    if divides_by_zero(operand=requirement.asks, values=values, requirement=requirement):
+        return True
+    return (
+        is_safe
+        and error == OUT_OF_RANGE
+        and worked_out(operand=requirement.asks, values=values, requirement=requirement).too_large
     )

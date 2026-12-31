@@ -1,4 +1,5 @@
 pub mod can_fail_unnoticed;
+pub mod exact_remainder;
 pub mod extreme_in_order;
 pub mod is_nonzero_number;
 pub mod is_two;
@@ -7,3 +8,4 @@ pub mod may_pass_digits;
 pub mod needs_parentheses;
 pub mod read_decimal;
 pub mod read_double;
+pub mod regroups;

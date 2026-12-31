@@ -135,6 +135,8 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }
         | Operation::Round { .. }
+        | Operation::Negate { .. }
+        | Operation::Absolute { .. }
         | Operation::MayHideFailure(_) => None,
     }
 }

@@ -54,6 +54,34 @@ pub(crate) fn bits_of(name: &str) -> Node {
     }
 }
 
+/// `a inner b`, NULL past 64 bits, then `outer 1`, which fails there.
+pub(crate) fn around_safe(inner: Operator, outer: Operator) -> Node {
+    let kind = WholeType {
+        bits: 64,
+        signed: true,
+    };
+    let step = |operator: Operator, past: PastType, operands: Vec<Node>| Node::Operation {
+        operation: Operation::WholeArithmetic {
+            operator,
+            left: kind,
+            right: kind,
+            result: kind,
+            past,
+        },
+        operands,
+    };
+    let safe = step(
+        inner,
+        PastType::Null,
+        vec![plain_column("a"), plain_column("b")],
+    );
+    step(
+        outer,
+        PastType::Error,
+        vec![safe, Node::Value(Value::Integer(1))],
+    )
+}
+
 /// ClickHouse's `gcd` or `lcm` of two 64-bit columns.
 pub(crate) fn clickhouse_common(of: CommonOf, past: PastType) -> Node {
     let kind = WholeType {

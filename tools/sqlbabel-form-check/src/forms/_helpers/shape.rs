@@ -363,6 +363,7 @@ fn past_name(past: PastType) -> &'static str {
     match past {
         PastType::Error => "error",
         PastType::Wraps => "wraps",
+        PastType::Null => "NULL",
     }
 }
 

@@ -31,6 +31,7 @@ pub(crate) fn arithmetic(
             operator,
             (left, left_type),
             (right, right_type),
+            PastType::Error,
         ));
     }
     let other = left_kind;
@@ -66,7 +67,7 @@ pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread
         return Ok(float_negate(value, width));
     }
     if let Kind::Whole(whole) = kind {
-        return Ok(whole_negate(value, whole));
+        return Ok(whole_negate(value, whole, PastType::Error));
     }
     let Kind::Decimal(decimal) = kind else {
         return Err(Unread::UnsupportedTypes);

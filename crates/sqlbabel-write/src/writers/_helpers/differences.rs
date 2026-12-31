@@ -15,6 +15,7 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::is_written_number::is_written_number;
+use sqlbabel_tree::tree::main::regroups::regroups;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::{Piece, Warehouse};
@@ -39,7 +40,7 @@ use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ROOT,
     MISSED_ZERO, MOST_DECIMALS, NULL_OVER_ZERO, NULL_SKIPPED, NULL_WHEN_LARGE, POWER_DIGITS,
-    POWER_INSIDE, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
+    POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
     UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
@@ -65,6 +66,7 @@ fn settle_inside(
     };
     if let Some(reason) = never_around(*operation, operands)
         .or_else(|| fails_unneeded(*operation, operands, target.warehouse))
+        .or_else(|| worked_out_otherwise(*operation, operands, target.warehouse))
     {
         return Err(Refusal::NoRecipe { operation: reason });
     }
@@ -265,6 +267,18 @@ fn never_around(operation: Operation, operands: &[Node]) -> Option<&'static str>
     }
 }
 
+/// What is refused because `warehouse` works `operation` out together with a safe one inside it.
+fn worked_out_otherwise(
+    operation: Operation,
+    operands: &[Node],
+    warehouse: Warehouse,
+) -> Option<&'static str> {
+    let Operation::WholeArithmetic { operator, .. } = operation else {
+        return None;
+    };
+    (warehouse == Warehouse::Databricks && regroups(operator, operands)).then_some(REGROUPED)
+}
+
 /// The differences that a failure missed inside a marked step makes. The step's own failure is never missed.
 fn missed_failures(marked: &Node) -> Vec<KnownDifference> {
     let sides = match marked {
@@ -345,6 +359,12 @@ fn is_null_when_large(operation: Operation) -> bool {
         operation,
         Operation::ExactDivide {
             on_zero: OnZero::NullOrTooLarge,
+            ..
+        } | Operation::WholeArithmetic {
+            past: PastType::Null,
+            ..
+        } | Operation::WholeNegate {
+            past: PastType::Null,
             ..
         }
     )

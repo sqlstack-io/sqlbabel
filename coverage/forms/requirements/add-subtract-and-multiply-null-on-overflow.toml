@@ -1,0 +1,337 @@
+# What an add, a subtract or a multiply that is NULL past its type means on each warehouse, and the types it must be tested on. README.md describes
+# the fields. Result types are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+form = "Add, subtract and multiply, NULL on overflow"
+
+[not_covered.columns]
+"a calculation inside one on Databricks" = "it can turn the failure of that calculation into NULL"
+"an add around a safe add, or a multiply around a safe multiply, on Databricks" = "it can work both out as one step, which fails where the safe one is NULL"
+"a calculation inside one on BigQuery" = "not measured on stored tables"
+"decimals and floating point on Databricks" = "not measured yet"
+"decimals and floating point on BigQuery" = "not built yet"
+
+[[left_out]]
+claim = "a calculation inside one on Databricks"
+warehouse = "databricks"
+refused = [
+  { sql = "try_add(1, a + 1)", a = "int64", b = "int64" },
+  { sql = "try_add(a + b, b)", a = "int64", b = "int64" },
+  { sql = "try_multiply(a * 2, b)", a = "int64", b = "int64" },
+  { sql = "try_subtract(a - b, b)", a = "int64", b = "int64" },
+]
+read = { sql = "try_add(a, b)", a = "int64", b = "int64" }
+
+[[left_out]]
+claim = "an add around a safe add, or a multiply around a safe multiply, on Databricks"
+warehouse = "databricks"
+refused = [
+  { sql = "try_add(a, 1) + 1", a = "int64", b = "int64" },
+  { sql = "b - try_subtract(a, 1)", a = "int64", b = "int64" },
+  { sql = "try_multiply(a, 2) * 2", a = "int64", b = "int64" },
+]
+read = { sql = "try_add(a, 1) * b", a = "int64", b = "int64" }
+
+[[left_out]]
+claim = "a calculation inside one on BigQuery"
+warehouse = "bigquery"
+refused = [
+  { sql = "SAFE_ADD(a + 1, b)", a = "int64", b = "int64" },
+  { sql = "SAFE_NEGATE(a - b)", a = "int64", b = "int64" },
+]
+read = { sql = "SAFE_ADD(a, b)", a = "int64", b = "int64" }
+
+[[left_out]]
+claim = "decimals and floating point on Databricks"
+warehouse = "databricks"
+refused = [
+  { sql = "try_add(a, b)", a = [10, 2], b = [10, 2] },
+  { sql = "try_multiply(a, b)", a = "float64", b = "float64" },
+  { sql = "try_add(a, b)", a = "int64", b = [10, 2] },
+]
+read = { sql = "try_multiply(a, b)", a = "int64", b = "int64" }
+
+[[left_out]]
+claim = "decimals and floating point on BigQuery"
+warehouse = "bigquery"
+refused = [
+  { sql = "SAFE_ADD(a, b)", a = [10, 2], b = [10, 2] },
+  { sql = "SAFE_MULTIPLY(a, b)", a = "float64", b = "float64" },
+  { sql = "SAFE_NEGATE(a)", a = [10, 2], b = [10, 2] },
+]
+read = { sql = "SAFE_MULTIPLY(a, b)", a = "int64", b = "int64" }
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-add"]
+sql = "try_add(a, b)"
+operation = "add whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int8", b = "int8", past = "NULL", result = "int8" },
+  { a = "int16", b = "int16", past = "NULL", result = "int16" },
+  { a = "int32", b = "int32", past = "NULL", result = "int32" },
+  { a = "int64", b = "int64", past = "NULL", result = "int64" },
+  { a = "int8", b = "int16", past = "NULL", result = "int16" },
+  { a = "int16", b = "int8", past = "NULL", result = "int16" },
+  { a = "int8", b = "int64", past = "NULL", result = "int64" },
+  { a = "int32", b = "int64", past = "NULL", result = "int64" },
+  { a = "int64", b = "int32", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-add"]
+sql = "try_add(a, 5)"
+operation = "add whole numbers"
+constant_type = "int32"
+operands = ["a", "5"]
+types = [
+  { a = "int8", past = "NULL", result = "int32" },
+  { a = "int32", past = "NULL", result = "int32" },
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-add"]
+sql = "try_add(-3, a)"
+operation = "add whole numbers"
+constant_type = "int32"
+operands = ["-3", "a"]
+types = [
+  { a = "int32", past = "NULL", result = "int32" },
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-add"]
+sql = "SAFE_ADD(a, b)"
+operation = "add whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-add"]
+sql = "SAFE_ADD(a, 5)"
+operation = "add whole numbers"
+constant_type = "int64"
+operands = ["a", "5"]
+types = [
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-add"]
+sql = "SAFE_ADD(-3, a)"
+operation = "add whole numbers"
+constant_type = "int64"
+operands = ["-3", "a"]
+types = [
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-subtract"]
+sql = "try_subtract(a, b)"
+operation = "subtract whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int8", b = "int8", past = "NULL", result = "int8" },
+  { a = "int16", b = "int16", past = "NULL", result = "int16" },
+  { a = "int32", b = "int32", past = "NULL", result = "int32" },
+  { a = "int64", b = "int64", past = "NULL", result = "int64" },
+  { a = "int8", b = "int16", past = "NULL", result = "int16" },
+  { a = "int16", b = "int8", past = "NULL", result = "int16" },
+  { a = "int8", b = "int64", past = "NULL", result = "int64" },
+  { a = "int32", b = "int64", past = "NULL", result = "int64" },
+  { a = "int64", b = "int32", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-subtract"]
+sql = "try_subtract(a, 5)"
+operation = "subtract whole numbers"
+constant_type = "int32"
+operands = ["a", "5"]
+types = [
+  { a = "int8", past = "NULL", result = "int32" },
+  { a = "int32", past = "NULL", result = "int32" },
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-subtract"]
+sql = "try_subtract(-3, a)"
+operation = "subtract whole numbers"
+constant_type = "int32"
+operands = ["-3", "a"]
+types = [
+  { a = "int32", past = "NULL", result = "int32" },
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-subtract"]
+sql = "SAFE_SUBTRACT(a, b)"
+operation = "subtract whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-subtract"]
+sql = "SAFE_SUBTRACT(a, 5)"
+operation = "subtract whole numbers"
+constant_type = "int64"
+operands = ["a", "5"]
+types = [
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-subtract"]
+sql = "SAFE_SUBTRACT(-3, a)"
+operation = "subtract whole numbers"
+constant_type = "int64"
+operands = ["-3", "a"]
+types = [
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-multiply"]
+sql = "try_multiply(a, b)"
+operation = "multiply whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int8", b = "int8", past = "NULL", result = "int8" },
+  { a = "int16", b = "int16", past = "NULL", result = "int16" },
+  { a = "int32", b = "int32", past = "NULL", result = "int32" },
+  { a = "int64", b = "int64", past = "NULL", result = "int64" },
+  { a = "int8", b = "int16", past = "NULL", result = "int16" },
+  { a = "int16", b = "int8", past = "NULL", result = "int16" },
+  { a = "int8", b = "int64", past = "NULL", result = "int64" },
+  { a = "int32", b = "int64", past = "NULL", result = "int64" },
+  { a = "int64", b = "int32", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-multiply"]
+sql = "try_multiply(a, 5)"
+operation = "multiply whole numbers"
+constant_type = "int32"
+operands = ["a", "5"]
+types = [
+  { a = "int8", past = "NULL", result = "int32" },
+  { a = "int32", past = "NULL", result = "int32" },
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-multiply"]
+sql = "try_multiply(-3, a)"
+operation = "multiply whole numbers"
+constant_type = "int32"
+operands = ["-3", "a"]
+types = [
+  { a = "int32", past = "NULL", result = "int32" },
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-multiply"]
+sql = "SAFE_MULTIPLY(a, b)"
+operation = "multiply whole numbers"
+operands = ["a", "b"]
+types = [
+  { a = "int64", b = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-multiply"]
+sql = "SAFE_MULTIPLY(a, 5)"
+operation = "multiply whole numbers"
+constant_type = "int64"
+operands = ["a", "5"]
+types = [
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-multiply"]
+sql = "SAFE_MULTIPLY(-3, a)"
+operation = "multiply whole numbers"
+constant_type = "int64"
+operands = ["-3", "a"]
+types = [
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-negate"]
+sql = "SAFE_NEGATE(a)"
+operation = "negate a whole number"
+operands = ["a"]
+types = [
+  { a = "int64", past = "NULL", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-add"]
+sql = "-try_add(a, b)"
+operation = "negate a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"], past = "NULL" }]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int32" },
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-multiply"]
+sql = "try_multiply(a, b) + a"
+operation = "add whole numbers"
+operands = [{ operation = "multiply whole numbers", operands = ["a", "b"], past = "NULL" }, "a"]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int32" },
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.try-add"]
+sql = "try_add(a, b) * a"
+operation = "multiply whole numbers"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"], past = "NULL" }, "a"]
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.safe-add"]
+sql = "SAFE_ADD(a, b) + a"
+operation = "add whole numbers"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"], past = "NULL" }, "a"]
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]

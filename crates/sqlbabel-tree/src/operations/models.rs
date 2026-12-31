@@ -503,6 +503,8 @@ pub enum PastType {
     Error,
     /// The answer wraps round to a wrong number without an error, as ClickHouse's does.
     Wraps,
+    /// The answer is NULL. A failure on the way to an operand still fails.
+    Null,
 }
 
 /// What a number rounded to one outside its type does.

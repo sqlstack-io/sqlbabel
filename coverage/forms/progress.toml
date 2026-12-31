@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 34
+forms_with_requirements = 35
 forms_finished = 0
 
 [absolute-value.readers]
@@ -49,6 +49,59 @@ duckdb = { read = 48 }
 "duckdb to postgres" = { exact = 44, overflow_differs = 4 }
 "duckdb to clickhouse" = { exact = 43, overflow_differs = 5 }
 "duckdb to duckdb" = { exact = 48 }
+
+[add-subtract-and-multiply-null-on-overflow.not_covered]
+"a calculation inside one on Databricks" = "it can turn the failure of that calculation into NULL"
+"an add around a safe add, or a multiply around a safe multiply, on Databricks" = "it can work both out as one step, which fails where the safe one is NULL"
+"a calculation inside one on BigQuery" = "not measured on stored tables"
+"decimals and floating point on Databricks" = "not measured yet"
+"decimals and floating point on BigQuery" = "not built yet"
+
+[add-subtract-and-multiply-null-on-overflow.readers]
+snowflake = {}
+databricks = { read = 47 }
+bigquery = { read = 11 }
+postgres = {}
+clickhouse = {}
+duckdb = {}
+
+[add-subtract-and-multiply-null-on-overflow.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = { exact = 42, overflow_differs = 5 }
+"databricks to databricks" = { exact = 47 }
+"databricks to bigquery" = { exact = 44, overflow_differs = 3 }
+"databricks to postgres" = { exact = 47 }
+"databricks to clickhouse" = { exact = 47 }
+"databricks to duckdb" = { exact = 47 }
+"bigquery to snowflake" = { exact = 10, overflow_differs = 1 }
+"bigquery to databricks" = { exact = 10, refused = 1 }
+"bigquery to bigquery" = { exact = 11 }
+"bigquery to postgres" = { exact = 11 }
+"bigquery to clickhouse" = { exact = 11 }
+"bigquery to duckdb" = { exact = 11 }
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = {}
+"clickhouse to databricks" = {}
+"clickhouse to bigquery" = {}
+"clickhouse to postgres" = {}
+"clickhouse to clickhouse" = {}
+"clickhouse to duckdb" = {}
+"duckdb to snowflake" = {}
+"duckdb to databricks" = {}
+"duckdb to bigquery" = {}
+"duckdb to postgres" = {}
+"duckdb to clickhouse" = {}
+"duckdb to duckdb" = {}
 
 [add.readers]
 snowflake = { read = 54 }

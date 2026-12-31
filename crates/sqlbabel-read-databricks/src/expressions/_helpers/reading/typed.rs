@@ -21,6 +21,7 @@ use crate::expressions::_helpers::numbers::float::nanvl;
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::divide;
 use crate::expressions::_helpers::operators::divide::{divisor, safe_function};
+use crate::expressions::_helpers::operators::safe::{safe_arithmetic, safe_operator};
 use crate::expressions::_helpers::operators::whole_divide::{
     asked, on_zero as own_on_zero, whole_divide,
 };
@@ -98,6 +99,14 @@ pub(crate) fn typed(
             [value] => count_bits(typed(value, columns)?),
             _ => Err(Unread::Unsupported),
         },
+        Expression::Function(call) if safe_operator(call).is_some() => {
+            match (safe_operator(call), call.args.as_slice()) {
+                (Some(operator), [left, right]) => {
+                    safe_arithmetic(operator, typed(left, columns)?, typed(right, columns)?)
+                }
+                _ => Err(Unread::Unsupported),
+            }
+        }
         Expression::Div(sides) => {
             let (right, on_zero) = divisor(&sides.right, OnZero::Error);
             divide(
