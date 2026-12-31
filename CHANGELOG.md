@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.174.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.173.0...v0.174.0) (2026-12-31)
+
+
+### Features
+
+* **tree:** round floating-point numbers to whole ones on six warehouses ([#1149](https://github.com/sqlstack-io/sqlbabel/issues/1149)) ([b72f814](https://github.com/sqlstack-io/sqlbabel/commit/b72f814aac6310f951fae9c6022cb68abfa73fbc))
+
+
+### Bug Fixes
+
+* **sqlserver:** preserve typed XML collection names in casts and columns ([#1160](https://github.com/sqlstack-io/sqlbabel/issues/1160)) ([2170828](https://github.com/sqlstack-io/sqlbabel/commit/21708287409a959d609dfd3dfbfbcf0f91f5042b))
+
 ## [0.173.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.172.0...v0.173.0) (2026-12-31)
 
 
