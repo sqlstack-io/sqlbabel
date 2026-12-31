@@ -235,6 +235,7 @@ operation = "count of the 1 bits"
 operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
 types = [
   { a = "int32", b = "int32", inner = "int32", counted = 32, result = "int8" },
+  { a = "uint64", b = "uint64", inner = "uint64", counted = 64, result = "int16" },
 ]
 
 [[requirement]]
