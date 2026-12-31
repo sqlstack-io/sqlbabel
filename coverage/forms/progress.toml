@@ -2105,11 +2105,11 @@ duckdb = { read = 55 }
 
 [whole-number-to-binary-hex-or-another-base.readers]
 snowflake = {}
-databricks = { read = 36 }
+databricks = { read = 37 }
 bigquery = { read = 5 }
 postgres = { read = 9 }
 clickhouse = { read = 26 }
-duckdb = { read = 35 }
+duckdb = { read = 38 }
 
 [whole-number-to-binary-hex-or-another-base.directions]
 "snowflake to snowflake" = {}
@@ -2118,12 +2118,12 @@ duckdb = { read = 35 }
 "snowflake to postgres" = {}
 "snowflake to clickhouse" = {}
 "snowflake to duckdb" = {}
-"databricks to snowflake" = { exact = 24, refused = 12 }
-"databricks to databricks" = { exact = 36 }
-"databricks to bigquery" = { exact = 25, refused = 11 }
-"databricks to postgres" = { exact = 29, refused = 7 }
-"databricks to clickhouse" = { exact = 24, refused = 12 }
-"databricks to duckdb" = { exact = 29, refused = 7 }
+"databricks to snowflake" = { exact = 25, refused = 12 }
+"databricks to databricks" = { exact = 37 }
+"databricks to bigquery" = { exact = 26, refused = 11 }
+"databricks to postgres" = { exact = 30, refused = 7 }
+"databricks to clickhouse" = { exact = 25, refused = 12 }
+"databricks to duckdb" = { exact = 30, refused = 7 }
 "bigquery to snowflake" = { exact = 4, refused = 1 }
 "bigquery to databricks" = { exact = 5 }
 "bigquery to bigquery" = { exact = 5 }
@@ -2142,9 +2142,9 @@ duckdb = { read = 35 }
 "clickhouse to postgres" = { exact = 18, refused = 8 }
 "clickhouse to clickhouse" = { exact = 26 }
 "clickhouse to duckdb" = { exact = 22, refused = 4 }
-"duckdb to snowflake" = { exact = 28, refused = 7 }
-"duckdb to databricks" = { exact = 31, refused = 4 }
-"duckdb to bigquery" = { exact = 27, refused = 8 }
-"duckdb to postgres" = { exact = 29, refused = 6 }
-"duckdb to clickhouse" = { exact = 32, refused = 3 }
-"duckdb to duckdb" = { exact = 35 }
+"duckdb to snowflake" = { exact = 31, refused = 7 }
+"duckdb to databricks" = { exact = 34, refused = 4 }
+"duckdb to bigquery" = { exact = 29, refused = 9 }
+"duckdb to postgres" = { exact = 32, refused = 6 }
+"duckdb to clickhouse" = { exact = 35, refused = 3 }
+"duckdb to duckdb" = { exact = 38 }

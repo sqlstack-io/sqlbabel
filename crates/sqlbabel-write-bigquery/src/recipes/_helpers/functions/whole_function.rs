@@ -1,12 +1,13 @@
 //! `whole_function`: BigQuery's SQL for the functions of whole numbers alone.
 
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::replaced_whole::replaced_whole;
+use sqlbabel_tree::operations::main::sql::whole_within::whole_within;
 use sqlbabel_tree::operations::models::{Operation, PastType};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::count_bits::count_bits;
 use crate::recipes::_helpers::functions::whole_digits::whole_digits;
-use crate::recipes::_helpers::functions::whole_within::whole_within;
 use crate::recipes::_helpers::numbers::safe::{safe_arithmetic, safe_negate};
 use crate::recipes::_helpers::numbers::whole::whole_absolute;
 
@@ -33,7 +34,7 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
         } => safe_negate(value, result),
         Operation::WholeDigits { .. } => whole_digits(operation),
         Operation::WholeReplace { replaced, with, .. } => Some(replaced_whole(replaced, with)),
-        Operation::WholeWithin(kind) => whole_within(kind),
+        Operation::WholeWithin(kind) => whole_within(kind, filled("ERROR('number out of range')")),
         _ => None,
     }
 }

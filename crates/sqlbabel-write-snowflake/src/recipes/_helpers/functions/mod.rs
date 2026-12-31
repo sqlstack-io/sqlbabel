@@ -10,4 +10,3 @@ pub(crate) mod round;
 pub(crate) mod sign;
 pub(crate) mod whole_digits;
 pub(crate) mod whole_function;
-pub(crate) mod whole_within;

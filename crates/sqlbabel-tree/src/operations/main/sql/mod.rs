@@ -11,3 +11,4 @@ pub mod replaced_whole;
 pub mod safe_divide;
 pub mod signed_remainder;
 pub mod step_sql;
+pub mod whole_within;

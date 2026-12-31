@@ -5,11 +5,9 @@ use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::_helpers::differences::can_be_too_large;
+use crate::writers::main::column_type::column_type;
 
-/// The bits BigQuery calculates in.
-const BIGQUERY_BITS: u16 = 64;
-
-/// The operands of `operation`, with a step around each calculation that fails where the source's own would. Snowflake and BigQuery calculate in more bits than most sources, and digits of a number the source cannot have look like those of another one.
+/// The operands of `operation`, with a step around each calculation that fails where the source's own would. Not every warehouse has a type as small as the source's, and digits of a number the source cannot have look like those of another one.
 pub(crate) fn within_type(
     operation: Operation,
     operands: &[Node],
@@ -52,13 +50,10 @@ fn held(node: &Node, warehouse: Warehouse) -> Node {
     }
 }
 
-/// Whether `warehouse` calculates in more bits than `kind` has.
+/// Whether `warehouse` calculates in more bits than `kind` has. ClickHouse does, but its SQL already fails past the type.
 fn is_wider(warehouse: Warehouse, kind: WholeType) -> bool {
-    match warehouse {
-        Warehouse::Snowflake => true,
-        Warehouse::BigQuery => kind.bits < BIGQUERY_BITS,
-        _ => false,
-    }
+    warehouse != Warehouse::ClickHouse
+        && column_type(kind, warehouse).is_some_and(|held| held != NumberType::Whole(kind))
 }
 
 /// The whole-number type past which `operation` fails, if it has one.

@@ -798,6 +798,18 @@ operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
 base = 16
 below_zero = { bits = 64 }
 types = [
+  { a = "int8", b = "int8", inner = "int8", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.hex"]
+sql = "hex(a + b)"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+base = 16
+below_zero = { bits = 64 }
+types = [
   { a = "int32", b = "int32", inner = "int32", result = "text" },
 ]
 
@@ -849,6 +861,42 @@ base = 16
 below_zero = { bits = 64 }
 types = [
   { a = "int32", b = "int32", inner = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.blob.hex"]
+sql = "hex(a + b)"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "uint8", b = "uint8", inner = "uint8", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.blob.hex"]
+sql = "hex(a + b)"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "uint32", b = "uint32", inner = "uint32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.blob.hex"]
+sql = "hex(a + b)"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "uint64", b = "uint64", inner = "uint64", result = "text" },
 ]
 
 [[requirement]]
