@@ -1,6 +1,6 @@
 use crate::operations::models::{
-    FloatWidth, NumberType, OnZero, Operation, Operator, PastType, RemainderSign, Replaces,
-    WholeType, WorkedOut,
+    DecimalType, FloatWidth, NumberType, OnZero, Operation, Operator, PastType, RemainderSign,
+    Replaces, WholeType, WorkedOut,
 };
 use crate::tree::models::{DecimalConstant, Node, Value};
 use crate::writing::main::write_sql::write_sql;
@@ -37,6 +37,19 @@ fn given_a_divide_that_can_fail_when_the_other_side_could_hide_it_then_both_are_
             result: NumberType::Whole(whole(64)),
             sign: RemainderSign::Dividend,
             on_zero,
+        },
+        operands: vec![dividend, column("c")],
+    };
+    let decimal = NumberType::Decimal(DecimalType {
+        precision: 38,
+        scale: 0,
+    });
+    let decimal_divide = |dividend: Node| Node::Operation {
+        operation: Operation::WholeDivide {
+            dividend: decimal,
+            divisor: decimal,
+            result: decimal,
+            on_zero: OnZero::Null,
         },
         operands: vec![dividend, column("c")],
     };
@@ -107,6 +120,11 @@ fn given_a_divide_that_can_fail_when_the_other_side_could_hide_it_then_both_are_
             description: "an add whose type holds every answer, over a zero that becomes NULL",
             node: left_over(added(whole(64)), OnZero::Null),
             expected_sql: Ok(r#"("a"/"b")/"c""#),
+        },
+        BothSidesTestCase {
+            description: "decimals only, over a zero that becomes NULL",
+            node: decimal_divide(decimal_divide(column("a"))),
+            expected_sql: Ok(r#"("a"/"c")/"c""#),
         },
     ];
     let recipes = Recipes {

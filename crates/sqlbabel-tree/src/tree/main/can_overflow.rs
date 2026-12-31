@@ -2,7 +2,7 @@
 
 use crate::operations::main::exact::exact_whole::exact_whole;
 use crate::operations::main::exact::holds_whole::holds_whole;
-use crate::operations::models::{Operation, PastRounding, PastType};
+use crate::operations::models::{NumberType, Operation, PastRounding, PastType};
 use crate::tree::models::Node;
 
 /// Whether `node`, or anything inside it, is such a step. An add, a subtract or a multiply whose type holds every answer is not.
@@ -35,7 +35,10 @@ pub fn can_overflow(node: &Node) -> bool {
             ..
         }
         | Operation::WholeAbsolute { .. }
-        | Operation::WholeDivide { .. }
+        | Operation::WholeDivide {
+            result: NumberType::Whole(_),
+            ..
+        }
         | Operation::WholeWithin(_) => true,
         _ => false,
     };
