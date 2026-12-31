@@ -19,6 +19,7 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_failure import common_failure
+from scripts.form_progress.main.judging.counts_too_large import counts_too_large
 from scripts.form_progress.main.judging.last_steps import last_steps
 from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.text_answer import text_answer
@@ -55,8 +56,10 @@ def _is_exact_answer(*, requirement: Requirement, row: Row, own: Answer) -> bool
     if isinstance(own, dict):
         return _is_explained(requirement=requirement, row=row, error=own["error"])
     values: Values = values_of(requirement=requirement, row=row)
-    if own is None and child_fails(
-        operand=requirement.asks, values=values, requirement=requirement
+    if (
+        child_fails(operand=requirement.asks, values=values, requirement=requirement)
+        if own is None
+        else counts_too_large(requirement=requirement, values=values)
     ):
         return False
     try:

@@ -48,6 +48,7 @@ from scripts.form_progress.constants import (
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_answered import is_common_answered
 from scripts.form_progress.main.judging.common_failure import common_failure
+from scripts.form_progress.main.judging.counts_too_large import counts_too_large
 from scripts.form_progress.main.judging.float_row import float_row
 from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.null_when_large import is_null_when_large
@@ -240,6 +241,8 @@ def _is_overflow(
     if not right.too_large:
         return False
     values: Values = values_of(requirement=requirement, row=row)
+    if others != [None] and counts_too_large(requirement=requirement, values=values):
+        return False
     if others == [right.number]:
         return others != [None] or not child_fails(
             operand=requirement.asks,

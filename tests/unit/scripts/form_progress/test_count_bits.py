@@ -7,7 +7,8 @@ import pytest
 from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
 from scripts.form_progress.models import Requirement
-from tests.unit.scripts.form_progress._test_types import FloatCheckTestCase
+from tests.unit.scripts.form_progress._test_types import FloatCheckTestCase, FloatRowTestCase
+from tests.unit.scripts.form_progress.helpers import direction_of
 
 _FILE: str = """
 form = "Count the 1 bits in a number"
@@ -38,8 +39,40 @@ operation = "count of the 1 bits"
 operands = ["a"]
 counted = 8
 types = [{ a = "int32", result = "int64" }]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["bit_count"]
+sql = "of a sum"
+operation = "count of the 1 bits"
+operands = [{ operation = "add whole numbers", operands = ["a", "a"] }]
+counted = 8
+types = [{ a = "int32", inner = "int32", result = "int64" }]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["bit_count"]
+sql = "a sum's"
+operation = "count of the 1 bits"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+counted = 32
+types = [{ a = "int32", b = "int32", inner = "int32", result = "int8" }]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["bit_count"]
+sql = "beside a sum"
+operation = "add whole numbers"
+operands = [{ operation = "count of the 1 bits", operands = ["a"], counted = 32 }, "b"]
+types = [{ a = "int32", b = "int32", inner = "int8", result = "int32" }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
+_PAST: dict[str, str] = {"error": "out of range"}
+_NAMED: list[str] = ["answer too large for its type"]
+_SUM: Requirement = _REQUIREMENTS["a sum's"]
+_BESIDE: Requirement = _REQUIREMENTS["beside a sum"]
+_LARGEST: str = "2147483647"
+_NEXT: str = "2147483648"
 
 
 @pytest.mark.parametrize(
@@ -55,6 +88,11 @@ _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requireme
         FloatCheckTestCase("and below zero", "in the lowest 8", ("-256",), "0", True),
         FloatCheckTestCase("NULL stays", "in 64", (None,), None, True),
         FloatCheckTestCase("NULL is not zero", "in 64", (None,), "0", False),
+        FloatCheckTestCase("the largest sum", "of a sum", ("1073741823",), "7", True),
+        FloatCheckTestCase("one too large fails", "of a sum", ("1073741824",), _PAST, True),
+        FloatCheckTestCase("and has no bits", "of a sum", ("1073741824",), "0", False),
+        FloatCheckTestCase("the lowest sum", "of a sum", ("-1073741824",), "0", True),
+        FloatCheckTestCase("one below it has none", "of a sum", ("-1073741825",), "7", False),
     ),
     ids=lambda case: case.description,
 )
@@ -65,3 +103,36 @@ def test_given_a_bit_count_when_its_own_warehouse_answers_then_only_the_stated_w
         requirement=_REQUIREMENTS[test_case.sql], row=test_case.row, own=test_case.own
     )
     assert found is test_case.expected_true
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FloatRowTestCase("both fail", _SUM, (_LARGEST, "1"), _PAST, _PAST, _NAMED, "exact"),
+        FloatRowTestCase(
+            "a count of a number that does not fit",
+            _SUM,
+            (_LARGEST, "1"),
+            _PAST,
+            "1",
+            _NAMED,
+            "wrong",
+        ),
+        FloatRowTestCase("the largest is counted", _SUM, (_LARGEST, "0"), "31", "31", [], "exact"),
+        FloatRowTestCase(
+            "a sum of the count is still a number",
+            _BESIDE,
+            ("1", _LARGEST),
+            _PAST,
+            _NEXT,
+            _NAMED,
+            "overflow_differs",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_sum_too_large_when_a_target_counts_its_bits_then_it_is_wrong(
+    test_case: FloatRowTestCase,
+) -> None:
+    outcome: str = direction_of(test_case=test_case, column={"whole": [32, True]})
+    assert outcome == test_case.expected_outcome
