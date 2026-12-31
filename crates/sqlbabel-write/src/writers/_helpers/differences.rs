@@ -23,7 +23,9 @@ use crate::writers::_helpers::constant_types::{as_decimals, on_constant_types};
 use crate::writers::_helpers::float_limits::{
     equal_operations, other_limits, rounded_once, shortest,
 };
-use crate::writers::_helpers::float_sides::{extreme_without_conversions, without_conversions};
+use crate::writers::_helpers::float_sides::{
+    extreme_without_conversions, with_short_numbers, without_conversions,
+};
 use crate::writers::_helpers::hidden_zero::{
     can_fail_below_zero, can_hide, can_hide_as_zero, changes_zero, skips_null,
 };
@@ -31,11 +33,13 @@ use crate::writers::_helpers::narrowed::{
     in_own_type, narrowed, on_written_types, tightened, wastes_digits, written_type,
 };
 use crate::writers::_helpers::own_conversion::{converts_itself, extreme_of_decimals};
+use crate::writers::_helpers::power::{is_power, may_be_far_off};
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS,
-    NULL_OVER_ZERO, NULL_SKIPPED, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
-    UNNOTICED_INSIDE, UNNOTICED_ROOT, WRAPPED, WRAPPED_PMOD,
+    NULL_OVER_ZERO, NULL_SKIPPED, POWER_DIGITS, POWER_INSIDE, POWER_NEAR_ONE, QUOTIENT_DECIMALS,
+    ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, UNNOTICED_ROOT, WRAPPED,
+    WRAPPED_PMOD,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -66,6 +70,11 @@ fn settle_inside(
     if matches!(operation, Operation::MayHideFailure(_)) && can_fail_below_zero(node) {
         return Err(Refusal::NoRecipe {
             operation: UNNOTICED_ROOT,
+        });
+    }
+    if !matches!(operation, Operation::MayHideFailure(_)) && operands.iter().any(is_power) {
+        return Err(Refusal::NoRecipe {
+            operation: POWER_INSIDE,
         });
     }
     if skips_null(*operation) && operands.iter().any(can_hide) {
@@ -147,6 +156,25 @@ fn settle_inside(
     {
         let usual = (pick == Pick::Greatest) == (nan == NanBeside::Wins);
         extreme_without_conversions(operands, usual, target.warehouse)
+    } else if let Operation::Power(rules) = source {
+        if operands
+            .first()
+            .is_none_or(|base| may_be_far_off(rules, base, target.warehouse))
+        {
+            return Err(Refusal::NoRecipe {
+                operation: POWER_NEAR_ONE,
+            });
+        }
+        if target.differences == Differences::Refused {
+            return Err(Refusal::OnlyWithDifference {
+                operation: operation_name(source),
+                difference: POWER_DIGITS.name,
+            });
+        }
+        if !used.contains(&POWER_DIGITS) {
+            used.push(POWER_DIGITS);
+        }
+        with_short_numbers(operands, target.warehouse)
     } else {
         operands
     };
@@ -562,6 +590,7 @@ fn can_be_too_large(operation: Operation) -> bool {
         | Operation::Absolute { .. }
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
+        | Operation::Power(_)
         | Operation::Sign { .. }
         | Operation::FloatSign { .. }
         | Operation::FloatArithmetic { .. }

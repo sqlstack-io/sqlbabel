@@ -169,6 +169,8 @@ pub enum Operation {
     },
     /// The square root of a 64-bit floating-point number, rounded to the nearest one. The root of -0 is -0.
     SquareRoot(BelowZero),
+    /// The first 64-bit floating-point number to the power of the second. No warehouse promises the last digits, so the answer is only near the exact one, as `measured_max_ulps` says. Where the rules say nothing, C's `pow` does: anything to the power of 0 is 1, and a zero or an infinity below zero keeps its sign only to an odd power.
+    Power(PowerRules),
     /// A floating-point number rounded to a whole one, which is always exact. Infinity and NaN stay as they are.
     FloatRound {
         /// The width of the operand and of the answer.
@@ -437,6 +439,47 @@ pub enum Steps {
 pub enum BelowZero {
     /// It fails.
     Error,
+    /// NaN.
+    Nan,
+}
+
+/// What a power gives in the cases warehouses do not agree on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PowerRules {
+    /// 0 to a finite power below zero. To an odd one, the infinity has the sign of the 0.
+    pub zero_to_negative: PowerLimit,
+    /// 0 to the power of minus infinity.
+    pub zero_to_minus_infinity: PowerLimit,
+    /// A finite number below zero to a finite power that is not whole.
+    pub negative_to_fraction: BelowZero,
+    /// Minus infinity to such a power.
+    pub minus_infinity_to_fraction: PowerLimit,
+    /// A number below zero, or minus infinity, to the power of NaN.
+    pub negative_to_nan: BelowZero,
+    /// 1 to the power of NaN, and 1 or -1 to the power of an infinity.
+    pub one: OnePower,
+    /// What an answer that floating point cannot hold does.
+    pub past: PastFloat,
+    /// The most neighbouring 64-bit floating-point numbers the answer may be from the exact one rounded once. It comes from what was measured, and is not a promise.
+    pub measured_max_ulps: u8,
+    /// The same for a base whose size is within 1/16 of 1, where a huge exponent makes ClickHouse less exact.
+    pub measured_max_ulps_near_one: u8,
+}
+
+/// What a power gives where its exact answer is infinite or zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PowerLimit {
+    /// It fails.
+    Error,
+    /// Infinity or zero.
+    Float,
+}
+
+/// What 1 gives to a power that is not a number, or infinite.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum OnePower {
+    /// 1.
+    One,
     /// NaN.
     Nan,
 }

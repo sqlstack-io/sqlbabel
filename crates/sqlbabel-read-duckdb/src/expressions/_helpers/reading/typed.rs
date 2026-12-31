@@ -12,6 +12,7 @@ use sqlbabel_tree::tree::models::{
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
 use crate::expressions::_helpers::functions::extreme;
+use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::round;
 use crate::expressions::_helpers::functions::square_root::square_root;
 use crate::expressions::_helpers::numbers::float::float_operation;
@@ -71,6 +72,18 @@ pub(crate) fn typed(
             [value] => square_root(typed(value, columns)?),
             _ => Err(Unread::Unsupported),
         },
+        Expression::Function(call) if is_plain(call, "pow") || is_plain(call, "power") => {
+            match call.args.as_slice() {
+                [base, exponent] => power(typed(base, columns)?, typed(exponent, columns)?),
+                _ => Err(Unread::Unsupported),
+            }
+        }
+        Expression::Operator(sides) if matches!(sides.operator.as_deref(), Some(Expression::Var(name)) if name.this == "^" || name.this == "**") => {
+            power(
+                typed(&sides.this, columns)?,
+                typed(&sides.expression, columns)?,
+            )
+        }
         Expression::Div(sides) => {
             let (left, right) = (typed(&sides.left, columns)?, typed(&sides.right, columns)?);
             float_operation(None, left, right)

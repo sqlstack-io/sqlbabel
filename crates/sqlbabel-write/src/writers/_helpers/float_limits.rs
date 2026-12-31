@@ -3,11 +3,13 @@
 use std::num::FpCategory;
 
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, PastFloat, PastType, ToFloatRule,
+    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, PastFloat, PastType, PowerRules,
+    ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::writers::_helpers::power::equal_powers;
 use crate::writers::constants::{FLOAT_LIMITS, LONG_DIGITS};
 use crate::writers::models::KnownDifference;
 
@@ -30,6 +32,9 @@ pub(crate) fn equal_operations(operation: Operation, operands: &[Node]) -> Vec<O
             }
             _ => {}
         }
+    }
+    if let (Operation::Power(rules), [base, exponent]) = (operation, operands) {
+        return equal_powers(rules, base, exponent);
     }
     let limits = if operands.iter().all(is_far_inside) {
         with_all_limits(operation)
@@ -141,6 +146,7 @@ fn with_all_limits(operation: Operation) -> Vec<Operation> {
             on_zero,
             past,
         }),
+        Operation::Power(rules) => Some(Operation::Power(PowerRules { past, ..rules })),
         _ => None,
     })
     .collect()

@@ -9,6 +9,7 @@ use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_round::float_round;
+use crate::recipes::_helpers::functions::power::power;
 use crate::recipes::_helpers::functions::round::round;
 use crate::recipes::_helpers::functions::sign::{float_sign, sign};
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
@@ -70,6 +71,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             rounding,
             zero,
         } => float_round(width, rounding, zero),
+        Operation::Power(rules) => power(rules),
         Operation::SquareRoot(BelowZero::Error) => Some(filled("SQRT(#)")),
         Operation::SquareRoot(BelowZero::Nan) => {
             Some(filled("CASE WHEN # < 0 THEN 'NaN'::FLOAT ELSE SQRT(#) END"))

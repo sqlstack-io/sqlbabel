@@ -47,6 +47,11 @@ pub(crate) fn extreme_without_conversions(
     if warehouse != Warehouse::ClickHouse && usual {
         return without_conversions(operands, warehouse);
     }
+    with_short_numbers(operands, warehouse)
+}
+
+/// `operands` with each number written in the query written shorter, and every other conversion kept.
+pub(crate) fn with_short_numbers(operands: Vec<Node>, warehouse: Warehouse) -> Vec<Node> {
     operands
         .into_iter()
         .map(|side| shorter(&side, warehouse, false).unwrap_or(side))

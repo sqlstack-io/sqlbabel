@@ -509,6 +509,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         | Operation::FloatNegate(_)
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
+        | Operation::Power(_)
         | Operation::FloatSign { .. }
         | Operation::Sign {
             value: SignOf::Float { .. },
@@ -570,6 +571,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::FloatNegate(_)
         | Operation::FloatAbsolute(_)
         | Operation::SquareRoot(_)
+        | Operation::Power(_)
         | Operation::FloatSign { .. }
         | Operation::Sign { .. }
         | Operation::WholeAbsolute { .. }

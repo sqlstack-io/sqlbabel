@@ -88,8 +88,8 @@ pub(crate) fn float_round(
     Ok((node, Kind::Float(width)))
 }
 
-/// Whether `kind` is a whole number of more than 64 bits. ClickHouse only divides one with a floating-point number.
-fn is_long(kind: Kind) -> bool {
+/// Whether `kind` is a whole number of more than 64 bits. ClickHouse only divides one with a floating-point number, and takes no power of one.
+pub(crate) fn is_long(kind: Kind) -> bool {
     matches!(kind, Kind::Whole(whole) if whole.bits > ONCE_ROUNDED_BITS)
 }
 

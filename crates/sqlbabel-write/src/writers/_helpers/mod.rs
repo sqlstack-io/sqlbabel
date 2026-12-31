@@ -5,4 +5,5 @@ pub(crate) mod float_sides;
 pub(crate) mod hidden_zero;
 pub(crate) mod narrowed;
 pub(crate) mod own_conversion;
+pub(crate) mod power;
 pub(crate) mod whole_digits;

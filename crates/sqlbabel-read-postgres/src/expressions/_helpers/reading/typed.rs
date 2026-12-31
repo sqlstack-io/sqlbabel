@@ -8,6 +8,7 @@ use sqlbabel_tree::tree::models::{DecimalConstant, Node, TypedColumn, Unread, Va
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
 use crate::expressions::_helpers::functions::extreme;
+use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::{is_plain, round};
 use crate::expressions::_helpers::functions::square_root::{root_sign, square_root};
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
@@ -67,6 +68,20 @@ pub(crate) fn typed(
             [value] => root_sign(typed(value, columns)?),
             _ => Err(Unread::Unsupported),
         },
+        Expression::Function(call)
+            if is_plain(call, "power") || is_plain(call, "pow") || is_plain(call, "dpow") =>
+        {
+            match call.args.as_slice() {
+                [base, exponent] => power(typed(base, columns)?, typed(exponent, columns)?),
+                _ => Err(Unread::Unsupported),
+            }
+        }
+        Expression::Operator(sides) if matches!(sides.operator.as_deref(), Some(Expression::Identifier(name)) if name.name == "^") => {
+            power(
+                typed(&sides.this, columns)?,
+                typed(&sides.expression, columns)?,
+            )
+        }
         Expression::Div(sides) => {
             let (right, on_zero) = divisor(&sides.right, OnZero::Error);
             divide(

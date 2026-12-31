@@ -1,6 +1,7 @@
 pub mod can_fail_unnoticed;
 pub mod extreme_in_order;
 pub mod is_nonzero_number;
+pub mod is_two;
 pub mod is_written_number;
 pub mod may_pass_digits;
 pub mod needs_parentheses;

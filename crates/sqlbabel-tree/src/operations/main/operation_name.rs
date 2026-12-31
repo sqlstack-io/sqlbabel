@@ -34,6 +34,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::FloatDivide { .. } => "divide floating-point numbers",
         Operation::FloatNegate(_) => "negate a floating-point number",
         Operation::SquareRoot(_) => "square root",
+        Operation::Power(_) => "power",
         Operation::FloatAbsolute(_) => "absolute value of a floating-point number",
         Operation::FloatSign { .. } => "sign of a floating-point number",
         Operation::FloatRound { .. } => "round a floating-point number",

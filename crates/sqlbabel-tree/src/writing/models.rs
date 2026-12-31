@@ -1,6 +1,6 @@
 //! The warehouses, and the parts a writer's recipe is made of.
 
-use crate::operations::models::Operation;
+use crate::operations::models::{Operation, PowerRules};
 use crate::writing::types::BothSides;
 
 /// The warehouses SQL is written for.
@@ -27,6 +27,33 @@ pub struct Recipes {
     pub operation: fn(Operation) -> Option<Vec<Piece>>,
     /// Used when one operand can fail and the other could hide it. `None` for a warehouse that never hides one.
     pub both_sides: Option<BothSides>,
+}
+
+/// A warehouse's own words for a power. In each, `#` is the base and `@` the exponent.
+#[derive(Clone, Copy, Debug)]
+pub struct PowerWords {
+    /// What its function does by itself.
+    pub own: PowerRules,
+    /// Its function.
+    pub power: &'static str,
+    /// The same, of the base without its sign.
+    pub power_of_size: &'static str,
+    /// Whether the exponent is NaN.
+    pub is_nan: &'static str,
+    /// Whether the exponent is a finite number that is not whole.
+    pub is_fraction: &'static str,
+    /// NaN.
+    pub nan: &'static str,
+    /// Infinity.
+    pub infinity: &'static str,
+    /// Minus infinity.
+    pub minus_infinity: &'static str,
+    /// What 0 gives to a power below zero, an infinity with the right sign. `None` where the function gives it by itself.
+    pub signed_infinity: Option<&'static str>,
+    /// The text before and after a condition under which 0 to a power below zero fails.
+    pub zero_fails: (&'static str, &'static str),
+    /// The same for a number below zero to a power it does not have.
+    pub negative_fails: (&'static str, &'static str),
 }
 
 /// One part of a recipe. SQL text is fixed when the writer is compiled, and an operand is only its position, so a recipe never sees a query's names, values or SQL.

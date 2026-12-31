@@ -4,8 +4,9 @@ use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
     BelowZero, DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Hides,
-    NanBeside, NanSign, Nulls, NumberType, OnZero, Operation, PastFloat, PastRounding, PastType,
-    RemainderSign, Rounding, SignOf, SignType, Steps, ToFloatRule, WholeType, ZeroSign,
+    NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding,
+    PastType, PowerLimit, PowerRules, RemainderSign, Rounding, SignOf, SignType, Steps,
+    ToFloatRule, WholeType, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -119,6 +120,7 @@ fn operation_shape(operation: Operation) -> Json {
                 BelowZero::Nan => "NaN",
             },
         }),
+        Operation::Power(rules) => power_shape(rules),
         Operation::Sign { value, result } => json!({
             "value": match value {
                 SignOf::Exact(kind) => exact(kind),
@@ -357,4 +359,30 @@ fn exact(kind: NumberType) -> Json {
 
 fn decimal(kind: DecimalType) -> Json {
     json!([kind.precision, kind.scale])
+}
+
+fn power_shape(rules: PowerRules) -> Json {
+    let limit = |limit, infinite| match limit {
+        PowerLimit::Error => "error",
+        PowerLimit::Float => infinite,
+    };
+    let below_zero = |rule| match rule {
+        BelowZero::Error => "error",
+        BelowZero::Nan => "NaN",
+    };
+    json!({
+        "result": float(FloatWidth::Double),
+        "zero_to_negative": limit(rules.zero_to_negative, "infinity"),
+        "zero_to_minus_infinity": limit(rules.zero_to_minus_infinity, "infinity"),
+        "negative_to_fraction": below_zero(rules.negative_to_fraction),
+        "minus_infinity_to_fraction": limit(rules.minus_infinity_to_fraction, "infinity or zero"),
+        "negative_to_nan": below_zero(rules.negative_to_nan),
+        "one": match rules.one {
+            OnePower::One => "1",
+            OnePower::Nan => "NaN",
+        },
+        "past": past_float(rules.past),
+        "measured_max_ulps": rules.measured_max_ulps,
+        "measured_max_ulps_near_one": rules.measured_max_ulps_near_one,
+    })
 }
