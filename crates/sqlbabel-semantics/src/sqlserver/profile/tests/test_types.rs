@@ -4,3 +4,9 @@ pub(crate) struct SqlServerOutputsTestCase {
     pub(crate) sql: &'static str,
     pub(crate) expected_outputs: &'static [(&'static str, Option<&'static str>)],
 }
+
+pub(crate) struct OutputResolutionTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_resolved: &'static [bool],
+}

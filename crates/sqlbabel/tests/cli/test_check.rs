@@ -136,6 +136,77 @@ fn given_nested_function_calls_when_checked_or_converted_then_the_call_depth_lim
 }
 
 #[test]
+fn given_sqlserver_files_when_checked_then_only_fully_parsed_batches_pass() {
+    let test_cases = [
+        CheckCommandTestCase {
+            description: "an empty XML collection name cannot pass a syntax check",
+            arguments: &["check", "--dialect", "sqlserver", "--json", "query.sql"],
+            sql: "SELECT CAST(NULL AS XML([x].[]))",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "{\n  \"ok\": false,",
+            expected_stderr_mention: "error[SBL0001]",
+        },
+        CheckCommandTestCase {
+            description: "an XML schema name of 128 UTF-16 units is valid",
+            arguments: &["check", "--dialect", "sqlserver", "--json", "query.sql"],
+            sql: concat!(
+                "DECLARE @x xml([",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "].items)"
+            ),
+            expected_exit_code: Some(0),
+            expected_stdout_prefix: "{\n  \"ok\": true,",
+            expected_stderr_mention: "sqlbabel check: done, no problems",
+        },
+        CheckCommandTestCase {
+            description: "a supplementary character takes an XML schema name past 128 UTF-16 units",
+            arguments: &["check", "--dialect", "sqlserver", "--json", "query.sql"],
+            sql: concat!(
+                "DECLARE @x xml([",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde𐐀",
+                "].items)"
+            ),
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "{\n  \"ok\": false,",
+            expected_stderr_mention: "error[SBL0001]",
+        },
+        CheckCommandTestCase {
+            description: "TOP and bracketed identifiers parse as SQL Server",
+            arguments: &["check", "--dialect", "sqlserver", "--json", "query.sql"],
+            sql: "SELECT TOP (2) [id] FROM [orders]",
+            expected_exit_code: Some(0),
+            expected_stdout_prefix: "{\n  \"ok\": true,",
+            expected_stderr_mention: "sqlbabel check: done, no problems",
+        },
+        CheckCommandTestCase {
+            description: "a multibyte character before the error does not shift the caret",
+            arguments: &["check", "--dialect", "sqlserver", "--json", "query.sql"],
+            sql: "SELECT 'é';\nSELECT )",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "{\n  \"ok\": false,",
+            expected_stderr_mention: "error[SBL0001]: the SQL does not parse\n --> query.sql:2:8\n  |\n2 | SELECT )\n  |        ^",
+        },
+    ];
+    let directory = tempfile::tempdir().expect("temporary directory");
+    for test_case in test_cases {
+        std::fs::write(directory.path().join("query.sql"), test_case.sql).expect("write batch");
+        let (code, stdout, stderr) = run_with_input(directory.path(), test_case.arguments, "");
+        assert_eq!(
+            (
+                code,
+                stdout.starts_with(test_case.expected_stdout_prefix),
+                stderr.contains(test_case.expected_stderr_mention)
+            ),
+            (test_case.expected_exit_code, true, true),
+            "{}: {stdout}{stderr}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_snowflake_sql_when_checked_then_problems_are_coded_and_the_exit_status_says_so() {
     let test_cases = [
         CheckCommandTestCase {
@@ -404,6 +475,30 @@ fn given_snowflake_sql_when_checked_then_problems_are_coded_and_the_exit_status_
             expected_exit_code: Some(1),
             expected_stdout_prefix: "",
             expected_stderr_mention: "error[SBL0327]",
+        },
+        CheckCommandTestCase {
+            description: "an opaque SQL Server hint cannot pass as checked SQL",
+            arguments: &["check", "--dialect", "sqlserver"],
+            sql: "SELECT 1 OPTION (FORCE SCALEOUTEXECUTION, ORDER GROUP)",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "SQLBabel cannot check this SQL Server syntax",
+        },
+        CheckCommandTestCase {
+            description: "an unknown check dialect is an argument error",
+            arguments: &["check", "--dialect", "unknown"],
+            sql: "SELECT 1",
+            expected_exit_code: Some(2),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "invalid value 'unknown' for '--dialect <DIALECT>'",
+        },
+        CheckCommandTestCase {
+            description: "SQL Server is not a conversion source",
+            arguments: &["convert", "--dialect", "sqlserver"],
+            sql: "SELECT 1",
+            expected_exit_code: Some(2),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "invalid value 'sqlserver' for '--dialect <DIALECT>'",
         },
         CheckCommandTestCase {
             description: "a dialect check has no rules for is refused by name and exits 2",

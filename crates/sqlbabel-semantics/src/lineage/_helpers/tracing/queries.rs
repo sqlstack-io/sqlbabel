@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use rustc_hash::FxHashSet;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::ExpressionWalk;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, Star};
@@ -12,6 +13,7 @@ use sqlbabel_syntax::expressions::queries::models::{
 use sqlbabel_syntax::tokens::models::Span;
 
 use crate::dialects::main::dialect_rules::dialect_rules;
+use crate::lineage::_helpers::checks::families::expression_family;
 use crate::lineage::_helpers::checks::scope_rules::{RuleLevel, order_by_all};
 use crate::lineage::_helpers::tracing::expressions::{expression_lineage, is_aggregate};
 use crate::lineage::_helpers::tracing::lineages::{
@@ -25,13 +27,16 @@ use crate::lineage::_helpers::tracing::reuse::{
 use crate::lineage::_helpers::tracing::sources::{
     from_sources, listed, pivot_sources, values_query,
 };
+use crate::lineage::_helpers::typing::nested;
 use crate::lineage::_helpers::typing::rules::filtered_non_null;
 use crate::lineage::constants::{
-    ORDINAL_BASE, RECURSION_LIMIT, SQL_STAR, SUBTOTAL_GROUPINGS, UNNAMED_CHARACTERS,
+    COLUMNS_FUNCTION, ORDINAL_BASE, RECURSION_LIMIT, SQL_STAR, SUBTOTAL_GROUPINGS,
+    UNNAMED_CHARACTERS, UNNEST_FUNCTION,
 };
+use crate::lineage::main::unnest_depth::unnest_depth;
 use crate::lineage::models::{
-    Engine, FromItems, Lineage, LineageContext, LineageScope, MergedKey, NamedQuery, Nullability,
-    ResolvedQuery, RowReads, ScopeSource, ScopedColumn, TransformKind,
+    Engine, Family, FromItems, Lineage, LineageContext, LineageScope, MergedKey, NamedQuery,
+    Nullability, ResolvedQuery, RowReads, ScopeSource, ScopedColumn, TransformKind, ValueEvidence,
 };
 
 /// The outputs of `query`, with `ctes` in reach and `outer` the enclosing level.
@@ -59,6 +64,16 @@ fn resolved_query_level(
     outer: Option<&LineageScope<'_>>,
     context: LineageContext<'_>,
 ) -> ResolvedQuery {
+    if query.own_parse_only_clause().is_some() {
+        return ResolvedQuery {
+            open: true,
+            rows: RowReads {
+                lost: true,
+                ..RowReads::default()
+            },
+            ..ResolvedQuery::default()
+        };
+    }
     match query {
         Expression::Select(select) => select_query((select, &[]), ctes, outer, context),
         Expression::Subquery(subquery) if takes_clauses(subquery) => match clauses_within(query) {
@@ -261,13 +276,15 @@ fn left_typed_by_both(
         .iter_mut()
         .zip(right.columns.iter())
     {
-        let data_type: Option<Rc<str>> = set_merged(
+        let merged = set_merged(
             vec![column.lineage.clone(), other.lineage.clone()],
             context.profile,
-        )
-        .data_type;
+        );
         let left_branch: Lineage = column.lineage.clone();
-        column.lineage.data_type = data_type;
+        column.lineage.data_type = merged.data_type;
+        if merged.evidence == ValueEvidence::MixedList {
+            column.lineage.evidence = merged.evidence;
+        }
         column.lineage = coerced(column.lineage.clone(), &[left_branch], context.profile);
     }
     left
@@ -278,7 +295,7 @@ fn union_branches(union: &Union) -> Vec<&Expression> {
     let mut branches: Vec<&Expression> = vec![&union.right];
     let mut left: &Expression = &union.left;
     while let Expression::Union(inner) = left {
-        if inner.by_name || inner.with.is_some() {
+        if inner.by_name || inner.with.is_some() || inner.result_clause.is_some() {
             break;
         }
         branches.push(&inner.right);
@@ -591,29 +608,163 @@ fn level_scope_and_rows<'a>(
     (scope, rows)
 }
 
-fn select_query(
-    (select, after): (&Select, &[&Subquery]),
-    ctes: &[NamedQuery],
-    outer: Option<&LineageScope<'_>>,
-    context: LineageContext<'_>,
-) -> ResolvedQuery {
-    let ctes = with_ctes(select.with.as_ref(), ctes, outer, context);
-    let (mut scope, rows) = level_scope_and_rows(select, &ctes, outer, context);
-    let found: Vec<(String, Lineage)> = after_windows(after, &scope, context);
-    scope.windows.extend(found);
-    let mut query = ResolvedQuery {
-        rows,
-        ..ResolvedQuery::default()
+/// DuckDB's COLUMNS selector in either reader representation.
+fn columns_selector(projection: &Expression) -> Option<&Expression> {
+    let inner = match projection {
+        Expression::Columns(columns) if columns.unpack.is_none() => columns.this.as_ref(),
+        Expression::Function(call)
+            if call.name.eq_ignore_ascii_case(COLUMNS_FUNCTION)
+                && call.qualified_name.is_empty()
+                && call.args.len() == 1 =>
+        {
+            &call.args[0]
+        }
+        _ => return None,
     };
-    for source in &scope.sources {
-        query.rows.absorb(&source.query.rows);
+    Some(inner)
+}
+
+fn expands_projection(projection: &Expression) -> bool {
+    let inner = unwrapped_projection(projection);
+    columns_selector(inner).is_some()
+        || matches!(inner, Expression::Function(call) if call.name.eq_ignore_ascii_case(UNNEST_FUNCTION) && call.qualified_name.is_empty())
+}
+
+/// A literal has its own expression per field; a typed column supplies all fields.
+type Unnested<'a> = (String, &'a Expression, Option<String>);
+
+/// DuckDB UNNEST fields, empty for an unknown shape and absent for a single list output.
+fn unnest_fields<'a>(
+    projection: &'a Expression,
+    scope: &LineageScope<'_>,
+    context: LineageContext<'_>,
+) -> Option<Vec<Unnested<'a>>> {
+    let Expression::Function(call) = projection else {
+        return None;
+    };
+    if !call.name.eq_ignore_ascii_case(UNNEST_FUNCTION) || !call.qualified_name.is_empty() {
+        return None;
     }
+    let argument = unwrapped_projection(call.args.first()?);
+    match (argument, call.args.len()) {
+        (Expression::Struct(value), 1) => Some(
+            value
+                .fields
+                .iter()
+                .map(|(name, field)| (name.clone().unwrap_or_default(), field, None))
+                .collect(),
+        ),
+        (Expression::MapFunc(value), 1) if value.curly_brace_syntax && !value.with_map_keyword => {
+            Some(
+                value
+                    .keys
+                    .iter()
+                    .zip(&value.values)
+                    .map(|(key, field)| {
+                        let name = match unannotated(key) {
+                            Expression::Literal(literal) => match literal.as_ref() {
+                                Literal::String(name) => name.as_str(),
+                                _ => "",
+                            },
+                            Expression::Column(column) if column.table.is_none() => {
+                                &column.name.name
+                            }
+                            _ => "",
+                        };
+                        (name.to_owned(), field, None)
+                    })
+                    .collect(),
+            )
+        }
+        _ => {
+            let read = expression_lineage(argument, scope, context);
+            let depth = unnest_depth(&call.args);
+            let family = expression_family(argument, scope, context);
+            let recursive = depth != Some(1);
+            if recursive && read.evidence == ValueEvidence::MixedList {
+                return Some(Vec::new());
+            }
+            if family != Family::Struct
+                && !read.evidence.is_struct()
+                && !(recursive && (family == Family::Array || read.evidence == ValueEvidence::List))
+            {
+                return None;
+            }
+            let fields = depth
+                .and_then(|levels| nested::fields(read.data_type.as_deref()?, levels, context));
+            match fields {
+                None => Some(Vec::new()),
+                Some(fields) if fields.is_empty() => None,
+                Some(fields) => Some(
+                    fields
+                        .into_iter()
+                        .map(|(name, ty)| (name, argument, Some(ty)))
+                        .collect(),
+                ),
+            }
+        }
+    }
+}
+
+/// Keep DuckDB's expansion path out of the ordinary projection loop.
+#[cold]
+#[inline(never)]
+fn expanded_columns<'a>(
+    select: &Select,
+    scope: LineageScope<'a>,
+    query: ResolvedQuery,
+    context: LineageContext<'_>,
+) -> (LineageScope<'a>, ResolvedQuery, Vec<Lineage>) {
+    project_columns::<true>(select, scope, query, context)
+}
+
+#[inline(always)]
+fn project_columns<'a, const EXPAND: bool>(
+    select: &Select,
+    mut scope: LineageScope<'a>,
+    mut query: ResolvedQuery,
+    context: LineageContext<'_>,
+) -> (LineageScope<'a>, ResolvedQuery, Vec<Lineage>) {
     let mut ungrouped: Vec<Lineage> = Vec::new();
     let mut aggregated: Vec<bool> = Vec::new();
     for projection in &select.expressions {
         let projection = unannotated(projection);
-        if let Expression::Star(star) = projection {
-            let expanded = expanded_star(star, &scope, context);
+        let inner = unwrapped_projection(projection);
+        let selector = if EXPAND {
+            columns_selector(inner)
+        } else {
+            None
+        };
+        if selector.is_some()
+            && (matches!(projection, Expression::Alias(_))
+                || !matches!(selector, Some(Expression::Star(_))))
+        {
+            query.open = true;
+            query.rows.lost = true;
+            break;
+        }
+        if let Expression::Star(star) = selector.unwrap_or(projection) {
+            let mut expanded = expanded_star(star, &scope, context);
+            if selector.is_some() {
+                if expanded.open {
+                    query.open = true;
+                    query.rows.lost = true;
+                    break;
+                }
+                for column in Rc::make_mut(&mut expanded.columns) {
+                    if matches!(
+                        column.lineage.evidence,
+                        ValueEvidence::List | ValueEvidence::MixedList
+                    ) && !column.name.is_empty()
+                    {
+                        continue;
+                    }
+                    column.lineage.evidence = ValueEvidence::expansion(
+                        column.lineage.evidence.is_struct(),
+                        column.name.is_empty(),
+                    );
+                }
+            }
             let star_range = projection.source_span();
             query.open |= expanded.open;
             query.open_relation = query.open_relation.or(expanded.open_relation);
@@ -631,6 +782,38 @@ fn select_query(
             );
             continue;
         }
+        if EXPAND && let Some(fields) = unnest_fields(inner, &scope, context) {
+            let mut names = FxHashSet::default();
+            if fields.is_empty()
+                || fields
+                    .iter()
+                    .any(|(name, _, _)| name.is_empty() || !names.insert(name.to_ascii_lowercase()))
+            {
+                query.open = true;
+                query.rows.read(&expression_lineage(inner, &scope, context));
+                query.rows.lost = true;
+                break;
+            }
+            for (name, field, data_type) in fields {
+                let mut lineage = expression_lineage(field, &scope, context);
+                if let Some(ty) = data_type {
+                    lineage = combined(vec![lineage], TransformKind::Expression);
+                    lineage.data_type = Some(Rc::from(ty));
+                }
+                query.rows.rows_of(&lineage);
+                if !holds_aggregate(field, context) {
+                    ungrouped.push(lineage.clone());
+                }
+                aggregated.push(is_aggregate(unwrapped_projection(field), context));
+                Rc::make_mut(&mut query.columns).push(ScopedColumn {
+                    key: plain_key(&name, context),
+                    name,
+                    lineage,
+                    expression: item_range(field),
+                });
+            }
+            continue;
+        }
         let column = ScopedColumn {
             name: output_name(projection, context),
             key: output_key(projection, context),
@@ -643,7 +826,7 @@ fn select_query(
         }
         scope.aliases.push(column.clone());
         scope.traced.get_mut().clear();
-        aggregated.push(is_aggregate(unwrapped_projection(projection), context));
+        aggregated.push(is_aggregate(inner, context));
         Rc::make_mut(&mut query.columns).push(column);
     }
     if subtotals(select) {
@@ -653,6 +836,33 @@ fn select_query(
             }
         }
     }
+    (scope, query, ungrouped)
+}
+
+fn select_query(
+    (select, after): (&Select, &[&Subquery]),
+    ctes: &[NamedQuery],
+    outer: Option<&LineageScope<'_>>,
+    context: LineageContext<'_>,
+) -> ResolvedQuery {
+    let ctes = with_ctes(select.with.as_ref(), ctes, outer, context);
+    let (mut scope, rows) = level_scope_and_rows(select, &ctes, outer, context);
+    let found: Vec<(String, Lineage)> = after_windows(after, &scope, context);
+    scope.windows.extend(found);
+    let mut query = ResolvedQuery {
+        rows,
+        ..ResolvedQuery::default()
+    };
+    for source in &scope.sources {
+        query.rows.absorb(&source.query.rows);
+    }
+    let (scope, mut query, ungrouped) = if Engine::of(context) == Engine::DuckDB
+        && select.expressions.iter().any(expands_projection)
+    {
+        expanded_columns(select, scope, query, context)
+    } else {
+        project_columns::<false>(select, scope, query, context)
+    };
     for filter in row_filters(select) {
         query
             .rows

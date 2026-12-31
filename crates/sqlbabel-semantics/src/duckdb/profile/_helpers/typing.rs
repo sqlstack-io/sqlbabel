@@ -14,7 +14,9 @@ use crate::duckdb::profile::constants::{
     DUCKDB_JSON_TYPE, DUCKDB_JSON_TYPES, DUCKDB_JULIAN_PART, DUCKDB_SMALL_DECIMAL,
     DUCKDB_WIDEST_INTEGER, ONE_ARGUMENT, TWO_ARGUMENTS,
 };
-use crate::lineage::models::Lineage;
+use crate::lineage::constants::UNNEST_FUNCTION;
+use crate::lineage::main::unnest_depth::unnest_depth;
+use crate::lineage::models::{Lineage, TransformKind, ValueEvidence};
 
 /// What a rule answers: `None` when no rule owns the node, else its type, which may be unknown.
 type Owned = Option<Option<DuckType>>;
@@ -48,6 +50,84 @@ impl Operands<'_, '_> {
     fn typed(&self, child: &Expression) -> Option<DuckType> {
         parsed_type(&self.spelled(child)?)
     }
+}
+
+/// A constructor is known only when every child is a literal or a typed read.
+fn member_type(child: &Expression, operands: &Operands<'_, '_>) -> Option<Rc<str>> {
+    let (_, read) = operands
+        .parts
+        .iter()
+        .find(|(part, _)| std::ptr::eq(*part, child))?;
+    if matches!(child, Expression::Literal(_) | Expression::Boolean(_))
+        || read.kind == TransformKind::Direct
+        || matches!(read.evidence, ValueEvidence::Struct | ValueEvidence::List)
+    {
+        read.data_type.clone()
+    } else {
+        None
+    }
+}
+
+fn field_spelling(name: &str, child: &Expression, operands: &Operands<'_, '_>) -> Option<String> {
+    let value = member_type(child, operands)?;
+    let simple = name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    Some(if simple {
+        format!("{name} {value}")
+    } else {
+        format!("\"{}\" {value}", name.replace('"', "\"\""))
+    })
+}
+
+fn nested_type(expression: &Expression, operands: &Operands<'_, '_>) -> Option<Rc<str>> {
+    let mut fields: Vec<String> = Vec::new();
+    match expression {
+        Expression::MapFunc(value) if value.curly_brace_syntax && !value.with_map_keyword => {
+            for (key, child) in value.keys.iter().zip(&value.values) {
+                let name = match key {
+                    Expression::Literal(literal) => match literal.as_ref() {
+                        Literal::String(name) => name,
+                        _ => return None,
+                    },
+                    Expression::Column(column) if column.table.is_none() => &column.name.name,
+                    _ => return None,
+                };
+                fields.push(field_spelling(name, child, operands)?);
+            }
+        }
+        Expression::Struct(value) => {
+            for (name, child) in &value.fields {
+                fields.push(field_spelling(name.as_deref()?, child, operands)?);
+            }
+        }
+        Expression::ArrayFunc(array) => {
+            let (first, rest) = array.expressions.split_first()?;
+            let element = member_type(first, operands)?;
+            if rest
+                .iter()
+                .any(|child| member_type(child, operands).as_ref() != Some(&element))
+            {
+                return None;
+            }
+            return Some(Rc::from(format!("{element}[]")));
+        }
+        Expression::Function(call)
+            if call.qualified_name.is_empty()
+                && call.name.eq_ignore_ascii_case(UNNEST_FUNCTION) =>
+        {
+            let spelling = operands.spelled(call.args.first()?)?;
+            let mut element = spelling.strip_suffix("[]")?;
+            for _ in 1..unnest_depth(&call.args)? {
+                let Some(inner) = element.strip_suffix("[]") else {
+                    break;
+                };
+                element = inner;
+            }
+            return Some(Rc::from(element));
+        }
+        _ => return None,
+    }
+    (!fields.is_empty()).then(|| Rc::from(format!("STRUCT({})", fields.join(", "))))
 }
 
 /// The DuckDB type of a literal, when the engine's is modelled.
@@ -111,6 +191,9 @@ pub(crate) fn duckdb_type(
     parts: &[(&Expression, Lineage)],
 ) -> Option<Option<Rc<str>>> {
     let operands = Operands { parts };
+    if let Some(nested) = nested_type(expression, &operands) {
+        return Some(Some(nested));
+    }
     if let Some(same) = passed_through(expression, &operands) {
         return Some(same);
     }

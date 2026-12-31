@@ -30,6 +30,29 @@ const OUTPUT_QUERY: &str = "WITH t AS (SELECT CAST('{\"b\":1}' AS JSON) AS v) SE
 const CONTAINS_QUERY: &str = "WITH t AS (SELECT CAST('[1]' AS JSON) AS a) SELECT sqlbabel_step('snowflake.array_contains', CAST('\"{array}\"' AS JSON), a, 'g#?: a', 'g#?: b') AS r FROM t";
 
 #[test]
+fn given_a_compound_update_when_reading_assignments_then_the_operator_is_never_discarded() {
+    let test_cases = [RefuseTestCase {
+        description: "a compound following a plain assignment cannot replace a column",
+        query: r#"{"set":[["x",1],["y",2,"^="]]}"#,
+        expected_reason: "compound UPDATE assignment \"^=\"",
+    }];
+    for test_case in test_cases {
+        let payload = serde_json::from_str(test_case.query).expect(test_case.description);
+        let refusal = crate::duckdb::conversion::_helpers::support::tree::understood(
+            &payload,
+            "update",
+            &["set"],
+        )
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
     let test_cases = [
         ConvertTestCase {

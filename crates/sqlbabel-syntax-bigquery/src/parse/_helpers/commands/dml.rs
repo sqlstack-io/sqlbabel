@@ -372,7 +372,7 @@ impl Parser<'_> {
                 None => set_key(parser.multipart_identifier()?),
             };
             parser.expect_char('=')?;
-            Ok((key, parser.dml_value()?))
+            Ok((key, parser.dml_value()?).into())
         })?;
         if self.kw("FROM") {
             let select = self
