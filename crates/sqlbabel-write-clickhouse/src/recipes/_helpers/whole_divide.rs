@@ -1,6 +1,7 @@
 //! `whole_divide`: ClickHouse's SQL for a divide cut to a whole number, and for what it leaves.
 
 use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
+use sqlbabel_tree::operations::main::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::main::signed_remainder::signed_remainder;
 use sqlbabel_tree::operations::models::{DecimalType, NumberType, RemainderSign};
 use sqlbabel_tree::writing::models::Piece;
@@ -25,7 +26,8 @@ pub(crate) fn whole_divide(
     pieces.push(Piece::Sql(", "));
     pieces.extend(right);
     pieces.push(Piece::Sql(")"));
-    in_type(pieces, result, true)
+    let every = exact_quotient(exact_decimal(dividend)?, exact_decimal(divisor)?)?;
+    in_type(pieces, result, Some(every.precision))
 }
 
 /// `%` on two sides of one type, where it has the dividend's sign.
@@ -39,12 +41,12 @@ pub(crate) fn remainder(
     let (mut own, right) = widened(dividend, divisor, null_over_zero_fails)?;
     own.push(Piece::Sql(" % "));
     own.extend(right);
-    let is_whole = matches!(
-        (dividend, divisor),
-        (NumberType::Whole(_), NumberType::Whole(_))
-    );
+    let digits = match (dividend, divisor) {
+        (NumberType::Whole(_), NumberType::Whole(_)) => Some(exact_decimal(divisor)?.precision),
+        _ => None,
+    };
     let (_, plain) = widened(dividend, divisor, true)?;
-    in_type(signed_remainder(sign, own, plain), result, is_whole)
+    in_type(signed_remainder(sign, own, plain)?, result, digits)
 }
 
 /// Both sides in 256 bits, or with 76 digits and the same decimals. ClickHouse's own answer depends on their types, and between different ones it can be wrong without an error. It also fails when NULL is divided by zero, so the divisor becomes NULL there unless that is wanted. `None` when the sides do not fit.
@@ -99,17 +101,33 @@ fn widened(
     Some((left, guarded))
 }
 
-/// `value` in the wanted type, or an error when it does not fit. ClickHouse has no cast from 256 bits to a decimal, but converts such a number itself beside one, here zero.
-fn in_type(value: Vec<Piece>, kind: NumberType, is_whole: bool) -> Option<Vec<Piece>> {
+/// `value` in the wanted type, or an error when it does not fit. `digits` is the most a whole number has. ClickHouse has no cast from 256 bits to a decimal, but converts such a number itself beside one, here zero. With decimals that wraps round where it does not fit, so it is done in 76 digits first, which must hold every value.
+fn in_type(value: Vec<Piece>, kind: NumberType, digits: Option<u8>) -> Option<Vec<Piece>> {
     match kind {
         NumberType::Whole(whole) => accurate_cast(value, whole),
-        NumberType::Decimal(wanted) if is_whole => {
+        NumberType::Decimal(wanted) => {
+            let Some(digits) = digits else {
+                return Some(decimal(value, wanted));
+            };
+            if digits.checked_add(wanted.scale)? > MAX_PRECISION {
+                return None;
+            }
+            let wide = DecimalType {
+                precision: if wanted.scale == 0 {
+                    wanted.precision
+                } else {
+                    MAX_PRECISION
+                },
+                scale: wanted.scale,
+            };
             let mut pieces = value;
             pieces.push(Piece::Sql(" + "));
-            pieces.extend(decimal(vec![Piece::Number(0)], wanted));
-            Some(pieces)
+            pieces.extend(decimal(vec![Piece::Number(0)], wide));
+            if wide == wanted {
+                return Some(pieces);
+            }
+            Some(decimal(pieces, wanted))
         }
-        NumberType::Decimal(wanted) => Some(decimal(value, wanted)),
     }
 }
 

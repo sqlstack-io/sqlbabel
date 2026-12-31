@@ -14,8 +14,8 @@ from scripts.form_progress._helpers.steps import (
 )
 from scripts.form_progress.constants import (
     BOTH_DIFFER,
-    DIVIDE,
     DIVIDE_BY_ZERO,
+    DIVIDES,
     EXACT,
     KNOWN_DIFFERENCE,
     MISSED_ZERO,
@@ -160,7 +160,7 @@ def _is_null_over_zero(*, operand: Operand, values: dict[str, str | None]) -> bo
     """Whether a divide in the expression has NULL over a zero that is a column or a constant."""
     if not isinstance(operand, Step):
         return False
-    if operand.operation == DIVIDE:
+    if operand.operation in DIVIDES:
         left, right = operand.operands
         if _is_null(operand=left, values=values) and _is_zero(operand=right, values=values):
             return True

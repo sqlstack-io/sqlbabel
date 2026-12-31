@@ -64,7 +64,7 @@ pub(crate) fn whole_divide(
     cast(pieces, wanted)
 }
 
-/// `%` has the dividend's sign. Another one is worked out beside the divisor, which must not cost decimals.
+/// `%` has the dividend's sign. Another one is worked out beside the divisor, which must not cost decimals. Only `pmod` wraps round as `pmod` does.
 pub(crate) fn remainder(
     dividend: NumberType,
     divisor: NumberType,
@@ -72,7 +72,7 @@ pub(crate) fn remainder(
     sign: RemainderSign,
 ) -> Option<Vec<Piece>> {
     let (left_type, right_type, wanted) = (stored(dividend)?, stored(divisor)?, stored(result)?);
-    let (left, right) = (exact_decimal(left_type)?, exact_decimal(right_type)?);
+    let (left, right) = (beside_decimal(left_type)?, beside_decimal(right_type)?);
     let whole = |side: DecimalType| side.precision.checked_sub(side.scale);
     let scale = left.scale.max(right.scale);
     if sign != RemainderSign::Dividend
@@ -80,7 +80,6 @@ pub(crate) fn remainder(
     {
         return None;
     }
-    let answer = signed_remainder(sign, own_remainder(), vec![Piece::Operand(1)]);
     let own = match (left_type, right_type) {
         (NumberType::Whole(left), NumberType::Whole(right)) => {
             NumberType::Whole(if left.bits < right.bits { right } else { left })
@@ -90,6 +89,18 @@ pub(crate) fn remainder(
             scale,
         }),
     };
+    if sign == RemainderSign::NegativeWhenBothAreOrWraps {
+        return (own == wanted).then(|| {
+            vec![
+                Piece::Sql("pmod("),
+                Piece::Operand(0),
+                Piece::Sql(", "),
+                Piece::Operand(1),
+                Piece::Sql(")"),
+            ]
+        });
+    }
+    let answer = signed_remainder(sign, own_remainder(), vec![Piece::Operand(1)])?;
     if own == wanted && sign == RemainderSign::Dividend {
         return Some(answer);
     }
@@ -98,6 +109,17 @@ pub(crate) fn remainder(
 
 fn own_remainder() -> Vec<Piece> {
     vec![Piece::Operand(0), Piece::Sql(" % "), Piece::Operand(1)]
+}
+
+/// The decimal type `kind` takes beside a decimal. A BIGINT takes one digit more than it needs.
+fn beside_decimal(kind: NumberType) -> Option<DecimalType> {
+    if kind == BIGINT {
+        return Some(DecimalType {
+            precision: 20,
+            scale: 0,
+        });
+    }
+    exact_decimal(kind)
 }
 
 fn stored(kind: NumberType) -> Option<NumberType> {

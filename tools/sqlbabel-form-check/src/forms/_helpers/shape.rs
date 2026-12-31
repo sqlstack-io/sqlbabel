@@ -92,6 +92,7 @@ fn operation_shape(operation: Operation) -> Json {
                 RemainderSign::Dividend => "the dividend's",
                 RemainderSign::NeverNegative => "never negative",
                 RemainderSign::NegativeWhenBothAre => "negative when both are",
+                RemainderSign::NegativeWhenBothAreOrWraps => "negative when both are, or wraps",
             },
             "on_zero": zero_setting(on_zero),
         }),

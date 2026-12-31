@@ -1,16 +1,15 @@
 //! `DIV`, `%`, `mod`, `try_mod` and `pmod`.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::models::{
     DecimalType, NumberType, OnZero, Operation, RemainderSign, WholeType,
 };
-use sqlbabel_tree::tree::models::{Node, Unread};
+use sqlbabel_tree::tree::models::{Node, Unread, Value};
 
 use crate::expressions::_helpers::divide::decimal;
 use crate::expressions::_helpers::hidden::between;
 use crate::expressions::_helpers::typed::is_plain;
-use crate::expressions::_helpers::whole::whole_sides;
+use crate::expressions::_helpers::whole::{decimal_of_whole, whole_sides};
 use crate::expressions::models::Kind;
 
 /// The most digits a Databricks decimal holds.
@@ -98,6 +97,14 @@ pub(crate) fn whole_divide(
         }
         (Asked::Remainder(sign), ..) => decimal_remainder(dividend, divisor, sign)?,
     };
+    let asked = match (asked, result) {
+        (Asked::Remainder(RemainderSign::NegativeWhenBothAre), NumberType::Whole(wider))
+            if can_wrap(wider, &right) =>
+        {
+            Asked::Remainder(RemainderSign::NegativeWhenBothAreOrWraps)
+        }
+        _ => asked,
+    };
     let operation = match asked {
         Asked::WholeDivide => Operation::WholeDivide {
             dividend,
@@ -120,12 +127,24 @@ pub(crate) fn whole_divide(
     Ok((between(operation, left, right), kind))
 }
 
+/// Whether adding `divisor` to a negative remainder, which is smaller than it, can pass the end of `wider`. Databricks works out smaller numbers than an INT as one, so those never do.
+fn can_wrap(wider: WholeType, divisor: &Node) -> bool {
+    let quarter = 1_i128 << wider.bits.saturating_sub(2).min(126);
+    let is_near =
+        matches!(divisor, Node::Value(Value::Integer(number)) if i128::from(*number) >= -quarter);
+    wider.bits >= 32 && !is_near
+}
+
 fn decimal_remainder(
     dividend: NumberType,
     divisor: NumberType,
     sign: RemainderSign,
 ) -> Result<NumberType, Unread> {
-    let (Some(left), Some(right)) = (exact_decimal(dividend), exact_decimal(divisor)) else {
+    let taken_as = |side| match side {
+        NumberType::Decimal(decimal) => Some(decimal),
+        NumberType::Whole(whole) => decimal_of_whole(whole),
+    };
+    let (Some(left), Some(right)) = (taken_as(dividend), taken_as(divisor)) else {
         return Err(Unread::UnsupportedTypes);
     };
     let whole = |side: DecimalType| side.precision.saturating_sub(side.scale);

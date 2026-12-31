@@ -11,6 +11,8 @@ use crate::expressions::_helpers::round::is_plain;
 
 /// The most digits a Snowflake number holds.
 const MAX_PRECISION: u8 = 38;
+/// The fewest digits before the point that `MOD` answers with, where 38 allow them.
+const LEAST_WHOLE: u8 = 2;
 
 /// The two sides of a remainder. Snowflake has no whole-number divide of its own.
 pub(crate) fn asked(expression: &Expression) -> Option<(&Expression, &Expression)> {
@@ -24,7 +26,7 @@ pub(crate) fn asked(expression: &Expression) -> Option<(&Expression, &Expression
     }
 }
 
-/// The answer's type holds both sides. Past 38 digits Snowflake fails on lining them up even when the answer is small, so that is not read. Nor is a floating-point one.
+/// The answer's type holds both sides, and at least two digits before the point. Past 38 digits Snowflake fails on lining them up even when the answer is small, so that is not read. Nor is a floating-point one.
 pub(crate) fn remainder(
     (left, left_kind): (Node, ColumnType),
     (right, right_kind): (Node, ColumnType),
@@ -36,13 +38,15 @@ pub(crate) fn remainder(
     };
     let whole = |side: DecimalType| side.precision.saturating_sub(side.scale);
     let scale = dividend.scale.max(divisor.scale);
-    let result = DecimalType {
-        precision: whole(dividend).max(whole(divisor)).saturating_add(scale),
-        scale,
-    };
-    if result.precision > MAX_PRECISION {
+    let lined_up = whole(dividend).max(whole(divisor)).saturating_add(scale);
+    if lined_up > MAX_PRECISION {
         return Err(Unread::UnsupportedTypes);
     }
+    let least = LEAST_WHOLE.saturating_add(scale).min(MAX_PRECISION);
+    let result = DecimalType {
+        precision: lined_up.max(least),
+        scale,
+    };
     let operation = Operation::Remainder {
         dividend: NumberType::Decimal(dividend),
         divisor: NumberType::Decimal(divisor),

@@ -390,6 +390,8 @@ pub enum RemainderSign {
     NeverNegative,
     /// Negative only when both numbers are, as Databricks' `pmod` answers: -7 and 3 leave 2, but -7 and -3 leave -1.
     NegativeWhenBothAre,
+    /// The same, but worked out as Databricks does between INT or BIGINT: it adds the divisor to a negative remainder even when the divisor is negative too, and a sum past the wider type wraps round to a wrong number without an error.
+    NegativeWhenBothAreOrWraps,
 }
 
 /// What dividing by zero does.

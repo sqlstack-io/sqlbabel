@@ -40,7 +40,7 @@ pub(crate) fn remainder(
 ) -> Option<Vec<Piece>> {
     let wanted = stored(result)?;
     let own = vec![Piece::Operand(0), Piece::Sql(" % "), Piece::Operand(1)];
-    let answer = signed_remainder(sign, own, vec![Piece::Operand(1)]);
+    let answer = signed_remainder(sign, own, vec![Piece::Operand(1)])?;
     if wider(stored(dividend)?, stored(divisor)?) == Some(wanted) {
         return Some(answer);
     }

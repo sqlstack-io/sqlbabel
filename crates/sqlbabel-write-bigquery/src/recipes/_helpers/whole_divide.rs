@@ -56,7 +56,7 @@ pub(crate) fn remainder(
         Piece::Operand(1),
         Piece::Sql(")"),
     ];
-    let answer = signed_remainder(sign, own, vec![Piece::Operand(1)]);
+    let answer = signed_remainder(sign, own, vec![Piece::Operand(1)])?;
     let both_whole = matches!(
         (left_type, right_type),
         (NumberType::Whole(_), NumberType::Whole(_))

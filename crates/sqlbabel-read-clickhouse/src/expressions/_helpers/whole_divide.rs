@@ -69,7 +69,7 @@ pub(crate) fn asked(expression: &Expression) -> Option<(Asked, &Expression, &Exp
     }
 }
 
-/// Between whole numbers `intDiv` answers in the dividend's size and a remainder in the divisor's. Where that makes ClickHouse answer with a wrong number, or fail depending on the rows beside it, it is not read. Nor are decimals it would divide without lining up their digits.
+/// Between whole numbers `intDiv` answers in the dividend's size and a remainder in the divisor's. Where that makes ClickHouse answer with a wrong number, or fail depending on the rows beside it, it is not read. Nor are decimals it would divide without lining up their digits. `intDiv` first adds the divisor's decimals to both sides, which can go past their storage. `%` fails on every row where twice the decimals do not fit it.
 pub(crate) fn whole_divide(
     asked: Asked,
     (left, left_kind): (Node, Kind),
@@ -101,18 +101,17 @@ pub(crate) fn whole_divide(
         return Err(Unread::UnsupportedTypes);
     };
     let stored = stored_digits(dividend.precision.max(divisor.precision))?;
-    let lined_up = match asked {
-        Asked::WholeDivide => divisor.scale <= dividend.scale,
-        Asked::Remainder(_) => divisor.scale == dividend.scale,
+    let fits = |digits: u8| digits.saturating_add(divisor.scale) <= stored;
+    let is_exact = match asked {
+        Asked::WholeDivide => {
+            divisor.scale <= dividend.scale && fits(dividend.precision) && fits(divisor.precision)
+        }
+        Asked::Remainder(_) => divisor.scale == dividend.scale && fits(divisor.scale),
     };
     let is_calculated = [&left, &right]
         .iter()
         .any(|side| matches!(side, Node::Operation { .. }));
-    if !lined_up
-        || is_calculated
-        || dividend.precision.saturating_add(divisor.scale) > stored
-        || divisor.precision.saturating_add(divisor.scale) > stored
-    {
+    if !is_exact || is_calculated {
         return Err(Unread::UnsupportedTypes);
     }
     let (result, kind) = if asked == Asked::WholeDivide {

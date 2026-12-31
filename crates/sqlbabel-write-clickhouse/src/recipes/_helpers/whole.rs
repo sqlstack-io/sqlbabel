@@ -141,7 +141,7 @@ pub(crate) fn whole_round(
     accurate_cast(answer, result)
 }
 
-/// A whole number as an exact decimal. ClickHouse has no cast for one of more than 64 bits, but converts it itself beside a decimal, here zero, and fails when it does not fit.
+/// A whole number as an exact decimal. ClickHouse has no cast for one of more than 64 bits, but converts it itself beside a decimal, here zero. Without decimals, as every whole number is read, that fails when it does not fit.
 pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Vec<Piece> {
     let mut pieces = if value.bits > LARGEST_CAST {
         vec![

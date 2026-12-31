@@ -65,7 +65,7 @@ pub(crate) fn remainder(
         sign,
         own_remainder(dividend, divisor)?,
         vec![Piece::Operand(1)],
-    );
+    )?;
     if own == result && sign == RemainderSign::Dividend {
         return Some(answer);
     }

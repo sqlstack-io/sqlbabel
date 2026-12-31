@@ -14,7 +14,9 @@ pub fn exact_remainder(
     );
     let whole = match sign {
         RemainderSign::Dividend => own.min(other),
-        RemainderSign::NeverNegative | RemainderSign::NegativeWhenBothAre => other,
+        RemainderSign::NeverNegative
+        | RemainderSign::NegativeWhenBothAre
+        | RemainderSign::NegativeWhenBothAreOrWraps => other,
     };
     let scale = dividend.scale.max(divisor.scale);
     Some(DecimalType {

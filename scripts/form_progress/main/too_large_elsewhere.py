@@ -11,6 +11,7 @@ from scripts.form_progress.constants import (
     ABSOLUTE,
     BIGNUMERIC_LIMIT,
     BIGQUERY,
+    DATABRICKS,
     DIGITS,
     DIGITS_HELD,
     DIVIDE,
@@ -18,6 +19,8 @@ from scripts.form_progress.constants import (
     NEGATE,
     OUT_OF_RANGE,
     ROUND,
+    SNOWFLAKE,
+    WHOLE_DIVIDE,
 )
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
@@ -42,7 +45,11 @@ def is_too_large_elsewhere(
         ).number
         decimals: int | None = _decimals(operand=step, requirement=requirement)
         if number is not None and decimals is not None:
-            limit: Fraction | None = _limit(target=target, decimals=decimals)
+            limit: Fraction | None = (
+                _quotient_limit(target=target, step=step, requirement=requirement)
+                if step.operation == WHOLE_DIVIDE
+                else _limit(target=target, decimals=decimals)
+            )
             if limit is not None and abs(number) >= limit:
                 return True
     return False
@@ -53,6 +60,16 @@ def _limit(*, target: str, decimals: int) -> Fraction | None:
     if target in DIGITS_HELD:
         return Fraction(10) ** (DIGITS_HELD[target] - decimals)
     return BIGNUMERIC_LIMIT if target == BIGQUERY else None
+
+
+def _quotient_limit(*, target: str, step: Step, requirement: Requirement) -> Fraction | None:
+    """Databricks answers in a BIGINT. Snowflake keeps 6 decimals or more beside the answer."""
+    if target == DATABRICKS:
+        return Fraction(2**63)
+    if target != SNOWFLAKE:
+        return _limit(target=target, decimals=0)
+    scale: int = max(_decimals(operand=one, requirement=requirement) or 0 for one in step.operands)
+    return _limit(target=target, decimals=max(scale, min(scale + 6, 12)))
 
 
 def _decimals(*, operand: Operand, requirement: Requirement) -> int | None:
@@ -74,6 +91,8 @@ def _decimals(*, operand: Operand, requirement: Requirement) -> int | None:
         return None if operand.result is None else 0
     if operand.operation == DIVIDE:
         return operand.result.scale
+    if operand.operation == WHOLE_DIVIDE:
+        return 0
     if operand.operation == ROUND:
         return max(0, min(operand.settings[DIGITS], operand.result.scale, found[0]))
     exact: int = sum(found) if operand.operation == MULTIPLY else max(found)

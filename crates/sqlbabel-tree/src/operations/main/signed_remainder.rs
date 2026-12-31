@@ -3,14 +3,15 @@
 use crate::operations::models::RemainderSign;
 use crate::writing::models::Piece;
 
-/// `remainder`, which has the dividend's sign, moved up by the size of `divisor` where `sign` wants it. Nothing on the way is larger than the divisor, so no type fails.
+/// `remainder`, which has the dividend's sign, moved up by the size of `divisor` where `sign` wants it. Nothing on the way is larger than the divisor, so no type fails. `None` for a sign that can wrap round, which only Databricks has.
 pub fn signed_remainder(
     sign: RemainderSign,
     remainder: Vec<Piece>,
     divisor: Vec<Piece>,
-) -> Vec<Piece> {
+) -> Option<Vec<Piece>> {
     let parts: &[Part] = match sign {
-        RemainderSign::Dividend => return remainder,
+        RemainderSign::Dividend => return Some(remainder),
+        RemainderSign::NegativeWhenBothAreOrWraps => return None,
         RemainderSign::NeverNegative => &[
             Part::Text("CASE WHEN "),
             Part::Remainder,
@@ -42,14 +43,12 @@ pub fn signed_remainder(
             Part::Text(" END"),
         ],
     };
-    parts
-        .iter()
-        .flat_map(|part| match part {
-            Part::Text(text) => vec![Piece::Sql(text)],
-            Part::Remainder => remainder.clone(),
-            Part::Divisor => divisor.clone(),
-        })
-        .collect()
+    let pieces = parts.iter().flat_map(|part| match part {
+        Part::Text(text) => vec![Piece::Sql(text)],
+        Part::Remainder => remainder.clone(),
+        Part::Divisor => divisor.clone(),
+    });
+    Some(pieces.collect())
 }
 
 /// A part of that SQL.

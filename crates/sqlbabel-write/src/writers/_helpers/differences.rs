@@ -11,7 +11,7 @@ use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::main::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     DecimalType, DivideResult, NumberType, OnZero, Operation, Operator, PastRounding, PastType,
-    Steps, WholeType,
+    RemainderSign, Steps, WholeType,
 };
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::models::Node;
@@ -32,7 +32,7 @@ use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS,
     NULL_OVER_ZERO, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
-    UNNOTICED_INSIDE, WRAPPED,
+    UNNOTICED_INSIDE, WRAPPED, WRAPPED_PMOD,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -284,9 +284,26 @@ fn unwrapped(
             result,
             past: PastRounding::Error,
         },
+        Operation::Remainder {
+            dividend,
+            divisor,
+            result,
+            sign: RemainderSign::NegativeWhenBothAreOrWraps,
+            on_zero,
+        } => Operation::Remainder {
+            dividend,
+            divisor,
+            result,
+            sign: RemainderSign::NegativeWhenBothAre,
+            on_zero,
+        },
         _ => return None,
     };
-    recipe(other).map(|_| (other, WRAPPED))
+    let difference = match other {
+        Operation::Remainder { .. } => WRAPPED_PMOD,
+        _ => WRAPPED,
+    };
+    recipe(other).map(|_| (other, difference))
 }
 
 /// The correct rounding of an unsigned number, in the next size up, which always holds it. There is none past 256 bits, where a decimal column holds it.

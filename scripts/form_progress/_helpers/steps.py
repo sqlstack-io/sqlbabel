@@ -14,10 +14,13 @@ from scripts.form_progress.constants import (
     NEGATE,
     NEGATE_FLOAT,
     PAST,
+    REST_SIGN,
     ROUNDED_DOWN,
     SIGNED_128,
     STEPS,
+    SUM_WRAPS,
     WRAPPED,
+    WRAPPED_PMOD,
     WRAPS,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
@@ -81,13 +84,15 @@ def constant_of(operand: Operand) -> str | None:
 
 
 def names_of_wrong_answers(requirement: Requirement) -> set[str]:
-    """The differences that must be named where ClickHouse's own answer can be a wrong number."""
+    """The differences that must be named where the warehouse's own answer can be a wrong number."""
     found: set[str] = set()
     for step in steps_of(requirement.asks):
         if step.settings.get(PAST) == WRAPS or step.settings.get(STEPS) == SIGNED_128:
             found.add(WRAPPED)
         if step.settings.get(PAST) == MULTIPLE_BELOW:
             found.add(ROUNDED_DOWN)
+        if step.settings.get(REST_SIGN) == SUM_WRAPS:
+            found.add(WRAPPED_PMOD)
     return found
 
 

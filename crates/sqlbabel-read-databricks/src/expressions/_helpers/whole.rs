@@ -97,20 +97,25 @@ pub(crate) fn whole_as_decimal(
     node: Node,
     value: WholeType,
 ) -> Result<(Node, DecimalType), Unread> {
-    let precision = match value.bits {
-        8 => 3,
-        16 => 5,
-        32 => 10,
-        64 => 20,
-        _ => return Err(Unread::UnsupportedTypes),
-    };
-    let result = DecimalType {
-        precision,
-        scale: 0,
-    };
+    let result = decimal_of_whole(value).ok_or(Unread::UnsupportedTypes)?;
     let node = Node::Operation {
         operation: Operation::WholeToDecimal { value, result },
         operands: vec![node],
     };
     Ok((node, result))
+}
+
+/// The decimal type a whole number takes beside a decimal. A BIGINT takes one digit more than it needs.
+pub(crate) fn decimal_of_whole(value: WholeType) -> Option<DecimalType> {
+    let precision = match value.bits {
+        8 => 3,
+        16 => 5,
+        32 => 10,
+        64 => 20,
+        _ => return None,
+    };
+    Some(DecimalType {
+        precision,
+        scale: 0,
+    })
 }

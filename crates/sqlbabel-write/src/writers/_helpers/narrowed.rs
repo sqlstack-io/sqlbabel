@@ -43,7 +43,7 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
         return Some(Operation::WholeDivide {
             dividend,
             divisor,
-            result: longest_whole(warehouse)?,
+            result: longest_whole(dividend, divisor, warehouse)?,
             on_zero,
         });
     }
@@ -82,19 +82,32 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
     })
 }
 
-/// The type `warehouse` cuts a quotient to when it has none that holds every answer. Databricks's `DIV` always gives a BIGINT.
-fn longest_whole(warehouse: Warehouse) -> Option<NumberType> {
+/// The type `warehouse` cuts a quotient to when it has none that holds every answer. Databricks's `DIV` always gives a BIGINT, and Snowflake's divide keeps 6 decimals or more beside the answer.
+fn longest_whole(
+    dividend: NumberType,
+    divisor: NumberType,
+    warehouse: Warehouse,
+) -> Option<NumberType> {
     match warehouse {
         Warehouse::Databricks => Some(NumberType::Whole(WholeType {
             bits: 64,
             signed: true,
         })),
-        Warehouse::Snowflake | Warehouse::DuckDb | Warehouse::BigQuery => {
-            Some(NumberType::Decimal(DecimalType {
-                precision: MAX_PRECISION,
+        Warehouse::Snowflake => {
+            let scale = exact_decimal(dividend)?
+                .scale
+                .max(exact_decimal(divisor)?.scale);
+            let precision =
+                MAX_PRECISION.checked_sub(scale.max(scale.saturating_add(6).min(12)))?;
+            (precision >= FEWEST_WHOLE).then_some(NumberType::Decimal(DecimalType {
+                precision,
                 scale: 0,
             }))
         }
+        Warehouse::DuckDb | Warehouse::BigQuery => Some(NumberType::Decimal(DecimalType {
+            precision: MAX_PRECISION,
+            scale: 0,
+        })),
         Warehouse::Postgres | Warehouse::ClickHouse => None,
     }
 }

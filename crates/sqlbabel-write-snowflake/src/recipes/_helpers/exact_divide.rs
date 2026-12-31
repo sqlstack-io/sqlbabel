@@ -66,7 +66,7 @@ fn is_dropped(declared: u8, scale: u8) -> bool {
 }
 
 /// The decimals Snowflake's own divide keeps when the dividend has `scale` of them.
-fn own_scale(scale: u8) -> u8 {
+pub(crate) fn own_scale(scale: u8) -> u8 {
     scale.max(scale.saturating_add(6).min(12))
 }
 
