@@ -18,8 +18,8 @@ use crate::writers::tests::helpers::{
     bits_of, clickhouse_common, clickhouse_divide, column_times_divide, digit_divide,
     divide_to_one_decimal, float_divide, float_power, float_secant, greatest_beside_digit, is_nan,
     long_side, missed_root, nan_replaced, plain_column, plus_column, postgres_arithmetic,
-    postgres_divide, safe_decimal_add, safe_divide, safe_float_multiply, unsigned_round, whole_add,
-    whole_sum, wrapping_negate, wrapping_pmod, wrapping_round,
+    postgres_divide, safe_decimal_add, safe_divide, safe_float_multiply, short_hex, short_sum,
+    unsigned_round, whole_add, whole_sum, wrapping_negate, wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -1089,6 +1089,47 @@ fn given_a_replacement_that_can_fail_when_its_failure_would_count_on_one_side_on
             write(&test_case.node, test_case.warehouse, test_case.allowed)
                 .map(|written| written.differences),
             test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_digits_of_a_calculated_number_when_writing_for_a_warehouse_with_wider_ones_then_each_calculation_fails_past_its_type()
+ {
+    let test_cases = [
+        HiddenErrorTestCase {
+            description: "a column is always inside its type",
+            node: short_hex(plain_column("a")),
+            warehouse: Warehouse::Snowflake,
+            expected_sql: r#"TO_CHAR(BITAND("a", 4294967295), 'FMXXXXXXXXXXXXXXXX')"#,
+        },
+        HiddenErrorTestCase {
+            description: "Snowflake",
+            node: short_hex(short_sum(plain_column("a"))),
+            warehouse: Warehouse::Snowflake,
+            expected_sql: r#"TO_CHAR(BITAND((CASE WHEN (CAST("a" + "b" AS NUMBER(10,0))) NOT BETWEEN -2147483648 AND 2147483647 THEN CAST('number out of range' AS NUMBER(38, 0)) ELSE (CAST("a" + "b" AS NUMBER(10,0))) END), 4294967295), 'FMXXXXXXXXXXXXXXXX')"#,
+        },
+        HiddenErrorTestCase {
+            description: "BigQuery, for the sum inside another one too",
+            node: short_hex(short_sum(short_sum(plain_column("a")))),
+            warehouse: Warehouse::BigQuery,
+            expected_sql: "FORMAT('%X', (CASE WHEN ((CASE WHEN (`a` + `b`) NOT BETWEEN -2147483648 AND 2147483647 THEN ERROR('number out of range') ELSE (`a` + `b`) END) + `b`) NOT BETWEEN -2147483648 AND 2147483647 THEN ERROR('number out of range') ELSE ((CASE WHEN (`a` + `b`) NOT BETWEEN -2147483648 AND 2147483647 THEN ERROR('number out of range') ELSE (`a` + `b`) END) + `b`) END) & 4294967295)",
+        },
+        HiddenErrorTestCase {
+            description: "DuckDB adds in the same type",
+            node: short_hex(short_sum(plain_column("a"))),
+            warehouse: Warehouse::DuckDb,
+            expected_sql: r#"hex(("a" + "b") & 4294967295)"#,
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, Differences::Refused)
+                .map(|written| written.sql),
+            Ok(test_case.expected_sql.to_owned()),
             "{}",
             test_case.description
         );

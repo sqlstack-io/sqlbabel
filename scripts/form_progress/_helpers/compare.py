@@ -51,7 +51,7 @@ from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.float_row import float_row
 from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.null_when_large import is_null_when_large
-from scripts.form_progress.main.judging.text_answers import text_answers
+from scripts.form_progress.main.judging.text_answer import text_answer
 from scripts.form_progress.main.judging.too_large_elsewhere import is_too_large_elsewhere
 from scripts.form_progress.models import (
     AnswerFile,
@@ -92,7 +92,6 @@ def direction_outcome(
             requirement=requirement,
             step=requirement.asks,
             pairs={row: (own.answers[row], theirs.answers[row]) for row in rows},
-            is_own=requirement.warehouse == target,
             differences=differences,
         )
     is_float: bool = is_float_answer(operand=requirement.asks, requirement=requirement)
@@ -151,23 +150,16 @@ def _text_outcome(
     requirement: Requirement,
     step: Step,
     pairs: dict[Row, tuple[Answer, Answer]],
-    is_own: bool,
     differences: list[str],
 ) -> str:
-    """Each side beside the text the tree gives. Only one too large for its type may differ."""
-    overflows: bool = False
-    for row, (own, theirs) in pairs.items():
-        for answer, source in ((own, True), (theirs, is_own)):
-            if answer not in text_answers(
-                requirement=requirement, step=step, row=row, is_own=source
-            ):
-                return WRONG
-        overflows = overflows or own != theirs
-    if overflows and TOO_LARGE not in differences:
-        return WRONG
+    """Both sides must be the text the tree gives, whatever difference is named."""
     if any(name not in OVERFLOWS for name in differences):
         return WRONG
-    return OVERFLOW_DIFFERS if overflows else EXACT
+    is_right: bool = all(
+        own == theirs == text_answer(requirement=requirement, step=step, row=row)
+        for row, (own, theirs) in pairs.items()
+    )
+    return EXACT if is_right else WRONG
 
 
 def _is_wrong_number(*, requirement: Requirement, row: Row, theirs: Answer) -> bool:

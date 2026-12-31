@@ -10,8 +10,8 @@ use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, NanBeside, Nulls, NumberType,
-    OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick, RemainderSign, Steps,
-    WholeType,
+    OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick, RemainderSign, Rounding,
+    Steps, WholeType,
 };
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::is_written_number::is_written_number;
@@ -37,8 +37,7 @@ use crate::writers::_helpers::narrowed::{
 use crate::writers::_helpers::own_conversion::{converts_itself, extreme_of_decimals};
 use crate::writers::_helpers::power::is_inexact;
 use crate::writers::_helpers::replacement::fails_unneeded;
-use crate::writers::_helpers::shown_bits::in_shown_bits;
-use crate::writers::_helpers::whole_digits::whole_digits;
+use crate::writers::_helpers::within_type::within_type;
 use crate::writers::constants::{
     COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MATHS_DIGITS, MAX_PRECISION,
     MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO, NULL_SKIPPED,
@@ -73,6 +72,7 @@ fn settle_inside(
     {
         return Err(Refusal::NoRecipe { operation: reason });
     }
+    let operands = &within_type(*operation, operands, target.warehouse);
     let recipe = target.recipe;
     let alone = !inside && operands.iter().all(keeps_every_digit);
     let sides = operands
@@ -175,7 +175,6 @@ fn settle_inside(
         target.warehouse,
     );
     written = without_needless_null(written, &operands);
-    written = in_shown_bits(written, &operands, target.warehouse);
     if !inside {
         written = extreme_of_decimals(written);
     }
@@ -733,7 +732,7 @@ fn wraps(operation: Operation) -> bool {
 }
 
 /// Whether the types allow an answer with more digits than its own type holds.
-fn can_be_too_large(operation: Operation) -> bool {
+pub(crate) fn can_be_too_large(operation: Operation) -> bool {
     match operation {
         Operation::ExactDivide {
             dividend,
@@ -832,6 +831,7 @@ fn can_be_too_large(operation: Operation) -> bool {
         | Operation::CountBits { .. }
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }
+        | Operation::WholeWithin(_)
         | Operation::Remainder { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }
@@ -887,4 +887,20 @@ fn quotient_can_pass(dividend: NumberType, divisor: NumberType, result: NumberTy
         (Some(every), Some(held)) => every.precision > held,
         _ => true,
     }
+}
+
+/// The most digits before the point in `dividend / divisor`, for any values of those types but zero, once it is rounded to `decimals`. Rounding adds a digit when it carries 99.95 up to 100.0. `None` when a `u8` cannot count them.
+fn whole_digits(
+    dividend: DecimalType,
+    divisor: DecimalType,
+    decimals: u8,
+    rounding: Rounding,
+) -> Option<u8> {
+    let carries =
+        rounding != Rounding::TowardZero && dividend.scale > divisor.scale.saturating_add(decimals);
+    dividend
+        .precision
+        .checked_sub(dividend.scale)?
+        .checked_add(divisor.scale)?
+        .checked_add(u8::from(carries))
 }

@@ -7,6 +7,7 @@ use sqlbabel_tree::writing::models::Piece;
 use crate::recipes::_helpers::functions::count_bits::count_bits;
 use crate::recipes::_helpers::functions::gcd_lcm::gcd_lcm;
 use crate::recipes::_helpers::functions::whole_digits::whole_digits;
+use crate::recipes::_helpers::functions::whole_within::whole_within;
 use crate::recipes::_helpers::numbers::safe::{safe_arithmetic, safe_negate};
 use crate::recipes::_helpers::numbers::whole::whole_absolute;
 
@@ -37,6 +38,7 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
         } => safe_negate(value, result),
         Operation::WholeDigits { .. } => whole_digits(operation),
         Operation::WholeReplace { replaced, with, .. } => Some(replaced_whole(replaced, with)),
+        Operation::WholeWithin(kind) => whole_within(kind),
         _ => None,
     }
 }

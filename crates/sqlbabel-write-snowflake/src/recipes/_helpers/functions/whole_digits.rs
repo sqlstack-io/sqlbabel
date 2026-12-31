@@ -30,41 +30,15 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
     else {
         return None;
     };
+    column_type(value)?;
     let hex = match below_zero {
-        DigitsBelowZero::Bits(bits) if value.signed && value.bits > bits && bits <= MOST => {
-            let limit = 1_u128.checked_shl(bits.checked_sub(1)?.into())?;
-            vec![
-                Piece::Sql("TO_CHAR(CASE WHEN "),
-                Piece::Operand(0),
-                Piece::Sql(" < -"),
-                Piece::Number(limit),
-                Piece::Sql(" OR "),
-                Piece::Operand(0),
-                Piece::Sql(" >= "),
-                Piece::Number(limit),
-                Piece::Sql(" THEN CAST('number out of range' AS NUMBER(38, 0)) WHEN "),
-                Piece::Operand(0),
-                Piece::Sql(" < 0 THEN "),
-                Piece::Operand(0),
-                Piece::Sql(" + "),
-                Piece::Number(limit.checked_mul(2)?),
-                Piece::Sql(" ELSE "),
-                Piece::Operand(0),
-                Piece::Sql(" END, 'FMXXXXXXXXXXXXXXXX')"),
-            ]
-        }
-        _ if column_type(value).is_none() => return None,
         DigitsBelowZero::Bits(bits) if value.signed && bits < MOST => {
-            let step = 1_u128.checked_shl(bits.into())?;
+            let mask = 1_u128.checked_shl(bits.into())?.checked_sub(1)?;
             vec![
-                Piece::Sql("TO_CHAR(IFF("),
+                Piece::Sql("TO_CHAR(BITAND("),
                 Piece::Operand(0),
-                Piece::Sql(" < 0, "),
-                Piece::Operand(0),
-                Piece::Sql(" + "),
-                Piece::Number(step),
                 Piece::Sql(", "),
-                Piece::Operand(0),
+                Piece::Number(mask),
                 Piece::Sql("), 'FMXXXXXXXXXXXXXXXX')"),
             ]
         }

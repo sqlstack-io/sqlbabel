@@ -220,6 +220,7 @@ fn operation_shape(operation: Operation) -> Json {
                 CheckedNull::False => "false",
             },
         }),
+        Operation::WholeWithin(kind) => json!({"value": whole(kind)}),
         Operation::WholeReplace {
             value,
             replaced,

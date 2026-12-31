@@ -41,24 +41,6 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
         DigitsBelowZero::Error if value.signed => {
             filled("IF(# < 0, ERROR('number below zero'), #)")
         }
-        DigitsBelowZero::Bits(bits) if value.signed && value.bits > bits && bits < LONG => {
-            let limit = 1_u128.checked_shl(bits.checked_sub(1)?.into())?;
-            vec![
-                Piece::Sql("CASE WHEN "),
-                Piece::Operand(0),
-                Piece::Sql(" < -"),
-                Piece::Number(limit),
-                Piece::Sql(" OR "),
-                Piece::Operand(0),
-                Piece::Sql(" >= "),
-                Piece::Number(limit),
-                Piece::Sql(" THEN ERROR('number out of range') ELSE "),
-                Piece::Operand(0),
-                Piece::Sql(" & "),
-                mask(bits)?,
-                Piece::Sql(" END"),
-            ]
-        }
         DigitsBelowZero::Bits(bits) if value.signed && bits < LONG => {
             vec![Piece::Operand(0), Piece::Sql(" & "), mask(bits)?]
         }

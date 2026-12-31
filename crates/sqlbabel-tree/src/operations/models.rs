@@ -111,6 +111,8 @@ pub enum Operation {
         /// Zeros are added in front until the number of digits is a multiple of this. 1 adds none.
         whole_groups_of: u8,
     },
+    /// A whole number that must fit this type. The query fails where it does not. NULL stays NULL. Only writers use it, on a warehouse that calculates in a wider type than the source.
+    WholeWithin(WholeType),
     /// A whole number, or another one in its place where it is the one named. NULL stays NULL.
     WholeReplace {
         /// Its type and the answer's.

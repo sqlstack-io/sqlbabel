@@ -63,6 +63,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::CountBits { .. }
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }
+        | Operation::WholeWithin(_)
         | Operation::WholeArithmetic {
             past: PastType::Null,
             ..

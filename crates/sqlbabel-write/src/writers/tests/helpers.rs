@@ -1,9 +1,10 @@
 use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
-    BelowZero, CheckedNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, FloatIs,
-    FloatOnZero, FloatSource, FloatWidth, Hides, MathsFunction, MathsRules, Nulls, NumberType,
-    OnZero, OnePower, Operation, Operator, PastFloat, PastRounding, PastType, Pick, PowerLimit,
-    PowerRules, RemainderSign, Replaces, Rounding, Steps, ToFloatRule, WholeType, WorkedOut,
+    BelowZero, CheckedNull, CommonFails, CommonOf, DecimalType, DigitsBelowZero, DivideResult,
+    ExtremeOf, FloatIs, FloatOnZero, FloatSource, FloatWidth, Hides, Letters, MathsFunction,
+    MathsRules, Nulls, NumberType, OnZero, OnePower, Operation, Operator, PastFloat, PastRounding,
+    PastType, Pick, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, Steps, ToFloatRule,
+    WholeType, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -15,6 +16,11 @@ pub(crate) const DIGIT: DecimalType = DecimalType {
 const MOST_DIGITS: DecimalType = DecimalType {
     precision: 38,
     scale: 0,
+};
+
+const SHORT: WholeType = WholeType {
+    bits: 32,
+    signed: true,
 };
 
 /// PostgreSQL's `+`, `-` or `*`, which keeps every digit of two 38-digit sides with these decimals.
@@ -35,6 +41,34 @@ pub(crate) fn postgres_arithmetic(operator: Operator, left: u8, right: u8) -> No
             Node::Value(Value::Integer(1)),
             Node::Value(Value::Integer(3)),
         ],
+    }
+}
+
+/// PostgreSQL's `to_hex` of a 32-bit number, in capital letters.
+pub(crate) fn short_hex(node: Node) -> Node {
+    Node::Operation {
+        operation: Operation::WholeDigits {
+            value: SHORT,
+            base: 16,
+            below_zero: DigitsBelowZero::Bits(32),
+            letters: Letters::Capital,
+            whole_groups_of: 1,
+        },
+        operands: vec![node],
+    }
+}
+
+/// `node` plus the column `b`, all in 32 bits.
+pub(crate) fn short_sum(node: Node) -> Node {
+    Node::Operation {
+        operation: Operation::WholeArithmetic {
+            operator: Operator::Add,
+            left: SHORT,
+            right: SHORT,
+            result: SHORT,
+            past: PastType::Error,
+        },
+        operands: vec![node, plain_column("b")],
     }
 }
 

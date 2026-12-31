@@ -1,9 +1,8 @@
-"""What a warehouse may answer where the answer is a whole number's digits."""
+"""What every warehouse must answer where the answer is a whole number's digits."""
 
 from __future__ import annotations
 
 from scripts.form_progress._helpers.meaning import values_of, worked_out
-from scripts.form_progress._helpers.steps import kind_of
 from scripts.form_progress.constants import (
     BASE,
     BITS,
@@ -19,31 +18,17 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Row
-from scripts.form_requirements._helpers.wholes import holds
-from scripts.form_requirements.models import WholeType
-from scripts.form_requirements.types import AnswerType
 
 
-def text_answers(*, requirement: Requirement, step: Step, row: Row, is_own: bool) -> list[Answer]:
-    """The right text, NULL or failure. Bits that do not hold the number have no right text."""
+def text_answer(*, requirement: Requirement, step: Step, row: Row) -> Answer:
+    """The right text, NULL or failure. A number too large for its type fails everywhere."""
     (operand,) = step.operands
     worked: Worked = worked_out(
         operand=operand, values=values_of(requirement=requirement, row=row), requirement=requirement
     )
-    failed: Answer = {"error": OUT_OF_RANGE}
-    if worked.too_large and is_own:
-        return [failed]
-    if worked.number is None:
-        return [None]
-    number: int = int(worked.number)
-    kind: AnswerType | None = kind_of(operand=operand, requirement=requirement)
-    below_zero: str | dict[str, int] = step.settings[DIGITS_BELOW_ZERO]
-    if isinstance(below_zero, dict) and isinstance(kind, WholeType):
-        shown: WholeType = WholeType(bits=below_zero[BITS], signed=kind.signed)
-        if not holds(kind=shown, number=number):
-            return [failed]
-    right: Answer = _digits(step=step, number=number)
-    return [right, failed] if worked.too_large else [right]
+    if worked.too_large:
+        return {"error": OUT_OF_RANGE}
+    return None if worked.number is None else _digits(step=step, number=int(worked.number))
 
 
 def _digits(*, step: Step, number: int) -> Answer:

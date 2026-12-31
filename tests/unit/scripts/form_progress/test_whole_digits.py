@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from scripts.form_progress._helpers.read import parse_requirements
-from scripts.form_progress.main.judging.text_answers import text_answers
+from scripts.form_progress.main.judging.text_answer import text_answer
 from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
 from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import Requirement, Step
@@ -137,29 +137,25 @@ def test_given_digits_when_their_own_warehouse_answers_then_only_the_exact_text_
 @pytest.mark.parametrize(
     "test_case",
     (
-        DigitsTestCase("a sum that fits", "of a sum", ("1",), ["2"]),
-        DigitsTestCase("a sum its bits do not hold", "of a sum", ("2147483647",), [_PAST]),
-        DigitsTestCase("one below zero", "of a sum", ("-2147483648",), [_PAST]),
-        DigitsTestCase("NULL", "of a sum", (None,), [None]),
-        DigitsTestCase("more bits hold it", "of a sum in 64", ("2147483647",), ["FFFFFFFE", _PAST]),
-        DigitsTestCase(
-            "and one below zero",
-            "of a sum in 64",
-            ("-2147483648",),
-            ["FFFFFFFF00000000", _PAST],
-        ),
+        DigitsTestCase("a sum that fits", "of a sum", ("1",), "2"),
+        DigitsTestCase("the largest", "of a sum", ("1073741823",), "7FFFFFFE"),
+        DigitsTestCase("one too large", "of a sum", ("1073741824",), _PAST),
+        DigitsTestCase("the lowest", "of a sum", ("-1073741824",), "80000000"),
+        DigitsTestCase("one below it", "of a sum", ("-1073741825",), _PAST),
+        DigitsTestCase("more bits would hold it", "of a sum in 64", ("1073741824",), _PAST),
+        DigitsTestCase("NULL", "of a sum", (None,), None),
     ),
     ids=lambda case: case.description,
 )
-def test_given_digits_of_a_sum_when_another_warehouse_answers_then_only_a_large_one_may_differ(
+def test_given_digits_of_a_sum_when_it_is_too_large_then_only_the_failure_is_right(
     test_case: DigitsTestCase,
 ) -> None:
     requirement: Requirement = _REQUIREMENTS[test_case.sql]
     assert isinstance(requirement.asks, Step)
-    found: list[str | dict[str, str] | None] = text_answers(
-        requirement=requirement, step=requirement.asks, row=test_case.row, is_own=False
+    found: str | dict[str, str] | None = text_answer(
+        requirement=requirement, step=requirement.asks, row=test_case.row
     )
-    assert found == test_case.expected_answers
+    assert found == test_case.expected_answer
 
 
 @pytest.mark.parametrize(

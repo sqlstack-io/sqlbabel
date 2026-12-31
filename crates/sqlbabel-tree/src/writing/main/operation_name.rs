@@ -27,6 +27,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::CountBits { .. } => "count of the 1 bits",
         Operation::WholeDigits { .. } => "digits of a whole number",
         Operation::WholeReplace { .. } => "replace a whole number",
+        Operation::WholeWithin(_) => "whole number that must fit its type",
         Operation::Common {
             of: CommonOf::Divisor,
             ..

@@ -83,7 +83,8 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::CountBits { .. }
         | Operation::Common { .. }
         | Operation::WholeDigits { .. }
-        | Operation::WholeReplace { .. } => whole_function(operation),
+        | Operation::WholeReplace { .. }
+        | Operation::WholeWithin(_) => whole_function(operation),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {
             operator,
