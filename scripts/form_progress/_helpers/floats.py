@@ -31,10 +31,10 @@ from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of, is_same_float
+from scripts.form_requirements._helpers.rounded import rounded_float
 from scripts.form_requirements.constants import NEAREST
 from scripts.form_requirements.main.as_float import as_float
 from scripts.form_requirements.main.float_result import float_result
-from scripts.form_requirements.main.rounded_float import rounded_float
 from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
 
 

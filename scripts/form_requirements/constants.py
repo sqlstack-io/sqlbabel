@@ -82,6 +82,7 @@ INNER_ROUNDING_STEPS: int = 40
 INNER_ROUNDING_PAIRS: int = 3
 
 SIGNED_128_LIMIT: int = 2**127
+STORAGE_BITS: dict[int, int] = {9: 32, 18: 64, 38: 128, 76: 256}
 ADD: str = "add"
 SUBTRACT: str = "subtract"
 MULTIPLY: str = "multiply"
