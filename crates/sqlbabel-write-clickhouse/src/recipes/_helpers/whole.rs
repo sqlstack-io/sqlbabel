@@ -178,7 +178,7 @@ fn own_type(operator: Operator, left: WholeType, right: WholeType) -> WholeType 
 }
 
 /// `value` in `kind`, or an error when it does not fit.
-fn accurate_cast(value: Vec<Piece>, kind: WholeType) -> Option<Vec<Piece>> {
+pub(crate) fn accurate_cast(value: Vec<Piece>, kind: WholeType) -> Option<Vec<Piece>> {
     let mut pieces = vec![Piece::Sql("accurateCast(")];
     pieces.extend(value);
     pieces.extend([Piece::Sql(", '"), Piece::Sql(name(kind)?), Piece::Sql("')")]);

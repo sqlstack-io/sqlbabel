@@ -16,6 +16,7 @@ use crate::recipes::_helpers::sign::sign;
 use crate::recipes::_helpers::whole::{
     own_operator, whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
+use crate::recipes::_helpers::whole_divide::{remainder, whole_divide};
 
 /// ClickHouse's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
@@ -125,10 +126,34 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         } => Some(rounded(vec![Piece::Operand(0)], digits, rounding)),
         Operation::WholeToDecimal { value, result } => Some(whole_to_decimal(value, result)),
+        Operation::WholeDivide {
+            dividend,
+            divisor,
+            result,
+            on_zero: on_zero @ (OnZero::Error | OnZero::ErrorEvenIfDividendNull),
+        } => whole_divide(dividend, divisor, result, on_zero != OnZero::Error),
+        Operation::Remainder {
+            dividend,
+            divisor,
+            result,
+            sign,
+            on_zero: on_zero @ (OnZero::Error | OnZero::ErrorEvenIfDividendNull),
+        } => remainder(dividend, divisor, result, sign, on_zero != OnZero::Error),
         Operation::ExactDivide {
             on_zero: OnZero::Null | OnZero::Zero | OnZero::ZeroEvenIfDivisorNull,
             ..
+        }
+        | Operation::WholeDivide {
+            on_zero: OnZero::Null,
+            ..
+        }
+        | Operation::Remainder {
+            on_zero: OnZero::Null,
+            ..
         } => safe_divide(operation, recipe, zero),
-        Operation::ExactDivide { .. } | Operation::MayHideDivideByZero(_) => None,
+        Operation::ExactDivide { .. }
+        | Operation::WholeDivide { .. }
+        | Operation::Remainder { .. }
+        | Operation::MayHideDivideByZero(_) => None,
     }
 }

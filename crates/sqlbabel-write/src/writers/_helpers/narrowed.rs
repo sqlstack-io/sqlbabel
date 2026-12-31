@@ -1,5 +1,8 @@
 //! `narrowed`: an answer with more digits than the warehouse holds, in the widest type it has.
 
+use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
+use sqlbabel_tree::operations::main::exact_quotient::exact_quotient;
+use sqlbabel_tree::operations::main::exact_remainder::exact_remainder;
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::models::{
@@ -29,6 +32,20 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
     } = operation
     {
         return narrowed_round(value, digits, rounding, warehouse);
+    }
+    if let Operation::WholeDivide {
+        dividend,
+        divisor,
+        on_zero,
+        ..
+    } = operation
+    {
+        return Some(Operation::WholeDivide {
+            dividend,
+            divisor,
+            result: longest_whole(warehouse)?,
+            on_zero,
+        });
     }
     let Operation::Arithmetic {
         operator,
@@ -63,6 +80,23 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
         },
         steps: Steps::Exact,
     })
+}
+
+/// The type `warehouse` cuts a quotient to when it has none that holds every answer. Databricks's `DIV` always gives a BIGINT.
+fn longest_whole(warehouse: Warehouse) -> Option<NumberType> {
+    match warehouse {
+        Warehouse::Databricks => Some(NumberType::Whole(WholeType {
+            bits: 64,
+            signed: true,
+        })),
+        Warehouse::Snowflake | Warehouse::DuckDb | Warehouse::BigQuery => {
+            Some(NumberType::Decimal(DecimalType {
+                precision: MAX_PRECISION,
+                scale: 0,
+            }))
+        }
+        Warehouse::Postgres | Warehouse::ClickHouse => None,
+    }
 }
 
 /// A rounding whose answer can have one digit more than `warehouse` holds.
@@ -118,6 +152,9 @@ pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
             result,
         });
     }
+    if let Operation::WholeDivide { .. } | Operation::Remainder { .. } = operation {
+        return tightened_divide(operation);
+    }
     let Operation::Arithmetic {
         operator,
         left,
@@ -140,6 +177,50 @@ pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
         result: DecimalType { precision, scale },
         steps,
     })
+}
+
+/// A whole-number divide or a remainder in the smallest decimal that holds every answer, when it answers in a decimal of more digits.
+fn tightened_divide(operation: Operation) -> Option<Operation> {
+    let smaller = |result: NumberType, exact: DecimalType| {
+        let NumberType::Decimal(wide) = result else {
+            return None;
+        };
+        (exact.precision <= MAX_PRECISION && exact.precision < wide.precision)
+            .then_some(NumberType::Decimal(exact))
+    };
+    match operation {
+        Operation::WholeDivide {
+            dividend,
+            divisor,
+            result,
+            on_zero,
+        } => Some(Operation::WholeDivide {
+            dividend,
+            divisor,
+            result: smaller(
+                result,
+                exact_quotient(exact_decimal(dividend)?, exact_decimal(divisor)?)?,
+            )?,
+            on_zero,
+        }),
+        Operation::Remainder {
+            dividend,
+            divisor,
+            result,
+            sign,
+            on_zero,
+        } => Some(Operation::Remainder {
+            dividend,
+            divisor,
+            result: smaller(
+                result,
+                exact_remainder(exact_decimal(dividend)?, exact_decimal(divisor)?, sign)?,
+            )?,
+            sign,
+            on_zero,
+        }),
+        _ => None,
+    }
 }
 
 /// Whether the answer's type has decimals no answer has, as BigQuery's fixed types do. Elsewhere they would take digits from the operation around it.
@@ -193,7 +274,35 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             .and_then(written_whole)
             .unwrap_or(declared)
     };
+    let number_written = |position: usize, declared: NumberType| match declared {
+        NumberType::Decimal(kind) => NumberType::Decimal(written(position, kind)),
+        NumberType::Whole(kind) => NumberType::Whole(whole_written(position, kind)),
+    };
     match operation {
+        Operation::WholeDivide {
+            dividend,
+            divisor,
+            result,
+            on_zero,
+        } => Operation::WholeDivide {
+            dividend: number_written(0, dividend),
+            divisor: number_written(1, divisor),
+            result,
+            on_zero,
+        },
+        Operation::Remainder {
+            dividend,
+            divisor,
+            result,
+            sign,
+            on_zero,
+        } => Operation::Remainder {
+            dividend: number_written(0, dividend),
+            divisor: number_written(1, divisor),
+            result,
+            sign,
+            on_zero,
+        },
         Operation::Arithmetic {
             operator,
             left,
@@ -244,10 +353,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             value: SignOf::Exact(kind),
             result,
         } => Operation::Sign {
-            value: SignOf::Exact(match kind {
-                NumberType::Decimal(value) => NumberType::Decimal(written(0, value)),
-                NumberType::Whole(value) => NumberType::Whole(whole_written(0, value)),
-            }),
+            value: SignOf::Exact(number_written(0, kind)),
             result,
         },
         Operation::Round {
@@ -332,9 +438,19 @@ fn written_type(node: &Node) -> Option<DecimalType> {
             ..
         }
         | Operation::Round { result, .. }
+        | Operation::WholeDivide {
+            result: NumberType::Decimal(result),
+            ..
+        }
+        | Operation::Remainder {
+            result: NumberType::Decimal(result),
+            ..
+        }
         | Operation::WholeToDecimal { result, .. } => Some(result),
         Operation::Negate { value, .. } => Some(value),
         Operation::ExactDivide { .. }
+        | Operation::WholeDivide { .. }
+        | Operation::Remainder { .. }
         | Operation::WholeArithmetic { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }

@@ -13,12 +13,22 @@ use crate::expressions::_helpers::divide::{divide, divide_decimal};
 use crate::expressions::_helpers::names::column;
 use crate::expressions::_helpers::round::round;
 use crate::expressions::_helpers::safe::divisor;
+use crate::expressions::_helpers::whole_divide::{asked, whole_divide};
 use crate::expressions::models::Kind;
 
 pub(crate) fn typed(
     expression: &Expression,
     columns: &[TypedColumn],
 ) -> Result<(Node, Kind), Unread> {
+    if let Some((asked, left, right)) = asked(expression) {
+        let (right, on_zero) = divisor(right, OnZero::ErrorEvenIfDividendNull);
+        return whole_divide(
+            asked,
+            typed(left, columns)?,
+            typed(right, columns)?,
+            on_zero,
+        );
+    }
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),
         Expression::Column(name) if !name.join_mark => column(name, columns),

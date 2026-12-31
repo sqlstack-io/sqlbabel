@@ -126,7 +126,8 @@ fn past(operator: Operator, left: WholeType, right: WholeType, result: WholeType
     }
 }
 
-fn grown(bits: u16) -> u16 {
+/// The next size up, to 64 bits.
+pub(crate) fn grown(bits: u16) -> u16 {
     if bits < LARGEST_GROWN {
         bits.saturating_mul(2)
     } else {

@@ -4,8 +4,8 @@ use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
     DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, Hides, NanSign, NumberType,
-    OnZero, Operation, PastFloat, PastRounding, PastType, Rounding, SignOf, SignType, Steps,
-    ToFloatRule, WholeType, ZeroSign,
+    OnZero, Operation, PastFloat, PastRounding, PastType, RemainderSign, Rounding, SignOf,
+    SignType, Steps, ToFloatRule, WholeType, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -50,14 +50,7 @@ fn operation_shape(operation: Operation) -> Json {
                 DivideResult::NumericQuotientScale => json!("by value"),
             },
             "rounding": rounding_name(rounding),
-            "on_zero": match on_zero {
-                OnZero::Error => "error",
-                OnZero::ErrorEvenIfDividendNull => "error even for NULL",
-                OnZero::Null => "NULL",
-                OnZero::NullOrTooLarge => "NULL, also when too large",
-                OnZero::Zero => "zero",
-                OnZero::ZeroEvenIfDivisorNull => "zero even for NULL",
-            },
+            "on_zero": zero_setting(on_zero),
         }),
         Operation::Arithmetic {
             operator: _,
@@ -73,6 +66,34 @@ fn operation_shape(operation: Operation) -> Json {
                 Steps::Exact => "exact",
                 Steps::Signed128 => "signed 128-bit",
             },
+        }),
+        Operation::WholeDivide {
+            dividend,
+            divisor,
+            result,
+            on_zero,
+        } => json!({
+            "dividend": exact(dividend),
+            "divisor": exact(divisor),
+            "result": exact(result),
+            "on_zero": zero_setting(on_zero),
+        }),
+        Operation::Remainder {
+            dividend,
+            divisor,
+            result,
+            sign,
+            on_zero,
+        } => json!({
+            "dividend": exact(dividend),
+            "divisor": exact(divisor),
+            "result": exact(result),
+            "sign": match sign {
+                RemainderSign::Dividend => "the dividend's",
+                RemainderSign::NeverNegative => "never negative",
+                RemainderSign::NegativeWhenBothAre => "negative when both are",
+            },
+            "on_zero": zero_setting(on_zero),
         }),
         Operation::Negate { value, past } => {
             json!({"value": decimal(value), "past": past_name(past)})
@@ -228,6 +249,17 @@ fn rounding_name(rounding: Rounding) -> &'static str {
         Rounding::TowardZero => "toward zero",
         Rounding::Down => "down",
         Rounding::Up => "up",
+    }
+}
+
+fn zero_setting(on_zero: OnZero) -> &'static str {
+    match on_zero {
+        OnZero::Error => "error",
+        OnZero::ErrorEvenIfDividendNull => "error even for NULL",
+        OnZero::Null => "NULL",
+        OnZero::NullOrTooLarge => "NULL, also when too large",
+        OnZero::Zero => "zero",
+        OnZero::ZeroEvenIfDivisorNull => "zero even for NULL",
     }
 }
 

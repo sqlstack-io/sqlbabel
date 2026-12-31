@@ -17,6 +17,7 @@ use crate::recipes::_helpers::sign::{float_sign, sign};
 use crate::recipes::_helpers::whole::{
     whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
+use crate::recipes::_helpers::whole_divide::{remainder, whole_divide};
 
 /// BigQuery's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
@@ -93,11 +94,34 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             past: PastRounding::Error,
         } => whole_round(value, digits, rounding, result),
         Operation::WholeToDecimal { value, result } => whole_to_decimal(value, result),
+        Operation::WholeDivide {
+            dividend,
+            divisor,
+            result,
+            on_zero: OnZero::Error,
+        } => whole_divide(dividend, divisor, result),
+        Operation::Remainder {
+            dividend,
+            divisor,
+            result,
+            sign,
+            on_zero: OnZero::Error,
+        } => remainder(dividend, divisor, result, sign),
         Operation::ExactDivide {
             on_zero: OnZero::Null | OnZero::Zero | OnZero::ZeroEvenIfDivisorNull,
             ..
+        }
+        | Operation::WholeDivide {
+            on_zero: OnZero::Null,
+            ..
+        }
+        | Operation::Remainder {
+            on_zero: OnZero::Null,
+            ..
         } => safe_divide(operation, recipe, zero),
         Operation::ExactDivide { .. }
+        | Operation::WholeDivide { .. }
+        | Operation::Remainder { .. }
         | Operation::Arithmetic { .. }
         | Operation::Round { .. }
         | Operation::WholeArithmetic { .. }
