@@ -11,6 +11,7 @@ use sqlbabel_tree::tree::models::{
 };
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
+use crate::expressions::_helpers::functions::count_bits::count_bits;
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::float_check;
 use crate::expressions::_helpers::functions::power::power;
@@ -88,6 +89,10 @@ pub(crate) fn typed(
                 typed(&sides.expression, columns)?,
             )
         }
+        Expression::Function(call) if is_plain(call, "bit_count") => match call.args.as_slice() {
+            [value] => count_bits(typed(value, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
         Expression::Div(sides) => {
             let (left, right) = (typed(&sides.left, columns)?, typed(&sides.right, columns)?);
             float_operation(None, left, right)

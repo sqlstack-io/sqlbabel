@@ -30,6 +30,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::FloatSign { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
+        | Operation::CountBits { .. }
         | Operation::WholeToDecimal { .. }
         | Operation::FloatNegate(_)
         | Operation::TruthAsNumber(_)

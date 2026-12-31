@@ -510,6 +510,22 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             value: whole_written(0, value),
             result,
         },
+        Operation::CountBits {
+            value,
+            counted,
+            result,
+        } => {
+            let held = whole_written(0, value);
+            Operation::CountBits {
+                value: held,
+                counted: if held.signed {
+                    counted
+                } else {
+                    counted.max(held.bits)
+                },
+                result,
+            }
+        }
         Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
@@ -575,6 +591,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::WholeArithmetic { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
+        | Operation::CountBits { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)

@@ -13,6 +13,7 @@ from scripts.form_progress.constants import (
     AS_DECIMAL,
     AS_FLOAT,
     BY_VALUE,
+    COUNT_BITS,
     DIVIDES,
     DOUBLE,
     FLOAT_CHECKS,
@@ -112,6 +113,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         ROUND_WHOLE,
         ABSOLUTE,
         ABSOLUTE_WHOLE,
+        COUNT_BITS,
         SIGN,
         SIGN_FLOAT,
     ):

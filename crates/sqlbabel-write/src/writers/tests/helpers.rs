@@ -38,6 +38,22 @@ pub(crate) fn postgres_arithmetic(operator: Operator, left: u8, right: u8) -> No
     }
 }
 
+/// The 1 bits of a 64-bit column with this name.
+pub(crate) fn bits_of(name: &str) -> Node {
+    let kind = WholeType {
+        bits: 64,
+        signed: true,
+    };
+    Node::Operation {
+        operation: Operation::CountBits {
+            value: kind,
+            counted: 64,
+            result: kind,
+        },
+        operands: vec![plain_column(name)],
+    }
+}
+
 /// Two 64-bit whole numbers added into 64 bits.
 pub(crate) fn whole_add(past: PastType) -> Node {
     let kind = WholeType {

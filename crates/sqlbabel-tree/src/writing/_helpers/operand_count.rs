@@ -24,6 +24,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::FloatSign { .. }
         | Operation::Round { .. }
         | Operation::WholeRound { .. }
+        | Operation::CountBits { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeToDecimal { .. }
         | Operation::FloatNegate(_)

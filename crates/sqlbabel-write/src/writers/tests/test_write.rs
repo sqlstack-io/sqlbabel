@@ -14,7 +14,7 @@ use crate::writers::constants::{
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
-    DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
+    DIGIT, as_float, bigquery_multiply, bigquery_square_plus, bits_of, clickhouse_divide,
     column_times_divide, digit_divide, divide_to_one_decimal, float_divide, float_power,
     greatest_beside_digit, is_nan, missed_root, nan_replaced, plain_column, plus_column,
     postgres_arithmetic, postgres_divide, safe_divide, unsigned_round, whole_add, whole_sum,
@@ -1040,6 +1040,34 @@ fn given_a_replacement_that_can_fail_when_its_failure_would_count_on_one_side_on
             write(&test_case.node, test_case.warehouse, test_case.allowed)
                 .map(|written| written.differences),
             test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_column_named_like_a_lambdas_own_name_when_counting_bits_then_it_stays_outside_it() {
+    let test_cases = [
+        HiddenErrorTestCase {
+            description: "the bit's name",
+            node: bits_of("I"),
+            warehouse: Warehouse::Snowflake,
+            expected_sql: "REDUCE(ARRAY_GENERATE_RANGE(0, 64), [\"I\", 0], (s, i) -> [s[0], s[1] + GETBIT(s[0]::NUMBER(38,0), i)])[1]::NUMBER(3,0)",
+        },
+        HiddenErrorTestCase {
+            description: "the sum's name",
+            node: bits_of("S"),
+            warehouse: Warehouse::Snowflake,
+            expected_sql: "REDUCE(ARRAY_GENERATE_RANGE(0, 64), [\"S\", 0], (s, i) -> [s[0], s[1] + GETBIT(s[0]::NUMBER(38,0), i)])[1]::NUMBER(3,0)",
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, Differences::Refused)
+                .map(|written| written.sql),
+            Ok(test_case.expected_sql.to_owned()),
             "{}",
             test_case.description
         );

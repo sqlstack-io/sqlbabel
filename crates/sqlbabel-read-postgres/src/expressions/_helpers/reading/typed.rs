@@ -7,6 +7,7 @@ use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::models::{DecimalConstant, Node, TypedColumn, Unread, Value};
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
+use crate::expressions::_helpers::functions::count_bits::{as_bits, count_bits};
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::{is_plain, round};
@@ -81,6 +82,14 @@ pub(crate) fn typed(
                 typed(&sides.this, columns)?,
                 typed(&sides.expression, columns)?,
             )
+        }
+        Expression::Function(call) if is_plain(call, "bit_count") => {
+            match call.args.first().and_then(as_bits) {
+                Some((value, counted)) if call.args.len() == 1 => {
+                    count_bits(typed(value, columns)?, counted)
+                }
+                _ => Err(Unread::Unsupported),
+            }
         }
         Expression::Div(sides) => {
             let (right, on_zero) = divisor(&sides.right, OnZero::Error);

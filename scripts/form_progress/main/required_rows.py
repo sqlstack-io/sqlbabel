@@ -5,6 +5,7 @@ from __future__ import annotations
 from itertools import product
 
 from scripts.form_progress._helpers.operation_rows import (
+    bit_rows,
     divide_rows,
     extreme_values,
     float_rows,
@@ -18,6 +19,7 @@ from scripts.form_progress.constants import (
     ABSOLUTE,
     ADD,
     AS_FLOAT,
+    COUNT_BITS,
     DIVIDE,
     EXTREMES,
     FLOAT_EXTREMES,
@@ -61,6 +63,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += round_rows(requirement=requirement, step=step)
         if step.operation in (WHOLE_DIVIDE, REMAINDER):
             rows += cut_rows(requirement=requirement, step=step)
+        if step.operation == COUNT_BITS:
+            rows += bit_rows(requirement=requirement, step=step)
         if step.operation == POWER:
             rows += power_rows(requirement=requirement, step=step)
         if step.operation == SQUARE_ROOT:

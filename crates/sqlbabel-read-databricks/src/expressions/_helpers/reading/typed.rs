@@ -11,6 +11,7 @@ use sqlbabel_tree::tree::models::{
 };
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
+use crate::expressions::_helpers::functions::count_bits::count_bits;
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::float_check;
 use crate::expressions::_helpers::functions::power::power;
@@ -91,6 +92,10 @@ pub(crate) fn typed(
         }
         Expression::Function(call) if is_plain(call, "nanvl") => match call.args.as_slice() {
             [value, other] => nanvl(typed(value, columns)?, typed(other, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "bit_count") => match call.args.as_slice() {
+            [value] => count_bits(typed(value, columns)?),
             _ => Err(Unread::Unsupported),
         },
         Expression::Div(sides) => {

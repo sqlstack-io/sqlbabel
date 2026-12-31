@@ -671,6 +671,7 @@ fn can_be_too_large(operation: Operation) -> bool {
             .any(|side| can_lose_digits(side, result)),
         Operation::ExactDivide { .. }
         | Operation::Extreme { .. }
+        | Operation::CountBits { .. }
         | Operation::Remainder { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }

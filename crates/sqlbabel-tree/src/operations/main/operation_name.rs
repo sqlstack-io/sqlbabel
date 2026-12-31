@@ -22,6 +22,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         },
         Operation::WholeNegate { .. } => "negate a whole number",
         Operation::WholeAbsolute { .. } => "absolute value of a whole number",
+        Operation::CountBits { .. } => "count of the 1 bits",
         Operation::WholeRound { .. } => "round a whole number",
         Operation::WholeDivide { .. } => "whole-number divide",
         Operation::Remainder { .. } => "remainder",

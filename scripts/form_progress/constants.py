@@ -144,6 +144,8 @@ NO_NAN: str = "none"
 ROUND: str = "round"
 DIGITS: str = "digits"
 SAME_VALUE: str = "same value"
+COUNT_BITS: str = "count of the 1 bits"
+COUNTED: str = "counted"
 NEGATE_WHOLE: str = "negate a whole number"
 ROUND_WHOLE: str = "round a whole number"
 AS_DECIMAL: str = "whole number as a decimal"
@@ -217,6 +219,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     ROUND: (DIGITS, ROUNDING, PAST),
     **dict.fromkeys(EXTREMES, (NULLS,)),
     **dict.fromkeys(FLOAT_EXTREMES, (NULLS, NAN)),
+    COUNT_BITS: (COUNTED,),
     NEGATE_WHOLE: (PAST,),
     ROUND_WHOLE: (DIGITS, ROUNDING, PAST),
     AS_DECIMAL: (),

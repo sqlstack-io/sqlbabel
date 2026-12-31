@@ -11,9 +11,10 @@ use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_function::float_function;
 use crate::recipes::_helpers::functions::round::round;
 use crate::recipes::_helpers::functions::sign::sign;
+use crate::recipes::_helpers::functions::whole_function::whole_function;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::numbers::whole::{
-    whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
+    whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
 use crate::recipes::_helpers::operators::arithmetic::arithmetic;
 use crate::recipes::_helpers::operators::exact_divide::{exact_divide, zero};
@@ -55,7 +56,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         }
         | Operation::FloatAbsolute(_) => Some(filled("abs(#)")),
-        Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
+        Operation::WholeAbsolute { .. } | Operation::CountBits { .. } => whole_function(operation),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic { operator, past, .. } => float_arithmetic(operator, past),
         Operation::FloatDivide { on_zero, past, .. } => float_divide(on_zero, past),
