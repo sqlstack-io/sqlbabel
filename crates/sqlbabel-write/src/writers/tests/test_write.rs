@@ -400,7 +400,7 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             warehouse: Warehouse::Snowflake,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
-                operation: "a greatest, a least or a check for NaN that would skip the NULL of a divide by zero",
+                operation: "a function that would skip the NULL of a divide by zero",
             }),
         },
         DifferenceTestCase {
@@ -800,7 +800,7 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
-                operation: "a greatest, a least or a check for NaN that would skip the NULL of a divide by zero",
+                operation: "a function that would skip the NULL of a divide by zero",
             }),
         },
         DifferenceTestCase {
@@ -911,7 +911,7 @@ fn given_a_greatest_or_a_check_that_skips_null_when_a_side_has_one_for_an_error_
     };
     let refused = || {
         Err(Refusal::NoRecipe {
-            operation: "a greatest, a least or a check for NaN that would skip the NULL of a divide by zero",
+            operation: "a function that would skip the NULL of a divide by zero",
         })
     };
     let test_cases = [

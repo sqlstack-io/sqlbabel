@@ -1,17 +1,20 @@
-//! `filled`: a one-operand recipe written as text.
+//! `filled`: a recipe written as text.
 
 use crate::writing::models::Piece;
 
-/// `text` with the only operand in place of each `#`.
+/// `text` with the first operand in place of each `#`, and the second in place of each `@`.
 pub fn filled(text: &'static str) -> Vec<Piece> {
     let mut pieces: Vec<Piece> = Vec::new();
-    for (position, part) in text.split('#').enumerate() {
-        if position > 0 {
-            pieces.push(Piece::Operand(0));
+    for part in text.split_inclusive(['#', '@']) {
+        let (words, operand) = match (part.strip_suffix('#'), part.strip_suffix('@')) {
+            (Some(words), _) => (words, Some(0)),
+            (_, Some(words)) => (words, Some(1)),
+            _ => (part, None),
+        };
+        if !words.is_empty() {
+            pieces.push(Piece::Sql(words));
         }
-        if !part.is_empty() {
-            pieces.push(Piece::Sql(part));
-        }
+        pieces.extend(operand.map(Piece::Operand));
     }
     pieces
 }

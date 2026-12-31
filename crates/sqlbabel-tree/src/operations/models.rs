@@ -184,6 +184,15 @@ pub enum Operation {
     },
     /// True as 1 and false as 0, in this type. NULL stays NULL.
     TruthAsNumber(WholeType),
+    /// The first floating-point number, or the second where the first is one of those `replaces` names.
+    FloatReplace {
+        /// The width of both and of the answer.
+        width: FloatWidth,
+        /// What the second takes the place of.
+        replaces: Replaces,
+        /// When the second is worked out, and so when its failure counts.
+        worked_out: WorkedOut,
+    },
     /// A floating-point number rounded to a whole one, which is always exact. Infinity and NaN stay as they are.
     FloatRound {
         /// The width of the operand and of the answer.
@@ -295,6 +304,24 @@ pub enum FloatIs {
     Infinite,
     /// Neither of them.
     Finite,
+}
+
+/// What `FloatReplace` replaces.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Replaces {
+    /// NaN. NULL stays NULL.
+    Nan,
+    /// NaN, either infinity, and NULL.
+    NotFiniteOrNull,
+}
+
+/// When `FloatReplace` works out its second side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum WorkedOut {
+    /// Only for a row that needs it.
+    WhenNeeded,
+    /// For every row, so its failure counts even where it is not the answer.
+    Always,
 }
 
 /// What `FloatCheck` gives for NULL.
