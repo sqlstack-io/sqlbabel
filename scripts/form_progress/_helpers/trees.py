@@ -7,6 +7,9 @@ from typing import Any
 
 from scripts.form_progress._helpers.steps import kind_of, shape_of
 from scripts.form_progress.constants import (
+    ABSOLUTE,
+    ABSOLUTE_FLOAT,
+    ABSOLUTE_WHOLE,
     AS_DECIMAL,
     AS_FLOAT,
     BY_VALUE,
@@ -23,6 +26,8 @@ from scripts.form_progress.constants import (
     ROUND,
     ROUND_FLOAT,
     ROUND_WHOLE,
+    SIGN,
+    SIGN_FLOAT,
     UNSCALED,
 )
 from scripts.form_progress.models import Requirement, Step
@@ -83,9 +88,19 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
     result: list[int] | str = shape_of(step.result) if step.result else BY_VALUE
     if step.operation in (*FLOAT_OPERATIONS, ROUND_FLOAT):
         return {"result": result}
-    if step.operation in (NEGATE, NEGATE_FLOAT):
+    if step.operation in (NEGATE, NEGATE_FLOAT, ABSOLUTE_FLOAT):
         return {"value": kinds[0]}
-    if step.operation in (NEGATE_WHOLE, AS_DECIMAL, AS_FLOAT, ROUND, ROUND_WHOLE):
+    if step.operation in (
+        NEGATE_WHOLE,
+        AS_DECIMAL,
+        AS_FLOAT,
+        ROUND,
+        ROUND_WHOLE,
+        ABSOLUTE,
+        ABSOLUTE_WHOLE,
+        SIGN,
+        SIGN_FLOAT,
+    ):
         return {"value": kinds[0], "result": result}
     names: tuple[str, str] = (
         ("dividend", "divisor") if step.operation == DIVIDE else ("left", "right")

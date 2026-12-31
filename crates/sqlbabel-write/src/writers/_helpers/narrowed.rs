@@ -11,6 +11,12 @@ use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{FEWEST_WHOLE, MAX_PRECISION};
 
+/// What holds -1, 0 and 1.
+const ONE_DIGIT: DecimalType = DecimalType {
+    precision: 1,
+    scale: 0,
+};
+
 /// The same calculation in `warehouse`'s widest type that keeps every decimal the answer has. Only digits before the point are given up, and `FEWEST_WHOLE` must be left. Each side of an add or subtract must fit that type: 38-digit warehouses line up the sides first, and would fail on two large ones even when their sum is small. `None` when the type is not too wide, or that cannot be done.
 pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Operation> {
     if let Operation::Round {
@@ -85,6 +91,16 @@ fn narrowed_round(
 
 /// The same calculation in the smallest type that holds every answer the operands' types allow, when that has at most 38 digits. BigQuery answers in 76 even for small numbers.
 pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
+    if let Operation::Sign {
+        value,
+        result: SignType::Exact(NumberType::Decimal(_)),
+    } = operation
+    {
+        return Some(Operation::Sign {
+            value,
+            result: SignType::Exact(NumberType::Decimal(ONE_DIGIT)),
+        });
+    }
     if let Operation::Round {
         value,
         digits,
@@ -182,11 +198,11 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             on_zero,
         },
         Operation::Negate(value) => Operation::Negate(written(0, value)),
-        Operation::Absolute { value, result } => {
+        Operation::Absolute { value, .. } => {
             let held = written(0, value);
             Operation::Absolute {
                 value: held,
-                result: if held == value { result } else { held },
+                result: held,
             }
         }
         Operation::WholeAbsolute { value, result } => {

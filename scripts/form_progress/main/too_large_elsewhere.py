@@ -8,6 +8,7 @@ from fractions import Fraction
 from scripts.form_progress._helpers.meaning import values_of, worked_out
 from scripts.form_progress._helpers.steps import steps_of
 from scripts.form_progress.constants import (
+    ABSOLUTE,
     BIGNUMERIC_LIMIT,
     BIGQUERY,
     DIGITS,
@@ -67,7 +68,7 @@ def _decimals(*, operand: Operand, requirement: Requirement) -> int | None:
         if decimals is None:
             return None
         found.append(decimals)
-    if operand.operation == NEGATE:
+    if operand.operation in (NEGATE, ABSOLUTE):
         return found[0]
     if not isinstance(operand.result, DecimalType):
         return None if operand.result is None else 0

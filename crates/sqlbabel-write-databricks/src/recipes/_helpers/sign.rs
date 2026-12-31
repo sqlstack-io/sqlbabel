@@ -9,8 +9,15 @@ use sqlbabel_tree::writing::models::Piece;
 use crate::recipes::_helpers::whole::cast;
 use crate::recipes::main::column_type::column_type;
 
+/// The most digits a decimal holds.
+const MAX_PRECISION: u8 = 38;
+
 /// `SIGN` gives a DOUBLE for everything. NaN gives NaN, and -0 gives -0, which adding 0 drops.
 pub(crate) fn sign(value: SignOf, result: SignType) -> Option<Vec<Piece>> {
+    if matches!(result, SignType::Exact(NumberType::Decimal(kind)) if kind.precision > MAX_PRECISION)
+    {
+        return None;
+    }
     let (text, is_float) = match value {
         SignOf::Exact(_) => ("SIGN(#)", false),
         SignOf::Float {

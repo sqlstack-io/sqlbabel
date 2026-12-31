@@ -1,0 +1,299 @@
+# What a number's sign means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types
+# are the ones the real warehouse gave its own answer; PostgreSQL has none for numeric, so its hold one digit. A change here needs a reviewer's approval.
+form = "Sign"
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.sign"]
+sql = "SIGN(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = [2, 0] },
+  { a = [1, 1], result = [2, 0] },
+  { a = [3, 2], result = [2, 0] },
+  { a = [10, 2], result = [2, 0] },
+  { a = [10, 9], result = [2, 0] },
+  { a = [18, 6], result = [2, 0] },
+  { a = [38, 0], result = [2, 0] },
+  { a = [38, 10], result = [2, 0] },
+  { a = [38, 37], result = [2, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.sign"]
+sql = "SIGN(a)"
+operation = "sign"
+operands = ["a"]
+nan = "0"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.sign"]
+sql = "sign(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = "float64" },
+  { a = [1, 1], result = "float64" },
+  { a = [3, 2], result = "float64" },
+  { a = [10, 2], result = "float64" },
+  { a = [10, 9], result = "float64" },
+  { a = [18, 6], result = "float64" },
+  { a = [38, 0], result = "float64" },
+  { a = [38, 10], result = "float64" },
+  { a = [38, 37], result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.sign"]
+sql = "sign(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = "int8", result = "float64" },
+  { a = "int16", result = "float64" },
+  { a = "int32", result = "float64" },
+  { a = "int64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.sign"]
+sql = "sign(a)"
+operation = "sign of a floating-point number"
+operands = ["a"]
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.signum"]
+sql = "signum(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = "float64" },
+  { a = [1, 1], result = "float64" },
+  { a = [3, 2], result = "float64" },
+  { a = [10, 2], result = "float64" },
+  { a = [10, 9], result = "float64" },
+  { a = [18, 6], result = "float64" },
+  { a = [38, 0], result = "float64" },
+  { a = [38, 10], result = "float64" },
+  { a = [38, 37], result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.signum"]
+sql = "signum(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = "int8", result = "float64" },
+  { a = "int16", result = "float64" },
+  { a = "int32", result = "float64" },
+  { a = "int64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.signum"]
+sql = "signum(a)"
+operation = "sign of a floating-point number"
+operands = ["a"]
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sign"]
+sql = "SIGN(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = [38, 9] },
+  { a = [1, 1], result = [38, 9] },
+  { a = [3, 2], result = [38, 9] },
+  { a = [10, 2], result = [38, 9] },
+  { a = [10, 9], result = [38, 9] },
+  { a = [18, 6], result = [38, 9] },
+  { a = [38, 0], result = [76, 38] },
+  { a = [38, 10], result = [76, 38] },
+  { a = [38, 37], result = [76, 38] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sign"]
+sql = "SIGN(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sign"]
+sql = "SIGN(a)"
+operation = "sign of a floating-point number"
+operands = ["a"]
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.sign"]
+sql = "sign(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = [1, 0] },
+  { a = [1, 1], result = [1, 0] },
+  { a = [3, 2], result = [1, 0] },
+  { a = [10, 2], result = [1, 0] },
+  { a = [10, 9], result = [1, 0] },
+  { a = [18, 6], result = [1, 0] },
+  { a = [38, 0], result = [1, 0] },
+  { a = [38, 10], result = [1, 0] },
+  { a = [38, 37], result = [1, 0] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.sign"]
+sql = "sign(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = "int16", result = "float64" },
+  { a = "int32", result = "float64" },
+  { a = "int64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.sign"]
+sql = "sign(a)"
+operation = "sign"
+operands = ["a"]
+nan = "0"
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.sign"]
+sql = "sign(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = "int8" },
+  { a = [1, 1], result = "int8" },
+  { a = [3, 2], result = "int8" },
+  { a = [10, 2], result = "int8" },
+  { a = [10, 9], result = "int8" },
+  { a = [18, 6], result = "int8" },
+  { a = [38, 0], result = "int8" },
+  { a = [38, 10], result = "int8" },
+  { a = [38, 37], result = "int8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.sign"]
+sql = "sign(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint8", result = "int8" },
+  { a = "int16", result = "int8" },
+  { a = "uint16", result = "int8" },
+  { a = "int32", result = "int8" },
+  { a = "uint32", result = "int8" },
+  { a = "int64", result = "int8" },
+  { a = "uint64", result = "int8" },
+  { a = "int128", result = "int8" },
+  { a = "uint128", result = "int8" },
+  { a = "int256", result = "int8" },
+  { a = "uint256", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.sign"]
+sql = "sign(a)"
+operation = "sign"
+operands = ["a"]
+nan = "1"
+types = [
+  { a = "float64", result = "int8" },
+  { a = "float32", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.sign"]
+sql = "sign(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = [1, 0], result = "int8" },
+  { a = [1, 1], result = "int8" },
+  { a = [3, 2], result = "int8" },
+  { a = [10, 2], result = "int8" },
+  { a = [10, 9], result = "int8" },
+  { a = [18, 6], result = "int8" },
+  { a = [38, 0], result = "int8" },
+  { a = [38, 10], result = "int8" },
+  { a = [38, 37], result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.sign"]
+sql = "sign(a)"
+operation = "sign"
+operands = ["a"]
+types = [
+  { a = "int8", result = "int8" },
+  { a = "uint8", result = "int8" },
+  { a = "int16", result = "int8" },
+  { a = "uint16", result = "int8" },
+  { a = "int32", result = "int8" },
+  { a = "uint32", result = "int8" },
+  { a = "int64", result = "int8" },
+  { a = "uint64", result = "int8" },
+  { a = "int128", result = "int8" },
+  { a = "uint128", result = "int8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.sign"]
+sql = "sign(a)"
+operation = "sign"
+operands = ["a"]
+nan = "0"
+types = [
+  { a = "float64", result = "int8" },
+  { a = "float32", result = "int8" },
+]

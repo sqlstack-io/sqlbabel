@@ -5,6 +5,7 @@ from __future__ import annotations
 from fractions import Fraction
 
 from scripts.form_progress.constants import (
+    ABSOLUTE_FLOAT,
     ADD,
     AS_DECIMAL,
     AS_FLOAT,
@@ -43,7 +44,7 @@ def kind_of(*, operand: Operand, requirement: Requirement) -> NumberType | None:
     """`None` when the values decide it."""
     if not isinstance(operand, Step):
         return requirement.columns.get(operand, requirement.constant_type)
-    if operand.operation in (NEGATE, NEGATE_FLOAT):
+    if operand.operation in (NEGATE, NEGATE_FLOAT, ABSOLUTE_FLOAT):
         return kind_of(operand=operand.operands[0], requirement=requirement)
     return operand.result
 

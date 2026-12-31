@@ -8,6 +8,8 @@ use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::whole::cast;
 
+/// The most digits a decimal holds.
+const MAX_PRECISION: u8 = 38;
 /// What `sign` gives.
 const OWN: WholeType = WholeType {
     bits: 8,
@@ -16,6 +18,10 @@ const OWN: WholeType = WholeType {
 
 /// `sign` gives a TINYINT for everything, and 0 for NaN.
 pub(crate) fn sign(value: SignOf, result: SignType) -> Option<Vec<Piece>> {
+    if matches!(result, SignType::Exact(NumberType::Decimal(kind)) if kind.precision > MAX_PRECISION)
+    {
+        return None;
+    }
     let plain = filled(match value {
         SignOf::Float {
             nan: NanSign::One, ..

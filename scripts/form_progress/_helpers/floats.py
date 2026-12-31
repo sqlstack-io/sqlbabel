@@ -7,6 +7,7 @@ import math
 from scripts.form_progress._helpers.meaning import values_of, worked_out
 from scripts.form_progress._helpers.steps import kind_of
 from scripts.form_progress.constants import (
+    ABSOLUTE_FLOAT,
     AS_FLOAT,
     DIGITS_THEN_DIVIDE,
     DIVIDE_BY_ZERO,
@@ -17,6 +18,7 @@ from scripts.form_progress.constants import (
     INFINITY_OR_ZERO,
     KEEPS_SIGN,
     LONG_DIGITS,
+    NAN,
     NEGATE_FLOAT,
     ON_ZERO,
     OUT_OF_RANGE,
@@ -24,6 +26,8 @@ from scripts.form_progress.constants import (
     ROUND_FLOAT,
     ROUNDING,
     RULE,
+    SIGN,
+    SIGN_FLOAT,
     WRAPPED,
     ZERO,
 )
@@ -35,6 +39,7 @@ from scripts.form_requirements.constants import NEAREST
 from scripts.form_requirements.main.as_float import as_float
 from scripts.form_requirements.main.float_result import float_result
 from scripts.form_requirements.main.rounded_float import rounded_float
+from scripts.form_requirements.main.sign_of import sign_of
 from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
 
 
@@ -73,7 +78,7 @@ def worked_float(
         text: str | None = values.get(operand, operand)
         number: float | None = None if text is None else float_of(text=text, kind=kind)
         return WorkedFloat(number=number, errors=frozenset(), past=False, too_large=False)
-    if operand.operation == AS_FLOAT and not isinstance(
+    if operand.operation in (AS_FLOAT, SIGN) and not isinstance(
         kind_of(operand=operand.operands[0], requirement=requirement), FloatType
     ):
         return _from_exact(
@@ -92,6 +97,13 @@ def worked_float(
     if operand.operation in (AS_FLOAT, NEGATE_FLOAT):
         sign: int = -1 if operand.operation == NEGATE_FLOAT else 1
         return WorkedFloat(number=sign * numbers[0], errors=errors, past=past, too_large=too_large)
+    if operand.operation in (ABSOLUTE_FLOAT, SIGN, SIGN_FLOAT):
+        return WorkedFloat(
+            number=_without_size_or_sign(step=operand, number=numbers[0]),
+            errors=errors,
+            past=past,
+            too_large=too_large,
+        )
     if operand.operation == ROUND_FLOAT:
         rounded: float = rounded_float(
             value=numbers[0],
@@ -123,6 +135,13 @@ def _from_exact(
         requirement=requirement,
         wraps=WRAPPED not in differences,
     )
+    if step.operation == SIGN:
+        return WorkedFloat(
+            number=None if exact.number is None else float(sign_of(exact.number)),
+            errors=frozenset({OUT_OF_RANGE}) if exact.too_large else frozenset(),
+            past=False,
+            too_large=exact.too_large,
+        )
     source: object = kind_of(operand=operand, requirement=requirement)
     rule: str = step.settings[RULE]
     if LONG_DIGITS in differences and rule != NEAREST:
@@ -140,6 +159,17 @@ def _from_exact(
         past=False,
         too_large=exact.too_large,
     )
+
+
+def _without_size_or_sign(*, step: Step, number: float) -> float:
+    """The size of a floating-point number, or its sign with what the step says of NaN and -0."""
+    if step.operation == ABSOLUTE_FLOAT:
+        return math.fabs(number)
+    if math.isnan(number):
+        return number if step.operation == SIGN_FLOAT else float(step.settings[NAN])
+    if number == 0 and step.settings.get(ZERO) == KEEPS_SIGN:
+        return number
+    return float(sign_of(number))
 
 
 def _fails_on_zero(*, step: Step, numbers: list[float]) -> bool:
