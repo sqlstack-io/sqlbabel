@@ -65,6 +65,8 @@ pub const MISSED_ZERO: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes, but NULL or 0 can become an error",
 };
 
+/// What is refused where a warehouse may miss the failure of a square root, which no approved difference covers.
+pub(crate) const UNNOTICED_ROOT: &str = "a square root of a negative number that may go unnoticed";
 /// What is refused where a calculation would turn that 0 into another number, which `MISSED_ZERO` does not cover.
 pub(crate) const UNNOTICED_INSIDE: &str =
     "calculating with a multiply that may miss a divide by zero";

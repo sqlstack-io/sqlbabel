@@ -83,6 +83,7 @@ features = ["sf.functions.sqrt"]
 sql = "a / SQRT(b)"
 operation = "divide floating-point numbers"
 operands = ["a", { operation = "square root", operands = ["b"], below_zero = "error" }]
+hides = "beside zero or NULL"
 on_zero = "error"
 past = "infinity or zero"
 types = [
@@ -295,6 +296,7 @@ features = ["bq.functions.mathematical.sqrt"]
 sql = "a / SQRT(b)"
 operation = "divide floating-point numbers"
 operands = ["a", { operation = "square root", operands = ["b"], below_zero = "error" }]
+hides = "beside NULL"
 on_zero = "error"
 past = "error or zero"
 types = [
@@ -387,6 +389,7 @@ features = ["pg.functions.math.sqrt"]
 sql = "a / sqrt(b)"
 operation = "divide floating-point numbers"
 operands = ["a", { operation = "square root", operands = ["b"], below_zero = "error" }]
+hides = "beside NULL"
 on_zero = "error unless NaN"
 past = "error"
 types = [
@@ -498,6 +501,7 @@ features = ["pg.expressions.math.op-bar-slash"]
 sql = "b / |/ a"
 operation = "divide floating-point numbers"
 operands = ["b", { operation = "square root", operands = ["a"], below_zero = "error" }]
+hides = "beside NULL"
 on_zero = "error unless NaN"
 past = "error"
 types = [

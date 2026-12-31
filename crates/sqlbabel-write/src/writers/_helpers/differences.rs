@@ -24,7 +24,9 @@ use crate::writers::_helpers::float_limits::{
     equal_operations, other_limits, rounded_once, shortest,
 };
 use crate::writers::_helpers::float_sides::{extreme_without_conversions, without_conversions};
-use crate::writers::_helpers::hidden_zero::{can_hide, can_hide_as_zero, changes_zero, skips_null};
+use crate::writers::_helpers::hidden_zero::{
+    can_fail_below_zero, can_hide, can_hide_as_zero, changes_zero, skips_null,
+};
 use crate::writers::_helpers::narrowed::{
     in_own_type, narrowed, on_written_types, tightened, wastes_digits, written_type,
 };
@@ -33,7 +35,7 @@ use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS,
     NULL_OVER_ZERO, NULL_SKIPPED, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
-    UNNOTICED_INSIDE, WRAPPED, WRAPPED_PMOD,
+    UNNOTICED_INSIDE, UNNOTICED_ROOT, WRAPPED, WRAPPED_PMOD,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -59,6 +61,11 @@ fn settle_inside(
     if changes_zero(*operation) && operands.iter().any(can_hide_as_zero) {
         return Err(Refusal::NoRecipe {
             operation: UNNOTICED_INSIDE,
+        });
+    }
+    if matches!(operation, Operation::MayHideFailure(_)) && can_fail_below_zero(node) {
+        return Err(Refusal::NoRecipe {
+            operation: UNNOTICED_ROOT,
         });
     }
     if skips_null(*operation) && operands.iter().any(can_hide) {
