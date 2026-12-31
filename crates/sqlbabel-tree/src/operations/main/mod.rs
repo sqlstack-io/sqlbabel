@@ -9,6 +9,7 @@ pub mod exact_rounded;
 pub mod exact_whole;
 pub mod extreme_sql;
 pub mod filled;
+pub mod float_check_sql;
 pub mod holds_whole;
 pub mod operation_name;
 pub mod operator_sql;

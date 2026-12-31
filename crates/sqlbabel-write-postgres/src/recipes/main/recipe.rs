@@ -8,6 +8,7 @@ use sqlbabel_tree::operations::models::{
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::extreme::extreme;
+use crate::recipes::_helpers::functions::float_check::float_check;
 use crate::recipes::_helpers::functions::float_function::float_function;
 use crate::recipes::_helpers::functions::round::round;
 use crate::recipes::_helpers::functions::sign::sign;
@@ -68,6 +69,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             on_zero,
             past,
         } => float_divide(width, on_zero, past),
+        Operation::FloatCheck { .. } | Operation::TruthAsNumber(_) => float_check(operation),
         Operation::FloatRound { .. } | Operation::Power(_) | Operation::SquareRoot(_) => {
             float_function(operation)
         }

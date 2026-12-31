@@ -173,6 +173,17 @@ pub enum Operation {
     SquareRoot(BelowZero),
     /// The first 64-bit floating-point number to the power of the second. No warehouse promises the last digits, so the answer is only near the exact one, as `measured_max_ulps` says. Where the rules say nothing, C's `pow` does: anything to the power of 0 is 1, and a zero or an infinity below zero keeps its sign only to an odd power.
     Power(PowerRules),
+    /// Whether a floating-point number is NaN, infinite or finite: true or false.
+    FloatCheck {
+        /// The operand's width.
+        width: FloatWidth,
+        /// Which of the three.
+        is: FloatIs,
+        /// What NULL gives.
+        null: CheckedNull,
+    },
+    /// True as 1 and false as 0, in this type. NULL stays NULL.
+    TruthAsNumber(WholeType),
     /// A floating-point number rounded to a whole one, which is always exact. Infinity and NaN stay as they are.
     FloatRound {
         /// The width of the operand and of the answer.
@@ -273,6 +284,26 @@ pub struct ExtremeFunctions {
     pub by_itself: fn(DecimalType, DecimalType, DecimalType) -> bool,
     /// A side in another type.
     pub cast: CastSide,
+}
+
+/// What `FloatCheck` looks for. Every floating-point number is exactly one of them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FloatIs {
+    /// Not a number.
+    Nan,
+    /// Infinity, of either sign.
+    Infinite,
+    /// Neither of them.
+    Finite,
+}
+
+/// What `FloatCheck` gives for NULL.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CheckedNull {
+    /// NULL.
+    Null,
+    /// False, as Databricks does.
+    False,
 }
 
 /// How many bits a floating-point number has.

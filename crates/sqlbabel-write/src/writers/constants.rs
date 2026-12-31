@@ -102,7 +102,7 @@ pub(crate) const UNNOTICED_INSIDE: &str =
     "calculating with a multiply that may miss a divide by zero";
 /// What is refused where the NULL of a divide by zero, or of an answer too large, missed or allowed by a difference, would be skipped and an ordinary number take its place.
 pub(crate) const NULL_SKIPPED: &str =
-    "a greatest or least that would skip the NULL of a divide by zero";
+    "a greatest, a least or a check for NaN that would skip the NULL of a divide by zero";
 
 /// ClickHouse rounds a number of 20 digits or more twice on its way to floating point.
 pub const LONG_DIGITS: KnownDifference = KnownDifference {
