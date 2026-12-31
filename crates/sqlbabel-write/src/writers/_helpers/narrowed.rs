@@ -1,10 +1,10 @@
 //! `narrowed`: an answer with more digits than the warehouse holds, in the widest type it has.
 
-use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
-use sqlbabel_tree::operations::main::exact_extreme::exact_extreme;
-use sqlbabel_tree::operations::main::exact_quotient::exact_quotient;
-use sqlbabel_tree::operations::main::exact_result::exact_result;
-use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
+use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
+use sqlbabel_tree::operations::main::exact::exact_extreme::exact_extreme;
+use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
+use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
+use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::models::{
     DecimalType, DivideResult, ExtremeOf, NumberType, Operation, Operator, PastRounding, Rounding,
     SignOf, SignType, Steps, WholeType,

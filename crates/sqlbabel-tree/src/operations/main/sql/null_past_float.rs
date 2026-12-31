@@ -1,6 +1,6 @@
 //! `null_past_float`: SQL that gives NULL where two finite numbers make infinity.
 
-use crate::operations::main::operator_sql::operator_sql;
+use crate::operations::main::sql::operator_sql::operator_sql;
 use crate::operations::models::Operator;
 use crate::writing::models::Piece;
 

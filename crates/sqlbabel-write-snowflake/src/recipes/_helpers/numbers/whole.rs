@@ -1,7 +1,7 @@
 //! `whole`: Snowflake's SQL for whole numbers, which it holds as numbers without decimals.
 
-use sqlbabel_tree::operations::main::exact_result::exact_result;
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, Rounding, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 

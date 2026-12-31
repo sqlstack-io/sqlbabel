@@ -1,6 +1,6 @@
 //! `count_bits`: PostgreSQL's SQL for how many bits of a whole number are 1.
 
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{NumberType, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 

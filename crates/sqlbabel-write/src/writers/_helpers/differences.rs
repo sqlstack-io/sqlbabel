@@ -1,13 +1,13 @@
 //! Where a known difference stands in for an operation a warehouse has no exact SQL for.
 
-use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
-use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
-use sqlbabel_tree::operations::main::exact_quotient::exact_quotient;
-use sqlbabel_tree::operations::main::exact_result::exact_result;
-use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
-use sqlbabel_tree::operations::main::exact_whole::exact_whole;
-use sqlbabel_tree::operations::main::holds_whole::holds_whole;
-use sqlbabel_tree::operations::main::rounds_past::rounds_past;
+use sqlbabel_tree::operations::main::exact::digits_of_whole::digits_of_whole;
+use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
+use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
+use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
+use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
+use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
+use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
+use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, NanBeside, Nulls, NumberType,
     OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick, RemainderSign, Steps,

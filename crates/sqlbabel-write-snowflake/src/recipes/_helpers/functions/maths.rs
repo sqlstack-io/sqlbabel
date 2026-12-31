@@ -1,6 +1,6 @@
 //! `maths`: Snowflake's SQL for maths functions whose last digits are not certain.
 
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{
     AtZero, MathsFunction, MathsRules, MinusOneAndBelow, PastFloat,
 };

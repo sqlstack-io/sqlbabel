@@ -1,6 +1,6 @@
 //! `float_round`: BigQuery's SQL for rounding a floating-point number to a whole one.
 
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{FloatWidth, Rounding, ZeroSign};
 use sqlbabel_tree::writing::models::Piece;
 

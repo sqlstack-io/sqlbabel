@@ -1,7 +1,7 @@
 //! `converts_itself`: where a warehouse makes the wanted decimal of a whole number without being told.
 
-use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
-use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
+use sqlbabel_tree::operations::main::exact::digits_of_whole::digits_of_whole;
+use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::models::{DecimalType, ExtremeOf, NumberType, Operation, WholeType};
 use sqlbabel_tree::writing::models::Warehouse;
 

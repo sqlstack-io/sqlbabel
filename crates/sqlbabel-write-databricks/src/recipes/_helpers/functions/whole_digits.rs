@@ -1,12 +1,17 @@
 //! `whole_digits`: Databricks's SQL for a whole number as text in another base.
 
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{
     DigitsBelowZero, Letters, NumberType, Operation, WholeType,
 };
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::main::column_type::column_type;
+
+/// The largest base whose digits have no letters.
+const MOST_WITHOUT_LETTERS: u8 = 10;
+/// The bits of a BIGINT.
+const LONG: u16 = 64;
 
 /// `HEX` and `BIN` make every number a 64-bit one first. `CONV` of the number itself is wrong for the lowest one, so it starts from `HEX`.
 pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
@@ -34,7 +39,7 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
     let digits = grouped(digits, whole_groups_of)?;
     Some(match letters {
         Letters::Capital => digits,
-        Letters::Small if base <= 10 => digits,
+        Letters::Small if base <= MOST_WITHOUT_LETTERS => digits,
         Letters::Small => around("LOWER(", digits, ")"),
     })
 }
@@ -61,10 +66,10 @@ fn held(value: WholeType, below_zero: DigitsBelowZero) -> Option<Vec<Piece>> {
         (NumberType::Whole(_), DigitsBelowZero::Error) if value.signed => Some(filled(
             "CASE WHEN # < 0 THEN CAST(RAISE_ERROR('number below zero') AS BIGINT) ELSE # END",
         )),
-        (NumberType::Whole(_), DigitsBelowZero::Bits(bits)) if value.signed && bits < 64 => {
+        (NumberType::Whole(_), DigitsBelowZero::Bits(bits)) if value.signed && bits < LONG => {
             Some(vec![Piece::Operand(0), Piece::Sql(" & "), mask(bits)?])
         }
-        (NumberType::Whole(_), DigitsBelowZero::Bits(bits)) if value.signed && bits > 64 => None,
+        (NumberType::Whole(_), DigitsBelowZero::Bits(bits)) if value.signed && bits > LONG => None,
         (NumberType::Whole(_), _) => Some(filled("#")),
     }
 }

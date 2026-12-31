@@ -1,7 +1,7 @@
 //! `safe`: PostgreSQL's SQL for a whole-number answer that is NULL when it is too large.
 
-use sqlbabel_tree::operations::main::filled::filled;
-use sqlbabel_tree::operations::main::null_past::null_past;
+use sqlbabel_tree::operations::main::sql::filled::filled;
+use sqlbabel_tree::operations::main::sql::null_past::null_past;
 use sqlbabel_tree::operations::models::{Operator, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 

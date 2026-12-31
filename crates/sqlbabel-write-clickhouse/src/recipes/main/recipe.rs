@@ -1,20 +1,17 @@
 //! `recipe`: ClickHouse's SQL for each operation.
 
-use sqlbabel_tree::operations::main::filled::filled;
-use sqlbabel_tree::operations::main::replaced_whole::replaced_whole;
-use sqlbabel_tree::operations::main::safe_divide::safe_divide;
+use sqlbabel_tree::operations::main::sql::filled::filled;
+use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
     DivideResult, OnZero, Operation, PastRounding, PastType, Rounding, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
-use crate::recipes::_helpers::functions::count_bits::count_bits;
 use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_function::float_function;
-use crate::recipes::_helpers::functions::gcd_lcm::gcd_lcm;
 use crate::recipes::_helpers::functions::round::{round, rounded};
 use crate::recipes::_helpers::functions::sign::sign;
-use crate::recipes::_helpers::functions::whole_digits::whole_digits;
+use crate::recipes::_helpers::functions::whole_function::whole_function;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::numbers::whole::whole;
 use crate::recipes::_helpers::operators::arithmetic::{arithmetic, wrapping_arithmetic};
@@ -83,14 +80,10 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         }
         | Operation::FloatAbsolute(_) => Some(filled("abs(#)")),
-        Operation::CountBits {
-            value,
-            counted,
-            result,
-        } => count_bits(value, counted, result),
-        Operation::Common { .. } => gcd_lcm(operation),
-        Operation::WholeDigits { .. } => whole_digits(operation),
-        Operation::WholeReplace { replaced, with, .. } => Some(replaced_whole(replaced, with)),
+        Operation::CountBits { .. }
+        | Operation::Common { .. }
+        | Operation::WholeDigits { .. }
+        | Operation::WholeReplace { .. } => whole_function(operation),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {
             operator,

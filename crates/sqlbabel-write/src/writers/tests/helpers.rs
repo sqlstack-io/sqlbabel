@@ -1,4 +1,4 @@
-use sqlbabel_tree::operations::main::exact_result::exact_result;
+use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
     BelowZero, CheckedNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, FloatIs,
     FloatOnZero, FloatSource, FloatWidth, Hides, MathsFunction, MathsRules, Nulls, NumberType,

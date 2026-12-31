@@ -1,6 +1,6 @@
 //! `gcd_lcm`: ClickHouse's SQL for the greatest common divisor and the lowest common multiple.
 
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{CommonFails, CommonOf, Operation, PastType, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 

@@ -1,6 +1,6 @@
 //! `whole_digits`: Snowflake's SQL for a whole number as text in another base.
 
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{DigitsBelowZero, Letters, Operation};
 use sqlbabel_tree::writing::models::Piece;
 
@@ -8,6 +8,15 @@ use crate::recipes::main::column_type::column_type;
 
 /// The most bits `TO_CHAR` writes with these letters.
 const MOST: u16 = 64;
+
+/// Each hex digit as four binary ones, without the zeros in front. 0 and 1 go first, so no digit already written is replaced.
+const TO_BITS: (&str, &str) = (
+    "REGEXP_REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(",
+    ", '0', '0000'), '1', '0001'), '2', '0010'), '3', '0011'), '4', '0100'), '5', '0101'), '6', '0110'), '7', '0111'), '8', '1000'), '9', '1001'), 'A', '1010'), 'B', '1011'), 'C', '1100'), 'D', '1101'), 'E', '1110'), 'F', '1111'), '^0+(.)', '\\\\1')",
+);
+
+/// The largest base whose digits have no letters.
+const MOST_WITHOUT_LETTERS: u8 = 10;
 
 /// `TO_CHAR` writes 64 bits in base 16. Base 2 has no function, so each of those digits becomes four.
 pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
@@ -62,16 +71,10 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
     let digits = grouped(digits, whole_groups_of)?;
     Some(match letters {
         Letters::Capital => digits,
-        Letters::Small if base <= 10 => digits,
+        Letters::Small if base <= MOST_WITHOUT_LETTERS => digits,
         Letters::Small => around("LOWER(", digits, ")"),
     })
 }
-
-/// Each hex digit as four binary ones, without the zeros in front. 0 and 1 go first, so no digit already written is replaced.
-const TO_BITS: (&str, &str) = (
-    "REGEXP_REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(",
-    ", '0', '0000'), '1', '0001'), '2', '0010'), '3', '0011'), '4', '0100'), '5', '0101'), '6', '0110'), '7', '0111'), '8', '1000'), '9', '1001'), 'A', '1010'), 'B', '1011'), 'C', '1100'), 'D', '1101'), 'E', '1110'), 'F', '1111'), '^0+(.)', '\\\\1')",
-);
 
 /// Zeros in front of `digits` until they fill whole groups. Too many are put there, and the ones that are not needed are taken away.
 fn grouped(digits: Vec<Piece>, whole_groups_of: u8) -> Option<Vec<Piece>> {

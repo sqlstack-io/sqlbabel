@@ -1,10 +1,10 @@
 //! `whole`: ClickHouse's SQL for whole numbers.
 
-use sqlbabel_tree::operations::main::exact_whole::exact_whole;
-use sqlbabel_tree::operations::main::filled::filled;
-use sqlbabel_tree::operations::main::holds_whole::holds_whole;
-use sqlbabel_tree::operations::main::operator_sql::operator_sql;
-use sqlbabel_tree::operations::main::rounds_past::rounds_past;
+use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
+use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
+use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
+use sqlbabel_tree::operations::main::sql::filled::filled;
+use sqlbabel_tree::operations::main::sql::operator_sql::operator_sql;
 use sqlbabel_tree::operations::models::{
     DecimalType, Operation, Operator, PastRounding, PastType, Rounding, WholeType,
 };

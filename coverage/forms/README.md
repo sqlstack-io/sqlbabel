@@ -168,6 +168,11 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   first side, or `always`, where it fails there too. SQL is refused for a warehouse that would fail on other rows than the source.
 - `counted` of a `count of the 1 bits`: the bits the number is written in first. One below zero is written as 2 to that power
   more than it is, so -1 has that many. Databricks and BigQuery count in 64 whatever the type.
+- `base`, `below_zero`, `letters` and `whole_groups_of` of the `digits of a whole number`. The answer is `text`, compared letter by
+  letter. `below_zero` is `"minus sign"`, `"error"`, or `{ bits = 64 }`, where a number below zero is written as 2 to that power more
+  than it is. `letters` is `capital` unless it says `small`, and always `capital` up to base 10, which has no letters. Zeros go in
+  front until the number of digits is a multiple of `whole_groups_of`, which is 1 unless it says otherwise.
+- `replaced` and `with` of a `replace a whole number`: the number that is replaced, and the one that takes its place.
 - `fails` of a `greatest common divisor` or a `lowest common multiple`: `"on zero and the type's limits"` is ClickHouse's. It fails with
   "division by zero" when a side is 0, and with "out of range" on a type's smallest number beside -1, and on the smallest and largest
   number of a signed answer of 64 bits or more. Other warehouses give the right number, or fail where it does not fit, which is the known

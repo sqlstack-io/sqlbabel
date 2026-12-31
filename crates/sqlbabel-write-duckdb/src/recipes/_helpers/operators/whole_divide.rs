@@ -1,9 +1,9 @@
 //! `whole_divide`: DuckDB's SQL for a divide cut to a whole number, and for what it leaves.
 
-use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
-use sqlbabel_tree::operations::main::exact_quotient::exact_quotient;
-use sqlbabel_tree::operations::main::holds_whole::holds_whole;
-use sqlbabel_tree::operations::main::signed_remainder::signed_remainder;
+use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
+use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
+use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
+use sqlbabel_tree::operations::main::sql::signed_remainder::signed_remainder;
 use sqlbabel_tree::operations::models::{DecimalType, NumberType, RemainderSign};
 use sqlbabel_tree::writing::models::Piece;
 

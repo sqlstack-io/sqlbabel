@@ -1,7 +1,7 @@
 //! The two sides of a greatest or a least, as its function takes them.
 
-use crate::operations::main::exact_extreme::exact_extreme;
-use crate::operations::main::holds_whole::holds_whole;
+use crate::operations::main::exact::exact_extreme::exact_extreme;
+use crate::operations::main::exact::holds_whole::holds_whole;
 use crate::operations::models::{ExtremeFunctions, NumberType};
 use crate::writing::models::Piece;
 

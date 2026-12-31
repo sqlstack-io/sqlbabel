@@ -1,8 +1,8 @@
 //! `div`, `%` and `mod`, and `/` between two whole numbers.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
-use sqlbabel_tree::operations::main::exact_quotient::exact_quotient;
+use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
+use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::models::{NumberType, OnZero, Operation, RemainderSign};
 use sqlbabel_tree::tree::main::exact_remainder::exact_remainder;
 use sqlbabel_tree::tree::models::{Node, Unread};

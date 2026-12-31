@@ -1,6 +1,6 @@
 //! `exact_decimal`: an exact number's type counted in digits.
 
-use crate::operations::main::digits_of_whole::digits_of_whole;
+use crate::operations::main::exact::digits_of_whole::digits_of_whole;
 use crate::operations::models::{DecimalType, NumberType};
 
 /// The decimal that holds every value of `kind`. `None` for a whole-number size no warehouse has.

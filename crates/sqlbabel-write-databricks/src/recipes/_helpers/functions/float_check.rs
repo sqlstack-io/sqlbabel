@@ -1,6 +1,6 @@
 //! `float_check`: Databricks's SQL for whether a number is NaN, infinite or finite.
 
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{CheckedNull, FloatIs, Operation, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 

@@ -1,6 +1,6 @@
 //! `exact_divide`: DuckDB's SQL for an exact divide.
 
-use sqlbabel_tree::operations::main::settled_decimals::settled_decimals;
+use sqlbabel_tree::operations::main::exact::settled_decimals::settled_decimals;
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 

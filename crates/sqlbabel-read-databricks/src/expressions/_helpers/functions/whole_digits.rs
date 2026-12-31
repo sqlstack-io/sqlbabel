@@ -14,8 +14,8 @@ const FUNCTIONS: [(&str, u8); 2] = [("bin", 2), ("hex", 16)];
 const MOST_WITHOUT_LETTERS: u8 = 10;
 /// The functions that change the letters.
 const CASES: [(&str, Letters); 2] = [("upper", Letters::Capital), ("lower", Letters::Small)];
-/// The bases `conv` takes.
-const BASES: std::ops::RangeInclusive<u8> = 2..=36;
+/// The first and the last base `conv` takes.
+const BASES: (u8, u8) = (2, 36);
 /// The bits it writes, whatever the type.
 const BITS: u16 = 64;
 /// The number `conv` reads wrong, and the one it takes it for.
@@ -122,7 +122,7 @@ fn without_lowest(value: Node, whole: WholeType) -> Node {
 fn base_of(expression: &Expression) -> Option<u8> {
     match expression {
         Expression::Literal(literal) => match literal.as_ref() {
-            Literal::Number(text) => text.parse().ok().filter(|base| BASES.contains(base)),
+            Literal::Number(text) => (BASES.0..=BASES.1).find(|base| base.to_string() == *text),
             _ => None,
         },
         _ => None,

@@ -1,7 +1,7 @@
 //! `recipe`: BigQuery's SQL for each operation.
 
-use sqlbabel_tree::operations::main::filled::filled;
-use sqlbabel_tree::operations::main::safe_divide::safe_divide;
+use sqlbabel_tree::operations::main::sql::filled::filled;
+use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{OnZero, Operation, PastRounding, PastType, Steps};
 use sqlbabel_tree::writing::models::Piece;
 

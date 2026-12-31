@@ -1,11 +1,11 @@
 //! `whole`: DuckDB's SQL for whole numbers.
 
-use sqlbabel_tree::operations::main::digits_sql::digits_sql;
-use sqlbabel_tree::operations::main::exact_whole::exact_whole;
-use sqlbabel_tree::operations::main::filled::filled;
-use sqlbabel_tree::operations::main::holds_whole::holds_whole;
-use sqlbabel_tree::operations::main::operator_sql::operator_sql;
-use sqlbabel_tree::operations::main::step_sql::step_sql;
+use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
+use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
+use sqlbabel_tree::operations::main::sql::digits_sql::digits_sql;
+use sqlbabel_tree::operations::main::sql::filled::filled;
+use sqlbabel_tree::operations::main::sql::operator_sql::operator_sql;
+use sqlbabel_tree::operations::main::sql::step_sql::step_sql;
 use sqlbabel_tree::operations::models::{DecimalType, Operator, Rounding, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 

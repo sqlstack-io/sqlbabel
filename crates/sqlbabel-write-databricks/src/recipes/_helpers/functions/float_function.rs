@@ -1,6 +1,6 @@
 //! `float_function`: Databricks's SQL for the functions of floating-point numbers alone.
 
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{BelowZero, Operation, Replaces};
 use sqlbabel_tree::writing::models::Piece;
 

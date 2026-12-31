@@ -1,6 +1,6 @@
 //! `gcd_lcm`: PostgreSQL's SQL for the greatest common divisor and the lowest common multiple.
 
-use sqlbabel_tree::operations::main::holds_whole::holds_whole;
+use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
 use sqlbabel_tree::operations::models::{CommonOf, DecimalType, NumberType, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 

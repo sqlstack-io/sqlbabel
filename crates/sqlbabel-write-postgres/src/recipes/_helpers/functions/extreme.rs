@@ -1,6 +1,6 @@
 //! `extreme`: PostgreSQL's SQL for the greatest or the least of two values.
 
-use sqlbabel_tree::operations::main::extreme_sql::extreme_sql;
+use sqlbabel_tree::operations::main::sql::extreme_sql::extreme_sql;
 use sqlbabel_tree::operations::models::{ExtremeFunctions, Nulls, NumberType, Operation};
 use sqlbabel_tree::writing::models::Piece;
 

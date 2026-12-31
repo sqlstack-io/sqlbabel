@@ -1,6 +1,6 @@
 //! `float`: PostgreSQL's SQL for floating-point numbers.
 
-use sqlbabel_tree::operations::main::operator_sql::operator_sql;
+use sqlbabel_tree::operations::main::sql::operator_sql::operator_sql;
 use sqlbabel_tree::operations::models::{
     FloatOnZero, FloatSource, FloatWidth, NumberType, Operator, PastFloat, ToFloatRule,
 };

@@ -1,6 +1,6 @@
 //! `sign`: Snowflake's SQL for whether a number is below zero, zero or above it.
 
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{
     DecimalType, FloatWidth, NanSign, NumberType, SignOf, SignType, ZeroSign,
 };

@@ -1,8 +1,8 @@
 //! The greatest common divisor and the lowest common multiple.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_tree::operations::main::exact_whole::exact_whole;
-use sqlbabel_tree::operations::main::holds_whole::holds_whole;
+use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
+use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
 use sqlbabel_tree::operations::models::{
     CommonFails, CommonOf, Operation, Operator, PastType, WholeType,
 };

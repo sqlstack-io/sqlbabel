@@ -1,7 +1,7 @@
 //! `round`: DuckDB's SQL for rounding a decimal.
 
-use sqlbabel_tree::operations::main::digits_sql::digits_sql;
-use sqlbabel_tree::operations::main::step_sql::step_sql;
+use sqlbabel_tree::operations::main::sql::digits_sql::digits_sql;
+use sqlbabel_tree::operations::main::sql::step_sql::step_sql;
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 

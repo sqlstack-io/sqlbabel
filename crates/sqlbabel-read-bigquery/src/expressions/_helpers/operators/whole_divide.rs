@@ -1,7 +1,7 @@
 //! `DIV` and `MOD`.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
+use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::models::{NumberType, OnZero, Operation, RemainderSign};
 use sqlbabel_tree::tree::models::{Node, Unread};
 

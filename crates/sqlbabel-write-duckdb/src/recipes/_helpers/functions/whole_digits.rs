@@ -1,6 +1,6 @@
 //! `whole_digits`: DuckDB's SQL for a whole number as text in another base.
 
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{DigitsBelowZero, Letters, Operation, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
@@ -8,6 +8,12 @@ use crate::recipes::main::column_type::column_type;
 
 /// The largest number `to_base` takes is the largest BIGINT.
 const MOST: u16 = 64;
+
+/// The largest base whose digits have no letters.
+const MOST_WITHOUT_LETTERS: u8 = 10;
+const BINARY: u8 = 2;
+/// The bits of a HUGEINT.
+const LONGEST: u16 = 128;
 
 /// `hex` and `bin` make every number a 64-bit one first, or a 128-bit one where it is larger. `to_base` writes any base and fails below zero.
 pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
@@ -50,13 +56,13 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
     let digits = grouped(digits, whole_groups_of)?;
     Some(match letters {
         Letters::Capital => digits,
-        Letters::Small if base <= 10 => digits,
+        Letters::Small if base <= MOST_WITHOUT_LETTERS => digits,
         Letters::Small => around("LOWER(", digits, ")"),
     })
 }
 
 fn own(base: u8, held: Vec<Piece>) -> Vec<Piece> {
-    around(if base == 2 { "bin(" } else { "hex(" }, held, ")")
+    around(if base == BINARY { "bin(" } else { "hex(" }, held, ")")
 }
 
 fn based(held: Vec<Piece>, base: u8) -> Vec<Piece> {
@@ -72,7 +78,7 @@ fn held(value: WholeType, bits: u16) -> Option<Vec<Piece>> {
         return Some(filled("#"));
     }
     if bits > own {
-        return (bits == 128).then(|| filled("CAST(# AS HUGEINT)"));
+        return (bits == LONGEST).then(|| filled("CAST(# AS HUGEINT)"));
     }
     Some(vec![Piece::Operand(0), Piece::Sql(" & "), mask(bits)?])
 }

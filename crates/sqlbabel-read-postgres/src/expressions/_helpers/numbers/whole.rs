@@ -1,6 +1,6 @@
 //! Whole numbers: alone, and beside a decimal.
 
-use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
+use sqlbabel_tree::operations::main::exact::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, WholeType};
 use sqlbabel_tree::tree::models::{Node, Unread};
 

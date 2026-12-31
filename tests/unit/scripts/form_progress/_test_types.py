@@ -341,3 +341,21 @@ class SameLargestTestCase:
     target: str
     differences: list[str]
     expected_verdict: str
+
+
+@dataclass(frozen=True)
+class DigitsTestCase:
+    """What a warehouse may answer for one row where the answer is text."""
+
+    description: str
+    row: tuple[str | None, ...]
+    expected_answers: list[str | dict[str, str] | None]
+
+
+@dataclass(frozen=True)
+class AskedRowTestCase:
+    """A row that must be among those an expression is tested on."""
+
+    description: str
+    sql: str
+    expected_row: tuple[str | None, ...]

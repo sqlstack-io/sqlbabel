@@ -1,10 +1,13 @@
 //! `whole_digits`: ClickHouse's SQL for a whole number as text in another base.
 
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{DigitsBelowZero, Letters, Operation, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::numbers::whole::name;
+
+/// The largest base whose digits have no letters.
+const MOST_WITHOUT_LETTERS: u8 = 10;
 
 /// `hex` and `bin` write every byte of the number's own type from the first that is not zero, so the zeros in front are taken away where they are not wanted.
 pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
@@ -69,7 +72,7 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
     };
     Some(match letters {
         Letters::Capital => digits,
-        Letters::Small if base <= 10 => digits,
+        Letters::Small if base <= MOST_WITHOUT_LETTERS => digits,
         Letters::Small => around("lower(", digits, ")"),
     })
 }

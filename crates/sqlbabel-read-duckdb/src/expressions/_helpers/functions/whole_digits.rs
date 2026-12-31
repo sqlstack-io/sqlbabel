@@ -14,8 +14,8 @@ const FUNCTIONS: [(&str, u8); 4] = [("bin", 2), ("to_binary", 2), ("hex", 16), (
 const MOST_WITHOUT_LETTERS: u8 = 10;
 /// The functions that change the letters.
 const CASES: [(&str, Letters); 2] = [("upper", Letters::Capital), ("lower", Letters::Small)];
-/// The bases `to_base` takes.
-const BASES: std::ops::RangeInclusive<u8> = 2..=36;
+/// The first and the last base `to_base` takes.
+const BASES: (u8, u8) = (2, 36);
 /// The bits it writes of every type but the 128-bit ones.
 const BITS: u16 = 64;
 
@@ -101,7 +101,7 @@ pub(crate) fn whole_digits(
 fn base_of(expression: &Expression) -> Option<u8> {
     match expression {
         Expression::Literal(literal) => match literal.as_ref() {
-            Literal::Number(text) => text.parse().ok().filter(|base| BASES.contains(base)),
+            Literal::Number(text) => (BASES.0..=BASES.1).find(|base| base.to_string() == *text),
             _ => None,
         },
         _ => None,

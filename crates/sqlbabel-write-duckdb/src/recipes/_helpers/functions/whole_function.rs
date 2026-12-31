@@ -1,6 +1,6 @@
 //! `whole_function`: DuckDB's SQL for the functions of whole numbers alone.
 
-use sqlbabel_tree::operations::main::replaced_whole::replaced_whole;
+use sqlbabel_tree::operations::main::sql::replaced_whole::replaced_whole;
 use sqlbabel_tree::operations::models::{CommonFails, Operation, PastType};
 use sqlbabel_tree::writing::models::Piece;
 

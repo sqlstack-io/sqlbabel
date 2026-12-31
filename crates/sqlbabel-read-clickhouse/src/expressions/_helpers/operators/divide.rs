@@ -1,6 +1,6 @@
 //! `/` and `divideDecimal` between two numbers.
 
-use sqlbabel_tree::operations::main::exact_result::exact_result;
+use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
     DecimalType, DivideResult, OnZero, Operation, Rounding, Steps,
 };

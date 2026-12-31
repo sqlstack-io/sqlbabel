@@ -1,9 +1,9 @@
 //! Whole numbers: alone, and beside a decimal.
 
-use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
-use sqlbabel_tree::operations::main::exact_whole::exact_whole;
-use sqlbabel_tree::operations::main::holds_whole::holds_whole;
-use sqlbabel_tree::operations::main::rounds_past::rounds_past;
+use sqlbabel_tree::operations::main::exact::digits_of_whole::digits_of_whole;
+use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
+use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
+use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     DecimalType, Operation, Operator, PastRounding, PastType, Rounding, WholeType,
 };

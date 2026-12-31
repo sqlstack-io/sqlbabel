@@ -1,11 +1,11 @@
 //! `whole`: Databricks's SQL for whole numbers.
 
-use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
-use sqlbabel_tree::operations::main::exact_result::exact_result;
-use sqlbabel_tree::operations::main::exact_whole::exact_whole;
-use sqlbabel_tree::operations::main::holds_whole::holds_whole;
-use sqlbabel_tree::operations::main::operator_sql::operator_sql;
-use sqlbabel_tree::operations::main::step_sql::step_sql;
+use sqlbabel_tree::operations::main::exact::digits_of_whole::digits_of_whole;
+use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
+use sqlbabel_tree::operations::main::exact::exact_whole::exact_whole;
+use sqlbabel_tree::operations::main::exact::holds_whole::holds_whole;
+use sqlbabel_tree::operations::main::sql::operator_sql::operator_sql;
+use sqlbabel_tree::operations::main::sql::step_sql::step_sql;
 use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, Rounding, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 

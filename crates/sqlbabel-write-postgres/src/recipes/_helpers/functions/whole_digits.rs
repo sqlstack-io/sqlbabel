@@ -1,12 +1,19 @@
 //! `whole_digits`: PostgreSQL's SQL for a whole number as text in another base.
 
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{
     DigitsBelowZero, Letters, NumberType, Operation, WholeType,
 };
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::main::column_type::column_type;
+
+/// The largest base whose digits have no letters.
+const MOST_WITHOUT_LETTERS: u8 = 10;
+/// The bits of a BIGINT.
+const LONG: u16 = 64;
+/// The bits of an INTEGER.
+const SHORT: u16 = 32;
 
 /// `TO_HEX`, `TO_BIN` and `TO_OCT` write the bits of an INTEGER or a BIGINT, in small letters.
 pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
@@ -38,7 +45,7 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
     let digits = grouped(digits, whole_groups_of)?;
     Some(match letters {
         Letters::Small => digits,
-        Letters::Capital if base <= 10 => digits,
+        Letters::Capital if base <= MOST_WITHOUT_LETTERS => digits,
         Letters::Capital => around("UPPER(", digits, ")"),
     })
 }
@@ -46,7 +53,7 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
 /// A number without its sign. The lowest BIGINT has no such number, but its own bits are the digits wanted.
 fn size(value: WholeType) -> Option<&'static str> {
     match column_type(value)? {
-        NumberType::Whole(kind) if kind.bits == 64 => {
+        NumberType::Whole(kind) if kind.bits == LONG => {
             Some("CASE WHEN # < -9223372036854775807 THEN # WHEN # < 0 THEN -# ELSE # END")
         }
         NumberType::Whole(_) => Some("ABS(CAST(# AS BIGINT))"),
@@ -58,7 +65,7 @@ fn size(value: WholeType) -> Option<&'static str> {
 fn held(value: WholeType, below_zero: DigitsBelowZero) -> Option<Vec<Piece>> {
     let kind = match column_type(value)? {
         NumberType::Whole(kind) => kind,
-        NumberType::Decimal(_) if value.bits == 64 && !value.signed => {
+        NumberType::Decimal(_) if value.bits == LONG && !value.signed => {
             return Some(filled(
                 "CAST((# + 9223372036854775808) % 18446744073709551616 - 9223372036854775808 AS BIGINT)",
             ));
@@ -69,15 +76,15 @@ fn held(value: WholeType, below_zero: DigitsBelowZero) -> Option<Vec<Piece>> {
         DigitsBelowZero::Error if value.signed => Some(filled(
             "CASE WHEN # < 0 THEN CAST(SQRT(#) AS BIGINT) ELSE # END",
         )),
-        DigitsBelowZero::Bits(bits) if value.signed && bits > 64 => None,
-        DigitsBelowZero::Bits(32) if value.signed && kind.bits == 32 => Some(filled("#")),
-        DigitsBelowZero::Bits(bits) if value.signed && bits < 64 => Some(vec![
+        DigitsBelowZero::Bits(bits) if value.signed && bits > LONG => None,
+        DigitsBelowZero::Bits(SHORT) if value.signed && kind.bits == SHORT => Some(filled("#")),
+        DigitsBelowZero::Bits(bits) if value.signed && bits < LONG => Some(vec![
             Piece::Sql("CAST("),
             Piece::Operand(0),
             Piece::Sql(" AS BIGINT) & "),
             mask(bits)?,
         ]),
-        _ if kind.bits == 64 => Some(filled("#")),
+        _ if kind.bits == LONG => Some(filled("#")),
         _ => Some(filled("CAST(# AS BIGINT)")),
     }
 }

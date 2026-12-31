@@ -1,7 +1,7 @@
 //! `arithmetic`: Snowflake's SQL for an add, a subtract or a multiply of two decimals.
 
-use sqlbabel_tree::operations::main::exact_result::exact_result;
-use sqlbabel_tree::operations::main::operator_sql::operator_sql;
+use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
+use sqlbabel_tree::operations::main::sql::operator_sql::operator_sql;
 use sqlbabel_tree::operations::models::{DecimalType, Operator};
 use sqlbabel_tree::writing::models::Piece;
 

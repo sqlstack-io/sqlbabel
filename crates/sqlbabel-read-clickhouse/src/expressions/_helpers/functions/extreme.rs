@@ -1,7 +1,7 @@
 //! `greatest` and `least`.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
+use sqlbabel_tree::operations::main::exact::digits_of_whole::digits_of_whole;
 use sqlbabel_tree::operations::models::{
     DecimalType, ExtremeOf, FloatWidth, NanBeside, Nulls, NumberType, Operation, Pick, WholeType,
 };

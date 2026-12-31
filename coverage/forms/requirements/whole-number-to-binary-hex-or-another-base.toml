@@ -779,3 +779,66 @@ below_zero = "minus sign"
 types = [
   { a = "int64", result = "text" },
 ]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.hex"]
+sql = "hex(a + b)"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.string.to-hex"]
+sql = "to_hex(a + b)"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+base = 16
+below_zero = { bits = 32 }
+letters = "small"
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.hex"]
+sql = "hex(a + b)"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+base = 16
+below_zero = { bits = 32 }
+whole_groups_of = 2
+types = [
+  { a = "int16", b = "int16", inner = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.blob.hex"]
+sql = "hex(a + b)"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "int32", b = "int32", inner = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.string.format"]
+sql = "FORMAT('%x', a + b)"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+base = 16
+below_zero = "minus sign"
+letters = "small"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "text" },
+]

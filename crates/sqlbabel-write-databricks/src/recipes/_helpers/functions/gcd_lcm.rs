@@ -1,7 +1,7 @@
 //! `gcd_lcm`: Databricks's SQL for the greatest common divisor and the lowest common multiple.
 
-use sqlbabel_tree::operations::main::digits_of_whole::digits_of_whole;
-use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::main::exact::digits_of_whole::digits_of_whole;
+use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::models::{CommonOf, DecimalType, NumberType, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 

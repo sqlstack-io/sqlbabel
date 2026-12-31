@@ -1,6 +1,6 @@
 //! `whole_divide`: PostgreSQL's SQL for a divide cut to a whole number, and for what it leaves.
 
-use sqlbabel_tree::operations::main::signed_remainder::signed_remainder;
+use sqlbabel_tree::operations::main::sql::signed_remainder::signed_remainder;
 use sqlbabel_tree::operations::models::{NumberType, RemainderSign};
 use sqlbabel_tree::writing::models::Piece;
 

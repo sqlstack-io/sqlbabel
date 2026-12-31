@@ -1,7 +1,7 @@
 //! `float`: ClickHouse's SQL for floating-point numbers.
 
-use sqlbabel_tree::operations::main::null_past_float::null_past_float;
-use sqlbabel_tree::operations::main::operator_sql::operator_sql;
+use sqlbabel_tree::operations::main::sql::null_past_float::null_past_float;
+use sqlbabel_tree::operations::main::sql::operator_sql::operator_sql;
 use sqlbabel_tree::operations::models::{
     FloatOnZero, FloatSource, FloatWidth, NumberType, Operator, PastFloat, ToFloatRule,
 };

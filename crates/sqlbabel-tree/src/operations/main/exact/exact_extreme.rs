@@ -1,6 +1,6 @@
 //! `exact_extreme`: the type that holds any of several exact numbers.
 
-use crate::operations::main::exact_decimal::exact_decimal;
+use crate::operations::main::exact::exact_decimal::exact_decimal;
 use crate::operations::models::{DecimalType, NumberType};
 
 /// The smallest decimal with every digit of all these types, however many that is. `None` for no types, and when a `u8` cannot count the digits.
