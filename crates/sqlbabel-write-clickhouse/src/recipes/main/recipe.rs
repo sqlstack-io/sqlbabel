@@ -12,7 +12,7 @@ use crate::recipes::_helpers::exact_divide::{exact_divide, own_divide, zero};
 use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::float_round::float_round;
 use crate::recipes::_helpers::round::{round, rounded};
-use crate::recipes::_helpers::sign::{float_sign, sign};
+use crate::recipes::_helpers::sign::sign;
 use crate::recipes::_helpers::whole::{
     own_operator, whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
@@ -73,8 +73,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         }
         | Operation::FloatAbsolute(_) => Some(filled("abs(#)")),
         Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
-        Operation::Sign { value, result } => sign(value, result),
-        Operation::FloatSign { width, zero } => Some(float_sign(width, zero)),
+        Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {
             operator,
             width,

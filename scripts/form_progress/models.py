@@ -12,10 +12,7 @@ from scripts.form_requirements.types import NumberType
 
 @dataclass(frozen=True)
 class Step:
-    """One operation. `hides` is beside what it may not notice a divide by zero in an operand.
-
-    `answer_type` is the warehouse's own type where that is larger than `result`.
-    """
+    """One operation. `hides` is what can hide a zero divisor, `answer_type` the type if larger."""
 
     operation: str
     operands: tuple[Operand, ...]

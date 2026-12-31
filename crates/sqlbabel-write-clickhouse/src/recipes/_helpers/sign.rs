@@ -2,7 +2,7 @@
 
 use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::models::{
-    FloatWidth, NanSign, NumberType, SignOf, SignType, WholeType, ZeroSign,
+    FloatWidth, NanSign, NumberType, Operation, SignOf, SignType, WholeType, ZeroSign,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -14,8 +14,17 @@ const OWN: WholeType = WholeType {
     signed: true,
 };
 
+/// The sign of a number, in the type `operation` asks for.
+pub(crate) fn sign(operation: Operation) -> Option<Vec<Piece>> {
+    match operation {
+        Operation::Sign { value, result } => typed_sign(value, result),
+        Operation::FloatSign { width, zero } => Some(float_sign(width, zero)),
+        _ => None,
+    }
+}
+
 /// `sign` gives an Int8 for everything, and 1 for NaN.
-pub(crate) fn sign(value: SignOf, result: SignType) -> Option<Vec<Piece>> {
+fn typed_sign(value: SignOf, result: SignType) -> Option<Vec<Piece>> {
     let plain = filled(match value {
         SignOf::Float {
             nan: NanSign::Zero, ..
@@ -54,7 +63,7 @@ pub(crate) fn sign(value: SignOf, result: SignType) -> Option<Vec<Piece>> {
 }
 
 /// NaN and -0 are written out. A 32-bit number would make the answer 32-bit too.
-pub(crate) fn float_sign(width: FloatWidth, zero: ZeroSign) -> Vec<Piece> {
+fn float_sign(width: FloatWidth, zero: ZeroSign) -> Vec<Piece> {
     filled(match (width, zero) {
         (FloatWidth::Double, ZeroSign::Kept) => {
             "CASE WHEN # = 0 OR isNaN(#) THEN # ELSE sign(#) END"

@@ -21,6 +21,7 @@ from tests.unit.scripts.form_progress._test_types import (
     ReaderTestCase,
 )
 from tests.unit.scripts.form_progress.helpers import (
+    ABSOLUTE,
     BESIDE_A_DECIMAL,
     BESIDE_TREE,
     BY_VALUE,
@@ -442,19 +443,22 @@ def test_given_a_whole_number_that_wrapped_when_compared_then_only_the_right_ans
     ),
     ids=lambda case: case.description,
 )
-def test_given_a_minus_sign_that_changes_nothing_when_compared_then_only_the_lowest_number_is_excused(
+def test_given_a_minus_sign_or_abs_that_changes_nothing_when_compared_then_only_the_lowest_is_excused(
     test_case: ElsewhereTestCase,
 ) -> None:
-    right: dict[Row, Answer] = dict.fromkeys(required_rows(NEGATED), "0")
     left, other = map(Decimal, test_case.row)
-    found: Progress = progress(
-        tree=TREE,
-        own=right | {test_case.row: str(left * other)},
-        theirs=right | {test_case.row: test_case.theirs},
-        differences=test_case.differences,
-        requirement=NEGATED,
-    )
-    assert found.directions["clickhouse to duckdb"] == {test_case.expected_outcome: 1}
+    outcomes: list[dict[str, int]] = []
+    for requirement in (NEGATED, ABSOLUTE):
+        right: dict[Row, Answer] = dict.fromkeys(required_rows(requirement), "0")
+        found: Progress = progress(
+            tree=TREE,
+            own=right | {test_case.row: str(left * other)},
+            theirs=right | {test_case.row: test_case.theirs},
+            differences=test_case.differences,
+            requirement=requirement,
+        )
+        outcomes.append(found.directions["clickhouse to duckdb"])
+    assert outcomes == [{test_case.expected_outcome: 1}] * 2
 
 
 @pytest.mark.parametrize(
