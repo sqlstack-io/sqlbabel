@@ -135,6 +135,15 @@ impl<'sql> Parser<'sql> {
             return Ok(vec![Modifier::Max]);
         }
         let size = self.modifier_number()?;
+        let size_at = self.at - 1;
+        let invalid_size = |parser: &Self| {
+            let mut error = parser.error_at(size_at);
+            if size == 0 {
+                error.message =
+                    format!("Length or precision specification 0 is invalid for {name}.");
+            }
+            error
+        };
         if self.eat_char(',') {
             let negative = context == TypeContext::Column && self.eat_char('-');
             let scale = self.modifier_number()?;
@@ -143,6 +152,9 @@ impl<'sql> Parser<'sql> {
                 TypeContext::Column => 1..=8000,
                 TypeContext::Identity => 0..=8000,
             };
+            if size == 0 && !precision.contains(&size) {
+                return Err(invalid_size(self));
+            }
             if !precision.contains(&size) || scale > size || (negative && scale != 0) {
                 return Err(self.error());
             }
@@ -154,12 +166,7 @@ impl<'sql> Parser<'sql> {
             _ => 1..=8000,
         };
         if !range.contains(&size) {
-            let mut error = self.error_at(self.at - 1);
-            if size == 0 {
-                error.message =
-                    format!("Length or precision specification 0 is invalid for {name}.");
-            }
-            return Err(error);
+            return Err(invalid_size(self));
         }
         Ok(vec![Modifier::Number(size)])
     }
