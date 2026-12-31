@@ -1,3 +1,4 @@
+use crate::operations::models::{FloatWidth, Operation, Replaces, WorkedOut};
 use crate::tree::models::{DecimalConstant, Node, Value};
 use crate::writing::main::write_sql::write_sql;
 use crate::writing::models::Piece::{Operand, Sql};
@@ -55,6 +56,18 @@ fn given_a_divide_that_can_fail_when_the_other_side_could_hide_it_then_both_are_
             description: "a written number protects only its own step",
             node: divide(divide(number(100), fails()), column("c")),
             expected_sql: Ok(r#"both((100/("a"/"b"))/"c")"#),
+        },
+        BothSidesTestCase {
+            description: "a replacement runs only where it is needed",
+            node: Node::Operation {
+                operation: Operation::FloatReplace {
+                    width: FloatWidth::Double,
+                    replaces: Replaces::Nan,
+                    worked_out: WorkedOut::WhenNeeded,
+                },
+                operands: vec![column("c"), fails()],
+            },
+            expected_sql: Ok(r#""c"/("a"/"b")"#),
         },
     ];
     let recipes = Recipes {

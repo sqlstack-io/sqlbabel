@@ -54,6 +54,10 @@ CHECKED_NULL: str = "null"
 FALSE: str = "false"
 TRUTH: str = "true or false"
 TRUTHS: dict[str, str] = {"true": "1", FALSE: "0"}
+REPLACE_FLOAT: str = "replace a floating-point number"
+REPLACES: str = "replaces"
+WORKED_OUT: str = "worked_out"
+ALWAYS: str = "always"
 SQUARE_ROOT: str = "square root"
 BELOW_ZERO: str = "below_zero"
 WHOLE_ROOTS: tuple[float, ...] = (4.0, 2.0, 0.25)
@@ -198,6 +202,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     SQUARE_ROOT: (BELOW_ZERO,),
     **dict.fromkeys(FLOAT_CHECKS, (CHECKED_NULL,)),
     TRUTH_AS_NUMBER: (),
+    REPLACE_FLOAT: (REPLACES, WORKED_OUT),
     POWER: (
         ZERO_TO_NEGATIVE,
         ZERO_TO_MINUS_INFINITY,

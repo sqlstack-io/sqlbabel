@@ -101,8 +101,10 @@ pub(crate) const WRAPPED_INSIDE: &str = "calculating with a rounding that may wr
 pub(crate) const UNNOTICED_INSIDE: &str =
     "calculating with a multiply that may miss a divide by zero";
 /// What is refused where the NULL of a divide by zero, or of an answer too large, missed or allowed by a difference, would be skipped and an ordinary number take its place.
-pub(crate) const NULL_SKIPPED: &str =
-    "a greatest, a least or a check for NaN that would skip the NULL of a divide by zero";
+pub(crate) const NULL_SKIPPED: &str = "a function that would skip the NULL of a divide by zero";
+/// What is refused where a replacement for NaN fails for a row that does not need it on one warehouse and not on the other.
+pub(crate) const REPLACEMENT_FAILS: &str =
+    "a replacement that can fail for a row that does not need it";
 
 /// ClickHouse rounds a number of 20 digits or more twice on its way to floating point.
 pub const LONG_DIGITS: KnownDifference = KnownDifference {

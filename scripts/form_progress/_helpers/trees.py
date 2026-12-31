@@ -26,6 +26,7 @@ from scripts.form_progress.constants import (
     NEGATE_WHOLE,
     OPERANDS,
     POWER,
+    REPLACE_FLOAT,
     ROUND,
     ROUND_FLOAT,
     ROUND_WHOLE,
@@ -97,6 +98,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         ROUND_FLOAT,
         SQUARE_ROOT,
         POWER,
+        REPLACE_FLOAT,
         TRUTH_AS_NUMBER,
     ):
         return {"result": result}

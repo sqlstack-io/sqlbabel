@@ -1,8 +1,8 @@
 //! Floating point: `+`, `-`, `*`, `/` and a minus sign.
 
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, Operator, PastFloat, Rounding,
-    ToFloatRule, ZeroSign,
+    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, Operator, PastFloat, Replaces,
+    Rounding, ToFloatRule, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
@@ -42,6 +42,26 @@ pub(crate) fn float_operation(
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,
     );
+    Ok((node, Kind::Float(width)))
+}
+
+/// `nanvl`: the first number, or the second where the first is NaN. The second is worked out only for a row that needs it.
+pub(crate) fn nanvl(
+    (value, value_kind): (Node, Kind),
+    (other, other_kind): (Node, Kind),
+) -> Result<(Node, Kind), Unread> {
+    let width = width(Some(Operator::Add), value_kind, other_kind);
+    let node = Node::Operation {
+        operation: Operation::FloatReplace {
+            width,
+            replaces: Replaces::Nan,
+            worked_out: WorkedOut::WhenNeeded,
+        },
+        operands: vec![
+            to_float(value, value_kind, width)?,
+            to_float(other, other_kind, width)?,
+        ],
+    };
     Ok((node, Kind::Float(width)))
 }
 

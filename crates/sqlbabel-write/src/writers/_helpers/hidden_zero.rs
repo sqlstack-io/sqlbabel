@@ -1,7 +1,7 @@
 //! Where a divide by zero that went unnoticed would end as something other than NULL or zero.
 
 use sqlbabel_tree::operations::models::{
-    BelowZero, CheckedNull, FloatOnZero, Hides, Nulls, OnZero, Operation, Operator,
+    BelowZero, CheckedNull, FloatOnZero, Hides, Nulls, OnZero, Operation, Operator, Replaces,
 };
 use sqlbabel_tree::tree::models::Node;
 
@@ -15,6 +15,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::FloatDivide { .. }
         | Operation::Power(_)
         | Operation::FloatCheck { .. }
+        | Operation::FloatReplace { .. }
         | Operation::Extreme { .. } => true,
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }
@@ -99,6 +100,9 @@ pub(crate) fn skips_null(operation: Operation) -> bool {
             ..
         } | Operation::FloatCheck {
             null: CheckedNull::False,
+            ..
+        } | Operation::FloatReplace {
+            replaces: Replaces::NotFiniteOrNull,
             ..
         }
     )

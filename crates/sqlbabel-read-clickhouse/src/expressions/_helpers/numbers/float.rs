@@ -1,8 +1,8 @@
 //! Floating point: `+`, `-`, `*`, `/` and a minus sign.
 
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, Operator, PastFloat, Rounding,
-    ToFloatRule, ZeroSign,
+    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, Operator, PastFloat, Replaces,
+    Rounding, ToFloatRule, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
@@ -12,6 +12,9 @@ use crate::expressions::models::Kind;
 const AGREED_PRECISION: u8 = 15;
 /// The most digits that always fit in 64 bits, where ClickHouse rounds them only once.
 const ONCE_ROUNDED_PRECISION: u8 = 19;
+/// The most bits of a whole number that has one type together with a floating-point one, and with a 32-bit one that stays 32 bits.
+const MIXED_BITS: u16 = 32;
+const SINGLE_BITS: u16 = 16;
 /// The most bits of a whole number that ClickHouse rounds only once, and that can be added to, taken from or multiplied by a floating-point one.
 const ONCE_ROUNDED_BITS: u16 = 64;
 
@@ -53,6 +56,52 @@ pub(crate) fn float_operation(
         ],
     };
     Ok((node, Kind::Float(width)))
+}
+
+/// `ifNotFinite`: the first number, or the second where the first is NaN, infinite or NULL. Both are always worked out. Beside a floating-point number, a whole number of 64 bits or a decimal gives an answer without one type, which is not read, and neither is one between whole numbers.
+pub(crate) fn if_not_finite(
+    (value, value_kind): (Node, Kind),
+    (other, other_kind): (Node, Kind),
+) -> Result<(Node, Kind), Unread> {
+    let kinds = [value_kind, other_kind];
+    let holds = |most: u16| {
+        kinds.iter().all(|kind| match kind {
+            Kind::Float(_) => true,
+            Kind::Whole(whole) | Kind::WholeNumber(_, whole) => whole.bits <= most,
+            Kind::Decimal(_) | Kind::Other => false,
+        })
+    };
+    let is_float = kinds.iter().any(|kind| matches!(kind, Kind::Float(_)));
+    if !is_float || !holds(MIXED_BITS) {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let is_double = kinds.contains(&Kind::Float(FloatWidth::Double));
+    let width = if is_double || !holds(SINGLE_BITS) {
+        FloatWidth::Double
+    } else {
+        FloatWidth::Single
+    };
+    let node = Node::Operation {
+        operation: Operation::FloatReplace {
+            width,
+            replaces: Replaces::NotFiniteOrNull,
+            worked_out: WorkedOut::Always,
+        },
+        operands: vec![
+            in_width(value, value_kind, width)?,
+            in_width(other, other_kind, width)?,
+        ],
+    };
+    Ok((node, Kind::Float(width)))
+}
+
+/// `node` in this width, and as it is when it has it.
+fn in_width(node: Node, kind: Kind, width: FloatWidth) -> Result<Node, Unread> {
+    if kind == Kind::Float(width) {
+        Ok(node)
+    } else {
+        to_float(node, kind, width)
+    }
 }
 
 /// A minus sign.

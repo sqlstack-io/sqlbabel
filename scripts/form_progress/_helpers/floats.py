@@ -5,10 +5,16 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 
-from scripts.form_progress._helpers.meaning import truth_of, values_of, worked_out
+from scripts.form_progress._helpers.meaning import (
+    divides_by_zero,
+    truth_of,
+    values_of,
+    worked_out,
+)
 from scripts.form_progress._helpers.steps import kind_of
 from scripts.form_progress.constants import (
     ABSOLUTE_FLOAT,
+    ALWAYS,
     AS_FLOAT,
     BELOW_ZERO,
     DIGITS_THEN_DIVIDE,
@@ -24,6 +30,7 @@ from scripts.form_progress.constants import (
     KEEPS_SIGN,
     LONG_DIGITS,
     NAN,
+    NAN_WORD,
     NEGATE_FLOAT,
     NEGATIVE_ROOT,
     NULLS,
@@ -31,6 +38,8 @@ from scripts.form_progress.constants import (
     OUT_OF_RANGE,
     PAST,
     POWER,
+    REPLACE_FLOAT,
+    REPLACES,
     ROUND_FLOAT,
     ROUNDING,
     RULE,
@@ -41,6 +50,7 @@ from scripts.form_progress.constants import (
     TRUTH_AS_NUMBER,
     TRUTHS,
     WINS,
+    WORKED_OUT,
     WRAPPED,
     ZERO,
 )
@@ -127,6 +137,8 @@ def worked_float(
         worked_float(operand=one, values=values, requirement=requirement, differences=differences)
         for one in operand.operands
     ]
+    if operand.operation == REPLACE_FLOAT:
+        return _replaced(step=operand, sides=sides)
     numbers: list[float] = [side.number for side in sides if side.number is not None]
     errors: frozenset[str] = frozenset().union(*(side.errors for side in sides))
     past: bool = any(side.past for side in sides)
@@ -197,10 +209,13 @@ def _from_exact(
         requirement=requirement,
         wraps=WRAPPED not in differences,
     )
+    errors: frozenset[str] = frozenset({OUT_OF_RANGE}) if exact.too_large else frozenset()
+    if divides_by_zero(operand=operand, values=values, requirement=requirement):
+        errors |= {DIVIDE_BY_ZERO}
     if step.operation == SIGN:
         return WorkedFloat(
             number=None if exact.number is None else float(sign_of(exact.number)),
-            errors=frozenset({OUT_OF_RANGE}) if exact.too_large else frozenset(),
+            errors=errors,
             past=False,
             too_large=exact.too_large,
         )
@@ -217,9 +232,26 @@ def _from_exact(
             rule=rule,
             kind=_float_type(operand=step, requirement=requirement),
         ),
-        errors=frozenset({OUT_OF_RANGE}) if exact.too_large else frozenset(),
+        errors=errors,
         past=False,
         too_large=exact.too_large,
+    )
+
+
+def _replaced(*, step: Step, sides: list[WorkedFloat]) -> WorkedFloat:
+    """The first side or its replacement. A failure of the first is never replaced."""
+    first, other = sides
+    number: float | None = first.number
+    is_replaced: bool = number is not None and math.isnan(number)
+    if step.settings[REPLACES] != NAN_WORD:
+        is_replaced = number is None or not math.isfinite(number)
+    is_replaced = is_replaced and not (first.errors and number is None)
+    counts: bool = is_replaced or step.settings[WORKED_OUT] == ALWAYS
+    return WorkedFloat(
+        number=other.number if is_replaced else number,
+        errors=first.errors | (other.errors if counts else frozenset()),
+        past=first.past or (is_replaced and other.past),
+        too_large=first.too_large or (counts and other.too_large),
     )
 
 

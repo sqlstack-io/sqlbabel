@@ -61,6 +61,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::FloatDivide { on_zero, past, .. } => float_divide(on_zero, past),
         Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
+        | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::Power(_)
         | Operation::SquareRoot(_) => float_function(operation),
