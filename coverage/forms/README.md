@@ -123,6 +123,8 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
 - `past`: what an answer too large for the width, or rounded to zero from another number, becomes:
   `infinity or zero`, `error or zero` or `error`. `NULL or zero` is what BigQuery's `SAFE_MULTIPLY` does when two finite
   numbers make one too large. Infinity and NaN in a side stay what they are.
+  A target has to show such an answer in its own way, whatever the source does. PostgreSQL fails, except in `hypot`, `erf` and
+  `erfc`. BigQuery fails for one too large and gives zero for one too small, except in `IEEE_DIVIDE`. The others give infinity or zero.
 - `on_zero`: `infinity or NaN`, `error`, or `error unless NaN` when a NaN over zero is NaN.
 - `zero` of a `sign of a floating-point number`: whether -0 gives -0 or 0.
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as

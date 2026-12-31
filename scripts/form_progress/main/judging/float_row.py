@@ -44,7 +44,13 @@ def float_row(
     ):
         return WRONG
     target: str = target_warehouse or requirement.warehouse
-    if not is_own_overflow(requirement=requirement, row=row, answer=theirs, warehouse=target):
+    if not is_own_overflow(
+        requirement=requirement,
+        row=row,
+        answer=theirs,
+        warehouse=target,
+        differences=frozenset({LONG_DIGITS, WRAPPED}.intersection(differences)),
+    ):
         return WRONG
     return _judged(
         requirement=requirement, row=row, pair=pair, differences=differences, warehouse=target

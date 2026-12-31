@@ -189,6 +189,7 @@ _ROUNDED_ONCE: str = "1.2089258196146294e+24"
             "0.0",
             _LIMITS,
             "known_difference",
+            "duckdb",
         ),
         FloatRowTestCase(
             "the source fails and zero has the wrong sign",
@@ -198,6 +199,7 @@ _ROUNDED_ONCE: str = "1.2089258196146294e+24"
             "-0.0",
             _LIMITS,
             "wrong",
+            "duckdb",
         ),
         FloatRowTestCase(
             "32 bits written with more digits",
@@ -255,6 +257,7 @@ def test_given_two_answers_when_compared_then_only_a_named_limit_on_that_row_exc
         row=test_case.row,
         pair=(test_case.own, test_case.theirs),
         differences=test_case.differences,
+        target_warehouse=test_case.target,
     )
     assert outcome == test_case.expected_outcome
 

@@ -158,5 +158,6 @@ def test_given_a_product_too_large_when_only_one_warehouse_fails_then_the_other_
         row=("1e300",),
         pair=(test_case.own, test_case.theirs),
         differences=["outside what floating point holds"],
+        target_warehouse="duckdb",
     )
     assert outcome == test_case.expected_outcome
