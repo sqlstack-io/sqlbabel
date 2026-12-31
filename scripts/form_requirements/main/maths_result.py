@@ -1,4 +1,4 @@
-"""What a maths function of 64-bit floating-point numbers gives, without the platform's own functions."""
+"""What a maths function gives, worked out without the platform's own functions."""
 
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ def _log_of_one_plus(number: float, context: Context) -> Decimal:
 
 
 def _wave(*, angle: float, is_sine: bool, context: Context) -> Decimal:
-    """The sine or cosine. The angle is first brought within an eighth of a turn, with enough of pi for the largest one."""
+    """The sine or cosine, once the angle is within an eighth of a turn."""
     wide: Context = Context(prec=context.prec + LARGEST_ANGLE_DIGITS)
     quarter: Decimal = wide.divide(_pi(wide), Decimal(2))
     exact: Decimal = Decimal(angle)

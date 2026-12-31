@@ -1,0 +1,141 @@
+# What this means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types
+# are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+form = "Length of the long side of a right triangle (hypot)"
+
+[not_covered.columns]
+"a whole number of more than 64 bits on ClickHouse" = "not measured"
+
+[[left_out]]
+claim = "a whole number of more than 64 bits on ClickHouse"
+warehouse = "clickhouse"
+refused = [
+  { sql = "hypot(a, b)", a = "int128", b = "float64" },
+  { sql = "hypot(a, b)", a = "uint256", b = "float64" },
+]
+read = { sql = "hypot(a, b)", a = "int64", b = "float64" }
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.hypot"]
+sql = "hypot(a, b)"
+operation = "long side of a right triangle"
+operands = ["a", "b"]
+past = "infinity or zero"
+measured_max_ulps = 2
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.hypot"]
+sql = "hypot(a, b)"
+operation = "long side of a right triangle"
+operands = ["a", "b"]
+past = "infinity or zero"
+measured_max_ulps = 2
+types = [
+  { a = [1, 0], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [1, 0], as_float = { b = "nearest" }, result = "float64" },
+  { a = [3, 2], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [3, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = [18, 6], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [18, 6], as_float = { b = "nearest" }, result = "float64" },
+  { a = [38, 0], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 0], as_float = { b = "nearest" }, result = "float64" },
+  { a = [38, 10], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 10], as_float = { b = "nearest" }, result = "float64" },
+  { a = [38, 37], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 37], as_float = { b = "nearest" }, result = "float64" },
+  { a = "int8", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "int8", as_float = { b = "nearest" }, result = "float64" },
+  { a = "int16", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "int16", as_float = { b = "nearest" }, result = "float64" },
+  { a = "int32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "int32", as_float = { b = "nearest" }, result = "float64" },
+  { a = "int64", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.hypot"]
+sql = "hypot(a, 4)"
+operation = "long side of a right triangle"
+operands = ["a", "4"]
+constant_type = "int32"
+past = "infinity or zero"
+measured_max_ulps = 2
+types = [
+  { a = "float64", as_float = { "4" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.hypot"]
+sql = "hypot(a, b)"
+operation = "long side of a right triangle"
+operands = ["a", "b"]
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.hypot"]
+sql = "hypot(a, b)"
+operation = "long side of a right triangle"
+operands = ["a", "b"]
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = [1, 0], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [1, 0], as_float = { b = "nearest" }, result = "float64" },
+  { a = [3, 2], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [3, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = [18, 6], b = "float64", as_float = { a = "digits, then divide" }, result = "float64" },
+  { a = "float64", b = [18, 6], as_float = { b = "digits, then divide" }, result = "float64" },
+  { a = [38, 0], b = "float64", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "float64", b = [38, 0], as_float = { b = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = [38, 10], b = "float64", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "float64", b = [38, 10], as_float = { b = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = [38, 37], b = "float64", as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "float64", b = [38, 37], as_float = { b = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "int8", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "int8", as_float = { b = "nearest" }, result = "float64" },
+  { a = "uint8", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "uint8", as_float = { b = "nearest" }, result = "float64" },
+  { a = "int16", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "int16", as_float = { b = "nearest" }, result = "float64" },
+  { a = "uint16", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "uint16", as_float = { b = "nearest" }, result = "float64" },
+  { a = "int32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "int32", as_float = { b = "nearest" }, result = "float64" },
+  { a = "uint32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "uint32", as_float = { b = "nearest" }, result = "float64" },
+  { a = "int64", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
+  { a = "uint64", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "uint64", as_float = { b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.hypot"]
+sql = "hypot(a, 4)"
+operation = "long side of a right triangle"
+operands = ["a", "4"]
+constant_type = "uint8"
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = "float64", as_float = { "4" = "nearest" }, result = "float64" },
+]

@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 35
+forms_with_requirements = 38
 forms_finished = 0
 
 [absolute-value.readers]
@@ -1043,6 +1043,104 @@ duckdb = { read = 47 }
 "duckdb to clickhouse" = { exact = 45, overflow_differs = 1, refused = 1 }
 "duckdb to duckdb" = { exact = 47 }
 
+[length-of-the-long-side-of-a-right-triangle-hypot.not_covered]
+"a whole number of more than 64 bits on ClickHouse" = "not measured"
+
+[length-of-the-long-side-of-a-right-triangle-hypot.readers]
+snowflake = {}
+databricks = { not_tested = 25 }
+bigquery = {}
+postgres = {}
+clickhouse = { not_tested = 33 }
+duckdb = {}
+
+[length-of-the-long-side-of-a-right-triangle-hypot.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = { not_tested = 25 }
+"databricks to databricks" = { not_tested = 25 }
+"databricks to bigquery" = { not_tested = 25 }
+"databricks to postgres" = { not_tested = 25 }
+"databricks to clickhouse" = { not_tested = 25 }
+"databricks to duckdb" = { not_tested = 25 }
+"bigquery to snowflake" = {}
+"bigquery to databricks" = {}
+"bigquery to bigquery" = {}
+"bigquery to postgres" = {}
+"bigquery to clickhouse" = {}
+"bigquery to duckdb" = {}
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = { not_tested = 33 }
+"clickhouse to databricks" = { not_tested = 33 }
+"clickhouse to bigquery" = { not_tested = 33 }
+"clickhouse to postgres" = { not_tested = 33 }
+"clickhouse to clickhouse" = { not_tested = 33 }
+"clickhouse to duckdb" = { not_tested = 33 }
+"duckdb to snowflake" = {}
+"duckdb to databricks" = {}
+"duckdb to bigquery" = {}
+"duckdb to postgres" = {}
+"duckdb to clickhouse" = {}
+"duckdb to duckdb" = {}
+
+[log-of-1-plus-a-small-number.not_covered]
+"a whole number of more than 64 bits on ClickHouse" = "not measured"
+
+[log-of-1-plus-a-small-number.readers]
+snowflake = {}
+databricks = { not_tested = 14 }
+bigquery = {}
+postgres = {}
+clickhouse = { not_tested = 18 }
+duckdb = {}
+
+[log-of-1-plus-a-small-number.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = { not_tested = 14 }
+"databricks to databricks" = { not_tested = 14 }
+"databricks to bigquery" = { not_tested = 14 }
+"databricks to postgres" = { not_tested = 14 }
+"databricks to clickhouse" = { not_tested = 14 }
+"databricks to duckdb" = { not_tested = 14 }
+"bigquery to snowflake" = {}
+"bigquery to databricks" = {}
+"bigquery to bigquery" = {}
+"bigquery to postgres" = {}
+"bigquery to clickhouse" = {}
+"bigquery to duckdb" = {}
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = { not_tested = 18 }
+"clickhouse to databricks" = { not_tested = 18 }
+"clickhouse to bigquery" = { not_tested = 18 }
+"clickhouse to postgres" = { not_tested = 18 }
+"clickhouse to clickhouse" = { not_tested = 18 }
+"clickhouse to duckdb" = { not_tested = 18 }
+"duckdb to snowflake" = {}
+"duckdb to databricks" = {}
+"duckdb to bigquery" = {}
+"duckdb to postgres" = {}
+"duckdb to clickhouse" = {}
+"duckdb to duckdb" = {}
+
 [lowest-common-multiple.not_covered]
 "a NUMERIC column on PostgreSQL" = "it takes numbers with decimals too, and keeps them"
 "a signed number beside an unsigned one of 64 bits or more and no smaller, on ClickHouse" = "it turns one of them into another number first, so its answer can be wrong"
@@ -1599,6 +1697,52 @@ duckdb = { read = 60 }
 "duckdb to postgres" = { exact = 53, known_difference = 3, overflow_differs = 4 }
 "duckdb to clickhouse" = { exact = 56, overflow_differs = 4 }
 "duckdb to duckdb" = { exact = 60 }
+
+[secant-and-cosecant.readers]
+snowflake = {}
+databricks = { not_tested = 28 }
+bigquery = { not_tested = 20 }
+postgres = {}
+clickhouse = {}
+duckdb = {}
+
+[secant-and-cosecant.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = { not_tested = 28 }
+"databricks to databricks" = { not_tested = 28 }
+"databricks to bigquery" = { not_tested = 28 }
+"databricks to postgres" = { not_tested = 28 }
+"databricks to clickhouse" = { not_tested = 28 }
+"databricks to duckdb" = { not_tested = 28 }
+"bigquery to snowflake" = { not_tested = 20 }
+"bigquery to databricks" = { not_tested = 20 }
+"bigquery to bigquery" = { not_tested = 20 }
+"bigquery to postgres" = { not_tested = 20 }
+"bigquery to clickhouse" = { not_tested = 20 }
+"bigquery to duckdb" = { not_tested = 20 }
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = {}
+"clickhouse to databricks" = {}
+"clickhouse to bigquery" = {}
+"clickhouse to postgres" = {}
+"clickhouse to clickhouse" = {}
+"clickhouse to duckdb" = {}
+"duckdb to snowflake" = {}
+"duckdb to databricks" = {}
+"duckdb to bigquery" = {}
+"duckdb to postgres" = {}
+"duckdb to clickhouse" = {}
+"duckdb to duckdb" = {}
 
 [sign.readers]
 snowflake = { read = 16 }

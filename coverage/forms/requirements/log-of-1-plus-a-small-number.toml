@@ -1,0 +1,119 @@
+# What this means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types
+# are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+form = "Log of 1 plus a small number"
+
+[not_covered.columns]
+"a whole number of more than 64 bits on ClickHouse" = "not measured"
+
+[[left_out]]
+claim = "a whole number of more than 64 bits on ClickHouse"
+warehouse = "clickhouse"
+refused = [
+  { sql = "log1p(a)", a = "int128" },
+  { sql = "log1p(a)", a = "uint256" },
+]
+read = { sql = "log1p(a)", a = "int64" }
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.log1p"]
+sql = "log1p(a)"
+operation = "logarithm of 1 plus a number"
+operands = ["a"]
+minus_one_and_below = "NULL"
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.log1p"]
+sql = "log1p(a)"
+operation = "logarithm of 1 plus a number"
+operands = ["a"]
+minus_one_and_below = "NULL"
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.log1p"]
+sql = "log1p(abs(a))"
+operation = "logarithm of 1 plus a number"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+minus_one_and_below = "NULL"
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.log1p"]
+sql = "log1p(a)"
+operation = "logarithm of 1 plus a number"
+operands = ["a"]
+minus_one_and_below = "minus infinity or NaN"
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.log1p"]
+sql = "log1p(a)"
+operation = "logarithm of 1 plus a number"
+operands = ["a"]
+minus_one_and_below = "minus infinity or NaN"
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "digits, then divide" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "int8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.log1p"]
+sql = "log1p(abs(a))"
+operation = "logarithm of 1 plus a number"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+minus_one_and_below = "minus infinity or NaN"
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]

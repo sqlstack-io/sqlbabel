@@ -65,7 +65,7 @@ class Worked:
 
 @dataclass(frozen=True)
 class WorkedFloat:
-    """An answer worked out by hand, its failures, why others fail, and what its last digits hang on."""
+    """An answer worked out by hand, its failures, and what its last digits hang on."""
 
     number: float | None
     errors: frozenset[str]
