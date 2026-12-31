@@ -328,7 +328,7 @@ class PastTheTopTestCase:
 class OwnOverflowTestCase:
     description: str
     sql: str
-    value: str
+    row: Row
     own: Answer
     theirs: Answer
     expected_verdict: str

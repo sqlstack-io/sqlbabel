@@ -116,11 +116,6 @@ MATHS_LIMITS: dict[str, dict[str, int]] = {
     LOG_GAMMA: {"postgres": 3, "clickhouse": 3, "duckdb": 3},
 }
 LOG_GAMMA_GAP: float = 3e-13
-FAILS_PAST: dict[str, tuple[str, ...]] = {
-    LONG_SIDE: ("bigquery",),
-    GAMMA: ("postgres",),
-    LOG_GAMMA: ("postgres",),
-}
 MAX_ULPS_NEAR_ONE: str = "measured_max_ulps_near_one"
 NEAR_ONE: float = 0.0625
 POWER_LIMITS: dict[str, tuple[int, int]] = {
@@ -586,6 +581,7 @@ ERROR_EVEN_FOR_NULL: str = "error even for NULL"
 ZERO_EVEN_FOR_NULL: str = "zero even for NULL"
 NULL_OR_TOO_LARGE: str = "NULL, also when too large"
 ERROR_UNLESS_NAN: str = "error unless NaN"
+INFINITY_OR_NAN: str = "infinity or NaN"
 INFINITY_OR_ZERO: str = "infinity or zero"
 ERROR_OR_ZERO: str = "error or zero"
 NULL_OR_ZERO: str = "NULL or zero"
@@ -595,6 +591,12 @@ STEPS: str = "steps"
 EXACT_STEPS: str = "exact"
 NULL_STEPS: str = "exact, NULL when too large"
 PAST: str = "past"
+OWN_LIMITS: dict[str, str] = {"postgres": ERROR, "bigquery": ERROR_OR_ZERO}
+NEVER_FAILS_PAST: dict[str, tuple[str, ...]] = {
+    "postgres": (LONG_SIDE, ERROR_FUNCTION, ERROR_REST),
+}
+SAFE_STEPS_ON: tuple[str, ...] = ("snowflake", "databricks", "bigquery", "clickhouse", "duckdb")
+OWN_FREE_DIVIDE: tuple[str, ...] = ("bigquery",)
 WRAPS: str = "wraps"
 NULL_PAST: str = "NULL"
 MULTIPLE_BELOW: str = "multiple below"
