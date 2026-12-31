@@ -76,7 +76,8 @@ as:
   NULL"` is Snowflake's: it does so beside a value it knows to be NULL in every row or, in a multiply, zero in
   every row. `"after NULL"` is DuckDB's: it does so after an operand that is NULL for a whole block of rows.
   `"beside NULL"` is BigQuery's, Databricks's and PostgreSQL's: they skip one side of an operation when the
-  query itself defines the other as NULL, as `CAST(NULL AS INT)` in a sub-select does. BigQuery does it beside any
+  query itself defines the other as NULL, as `CAST(NULL AS INT)` in a sub-select does. Databricks's and
+  PostgreSQL's `greatest` and `least` work out every side, so they have no mark. BigQuery does it beside any
   column that is NULL in every row. In a small query, BigQuery and Databricks also stop at the first NULL they come
   to. It depends on how the table is stored and how the query is written,
   so the saved answers show few of them. Other warehouses fail there, which is the known difference "divide by

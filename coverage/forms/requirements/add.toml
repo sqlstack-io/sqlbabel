@@ -655,6 +655,16 @@ types = [
 [[requirement]]
 warehouse = "bigquery"
 features = ["bq.expressions.operators.op-plus"]
+sql = "a + b * b"
+operation = "add"
+operands = ["a", { operation = "multiply", operands = ["b", "b"] }]
+types = [
+  { a = "int64", b = [3, 2], as_decimal = { a = [19, 0] }, inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
 sql = "a * b + a"
 operation = "add"
 operands = [{ operation = "multiply", operands = ["a", "b"] }, "a"]
