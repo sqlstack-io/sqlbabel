@@ -69,6 +69,11 @@ fn given_statement_operands_when_parsing_then_arguments_and_options_keep_their_r
 fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
     let test_cases = [
         VerdictTestCase {
+            description: "a typed XML mode requires a collection name",
+            sql: "SELECT CAST(NULL AS XML(DOCUMENT))",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
             description: "a write requires parentheses around the TOP amount (102)",
             sql: "UPDATE TOP 2 items SET v=0",
             expected_verdict: ExpectedVerdict::Refused { syntax: true },
@@ -866,6 +871,18 @@ fn given_type_arguments_and_query_clauses_when_parsing_then_the_tree_keeps_them(
             sql: "DECLARE @doc AS XML(DOCUMENT [data].[Item List]) = NULL",
             pointer: "/0/declare/expressions/0/declare_item/kind",
             expected_json: r#""XML(DOCUMENT [data].[Item List])""#,
+        },
+        ValueTestCase {
+            description: "max names an XML collection rather than a length",
+            sql: "SELECT CAST(NULL AS sys.[xml](max))",
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: r#"{"data_type":"custom","name":"sys.[xml](max)"}"#,
+        },
+        ValueTestCase {
+            description: "a typed XML column retains the original mode, spacing and quoted names",
+            sql: "CREATE TABLE orders (v Xml(DOCUMENT  [data].[Item List]))",
+            pointer: "/0/create_table/columns/0/data_type",
+            expected_json: r#"{"data_type":"custom","name":"Xml(DOCUMENT  [data].[Item List])"}"#,
         },
         ValueTestCase {
             description: "the middle hint retains its FAST row count",

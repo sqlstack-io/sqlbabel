@@ -8,6 +8,13 @@ use crate::sqlserver::profile::tests::test_types;
 fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_refused() {
     let test_cases = [
         test_types::FormatSqlTestCase {
+            description: "an XML collection named max retains its case",
+            sql: "select convert(sys.[xml](max), NULL)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Ok("SELECT CONVERT(sys.[xml](max), NULL)"),
+        },
+        test_types::FormatSqlTestCase {
             description: "SQL Server bracketed names stay as written, a keyword inside brackets included",
             sql: "select [Order Id], [select] from [dbo].[Orders] o",
             line_width: None,

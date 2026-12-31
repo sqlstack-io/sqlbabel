@@ -173,15 +173,20 @@ impl<'sql> Parser<'sql> {
         if self.is(|token| token.kind == TokenKind::Number(NumberKind::Integer)) {
             self.type_modifiers(XML_TYPE, TypeContext::Scalar)?;
         } else {
-            if self.kw_in(0, &["CONTENT", "DOCUMENT"]) && !self.char_at(1, '.') {
-                self.at += 1;
-            }
-            self.name()?;
-            if self.eat_char('.') {
-                self.name()?;
-            }
+            self.xml_collection()?;
         }
         self.expect_char(')')
+    }
+
+    fn xml_collection(&mut self) -> Parsing<()> {
+        if self.kw_in(0, &["CONTENT", "DOCUMENT"]) && !self.char_at(1, '.') {
+            self.at += 1;
+        }
+        self.name()?;
+        if self.eat_char('.') {
+            self.name()?;
+        }
+        Ok(())
     }
 
     pub(crate) fn data_type(&mut self) -> Parsing<DataType> {
@@ -235,10 +240,12 @@ impl<'sql> Parser<'sql> {
         }
         let mut modifiers: Vec<Modifier> = Vec::new();
         if name == XML_TYPE && self.is_char('(') && self.peek_at(1).is_some_and(is_name) {
-            if self.char_at(2, ',') {
-                return Err(self.error_at(self.at + 2));
-            }
-            return Err(self.gap("xml_schema_collection", self.offset()));
+            self.at += 1;
+            self.xml_collection()?;
+            self.expect_char(')')?;
+            return Ok(DataType::Custom {
+                name: self.sql[first.start..self.last_end()].to_owned(),
+            });
         }
         if self.is_char('(') {
             self.at += 1;
