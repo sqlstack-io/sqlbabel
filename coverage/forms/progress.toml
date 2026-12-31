@@ -59,8 +59,8 @@ duckdb = { read = 48 }
 
 [add-subtract-and-multiply-null-on-overflow.readers]
 snowflake = {}
-databricks = { not_tested = 47 }
-bigquery = { not_tested = 11 }
+databricks = { read = 47 }
+bigquery = { read = 11 }
 postgres = {}
 clickhouse = {}
 duckdb = {}
@@ -72,18 +72,18 @@ duckdb = {}
 "snowflake to postgres" = {}
 "snowflake to clickhouse" = {}
 "snowflake to duckdb" = {}
-"databricks to snowflake" = { not_tested = 47 }
-"databricks to databricks" = { not_tested = 47 }
-"databricks to bigquery" = { not_tested = 47 }
-"databricks to postgres" = { not_tested = 47 }
-"databricks to clickhouse" = { not_tested = 47 }
-"databricks to duckdb" = { not_tested = 47 }
-"bigquery to snowflake" = { not_tested = 11 }
-"bigquery to databricks" = { refused = 1, not_tested = 10 }
-"bigquery to bigquery" = { not_tested = 11 }
-"bigquery to postgres" = { not_tested = 11 }
-"bigquery to clickhouse" = { not_tested = 11 }
-"bigquery to duckdb" = { not_tested = 11 }
+"databricks to snowflake" = { exact = 42, overflow_differs = 5 }
+"databricks to databricks" = { exact = 47 }
+"databricks to bigquery" = { exact = 44, overflow_differs = 3 }
+"databricks to postgres" = { exact = 47 }
+"databricks to clickhouse" = { exact = 47 }
+"databricks to duckdb" = { exact = 47 }
+"bigquery to snowflake" = { exact = 10, overflow_differs = 1 }
+"bigquery to databricks" = { exact = 10, refused = 1 }
+"bigquery to bigquery" = { exact = 11 }
+"bigquery to postgres" = { exact = 11 }
+"bigquery to clickhouse" = { exact = 11 }
+"bigquery to duckdb" = { exact = 11 }
 "postgres to snowflake" = {}
 "postgres to databricks" = {}
 "postgres to bigquery" = {}
