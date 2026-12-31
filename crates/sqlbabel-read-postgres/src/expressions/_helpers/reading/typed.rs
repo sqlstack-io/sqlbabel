@@ -9,6 +9,7 @@ use sqlbabel_tree::tree::models::{DecimalConstant, Node, TypedColumn, Unread, Va
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
 use crate::expressions::_helpers::functions::count_bits::{as_bits, count_bits};
 use crate::expressions::_helpers::functions::extreme;
+use crate::expressions::_helpers::functions::gcd_lcm;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::{is_plain, round};
 use crate::expressions::_helpers::functions::square_root::{root_sign, square_root};
@@ -38,6 +39,9 @@ pub(crate) fn typed(
             .map(|argument| typed(argument, columns))
             .collect::<Result<Vec<_>, _>>()?;
         return extreme::extreme(asked, sides);
+    }
+    if let Some((of, left, right)) = gcd_lcm::asked(expression) {
+        return gcd_lcm::gcd_lcm(of, typed(left, columns)?, typed(right, columns)?);
     }
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),

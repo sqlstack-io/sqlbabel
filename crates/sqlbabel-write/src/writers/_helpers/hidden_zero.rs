@@ -1,7 +1,8 @@
 //! Where a divide by zero that went unnoticed would end as something other than NULL or zero.
 
 use sqlbabel_tree::operations::models::{
-    BelowZero, CheckedNull, FloatOnZero, Hides, Nulls, OnZero, Operation, Operator, Replaces,
+    BelowZero, CheckedNull, CommonOf, FloatOnZero, Hides, Nulls, OnZero, Operation, Operator,
+    Replaces,
 };
 use sqlbabel_tree::tree::models::Node;
 
@@ -11,6 +12,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         Operation::Arithmetic { operator, .. } | Operation::WholeArithmetic { operator, .. } => {
             operator != Operator::Multiply
         }
+        Operation::Common { of, .. } => of != CommonOf::Multiple,
         Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::Power(_)

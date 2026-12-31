@@ -1,9 +1,9 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
-    BelowZero, CheckedNull, DecimalType, DivideResult, ExtremeOf, FloatIs, FloatOnZero,
-    FloatSource, FloatWidth, Hides, Nulls, NumberType, OnZero, OnePower, Operation, Operator,
-    PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign, Replaces,
-    Rounding, Steps, ToFloatRule, WholeType, WorkedOut,
+    BelowZero, CheckedNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, FloatIs,
+    FloatOnZero, FloatSource, FloatWidth, Hides, Nulls, NumberType, OnZero, OnePower, Operation,
+    Operator, PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign,
+    Replaces, Rounding, Steps, ToFloatRule, WholeType, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -51,6 +51,25 @@ pub(crate) fn bits_of(name: &str) -> Node {
             result: kind,
         },
         operands: vec![plain_column(name)],
+    }
+}
+
+/// ClickHouse's `gcd` or `lcm` of two 64-bit columns.
+pub(crate) fn clickhouse_common(of: CommonOf, past: PastType) -> Node {
+    let kind = WholeType {
+        bits: 64,
+        signed: true,
+    };
+    Node::Operation {
+        operation: Operation::Common {
+            of,
+            left: kind,
+            right: kind,
+            result: kind,
+            past,
+            fails: CommonFails::ZeroAndLimits,
+        },
+        operands: vec![plain_column("a"), plain_column("b")],
     }
 }
 

@@ -197,7 +197,7 @@ fn operation(
 }
 
 /// The node, or a refusal when a side can fail itself: whether that goes unnoticed here was not measured.
-fn node(operation: Operation, left: Node, right: Node) -> Result<Node, Unread> {
+pub(crate) fn node(operation: Operation, left: Node, right: Node) -> Result<Node, Unread> {
     if can_fail_unnoticed(&left) || can_fail_unnoticed(&right) {
         return Err(Unread::Unsupported);
     }

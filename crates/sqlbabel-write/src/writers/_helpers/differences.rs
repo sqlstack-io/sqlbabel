@@ -10,8 +10,8 @@ use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::main::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, ExtremeOf, NanBeside, Nulls, NumberType, OnZero, Operation,
-    Operator, PastRounding, PastType, Pick, RemainderSign, Steps, WholeType,
+    CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, NanBeside, Nulls, NumberType,
+    OnZero, Operation, Operator, PastRounding, PastType, Pick, RemainderSign, Steps, WholeType,
 };
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::is_written_number::is_written_number;
@@ -37,10 +37,10 @@ use crate::writers::_helpers::power::is_power;
 use crate::writers::_helpers::replacement::fails_unneeded;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
-    FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ROOT, MISSED_ZERO,
-    MOST_DECIMALS, NULL_OVER_ZERO, NULL_SKIPPED, NULL_WHEN_LARGE, POWER_DIGITS, POWER_INSIDE,
-    QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED,
-    WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
+    COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ROOT,
+    MISSED_ZERO, MOST_DECIMALS, NULL_OVER_ZERO, NULL_SKIPPED, NULL_WHEN_LARGE, POWER_DIGITS,
+    POWER_INSIDE, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
+    UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -107,18 +107,24 @@ fn settle_inside(
     }
     let source = never_over_zero(*operation, &operands);
     let failing = fails_when_large(source, &operands, target);
-    if failing.is_some() && can_be_too_large(source) {
+    let answering = answers_every_number(source, &operands, target);
+    let first = match (failing, answering) {
+        (Some(_), _) => can_be_too_large(source).then_some(NULL_WHEN_LARGE),
+        (_, Some(_)) => Some(COMMON_FAILS),
+        _ => None,
+    };
+    if let Some(difference) = first {
         if target.differences == Differences::Refused {
             return Err(Refusal::OnlyWithDifference {
                 operation: operation_name(source),
-                difference: NULL_WHEN_LARGE.name,
+                difference: difference.name,
             });
         }
-        if !used.contains(&NULL_WHEN_LARGE) {
-            used.push(NULL_WHEN_LARGE);
+        if !used.contains(&difference) {
+            used.push(difference);
         }
     }
-    let source = failing.unwrap_or(source);
+    let source = failing.or(answering).unwrap_or(source);
     if let Operation::MayHideFailure(_) = source
         && let [noticing] = operands.as_slice()
     {
@@ -359,6 +365,28 @@ fn fails_when_large(operation: Operation, operands: &[Node], target: Target) -> 
     Some(other)
 }
 
+/// The same greatest divisor or lowest multiple without ClickHouse's failures on numbers that have an answer, when `target` does not fail on them itself.
+fn answers_every_number(
+    operation: Operation,
+    operands: &[Node],
+    target: Target,
+) -> Option<Operation> {
+    let mut other = operation;
+    let Operation::Common { fails, .. } = &mut other else {
+        return None;
+    };
+    let typed = on_constant_types(
+        on_written_types(operation, operands),
+        operands,
+        target.warehouse,
+    );
+    if *fails == CommonFails::Never || (target.recipe)(typed).is_some() {
+        return None;
+    }
+    *fails = CommonFails::Never;
+    Some(other)
+}
+
 /// The same divide with an ordinary error on zero, when `recipe` writes that.
 fn null_over_zero(
     operation: Operation,
@@ -440,6 +468,21 @@ fn unwrapped(
             value,
             result,
             past: PastType::Error,
+        },
+        Operation::Common {
+            of,
+            left,
+            right,
+            result,
+            past: PastType::Wraps,
+            fails,
+        } => Operation::Common {
+            of,
+            left,
+            right,
+            result,
+            past: PastType::Error,
+            fails,
         },
         Operation::WholeRound {
             value,
@@ -581,6 +624,9 @@ fn wraps(operation: Operation) -> bool {
         } | Operation::WholeNegate {
             past: PastType::Wraps,
             ..
+        } | Operation::Common {
+            past: PastType::Wraps,
+            ..
         } | Operation::WholeRound {
             past: PastRounding::Wraps | PastRounding::MultipleBelow,
             ..
@@ -637,9 +683,22 @@ fn can_be_too_large(operation: Operation) -> bool {
             exact_whole(Operator::Subtract, value, value)
                 .is_none_or(|exact| !holds_whole(result, exact))
         }
-        Operation::WholeAbsolute { value, result } => {
-            value.signed && result.signed && result.bits <= value.bits
-        }
+        Operation::WholeAbsolute { value, result } => loses_smallest(value, result),
+        Operation::Common {
+            of: CommonOf::Divisor,
+            left,
+            right,
+            result,
+            ..
+        } => loses_smallest(left, result) || loses_smallest(right, result),
+        Operation::Common {
+            of: CommonOf::Multiple,
+            left,
+            right,
+            result,
+            ..
+        } => exact_whole(Operator::Multiply, left, right)
+            .is_none_or(|exact| !holds_whole(result, exact)),
         Operation::WholeRound {
             value,
             digits,
@@ -690,6 +749,11 @@ fn can_be_too_large(operation: Operation) -> bool {
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_) => false,
     }
+}
+
+/// Whether the smallest number of type `value`, without its sign, is too large for `result`.
+fn loses_smallest(value: WholeType, result: WholeType) -> bool {
+    value.signed && result.signed && result.bits <= value.bits
 }
 
 /// Whether a number of type `side` can have more digits before the point than `result` holds.

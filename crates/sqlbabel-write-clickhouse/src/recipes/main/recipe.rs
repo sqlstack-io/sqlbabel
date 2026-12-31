@@ -10,6 +10,7 @@ use sqlbabel_tree::writing::models::Piece;
 use crate::recipes::_helpers::functions::count_bits::count_bits;
 use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_function::float_function;
+use crate::recipes::_helpers::functions::gcd_lcm::gcd_lcm;
 use crate::recipes::_helpers::functions::round::{round, rounded};
 use crate::recipes::_helpers::functions::sign::sign;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
@@ -85,6 +86,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             counted,
             result,
         } => count_bits(value, counted, result),
+        Operation::Common { .. } => gcd_lcm(operation),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {
             operator,

@@ -19,6 +19,7 @@ from scripts.form_progress.constants import (
     ABSOLUTE,
     ADD,
     AS_FLOAT,
+    COMMON,
     COUNT_BITS,
     DIVIDE,
     EXTREMES,
@@ -36,6 +37,7 @@ from scripts.form_progress.constants import (
     WHOLE_DIVIDE,
     WHOLE_OPERATIONS,
 )
+from scripts.form_progress.main.rows.common_rows import common_rows
 from scripts.form_progress.main.rows.cut_rows import cut_rows
 from scripts.form_progress.main.rows.extreme_rows import extreme_rows
 from scripts.form_progress.main.rows.power_rows import power_rows
@@ -65,6 +67,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += cut_rows(requirement=requirement, step=step)
         if step.operation == COUNT_BITS:
             rows += bit_rows(requirement=requirement, step=step)
+        if step.operation in COMMON:
+            rows += common_rows(requirement=requirement, step=step)
         if step.operation == POWER:
             rows += power_rows(requirement=requirement, step=step)
         if step.operation == SQUARE_ROOT:
@@ -103,7 +107,7 @@ def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[R
             continue
         if step.operation in (*FLOAT_OPERATIONS, AS_FLOAT, WHOLE_DIVIDE, REMAINDER, POWER):
             continue
-        if step.operation in (*EXTREMES, *FLOAT_EXTREMES, REPLACE_FLOAT):
+        if step.operation in (*EXTREMES, *FLOAT_EXTREMES, *COMMON, REPLACE_FLOAT):
             continue
         if step.operation == DIVIDE:
             rows += divide_rows(requirement=requirement, step=step)

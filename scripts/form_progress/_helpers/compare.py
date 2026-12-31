@@ -14,6 +14,7 @@ from scripts.form_progress._helpers.steps import (
 )
 from scripts.form_progress.constants import (
     BOTH_DIFFER,
+    COMMON_FAILS,
     DIVIDE_BY_ZERO,
     DIVIDES,
     EXACT,
@@ -37,6 +38,8 @@ from scripts.form_progress.constants import (
     WRAPPED_ROUNDING,
     WRONG,
 )
+from scripts.form_progress.main.judging.common_answered import is_common_answered
+from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.float_row import float_row
 from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.null_when_large import is_null_when_large
@@ -92,6 +95,12 @@ def direction_outcome(
             overflows = overflows or outcome == OVERFLOW_DIFFERS
             continue
         pair: tuple[Answer, Answer] = (own.answers[row], theirs.answers[row])
+        if COMMON_FAILS in differences and common_failure(requirement=requirement, row=row):
+            if not is_common_answered(requirement=requirement, row=row, theirs=pair[1]):
+                return WRONG
+            if isinstance(pair[1], dict) and TOO_LARGE not in differences:
+                return WRONG
+            continue
         if _same(left=pair[0], right=pair[1], every_digit=requirement.warehouse == target):
             if WRAPPED_ROUNDING in differences and _is_wrong_number(
                 requirement=requirement, row=row, theirs=pair[1]

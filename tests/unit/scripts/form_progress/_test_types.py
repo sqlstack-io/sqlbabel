@@ -252,6 +252,15 @@ class FailedRoundingTestCase:
 
 
 @dataclass(frozen=True)
+class AnsweredTestCase:
+    description: str
+    sql: str
+    row: Row
+    theirs: Answer
+    expected_answered: bool
+
+
+@dataclass(frozen=True)
 class FloatCheckTestCase:
     description: str
     sql: str
