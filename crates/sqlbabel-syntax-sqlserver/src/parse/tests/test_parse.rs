@@ -69,6 +69,26 @@ fn given_statement_operands_when_parsing_then_arguments_and_options_keep_their_r
 fn given_sql_when_parsing_then_the_verdict_is_sql_servers() {
     let test_cases = [
         VerdictTestCase {
+            description: "a bracketed XML collection cannot be empty",
+            sql: "SELECT CAST(NULL AS XML([]))",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a quoted XML collection cannot be empty",
+            sql: "SELECT CONVERT(XML(\"\"), NULL)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a schema cannot stand in for the XML collection",
+            sql: "CREATE TABLE orders(v XML([x].[]))",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
+            description: "an XML collection cannot have an empty schema",
+            sql: "DECLARE @x XML([].orders)",
+            expected_verdict: ExpectedVerdict::Refused { syntax: true },
+        },
+        VerdictTestCase {
             description: "a typed XML mode requires a collection name",
             sql: "SELECT CAST(NULL AS XML(DOCUMENT))",
             expected_verdict: ExpectedVerdict::Refused { syntax: true },

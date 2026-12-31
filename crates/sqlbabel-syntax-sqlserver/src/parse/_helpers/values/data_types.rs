@@ -21,6 +21,12 @@ enum TypeContext {
     Identity,
 }
 
+/// SQL Server counts the decoded identifier in UTF-16 code units, excluding the delimiters.
+fn is_xml_identifier(token: &Token) -> bool {
+    const MAX_IDENTIFIER_UNITS: usize = 128;
+    is_name(token) && (1..=MAX_IDENTIFIER_UNITS).contains(&token.value.encode_utf16().count())
+}
+
 /// The shared-tree type for a built-in name and its modifiers; others keep their written text.
 fn built_in(name: &str, modifiers: &[Modifier], text: &str) -> DataType {
     let (first, second) = match modifiers {
@@ -182,9 +188,9 @@ impl<'sql> Parser<'sql> {
         if self.kw_in(0, &["CONTENT", "DOCUMENT"]) && !self.char_at(1, '.') {
             self.at += 1;
         }
-        self.name()?;
+        self.expect_token(is_xml_identifier)?;
         if self.eat_char('.') {
-            self.name()?;
+            self.expect_token(is_xml_identifier)?;
         }
         Ok(())
     }

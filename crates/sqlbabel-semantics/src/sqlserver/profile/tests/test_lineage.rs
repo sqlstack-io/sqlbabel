@@ -371,6 +371,17 @@ fn given_a_sql_server_query_when_typing_then_outputs_take_the_engines_types() {
             ],
         },
         SqlServerOutputsTestCase {
+            description: "a comma inside an XML collection name is not a parameter separator",
+            sql: "SELECT CAST(NULL AS xml([a, b])) AS spaced, CAST(NULL AS xml([a,b])) AS tight, \
+                CAST(NULL AS sys.[xml](DOCUMENT dbo.\"a, b\")) AS qualified, CONVERT(xml([a, b]), NULL) AS converted",
+            expected_outputs: &[
+                ("spaced", Some("xml([a, b])")),
+                ("tight", Some("xml([a,b])")),
+                ("qualified", Some("sys.[xml](DOCUMENT dbo.\"a, b\")")),
+                ("converted", None),
+            ],
+        },
+        SqlServerOutputsTestCase {
             description: "FLOAT casts are float, REAL and FLOAT(24) real, and a bare CHAR thirty long",
             sql: "SELECT CAST(id AS FLOAT) AS f, CAST(id AS REAL) AS r, CAST(id AS FLOAT(24)) AS g, \
                 CAST(id AS FLOAT(25)) AS h, CAST(id AS CHAR) AS c FROM orders",
