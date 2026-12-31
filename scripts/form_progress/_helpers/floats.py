@@ -15,13 +15,17 @@ from scripts.form_progress.constants import (
     FLOAT_DIVIDE,
     FLOAT_OPERATIONS,
     INFINITY_OR_ZERO,
+    KEEPS_SIGN,
     LONG_DIGITS,
     NEGATE_FLOAT,
     ON_ZERO,
     OUT_OF_RANGE,
     PAST,
+    ROUND_FLOAT,
+    ROUNDING,
     RULE,
     WRAPPED,
+    ZERO,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step, Worked, WorkedFloat
@@ -30,6 +34,7 @@ from scripts.form_requirements._helpers.floats import float_of, is_same_float
 from scripts.form_requirements.constants import NEAREST
 from scripts.form_requirements.main.as_float import as_float
 from scripts.form_requirements.main.float_result import float_result
+from scripts.form_requirements.main.rounded_float import rounded_float
 from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
 
 
@@ -82,6 +87,13 @@ def _worked(
     if operand.operation in (AS_FLOAT, NEGATE_FLOAT):
         sign: int = -1 if operand.operation == NEGATE_FLOAT else 1
         return WorkedFloat(number=sign * numbers[0], errors=errors, past=past, too_large=too_large)
+    if operand.operation == ROUND_FLOAT:
+        rounded: float = rounded_float(
+            value=numbers[0],
+            rounding=operand.settings[ROUNDING],
+            keeps_sign=operand.settings[ZERO] == KEEPS_SIGN,
+        )
+        return WorkedFloat(number=rounded, errors=errors, past=past, too_large=too_large)
     if operand.operation == FLOAT_DIVIDE and _fails_on_zero(step=operand, numbers=numbers):
         errors |= {DIVIDE_BY_ZERO}
         return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)

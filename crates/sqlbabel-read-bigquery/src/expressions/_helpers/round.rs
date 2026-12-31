@@ -9,6 +9,7 @@ use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
 use crate::expressions::_helpers::arithmetic::BIGNUMERIC;
 use crate::expressions::_helpers::divide::{NUMERIC, is_numeric};
+use crate::expressions::_helpers::float::float_round;
 use crate::expressions::_helpers::typed::typed;
 use crate::expressions::models::Kind;
 
@@ -46,8 +47,12 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         _ => return Err(Unread::Unsupported),
     };
     let (node, kind) = typed(value, columns)?;
-    let Kind::Decimal(decimal) = kind else {
-        return Err(Unread::UnsupportedTypes);
+    let decimal = match kind {
+        Kind::Decimal(decimal) => decimal,
+        Kind::Float(width) if digits == 0 && matches!(call.args.as_slice(), [_] | [_, _]) => {
+            return float_round(node, width, rounding);
+        }
+        _ => return Err(Unread::UnsupportedTypes),
     };
     exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
     let result = if is_numeric(decimal) {

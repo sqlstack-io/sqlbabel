@@ -1247,7 +1247,7 @@
 "ch.functions.random.randuniform" = ["Random numbers and text"]
 "ch.functions.rounding.ceiling" = ["Ceiling"]
 "ch.functions.rounding.floor" = ["Floor"]
-"ch.functions.rounding.round" = ["Round, halves away from zero"]
+"ch.functions.rounding.round" = ["Round, halves away from zero", "Round, halves to even"]
 "ch.functions.rounding.roundage" = ["Round down to one of a list of steps"]
 "ch.functions.rounding.roundbankers" = ["Round, halves to even"]
 "ch.functions.rounding.rounddown" = ["Round down to one of a list of steps"]

@@ -1,12 +1,13 @@
-//! Rounding functions on a decimal or a whole number.
+//! Rounding functions on a decimal, a whole number or a floating-point one.
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::Function;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
-use sqlbabel_tree::operations::models::{DecimalType, Operation, Rounding, WholeType};
+use sqlbabel_tree::operations::models::{DecimalType, Operation, Rounding, WholeType, ZeroSign};
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
+use crate::expressions::_helpers::float::float_round;
 use crate::expressions::_helpers::typed::{is_plain, typed};
 use crate::expressions::_helpers::whole::{whole_as_decimal, whole_round};
 use crate::expressions::models::Kind;
@@ -31,6 +32,14 @@ const FUNCTIONS: [(&str, Rounding); 5] = [
 
 /// Databricks has no function that cuts a number off. `round` and `bround` keep a whole number's type. `floor` and `ceil` make a BIGINT of it, or a decimal when they are given digits.
 pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
+    if let ([value], true) = (call.args.as_slice(), is_plain(call, "rint")) {
+        return match typed(value, columns)? {
+            (node, Kind::Float(width)) => {
+                float_round(node, width, Rounding::HalfToEven, ZeroSign::Kept)
+            }
+            _ => Err(Unread::UnsupportedTypes),
+        };
+    }
     let (_, rounding) = FUNCTIONS
         .into_iter()
         .find(|(name, _)| is_plain(call, name))
@@ -51,6 +60,9 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
             return whole_round((node, whole), digits, rounding, BIGINT);
         }
         Kind::Whole(whole) => whole_as_decimal(node, whole)?,
+        Kind::Float(width) if !floors && digits == 0 => {
+            return float_round(node, width, rounding, ZeroSign::Dropped);
+        }
         _ => return Err(Unread::UnsupportedTypes),
     };
     exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;

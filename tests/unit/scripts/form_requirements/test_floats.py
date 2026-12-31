@@ -8,10 +8,14 @@ import pytest
 
 from scripts.form_requirements.main.as_float import as_float
 from scripts.form_requirements.main.float_result import float_result
+from scripts.form_requirements.main.float_rounding import float_rounding
 from scripts.form_requirements.main.halfway_steps import halfway_steps
-from scripts.form_requirements.models import FloatResult, FloatType
+from scripts.form_requirements.main.rounded_quotients import rounded_quotients
+from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
 from tests.unit.scripts.form_requirements._test_types import (
+    FloatQuotientTestCase,
     FloatResultTestCase,
+    FloatRoundingTestCase,
     HalfwayTestCase,
 )
 
@@ -78,3 +82,65 @@ def test_given_a_long_decimal_when_values_are_chosen_then_they_tell_two_rounding
         pairs.add((one, other))
     ones, others = zip(*pairs, strict=True)
     assert (ones == others) is test_case.expected_same
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FloatRoundingTestCase(
+            "both zeros, both kinds of half, their neighbours, and the last half there is",
+            _DOUBLE,
+            {
+                "0.0",
+                "-0.0",
+                "5e-324",
+                "0.49999999999999994",
+                "-0.5",
+                "0.5000000000000001",
+                "0.9999999999999999",
+                "1.5",
+                "-2.5",
+                "4503599627370494.5",
+                "-4503599627370495.5",
+                "4503599627370497.0",
+            },
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_float_type_when_rounding_is_tested_then_every_kind_of_half_is_there(
+    test_case: FloatRoundingTestCase,
+) -> None:
+    assert test_case.expected_numbers <= set(float_rounding(test_case.kind))
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FloatQuotientTestCase(
+            "2.5 and the numbers beside it, both signs, and a negative zero",
+            _DOUBLE,
+            {
+                ("5.0", "2.0"),
+                ("-5.0", "2.0"),
+                ("4.999999999999999", "2.0"),
+                ("5.000000000000001", "2.0"),
+                ("-0.0", "2.0"),
+            },
+        ),
+        FloatQuotientTestCase(
+            "2.5 over a large divisor, one last decimal either way",
+            DecimalType(10, 2),
+            {
+                ("5000000.00", "2000000.00"),
+                ("4999999.99", "2000000.00"),
+                ("-5000000.01", "2000000.00"),
+            },
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_rounded_quotient_when_pairs_are_made_then_both_sides_of_a_half_are_there(
+    test_case: FloatQuotientTestCase,
+) -> None:
+    assert test_case.expected_pairs <= set(rounded_quotients(test_case.kind))

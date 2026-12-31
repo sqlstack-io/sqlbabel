@@ -79,12 +79,15 @@ as:
   rounded down on unsigned overflow". Without `past`, such an answer fails.
 
 Between floating-point numbers the operations are `add floating-point numbers` and so on, `divide
-floating-point numbers` and `negate a floating-point number`. Each one's answer is rounded once, to the
-width `result` says, and of two numbers as near, to the one whose last bit is 0. They have:
+floating-point numbers`, `negate a floating-point number` and `round a floating-point number`. Each one's answer is
+rounded once, to the width `result` says, and of two numbers as near, to the one whose last bit is 0. They have:
 
 - `past`: what an answer too large for the width, or rounded to zero from another number, becomes:
   `infinity or zero`, `error or zero` or `error`.
 - `on_zero`: `infinity or NaN`, `error`, or `error unless NaN` when a NaN over zero is NaN.
+- `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as
+  above, and the sign of an answer that is zero. -0.4 becomes -0 where `zero` is `keeps its sign`, and 0 where it
+  is `has no sign`. The two are different answers, because 1 divided by them can be two different infinities.
 - `as_float` in `types`: how each side that is another type becomes floating point first. `nearest` rounds
   it once. ClickHouse has two more. `digits, then divide` rounds its digits as a whole number, then their
   quotient by a power of ten. `digits to 64 bits, then divide` rounds those digits to 64 binary digits
@@ -112,7 +115,9 @@ not rounded first. For one column they are its extremes, the values nearest zero
 beside a constant. A rounding is tested on both sides of the points where its answer changes, after an even and
 an odd digit, near zero and near the largest value. One of a divide is also tested on answers that the divide's
 own rounding moves onto such a point. Floating-point columns are tested on both zeros, both infinities, NaN, both ends of the
-type, answers halfway between two numbers and just past it, and answers just past both ends. An exact column
+type, answers halfway between two numbers and just past it, and answers just past both ends. Rounding one is tested
+on both signs of whole numbers, of halves and of the numbers next to them, near zero and where the numbers stop
+having halves. An exact column
 beside one is tested on numbers next to the middle of two floating-point ones, where rounding twice shows. Nobody lists them, so none can be left out.
 
 ## Answers

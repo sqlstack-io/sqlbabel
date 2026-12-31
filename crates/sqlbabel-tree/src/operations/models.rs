@@ -104,6 +104,15 @@ pub enum Operation {
     },
     /// A floating-point number of this width with the other sign. Zero and NaN have one too, but NaN's is not kept.
     FloatNegate(FloatWidth),
+    /// A floating-point number rounded to a whole one, which is always exact. Infinity and NaN stay as they are.
+    FloatRound {
+        /// The width of the operand and of the answer.
+        width: FloatWidth,
+        /// How a number between two whole ones is rounded.
+        rounding: Rounding,
+        /// The sign of an answer that is zero.
+        zero: ZeroSign,
+    },
     /// A number as a floating-point one.
     ToFloat {
         /// Its type.
@@ -146,6 +155,15 @@ pub enum FloatOnZero {
     Error,
     /// The query fails, but NaN divided by zero is NaN.
     ErrorUnlessNan,
+}
+
+/// The sign of a zero that rounding gives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ZeroSign {
+    /// The operand's: -0.4 becomes -0.
+    Kept,
+    /// None: -0.4, and -0 itself, become 0.
+    Dropped,
 }
 
 /// The type a floating-point number is made from.

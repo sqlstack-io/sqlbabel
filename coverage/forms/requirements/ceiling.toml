@@ -7,9 +7,10 @@ form = "Ceiling"
 "a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"
 "a PostgreSQL whole-number column without digits, such as ceil(a)" = "answers in floating point; next, with floating-point columns"
 "a DuckDB whole-number column" = "answers in floating point; next, with floating-point columns"
-"floating-point columns" = "next, with their own types"
+"a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
+"a 32-bit floating-point column" = "next, with its own rows"
+"a Databricks floating-point column" = "answers in BIGINT, and gives a wrong one past it; next"
 "a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
-"a DuckDB divide inside the rounding" = "answers in floating point; waits for floating-point columns"
 
 [[requirement]]
 warehouse = "snowflake"
@@ -958,4 +959,182 @@ operation = "multiply"
 operands = [{ operation = "round a whole number", operands = ["a"], digits = -1, rounding = "up", past = "multiple below" }, "b"]
 types = [
   { a = "uint8", b = [10, 2], inner = "uint8", as_decimal = { inner = [3, 0] }, result = [18, 2], answer_type = [10, 2] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.ceil"]
+sql = "CEIL(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "up"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.ceil"]
+sql = "-CEIL(a)"
+operation = "negate a floating-point number"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "has no sign" }]
+types = [
+  { a = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.ceil"]
+sql = "CEIL(a) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "has no sign" }, "a"]
+past = "infinity or zero"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ceil"]
+sql = "CEIL(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "up"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ceil"]
+sql = "-CEIL(a)"
+operation = "negate a floating-point number"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }]
+types = [
+  { a = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.ceil"]
+sql = "CEIL(a) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }, "a"]
+past = "error or zero"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.ceil"]
+sql = "ceil(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "up"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.ceil"]
+sql = "-ceil(a)"
+operation = "negate a floating-point number"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }]
+types = [
+  { a = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.ceil"]
+sql = "ceil(a) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }, "a"]
+past = "error"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.ceiling"]
+sql = "ceiling(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "up"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.ceiling"]
+sql = "-ceiling(a)"
+operation = "negate a floating-point number"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }]
+types = [
+  { a = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.ceiling"]
+sql = "ceiling(a) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }, "a"]
+past = "infinity or zero"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.ceil"]
+sql = "ceil(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "up"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.ceil"]
+sql = "-ceil(a)"
+operation = "negate a floating-point number"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }]
+types = [
+  { a = "float64", inner = "float64", answer_type = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.ceil"]
+sql = "ceil(a) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = ["a"], rounding = "up", zero = "keeps its sign" }, "a"]
+past = "infinity or zero"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.ceil"]
+sql = "ceil(a / b)"
+operation = "round a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+rounding = "up"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+  { a = [10, 2], b = [10, 2], inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "float64" },
 ]

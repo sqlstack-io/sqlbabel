@@ -5,6 +5,7 @@ use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
     DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, Hides, NumberType, OnZero,
     Operation, PastFloat, PastRounding, PastType, Rounding, Steps, ToFloatRule, WholeType,
+    ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -139,6 +140,18 @@ fn operation_shape(operation: Operation) -> Json {
             "past": past_float(past),
         }),
         Operation::FloatNegate(width) => json!({"value": float(width)}),
+        Operation::FloatRound {
+            width,
+            rounding,
+            zero,
+        } => json!({
+            "result": float(width),
+            "rounding": rounding_name(rounding),
+            "zero": match zero {
+                ZeroSign::Kept => "keeps its sign",
+                ZeroSign::Dropped => "has no sign",
+            },
+        }),
         Operation::ToFloat { value, width, rule } => json!({
             "value": match value {
                 FloatSource::Exact(NumberType::Decimal(kind)) => decimal(kind),
