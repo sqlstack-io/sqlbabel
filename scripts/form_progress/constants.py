@@ -191,6 +191,7 @@ STEPS: str = "steps"
 EXACT_STEPS: str = "exact"
 PAST: str = "past"
 WRAPS: str = "wraps"
+NULL_PAST: str = "NULL"
 MULTIPLE_BELOW: str = "multiple below"
 WRAPS_BEFORE_CUT: str = "wraps before digits are cut"
 DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: ERROR, NAN: NO_NAN, FAILS: NEVER}

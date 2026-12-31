@@ -1,16 +1,15 @@
 //! `safe`: Databricks's SQL for a whole-number answer that is NULL when it is too large.
 
-use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::null_past::null_past;
 use sqlbabel_tree::operations::models::{NumberType, Operator, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
-use crate::recipes::_helpers::numbers::whole::{whole_arithmetic, whole_negate};
+use crate::recipes::_helpers::numbers::whole::whole_negate;
 use crate::recipes::main::column_type::column_type;
 
-/// Databricks's own functions answer in the wider side's type. Another answer's type is tested, when Databricks's type holds every answer.
+/// Databricks's own functions answer in the wider side's type. An answer of a smaller type is tested as well, where its column has that type.
 pub(crate) fn safe_arithmetic(
     operator: Operator,
     left: WholeType,
@@ -27,26 +26,18 @@ pub(crate) fn safe_arithmetic(
     } else {
         second
     };
+    let answer = filled(match operator {
+        Operator::Add => "try_add(#, @)",
+        Operator::Subtract => "try_subtract(#, @)",
+        Operator::Multiply => "try_multiply(#, @)",
+    });
     if own == result {
-        return Some(filled(match operator {
-            Operator::Add => "try_add(#, @)",
-            Operator::Subtract => "try_subtract(#, @)",
-            Operator::Multiply => "try_multiply(#, @)",
-        }));
+        return Some(answer);
     }
-    if !holds_whole(own, exact_whole(operator, left, right)?) {
+    if column_type(result)? != NumberType::Whole(own) {
         return None;
     }
-    let exact = match operator {
-        Operator::Add => "# + @",
-        Operator::Subtract => "# - @",
-        Operator::Multiply => "# * @",
-    };
-    null_past(
-        filled(exact),
-        whole_arithmetic(operator, left, right, result)?,
-        result,
-    )
+    null_past(answer.clone(), answer, result)
 }
 
 /// The same for a minus sign.
