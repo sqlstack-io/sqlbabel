@@ -1,8 +1,8 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
-    BelowZero, DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Nulls,
-    NumberType, OnZero, OnePower, Operation, Operator, PastFloat, PastRounding, PastType, Pick,
-    PowerLimit, PowerRules, RemainderSign, Rounding, Steps, ToFloatRule, WholeType,
+    BelowZero, DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Hides,
+    Nulls, NumberType, OnZero, OnePower, Operation, Operator, PastFloat, PastRounding, PastType,
+    Pick, PowerLimit, PowerRules, RemainderSign, Rounding, Steps, ToFloatRule, WholeType,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -346,6 +346,18 @@ pub(crate) fn plus_column(node: Node) -> Node {
             steps: Steps::Exact,
         },
         operands: vec![node, plain_column("c")],
+    }
+}
+
+/// Column `a` over the square root of `number`, whose failure may go unnoticed beside a NULL.
+pub(crate) fn missed_root(number: Node) -> Node {
+    let root = Node::Operation {
+        operation: Operation::SquareRoot(BelowZero::Error),
+        operands: vec![number],
+    };
+    Node::Operation {
+        operation: Operation::MayHideFailure(Hides::BesideNull),
+        operands: vec![float_divide(plain_column("a"), root)],
     }
 }
 

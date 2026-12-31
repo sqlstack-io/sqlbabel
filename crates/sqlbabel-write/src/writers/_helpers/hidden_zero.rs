@@ -1,6 +1,8 @@
 //! Where a divide by zero that went unnoticed would end as something other than NULL or zero.
 
-use sqlbabel_tree::operations::models::{BelowZero, Hides, Nulls, Operation, Operator};
+use sqlbabel_tree::operations::models::{
+    BelowZero, FloatOnZero, Hides, Nulls, OnZero, Operation, Operator,
+};
 use sqlbabel_tree::tree::models::Node;
 
 /// Whether `operation` can turn a zero on one side into anything but zero, NULL or an error. In floating point even a multiply or a divide can: beside NaN the answer is NaN, and zero times infinity is NaN too. Every operation is listed, so a new one has to be decided.
@@ -57,6 +59,33 @@ pub(crate) fn can_fail_below_zero(node: &Node) -> bool {
     };
     matches!(operation, Operation::SquareRoot(BelowZero::Error))
         || operands.iter().any(can_fail_below_zero)
+}
+
+/// Whether `node`, or anything inside it, can fail on a divide by zero. A power does so for zero to a negative number.
+pub(crate) fn can_divide_by_zero(node: &Node) -> bool {
+    let Node::Operation {
+        operation,
+        operands,
+    } = node
+    else {
+        return false;
+    };
+    matches!(
+        operation,
+        Operation::ExactDivide {
+            on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
+            ..
+        } | Operation::WholeDivide {
+            on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
+            ..
+        } | Operation::Remainder {
+            on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
+            ..
+        } | Operation::FloatDivide {
+            on_zero: FloatOnZero::Error | FloatOnZero::ErrorUnlessNan,
+            ..
+        } | Operation::Power(_)
+    ) || operands.iter().any(can_divide_by_zero)
 }
 
 /// Whether `operation` can turn a NULL on one side into an ordinary number.

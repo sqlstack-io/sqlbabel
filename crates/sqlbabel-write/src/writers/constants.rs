@@ -79,6 +79,13 @@ pub const MISSED_ZERO: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes, but NULL or 0 can become an error",
 };
 
+/// Snowflake, BigQuery and PostgreSQL can answer NULL without noticing that a square root beside a NULL fails.
+pub const MISSED_ROOT: KnownDifference = KnownDifference {
+    name: "square root of a negative number that went unnoticed",
+    reason: "Snowflake, BigQuery and PostgreSQL can return NULL for a calculation with a NULL on one side without noticing that a square root on the other side is of a negative number. It depends on how the table is stored and how the query is written. The SQL here always fails on such a root.",
+    largest_gap: "none: no number changes, but NULL can become an error",
+};
+
 /// No warehouse promises the last digits of a power, so no two of them always agree.
 pub const POWER_DIGITS: KnownDifference = KnownDifference {
     name: "last digits of a power",
@@ -90,8 +97,6 @@ pub const POWER_DIGITS: KnownDifference = KnownDifference {
 pub(crate) const POWER_INSIDE: &str = "calculating with a power";
 /// What is refused where a calculation uses a rounding whose wrong number `WRAPPED_ROUNDING` replaces, since that difference only explains the rounding's own answer.
 pub(crate) const WRAPPED_INSIDE: &str = "calculating with a rounding that may wrap round";
-/// What is refused where a warehouse may miss the failure of a square root, which no approved difference covers.
-pub(crate) const UNNOTICED_ROOT: &str = "a square root of a negative number that may go unnoticed";
 /// What is refused where a calculation would turn that 0 into another number, which `MISSED_ZERO` does not cover.
 pub(crate) const UNNOTICED_INSIDE: &str =
     "calculating with a multiply that may miss a divide by zero";

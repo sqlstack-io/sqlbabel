@@ -104,13 +104,13 @@ class OwnFloatTestCase:
 
 
 @dataclass(frozen=True)
-class MissedZeroTestCase:
+class MissedFailureTestCase:
     description: str
     requirement: Requirement
     row: Row
     own: Answer
     theirs: Answer
-    expected_missed: bool
+    expected_difference: str | None
 
 
 @dataclass(frozen=True)

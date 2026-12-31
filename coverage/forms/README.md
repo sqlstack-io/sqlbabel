@@ -88,7 +88,8 @@ as:
   zero that went unnoticed": the source's answer may only be NULL, or 0 on Snowflake, and only where a divide
   inside the marked operand is over zero. An add or subtract around a marked multiply would make another number of that
   0, and floating point can make NaN of it, so both are refused. The failure of a square root below zero can go unnoticed
-  in the same places. No approved difference covers that yet, so writers refuse it in both modes.
+  in the same places, but only as NULL, and only where another side of the same marked step is NULL. That is the known difference
+  "square root of a negative number that went unnoticed".
 - `past = "wraps"`: on ClickHouse, a whole-number answer outside its type wraps round to a wrong one
   without an error. `past = "multiple below"` is what it does when it rounds an unsigned number: 255 to tens is
   250, not 260. Other warehouses must then give the right number, which is the known difference "ClickHouse

@@ -27,7 +27,7 @@ use crate::writers::_helpers::float_sides::{
     extreme_without_conversions, with_short_numbers, without_conversions,
 };
 use crate::writers::_helpers::hidden_zero::{
-    can_fail_below_zero, can_hide, can_hide_as_zero, changes_zero, skips_null,
+    can_divide_by_zero, can_fail_below_zero, can_hide, can_hide_as_zero, changes_zero, skips_null,
 };
 use crate::writers::_helpers::narrowed::{
     in_own_type, narrowed, on_written_types, tightened, wastes_digits, written_type,
@@ -36,9 +36,9 @@ use crate::writers::_helpers::own_conversion::{converts_itself, extreme_of_decim
 use crate::writers::_helpers::power::is_power;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
-    FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS,
-    NULL_OVER_ZERO, NULL_SKIPPED, NULL_WHEN_LARGE, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS,
-    ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, UNNOTICED_ROOT, WRAPPED,
+    FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ROOT, MISSED_ZERO,
+    MOST_DECIMALS, NULL_OVER_ZERO, NULL_SKIPPED, NULL_WHEN_LARGE, POWER_DIGITS, POWER_INSIDE,
+    QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED,
     WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
@@ -62,7 +62,7 @@ fn settle_inside(
     else {
         return Ok((node.clone(), Vec::new()));
     };
-    if let Some(reason) = never_around(node, *operation, operands) {
+    if let Some(reason) = never_around(*operation, operands) {
         return Err(Refusal::NoRecipe { operation: reason });
     }
     let recipe = target.recipe;
@@ -119,14 +119,16 @@ fn settle_inside(
     if let Operation::MayHideFailure(_) = source
         && let [noticing] = operands.as_slice()
     {
-        if target.differences == Differences::Refused {
-            return Err(Refusal::OnlyWithDifference {
-                operation: operation_name(source),
-                difference: MISSED_ZERO.name,
-            });
-        }
-        if !used.contains(&MISSED_ZERO) {
-            used.push(MISSED_ZERO);
+        for difference in missed_failures(noticing) {
+            if target.differences == Differences::Refused {
+                return Err(Refusal::OnlyWithDifference {
+                    operation: operation_name(source),
+                    difference: difference.name,
+                });
+            }
+            if !used.contains(&difference) {
+                used.push(difference);
+            }
         }
         return Ok((noticing.clone(), used));
     }
@@ -239,12 +241,10 @@ fn settle_inside(
 }
 
 /// What is refused about `operation` around these operands, whichever differences are allowed.
-fn never_around(node: &Node, operation: Operation, operands: &[Node]) -> Option<&'static str> {
+fn never_around(operation: Operation, operands: &[Node]) -> Option<&'static str> {
     let is_mark = matches!(operation, Operation::MayHideFailure(_));
     if changes_zero(operation) && operands.iter().any(can_hide_as_zero) {
         Some(UNNOTICED_INSIDE)
-    } else if is_mark && can_fail_below_zero(node) {
-        Some(UNNOTICED_ROOT)
     } else if !is_mark && operands.iter().any(is_power) {
         Some(POWER_INSIDE)
     } else if skips_null(operation) && operands.iter().any(can_hide) {
@@ -252,6 +252,23 @@ fn never_around(node: &Node, operation: Operation, operands: &[Node]) -> Option<
     } else {
         None
     }
+}
+
+/// The differences that a failure missed inside a marked step makes. The step's own failure is never missed.
+fn missed_failures(marked: &Node) -> Vec<KnownDifference> {
+    let sides = match marked {
+        Node::Operation { operands, .. } => operands.as_slice(),
+        _ => &[],
+    };
+    let has_root = sides.iter().any(can_fail_below_zero);
+    let mut missed: Vec<KnownDifference> = Vec::new();
+    if !has_root || sides.iter().any(can_divide_by_zero) {
+        missed.push(MISSED_ZERO);
+    }
+    if has_root {
+        missed.push(MISSED_ROOT);
+    }
+    missed
 }
 
 /// What is refused about `operation` around operands written with the differences `used`.

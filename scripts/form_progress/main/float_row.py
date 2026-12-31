@@ -9,7 +9,6 @@ from scripts.form_progress.constants import (
     FLOAT_LIMITS,
     KNOWN_DIFFERENCE,
     LONG_DIGITS,
-    MISSED_ZERO,
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
     POWER,
@@ -19,7 +18,7 @@ from scripts.form_progress.constants import (
     WRAPPED,
     WRONG,
 )
-from scripts.form_progress.main.misses_zero import misses_zero
+from scripts.form_progress.main.missed_failure import missed_failure
 from scripts.form_progress.main.must_fail import must_fail
 from scripts.form_progress.main.power_steps import power_steps
 from scripts.form_progress.models import Requirement, Step, WorkedFloat
@@ -48,7 +47,7 @@ def float_row(
     asked: Operand = requirement.asks
     if same and not (isinstance(asked, Step) and asked.operation == POWER):
         return EXACT
-    if MISSED_ZERO in differences and misses_zero(requirement=requirement, row=row, pair=pair):
+    if missed_failure(requirement=requirement, row=row, pair=pair) in differences:
         return KNOWN_DIFFERENCE
     source: WorkedFloat = float_answer(requirement=requirement, row=row)
     other: frozenset[str] = frozenset({LONG_DIGITS, WRAPPED}.intersection(differences))

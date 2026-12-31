@@ -1,24 +1,24 @@
 use sqlbabel_tree::operations::models::{
-    BelowZero, DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero, Operation, Operator,
-    PastRounding, PastType, Rounding, Steps, ToFloatRule,
+    DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero, Operation, Operator, PastRounding,
+    PastType, Rounding, Steps, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
-    FLOAT_LIMITS, LONG_DIGITS, MISSED_ZERO, NULL_OVER_ZERO, NULL_WHEN_LARGE, POWER_DIGITS,
-    QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD,
-    WRAPPED_ROUNDING,
+    FLOAT_LIMITS, LONG_DIGITS, MISSED_ROOT, MISSED_ZERO, NULL_OVER_ZERO, NULL_WHEN_LARGE,
+    POWER_DIGITS, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED,
+    WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
     column_times_divide, digit_divide, divide_to_one_decimal, float_divide, float_power,
-    greatest_beside_digit, plain_column, plus_column, postgres_arithmetic, postgres_divide,
-    safe_divide, unsigned_round, whole_add, whole_sum, wrapping_negate, wrapping_pmod,
-    wrapping_round,
+    greatest_beside_digit, missed_root, plain_column, plus_column, postgres_arithmetic,
+    postgres_divide, safe_divide, unsigned_round, whole_add, whole_sum, wrapping_negate,
+    wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -767,21 +767,40 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             expected_differences: Ok(vec![MISSED_ZERO]),
         },
         DifferenceTestCase {
-            description: "no difference covers a square root whose failure goes unnoticed",
-            node: Node::Operation {
-                operation: Operation::MayHideFailure(Hides::BesideNull),
-                operands: vec![float_divide(
-                    plain_column("a"),
-                    Node::Operation {
-                        operation: Operation::SquareRoot(BelowZero::Error),
-                        operands: vec![plain_column("b")],
-                    },
-                )],
-            },
+            description: "a square root whose failure goes unnoticed has a name of its own",
+            node: missed_root(plain_column("b")),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![MISSED_ROOT]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that root",
+            node: missed_root(plain_column("b")),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "failure that may go unnoticed",
+                difference: MISSED_ROOT.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "a divide under that root can go unnoticed too",
+            node: missed_root(as_float(
+                digit_divide(),
+                NumberType::Decimal(DIGIT),
+                ToFloatRule::Nearest,
+            )),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![MISSED_ZERO, MISSED_ROOT]),
+        },
+        DifferenceTestCase {
+            description: "a greatest would skip the NULL of a missed root",
+            node: greatest_beside_digit(Nulls::Skipped, missed_root(plain_column("b"))),
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
-                operation: "a square root of a negative number that may go unnoticed",
+                operation: "a greatest or least that would skip the NULL of a divide by zero",
             }),
         },
         DifferenceTestCase {

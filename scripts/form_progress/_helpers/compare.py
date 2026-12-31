@@ -19,7 +19,7 @@ from scripts.form_progress.constants import (
     EXACT,
     EXTREMES,
     KNOWN_DIFFERENCE,
-    MISSED_ZERO,
+    MISSED_FAILURES,
     NOT_READ,
     NOT_TESTED,
     NULL_OVER_ZERO,
@@ -37,7 +37,7 @@ from scripts.form_progress.constants import (
     WRONG,
 )
 from scripts.form_progress.main.float_row import float_row
-from scripts.form_progress.main.misses_zero import misses_zero
+from scripts.form_progress.main.missed_failure import missed_failure
 from scripts.form_progress.main.null_when_large import is_null_when_large
 from scripts.form_progress.main.too_large_elsewhere import is_too_large_elsewhere
 from scripts.form_progress.models import (
@@ -84,7 +84,7 @@ def direction_outcome(
                 requirement=requirement,
                 row=row,
                 pair=(own.answers[row], theirs.answers[row]),
-                differences=[name for name in differences if name == MISSED_ZERO]
+                differences=[name for name in differences if name in MISSED_FAILURES]
                 if requirement.warehouse == target
                 else differences,
                 target_warehouse=target,
@@ -134,7 +134,7 @@ def _is_allowed(
 ) -> bool:
     """Whether a difference the writer named covers these two answers."""
     own, theirs = pair
-    if MISSED_ZERO in differences and misses_zero(requirement=requirement, row=row, pair=pair):
+    if missed_failure(requirement=requirement, row=row, pair=pair) in differences:
         return True
     if NULL_WHEN_LARGE in differences and is_null_when_large(
         requirement=requirement, row=row, pair=pair
