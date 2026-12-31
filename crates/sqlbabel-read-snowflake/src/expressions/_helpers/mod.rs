@@ -4,4 +4,5 @@ pub(crate) mod float;
 pub(crate) mod hidden;
 pub(crate) mod names;
 pub(crate) mod round;
+pub(crate) mod safe;
 pub(crate) mod typed;

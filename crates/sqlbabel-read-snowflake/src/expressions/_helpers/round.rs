@@ -112,7 +112,7 @@ fn digits_of(written: &Expression) -> Result<i8, Unread> {
 }
 
 /// Whether `call` is `name(...)` with nothing but arguments in it.
-fn is_plain(call: &Function, name: &str) -> bool {
+pub(crate) fn is_plain(call: &Function, name: &str) -> bool {
     call.name.eq_ignore_ascii_case(name)
         && call.qualified_name.is_empty()
         && call.name_clause.is_none()

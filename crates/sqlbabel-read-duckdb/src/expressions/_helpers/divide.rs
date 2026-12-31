@@ -17,6 +17,7 @@ pub(crate) fn divide(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
     decimals: Option<u8>,
+    on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
     if [left_kind, right_kind]
         .iter()
@@ -48,7 +49,7 @@ pub(crate) fn divide(
             divisor,
             result: DivideResult::Fixed(result),
             rounding: Rounding::HalfToEven,
-            on_zero: OnZero::Error,
+            on_zero,
         },
         left,
         right,

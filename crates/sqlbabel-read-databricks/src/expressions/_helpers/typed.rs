@@ -3,7 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, Operator, WholeType};
+use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, OnZero, Operator, WholeType};
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{
@@ -14,6 +14,7 @@ use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
 use crate::expressions::_helpers::names::column;
 use crate::expressions::_helpers::round::round;
+use crate::expressions::_helpers::safe::{divisor, safe_function};
 use crate::expressions::models::Kind;
 
 pub(crate) fn typed(
@@ -41,9 +42,23 @@ pub(crate) fn typed(
             _ => Err(Unread::Unsupported),
         },
         Expression::Div(sides) => {
-            divide(typed(&sides.left, columns)?, typed(&sides.right, columns)?)
+            let (right, on_zero) = divisor(&sides.right, OnZero::Error);
+            divide(
+                typed(&sides.left, columns)?,
+                typed(right, columns)?,
+                on_zero,
+            )
         }
-        Expression::Function(call) => round(call, columns),
+        Expression::Function(call) => match (safe_function(call), call.args.as_slice()) {
+            (Some(on_zero), [left, right]) => {
+                let (left, right) = (typed(left, columns)?, typed(right, columns)?);
+                if [&left.0, &right.0].into_iter().any(is_operation) {
+                    return Err(Unread::Unsupported);
+                }
+                divide(left, right, on_zero)
+            }
+            _ => round(call, columns),
+        },
         _ => Err(Unread::Unsupported),
     }
 }
@@ -125,4 +140,9 @@ fn float_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
         Node::Value(Value::Double(DoubleConstant { bits })),
         Kind::Float(FloatWidth::Double),
     ))
+}
+
+/// Whether `node` is worked out rather than read. It could then fail, and what these functions do with that error was not measured everywhere.
+fn is_operation(node: &Node) -> bool {
+    matches!(node, Node::Operation { .. })
 }

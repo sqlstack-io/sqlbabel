@@ -12,7 +12,7 @@ pub fn safe_divide(
     let Operation::ExactDivide {
         dividend,
         divisor,
-        result: DivideResult::Fixed(result),
+        result,
         rounding,
         on_zero,
     } = operation
@@ -27,7 +27,7 @@ pub fn safe_divide(
     let failing = recipe(Operation::ExactDivide {
         dividend,
         divisor,
-        result: DivideResult::Fixed(result),
+        result,
         rounding,
         on_zero: OnZero::Error,
     })?;
@@ -51,7 +51,10 @@ pub fn safe_divide(
             Piece::Operand(0),
             Piece::Sql(" IS NOT NULL THEN "),
         ]);
-        pieces.extend(zero(result));
+        let DivideResult::Fixed(kind) = result else {
+            return None;
+        };
+        pieces.extend(zero(kind));
         pieces.push(Piece::Sql(" ELSE "));
     }
     for piece in failing {

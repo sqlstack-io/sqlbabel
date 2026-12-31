@@ -16,8 +16,9 @@ const ADDED_SCALE_LIMIT: u8 = 12;
 pub(crate) fn divide(
     (left, left_kind): (Node, ColumnType),
     (right, right_kind): (Node, ColumnType),
+    on_zero: OnZero,
 ) -> Result<(Node, ColumnType), Unread> {
-    if is_float(left_kind, right_kind) {
+    if is_float(left_kind, right_kind) && on_zero == OnZero::Error {
         return float_operation(None, (left, left_kind), (right, right_kind));
     }
     let (ColumnType::Decimal(dividend), ColumnType::Decimal(divisor)) = (left_kind, right_kind)
@@ -31,7 +32,7 @@ pub(crate) fn divide(
             divisor,
             result: DivideResult::Fixed(result),
             rounding: Rounding::HalfAwayFromZero,
-            on_zero: OnZero::Error,
+            on_zero,
         },
         left,
         right,

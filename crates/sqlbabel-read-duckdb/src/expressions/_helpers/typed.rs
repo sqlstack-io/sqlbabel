@@ -3,7 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, Operator};
+use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, OnZero, Operator};
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{
@@ -15,6 +15,7 @@ use crate::expressions::_helpers::divide::divide;
 use crate::expressions::_helpers::float::float_operation;
 use crate::expressions::_helpers::names::column;
 use crate::expressions::_helpers::round::round;
+use crate::expressions::_helpers::safe::divisor;
 use crate::expressions::models::Kind;
 
 /// The most digits a DuckDB decimal holds.
@@ -51,12 +52,20 @@ pub(crate) fn typed(
         }
         Expression::Function(call) if is_plain(call, "decimal_division") => {
             match call.args.as_slice() {
-                [left, right] => divide(typed(left, columns)?, typed(right, columns)?, None),
-                [left, right, Expression::Literal(scale)] => divide(
-                    typed(left, columns)?,
-                    typed(right, columns)?,
-                    Some(decimals(scale)?),
-                ),
+                [left, right] => {
+                    let (right, on_zero) = divisor(right, OnZero::Error);
+                    divide(typed(left, columns)?, typed(right, columns)?, None, on_zero)
+                }
+                [left, right, Expression::Literal(scale)] => {
+                    let (right, on_zero) = divisor(right, OnZero::Error);
+                    let scale = Some(decimals(scale)?);
+                    divide(
+                        typed(left, columns)?,
+                        typed(right, columns)?,
+                        scale,
+                        on_zero,
+                    )
+                }
                 _ => Err(Unread::Unsupported),
             }
         }

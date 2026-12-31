@@ -3,7 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{FloatWidth, Operator, WholeType};
+use sqlbabel_tree::operations::models::{FloatWidth, OnZero, Operator, WholeType};
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{DoubleConstant, Node, TypedColumn, Unread, Value};
 
@@ -11,6 +11,7 @@ use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::{divide, divide_decimal};
 use crate::expressions::_helpers::names::column;
 use crate::expressions::_helpers::round::round;
+use crate::expressions::_helpers::safe::divisor;
 use crate::expressions::models::Kind;
 
 pub(crate) fn typed(
@@ -43,22 +44,36 @@ pub(crate) fn typed(
             _ => Err(Unread::Unsupported),
         },
         Expression::Div(sides) => {
-            divide(typed(&sides.left, columns)?, typed(&sides.right, columns)?)
+            let (right, on_zero) = divisor(&sides.right, OnZero::ErrorEvenIfDividendNull);
+            divide(
+                typed(&sides.left, columns)?,
+                typed(right, columns)?,
+                on_zero,
+            )
         }
         Expression::Function(call) if is_plain(call, "divide") => match call.args.as_slice() {
-            [left, right] => divide(typed(left, columns)?, typed(right, columns)?),
+            [left, right] => {
+                let (right, on_zero) = divisor(right, OnZero::ErrorEvenIfDividendNull);
+                divide(typed(left, columns)?, typed(right, columns)?, on_zero)
+            }
             _ => Err(Unread::Unsupported),
         },
         Expression::Function(call) if is_plain(call, "divideDecimal") => {
             match call.args.as_slice() {
                 [left, right] => {
-                    divide_decimal(typed(left, columns)?, typed(right, columns)?, None)
+                    let (right, on_zero) = divisor(right, OnZero::Error);
+                    divide_decimal(typed(left, columns)?, typed(right, columns)?, None, on_zero)
                 }
-                [left, right, Expression::Literal(scale)] => divide_decimal(
-                    typed(left, columns)?,
-                    typed(right, columns)?,
-                    Some(decimals(scale)?),
-                ),
+                [left, right, Expression::Literal(scale)] => {
+                    let (right, on_zero) = divisor(right, OnZero::Error);
+                    let scale = Some(decimals(scale)?);
+                    divide_decimal(
+                        typed(left, columns)?,
+                        typed(right, columns)?,
+                        scale,
+                        on_zero,
+                    )
+                }
                 _ => Err(Unread::Unsupported),
             }
         }

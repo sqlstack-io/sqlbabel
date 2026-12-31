@@ -16,8 +16,9 @@ const DIVIDE_DECIMAL_PRECISION: u8 = 76;
 pub(crate) fn divide(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
+    on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
-    if is_float(None, left_kind, right_kind) {
+    if is_float(None, left_kind, right_kind) && on_zero != OnZero::Null {
         return float_operation(None, (left, left_kind), (right, right_kind));
     }
     let Kind::Decimal(dividend) = left_kind else {
@@ -57,7 +58,7 @@ pub(crate) fn divide(
             divisor,
             result: DivideResult::Fixed(result),
             rounding: Rounding::TowardZero,
-            on_zero: OnZero::ErrorEvenIfDividendNull,
+            on_zero,
         },
         operands: vec![left, right],
     };
@@ -97,6 +98,7 @@ pub(crate) fn divide_decimal(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
     decimals: Option<u8>,
+    on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
     let (Kind::Decimal(dividend), Kind::Decimal(divisor)) = (left_kind, right_kind) else {
         return Err(Unread::UnsupportedTypes);
@@ -116,7 +118,7 @@ pub(crate) fn divide_decimal(
             divisor,
             result: DivideResult::Fixed(DecimalType { precision, scale }),
             rounding: Rounding::TowardZero,
-            on_zero: OnZero::Error,
+            on_zero,
         },
         operands: vec![left, right],
     };
