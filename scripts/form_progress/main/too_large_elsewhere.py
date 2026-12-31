@@ -45,13 +45,17 @@ def is_too_large_elsewhere(
             operand=step, values=values, requirement=requirement
         ).number
         limit: Fraction | None = _limit(target=target, step=step, requirement=requirement)
-        if number is not None and limit is not None and abs(number) >= limit:
+        if number is None or limit is None:
+            continue
+        if abs(number) > limit or number == limit:
+            return True
+        if number == -limit and limit not in (BIGINT_LIMIT, BIGNUMERIC_LIMIT):
             return True
     return False
 
 
 def _limit(*, target: str, step: Step, requirement: Requirement) -> Fraction | None:
-    """The smallest number `target` cannot hold with the decimals of this step's answer."""
+    """The smallest number above zero `target` cannot hold with the decimals of this step."""
     decimals: int | None = _decimals(operand=step, requirement=requirement)
     if decimals is None:
         return None

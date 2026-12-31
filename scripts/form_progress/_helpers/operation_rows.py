@@ -13,6 +13,7 @@ from scripts.form_progress.constants import (
     AS_DECIMAL,
     AS_FLOAT,
     BESIDE_ROUNDED,
+    BIGINT_LIMIT,
     DIVIDE,
     FLOAT_OPERATIONS,
     MULTIPLY,
@@ -387,8 +388,9 @@ def _above_zero(
             found += [(times * unit + more, steps) for more in (-1, 0, 1)]
     if most is not None:
         smallest: int = written or 1
-        past: int = -(-(most + 1) * smallest * coarser // finer)
-        found += [(past + more, smallest) for more in (-1, 0)]
+        for limit in {most + 1, int(BIGINT_LIMIT)}:
+            past: int = -(-limit * smallest * coarser // finer)
+            found += [(past + more, smallest) for more in (-1, 0, 1)]
     return found
 
 

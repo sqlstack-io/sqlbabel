@@ -12,6 +12,7 @@ from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.main.too_large_elsewhere import is_too_large_elsewhere
 from scripts.form_progress.models import Progress, Requirement, Step
 from scripts.form_progress.types import Answer, Row
+from scripts.form_requirements._helpers.decimals import decimal_text
 from scripts.form_requirements.models import DecimalType, WholeType
 from tests.unit.scripts.form_progress._test_types import (
     AnswersTestCase,
@@ -62,6 +63,14 @@ _BIGNUMERIC: Requirement = replace(
     columns={"A": _WIDE, "B": DecimalType(5, 2)},
     answer_type=DecimalType(76, 38),
 )
+_PRODUCT: Requirement = replace(
+    _CUT,
+    asks=Step(operation="multiply", operands=("A", "B"), result=DecimalType(77, 38), settings={}),
+    columns={"A": DecimalType(77, 38), "B": _WIDE},
+    answer_type=DecimalType(77, 38),
+)
+_LOWEST_BIGNUMERIC: str = decimal_text(steps=-(2**255), kind=DecimalType(77, 38))
+_PAST_BIGNUMERIC: str = decimal_text(steps=2**255, kind=DecimalType(77, 38))
 _MINUS_ONE_OVER_LOWEST: Row = ("-1", "-2147483648")
 
 
@@ -130,7 +139,10 @@ def test_given_a_pmod_that_wrapped_when_compared_then_only_the_right_answer_may_
         QuotientLimitTestCase("32 digits on Snowflake", "snowflake", "9" * 32, False),
         QuotientLimitTestCase("past a BIGINT on Databricks", "databricks", str(2**63), True),
         QuotientLimitTestCase("a BIGINT on Databricks", "databricks", str(2**63 - 1), False),
+        QuotientLimitTestCase("the smallest BIGINT", "databricks", str(-(2**63)), False),
+        QuotientLimitTestCase("one below it", "databricks", str(-(2**63) - 1), True),
         QuotientLimitTestCase("38 digits on DuckDB", "duckdb", "9" * 38, False),
+        QuotientLimitTestCase("39 digits below zero", "duckdb", f"-1{'0' * 38}", True),
     ),
     ids=lambda case: case.description,
 )
@@ -151,6 +163,7 @@ def test_given_a_quotient_that_fails_elsewhere_when_judged_then_only_one_that_ca
     (
         QuotientRowTestCase("the first of 39 digits", ("1" + "0" * 36, "0.01")),
         QuotientRowTestCase("the last below it", ("9" * 36, "0.01")),
+        QuotientRowTestCase("the first past a BIGINT", ("92233720368547759", "0.01")),
     ),
     ids=lambda case: case.description,
 )
@@ -158,3 +171,23 @@ def test_given_a_quotient_type_when_rows_are_asked_for_then_both_sides_of_its_li
     test_case: QuotientRowTestCase,
 ) -> None:
     assert test_case.expected_row in required_rows(_BIGNUMERIC)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        QuotientLimitTestCase("the smallest BIGNUMERIC", "bigquery", _LOWEST_BIGNUMERIC, False),
+        QuotientLimitTestCase("above the largest", "bigquery", _PAST_BIGNUMERIC, True),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_product_that_fails_on_bigquery_when_judged_then_its_smallest_number_is_not_excused(
+    test_case: QuotientLimitTestCase,
+) -> None:
+    found: bool = is_too_large_elsewhere(
+        requirement=_PRODUCT,
+        row=(test_case.dividend, "1"),
+        pair=(test_case.dividend, _OUT_OF_RANGE),
+        target=test_case.target,
+    )
+    assert found is test_case.expected_too_large
