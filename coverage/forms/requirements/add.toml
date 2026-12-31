@@ -28,6 +28,16 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + try_divide(a, b)"
+operation = "add"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "NULL, also when too large" }]
+types = [
+  { a = [38, 0], b = [10, 5], inner = [38, 6], result = [38, 6] },
+]
+
+[[requirement]]
 warehouse = "bigquery"
 features = ["bq.expressions.operators.op-plus"]
 sql = "ABS(a) + b"

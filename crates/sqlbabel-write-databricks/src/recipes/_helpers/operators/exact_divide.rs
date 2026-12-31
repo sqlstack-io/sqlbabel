@@ -1,14 +1,62 @@
 //! `exact_divide`: Databricks's SQL for an exact divide.
 
 use sqlbabel_tree::operations::main::settled_decimals::settled_decimals;
-use sqlbabel_tree::operations::models::{DecimalType, Rounding};
+use sqlbabel_tree::operations::models::{DecimalType, OnZero, Rounding};
 use sqlbabel_tree::writing::models::Piece;
+
+use crate::recipes::_helpers::operators::long_divide::long_divide;
 
 /// The most digits a Databricks decimal holds.
 const MAX_PRECISION: u8 = 38;
 
+/// A divide that fails on zero, or one that is NULL there and for an answer too large.
+pub(crate) fn divide(
+    dividend: DecimalType,
+    divisor: DecimalType,
+    result: DecimalType,
+    rounding: Rounding,
+    on_zero: OnZero,
+) -> Option<Vec<Piece>> {
+    if on_zero == OnZero::NullOrTooLarge {
+        return try_divide(dividend, divisor, result, rounding);
+    }
+    exact_divide(dividend, divisor, result, rounding)
+        .or_else(|| long_divide(dividend, divisor, result, rounding))
+}
+
+/// `try_divide`, which must answer in `result` itself: a cast after it would fail where this gives NULL. `None` when no width of the divisor makes it do that.
+fn try_divide(
+    dividend: DecimalType,
+    divisor: DecimalType,
+    result: DecimalType,
+    rounding: Rounding,
+) -> Option<Vec<Piece>> {
+    if rounding != Rounding::HalfAwayFromZero {
+        return None;
+    }
+    let whole = dividend
+        .precision
+        .checked_sub(dividend.scale)?
+        .checked_add(divisor.scale)?;
+    if result.precision != whole.checked_add(result.scale)?.min(MAX_PRECISION) {
+        return None;
+    }
+    let digits = (divisor.precision..=MAX_PRECISION)
+        .find(|digits| own_scale(dividend, *digits, divisor.scale) == Some(result.scale))?;
+    let mut pieces = vec![Piece::Sql("try_divide(")];
+    pieces.extend(cast(
+        vec![Piece::Operand(0)],
+        dividend.precision,
+        dividend.scale,
+    ));
+    pieces.push(Piece::Sql(", "));
+    pieces.extend(cast(vec![Piece::Operand(1)], digits, divisor.scale));
+    pieces.push(Piece::Sql(")"));
+    Some(pieces)
+}
+
 /// Databricks's own divide when it keeps the wanted decimals, which rounds once. Otherwise the divide keeps enough decimals that rounding a second time is safe. Databricks picks a divide's decimals from the divisor's precision, so the divisor is widened to ask for them. `None` when that needs more than 38 digits.
-pub(crate) fn exact_divide(
+fn exact_divide(
     dividend: DecimalType,
     divisor: DecimalType,
     result: DecimalType,

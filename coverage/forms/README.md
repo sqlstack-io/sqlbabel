@@ -65,7 +65,10 @@ as:
   are, or wraps"` is Databricks's `pmod` between INT or BIGINT: it adds the divisor to every negative remainder, and
   between two negative numbers that sum can wrap round to a wrong one without an error. Other warehouses must then
   give the right number, which is the known difference "Databricks pmod that wrapped round".
-- `rounding` and `on_zero`: how a divide ends. A `whole-number divide` is cut to a whole number from the exact quotient. An add, a subtract and a multiply round halves away from zero.
+- `rounding` and `on_zero`: how a divide ends. `"NULL, also when too large"` is Databricks's `try_divide`
+  and BigQuery's `SAFE_DIVIDE`: an answer that does not fit its type once rounded is NULL there as well. Elsewhere such a
+  divide fails, or gives the right number where a larger type holds it, which is the known difference "NULL for an answer too
+  large". A greatest or a least that skips NULL would hide it, so that is refused. A `whole-number divide` is cut to a whole number from the exact quotient. An add, a subtract and a multiply round halves away from zero.
 - `digits` and `rounding` of a `round` or a `round a whole number`: the decimals it keeps, or below zero how many digits before the point
   become zeros, and which way: `half away from zero`, `half to even`, `toward zero`, `down` or `up`. Floor is
   `down`, ceiling is `up` and truncate is `toward zero`.
@@ -179,6 +182,9 @@ numbers. `inputs` is the position of its input rows in the file's `inputs`, and 
 each: text, `null`, or the kind of error. `statement` shows how the rows are given. An answer is only
 used for the exact SQL and column types it was recorded with, so changing a recipe or a column type makes
 its directions untested. A value that does not fit a column's type is an error of the test, never an answer.
+
+The source warehouse's own number, or NULL, must be what the required operations give, worked out with exact
+fractions and with any wrapping they name. PostgreSQL's divide is left out, as the values decide its decimals.
 
 A floating-point answer is compared to the last bit, zero's sign included, in the width of the source's
 answer. NaN is the same as any other NaN. The source warehouse's own answer must also be what the required

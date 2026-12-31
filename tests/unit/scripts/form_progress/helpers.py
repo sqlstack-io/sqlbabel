@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import astuple, replace
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import Any
 
 from scripts.form_progress._helpers.read import parse_requirements
@@ -214,9 +215,8 @@ BESIDE_TREE: dict[str, Any] = {
 
 
 def right_answers() -> dict[Row, Answer]:
-    """A different answer for every required row, and NULL for NULL / 0."""
-    rows: tuple[Row, ...] = required_rows(REQUIREMENT)
-    return {row: str(number) for number, row in enumerate(rows)} | {(None, "0"): None}
+    """What dividing gives, to 8 decimals, for every required row."""
+    return {row: _quotient(*row) for row in required_rows(REQUIREMENT)}
 
 
 def progress(
@@ -253,6 +253,17 @@ def progress(
         shown=(shown,),
         answers=files,
     )
+
+
+def _quotient(dividend: str | None, divisor: str | None) -> Answer:
+    if dividend is None or divisor is None:
+        return None
+    if not Decimal(divisor):
+        return {"error": "division by zero"}
+    with localcontext(prec=60):
+        return format(
+            (Decimal(dividend) / Decimal(divisor)).quantize(Decimal("1e-8"), ROUND_HALF_UP), "f"
+        )
 
 
 def _shown(kind: NumberType) -> dict[str, Any]:

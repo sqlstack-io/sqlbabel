@@ -7,16 +7,16 @@ use sqlbabel_tree::writing::errors::Refusal;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
-    FLOAT_LIMITS, LONG_DIGITS, MISSED_ZERO, NULL_OVER_ZERO, POWER_DIGITS, QUOTIENT_DECIMALS,
-    ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD,
+    FLOAT_LIMITS, LONG_DIGITS, MISSED_ZERO, NULL_OVER_ZERO, NULL_WHEN_LARGE, POWER_DIGITS,
+    QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
     column_times_divide, digit_divide, divide_to_one_decimal, float_divide, float_power,
-    greatest_beside_digit, plain_column, postgres_arithmetic, postgres_divide, unsigned_round,
-    whole_add, whole_sum, wrapping_negate, wrapping_pmod,
+    greatest_beside_digit, plain_column, postgres_arithmetic, postgres_divide, safe_divide,
+    unsigned_round, whole_add, whole_sum, wrapping_negate, wrapping_pmod,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -76,8 +76,8 @@ fn given_an_operation_without_a_recipe_when_writing_then_refuses() {
                 precision: 7,
                 scale: 6,
             }),
-            rounding: Rounding::HalfToEven,
-            on_zero: OnZero::NullOrTooLarge,
+            rounding: Rounding::Down,
+            on_zero: OnZero::Error,
         },
         operands: vec![
             Node::Value(Value::Integer(1)),
@@ -316,6 +316,46 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             expected_differences: Err(Refusal::OnlyWithDifference {
                 operation: "remainder",
                 difference: WRAPPED_PMOD.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "Databricks's try_divide is NULL for an answer too large there as well",
+            node: safe_divide(38),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "elsewhere that divide fails or is right, which is named",
+            node: safe_divide(38),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![NULL_WHEN_LARGE]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that divide",
+            node: safe_divide(38),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "exact divide",
+                difference: NULL_WHEN_LARGE.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "an answer that always fits is exact",
+            node: safe_divide(27),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "a greatest would skip the NULL of an answer too large",
+            node: greatest_beside_digit(Nulls::Skipped, safe_divide(38)),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "a greatest or least that would skip the NULL of a divide by zero",
             }),
         },
         DifferenceTestCase {

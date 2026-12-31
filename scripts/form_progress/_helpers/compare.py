@@ -23,6 +23,7 @@ from scripts.form_progress.constants import (
     NOT_READ,
     NOT_TESTED,
     NULL_OVER_ZERO,
+    NULL_WHEN_LARGE,
     NULLS,
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
@@ -36,6 +37,7 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.main.float_row import float_row
 from scripts.form_progress.main.misses_zero import misses_zero
+from scripts.form_progress.main.null_when_large import is_null_when_large
 from scripts.form_progress.main.too_large_elsewhere import is_too_large_elsewhere
 from scripts.form_progress.models import (
     AnswerFile,
@@ -126,6 +128,10 @@ def _is_allowed(
     """Whether a difference the writer named covers these two answers."""
     own, theirs = pair
     if MISSED_ZERO in differences and misses_zero(requirement=requirement, row=row, pair=pair):
+        return True
+    if NULL_WHEN_LARGE in differences and is_null_when_large(
+        requirement=requirement, row=row, pair=pair
+    ):
         return True
     if own == {"error": DIVIDE_BY_ZERO} and theirs is None:
         return NULL_OVER_ZERO in differences and _is_null_over_zero(

@@ -16,8 +16,7 @@ use crate::recipes::_helpers::numbers::whole::{
     whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
 use crate::recipes::_helpers::operators::arithmetic::arithmetic;
-use crate::recipes::_helpers::operators::exact_divide::{exact_divide, zero};
-use crate::recipes::_helpers::operators::long_divide::long_divide;
+use crate::recipes::_helpers::operators::exact_divide::{divide, zero};
 use crate::recipes::_helpers::operators::whole_divide::{remainder, whole_divide};
 
 /// Databricks's SQL for `operation`, or `None` when it is not written yet.
@@ -28,9 +27,8 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             divisor,
             result: DivideResult::Fixed(result),
             rounding,
-            on_zero: OnZero::Error,
-        } => exact_divide(dividend, divisor, result, rounding)
-            .or_else(|| long_divide(dividend, divisor, result, rounding)),
+            on_zero: on_zero @ (OnZero::Error | OnZero::NullOrTooLarge),
+        } => divide(dividend, divisor, result, rounding, on_zero),
         Operation::Arithmetic {
             operator,
             left,

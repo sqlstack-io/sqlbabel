@@ -122,6 +122,15 @@ class SafeDivideTestCase:
 
 
 @dataclass(frozen=True)
+class TooLargeTestCase:
+    description: str
+    row: Row
+    own: Answer
+    theirs: Answer
+    expected_match: bool
+
+
+@dataclass(frozen=True)
 class WholeDivideTestCase:
     description: str
     operation: str

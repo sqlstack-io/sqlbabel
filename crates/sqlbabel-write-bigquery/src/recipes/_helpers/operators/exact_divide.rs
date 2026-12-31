@@ -1,8 +1,10 @@
 //! `exact_divide`: BigQuery's SQL for an exact divide.
 
 use sqlbabel_tree::operations::main::settled_decimals::settled_decimals;
-use sqlbabel_tree::operations::models::{DecimalType, Rounding};
+use sqlbabel_tree::operations::models::{DecimalType, OnZero, Rounding};
 use sqlbabel_tree::writing::models::Piece;
+
+use crate::recipes::_helpers::operators::long_divide::long_divide;
 
 /// Digits a BIGNUMERIC always holds before the point.
 const BIGNUMERIC_WHOLE: u8 = 38;
@@ -13,8 +15,47 @@ const NUMERIC_WHOLE: u8 = 29;
 /// Decimals a NUMERIC holds.
 const NUMERIC_SCALE: u8 = 9;
 
+/// A divide that fails on zero, or one that is NULL there and for an answer too large.
+pub(crate) fn divide(
+    dividend: DecimalType,
+    divisor: DecimalType,
+    result: DecimalType,
+    rounding: Rounding,
+    on_zero: OnZero,
+) -> Option<Vec<Piece>> {
+    if on_zero == OnZero::NullOrTooLarge {
+        return safe_divide(dividend, divisor, result, rounding);
+    }
+    exact_divide(dividend, divisor, result, rounding)
+        .or_else(|| long_divide(divisor, result, rounding))
+}
+
+/// `SAFE_DIVIDE` between NUMERICs, which is NULL past the largest NUMERIC. `None` for any other `result`.
+fn safe_divide(
+    dividend: DecimalType,
+    divisor: DecimalType,
+    result: DecimalType,
+    rounding: Rounding,
+) -> Option<Vec<Piece>> {
+    let is_numeric = result.scale == NUMERIC_SCALE
+        && result.precision == NUMERIC_WHOLE.checked_add(NUMERIC_SCALE)?;
+    (is_numeric
+        && rounding == Rounding::HalfAwayFromZero
+        && fits_numeric(dividend)
+        && fits_numeric(divisor))
+    .then(|| {
+        vec![
+            Piece::Sql("SAFE_DIVIDE(CAST("),
+            Piece::Operand(0),
+            Piece::Sql(" AS NUMERIC), CAST("),
+            Piece::Operand(1),
+            Piece::Sql(" AS NUMERIC))"),
+        ]
+    })
+}
+
 /// BigQuery's own NUMERIC divide when it keeps the wanted decimals, which rounds once. Otherwise the divide keeps enough decimals that rounding a second time is safe. A BIGNUMERIC divide keeps 38 decimals. `None` when that is too few.
-pub(crate) fn exact_divide(
+fn exact_divide(
     dividend: DecimalType,
     divisor: DecimalType,
     result: DecimalType,
