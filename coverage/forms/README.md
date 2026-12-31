@@ -73,7 +73,9 @@ as:
   become zeros, and which way: `half away from zero`, `half to even`, `toward zero`, `down` or `up`. Floor is
   `down`, ceiling is `up` and truncate is `toward zero`.
 - `steps = "signed 128-bit"`: on ClickHouse, a number on the way or the answer can wrap round to a wrong
-  one without an error.
+  one without an error. `steps = "exact, NULL when too large"` is what `try_add` and `SAFE_ADD` do between decimals.
+  Most other warehouses fail there, or give the right number where a larger type holds it, which is the known difference "NULL for an
+  answer too large". A BIGNUMERIC holds some numbers of one more digit, which are not NULL.
 
 - `hides`: the warehouse may answer without noticing a divide by zero inside one operand. `"beside zero or
   NULL"` is Snowflake's: it does so beside a value it knows to be NULL in every row or, in a multiply, zero in
@@ -117,7 +119,8 @@ floating-point number`, `square root`, `power` and `round a floating-point numbe
 rounded once, to the width `result` says, and of two numbers as near, to the one whose last bit is 0. They have:
 
 - `past`: what an answer too large for the width, or rounded to zero from another number, becomes:
-  `infinity or zero`, `error or zero` or `error`.
+  `infinity or zero`, `error or zero` or `error`. `NULL or zero` is what BigQuery's `SAFE_MULTIPLY` does when two finite
+  numbers make one too large. Infinity and NaN in a side stay what they are.
 - `on_zero`: `infinity or NaN`, `error`, or `error unless NaN` when a NaN over zero is NaN.
 - `zero` of a `sign of a floating-point number`: whether -0 gives -0 or 0.
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as

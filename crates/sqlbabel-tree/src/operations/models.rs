@@ -391,6 +391,8 @@ pub enum PastFloat {
     InfinityOrZero,
     /// Too large fails, and too small becomes zero.
     ErrorOrZero,
+    /// Too large, from two finite numbers, becomes NULL, and too small becomes zero. A failure on the way to an operand still fails.
+    NullOrZero,
     /// Both fail.
     Error,
 }
@@ -536,6 +538,8 @@ pub enum Operator {
 pub enum Steps {
     /// Every step is exact.
     Exact,
+    /// The same, and an answer with more digits before the point than the result holds is NULL. A failure on the way to an operand still fails.
+    ExactOrNull,
     /// In signed 128-bit whole numbers of last decimals, as ClickHouse does. Writing a side of an add or subtract with the result's decimals wraps round without an error, then adding or subtracting them fails when it does not fit. A product wraps round without an error.
     Signed128,
 }

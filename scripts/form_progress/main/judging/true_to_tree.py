@@ -10,9 +10,11 @@ from scripts.form_progress._helpers.steps import is_float_answer, steps_of
 from scripts.form_progress.constants import (
     FAILS,
     NULL_PAST,
+    NULL_STEPS,
     OUT_OF_RANGE,
     PAST,
     POWER_LIMITS,
+    STEPS,
     ZERO_AND_LIMITS,
 )
 from scripts.form_progress.main.judging.common_failure import common_failure
@@ -71,7 +73,10 @@ def _is_exact_answer(*, requirement: Requirement, row: Row, own: Answer) -> bool
 def _is_explained(*, requirement: Requirement, row: Row, error: str) -> bool:
     """Whether it may fail there. A step that is NULL past its type leaves that to the others."""
     steps: tuple[Step, ...] = steps_of(requirement.asks)
-    is_safe: bool = any(step.settings.get(PAST) == NULL_PAST for step in steps)
+    is_safe: bool = any(
+        step.settings.get(PAST) == NULL_PAST or step.settings.get(STEPS) == NULL_STEPS
+        for step in steps
+    )
     if not is_safe and not any(step.settings.get(FAILS) == ZERO_AND_LIMITS for step in steps):
         return True
     values: Values = values_of(requirement=requirement, row=row)

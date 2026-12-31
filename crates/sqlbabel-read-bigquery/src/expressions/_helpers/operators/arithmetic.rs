@@ -1,6 +1,8 @@
 //! `+`, `-` and `*` between two decimals, and a minus sign before one.
 
-use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, Steps};
+use sqlbabel_tree::operations::models::{
+    DecimalType, Operation, Operator, PastFloat, PastType, Steps,
+};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::numbers::float::{float_negate, float_operation, is_float};
@@ -22,16 +24,22 @@ pub(crate) fn arithmetic(
     operator: Operator,
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
+    past: PastType,
 ) -> Result<(Node, Kind), Unread> {
     if is_float(Some(operator), left_kind, right_kind) {
-        return float_operation(Some(operator), (left, left_kind), (right, right_kind));
+        let past = if past == PastType::Null {
+            PastFloat::NullOrZero
+        } else {
+            PastFloat::ErrorOrZero
+        };
+        return float_operation(Some(operator), (left, left_kind), (right, right_kind), past);
     }
     if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
         return Ok(whole_arithmetic(
             operator,
             (left, left_type),
             (right, right_type),
-            PastType::Error,
+            past,
         ));
     }
     let other = left_kind;
@@ -54,7 +62,11 @@ pub(crate) fn arithmetic(
             left: left_type,
             right: right_type,
             result,
-            steps: Steps::Exact,
+            steps: if past == PastType::Null {
+                Steps::ExactOrNull
+            } else {
+                Steps::Exact
+            },
         },
         left,
         right,

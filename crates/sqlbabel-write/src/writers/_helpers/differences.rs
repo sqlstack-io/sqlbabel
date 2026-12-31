@@ -7,22 +7,23 @@ use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::main::exact_whole::exact_whole;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
-use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::main::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, NanBeside, Nulls, NumberType,
-    OnZero, Operation, Operator, PastRounding, PastType, Pick, RemainderSign, Steps, WholeType,
+    OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick, RemainderSign, Steps,
+    WholeType,
 };
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::is_written_number::is_written_number;
 use sqlbabel_tree::tree::main::regroups::regroups;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
+use sqlbabel_tree::writing::main::operation_name::operation_name;
 use sqlbabel_tree::writing::models::{Piece, Warehouse};
 
 use crate::writers::_helpers::constant_types::{as_decimals, on_constant_types};
 use crate::writers::_helpers::float_limits::{
-    equal_operations, other_limits, rounded_once, shortest,
+    equal_operations, is_far_inside, other_limits, rounded_once, shortest,
 };
 use crate::writers::_helpers::float_sides::{
     extreme_without_conversions, with_short_numbers, without_conversions,
@@ -39,9 +40,9 @@ use crate::writers::_helpers::replacement::fails_unneeded;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ROOT,
-    MISSED_ZERO, MOST_DECIMALS, NULL_OVER_ZERO, NULL_SKIPPED, NULL_WHEN_LARGE, POWER_DIGITS,
-    POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
-    UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
+    MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO, NULL_SKIPPED, NULL_WHEN_LARGE,
+    POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, ROUNDED_DOWN, TOO_LARGE,
+    TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -111,7 +112,8 @@ fn settle_inside(
     let failing = fails_when_large(source, &operands, target);
     let answering = answers_every_number(source, &operands, target);
     let first = match (failing, answering) {
-        (Some(_), _) => can_be_too_large(source).then_some(NULL_WHEN_LARGE),
+        (Some(_), _) => (can_be_too_large(source) && !operands.iter().all(is_far_inside))
+            .then_some(NULL_WHEN_LARGE),
         (_, Some(_)) => Some(COMMON_FAILS),
         _ => None,
     };
@@ -150,7 +152,9 @@ fn settle_inside(
         return Ok((alone.clone(), used));
     }
     let equal = equal_operations(source, &operands);
-    let operands = if matches!(
+    let operands = if checks_float_sides(source, &operands, target.warehouse) {
+        operands
+    } else if matches!(
         source,
         Operation::FloatArithmetic { .. } | Operation::FloatDivide { .. }
     ) {
@@ -238,11 +242,7 @@ fn settle_inside(
         Operation::WholeRound { .. } => operation,
         _ => on_constant_types(source, &operands, Warehouse::ClickHouse),
     };
-    if !is_null_when_large(source)
-        && failing.is_none()
-        && !wraps(operation)
-        && can_be_too_large(smallest)
-        && !used.contains(&TOO_LARGE)
+    if fails_past_type(source, failing, smallest) && !wraps(operation) && !used.contains(&TOO_LARGE)
     {
         used.push(TOO_LARGE);
     }
@@ -267,16 +267,21 @@ fn never_around(operation: Operation, operands: &[Node]) -> Option<&'static str>
     }
 }
 
-/// What is refused because `warehouse` works `operation` out together with a safe one inside it.
+/// What is refused because `warehouse` works `operation` out together with one inside it, when either is NULL past its type.
 fn worked_out_otherwise(
     operation: Operation,
     operands: &[Node],
     warehouse: Warehouse,
 ) -> Option<&'static str> {
-    let Operation::WholeArithmetic { operator, .. } = operation else {
-        return None;
+    let (operator, past) = match operation {
+        Operation::WholeArithmetic { operator, past, .. } => (operator, past),
+        Operation::WholeNegate {
+            past: PastType::Null,
+            ..
+        } => (Operator::Subtract, PastType::Null),
+        _ => return None,
     };
-    (warehouse == Warehouse::Databricks && regroups(operator, operands)).then_some(REGROUPED)
+    (warehouse == Warehouse::Databricks && regroups(operator, past, operands)).then_some(REGROUPED)
 }
 
 /// The differences that a failure missed inside a marked step makes. The step's own failure is never missed.
@@ -353,12 +358,63 @@ fn never_over_zero(operation: Operation, operands: &[Node]) -> Operation {
     }
 }
 
+/// Whether the SQL looks at each side with a function that needs a floating-point number. ClickHouse's `isFinite` takes no decimal, and Databricks's `ABS` fails on the lowest whole number.
+fn checks_float_sides(operation: Operation, operands: &[Node], warehouse: Warehouse) -> bool {
+    matches!(warehouse, Warehouse::ClickHouse | Warehouse::Databricks)
+        && !operands.iter().all(is_far_inside)
+        && matches!(
+            operation,
+            Operation::FloatArithmetic {
+                past: PastFloat::NullOrZero,
+                ..
+            }
+        )
+}
+
+/// Whether one warehouse may fail where another gives the right number. `failing` is what stands in for a step that is NULL there, and `smallest` is `source` on its smallest types.
+fn fails_past_type(source: Operation, failing: Option<Operation>, smallest: Operation) -> bool {
+    match failing {
+        Some(stand_in) => holds_another_digit(stand_in) || has_longer_side(stand_in),
+        None => !is_null_when_large(source) && can_be_too_large(smallest),
+    }
+}
+
+/// Whether `operation` answers in a BIGNUMERIC, which holds some numbers with one more digit before the point than its type says.
+fn holds_another_digit(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::Arithmetic { result, .. } if result.precision == MOST_DIGITS && can_be_too_large(operation)
+    )
+}
+
+/// Whether a side of an add or a subtract has more digits before the point than the answer's type. Some warehouses turn each side into that type first, and fail there even when the answer fits.
+fn has_longer_side(operation: Operation) -> bool {
+    let Operation::Arithmetic {
+        operator: Operator::Add | Operator::Subtract,
+        left,
+        right,
+        result,
+        ..
+    } = operation
+    else {
+        return false;
+    };
+    let whole = |kind: DecimalType| kind.precision.saturating_sub(kind.scale);
+    whole(left).max(whole(right)) > whole(result)
+}
+
 /// Whether `operation` gives NULL for an answer too large, so that it never fails for one.
 fn is_null_when_large(operation: Operation) -> bool {
     matches!(
         operation,
         Operation::ExactDivide {
             on_zero: OnZero::NullOrTooLarge,
+            ..
+        } | Operation::Arithmetic {
+            steps: Steps::ExactOrNull,
+            ..
+        } | Operation::FloatArithmetic {
+            past: PastFloat::NullOrZero,
             ..
         } | Operation::WholeArithmetic {
             past: PastType::Null,
@@ -370,19 +426,24 @@ fn is_null_when_large(operation: Operation) -> bool {
     )
 }
 
-/// The same divide that is NULL on zero only, when `operation` is also NULL for an answer too large and `target` has no such divide.
+/// The same step that fails for an answer too large, when `operation` is NULL for one and `target` has no such step. A divide is still NULL on zero.
 fn fails_when_large(operation: Operation, operands: &[Node], target: Target) -> Option<Operation> {
     let mut other = operation;
-    let Operation::ExactDivide { on_zero, .. } = &mut other else {
-        return None;
-    };
-    if *on_zero != OnZero::NullOrTooLarge
-        || (target.recipe)(on_written_types(operation, operands)).is_some()
-    {
-        return None;
+    match &mut other {
+        Operation::ExactDivide { on_zero, .. } if *on_zero == OnZero::NullOrTooLarge => {
+            *on_zero = OnZero::Null;
+        }
+        Operation::Arithmetic { steps, .. } if *steps == Steps::ExactOrNull => {
+            *steps = Steps::Exact;
+        }
+        Operation::FloatArithmetic { past, .. } if *past == PastFloat::NullOrZero => {
+            *past = PastFloat::ErrorOrZero;
+        }
+        _ => return None,
     }
-    *on_zero = OnZero::Null;
-    Some(other)
+    (target.recipe)(on_written_types(operation, operands))
+        .is_none()
+        .then_some(other)
 }
 
 /// The same greatest divisor or lowest multiple without ClickHouse's failures on numbers that have an answer, when `target` does not fail on them itself.
@@ -748,6 +809,10 @@ fn can_be_too_large(operation: Operation) -> bool {
         } => [left, right]
             .into_iter()
             .any(|side| can_lose_digits(side, result)),
+        Operation::FloatArithmetic {
+            past: PastFloat::NullOrZero,
+            ..
+        } => true,
         Operation::ExactDivide { .. }
         | Operation::Extreme { .. }
         | Operation::CountBits { .. }

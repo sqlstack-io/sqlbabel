@@ -31,7 +31,7 @@ pub(crate) fn arithmetic(
         Piece::Sql(operator_sql(operator)),
         Piece::Operand(1),
     ];
-    if result == if big { BIGNUMERIC } else { NUMERIC } {
+    if result == own_type(left, right) {
         return Some(plain);
     }
     let exact = exact_result(operator, left, right)?;
@@ -73,4 +73,13 @@ pub(crate) fn arithmetic(
         pieces.push(Piece::Sql(" AS BIGNUMERIC)"));
     }
     Some(pieces)
+}
+
+/// The type BigQuery's own operator answers in.
+pub(crate) fn own_type(left: DecimalType, right: DecimalType) -> DecimalType {
+    if fits_numeric(left) && fits_numeric(right) {
+        NUMERIC
+    } else {
+        BIGNUMERIC
+    }
 }

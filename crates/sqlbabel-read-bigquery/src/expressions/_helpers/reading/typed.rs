@@ -2,7 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{DecimalType, OnZero, Operator, WholeType};
+use sqlbabel_tree::operations::models::{DecimalType, OnZero, Operator, PastType, WholeType};
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{
@@ -126,7 +126,12 @@ fn between(
     right: &Expression,
     columns: &[TypedColumn],
 ) -> Result<(Node, Kind), Unread> {
-    arithmetic(operator, typed(left, columns)?, typed(right, columns)?)
+    arithmetic(
+        operator,
+        typed(left, columns)?,
+        typed(right, columns)?,
+        PastType::Error,
+    )
 }
 
 fn number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {

@@ -18,6 +18,8 @@ from scripts.form_progress.constants import (
     ABSOLUTE_WHOLE,
     ADD,
     AS_DECIMAL,
+    BIGNUMERIC_DIGITS,
+    BIGNUMERIC_LIMIT,
     CHECKED_NULL,
     COMMON,
     COMMON_DIVISOR,
@@ -46,6 +48,7 @@ from scripts.form_progress.constants import (
     NEVER_NEGATIVE,
     NULL_OR_TOO_LARGE,
     NULL_PAST,
+    NULL_STEPS,
     NULLS,
     ON_ZERO,
     OUT_OF_RANGE,
@@ -178,7 +181,8 @@ def worked_out(
         )
         for one in operand.operands
     ]
-    too_large: bool = any(side.too_large for side in sides)
+    fails_inside: bool = any(side.too_large for side in sides)
+    too_large: bool = fails_inside
     numbers: list[Fraction] = [side.number for side in sides if side.number is not None]
     if operand.operation in EXTREMES:
         return Worked(
@@ -246,9 +250,22 @@ def worked_out(
         answer = wrapped_round(step=operand, number=numbers[0], decimals=inner.scale)
         return Worked(number=answer, too_large=too_large)
     is_past: bool = abs(answer) >= limit
-    if is_past and not keeps_large and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE:
-        return Worked(number=None, too_large=too_large)
+    if not keeps_large and (
+        (is_past and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE)
+        or (
+            operand.settings.get(STEPS) == NULL_STEPS
+            and _is_unheld(answer=answer, kind=operand.result)
+        )
+    ):
+        return Worked(number=None, too_large=fails_inside)
     return Worked(number=answer, too_large=too_large or is_past)
+
+
+def _is_unheld(*, answer: Fraction, kind: DecimalType) -> bool:
+    """Whether the type cannot hold it. A BIGNUMERIC holds some numbers of one more digit."""
+    if kind.precision == BIGNUMERIC_DIGITS:
+        return not -BIGNUMERIC_LIMIT <= answer < BIGNUMERIC_LIMIT
+    return abs(answer) >= 10 ** (kind.precision - kind.scale)
 
 
 def divides_by_zero(*, operand: Operand, values: Values, requirement: Requirement) -> bool:

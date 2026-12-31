@@ -26,7 +26,12 @@ pub(crate) fn power(
     );
     if is_column && is_two(&exponent) {
         let side = (base, Kind::Float(width));
-        return float_operation(Some(Operator::Multiply), side.clone(), side);
+        return float_operation(
+            Some(Operator::Multiply),
+            side.clone(),
+            side,
+            PastFloat::ErrorOrZero,
+        );
     }
     let rules = PowerRules {
         zero_to_negative: PowerLimit::Error,

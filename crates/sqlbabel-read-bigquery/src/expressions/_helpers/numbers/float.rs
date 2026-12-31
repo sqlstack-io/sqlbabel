@@ -25,9 +25,9 @@ pub(crate) fn float_operation(
     operator: Option<Operator>,
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
+    past: PastFloat,
 ) -> Result<(Node, Kind), Unread> {
     let width = FloatWidth::Double;
-    let past = PastFloat::ErrorOrZero;
     let operation = match operator {
         Some(operator) => Operation::FloatArithmetic {
             operator,
