@@ -278,3 +278,12 @@ class CheckedElsewhereTestCase:
     own: Answer
     theirs: Answer
     expected_outcome: str
+
+
+@dataclass(frozen=True)
+class MathsStepsTestCase:
+    description: str
+    sql: str
+    number: str
+    target: str
+    expected_steps: int

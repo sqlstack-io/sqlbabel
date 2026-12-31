@@ -1713,18 +1713,18 @@ duckdb = {}
 "snowflake to postgres" = {}
 "snowflake to clickhouse" = {}
 "snowflake to duckdb" = {}
-"databricks to snowflake" = { known_difference = 27, wrong = 1 }
+"databricks to snowflake" = { known_difference = 28 }
 "databricks to databricks" = { known_difference = 28 }
 "databricks to bigquery" = { known_difference = 28 }
 "databricks to postgres" = { known_difference = 28 }
 "databricks to clickhouse" = { known_difference = 28 }
-"databricks to duckdb" = { known_difference = 27, wrong = 1 }
-"bigquery to snowflake" = { known_difference = 19, wrong = 1 }
+"databricks to duckdb" = { known_difference = 28 }
+"bigquery to snowflake" = { known_difference = 20 }
 "bigquery to databricks" = { known_difference = 20 }
 "bigquery to bigquery" = { known_difference = 20 }
 "bigquery to postgres" = { known_difference = 20 }
 "bigquery to clickhouse" = { known_difference = 20 }
-"bigquery to duckdb" = { known_difference = 19, wrong = 1 }
+"bigquery to duckdb" = { known_difference = 20 }
 "postgres to snowflake" = {}
 "postgres to databricks" = {}
 "postgres to bigquery" = {}

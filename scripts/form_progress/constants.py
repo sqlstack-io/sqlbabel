@@ -182,12 +182,15 @@ HARD_NUMBERS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("nan",),
     ),
     SECANT: (
+        ("3.157272672070141e+116",),
+        ("7.866212243270016e+202",),
+        ("1.7942753299789477e+212",),
+        ("5.999452148678163e+284",),
+        ("6.738046514059517e+73",),
+        ("6.123038577885125e+65",),
         ("1.5986289000543612e+74",),
-        ("6.426511099577231e+173",),
-        ("1.4918079000152377e+239",),
-        ("16809.09149303219",),
+        ("-1.5986289000543612e+74",),
         ("1.7765241907548024e+269",),
-        ("1.7180968173989758e+302",),
         ("0",),
         ("-0.0",),
         ("1",),
@@ -225,12 +228,20 @@ HARD_NUMBERS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("nan",),
     ),
     COSECANT: (
-        ("1.2853022199154463e+174",),
+        ("9024943372291788.0",),
+        ("1.024216355181721e+174",),
+        ("1.1573361978477008e+276",),
+        ("1.601563737896735e+95",),
+        ("8.095985741369106e+37",),
         ("2.331386745148063e+283",),
-        ("4.997081486620113e+123",),
+        ("1.2853022199154463e+174",),
+        ("-1.2853022199154463e+174",),
+        ("1.0638745296653083e+256",),
         ("3.553048381509605e+269",),
-        ("2.48618585361444e+307",),
-        ("4.375975210426871e+84",),
+        ("1e-12",),
+        ("1e-13",),
+        ("-1e-17",),
+        ("1e-300",),
         ("0",),
         ("-0.0",),
         ("1",),
@@ -268,9 +279,17 @@ HARD_NUMBERS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("nan",),
     ),
 }
-# From this size on, Snowflake and DuckDB lose digits of a secant or cosecant, because the angle is so near a pole.
-NEAR_POLE: float = 1e12
-POLE_LIMITS: dict[str, int] = {"snowflake": 150_000, "duckdb": 150_000}
+# Snowflake and DuckDB lose digits of a secant or cosecant where an angle above 1 is so near a pole
+# that the answer has this size. Beside each size are the most steps measured below the next.
+POLE_WAREHOUSES: tuple[str, ...] = ("snowflake", "duckdb")
+POLE_LIMITS: tuple[tuple[float, int], ...] = (
+    (1e17, 150_000),
+    (1e16, 42_000),
+    (1e15, 7_500),
+    (1e14, 700),
+    (1e13, 50),
+    (1e12, 6),
+)
 SPECIAL_BASES: tuple[str, ...] = (
     *("0", "-0.0", "1", "-1", "2", "-2", "0.5", "-0.5", "inf", "-inf", "nan"),
 )

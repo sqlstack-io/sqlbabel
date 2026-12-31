@@ -129,7 +129,8 @@ def worked_float(
         failed: bool = bool(checked.errors) and checked.number is None
         if failed or operand.operation == TRUTH_AS_NUMBER:
             return checked
-        return replace(checked, number=truth_of(step=operand, number=checked.number), base=None)
+        said: float | None = truth_of(step=operand, number=checked.number)
+        return replace(checked, number=said, base=None, function=None)
     kind: FloatType = _float_type(operand=operand, requirement=requirement)
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)
@@ -233,6 +234,7 @@ def _maths(*, step: Step, numbers: list[float], kind: FloatType) -> WorkedFloat:
         errors=frozenset({OUT_OF_RANGE}) if fails else frozenset(),
         past=found.past,
         too_large=False,
+        base=None if is_certain else numbers[0],
         function=None if is_certain else step.operation,
     )
 

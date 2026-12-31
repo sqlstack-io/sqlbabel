@@ -1,0 +1,156 @@
+"""Maths functions, whose last digits warehouses do not agree on."""
+
+from __future__ import annotations
+
+import math
+
+import pytest
+
+from scripts.form_progress._helpers.floats import float_answer
+from scripts.form_progress._helpers.read import parse_requirements
+from scripts.form_progress.main.judging.float_row import float_row
+from scripts.form_progress.models import Requirement, WorkedFloat
+from tests.unit.scripts.form_progress._test_types import MathsStepsTestCase, PowerTestCase
+
+_FILE: str = """
+form = "Maths"
+
+[[requirement]]
+warehouse = "databricks"
+features = ["hypot"]
+sql = "hypot"
+operation = "long side of a right triangle"
+operands = ["a", "b"]
+past = "infinity or zero"
+measured_max_ulps = 2
+types = [{ a = "float64", b = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["log1p"]
+sql = "log or NULL"
+operation = "logarithm of 1 plus a number"
+operands = ["a"]
+minus_one_and_below = "NULL"
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [{ a = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["log1p"]
+sql = "log or NaN"
+operation = "logarithm of 1 plus a number"
+operands = ["a"]
+minus_one_and_below = "minus infinity or NaN"
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [{ a = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["sec"]
+sql = "sec"
+operation = "secant"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 2
+types = [{ a = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["csc"]
+sql = "csc"
+operation = "cosecant"
+operands = ["a"]
+at_zero = "infinity"
+past = "infinity or zero"
+measured_max_ulps = 2
+types = [{ a = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["csc"]
+sql = "csc fails"
+operation = "cosecant"
+operands = ["a"]
+at_zero = "error"
+past = "error"
+measured_max_ulps = 2
+types = [{ a = "float64", result = "float64" }]
+"""
+_REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
+_NONE: frozenset[str] = frozenset()
+_ZERO: frozenset[str] = frozenset({"division by zero"})
+_RANGE: frozenset[str] = frozenset({"out of range"})
+# These times 2 to the power 700, whose squares are past the largest 64-bit number.
+_THREE, _FOUR, _FIVE = (repr(size * 2.0**700) for size in (3, 4, 5))
+_DIGITS: list[str] = ["last digits of a maths function"]
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        PowerTestCase("3, 4 and 5", "hypot", ("-3", "4"), "5.0", _NONE),
+        PowerTestCase("no square is too large", "hypot", (_THREE, _FOUR), _FIVE, _NONE),
+        PowerTestCase("the answer is too large", "hypot", ("1.7e308", "1.7e308"), "inf", _NONE),
+        PowerTestCase("infinity beside NaN", "hypot", ("nan", "-inf"), "inf", _NONE),
+        PowerTestCase("a number beside NaN", "hypot", ("nan", "0"), "nan", _NONE),
+        PowerTestCase("a tiny number is its own", "log or NULL", ("1e-20",), "1e-20", _NONE),
+        PowerTestCase("-0 keeps its sign", "log or NULL", ("-0.0",), "-0.0", _NONE),
+        PowerTestCase("-1 is NULL", "log or NULL", ("-1",), "None", _NONE),
+        PowerTestCase("-1 is minus infinity", "log or NaN", ("-1",), "-inf", _NONE),
+        PowerTestCase("below -1 is NaN", "log or NaN", ("-1.5",), "nan", _NONE),
+        PowerTestCase("no turn", "sec", ("0",), "1.0", _NONE),
+        PowerTestCase("an endless turn", "sec", ("inf",), "nan", _NONE),
+        PowerTestCase("the pole below zero", "csc", ("-0.0",), "-inf", _NONE),
+        PowerTestCase("the pole fails", "csc fails", ("0",), "None", _ZERO),
+        PowerTestCase("past the pole's edge", "csc", ("-1e-310",), "-inf", _NONE),
+        PowerTestCase("which fails too", "csc fails", ("-1e-310",), "-inf", _RANGE),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_maths_function_when_worked_out_then_its_rules_hold(
+    test_case: PowerTestCase,
+) -> None:
+    found: WorkedFloat = float_answer(requirement=_REQUIREMENTS[test_case.sql], row=test_case.row)
+    assert (repr(found.number), found.errors) == (
+        test_case.expected_answer,
+        test_case.expected_errors,
+    )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        MathsStepsTestCase("an ordinary angle", "sec", "2", "snowflake", 2),
+        MathsStepsTestCase("just below 10^12", "sec", "3.157272672070141e+116", "duckdb", 2),
+        MathsStepsTestCase("from 10^12", "sec", "7.866212243270016e+202", "duckdb", 6),
+        MathsStepsTestCase("from 10^13", "csc", "1.1573361978477008e+276", "duckdb", 50),
+        MathsStepsTestCase("from 10^14", "sec", "5.999452148678163e+284", "snowflake", 700),
+        MathsStepsTestCase("from 10^15", "csc", "8.095985741369106e+37", "duckdb", 7_500),
+        MathsStepsTestCase("from 10^16", "sec", "6.123038577885125e+65", "duckdb", 42_000),
+        MathsStepsTestCase("from 10^17", "sec", "-1.5986289000543612e+74", "duckdb", 150_000),
+        MathsStepsTestCase("elsewhere", "sec", "1.5986289000543612e+74", "postgres", 2),
+        MathsStepsTestCase("a tiny angle", "csc", "1e-17", "duckdb", 2),
+        MathsStepsTestCase("a logarithm on ClickHouse", "log or NULL", "0.3", "clickhouse", 1),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_answer_beside_the_exact_one_when_judged_then_only_the_measured_steps_are_allowed(
+    test_case: MathsStepsTestCase,
+) -> None:
+    requirement: Requirement = _REQUIREMENTS[test_case.sql]
+    exact: float | None = float_answer(requirement=requirement, row=(test_case.number,)).number
+    assert exact is not None
+    found: list[str] = [
+        float_row(
+            requirement=requirement,
+            row=(test_case.number,),
+            pair=(repr(exact), repr(exact + steps * math.ulp(exact))),
+            differences=_DIGITS,
+            target_warehouse=test_case.target,
+        )
+        for steps in (test_case.expected_steps, test_case.expected_steps + 1)
+    ]
+    assert found == ["known_difference", "wrong"]
