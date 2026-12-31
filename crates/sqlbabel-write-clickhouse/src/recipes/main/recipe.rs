@@ -7,15 +7,15 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::writing::models::Piece;
 
-use crate::recipes::_helpers::arithmetic::{arithmetic, wrapping_arithmetic};
-use crate::recipes::_helpers::exact_divide::{exact_divide, own_divide, zero};
-use crate::recipes::_helpers::extreme::extreme;
-use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
-use crate::recipes::_helpers::float_round::float_round;
-use crate::recipes::_helpers::round::round;
-use crate::recipes::_helpers::sign::sign;
-use crate::recipes::_helpers::whole::whole;
-use crate::recipes::_helpers::whole_divide::cut;
+use crate::recipes::_helpers::functions::extreme::extreme;
+use crate::recipes::_helpers::functions::float_round::float_round;
+use crate::recipes::_helpers::functions::round::round;
+use crate::recipes::_helpers::functions::sign::sign;
+use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
+use crate::recipes::_helpers::numbers::whole::whole;
+use crate::recipes::_helpers::operators::arithmetic::{arithmetic, wrapping_arithmetic};
+use crate::recipes::_helpers::operators::exact_divide::{exact_divide, own_divide, zero};
+use crate::recipes::_helpers::operators::whole_divide::cut;
 
 /// ClickHouse's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {

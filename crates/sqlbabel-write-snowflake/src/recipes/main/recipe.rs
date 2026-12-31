@@ -7,17 +7,17 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::writing::models::Piece;
 
-use crate::recipes::_helpers::arithmetic::arithmetic;
-use crate::recipes::_helpers::exact_divide::{exact_divide, zero};
-use crate::recipes::_helpers::extreme::extreme;
-use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
-use crate::recipes::_helpers::float_round::float_round;
-use crate::recipes::_helpers::round::round;
-use crate::recipes::_helpers::sign::{float_sign, sign};
-use crate::recipes::_helpers::whole::{
+use crate::recipes::_helpers::functions::extreme::extreme;
+use crate::recipes::_helpers::functions::float_round::float_round;
+use crate::recipes::_helpers::functions::round::round;
+use crate::recipes::_helpers::functions::sign::{float_sign, sign};
+use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
+use crate::recipes::_helpers::numbers::whole::{
     whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
-use crate::recipes::_helpers::whole_divide::{remainder, whole_divide};
+use crate::recipes::_helpers::operators::arithmetic::arithmetic;
+use crate::recipes::_helpers::operators::exact_divide::{exact_divide, zero};
+use crate::recipes::_helpers::operators::whole_divide::{remainder, whole_divide};
 
 /// Snowflake's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {

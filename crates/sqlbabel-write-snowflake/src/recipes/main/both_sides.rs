@@ -5,7 +5,7 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::writing::models::Piece;
 
-use crate::recipes::_helpers::whole_divide::stored;
+use crate::recipes::_helpers::operators::whole_divide::stored;
 
 /// Snowflake answers a decimal multiply by a number it knows to be zero, and any operation on a column it knows to be all NULL, without working out the other operand. It cannot see through an array, so each operand is put in one and taken out again, which keeps every digit and bit. The functions that skip NULL always work out both. `None` for operations that no divide can be an operand of.
 pub fn both_sides(operation: Operation, recipe: Vec<Piece>) -> Option<Vec<Piece>> {

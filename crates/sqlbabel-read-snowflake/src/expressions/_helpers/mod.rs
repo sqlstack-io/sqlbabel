@@ -1,10 +1,4 @@
-pub(crate) mod absolute;
-pub(crate) mod arithmetic;
-pub(crate) mod divide;
-pub(crate) mod float;
-pub(crate) mod hidden;
-pub(crate) mod names;
-pub(crate) mod round;
-pub(crate) mod safe;
-pub(crate) mod typed;
-pub(crate) mod whole_divide;
+pub(crate) mod functions;
+pub(crate) mod numbers;
+pub(crate) mod operators;
+pub(crate) mod reading;

@@ -1,0 +1,142 @@
+//! An expression's meaning together with the type BigQuery gives it.
+
+use sqlbabel_syntax::Expression;
+use sqlbabel_syntax::expressions::names::models::Literal;
+use sqlbabel_tree::operations::models::{DecimalType, OnZero, Operator, WholeType};
+use sqlbabel_tree::tree::main::read_decimal::read_decimal;
+use sqlbabel_tree::tree::main::read_double::read_double;
+use sqlbabel_tree::tree::models::{
+    DecimalConstant, DoubleConstant, Node, TypedColumn, Unread, Value,
+};
+
+use crate::expressions::_helpers::functions::absolute::{absolute, sign};
+use crate::expressions::_helpers::functions::round::{is_plain, round};
+use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
+use crate::expressions::_helpers::operators::divide::divide;
+use crate::expressions::_helpers::operators::divide::{divisor, safe_function};
+use crate::expressions::_helpers::operators::whole_divide::{asked, whole_divide};
+use crate::expressions::_helpers::reading::names::column;
+use crate::expressions::models::Kind;
+
+pub(crate) fn typed(
+    expression: &Expression,
+    columns: &[TypedColumn],
+) -> Result<(Node, Kind), Unread> {
+    if let Some((asked, left, right)) = asked(expression) {
+        let (right, on_zero) = divisor(right, OnZero::Error);
+        return whole_divide(
+            asked,
+            typed(left, columns)?,
+            typed(right, columns)?,
+            on_zero,
+        );
+    }
+    match expression {
+        Expression::Paren(inner) => typed(&inner.this, columns),
+        Expression::Column(name) if !name.join_mark => column(name, columns),
+        Expression::Literal(literal) => number(literal, 1),
+        Expression::Neg(inner) => match &inner.this {
+            Expression::Literal(literal) => number(literal, -1),
+            other => negate(typed(other, columns)?),
+        },
+        Expression::Pos(inner) => typed(&inner.this, columns),
+        Expression::Add(sides) => between(Operator::Add, &sides.left, &sides.right, columns),
+        Expression::Sub(sides) => between(Operator::Subtract, &sides.left, &sides.right, columns),
+        Expression::Mul(sides) => between(Operator::Multiply, &sides.left, &sides.right, columns),
+        Expression::Function(call) if is_plain(call, "ABS") => match call.args.as_slice() {
+            [value] => absolute(typed(value, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "SIGN") => match call.args.as_slice() {
+            [value] => sign(typed(value, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Div(sides) => {
+            let (right, on_zero) = divisor(&sides.right, OnZero::Error);
+            divide(
+                typed(&sides.left, columns)?,
+                typed(right, columns)?,
+                on_zero,
+            )
+        }
+        Expression::Function(call) => match (safe_function(call), call.args.as_slice()) {
+            (Some(on_zero), [left, right]) => {
+                let (left, right) = (typed(left, columns)?, typed(right, columns)?);
+                if [&left.0, &right.0].into_iter().any(is_operation) {
+                    return Err(Unread::Unsupported);
+                }
+                divide(left, right, on_zero)
+            }
+            _ => round(call, columns),
+        },
+        _ => Err(Unread::Unsupported),
+    }
+}
+
+fn between(
+    operator: Operator,
+    left: &Expression,
+    right: &Expression,
+    columns: &[TypedColumn],
+) -> Result<(Node, Kind), Unread> {
+    arithmetic(operator, typed(left, columns)?, typed(right, columns)?)
+}
+
+fn number(literal: &Literal, sign: i64) -> Result<(Node, Kind), Unread> {
+    match literal {
+        Literal::Number(text) if text.contains(['e', 'E']) => float_number(text, sign),
+        Literal::Number(text) if text.contains('.') => decimal_number(text, sign),
+        Literal::Number(text) => whole_number(text, sign),
+        _ => Err(Unread::Unsupported),
+    }
+}
+
+/// A number with a decimal point, which is exact only beside a NUMERIC.
+fn decimal_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
+    let constant = read_decimal(text)?;
+    let digits = constant.unscaled.to_string().len();
+    let precision = u8::try_from(digits)
+        .map_err(|_| Unread::Unsupported)?
+        .max(constant.scale);
+    let kind = Kind::DecimalNumber(DecimalType {
+        precision,
+        scale: constant.scale,
+    });
+    let value = Value::Decimal(DecimalConstant {
+        unscaled: constant.unscaled * i128::from(sign),
+        scale: constant.scale,
+    });
+    Ok((Node::Value(value), kind))
+}
+
+fn whole_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
+    if !text.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(Unread::Unsupported);
+    }
+    let number: i64 = text.parse().map_err(|_| Unread::Unsupported)?;
+    let digits = u8::try_from(number.to_string().len()).map_err(|_| Unread::Unsupported)?;
+    let kind = WholeType {
+        bits: 64,
+        signed: true,
+    };
+    Ok((
+        Node::Value(Value::Integer(number * sign)),
+        Kind::WholeNumber(digits, kind),
+    ))
+}
+
+/// A number with an exponent, which is floating point except beside a NUMERIC.
+fn float_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
+    let constant = read_double(text)?;
+    let value = f64::from_bits(constant.bits);
+    let bits = if sign < 0 { -value } else { value }.to_bits();
+    Ok((
+        Node::Value(Value::Double(DoubleConstant { bits })),
+        Kind::DoubleNumber,
+    ))
+}
+
+/// Whether `node` is worked out rather than read. It could then fail, and what these functions do with that error was not measured everywhere.
+fn is_operation(node: &Node) -> bool {
+    matches!(node, Node::Operation { .. })
+}
