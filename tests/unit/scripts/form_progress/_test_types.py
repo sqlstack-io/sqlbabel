@@ -254,6 +254,7 @@ class FailedRoundingTestCase:
 @dataclass(frozen=True)
 class AnsweredTestCase:
     description: str
+    target: str
     sql: str
     row: Row
     theirs: Answer

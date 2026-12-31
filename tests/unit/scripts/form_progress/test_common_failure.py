@@ -63,6 +63,7 @@ _ZERO: dict[str, str] = {"error": "division by zero"}
 _RANGE: dict[str, str] = {"error": "out of range"}
 _LARGEST: str = "9223372036854775807"
 _SMALLEST: str = "-9223372036854775808"
+_PAST_SIGNED: str = "9223372036854775808"
 
 
 @pytest.mark.parametrize(
@@ -108,14 +109,23 @@ def test_given_a_common_divisor_when_its_own_warehouse_answers_then_only_measure
 @pytest.mark.parametrize(
     "test_case",
     (
-        AnsweredTestCase("the right number", "gcd", ("0", "5"), "5", True),
-        AnsweredTestCase("a wrong number", "gcd", ("0", "5"), "0", False),
-        AnsweredTestCase("NULL", "gcd", ("0", "5"), None, False),
-        AnsweredTestCase("no room for it", "gcd", (_SMALLEST, "0"), _RANGE, True),
-        AnsweredTestCase("room, but it fails", "small gcd", ("-128", "-1"), _RANGE, False),
-        AnsweredTestCase("zero for a multiple", "lcm", ("0", _SMALLEST), "0", True),
-        AnsweredTestCase("no room for a multiple", "lcm", (_SMALLEST, "-1"), _RANGE, True),
-        AnsweredTestCase("the source's own failure", "gcd", ("0", "5"), _ZERO, False),
+        AnsweredTestCase("the right number", "duckdb", "gcd", ("0", "5"), "5", True),
+        AnsweredTestCase("a wrong number", "duckdb", "gcd", ("0", "5"), "0", False),
+        AnsweredTestCase("NULL", "duckdb", "gcd", ("0", "5"), None, False),
+        AnsweredTestCase("zero for a multiple", "duckdb", "lcm", ("0", _SMALLEST), "0", True),
+        AnsweredTestCase("its own failure", "duckdb", "gcd", ("0", "5"), _ZERO, False),
+        AnsweredTestCase("no room", "duckdb", "gcd", (_SMALLEST, "0"), _RANGE, True),
+        AnsweredTestCase("no room either", "postgres", "gcd", (_SMALLEST, "0"), _RANGE, True),
+        AnsweredTestCase("nor in BIGINT", "databricks", "gcd", (_SMALLEST, "0"), _RANGE, True),
+        AnsweredTestCase("19 digits hold it", "snowflake", "gcd", (_SMALLEST, "0"), _RANGE, False),
+        AnsweredTestCase(
+            "19 digits hold a multiple", "snowflake", "lcm", (_SMALLEST, "-1"), _RANGE, False
+        ),
+        AnsweredTestCase("but not 20", "snowflake", "lcm", (_SMALLEST, "3"), _RANGE, True),
+        AnsweredTestCase("room for 128", "duckdb", "small gcd", ("-128", "-1"), _RANGE, False),
+        AnsweredTestCase(
+            "20 digits, unsigned", "postgres", "unsigned gcd", ("0", _PAST_SIGNED), _RANGE, False
+        ),
     ),
     ids=lambda case: case.description,
 )
@@ -123,6 +133,9 @@ def test_given_a_failure_when_another_warehouse_answers_then_only_the_exact_numb
     test_case: AnsweredTestCase,
 ) -> None:
     found: bool = is_common_answered(
-        requirement=_REQUIREMENTS[test_case.sql], row=test_case.row, theirs=test_case.theirs
+        requirement=_REQUIREMENTS[test_case.sql],
+        row=test_case.row,
+        theirs=test_case.theirs,
+        target=test_case.target,
     )
     assert found is test_case.expected_answered
