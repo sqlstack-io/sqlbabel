@@ -4,7 +4,7 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::Function;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
-use sqlbabel_tree::operations::models::{DecimalType, Operation, Rounding};
+use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Rounding};
 use sqlbabel_tree::tree::main::may_pass_digits::may_pass_digits;
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
@@ -29,7 +29,7 @@ const FUNCTIONS: [(&str, Rounding); 7] = [
     ("truncate", Rounding::TowardZero),
 ];
 
-/// ClickHouse tells upper case from lower only in some names, and its own spellings are read here. In 128 bits a calculated number past 38 digits can round to one of the other sign without an error, so a calculation that allows one is not read. `trunc` does not do that, and nor do 32 and 64 bits.
+/// ClickHouse tells upper case from lower only in some names, and its own spellings are read here. In 128 bits a calculated number past 38 digits can round to one of the other sign without an error, which the tree says. `trunc` does not do that, and nor do 32 and 64 bits.
 pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
     let (_, rounding) = FUNCTIONS
         .into_iter()
@@ -49,9 +49,11 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
     };
     exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
     let cuts = i16::from(digits) < i16::from(decimal.scale);
-    if cuts && rounding != Rounding::TowardZero && may_pass_digits(&node, MOST_STORED) {
-        return Err(Unread::UnsupportedTypes);
-    }
+    let past = if cuts && rounding != Rounding::TowardZero && may_pass_digits(&node, MOST_STORED) {
+        PastRounding::Wraps
+    } else {
+        PastRounding::Error
+    };
     let result = answer_type(decimal)?;
     let node = Node::Operation {
         operation: Operation::Round {
@@ -59,6 +61,7 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
             digits,
             rounding,
             result,
+            past,
         },
         operands: vec![node],
     };

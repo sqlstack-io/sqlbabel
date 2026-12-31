@@ -3,13 +3,13 @@
 use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::main::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
-    DivideResult, OnZero, Operation, PastType, Rounding, Steps,
+    DivideResult, OnZero, Operation, PastRounding, PastType, Rounding, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_function::float_function;
-use crate::recipes::_helpers::functions::round::round;
+use crate::recipes::_helpers::functions::round::{round, rounded};
 use crate::recipes::_helpers::functions::sign::sign;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::numbers::whole::whole;
@@ -53,7 +53,14 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             digits,
             rounding,
             result,
+            past: PastRounding::Error,
         } => round(value, digits, rounding, result),
+        Operation::Round {
+            digits,
+            rounding,
+            past: PastRounding::Wraps,
+            ..
+        } => Some(rounded(vec![Piece::Operand(0)], digits, rounding)),
         Operation::Negate {
             past: PastType::Error,
             ..
@@ -116,6 +123,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }
+        | Operation::Round { .. }
         | Operation::MayHideFailure(_) => None,
     }
 }

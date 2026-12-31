@@ -210,8 +210,23 @@ operation = "round"
 operands = [{ operation = "add", operands = ["a", "b"] }]
 digits = -1
 rounding = "half away from zero"
+past = "wraps before digits are cut"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [38, 2], b = [38, 2], inner = [38, 2], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.round.round", "sf.functions.round.round-expr-scale"]
+sql = "ROUND(a * b, -1)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+digits = -1
+rounding = "half away from zero"
+past = "wraps before digits are cut"
+types = [
+  { a = [38, 2], b = [38, 2], inner = [38, 4], result = [38, 0] },
 ]
 
 [[requirement]]
@@ -797,8 +812,23 @@ operation = "round"
 operands = [{ operation = "add", operands = ["a", "b"] }]
 digits = -1
 rounding = "half away from zero"
+past = "wraps"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [38, 2], b = [38, 2], inner = [38, 2], result = [38, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a * b, -1)"
+operation = "round"
+operands = [{ operation = "multiply", operands = ["a", "b"], steps = "signed 128-bit" }]
+digits = -1
+rounding = "half away from zero"
+past = "wraps"
+types = [
+  { a = [38, 2], b = [38, 2], inner = [38, 4], result = [38, 4] },
 ]
 
 [[requirement]]

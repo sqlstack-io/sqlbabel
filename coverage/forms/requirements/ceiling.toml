@@ -222,8 +222,21 @@ operation = "round"
 operands = [{ operation = "add", operands = ["a", "b"] }]
 digits = -1
 rounding = "up"
+past = "wraps before digits are cut"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.ceil"]
+sql = "CEIL(a + b, -1)"
+operation = "round"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+digits = -1
+rounding = "up"
+types = [
+  { a = [38, 2], b = [38, 2], inner = [38, 2], result = [38, 0] },
 ]
 
 [[requirement]]
@@ -679,8 +692,10 @@ operation = "round"
 operands = [{ operation = "add", operands = ["a", "b"] }]
 digits = -1
 rounding = "up"
+past = "wraps"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
+  { a = [38, 2], b = [38, 2], inner = [38, 2], result = [38, 2] },
 ]
 
 [[requirement]]

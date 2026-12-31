@@ -15,6 +15,7 @@ from scripts.form_progress.constants import (
     DIVIDE,
     DIVIDEND_SIGN,
     DIVIDES,
+    ERROR,
     EXTREMES,
     FEWEST_DECIMALS,
     GREATEST,
@@ -50,6 +51,7 @@ from scripts.form_progress.constants import (
     ZERO_EVEN_FOR_NULL,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
+from scripts.form_progress.main.wrapped_round import wrapped_round
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of
@@ -138,10 +140,7 @@ def worked_out(
     wraps: bool = False,
     keeps_large: bool = False,
 ) -> Worked:
-    """One part's answer. A wider type holds what ClickHouse rounds down, so that never fails.
-
-    `keeps_large` has a safe divide give a number too large for its type, where it gives NULL.
-    """
+    """One part's answer. With `keeps_large` a safe divide gives a number too large for its type."""
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)
         return Worked(number=None if text is None else Fraction(text), too_large=False)
@@ -220,6 +219,10 @@ def worked_out(
         decimals=operand.settings[DIGITS] if is_round else operand.result.scale,
         rounding=operand.settings.get(ROUNDING, HALF_AWAY_FROM_ZERO),
     )
+    if wraps and is_round and operand.settings[PAST] != ERROR:
+        inner: DecimalType = decimal_of(operand=operand.operands[0], requirement=requirement)
+        answer = wrapped_round(step=operand, number=numbers[0], decimals=inner.scale)
+        return Worked(number=answer, too_large=too_large)
     is_past: bool = abs(answer) >= limit
     if is_past and not keeps_large and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE:
         return Worked(number=None, too_large=too_large)

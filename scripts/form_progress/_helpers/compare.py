@@ -33,6 +33,7 @@ from scripts.form_progress.constants import (
     SKIPPED,
     TOO_LARGE,
     TOO_LARGE_ELSEWHERE,
+    WRAPPED_ROUNDING,
     WRONG,
 )
 from scripts.form_progress.main.float_row import float_row
@@ -92,13 +93,13 @@ def direction_outcome(
                 return WRONG
             overflows = overflows or outcome == OVERFLOW_DIFFERS
             continue
-        if _same(
-            left=own.answers[row],
-            right=theirs.answers[row],
-            every_digit=requirement.warehouse == target,
-        ):
-            continue
         pair: tuple[Answer, Answer] = (own.answers[row], theirs.answers[row])
+        if _same(left=pair[0], right=pair[1], every_digit=requirement.warehouse == target):
+            if WRAPPED_ROUNDING in differences and _is_wrong_number(
+                requirement=requirement, row=row, theirs=pair[1]
+            ):
+                return WRONG
+            continue
         if _is_overflow(requirement=requirement, row=row, pair=pair):
             if requirement.warehouse == target or TOO_LARGE not in differences:
                 return WRONG
@@ -113,6 +114,12 @@ def direction_outcome(
     if overflows:
         return BOTH_DIFFER if others else OVERFLOW_DIFFERS
     return KNOWN_DIFFERENCE if others else EXACT
+
+
+def _is_wrong_number(*, requirement: Requirement, row: Row, theirs: Answer) -> bool:
+    """Whether a warehouse said to give the right number does not, though the source agrees."""
+    right: Worked = right_answer(requirement=requirement, row=row)
+    return isinstance(theirs, str) and Fraction(theirs) != right.number
 
 
 def _same(*, left: Answer, right: Answer, every_digit: bool) -> bool:

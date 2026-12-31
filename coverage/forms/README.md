@@ -96,6 +96,12 @@ as:
   On a `negate`, `past = "wraps"` is a decimal minus sign that gives back the smallest number 32, 64 or 128 bits
   hold unchanged, still negative. No column holds that number, but a sum or a product can be it. On an `absolute
   value` it is the same.
+  On a `round` of a sum, a difference or a product, which can have a few more digits than its type says, `past =
+  "wraps"` is ClickHouse's: in 128 bits the rounded number wraps round to one of the other sign. `past = "wraps before digits
+  are cut"` is Snowflake's: what it adds to round wraps round first, and then digits are cut off, so the wrong number is
+  another one. Its `FLOOR` and `CEIL` do so only for a number without decimals. Other warehouses must give the right number, or
+  fail where it does not fit, which is the known difference "rounding past 38 digits that wrapped round". Giving the
+  same wrong number counts as wrong. Calculating with such a rounding is refused.
 - `nan`: what the `sign` of a floating-point NaN is: `0` or `1`.
 - `nulls` of a `greatest` or a `least`: `skipped`, so only NULLs give NULL, or `NULL if any`. Both take two numbers. One of
   three is the first two, then the third, all in the one type the whole call has. A side that type does not hold fails,

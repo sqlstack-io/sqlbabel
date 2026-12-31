@@ -4,7 +4,7 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
-use sqlbabel_tree::operations::models::{DecimalType, Operation, Rounding};
+use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Rounding};
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
 use crate::expressions::_helpers::numbers::float::float_round;
@@ -51,6 +51,7 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
             digits,
             rounding,
             result,
+            past: PastRounding::Error,
         },
         operands: vec![node],
     };

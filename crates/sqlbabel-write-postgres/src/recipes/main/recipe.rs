@@ -48,6 +48,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             digits,
             rounding,
             result,
+            past: PastRounding::Error,
         } => round(value, digits, rounding, result),
         Operation::Negate {
             past: PastType::Error,
@@ -126,6 +127,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Absolute { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
+        | Operation::Round { .. }
         | Operation::MayHideFailure(_) => None,
     }
 }

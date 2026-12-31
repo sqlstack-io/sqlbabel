@@ -15,13 +15,16 @@ from scripts.form_progress.constants import (
     NEGATE_FLOAT,
     PAST,
     REST_SIGN,
+    ROUND,
     ROUNDED_DOWN,
     SIGNED_128,
     STEPS,
     SUM_WRAPS,
     WRAPPED,
     WRAPPED_PMOD,
+    WRAPPED_ROUNDING,
     WRAPS,
+    WRAPS_BEFORE_CUT,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step
@@ -87,7 +90,10 @@ def names_of_wrong_answers(requirement: Requirement) -> set[str]:
     """The differences that must be named where the warehouse's own answer can be a wrong number."""
     found: set[str] = set()
     for step in steps_of(requirement.asks):
-        if step.settings.get(PAST) == WRAPS or step.settings.get(STEPS) == SIGNED_128:
+        if step.operation == ROUND:
+            if step.settings[PAST] in (WRAPS, WRAPS_BEFORE_CUT):
+                found.add(WRAPPED_ROUNDING)
+        elif step.settings.get(PAST) == WRAPS or step.settings.get(STEPS) == SIGNED_128:
             found.add(WRAPPED)
         if step.settings.get(PAST) == MULTIPLE_BELOW:
             found.add(ROUNDED_DOWN)

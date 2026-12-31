@@ -11,6 +11,7 @@ from scripts.form_progress.constants import (
     AS_DECIMAL,
     DIGITS,
     DIVIDE,
+    MAX_PRECISION,
     MULTIPLY,
     NEGATE,
     ROUND,
@@ -20,6 +21,7 @@ from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
 from scripts.form_requirements._helpers.decimals import decimal_text, largest_steps
+from scripts.form_requirements._helpers.steps import past_38_digits
 from scripts.form_requirements.main.rounded_quotient_pairs import rounded_quotient_pairs
 from scripts.form_requirements.main.rounding_steps import rounding_steps
 from scripts.form_requirements.main.whole_rounding import whole_rounding
@@ -71,6 +73,11 @@ def _of_two_columns(*, requirement: Requirement, inner: Step, digits: int) -> li
         )
     else:
         raise UnsupportedColumnsError(requirement.sql)
+    kind: DecimalType = decimal_of(operand=inner, requirement=requirement)
+    if inner.operation != DIVIDE and kind.precision == MAX_PRECISION:
+        pairs += past_38_digits(
+            operator=inner.operation, left=left, right=right, scale=kind.scale, digits=digits
+        )
     first_is_left: bool = next(iter(requirement.columns)) == inner.operands[0]
     texts: list[tuple[str, str]] = [
         (decimal_text(steps=one, kind=left), decimal_text(steps=other, kind=right))

@@ -58,6 +58,13 @@ pub const TOO_LARGE_ELSEWHERE: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes",
 };
 
+/// Snowflake and ClickHouse can round a calculated number past 38 digits to one of the other sign.
+pub const WRAPPED_ROUNDING: KnownDifference = KnownDifference {
+    name: "rounding past 38 digits that wrapped round",
+    reason: "A decimal calculation on Snowflake or ClickHouse can give a few more digits than its type says. When such a number is rounded in 128 bits, the answer can come back with the other sign and other digits, without an error. The answer here is the right number, or an error when it has too many digits.",
+    largest_gap: "any: the source's own answer is wrong there",
+};
+
 /// Warehouses do different things with an answer outside what floating point holds. Named even where only exact SQL is allowed: no other number changes.
 pub const FLOAT_LIMITS: KnownDifference = KnownDifference {
     name: "outside what floating point holds",
@@ -81,6 +88,8 @@ pub const POWER_DIGITS: KnownDifference = KnownDifference {
 
 /// What is refused where a calculation uses a power, whose last digits it could make larger.
 pub(crate) const POWER_INSIDE: &str = "calculating with a power";
+/// What is refused where a calculation uses a rounding whose wrong number `WRAPPED_ROUNDING` replaces, since that difference only explains the rounding's own answer.
+pub(crate) const WRAPPED_INSIDE: &str = "calculating with a rounding that may wrap round";
 /// What is refused where a warehouse may miss the failure of a square root, which no approved difference covers.
 pub(crate) const UNNOTICED_ROOT: &str = "a square root of a negative number that may go unnoticed";
 /// What is refused where a calculation would turn that 0 into another number, which `MISSED_ZERO` does not cover.

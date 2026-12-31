@@ -146,11 +146,13 @@ fn operation_shape(operation: Operation) -> Json {
             digits,
             rounding,
             result,
+            past,
         } => json!({
             "value": decimal(value),
             "digits": digits,
             "rounding": rounding_name(rounding),
             "result": decimal(result),
+            "past": past_rounding(past),
         }),
         Operation::WholeArithmetic {
             operator: _,
@@ -323,6 +325,7 @@ fn past_rounding(past: PastRounding) -> &'static str {
     match past {
         PastRounding::Error => "error",
         PastRounding::Wraps => "wraps",
+        PastRounding::WrapsBeforeCut => "wraps before digits are cut",
         PastRounding::MultipleBelow => "multiple below",
     }
 }

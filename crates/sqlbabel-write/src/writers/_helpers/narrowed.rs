@@ -7,8 +7,8 @@ use sqlbabel_tree::operations::main::exact_remainder::exact_remainder;
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, ExtremeOf, NumberType, Operation, Operator, Rounding, SignOf,
-    SignType, Steps, WholeType,
+    DecimalType, DivideResult, ExtremeOf, NumberType, Operation, Operator, PastRounding, Rounding,
+    SignOf, SignType, Steps, WholeType,
 };
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
@@ -29,6 +29,7 @@ pub(crate) fn narrowed(operation: Operation, warehouse: Warehouse) -> Option<Ope
         value,
         digits,
         rounding,
+        past: PastRounding::Error,
         ..
     } = operation
     {
@@ -172,6 +173,7 @@ fn narrowed_round(
             precision: MAX_PRECISION,
             scale: exact.scale,
         },
+        past: PastRounding::Error,
     })
 }
 
@@ -191,6 +193,7 @@ pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
         value,
         digits,
         rounding,
+        past: PastRounding::Error,
         ..
     } = operation
     {
@@ -200,6 +203,7 @@ pub(crate) fn tightened(operation: Operation) -> Option<Operation> {
             digits,
             rounding,
             result,
+            past: PastRounding::Error,
         });
     }
     if let Operation::WholeDivide { .. } | Operation::Remainder { .. } = operation {
@@ -459,11 +463,13 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             digits,
             rounding,
             result,
+            past,
         } => Operation::Round {
             value: written(0, value),
             digits,
             rounding,
             result,
+            past,
         },
         Operation::WholeArithmetic {
             operator,

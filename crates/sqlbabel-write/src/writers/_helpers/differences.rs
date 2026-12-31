@@ -39,7 +39,7 @@ use crate::writers::constants::{
     FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS,
     NULL_OVER_ZERO, NULL_SKIPPED, NULL_WHEN_LARGE, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS,
     ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, UNNOTICED_ROOT, WRAPPED,
-    WRAPPED_PMOD,
+    WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -62,25 +62,8 @@ fn settle_inside(
     else {
         return Ok((node.clone(), Vec::new()));
     };
-    if changes_zero(*operation) && operands.iter().any(can_hide_as_zero) {
-        return Err(Refusal::NoRecipe {
-            operation: UNNOTICED_INSIDE,
-        });
-    }
-    if matches!(operation, Operation::MayHideFailure(_)) && can_fail_below_zero(node) {
-        return Err(Refusal::NoRecipe {
-            operation: UNNOTICED_ROOT,
-        });
-    }
-    if !matches!(operation, Operation::MayHideFailure(_)) && operands.iter().any(is_power) {
-        return Err(Refusal::NoRecipe {
-            operation: POWER_INSIDE,
-        });
-    }
-    if skips_null(*operation) && operands.iter().any(can_hide) {
-        return Err(Refusal::NoRecipe {
-            operation: NULL_SKIPPED,
-        });
+    if let Some(reason) = never_around(node, *operation, operands) {
+        return Err(Refusal::NoRecipe { operation: reason });
     }
     let recipe = target.recipe;
     let alone = !inside && operands.iter().all(keeps_every_digit);
@@ -116,11 +99,8 @@ fn settle_inside(
             used.push(difference);
         }
     }
-    if skips_null(*operation) && (used.contains(&NULL_OVER_ZERO) || used.contains(&NULL_WHEN_LARGE))
-    {
-        return Err(Refusal::NoRecipe {
-            operation: NULL_SKIPPED,
-        });
+    if let Some(reason) = never_around_difference(*operation, &used) {
+        return Err(Refusal::NoRecipe { operation: reason });
     }
     let source = never_over_zero(*operation, &operands);
     let failing = fails_when_large(source, &operands, target);
@@ -256,6 +236,35 @@ fn settle_inside(
         operands,
     };
     Ok((settled, used))
+}
+
+/// What is refused about `operation` around these operands, whichever differences are allowed.
+fn never_around(node: &Node, operation: Operation, operands: &[Node]) -> Option<&'static str> {
+    let is_mark = matches!(operation, Operation::MayHideFailure(_));
+    if changes_zero(operation) && operands.iter().any(can_hide_as_zero) {
+        Some(UNNOTICED_INSIDE)
+    } else if is_mark && can_fail_below_zero(node) {
+        Some(UNNOTICED_ROOT)
+    } else if !is_mark && operands.iter().any(is_power) {
+        Some(POWER_INSIDE)
+    } else if skips_null(operation) && operands.iter().any(can_hide) {
+        Some(NULL_SKIPPED)
+    } else {
+        None
+    }
+}
+
+/// What is refused about `operation` around operands written with the differences `used`.
+fn never_around_difference(operation: Operation, used: &[KnownDifference]) -> Option<&'static str> {
+    if skips_null(operation) && (used.contains(&NULL_OVER_ZERO) || used.contains(&NULL_WHEN_LARGE))
+    {
+        Some(NULL_SKIPPED)
+    } else if !matches!(operation, Operation::MayHideFailure(_)) && used.contains(&WRAPPED_ROUNDING)
+    {
+        Some(WRAPPED_INSIDE)
+    } else {
+        None
+    }
 }
 
 /// `operation`, without looking for NULL in a number written in the query.
@@ -423,6 +432,19 @@ fn unwrapped(
             result,
             past: PastRounding::Error,
         },
+        Operation::Round {
+            value,
+            digits,
+            rounding,
+            result,
+            past: PastRounding::Wraps | PastRounding::WrapsBeforeCut,
+        } => Operation::Round {
+            value,
+            digits,
+            rounding,
+            result,
+            past: PastRounding::Error,
+        },
         Operation::Remainder {
             dividend,
             divisor,
@@ -440,6 +462,7 @@ fn unwrapped(
     };
     let difference = match other {
         Operation::Remainder { .. } => WRAPPED_PMOD,
+        Operation::Round { .. } => WRAPPED_ROUNDING,
         _ => WRAPPED,
     };
     recipe(other).map(|_| (other, difference))
@@ -539,6 +562,9 @@ fn wraps(operation: Operation) -> bool {
         } | Operation::WholeRound {
             past: PastRounding::Wraps | PastRounding::MultipleBelow,
             ..
+        } | Operation::Round {
+            past: PastRounding::Wraps | PastRounding::WrapsBeforeCut,
+            ..
         }
     )
 }
@@ -573,6 +599,7 @@ fn can_be_too_large(operation: Operation) -> bool {
             digits,
             rounding,
             result,
+            ..
         } => exact_rounded(value, digits, rounding).is_none_or(|exact| {
             exact.precision.saturating_sub(exact.scale)
                 > result.precision.saturating_sub(result.scale)

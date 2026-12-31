@@ -228,3 +228,12 @@ class PowerDigitsTestCase:
     target: str
     expected_outcome: str
     differences: tuple[str, ...] = ("last digits of a power",)
+
+
+@dataclass(frozen=True)
+class WrappedRoundTestCase:
+    description: str
+    past: str
+    rounding: str
+    row: Row
+    expected_own: str

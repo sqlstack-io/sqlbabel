@@ -57,6 +57,8 @@ pub enum Operation {
         rounding: Rounding,
         /// The answer's type.
         result: DecimalType,
+        /// What an answer past 38 digits does.
+        past: PastRounding,
     },
     /// Two whole numbers added, subtracted or multiplied, exactly.
     WholeArithmetic {
@@ -403,13 +405,15 @@ pub enum PastType {
     Wraps,
 }
 
-/// What a whole number rounded to one outside its type does.
+/// What a number rounded to one outside its type does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PastRounding {
     /// The query fails.
     Error,
     /// The answer wraps round to a wrong number without an error, as ClickHouse's signed ones do.
     Wraps,
+    /// What is added to round wraps round in 128 bits, and then digits are cut off, as Snowflake's `ROUND` does. The answer of its `FLOOR` and `CEIL` of a number without decimals wraps round itself. Both are wrong, without an error.
+    WrapsBeforeCut,
     /// The answer is the next multiple below, which is wrong, without an error, as ClickHouse's unsigned ones are.
     MultipleBelow,
 }

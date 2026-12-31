@@ -216,7 +216,12 @@ BESIDE_TREE: dict[str, Any] = {
 
 def right_answers() -> dict[Row, Answer]:
     """What dividing gives, to 8 decimals, for every required row."""
-    return {row: _quotient(*row) for row in required_rows(REQUIREMENT)}
+    rows: tuple[Row, ...] = required_rows(REQUIREMENT)
+    answers: dict[Row, Answer] = dict.fromkeys(rows)
+    numbers: list[Row] = list(filter(all, rows))
+    answers |= dict.fromkeys(numbers, {"error": "division by zero"})
+    divided: filter[Row] = filter(lambda row: Decimal(str(row[1])), numbers)
+    return answers | {row: _quotient(str(row[0]), str(row[1])) for row in divided}
 
 
 def progress(
@@ -255,15 +260,24 @@ def progress(
     )
 
 
-def _quotient(dividend: str | None, divisor: str | None) -> Answer:
-    if dividend is None or divisor is None:
-        return None
-    if not Decimal(divisor):
-        return {"error": "division by zero"}
+def rounded_sum(*, rounding: str, past: str) -> Requirement:
+    """A sum of two 38-digit columns rounded to tens, on the warehouse that treats it so."""
+    wide: DecimalType = DecimalType(38, 0)
+    total: Step = Step("add", ("A", "B"), wide, {"steps": "exact"})
+    warehouses: dict[str, str] = {"wraps": "clickhouse", "wraps before digits are cut": "snowflake"}
+    return replace(
+        REQUIREMENT,
+        warehouse=warehouses[past],
+        asks=Step("round", (total,), wide, {"digits": -1, "rounding": rounding, "past": past}),
+        columns={"A": wide, "B": wide},
+        answer_type=wide,
+    )
+
+
+def _quotient(dividend: str, divisor: str) -> str:
     with localcontext(prec=60):
-        return format(
-            (Decimal(dividend) / Decimal(divisor)).quantize(Decimal("1e-8"), ROUND_HALF_UP), "f"
-        )
+        exact: Decimal = Decimal(dividend) / Decimal(divisor)
+        return format(exact.quantize(Decimal("1e-8"), ROUND_HALF_UP), "f")
 
 
 def _shown(kind: NumberType) -> dict[str, Any]:

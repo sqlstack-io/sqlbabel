@@ -2,9 +2,7 @@
 
 use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::main::safe_divide::safe_divide;
-use sqlbabel_tree::operations::models::{
-    DivideResult, OnZero, Operation, PastRounding, PastType, Steps,
-};
+use sqlbabel_tree::operations::models::{OnZero, Operation, PastRounding, PastType, Steps};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::extreme::extreme;
@@ -23,12 +21,9 @@ use crate::recipes::_helpers::operators::whole_divide::{remainder, whole_divide}
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
     match operation {
         Operation::ExactDivide {
-            dividend,
-            divisor,
-            result: DivideResult::Fixed(result),
-            rounding,
-            on_zero: on_zero @ (OnZero::Error | OnZero::NullOrTooLarge),
-        } => divide(dividend, divisor, result, rounding, on_zero),
+            on_zero: OnZero::Error | OnZero::NullOrTooLarge,
+            ..
+        } => divide(operation),
         Operation::Arithmetic {
             operator,
             left,
@@ -41,6 +36,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             digits,
             rounding,
             result,
+            past: PastRounding::Error,
         } => round(value, digits, rounding, result),
         Operation::Negate {
             past: PastType::Error,
@@ -119,6 +115,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Absolute { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
+        | Operation::Round { .. }
         | Operation::MayHideFailure(_) => None,
     }
 }

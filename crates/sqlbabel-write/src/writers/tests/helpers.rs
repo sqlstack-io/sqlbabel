@@ -321,6 +321,34 @@ pub(crate) fn whole_sum() -> Node {
     }
 }
 
+/// A sum of two 38-digit columns rounded to tens, which gives a number of the other sign past 38 digits.
+pub(crate) fn wrapping_round(past: PastRounding) -> Node {
+    Node::Operation {
+        operation: Operation::Round {
+            value: MOST_DIGITS,
+            digits: -1,
+            rounding: Rounding::HalfAwayFromZero,
+            result: MOST_DIGITS,
+            past,
+        },
+        operands: vec![whole_sum()],
+    }
+}
+
+/// `node`, of 38 digits, plus a column of the same type.
+pub(crate) fn plus_column(node: Node) -> Node {
+    Node::Operation {
+        operation: Operation::Arithmetic {
+            operator: Operator::Add,
+            left: MOST_DIGITS,
+            right: MOST_DIGITS,
+            result: MOST_DIGITS,
+            steps: Steps::Exact,
+        },
+        operands: vec![node, plain_column("c")],
+    }
+}
+
 /// ClickHouse's minus sign before `value`.
 pub(crate) fn wrapping_negate(value: Node) -> Node {
     Node::Operation {

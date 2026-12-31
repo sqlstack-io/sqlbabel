@@ -169,6 +169,7 @@ EXACT_STEPS: str = "exact"
 PAST: str = "past"
 WRAPS: str = "wraps"
 MULTIPLE_BELOW: str = "multiple below"
+WRAPS_BEFORE_CUT: str = "wraps before digits are cut"
 DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: ERROR, NAN: NO_NAN}
 SIGNED_128: str = "signed 128-bit"
 SETTINGS: dict[str, tuple[str, ...]] = {
@@ -196,7 +197,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
         MAX_ULPS,
         MAX_ULPS_NEAR_ONE,
     ),
-    ROUND: (DIGITS, ROUNDING),
+    ROUND: (DIGITS, ROUNDING, PAST),
     **dict.fromkeys(EXTREMES, (NULLS,)),
     **dict.fromkeys(FLOAT_EXTREMES, (NULLS, NAN)),
     NEGATE_WHOLE: (PAST,),
@@ -223,6 +224,7 @@ QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
 MISSED_ZERO: str = "divide by zero that went unnoticed"
 WRAPPED: str = "ClickHouse answer that wrapped round"
 WRAPPED_PMOD: str = "Databricks pmod that wrapped round"
+WRAPPED_ROUNDING: str = "rounding past 38 digits that wrapped round"
 ROUNDED_DOWN: str = "ClickHouse rounded down on unsigned overflow"
 TOO_LARGE: str = "answer too large for its type"
 TOO_LARGE_ELSEWHERE: str = "answer too large for the other warehouse"

@@ -4,7 +4,7 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::main::exact_rounded::exact_rounded;
-use sqlbabel_tree::operations::models::{DecimalType, Operation, Rounding};
+use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Rounding};
 use sqlbabel_tree::tree::main::may_pass_digits::may_pass_digits;
 use sqlbabel_tree::tree::models::{ColumnType, Node, TypedColumn, Unread};
 
@@ -25,7 +25,7 @@ const FUNCTIONS: [(&str, Rounding); 6] = [
     ("TRUNCATE", Rounding::TowardZero),
 ];
 
-/// `ROUND` with a third argument says how it treats halves. Snowflake can turn a calculated number past 38 digits into one of the other sign when it rounds it, without an error, so a calculation that allows one is not read. `TRUNC` does not.
+/// `ROUND` with a third argument says how it treats halves. Snowflake can turn a calculated number past 38 digits into one of the other sign when it rounds it, without an error, which the tree says. `TRUNC` does not.
 pub(crate) fn round(
     call: &Function,
     columns: &[TypedColumn],
@@ -52,9 +52,11 @@ pub(crate) fn round(
     };
     exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
     let cuts = i16::from(digits) < i16::from(decimal.scale);
-    if cuts && rounding != Rounding::TowardZero && may_pass_digits(&node, MAX_PRECISION) {
-        return Err(Unread::UnsupportedTypes);
-    }
+    let past = if cuts && may_pass_digits(&node, MAX_PRECISION) {
+        past(decimal, digits, rounding)?
+    } else {
+        PastRounding::Error
+    };
     let result = answer_type(decimal, digits);
     let node = Node::Operation {
         operation: Operation::Round {
@@ -62,10 +64,22 @@ pub(crate) fn round(
             digits,
             rounding,
             result,
+            past,
         },
         operands: vec![node],
     };
     Ok((node, ColumnType::Decimal(result)))
+}
+
+/// What rounding a number past 38 digits does. `TRUNC` is right, and so are `FLOOR` and `CEIL` of a number with decimals. Rounding a half away at the 38th digit to the even one fails even where the answer is 0, so that is not read.
+fn past(value: DecimalType, digits: i8, rounding: Rounding) -> Result<PastRounding, Unread> {
+    let cut = i16::from(value.scale) - i16::from(digits);
+    match rounding {
+        Rounding::TowardZero => Ok(PastRounding::Error),
+        Rounding::Down | Rounding::Up if value.scale > 0 => Ok(PastRounding::Error),
+        Rounding::HalfToEven if cut >= i16::from(MAX_PRECISION) => Err(Unread::UnsupportedTypes),
+        _ => Ok(PastRounding::WrapsBeforeCut),
+    }
 }
 
 /// One digit more than the value has, even when digits are only cut off, or the value's own type when none are.

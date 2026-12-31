@@ -1,7 +1,7 @@
 //! `exact_divide`: Databricks's SQL for an exact divide.
 
 use sqlbabel_tree::operations::main::settled_decimals::settled_decimals;
-use sqlbabel_tree::operations::models::{DecimalType, OnZero, Rounding};
+use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::operators::long_divide::long_divide;
@@ -10,13 +10,17 @@ use crate::recipes::_helpers::operators::long_divide::long_divide;
 const MAX_PRECISION: u8 = 38;
 
 /// A divide that fails on zero, or one that is NULL there and for an answer too large.
-pub(crate) fn divide(
-    dividend: DecimalType,
-    divisor: DecimalType,
-    result: DecimalType,
-    rounding: Rounding,
-    on_zero: OnZero,
-) -> Option<Vec<Piece>> {
+pub(crate) fn divide(operation: Operation) -> Option<Vec<Piece>> {
+    let Operation::ExactDivide {
+        dividend,
+        divisor,
+        result: DivideResult::Fixed(result),
+        rounding,
+        on_zero,
+    } = operation
+    else {
+        return None;
+    };
     if on_zero == OnZero::NullOrTooLarge {
         return try_divide(dividend, divisor, result, rounding);
     }

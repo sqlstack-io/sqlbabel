@@ -1,6 +1,6 @@
 use sqlbabel_tree::operations::models::{
     BelowZero, DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero, Operation, Operator,
-    PastType, Rounding, Steps, ToFloatRule,
+    PastRounding, PastType, Rounding, Steps, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
@@ -9,14 +9,16 @@ use sqlbabel_tree::writing::models::Warehouse;
 use crate::writers::constants::{
     FLOAT_LIMITS, LONG_DIGITS, MISSED_ZERO, NULL_OVER_ZERO, NULL_WHEN_LARGE, POWER_DIGITS,
     QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD,
+    WRAPPED_ROUNDING,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
     column_times_divide, digit_divide, divide_to_one_decimal, float_divide, float_power,
-    greatest_beside_digit, plain_column, postgres_arithmetic, postgres_divide, safe_divide,
-    unsigned_round, whole_add, whole_sum, wrapping_negate, wrapping_pmod,
+    greatest_beside_digit, plain_column, plus_column, postgres_arithmetic, postgres_divide,
+    safe_divide, unsigned_round, whole_add, whole_sum, wrapping_negate, wrapping_pmod,
+    wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -316,6 +318,49 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             expected_differences: Err(Refusal::OnlyWithDifference {
                 operation: "remainder",
                 difference: WRAPPED_PMOD.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "elsewhere a rounding that wraps on ClickHouse is right, which is named",
+            node: wrapping_round(PastRounding::Wraps),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![TOO_LARGE, WRAPPED_ROUNDING]),
+        },
+        DifferenceTestCase {
+            description: "Snowflake's wrong numbers are not ClickHouse's",
+            node: wrapping_round(PastRounding::WrapsBeforeCut),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![TOO_LARGE, WRAPPED_ROUNDING]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that rounding",
+            node: wrapping_round(PastRounding::Wraps),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "round",
+                difference: WRAPPED_ROUNDING.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "strict refuses Snowflake's as well",
+            node: wrapping_round(PastRounding::WrapsBeforeCut),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "round",
+                difference: WRAPPED_ROUNDING.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "a sum would carry that wrong number on",
+            node: plus_column(wrapping_round(PastRounding::Wraps)),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "calculating with a rounding that may wrap round",
             }),
         },
         DifferenceTestCase {
