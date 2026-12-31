@@ -911,3 +911,16 @@ letters = "small"
 types = [
   { a = "int64", b = "int64", inner = "int64", result = "text" },
 ]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.string.format"]
+sql = "FORMAT('%o', a - 1)"
+operation = "digits of a whole number"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "1"] }]
+constant_type = "int64"
+base = 8
+below_zero = "minus sign"
+types = [
+  { a = "int64", inner = "int64", result = "text" },
+]
