@@ -15,7 +15,7 @@ const BINARY: u8 = 2;
 /// The bits of a HUGEINT.
 const LONGEST: u16 = 128;
 
-/// `hex` and `bin` make every number a 64-bit one first, or a 128-bit one where it is larger. `to_base` writes any base and fails below zero.
+/// `hex` and `bin` make every number a 64-bit one first, or a 128-bit one where it is larger. `to_base` writes any base and fails below zero. The lowest number's digits are worked out from it, not written: DuckDB compares `a + 1` with a number without adding, so nothing else would notice a sum too large.
 pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
     let Operation::WholeDigits {
         value,
@@ -41,7 +41,7 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
             around("(", pieces, ")")
         }
         (8, DigitsBelowZero::MinusSign) if value.signed && takes => filled(
-            "(CASE WHEN # < 0 THEN '-' ELSE '' END || CASE WHEN # < -9223372036854775807 THEN '1000000000000000000000' ELSE to_base(abs(CAST(# AS BIGINT)), 8) END)",
+            "(CASE WHEN # < 0 THEN '-' ELSE '' END || CASE WHEN # < -9223372036854775807 THEN '1' || to_base(# & 9223372036854775807, 8, 21) ELSE to_base(abs(CAST(# AS BIGINT)), 8) END)",
         ),
         (_, DigitsBelowZero::MinusSign) if value.signed => return None,
         (2 | 16, DigitsBelowZero::Bits(bits)) if value.signed => own(base, held(value, bits)?),
