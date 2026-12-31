@@ -10,7 +10,11 @@ from scripts.form_progress.main.float_row import float_row
 from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.models import Requirement, WorkedFloat
 from scripts.form_progress.types import Answer
-from tests.unit.scripts.form_progress._test_types import NegativeRootTestCase, SquareRootTestCase
+from tests.unit.scripts.form_progress._test_types import (
+    ExtremeRowTestCase,
+    NegativeRootTestCase,
+    SquareRootTestCase,
+)
 
 _FILE: str = """
 form = "Square root"
@@ -99,6 +103,18 @@ def test_given_a_root_that_fails_when_another_warehouse_answers_then_only_that_f
     assert outcome == test_case.expected_outcome
 
 
-def test_given_a_root_when_rows_are_asked_for_then_those_near_zero_and_near_a_middle_are() -> None:
-    assert {(_LEAST,), (_NEAR_HALF,), ("-0.0",)} <= set(required_rows(_REQUIREMENTS[_FAILS]))
-    assert {(_LEAST, "0"), (_NEAR_HALF, "0")} <= set(required_rows(_REQUIREMENTS["of a sum"]))
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ExtremeRowTestCase("just below zero", _FAILS, (_LEAST,)),
+        ExtremeRowTestCase("just below a middle", _FAILS, (_NEAR_HALF,)),
+        ExtremeRowTestCase("-0", _FAILS, ("-0.0",)),
+        ExtremeRowTestCase("a sum just below zero", "of a sum", (_LEAST, "0")),
+        ExtremeRowTestCase("a sum just below a middle", "of a sum", (_NEAR_HALF, "0")),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_root_when_rows_are_asked_for_then_those_near_zero_and_near_a_middle_are(
+    test_case: ExtremeRowTestCase,
+) -> None:
+    assert test_case.expected_row in required_rows(_REQUIREMENTS[test_case.sql])

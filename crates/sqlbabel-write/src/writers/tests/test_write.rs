@@ -1,6 +1,6 @@
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero, Operation, Operator, PastType,
-    Rounding, Steps, ToFloatRule,
+    BelowZero, DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero, Operation, Operator,
+    PastType, Rounding, Steps, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
@@ -620,6 +620,24 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             warehouse: Warehouse::Databricks,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![MISSED_ZERO]),
+        },
+        DifferenceTestCase {
+            description: "no difference covers a square root whose failure goes unnoticed",
+            node: Node::Operation {
+                operation: Operation::MayHideFailure(Hides::BesideNull),
+                operands: vec![float_divide(
+                    plain_column("a"),
+                    Node::Operation {
+                        operation: Operation::SquareRoot(BelowZero::Error),
+                        operands: vec![plain_column("b")],
+                    },
+                )],
+            },
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "a square root of a negative number that may go unnoticed",
+            }),
         },
         DifferenceTestCase {
             description: "strict refuses it and names it",
