@@ -214,7 +214,7 @@ databricks = { read = 7 }
 bigquery = { read = 3 }
 postgres = { read = 10 }
 clickhouse = { read = 15 }
-duckdb = { read = 11 }
+duckdb = { read = 12 }
 
 [count-the-1-bits-in-a-number.directions]
 "snowflake to snowflake" = {}
@@ -247,12 +247,12 @@ duckdb = { read = 11 }
 "clickhouse to postgres" = { exact = 11, refused = 4 }
 "clickhouse to clickhouse" = { exact = 15 }
 "clickhouse to duckdb" = { exact = 12, refused = 3 }
-"duckdb to snowflake" = { exact = 9, overflow_differs = 1, refused = 1 }
-"duckdb to databricks" = { exact = 10, refused = 1 }
-"duckdb to bigquery" = { exact = 9, overflow_differs = 1, refused = 1 }
-"duckdb to postgres" = { exact = 10, refused = 1 }
-"duckdb to clickhouse" = { exact = 11 }
-"duckdb to duckdb" = { exact = 11 }
+"duckdb to snowflake" = { exact = 10, overflow_differs = 1, refused = 1 }
+"duckdb to databricks" = { exact = 11, refused = 1 }
+"duckdb to bigquery" = { exact = 10, overflow_differs = 1, refused = 1 }
+"duckdb to postgres" = { exact = 11, refused = 1 }
+"duckdb to clickhouse" = { exact = 12 }
+"duckdb to duckdb" = { exact = 12 }
 
 [divide-0-on-zero-or-null.not_covered]
 "a floating-point column" = "next, with floating-point rows"

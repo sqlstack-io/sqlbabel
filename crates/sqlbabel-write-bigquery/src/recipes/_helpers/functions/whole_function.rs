@@ -34,7 +34,22 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
         } => safe_negate(value, result),
         Operation::WholeDigits { .. } => whole_digits(operation),
         Operation::WholeReplace { replaced, with, .. } => Some(replaced_whole(replaced, with)),
-        Operation::WholeWithin(kind) => whole_within(kind, filled("ERROR('number out of range')")),
+        Operation::WholeWithin(kind) => {
+            whole_within(kind, filled("ERROR('number out of range')")).map(with_long_numbers)
+        }
         _ => None,
     }
+}
+
+/// BigQuery reads bare digits as an INT64, and fails on more than one holds. A longer number is written as a BIGNUMERIC.
+fn with_long_numbers(pieces: Vec<Piece>) -> Vec<Piece> {
+    pieces
+        .into_iter()
+        .flat_map(|piece| match piece {
+            Piece::Number(number) if i64::try_from(number).is_err() => {
+                vec![Piece::Sql("BIGNUMERIC '"), piece, Piece::Sql("'")]
+            }
+            _ => vec![piece],
+        })
+        .collect()
 }
