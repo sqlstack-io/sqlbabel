@@ -20,6 +20,9 @@ claim = "a number that can be below zero, in lgamma on ClickHouse"
 warehouse = "clickhouse"
 refused = [
   { sql = "lgamma(a)", a = "float64" },
+  { sql = "lgamma(a)", a = "int8" },
+  { sql = "lgamma(a)", a = "int16" },
+  { sql = "lgamma(a)", a = "int32" },
   { sql = "lgamma(a)", a = "int64" },
   { sql = "lgamma(a)", a = [10, 2] },
 ]
