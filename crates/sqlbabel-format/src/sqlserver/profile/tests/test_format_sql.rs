@@ -5,6 +5,49 @@ use crate::sqlserver::profile::constants::{BATCH_SEPARATOR_FAILURE, OPAQUE_STATE
 use crate::sqlserver::profile::tests::test_types;
 
 #[test]
+fn given_xml_collections_when_formatting_then_the_statement_tree_survives() {
+    let test_cases = [test_types::TypeNameTestCase {
+        description: "type arguments do not make a function call",
+        expected_names: &["xml(dbo.Orders)", "XmL(DOCUMENT dbo.Orders)", "xml(date)"],
+        statements: &[
+            "SELECT CAST(NULL AS ?)",
+            "SELECT CONVERT(?, NULL)",
+            "CREATE TABLE orders(v ?)",
+            "CREATE TABLE orders(id int, [data] ?)",
+        ],
+    }];
+    for test_case in test_cases {
+        for statement in test_case.statements {
+            for (index, name) in test_case.expected_names.iter().enumerate() {
+                let sql = statement.replace('?', name);
+                let formatted = format_outcome(&sql, FormatDialect::SqlServer, None)
+                    .expect(test_case.description);
+                assert!(
+                    formatted.contains(test_case.expected_names[index]),
+                    "{}: {sql} became {formatted}",
+                    test_case.description
+                );
+                let before =
+                    sqlbabel_parse::sqlserver::parse_strict(&sql).expect(test_case.description);
+                let after = sqlbabel_parse::sqlserver::parse_strict(&formatted)
+                    .expect(test_case.description);
+                assert_eq!(
+                    before.statements, after.statements,
+                    "{}: {sql}",
+                    test_case.description
+                );
+                assert_eq!(
+                    format_outcome(&formatted, FormatDialect::SqlServer, None),
+                    Ok(formatted),
+                    "{}: {sql}",
+                    test_case.description
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn given_user_type_identifiers_when_formatting_then_their_case_survives_reformatting() {
     let test_cases = [
         test_types::TypeNameTestCase {
