@@ -287,3 +287,21 @@ class MathsStepsTestCase:
     number: str
     target: str
     expected_steps: int
+
+
+@dataclass(frozen=True)
+class LargestTestCase:
+    description: str
+    sql: str
+    row: Row
+    target: str
+    differences: list[str]
+    expected_allowed: bool
+
+
+@dataclass(frozen=True)
+class LargestPairTestCase:
+    description: str
+    pair: tuple[Answer, Answer]
+    row: Row
+    expected_verdict: str

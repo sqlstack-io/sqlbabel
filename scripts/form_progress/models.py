@@ -73,6 +73,7 @@ class WorkedFloat:
     too_large: bool
     base: float | None = None
     function: str | None = None
+    steps_past: int | None = None
 
 
 @dataclass(frozen=True)

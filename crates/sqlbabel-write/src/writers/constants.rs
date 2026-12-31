@@ -75,7 +75,7 @@ pub const WRAPPED_ROUNDING: KnownDifference = KnownDifference {
 /// Warehouses do different things with an answer outside what floating point holds. Named even where only exact SQL is allowed: no other number changes.
 pub const FLOAT_LIMITS: KnownDifference = KnownDifference {
     name: "outside what floating point holds",
-    reason: "An answer too large for floating point is infinity on some warehouses and an error on others. One too close to zero is zero, except on PostgreSQL, where it is an error. Every other answer is the same.",
+    reason: "An answer too large for floating point is infinity on some warehouses and an error on others. One too close to zero is zero, except on PostgreSQL, where it is an error. A `hypot` whose exact answer is just past the largest number may be that number on one and infinity on another. Every other answer is the same.",
     largest_gap: "none: at least one side fails",
 };
 
@@ -103,7 +103,7 @@ pub const POWER_DIGITS: KnownDifference = KnownDifference {
 /// The last digits of the other maths functions differ too.
 pub const MATHS_DIGITS: KnownDifference = KnownDifference {
     name: "last digits of a maths function",
-    reason: "Warehouses do not agree on the last digits of functions such as `hypot`, `log1p`, `sec` and `csc`, and none promises them. The limits are the most that was measured on real warehouses, and not a promise. 0, infinity, NaN, NULL and errors are the same.",
+    reason: "Warehouses do not agree on the last digits of functions such as `hypot`, `log1p`, `sec` and `csc`, and none promises them. The limits are the most that was measured on real warehouses, and not a promise. 0, infinity, NaN, NULL and errors are the same, except that a `hypot` one or two steps past the largest number may be that number and not infinity.",
     largest_gap: "measured: 4 neighbouring 64-bit floating-point numbers, at most 2 on each side. For a secant or cosecant of 10^12 or more in size, of an angle above 1, up to 150,002 (about the 11th digit) when one side is Snowflake or DuckDB, and 300,000 when both are",
 };
 

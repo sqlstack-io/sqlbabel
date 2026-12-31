@@ -501,6 +501,18 @@ pub(crate) fn float_power() -> Node {
     }
 }
 
+/// Databricks's `hypot`.
+pub(crate) fn long_side(left: Node, right: Node) -> Node {
+    Node::Operation {
+        operation: Operation::Maths(MathsRules {
+            function: MathsFunction::LongSide,
+            past: PastFloat::InfinityOrZero,
+            measured_max_ulps: 2,
+        }),
+        operands: vec![left, right],
+    }
+}
+
 /// Snowflake's `SEC`.
 pub(crate) fn float_secant() -> Node {
     Node::Operation {

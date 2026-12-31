@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 
 from scripts.form_progress._helpers.floats import float_answer
@@ -136,6 +138,13 @@ def test_given_a_power_when_worked_out_then_each_special_case_follows_its_own_se
         ),
         PowerDigitsTestCase("the other sign", ("2", "3"), -8.0, "clickhouse", "wrong"),
         PowerDigitsTestCase("0 for a tiny one", ("2", "-1074"), 0.0, "clickhouse", "wrong"),
+        PowerDigitsTestCase(
+            "the largest number for infinity",
+            ("10", "400"),
+            sys.float_info.max,
+            "clickhouse",
+            "wrong",
+        ),
     ),
     ids=lambda case: case.description,
 )
