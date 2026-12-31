@@ -30,7 +30,7 @@ hides = "beside NULL"
 past = "error or zero"
 types = [{ a = "float64", b = "float64", inner = "float64", result = "float64" }]
 """
-_MARKED, _PLAIN, _BESIDE_NULL, _FLOAT = parse_requirements(
+_MARKED, _PLAIN, _BESIDE_NULL, _FLOAT, _SAFE = parse_requirements(
     'form = "Multiply"\n'
     + _ENTRY
     + f'hides = "beside zero or NULL"\ntypes = {_TYPES}\n'
@@ -39,6 +39,8 @@ _MARKED, _PLAIN, _BESIDE_NULL, _FLOAT = parse_requirements(
     + _ENTRY
     + f'hides = "beside NULL"\ntypes = {_TYPES}\n'
     + _FLOAT_ENTRY
+    + _ENTRY.replace('on_zero = "error"', 'on_zero = "NULL"')
+    + f'hides = "beside zero or NULL"\ntypes = {_TYPES}\n'
 )
 _BY_ZERO: Answer = {"error": "division by zero"}
 
@@ -55,6 +57,7 @@ _BY_ZERO: Answer = {"error": "division by zero"}
         MissedZeroTestCase("the other one answers", _MARKED, ("1", "0"), "0", "7", False),
         MissedZeroTestCase("beside NULL, NULL", _BESIDE_NULL, ("1", "0"), None, _BY_ZERO, True),
         MissedZeroTestCase("beside NULL, 0", _BESIDE_NULL, ("1", "0"), "0", _BY_ZERO, False),
+        MissedZeroTestCase("a safe divide", _SAFE, ("1", "0"), None, _BY_ZERO, False),
         MissedZeroTestCase("floats, NULL", _FLOAT, ("1", "0"), None, _BY_ZERO, True),
         MissedZeroTestCase("floats, NaN", _FLOAT, ("1", "0"), "NaN", _BY_ZERO, False),
         MissedZeroTestCase("floats, NULL over 0", _FLOAT, (None, "0"), None, _BY_ZERO, False),

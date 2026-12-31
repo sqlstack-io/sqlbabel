@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Any
 
 from scripts.form_progress.models import Requirement, Shown
@@ -110,3 +111,11 @@ class MissedZeroTestCase:
     own: Answer
     theirs: Answer
     expected_missed: bool
+
+
+@dataclass(frozen=True)
+class SafeDivideTestCase:
+    description: str
+    on_zero: str
+    row: Row
+    expected: Fraction | None
