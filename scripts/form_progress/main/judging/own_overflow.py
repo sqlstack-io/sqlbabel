@@ -34,8 +34,6 @@ def is_own_overflow(
     differences: frozenset[str],
 ) -> bool:
     """Whether `warehouse` fails, or gives infinity or zero, where a step is past the limits."""
-    if answer is None or not float_answer(requirement=requirement, row=row).past:
-        return True
     freely, worked = (
         float_answer(
             requirement=replace(
@@ -46,8 +44,10 @@ def is_own_overflow(
         )
         for limits in (None, warehouse)
     )
-    if OUT_OF_RANGE in freely.errors:
+    if OUT_OF_RANGE in freely.errors or not freely.past:
         return True
+    if answer is None:
+        return OUT_OF_RANGE not in worked.errors
     if isinstance(answer, dict):
         return answer["error"] in worked.errors
     stops_early: bool = worked.steps_past is not None and float(answer) != worked.number
