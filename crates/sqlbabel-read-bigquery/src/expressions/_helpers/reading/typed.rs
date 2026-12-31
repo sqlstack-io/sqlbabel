@@ -37,12 +37,13 @@ pub(crate) fn typed(
 ) -> Result<(Node, Kind), Unread> {
     if let Some((prefixed, call)) = safe_prefix(expression) {
         return match (prefixed, asked(&call)) {
-            (Prefixed::NullOnZero, Some((asked, left, right))) => whole_divide(
-                asked,
-                typed(left, columns)?,
-                typed(right, columns)?,
-                OnZero::Null,
-            ),
+            (Prefixed::NullOnZero, Some((asked, left, right))) => {
+                let (left, right) = (typed(left, columns)?, typed(right, columns)?);
+                if [&left.0, &right.0].into_iter().any(is_operation) {
+                    return Err(Unread::Unsupported);
+                }
+                whole_divide(asked, left, right, OnZero::Null)
+            }
             (Prefixed::NullOnZero, None) => Err(Unread::Unsupported),
             (Prefixed::Unchanged, _) => typed(&call, columns),
         };
