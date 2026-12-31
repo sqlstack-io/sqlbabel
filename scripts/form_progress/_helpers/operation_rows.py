@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from decimal import Decimal
 from fractions import Fraction
+from itertools import product
 
 from scripts.form_progress._helpers.meaning import kept_elsewhere
 from scripts.form_progress._helpers.steps import column_of, constant_of, kind_of, steps_of
 from scripts.form_progress.constants import (
     AS_DECIMAL,
     AS_FLOAT,
+    BESIDE_ROUNDED,
     DIVIDE,
-    FLOAT_DIVIDE,
     FLOAT_OPERATIONS,
     MULTIPLY,
     ROUND_FLOAT,
@@ -34,7 +35,7 @@ from scripts.form_requirements.main.float_rounding import float_rounding
 from scripts.form_requirements.main.halfway_steps import halfway_steps
 from scripts.form_requirements.main.inner_rounding_cases import inner_rounding_cases
 from scripts.form_requirements.main.product_pairs import product_pairs
-from scripts.form_requirements.main.rounded_quotients import rounded_quotients
+from scripts.form_requirements.main.rounded_pairs import rounded_pairs
 from scripts.form_requirements.main.sum_pairs import sum_pairs
 from scripts.form_requirements.main.turning_points import turning_points
 from scripts.form_requirements.main.whole_extremes import whole_extremes
@@ -101,25 +102,27 @@ def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
 
 
 def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
-    """The rows of a rounded column, or of the rounded quotient of two columns of one type."""
+    """The rows of a rounded column, or of a rounded sum or quotient of two columns of one type."""
+    names: list[str] = list(requirement.columns)
     kinds: list[NumberType] = list(requirement.columns.values())
     (operand,) = step.operands
-    if len(kinds) == 1:
-        plain: bool = column_of(operand=operand, requirement=requirement) is not None
-        (kind,) = kinds
-        return (
-            [(value,) for value in float_rounding(kind)]
-            if plain and isinstance(kind, FloatType)
-            else []
-        )
-    if not isinstance(operand, Step) or operand.operation != FLOAT_DIVIDE:
+    name: str | None = column_of(operand=operand, requirement=requirement)
+    if name:
+        kind: NumberType = requirement.columns[name]
+        values: tuple[str, ...] = float_rounding(kind) if isinstance(kind, FloatType) else ()
+        if len(names) == 1:
+            return [(value,) for value in values]
+        pairs: list[tuple[str, str]] = list(product(BESIDE_ROUNDED, values))
+        return [(one, other) if name == names[1] else (other, one) for one, other in pairs]
+    if not isinstance(operand, Step) or kinds[0] != kinds[-1]:
         return []
     sides: list[str | None] = [
         column_of(operand=one, requirement=requirement) for one in operand.operands
     ]
-    if sides != list(requirement.columns) or kinds[0] != kinds[1]:
+    if sides != names:
         return []
-    return list(rounded_quotients(kinds[0]))
+    operator: str = FLOAT_OPERATIONS.get(operand.operation, "")
+    return list(rounded_pairs(operator=operator, kind=kinds[0]))
 
 
 def _halfway_rows(*, requirement: Requirement, step: Step, place: int | None) -> list[Row]:

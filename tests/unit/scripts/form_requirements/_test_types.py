@@ -67,8 +67,9 @@ class FloatRoundingTestCase:
 
 
 @dataclass(frozen=True)
-class FloatQuotientTestCase:
+class FloatRoundedPairTestCase:
     description: str
+    operator: str
     kind: DecimalType | FloatType
     expected_pairs: set[tuple[str, str]]
 

@@ -10,11 +10,11 @@ from scripts.form_requirements.main.as_float import as_float
 from scripts.form_requirements.main.float_result import float_result
 from scripts.form_requirements.main.float_rounding import float_rounding
 from scripts.form_requirements.main.halfway_steps import halfway_steps
-from scripts.form_requirements.main.rounded_quotients import rounded_quotients
+from scripts.form_requirements.main.rounded_pairs import rounded_pairs
 from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
 from tests.unit.scripts.form_requirements._test_types import (
-    FloatQuotientTestCase,
     FloatResultTestCase,
+    FloatRoundedPairTestCase,
     FloatRoundingTestCase,
     HalfwayTestCase,
 )
@@ -117,8 +117,9 @@ def test_given_a_float_type_when_rounding_is_tested_then_every_kind_of_half_is_t
 @pytest.mark.parametrize(
     "test_case",
     (
-        FloatQuotientTestCase(
+        FloatRoundedPairTestCase(
             "2.5 and the numbers beside it, both signs, and a negative zero",
+            "divide",
             _DOUBLE,
             {
                 ("5.0", "2.0"),
@@ -128,8 +129,9 @@ def test_given_a_float_type_when_rounding_is_tested_then_every_kind_of_half_is_t
                 ("-0.0", "2.0"),
             },
         ),
-        FloatQuotientTestCase(
+        FloatRoundedPairTestCase(
             "2.5 over a large divisor, one last decimal either way",
+            "divide",
             DecimalType(10, 2),
             {
                 ("5000000.00", "2000000.00"),
@@ -137,10 +139,25 @@ def test_given_a_float_type_when_rounding_is_tested_then_every_kind_of_half_is_t
                 ("-5000000.01", "2000000.00"),
             },
         ),
+        FloatRoundedPairTestCase(
+            "sums at 0.5, just below it, and rounded up to it",
+            "add",
+            _DOUBLE,
+            {
+                ("0.5", "0.0"),
+                ("-0.5", "-0.0"),
+                ("0.49999999999999994", "0.0"),
+                ("0.49999999999999994", "5.551115123125783e-17"),
+                ("1.5", "-1.0"),
+            },
+        ),
     ),
     ids=lambda case: case.description,
 )
-def test_given_a_rounded_quotient_when_pairs_are_made_then_both_sides_of_a_half_are_there(
-    test_case: FloatQuotientTestCase,
+def test_given_a_rounded_calculation_when_pairs_are_made_then_both_sides_of_a_half_are_there(
+    test_case: FloatRoundedPairTestCase,
 ) -> None:
-    assert test_case.expected_pairs <= set(rounded_quotients(test_case.kind))
+    pairs: tuple[tuple[str, str], ...] = rounded_pairs(
+        operator=test_case.operator, kind=test_case.kind
+    )
+    assert test_case.expected_pairs <= set(pairs)

@@ -129,3 +129,4 @@ OUTCOMES: tuple[str, ...] = (
     WRONG,
 )
 REFUSALS: tuple[str, ...] = ("Unsupported", "UnsupportedTypes")
+BESIDE_ROUNDED: tuple[str, ...] = ("1", "-2.5", "NaN")
