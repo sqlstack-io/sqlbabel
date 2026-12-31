@@ -348,6 +348,7 @@ class DigitsTestCase:
     """What a warehouse may answer for one row where the answer is text."""
 
     description: str
+    sql: str
     row: tuple[str | None, ...]
     expected_answers: list[str | dict[str, str] | None]
 

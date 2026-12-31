@@ -37,6 +37,7 @@ use crate::writers::_helpers::narrowed::{
 use crate::writers::_helpers::own_conversion::{converts_itself, extreme_of_decimals};
 use crate::writers::_helpers::power::is_inexact;
 use crate::writers::_helpers::replacement::fails_unneeded;
+use crate::writers::_helpers::shown_bits::in_shown_bits;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MATHS_DIGITS, MAX_PRECISION,
@@ -174,6 +175,7 @@ fn settle_inside(
         target.warehouse,
     );
     written = without_needless_null(written, &operands);
+    written = in_shown_bits(written, &operands, target.warehouse);
     if !inside {
         written = extreme_of_decimals(written);
     }

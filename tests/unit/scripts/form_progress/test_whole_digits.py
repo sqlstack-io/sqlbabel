@@ -71,6 +71,16 @@ operands = [{ operation = "add whole numbers", operands = ["a", "a"] }]
 base = 16
 below_zero = { bits = 32 }
 types = [{ a = "int32", inner = "int32", result = "text" }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["hex"]
+sql = "of a sum in 64"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "a"] }]
+base = 16
+below_zero = { bits = 64 }
+types = [{ a = "int32", inner = "int32", result = "text" }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
 _BELOW: dict[str, str] = {"error": "number below zero"}
@@ -127,16 +137,24 @@ def test_given_digits_when_their_own_warehouse_answers_then_only_the_exact_text_
 @pytest.mark.parametrize(
     "test_case",
     (
-        DigitsTestCase("a sum that fits", ("1",), ["2"]),
-        DigitsTestCase("a sum too large there", ("2147483647",), ["FFFFFFFE", _PAST]),
-        DigitsTestCase("NULL", (None,), [None]),
+        DigitsTestCase("a sum that fits", "of a sum", ("1",), ["2"]),
+        DigitsTestCase("a sum its bits do not hold", "of a sum", ("2147483647",), [_PAST]),
+        DigitsTestCase("one below zero", "of a sum", ("-2147483648",), [_PAST]),
+        DigitsTestCase("NULL", "of a sum", (None,), [None]),
+        DigitsTestCase("more bits hold it", "of a sum in 64", ("2147483647",), ["FFFFFFFE", _PAST]),
+        DigitsTestCase(
+            "and one below zero",
+            "of a sum in 64",
+            ("-2147483648",),
+            ["FFFFFFFF00000000", _PAST],
+        ),
     ),
     ids=lambda case: case.description,
 )
 def test_given_digits_of_a_sum_when_another_warehouse_answers_then_only_a_large_one_may_differ(
     test_case: DigitsTestCase,
 ) -> None:
-    requirement: Requirement = _REQUIREMENTS["of a sum"]
+    requirement: Requirement = _REQUIREMENTS[test_case.sql]
     assert isinstance(requirement.asks, Step)
     found: list[str | dict[str, str] | None] = text_answers(
         requirement=requirement, step=requirement.asks, row=test_case.row, is_own=False

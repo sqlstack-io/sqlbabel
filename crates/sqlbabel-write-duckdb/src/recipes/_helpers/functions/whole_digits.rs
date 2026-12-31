@@ -27,6 +27,9 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
     else {
         return None;
     };
+    if value.signed && matches!(below_zero, DigitsBelowZero::Bits(bits) if value.bits > bits) {
+        return None;
+    }
     column_type(value)?;
     let takes = value.bits < MOST || (value.signed && value.bits == MOST);
     let digits = match (base, below_zero) {
@@ -38,7 +41,7 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
             around("(", pieces, ")")
         }
         (8, DigitsBelowZero::MinusSign) if value.signed && takes => filled(
-            "(CASE WHEN # < 0 THEN '-' ELSE '' END || CASE WHEN # < -9223372036854775807 THEN '1000000000000000000000' ELSE to_base(abs(#), 8) END)",
+            "(CASE WHEN # < 0 THEN '-' ELSE '' END || CASE WHEN # < -9223372036854775807 THEN '1000000000000000000000' ELSE to_base(abs(CAST(# AS BIGINT)), 8) END)",
         ),
         (_, DigitsBelowZero::MinusSign) if value.signed => return None,
         (2 | 16, DigitsBelowZero::Bits(bits)) if value.signed => own(base, held(value, bits)?),

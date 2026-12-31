@@ -7,4 +7,5 @@ pub(crate) mod narrowed;
 pub(crate) mod own_conversion;
 pub(crate) mod power;
 pub(crate) mod replacement;
+pub(crate) mod shown_bits;
 pub(crate) mod whole_digits;

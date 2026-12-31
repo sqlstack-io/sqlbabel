@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 41
+forms_with_requirements = 42
 forms_finished = 0
 
 [absolute-value.readers]
@@ -2087,3 +2087,64 @@ duckdb = { read = 55 }
 "duckdb to postgres" = { exact = 51, known_difference = 3, overflow_differs = 1 }
 "duckdb to clickhouse" = { exact = 53, overflow_differs = 2 }
 "duckdb to duckdb" = { exact = 55 }
+
+[whole-number-to-binary-hex-or-another-base.not_covered]
+"ch.functions.encoding.bitmasktoarray" = "gives an array of powers of 2, which comes with arrays"
+"ch.functions.encoding.bitmasktolist" = "gives a list of powers of 2 as text, which are not digits"
+"ch.functions.encoding.bitpositionstoarray" = "gives an array of positions, which comes with arrays"
+"ch.functions.encoding.unbin" = "turns binary digits into bytes, which comes with Text to hex"
+"ch.functions.string.conv" = "takes the number as text, which comes with reading numbers from text"
+"bq.functions.string.to-hex" = "takes bytes, not a number, which comes with Text to hex"
+"dd.functions.text.unbin" = "turns binary digits into bytes, which comes with Text to hex"
+"dd.functions.blob.unbin" = "turns binary digits into bytes, which comes with Text to hex"
+"text, bytes, a decimal or floating point" = "their hex is that of the bytes they are stored in, not the digits of a number"
+"conv from a base other than 10 on Databricks" = "reads the digits of text, not a whole number"
+"zeros in front by a third argument or a format's width" = "waits for padding text"
+"a SMALLINT on PostgreSQL" = "PostgreSQL cannot choose between the function for 32 bits and the one for 64"
+"an unsigned or 128-bit number for to_base on DuckDB" = "DuckDB refuses what a BIGINT may not hold"
+
+[whole-number-to-binary-hex-or-another-base.readers]
+snowflake = {}
+databricks = { read = 35 }
+bigquery = { read = 5 }
+postgres = { read = 9 }
+clickhouse = { read = 26 }
+duckdb = { read = 35 }
+
+[whole-number-to-binary-hex-or-another-base.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = { exact = 22, overflow_differs = 1, refused = 12 }
+"databricks to databricks" = { exact = 35 }
+"databricks to bigquery" = { exact = 23, overflow_differs = 1, refused = 11 }
+"databricks to postgres" = { exact = 28, refused = 7 }
+"databricks to clickhouse" = { exact = 23, refused = 12 }
+"databricks to duckdb" = { exact = 28, refused = 7 }
+"bigquery to snowflake" = { exact = 3, overflow_differs = 1, refused = 1 }
+"bigquery to databricks" = { exact = 5 }
+"bigquery to bigquery" = { exact = 5 }
+"bigquery to postgres" = { exact = 5 }
+"bigquery to clickhouse" = { exact = 4, refused = 1 }
+"bigquery to duckdb" = { exact = 5 }
+"postgres to snowflake" = { exact = 6, overflow_differs = 1, refused = 2 }
+"postgres to databricks" = { exact = 9 }
+"postgres to bigquery" = { exact = 8, overflow_differs = 1 }
+"postgres to postgres" = { exact = 9 }
+"postgres to clickhouse" = { exact = 7, refused = 2 }
+"postgres to duckdb" = { exact = 9 }
+"clickhouse to snowflake" = { exact = 18, refused = 8 }
+"clickhouse to databricks" = { exact = 18, refused = 8 }
+"clickhouse to bigquery" = { exact = 16, refused = 10 }
+"clickhouse to postgres" = { exact = 18, refused = 8 }
+"clickhouse to clickhouse" = { exact = 26 }
+"clickhouse to duckdb" = { exact = 22, refused = 4 }
+"duckdb to snowflake" = { exact = 27, overflow_differs = 1, refused = 7 }
+"duckdb to databricks" = { exact = 31, refused = 4 }
+"duckdb to bigquery" = { exact = 26, overflow_differs = 1, refused = 8 }
+"duckdb to postgres" = { exact = 29, refused = 6 }
+"duckdb to clickhouse" = { exact = 32, refused = 3 }
+"duckdb to duckdb" = { exact = 35 }

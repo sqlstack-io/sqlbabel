@@ -134,6 +134,9 @@ operands = ["a"]
 base = 2
 below_zero = "minus sign"
 types = [
+  { a = "int8", result = "text" },
+  { a = "int16", result = "text" },
+  { a = "int32", result = "text" },
   { a = "int64", result = "text" },
 ]
 
@@ -182,6 +185,9 @@ operands = ["a"]
 base = 8
 below_zero = "minus sign"
 types = [
+  { a = "int8", result = "text" },
+  { a = "int16", result = "text" },
+  { a = "int32", result = "text" },
   { a = "int64", result = "text" },
 ]
 
@@ -230,6 +236,9 @@ operands = ["a"]
 base = 16
 below_zero = "minus sign"
 types = [
+  { a = "int8", result = "text" },
+  { a = "int16", result = "text" },
+  { a = "int32", result = "text" },
   { a = "int64", result = "text" },
 ]
 
@@ -790,6 +799,18 @@ base = 16
 below_zero = { bits = 64 }
 types = [
   { a = "int32", b = "int32", inner = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.hex"]
+sql = "hex(a + b)"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "text" },
 ]
 
 [[requirement]]

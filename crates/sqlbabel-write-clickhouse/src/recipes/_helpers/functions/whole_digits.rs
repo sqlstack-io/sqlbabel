@@ -21,6 +21,9 @@ pub(crate) fn whole_digits(operation: Operation) -> Option<Vec<Piece>> {
     else {
         return None;
     };
+    if value.signed && matches!(below_zero, DigitsBelowZero::Bits(bits) if value.bits > bits) {
+        return None;
+    }
     let (word, own_group) = match base {
         2 => ("bin(", 8),
         16 => ("hex(", 2),
