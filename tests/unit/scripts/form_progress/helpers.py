@@ -307,7 +307,7 @@ def direction_of(*, test_case: FloatRowTestCase, column: dict[str, Any]) -> str:
         shown=Shown(tree={}, unread=None, written={target: written}),
         target=target,
         answers={
-            "databricks": AnswerFile(
+            requirement.warehouse: AnswerFile(
                 {
                     (requirement.sql, tuple(requirement.columns.items())): SavedAnswers(
                         {test_case.row: test_case.own}, None
