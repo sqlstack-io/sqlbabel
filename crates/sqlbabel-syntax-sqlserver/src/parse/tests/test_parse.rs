@@ -24,6 +24,12 @@ fn given_invalid_zero_modifiers_when_parsed_then_the_error_names_the_type_at_the
             expected_message: "Length or precision specification 0 is invalid for VARCHAR.",
             expected_position: 26,
         },
+        ModifierErrorTestCase {
+            description: "zero precision precedes an explicit scale",
+            sql: "SELECT CONVERT(decimal(0,1), NULL)",
+            expected_message: "Length or precision specification 0 is invalid for DECIMAL.",
+            expected_position: 23,
+        },
     ];
     for test_case in test_cases {
         let failure = parse_strict(test_case.sql).expect_err(test_case.description);
