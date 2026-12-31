@@ -232,19 +232,20 @@ def progress(
     differences: list[str],
     requirement: Requirement = REQUIREMENT,
     kept_as: dict[str, NumberType] | None = None,
+    target: str = "duckdb",
 ) -> Progress:
-    """The requirement, read as `tree` and written for DuckDB, with these saved answers."""
+    """The requirement, read as `tree` and written for `target`, with these saved answers."""
     columns: tuple[tuple[str, NumberType], ...] = tuple(requirement.columns.items())
     files: dict[str, AnswerFile] = {warehouse: AnswerFile(saved={}) for warehouse in WAREHOUSES}
     files[requirement.warehouse].saved[requirement.sql, columns] = SavedAnswers(
         own, requirement.answer_type
     )
-    files["duckdb"].saved[WRITTEN, columns] = SavedAnswers(theirs, None)
+    files[target].saved[WRITTEN, columns] = SavedAnswers(theirs, None)
     shown: Shown = Shown(
         tree=tree,
         unread=None,
         written={
-            "duckdb": {
+            target: {
                 "sql": WRITTEN,
                 "columns": [_shown(kind) for kind in (kept_as or requirement.columns).values()],
                 "differences": differences,
@@ -260,10 +261,10 @@ def progress(
     )
 
 
-def rounded_sum(*, rounding: str, past: str) -> Requirement:
-    """A sum of two 38-digit columns rounded to tens, on the warehouse that treats it so."""
-    wide: DecimalType = DecimalType(38, 0)
-    total: Step = Step("add", ("A", "B"), wide, {"steps": "exact"})
+def rounded_sum(*, rounding: str, past: str, operation: str = "add", scale: int = 0) -> Requirement:
+    """Two 38-digit columns added or multiplied, then rounded to tens as that warehouse does."""
+    wide: DecimalType = DecimalType(38, scale)
+    total: Step = Step(operation, ("A", "B"), wide, {"steps": "exact"})
     warehouses: dict[str, str] = {"wraps": "clickhouse", "wraps before digits are cut": "snowflake"}
     return replace(
         REQUIREMENT,

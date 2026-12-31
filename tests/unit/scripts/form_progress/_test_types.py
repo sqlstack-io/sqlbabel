@@ -237,3 +237,15 @@ class WrappedRoundTestCase:
     rounding: str
     row: Row
     expected_own: str
+
+
+@dataclass(frozen=True)
+class FailedRoundingTestCase:
+    description: str
+    past: str
+    target: str
+    operation: str
+    scale: int
+    row: Row
+    own: Answer
+    expected_outcome: str

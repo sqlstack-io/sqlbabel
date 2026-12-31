@@ -8,7 +8,11 @@ from scripts.form_progress.main.required_rows import required_rows
 from scripts.form_progress.main.true_to_tree import is_true_to_tree
 from scripts.form_progress.models import Progress, Requirement
 from scripts.form_progress.types import Answer, Row
-from tests.unit.scripts.form_progress._test_types import AnswersTestCase, WrappedRoundTestCase
+from tests.unit.scripts.form_progress._test_types import (
+    AnswersTestCase,
+    FailedRoundingTestCase,
+    WrappedRoundTestCase,
+)
 from tests.unit.scripts.form_progress.helpers import TREE, progress, rounded_sum
 
 _CLICKHOUSE: str = "wraps"
@@ -34,6 +38,12 @@ _BELOW_727: Row = (
     "-85070591730234615865843651857942052864",
     "-85070591730234615865843651857942052863",
 )
+_SUM: Row = ("70141183460469231731687303715884105728", "99999999999999999999999999999999999999")
+_SUM_OF_CENTS: Row = (
+    "701411834604692317316873037158841057.28",
+    "999999999999999999999999999999999999.99",
+)
+_PRODUCT: Row = ("99999999999999999999999999999999999999", "99999999999999999999999999999999999999")
 _RIGHT_727: str = "170141183460469231731687303715884105730"
 _WRONG_ON_CLICKHOUSE: str = "-170141183460469231731687303715884105726"
 _WRONG_ON_SNOWFLAKE: str = "-170141183460469231731687303715884105720"
@@ -118,3 +128,99 @@ def test_given_a_rounding_that_wrapped_when_compared_then_only_the_right_number_
         requirement=requirement,
     )
     assert found.directions["snowflake to duckdb"] == {test_case.expected_outcome: 1}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FailedRoundingTestCase(
+            "BigQuery holds the sum",
+            _SNOWFLAKE,
+            "bigquery",
+            "add",
+            0,
+            _SUM,
+            _WRONG_ON_SNOWFLAKE,
+            "wrong",
+        ),
+        FailedRoundingTestCase(
+            "BigQuery holds ClickHouse's sum",
+            _CLICKHOUSE,
+            "bigquery",
+            "add",
+            0,
+            _SUM,
+            _WRONG_ON_CLICKHOUSE,
+            "wrong",
+        ),
+        FailedRoundingTestCase(
+            "BigQuery holds a sum with decimals",
+            _SNOWFLAKE,
+            "bigquery",
+            "add",
+            2,
+            _SUM_OF_CENTS,
+            "-1701411834604692317316873037158841050",
+            "wrong",
+        ),
+        FailedRoundingTestCase(
+            "BigQuery cannot hold the product",
+            _SNOWFLAKE,
+            "bigquery",
+            "multiply",
+            0,
+            _PRODUCT,
+            "-41211004042422656213785281988311121910",
+            "known_difference",
+        ),
+        FailedRoundingTestCase(
+            "38 digits cannot hold the sum",
+            _SNOWFLAKE,
+            "postgres",
+            "add",
+            0,
+            _SUM,
+            _WRONG_ON_SNOWFLAKE,
+            "known_difference",
+        ),
+        FailedRoundingTestCase(
+            "128 bits cannot hold the rounded sum",
+            _SNOWFLAKE,
+            "clickhouse",
+            "add",
+            0,
+            _SUM,
+            _WRONG_ON_SNOWFLAKE,
+            "known_difference",
+        ),
+        FailedRoundingTestCase(
+            "128 bits hold a sum with decimals",
+            _SNOWFLAKE,
+            "clickhouse",
+            "add",
+            2,
+            _SUM_OF_CENTS,
+            "-1701411834604692317316873037158841050",
+            "wrong",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_rounding_that_wrapped_when_the_target_fails_then_it_must_be_unable_to_hold_it(
+    test_case: FailedRoundingTestCase,
+) -> None:
+    requirement: Requirement = rounded_sum(
+        rounding=_AWAY, past=test_case.past, operation=test_case.operation, scale=test_case.scale
+    )
+    same: dict[Row, Answer] = dict.fromkeys(required_rows(requirement), None)
+    found: Progress = progress(
+        tree=TREE,
+        own=same | {test_case.row: test_case.own},
+        theirs=same | {test_case.row: _OUT_OF_RANGE},
+        differences=_NAMED,
+        requirement=requirement,
+        target=test_case.target,
+    )
+    assert found.directions[f"{requirement.warehouse} to {test_case.target}"] == {
+        test_case.expected_outcome: 1
+    }
