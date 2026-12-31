@@ -554,6 +554,7 @@ fn can_be_too_large(operation: Operation) -> bool {
         | Operation::Negate { .. }
         | Operation::Absolute { .. }
         | Operation::FloatAbsolute(_)
+        | Operation::SquareRoot(_)
         | Operation::Sign { .. }
         | Operation::FloatSign { .. }
         | Operation::FloatArithmetic { .. }

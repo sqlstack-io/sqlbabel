@@ -20,6 +20,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::Absolute { .. }
         | Operation::WholeAbsolute { .. }
         | Operation::FloatAbsolute(_)
+        | Operation::SquareRoot(_)
         | Operation::Sign { .. }
         | Operation::FloatSign { .. }
         | Operation::WholeNegate { .. }

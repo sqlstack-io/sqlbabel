@@ -10,6 +10,7 @@ use sqlbabel_tree::tree::models::{DoubleConstant, Node, TypedColumn, Unread, Val
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::round::round;
+use crate::expressions::_helpers::functions::square_root::square_root;
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::{divide, divide_decimal};
 use crate::expressions::_helpers::operators::safe::divisor;
@@ -71,6 +72,12 @@ pub(crate) fn typed(
         Expression::Function(call) if is_plain(call, "sign") || is_plain(call, "SIGN") => {
             match call.args.as_slice() {
                 [value] => sign(typed(value, columns)?),
+                _ => Err(Unread::Unsupported),
+            }
+        }
+        Expression::Function(call) if is_plain(call, "sqrt") || is_plain(call, "SQRT") => {
+            match call.args.as_slice() {
+                [value] => square_root(typed(value, columns)?),
                 _ => Err(Unread::Unsupported),
             }
         }

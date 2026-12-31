@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::main::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
-    DivideResult, OnZero, Operation, PastType, Rounding, Steps,
+    BelowZero, DivideResult, OnZero, Operation, PastType, Rounding, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -88,6 +88,10 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             rounding,
             zero,
         } => float_round(width, rounding, zero),
+        Operation::SquareRoot(BelowZero::Error) => Some(filled(
+            "if(throwIf(# < 0, 'square root of a negative number'), NULL, sqrt(#))",
+        )),
+        Operation::SquareRoot(BelowZero::Nan) => Some(filled("sqrt(#)")),
         Operation::Extreme { .. } => extreme(operation),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
         Operation::WholeArithmetic { .. }

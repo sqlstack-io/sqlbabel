@@ -17,6 +17,7 @@ pub fn operand_count(operation: Operation) -> usize {
         | Operation::Absolute { .. }
         | Operation::WholeAbsolute { .. }
         | Operation::FloatAbsolute(_)
+        | Operation::SquareRoot(_)
         | Operation::Sign { .. }
         | Operation::FloatSign { .. }
         | Operation::Round { .. }

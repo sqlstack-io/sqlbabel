@@ -3,8 +3,8 @@
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Hides, NanBeside,
-    NanSign, Nulls, NumberType, OnZero, Operation, PastFloat, PastRounding, PastType,
+    BelowZero, DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Hides,
+    NanBeside, NanSign, Nulls, NumberType, OnZero, Operation, PastFloat, PastRounding, PastType,
     RemainderSign, Rounding, SignOf, SignType, Steps, ToFloatRule, WholeType, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
@@ -112,6 +112,13 @@ fn operation_shape(operation: Operation) -> Json {
             json!({"value": whole(value), "result": whole(result)})
         }
         Operation::FloatAbsolute(width) => json!({"value": float(width)}),
+        Operation::SquareRoot(below_zero) => json!({
+            "result": float(FloatWidth::Double),
+            "below_zero": match below_zero {
+                BelowZero::Error => "error",
+                BelowZero::Nan => "NaN",
+            },
+        }),
         Operation::Sign { value, result } => json!({
             "value": match value {
                 SignOf::Exact(kind) => exact(kind),

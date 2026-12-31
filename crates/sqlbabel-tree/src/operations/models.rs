@@ -167,6 +167,8 @@ pub enum Operation {
         /// What -0 gives.
         zero: ZeroSign,
     },
+    /// The square root of a 64-bit floating-point number, rounded to the nearest one. The root of -0 is -0.
+    SquareRoot(BelowZero),
     /// A floating-point number rounded to a whole one, which is always exact. Infinity and NaN stay as they are.
     FloatRound {
         /// The width of the operand and of the answer.
@@ -428,6 +430,15 @@ pub enum Steps {
     Exact,
     /// In signed 128-bit whole numbers of last decimals, as ClickHouse does. Writing a side of an add or subtract with the result's decimals wraps round without an error, then adding or subtracting them fails when it does not fit. A product wraps round without an error.
     Signed128,
+}
+
+/// What the square root of a number below zero gives. NaN is not below zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BelowZero {
+    /// It fails.
+    Error,
+    /// NaN.
+    Nan,
 }
 
 /// An exact decimal type.
