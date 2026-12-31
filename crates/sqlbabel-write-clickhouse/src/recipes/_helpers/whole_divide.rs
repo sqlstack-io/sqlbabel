@@ -3,7 +3,9 @@
 use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::main::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::main::signed_remainder::signed_remainder;
-use sqlbabel_tree::operations::models::{DecimalType, NumberType, RemainderSign};
+use sqlbabel_tree::operations::models::{
+    DecimalType, NumberType, OnZero, Operation, RemainderSign,
+};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::whole::accurate_cast;
@@ -13,14 +15,33 @@ const MAX_PRECISION: u8 = 76;
 /// The bits both whole numbers are widened to.
 const WIDEST: u16 = 256;
 
+/// The SQL for either operation. `None` for any other.
+pub(crate) fn cut(operation: Operation) -> Option<Vec<Piece>> {
+    match operation {
+        Operation::WholeDivide {
+            dividend,
+            divisor,
+            result,
+            on_zero,
+        } => whole_divide([dividend, divisor], result, on_zero),
+        Operation::Remainder {
+            dividend,
+            divisor,
+            result,
+            sign,
+            on_zero,
+        } => remainder([dividend, divisor], result, sign, on_zero),
+        _ => None,
+    }
+}
+
 /// `intDiv` on two sides of one type wide enough that nothing wraps.
-pub(crate) fn whole_divide(
-    dividend: NumberType,
-    divisor: NumberType,
+fn whole_divide(
+    [dividend, divisor]: [NumberType; 2],
     result: NumberType,
-    null_over_zero_fails: bool,
+    on_zero: OnZero,
 ) -> Option<Vec<Piece>> {
-    let (left, right) = widened(dividend, divisor, null_over_zero_fails)?;
+    let (left, right) = widened(dividend, divisor, on_zero != OnZero::Error)?;
     let mut pieces = vec![Piece::Sql("intDiv(")];
     pieces.extend(left);
     pieces.push(Piece::Sql(", "));
@@ -31,14 +52,13 @@ pub(crate) fn whole_divide(
 }
 
 /// `%` on two sides of one type, where it has the dividend's sign.
-pub(crate) fn remainder(
-    dividend: NumberType,
-    divisor: NumberType,
+fn remainder(
+    [dividend, divisor]: [NumberType; 2],
     result: NumberType,
     sign: RemainderSign,
-    null_over_zero_fails: bool,
+    on_zero: OnZero,
 ) -> Option<Vec<Piece>> {
-    let (mut own, right) = widened(dividend, divisor, null_over_zero_fails)?;
+    let (mut own, right) = widened(dividend, divisor, on_zero != OnZero::Error)?;
     own.push(Piece::Sql(" % "));
     own.extend(right);
     let digits = match (dividend, divisor) {

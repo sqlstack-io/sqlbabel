@@ -13,10 +13,10 @@ use sqlbabel_tree::tree::models::{
 use crate::expressions::_helpers::absolute::{absolute, sign};
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
+use crate::expressions::_helpers::divide::divisor;
 use crate::expressions::_helpers::float::float_operation;
 use crate::expressions::_helpers::names::column;
 use crate::expressions::_helpers::round::round;
-use crate::expressions::_helpers::safe::divisor;
 use crate::expressions::_helpers::whole_divide::{asked, whole_divide};
 use crate::expressions::models::Kind;
 

@@ -3,60 +3,28 @@
 use crate::operations::models::RemainderSign;
 use crate::writing::models::Piece;
 
-/// `remainder`, which has the dividend's sign, moved up by the size of `divisor` where `sign` wants it. Nothing on the way is larger than the divisor, so no type fails. `None` for a sign that can wrap round, which only Databricks has.
+/// `remainder`, which has the dividend's sign, moved up by the size of `divisor` where `sign` wants it. Nothing on the way is larger than the divisor, so no type fails. `None` for a sign that can wrap round, which only Databricks has. In the text below, `#` is the remainder and `@` the divisor.
 pub fn signed_remainder(
     sign: RemainderSign,
     remainder: Vec<Piece>,
     divisor: Vec<Piece>,
 ) -> Option<Vec<Piece>> {
-    let parts: &[Part] = match sign {
+    let text: &'static str = match sign {
         RemainderSign::Dividend => return Some(remainder),
         RemainderSign::NegativeWhenBothAreOrWraps => return None,
-        RemainderSign::NeverNegative => &[
-            Part::Text("CASE WHEN "),
-            Part::Remainder,
-            Part::Text(" >= 0 THEN "),
-            Part::Remainder,
-            Part::Text(" WHEN "),
-            Part::Divisor,
-            Part::Text(" < 0 THEN "),
-            Part::Remainder,
-            Part::Text(" - "),
-            Part::Divisor,
-            Part::Text(" ELSE "),
-            Part::Remainder,
-            Part::Text(" + "),
-            Part::Divisor,
-            Part::Text(" END"),
-        ],
-        RemainderSign::NegativeWhenBothAre => &[
-            Part::Text("CASE WHEN "),
-            Part::Remainder,
-            Part::Text(" < 0 AND "),
-            Part::Divisor,
-            Part::Text(" > 0 THEN "),
-            Part::Remainder,
-            Part::Text(" + "),
-            Part::Divisor,
-            Part::Text(" ELSE "),
-            Part::Remainder,
-            Part::Text(" END"),
-        ],
+        RemainderSign::NeverNegative => {
+            "CASE WHEN # >= 0 THEN # WHEN @ < 0 THEN # - @ ELSE # + @ END"
+        }
+        RemainderSign::NegativeWhenBothAre => "CASE WHEN # < 0 AND @ > 0 THEN # + @ ELSE # END",
     };
-    let pieces = parts.iter().flat_map(|part| match part {
-        Part::Text(text) => vec![Piece::Sql(text)],
-        Part::Remainder => remainder.clone(),
-        Part::Divisor => divisor.clone(),
-    });
-    Some(pieces.collect())
-}
-
-/// A part of that SQL.
-enum Part {
-    /// SQL as it is.
-    Text(&'static str),
-    /// The remainder.
-    Remainder,
-    /// The divisor.
-    Divisor,
+    let mut pieces: Vec<Piece> = Vec::new();
+    for part in text.split_inclusive(['#', '@']) {
+        pieces.push(Piece::Sql(part.trim_end_matches(['#', '@'])));
+        if part.ends_with('#') {
+            pieces.extend(remainder.iter().copied());
+        } else if part.ends_with('@') {
+            pieces.extend(divisor.iter().copied());
+        }
+    }
+    Some(pieces)
 }

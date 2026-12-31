@@ -24,7 +24,7 @@ from scripts.form_progress.constants import (
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand, Row
-from scripts.form_requirements._helpers.decimals import decimal_text
+from scripts.form_requirements._helpers.decimals import decimal_text, largest_steps
 from scripts.form_requirements._helpers.floats import float_of, is_same_float
 from scripts.form_requirements._helpers.nearest import nearest_to
 from scripts.form_requirements._helpers.wholes import holds, whole_limits
@@ -344,3 +344,60 @@ def _is_held(*, kind: NumberType, value: str) -> bool:
     if isinstance(kind, DecimalType):
         return abs(Fraction(value)) < 10 ** (kind.precision - kind.scale)
     return holds(kind=kind, number=int(value))
+
+
+def cut_pairs(
+    *, dividend: NumberType, divisor: NumberType, written: Decimal | None, result: NumberType | None
+) -> list[tuple[str, str]]:
+    """Multiples of the divisor and one last digit either side, in every pair of signs that fits."""
+    steps: int | None = None if written is None else abs(int(written.scaleb(_scale(divisor))))
+    found: list[tuple[str, str]] = []
+    for left, right in _above_zero(
+        dividend=dividend,
+        divisor=divisor,
+        written=steps,
+        most=_largest(result) if result else None,
+    ):
+        for one, other in product((left, -left), (right, -right)):
+            pair: tuple[str, str] = (
+                _text(steps=one, kind=dividend),
+                _text(steps=other, kind=divisor),
+            )
+            if _is_held(kind=dividend, value=pair[0]) and _is_held(kind=divisor, value=pair[1]):
+                found.append(pair)
+    return found
+
+
+def _above_zero(
+    *, dividend: NumberType, divisor: NumberType, written: int | None, most: int | None
+) -> list[tuple[int, int]]:
+    """In steps of last decimals. `most` is the largest answer the type holds."""
+    finer: int = 10 ** max(_scale(divisor) - _scale(dividend), 0)
+    coarser: int = 10 ** max(_scale(dividend) - _scale(divisor), 0)
+    largest: int = _largest(divisor) // finer
+    sizes: tuple[int, ...] = (3, 10 ** (len(str(largest)) // 2), largest)
+    found: list[tuple[int, int]] = []
+    for steps in (written,) if written is not None else (size * finer for size in sizes):
+        unit, rest = divmod(steps * coarser, finer)
+        if not unit or rest:
+            continue
+        fits: int = _largest(dividend) // unit
+        ends: tuple[int, ...] = () if most is None else (most, most + 1)
+        for times in {one for one in (1, fits, *ends) if 0 < one <= fits}:
+            found += [(times * unit + more, steps) for more in (-1, 0, 1)]
+    return found
+
+
+def _scale(kind: NumberType) -> int:
+    return kind.scale if isinstance(kind, DecimalType) else 0
+
+
+def _largest(kind: NumberType | None) -> int:
+    """In steps of last decimals, but for an answer that is cut, which has none."""
+    if isinstance(kind, WholeType):
+        return whole_limits(kind)[1]
+    return largest_steps(kind) if isinstance(kind, DecimalType) else 0
+
+
+def _text(*, steps: int, kind: NumberType) -> str:
+    return decimal_text(steps=steps, kind=kind) if isinstance(kind, DecimalType) else str(steps)

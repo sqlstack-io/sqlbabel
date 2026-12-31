@@ -132,6 +132,7 @@ FEWEST_DECIMALS: int = 16
 MOST_DECIMALS: int = 20
 MAX_PRECISION: int = 38
 DIGITS_HELD: dict[str, int] = {"snowflake": 38, "databricks": 38, "duckdb": 38}
+BIGINT_LIMIT: Fraction = Fraction(2**63)
 BIGNUMERIC_LIMIT: Fraction = Fraction(2**255, 10**38)
 LARGEST_GAP: Fraction = Fraction(5, 10**17)
 OUT_OF_RANGE: str = "out of range"

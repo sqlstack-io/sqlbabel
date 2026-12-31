@@ -5,7 +5,9 @@ use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::main::holds_whole::holds_whole;
 use sqlbabel_tree::operations::main::operator_sql::operator_sql;
 use sqlbabel_tree::operations::main::rounds_past::rounds_past;
-use sqlbabel_tree::operations::models::{DecimalType, Operator, Rounding, WholeType};
+use sqlbabel_tree::operations::models::{
+    DecimalType, Operation, Operator, PastRounding, PastType, Rounding, WholeType,
+};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::round::rounded;
@@ -15,8 +17,51 @@ const LARGEST_GROWN: u16 = 64;
 /// The most bits of a whole number that ClickHouse casts to a decimal.
 const LARGEST_CAST: u16 = 64;
 
+/// The SQL for an operation on whole numbers. `None` for any other.
+pub(crate) fn whole(operation: Operation) -> Option<Vec<Piece>> {
+    match operation {
+        Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
+        Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            past: PastType::Error,
+        } => whole_arithmetic(operator, left, right, result),
+        Operation::WholeNegate {
+            value,
+            result,
+            past: PastType::Error,
+        } => whole_negate(value, result),
+        Operation::WholeArithmetic {
+            operator,
+            past: PastType::Wraps,
+            ..
+        } => Some(own_operator(operator)),
+        Operation::WholeNegate {
+            past: PastType::Wraps,
+            ..
+        } => Some(filled("-#")),
+        Operation::WholeRound {
+            value,
+            digits,
+            rounding,
+            result,
+            past: PastRounding::Error,
+        } => whole_round(value, digits, rounding, result),
+        Operation::WholeRound {
+            digits,
+            rounding,
+            past: PastRounding::Wraps | PastRounding::MultipleBelow,
+            ..
+        } => Some(rounded(vec![Piece::Operand(0)], digits, rounding)),
+        Operation::WholeToDecimal { value, result } => Some(whole_to_decimal(value, result)),
+        _ => None,
+    }
+}
+
 /// ClickHouse's own operator wraps round to a wrong number, without an error, when its answer's type does not hold it. It is used alone only when no value can do that. Otherwise the left side is widened to a type that holds every answer, and `accurateCast` fails when the answer does not fit the wanted one. `None` when that needs more than 256 bits.
-pub(crate) fn whole_arithmetic(
+fn whole_arithmetic(
     operator: Operator,
     left: WholeType,
     right: WholeType,
@@ -45,7 +90,7 @@ pub(crate) fn whole_arithmetic(
 }
 
 /// The operator alone, which can wrap round.
-pub(crate) fn own_operator(operator: Operator) -> Vec<Piece> {
+fn own_operator(operator: Operator) -> Vec<Piece> {
     vec![
         Piece::Operand(0),
         Piece::Sql(operator_sql(operator)),
@@ -54,7 +99,7 @@ pub(crate) fn own_operator(operator: Operator) -> Vec<Piece> {
 }
 
 /// The other sign. ClickHouse gives the smallest value of a signed type back unchanged, so that type is widened first.
-pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Piece>> {
+fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Piece>> {
     if value.signed || value.bits >= LARGEST_GROWN {
         let exact = exact_whole(Operator::Subtract, value, value)?;
         let widened = vec![
@@ -83,7 +128,7 @@ pub(crate) fn whole_negate(value: WholeType, result: WholeType) -> Option<Vec<Pi
 }
 
 /// The size without its sign. ClickHouse answers in the unsigned type of the same size, which holds it. `accurateCast` fails where the wanted type is signed and does not.
-pub(crate) fn whole_absolute(value: WholeType, result: WholeType) -> Option<Vec<Piece>> {
+fn whole_absolute(value: WholeType, result: WholeType) -> Option<Vec<Piece>> {
     let plain = filled("abs(#)");
     let own = WholeType {
         bits: value.bits,
@@ -97,7 +142,7 @@ pub(crate) fn whole_absolute(value: WholeType, result: WholeType) -> Option<Vec<
 }
 
 /// Rounding to tens and up. ClickHouse keeps the type and gives a wrong number, without an error, for an answer it does not hold. Where that can happen the value is widened first, and `accurateCast` fails when the answer does not fit the wanted type.
-pub(crate) fn whole_round(
+fn whole_round(
     value: WholeType,
     digits: i8,
     rounding: Rounding,
@@ -142,7 +187,7 @@ pub(crate) fn whole_round(
 }
 
 /// A whole number as an exact decimal. ClickHouse has no cast for one of more than 64 bits, but converts it itself beside a decimal, here zero. Without decimals, as every whole number is read, that fails when it does not fit.
-pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Vec<Piece> {
+fn whole_to_decimal(value: WholeType, result: DecimalType) -> Vec<Piece> {
     let mut pieces = if value.bits > LARGEST_CAST {
         vec![
             Piece::Operand(0),

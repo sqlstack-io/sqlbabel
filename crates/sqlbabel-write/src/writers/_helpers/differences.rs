@@ -492,7 +492,7 @@ fn quotient_can_pass(dividend: NumberType, divisor: NumberType, result: NumberTy
     }
     let digits = || exact_quotient(exact_decimal(dividend)?, exact_decimal(divisor)?);
     let held = match result {
-        NumberType::Decimal(kind) => Some(kind.precision),
+        NumberType::Decimal(kind) => kind.precision.checked_sub(kind.scale),
         NumberType::Whole(kind) => digits_of_whole(kind).and_then(|most| most.checked_sub(1)),
     };
     match (digits(), held) {

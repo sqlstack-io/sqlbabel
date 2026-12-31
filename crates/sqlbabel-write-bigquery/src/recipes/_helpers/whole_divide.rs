@@ -3,15 +3,35 @@
 use sqlbabel_tree::operations::main::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::main::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::main::signed_remainder::signed_remainder;
-use sqlbabel_tree::operations::models::{NumberType, RemainderSign};
+use sqlbabel_tree::operations::models::{NumberType, Operation, RemainderSign};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::exact_divide::{fits_bignumeric, fits_numeric};
 use crate::recipes::_helpers::whole::cast;
 use crate::recipes::main::column_type::column_type;
 
+/// The SQL for either operation. `None` for any other.
+pub(crate) fn cut(operation: Operation) -> Option<Vec<Piece>> {
+    match operation {
+        Operation::WholeDivide {
+            dividend,
+            divisor,
+            result,
+            ..
+        } => whole_divide(dividend, divisor, result),
+        Operation::Remainder {
+            dividend,
+            divisor,
+            result,
+            sign,
+            ..
+        } => remainder(dividend, divisor, result, sign),
+        _ => None,
+    }
+}
+
 /// `DIV` cuts exactly, and fails past the wider side's type, so the dividend is widened where the answer needs more.
-pub(crate) fn whole_divide(
+fn whole_divide(
     dividend: NumberType,
     divisor: NumberType,
     result: NumberType,
@@ -42,7 +62,7 @@ pub(crate) fn whole_divide(
 }
 
 /// `MOD` has the dividend's sign.
-pub(crate) fn remainder(
+fn remainder(
     dividend: NumberType,
     divisor: NumberType,
     result: NumberType,

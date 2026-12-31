@@ -13,9 +13,9 @@ use sqlbabel_tree::tree::models::{
 use crate::expressions::_helpers::absolute::{absolute, sign};
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
+use crate::expressions::_helpers::divide::{divisor, safe_function};
 use crate::expressions::_helpers::names::column;
 use crate::expressions::_helpers::round::round;
-use crate::expressions::_helpers::safe::{divisor, safe_function};
 use crate::expressions::_helpers::whole_divide::{asked, on_zero as own_on_zero, whole_divide};
 use crate::expressions::models::Kind;
 

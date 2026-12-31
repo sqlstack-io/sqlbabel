@@ -14,6 +14,8 @@ use crate::expressions::models::Kind;
 
 /// The most digits a Databricks decimal holds.
 const MAX_PRECISION: u8 = 38;
+/// The fewest bits `pmod` adds two whole numbers in.
+const SUM_BITS: u16 = 32;
 /// What `DIV` answers in.
 const BIGINT: WholeType = WholeType {
     bits: 64,
@@ -127,12 +129,12 @@ pub(crate) fn whole_divide(
     Ok((between(operation, left, right), kind))
 }
 
-/// Whether adding `divisor` to a negative remainder, which is smaller than it, can pass the end of `wider`. Databricks works out smaller numbers than an INT as one, so those never do.
+/// Whether adding `divisor` to a negative remainder, which is smaller than it, can pass the end of `wider`. Smaller numbers than an INT are added as one, so those never do.
 fn can_wrap(wider: WholeType, divisor: &Node) -> bool {
     let quarter = 1_i128 << wider.bits.saturating_sub(2).min(126);
     let is_near =
         matches!(divisor, Node::Value(Value::Integer(number)) if i128::from(*number) >= -quarter);
-    wider.bits >= 32 && !is_near
+    wider.bits >= SUM_BITS && !is_near
 }
 
 fn decimal_remainder(

@@ -9,6 +9,7 @@ from scripts.form_progress._helpers.meaning import values_of, worked_out
 from scripts.form_progress._helpers.steps import steps_of
 from scripts.form_progress.constants import (
     ABSOLUTE,
+    BIGINT_LIMIT,
     BIGNUMERIC_LIMIT,
     BIGQUERY,
     DATABRICKS,
@@ -43,33 +44,28 @@ def is_too_large_elsewhere(
         number: Fraction | None = worked_out(
             operand=step, values=values, requirement=requirement
         ).number
-        decimals: int | None = _decimals(operand=step, requirement=requirement)
-        if number is not None and decimals is not None:
-            limit: Fraction | None = (
-                _quotient_limit(target=target, step=step, requirement=requirement)
-                if step.operation == WHOLE_DIVIDE
-                else _limit(target=target, decimals=decimals)
-            )
-            if limit is not None and abs(number) >= limit:
-                return True
+        limit: Fraction | None = _limit(target=target, step=step, requirement=requirement)
+        if number is not None and limit is not None and abs(number) >= limit:
+            return True
     return False
 
 
-def _limit(*, target: str, decimals: int) -> Fraction | None:
-    """The smallest number `target` cannot hold with that many decimals."""
+def _limit(*, target: str, step: Step, requirement: Requirement) -> Fraction | None:
+    """The smallest number `target` cannot hold with the decimals of this step's answer."""
+    decimals: int | None = _decimals(operand=step, requirement=requirement)
+    if decimals is None:
+        return None
+    if step.operation == WHOLE_DIVIDE and target == DATABRICKS:
+        return BIGINT_LIMIT
+    if step.operation == WHOLE_DIVIDE and target == SNOWFLAKE:
+        sides: list[int | None] = [
+            _decimals(operand=one, requirement=requirement) for one in step.operands
+        ]
+        scale: int = max(one or 0 for one in sides)
+        decimals = max(scale, min(scale + 6, 12))
     if target in DIGITS_HELD:
         return Fraction(10) ** (DIGITS_HELD[target] - decimals)
     return BIGNUMERIC_LIMIT if target == BIGQUERY else None
-
-
-def _quotient_limit(*, target: str, step: Step, requirement: Requirement) -> Fraction | None:
-    """Databricks answers in a BIGINT. Snowflake keeps 6 decimals or more beside the answer."""
-    if target == DATABRICKS:
-        return Fraction(2**63)
-    if target != SNOWFLAKE:
-        return _limit(target=target, decimals=0)
-    scale: int = max(_decimals(operand=one, requirement=requirement) or 0 for one in step.operands)
-    return _limit(target=target, decimals=max(scale, min(scale + 6, 12)))
 
 
 def _decimals(*, operand: Operand, requirement: Requirement) -> int | None:

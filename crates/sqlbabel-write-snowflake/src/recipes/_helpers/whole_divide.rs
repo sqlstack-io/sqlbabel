@@ -71,7 +71,8 @@ fn lined_up(dividend: DecimalType, divisor: DecimalType) -> Option<DecimalType> 
     })
 }
 
-fn stored(kind: NumberType) -> Option<DecimalType> {
+/// The decimal Snowflake holds `kind` in, or `None` when it has none.
+pub(crate) fn stored(kind: NumberType) -> Option<DecimalType> {
     let kind = match kind {
         NumberType::Decimal(_) => kind,
         NumberType::Whole(whole) => column_type(whole)?,

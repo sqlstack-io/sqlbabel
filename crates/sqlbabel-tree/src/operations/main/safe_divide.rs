@@ -9,7 +9,8 @@ pub fn safe_divide(
     recipe: fn(Operation) -> Option<Vec<Piece>>,
     zero: fn(DecimalType) -> Vec<Piece>,
 ) -> Option<Vec<Piece>> {
-    let (failing, divisor, result, on_zero) = failing(operation)?;
+    let (failing, on_zero) = failing(operation)?;
+    let (divisor, result) = types(operation)?;
     let answers_zero = match on_zero {
         OnZero::Null => false,
         OnZero::Zero | OnZero::ZeroEvenIfDivisorNull => true,
@@ -58,30 +59,31 @@ pub fn safe_divide(
     Some(pieces)
 }
 
-/// The same operation that fails on zero, its divisor's type, the decimal it answers in when it has one, and what it did on zero.
-fn failing(operation: Operation) -> Option<(Operation, NumberType, Option<DecimalType>, OnZero)> {
+/// The same operation that fails on zero, and what it did there.
+fn failing(operation: Operation) -> Option<(Operation, OnZero)> {
     let mut changed = operation;
-    let (divisor, result, setting) = match &mut changed {
+    let (Operation::ExactDivide { on_zero, .. }
+    | Operation::WholeDivide { on_zero, .. }
+    | Operation::Remainder { on_zero, .. }) = &mut changed
+    else {
+        return None;
+    };
+    let on_zero = std::mem::replace(on_zero, OnZero::Error);
+    Some((changed, on_zero))
+}
+
+/// The divisor's type, and the decimal the operation answers in when it has one.
+fn types(operation: Operation) -> Option<(NumberType, Option<DecimalType>)> {
+    match operation {
         Operation::ExactDivide {
             divisor,
-            result,
-            on_zero,
+            result: DivideResult::Fixed(result),
             ..
-        } => {
-            let result = match result {
-                DivideResult::Fixed(kind) => Some(*kind),
-                DivideResult::NumericQuotientScale => None,
-            };
-            (NumberType::Decimal(*divisor), result, on_zero)
+        } => Some((NumberType::Decimal(divisor), Some(result))),
+        Operation::ExactDivide { divisor, .. } => Some((NumberType::Decimal(divisor), None)),
+        Operation::WholeDivide { divisor, .. } | Operation::Remainder { divisor, .. } => {
+            Some((divisor, None))
         }
-        Operation::WholeDivide {
-            divisor, on_zero, ..
-        }
-        | Operation::Remainder {
-            divisor, on_zero, ..
-        } => (*divisor, None, on_zero),
-        _ => return None,
-    };
-    let on_zero = std::mem::replace(setting, OnZero::Error);
-    Some((changed, divisor, result, on_zero))
+        _ => None,
+    }
 }
