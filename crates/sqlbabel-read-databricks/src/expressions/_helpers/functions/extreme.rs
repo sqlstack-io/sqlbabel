@@ -81,7 +81,7 @@ pub(crate) fn extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kin
         right,
         result,
     };
-    let node = extreme_in_order((pick, Nulls::Skipped), sides, result, of, between)
+    let node = extreme_in_order((pick, Nulls::Skipped), (sides, result), of, between)
         .ok_or(Unread::Unsupported)?;
     let kind = match result {
         NumberType::Decimal(decimal) => Kind::Decimal(decimal),
@@ -106,7 +106,7 @@ fn float_extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kind), U
         .map(|(node, kind)| Ok((to_float(node, kind, width)?, ())))
         .collect::<Result<Vec<(Node, ())>, Unread>>()?;
     let of = |(), ()| ExtremeOf::Float { width, nan };
-    let node = extreme_in_order((pick, Nulls::Skipped), sides, (), of, between)
+    let node = extreme_in_order((pick, Nulls::Skipped), (sides, ()), of, between)
         .ok_or(Unread::Unsupported)?;
     Ok((node, Kind::Float(width)))
 }

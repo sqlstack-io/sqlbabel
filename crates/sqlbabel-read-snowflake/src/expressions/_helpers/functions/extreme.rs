@@ -63,7 +63,7 @@ pub(crate) fn extreme(
         right,
         result,
     };
-    let node = extreme_in_order(asked, sides, result, of, between).ok_or(Unread::Unsupported)?;
+    let node = extreme_in_order(asked, (sides, result), of, between).ok_or(Unread::Unsupported)?;
     Ok((node, ColumnType::Decimal(decimal)))
 }
 
@@ -82,6 +82,6 @@ fn float_extreme(
         .map(|(node, kind)| Ok((to_float(node, kind, width)?, ())))
         .collect::<Result<Vec<(Node, ())>, Unread>>()?;
     let of = |(), ()| ExtremeOf::Float { width, nan };
-    let node = extreme_in_order(asked, sides, (), of, between).ok_or(Unread::Unsupported)?;
+    let node = extreme_in_order(asked, (sides, ()), of, between).ok_or(Unread::Unsupported)?;
     Ok((node, ColumnType::Float(width)))
 }

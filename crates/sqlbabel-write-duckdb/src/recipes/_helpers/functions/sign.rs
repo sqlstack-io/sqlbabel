@@ -2,7 +2,7 @@
 
 use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::models::{
-    FloatWidth, NanSign, NumberType, SignOf, SignType, WholeType, ZeroSign,
+    FloatWidth, NanSign, NumberType, Operation, SignOf, SignType, WholeType, ZeroSign,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -16,8 +16,17 @@ const OWN: WholeType = WholeType {
     signed: true,
 };
 
+/// DuckDB's SQL for the sign of any number.
+pub(crate) fn sign(operation: Operation) -> Option<Vec<Piece>> {
+    match operation {
+        Operation::Sign { value, result } => exact_sign(value, result),
+        Operation::FloatSign { width, zero } => Some(float_sign(width, zero)),
+        _ => None,
+    }
+}
+
 /// `sign` gives a TINYINT for everything, and 0 for NaN.
-pub(crate) fn sign(value: SignOf, result: SignType) -> Option<Vec<Piece>> {
+fn exact_sign(value: SignOf, result: SignType) -> Option<Vec<Piece>> {
     if matches!(result, SignType::Exact(NumberType::Decimal(kind)) if kind.precision > MAX_PRECISION)
     {
         return None;
@@ -50,7 +59,7 @@ pub(crate) fn sign(value: SignOf, result: SignType) -> Option<Vec<Piece>> {
 }
 
 /// NaN and -0 are written out. A 32-bit number would make the answer 32-bit too.
-pub(crate) fn float_sign(width: FloatWidth, zero: ZeroSign) -> Vec<Piece> {
+fn float_sign(width: FloatWidth, zero: ZeroSign) -> Vec<Piece> {
     filled(match (width, zero) {
         (FloatWidth::Double, ZeroSign::Kept) => {
             "CASE WHEN # = 0 OR isnan(#) THEN # ELSE sign(#) END"

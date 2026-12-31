@@ -2,7 +2,7 @@
 
 use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::models::{
-    FloatWidth, NanSign, NumberType, SignOf, SignType, ZeroSign,
+    FloatWidth, NanSign, NumberType, Operation, SignOf, SignType, ZeroSign,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -10,8 +10,17 @@ use crate::recipes::_helpers::numbers::whole::cast;
 use crate::recipes::_helpers::operators::exact_divide::fits_numeric;
 use crate::recipes::main::column_type::column_type;
 
+/// BigQuery's SQL for the sign of any number.
+pub(crate) fn sign(operation: Operation) -> Option<Vec<Piece>> {
+    match operation {
+        Operation::Sign { value, result } => exact_sign(value, result),
+        Operation::FloatSign { width, zero } => Some(float_sign(width, zero)),
+        _ => None,
+    }
+}
+
 /// `SIGN` keeps the type of what it is given. NaN gives NaN, so another number is put in its place.
-pub(crate) fn sign(value: SignOf, result: SignType) -> Option<Vec<Piece>> {
+fn exact_sign(value: SignOf, result: SignType) -> Option<Vec<Piece>> {
     let (text, own) = match value {
         SignOf::Exact(NumberType::Whole(whole)) => ("SIGN(#)", Some(column_type(whole)?)),
         SignOf::Exact(decimal @ NumberType::Decimal(_)) => ("SIGN(#)", Some(decimal)),
@@ -41,7 +50,7 @@ pub(crate) fn sign(value: SignOf, result: SignType) -> Option<Vec<Piece>> {
 }
 
 /// `SIGN` keeps NaN and gives 0 for -0.
-pub(crate) fn float_sign(_: FloatWidth, zero: ZeroSign) -> Vec<Piece> {
+fn float_sign(_: FloatWidth, zero: ZeroSign) -> Vec<Piece> {
     filled(match zero {
         ZeroSign::Kept => "IF(# = 0, #, SIGN(#))",
         ZeroSign::Dropped => "SIGN(#)",

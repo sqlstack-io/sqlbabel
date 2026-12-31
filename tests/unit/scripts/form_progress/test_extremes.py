@@ -16,6 +16,7 @@ from tests.unit.scripts.form_progress._test_types import (
     ExtremeRowTestCase,
     ExtremeTestCase,
     FloatExtremeTestCase,
+    LosingSideTestCase,
 )
 
 _FILE: str = """
@@ -74,6 +75,9 @@ _SKIPS: str = "greatest(a, b)"
 _KEEPS: str = "GREATEST(a, b)"
 _WINS: str = "greatest of floats"
 _LEAST: str = "least of floats"
+# Beside ten decimals, 38 digits leave 28 before the point.
+_PAST: str = f"-1{'0' * 28}"
+_HELD: str = f"-{'9' * 28}"
 
 
 @pytest.mark.parametrize(
@@ -144,21 +148,24 @@ def test_given_a_greatest_or_a_least_when_rows_are_asked_for_then_equal_and_clos
     assert test_case.expected_row in required_rows(_REQUIREMENTS[test_case.sql])
 
 
-@pytest.mark.parametrize("target", ("databricks", "snowflake", "duckdb"))
-def test_given_a_side_the_target_cannot_hold_when_the_other_is_the_answer_then_its_error_is_excused(
-    target: str,
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        LosingSideTestCase("one digit too many on Databricks", "databricks", _PAST, True),
+        LosingSideTestCase("the most digits there", "databricks", _HELD, False),
+        LosingSideTestCase("one digit too many on Snowflake", "snowflake", _PAST, True),
+        LosingSideTestCase("one digit too many on DuckDB", "duckdb", _PAST, True),
+        LosingSideTestCase("PostgreSQL holds it", "postgres", _PAST, False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_side_that_is_not_the_answer_when_it_fails_elsewhere_then_only_a_long_one_is_excused(
+    test_case: LosingSideTestCase,
 ) -> None:
-    row: tuple[str, str] = (f"-1{'0' * 28}", "1.0000000000")
     found: bool = is_too_large_elsewhere(
         requirement=_REQUIREMENTS[_KEEPS],
-        row=row,
+        row=(test_case.losing, "1.0000000000"),
         pair=("1", {"error": "out of range"}),
-        target=target,
+        target=test_case.target,
     )
-    fits: bool = is_too_large_elsewhere(
-        requirement=_REQUIREMENTS[_KEEPS],
-        row=(f"-{'9' * 28}", "1.0000000000"),
-        pair=("1", {"error": "out of range"}),
-        target=target,
-    )
-    assert (found, fits) == (True, False)
+    assert found is test_case.expected_excused

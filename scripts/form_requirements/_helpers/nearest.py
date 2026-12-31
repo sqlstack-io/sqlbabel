@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import math
+from fractions import Fraction
 from math import gcd
 
-from scripts.form_requirements._helpers.decimals import largest_steps
-from scripts.form_requirements.models import DecimalType, RoundingPair
+from scripts.form_requirements._helpers.decimals import decimal_text, largest_steps
+from scripts.form_requirements._helpers.floats import largest_float
+from scripts.form_requirements._helpers.wholes import whole_limits
+from scripts.form_requirements.models import DecimalType, FloatType, RoundingPair
+from scripts.form_requirements.types import NumberType
 
 
 def nearest_pairs(
@@ -39,3 +44,39 @@ def nearest_to(
             RoundingPair(f"closest above {name}", above, divisor_steps),
         ]
     return tuple(pair for pair in pairs if 0 < pair.dividend <= largest_steps(dividend))
+
+
+def shared_numbers(kinds: tuple[NumberType, NumberType]) -> list[Fraction]:
+    """One, the largest number both types have exactly, and both below zero."""
+    unit: int = 10 ** min(_scale(kind) for kind in kinds)
+    largest: Fraction = min(_largest(kind) for kind in kinds)
+    whole: Fraction = Fraction(math.floor(largest * unit), unit)
+    return [Fraction(1), Fraction(-1), whole, -whole]
+
+
+def numbers_around(*, number: Fraction, kind: NumberType) -> list[str]:
+    """The type's last number at or below `number`, and the one on either side of that."""
+    if isinstance(kind, FloatType):
+        found: float = float(number)
+        near: tuple[float, ...] = (
+            math.nextafter(found, -math.inf),
+            found,
+            math.nextafter(found, math.inf),
+        )
+        return [repr(one) for one in near]
+    steps: int = math.floor(number * 10 ** _scale(kind))
+    if isinstance(kind, DecimalType):
+        return [decimal_text(steps=one, kind=kind) for one in (steps - 1, steps, steps + 1)]
+    return [str(one) for one in (steps - 1, steps, steps + 1)]
+
+
+def _scale(kind: NumberType) -> int:
+    return kind.scale if isinstance(kind, DecimalType) else 0
+
+
+def _largest(kind: NumberType) -> Fraction:
+    if isinstance(kind, FloatType):
+        return Fraction(largest_float(kind))
+    if isinstance(kind, DecimalType):
+        return Fraction(largest_steps(kind), 10**kind.scale)
+    return Fraction(whole_limits(kind)[1])

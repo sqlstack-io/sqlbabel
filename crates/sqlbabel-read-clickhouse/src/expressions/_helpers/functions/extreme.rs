@@ -17,6 +17,8 @@ use crate::expressions::models::Kind;
 const LARGEST_SMALL: u16 = 64;
 /// The most bits of a whole number that ClickHouse compares with a floating-point one.
 const LARGEST_BESIDE_FLOAT: u16 = 32;
+/// The fewest bits ClickHouse keeps a decimal in. A signed whole number of as many bits takes the storage of its own size.
+const SMALLEST_STORAGE: u16 = 32;
 /// The most bits a ClickHouse whole number has.
 const MAX_BITS: u16 = 256;
 
@@ -68,7 +70,7 @@ pub(crate) fn extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kin
         right,
         result,
     };
-    let node = extreme_in_order((pick, Nulls::Skipped), sides, result, of, both)
+    let node = extreme_in_order((pick, Nulls::Skipped), (sides, result), of, both)
         .ok_or(Unread::Unsupported)?;
     let kind = match result {
         NumberType::Decimal(decimal) => Kind::Decimal(decimal),
@@ -99,8 +101,7 @@ fn common_type(kinds: &[NumberType]) -> Result<NumberType, Unread> {
             }
             NumberType::Whole(whole) => {
                 let digits = digits_of_whole(*whole).ok_or(Unread::UnsupportedTypes)?;
-
-                let fits_storage = scale == 0 && whole.signed && whole.bits >= 32;
+                let fits_storage = scale == 0 && whole.signed && whole.bits >= SMALLEST_STORAGE;
                 digits
                     .saturating_sub(u8::from(fits_storage))
                     .saturating_add(scale)
@@ -155,8 +156,8 @@ fn float_extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kind), U
         .map(|(node, kind)| Ok((to_float(node, kind, width)?, ())))
         .collect::<Result<Vec<(Node, ())>, Unread>>()?;
     let of = |(), ()| ExtremeOf::Float { width, nan };
-    let node =
-        extreme_in_order((pick, Nulls::Skipped), sides, (), of, both).ok_or(Unread::Unsupported)?;
+    let node = extreme_in_order((pick, Nulls::Skipped), (sides, ()), of, both)
+        .ok_or(Unread::Unsupported)?;
     Ok((node, Kind::Float(width)))
 }
 

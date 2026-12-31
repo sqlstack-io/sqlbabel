@@ -6,8 +6,7 @@ use crate::tree::models::Node;
 /// Each of `sides` in turn beside the answer so far, which has the type `result`. `of` says what two types are compared as, and `join` puts an operation on two nodes. `result` is the one type the whole call uses: worked out two at a time from the start, it could be another one. `None` for fewer than two sides.
 pub fn extreme_in_order<Kind: Copy>(
     (pick, nulls): (Pick, Nulls),
-    sides: Vec<(Node, Kind)>,
-    result: Kind,
+    (sides, result): (Vec<(Node, Kind)>, Kind),
     of: impl Fn(Kind, Kind) -> ExtremeOf,
     join: impl Fn(Operation, Node, Node) -> Node,
 ) -> Option<Node> {

@@ -166,3 +166,11 @@ class ExtremeRowTestCase:
     description: str
     sql: str
     expected_row: Row
+
+
+@dataclass(frozen=True)
+class LosingSideTestCase:
+    description: str
+    target: str
+    losing: str
+    expected_excused: bool

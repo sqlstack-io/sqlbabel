@@ -10,7 +10,7 @@ use sqlbabel_tree::writing::models::Piece;
 use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_round::float_round;
 use crate::recipes::_helpers::functions::round::round;
-use crate::recipes::_helpers::functions::sign::{float_sign, sign};
+use crate::recipes::_helpers::functions::sign::sign;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::numbers::whole::{
     whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
@@ -55,8 +55,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         }
         | Operation::FloatAbsolute(_) => Some(filled("abs(#)")),
         Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
-        Operation::Sign { value, result } => sign(value, result),
-        Operation::FloatSign { width, zero } => Some(float_sign(width, zero)),
+        Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic { operator, past, .. } => float_arithmetic(operator, past),
         Operation::FloatDivide { on_zero, past, .. } => float_divide(on_zero, past),
         Operation::FloatRound {

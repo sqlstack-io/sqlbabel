@@ -67,17 +67,19 @@ fn operation_sql(
 
 /// Whether `pieces` use a side that is a greatest or a least more than once. Each level of a long list would then double the SQL. Both sides are worked out once instead.
 fn repeats(pieces: &[Piece], operands: &[Node]) -> bool {
-    operands.iter().enumerate().any(|(position, node)| {
-        let is_extreme = matches!(
-            node,
-            Node::Operation {
-                operation: Operation::Extreme { .. },
-                ..
-            }
-        );
-        let is_side = |piece: &&Piece| matches!(piece, Piece::Operand(at) if *at == position);
-        is_extreme && pieces.iter().filter(is_side).count() > 1
-    })
+    let has_two_sides = operands.len() > 1;
+    has_two_sides
+        && operands.iter().enumerate().any(|(position, node)| {
+            let is_extreme = matches!(
+                node,
+                Node::Operation {
+                    operation: Operation::Extreme { .. },
+                    ..
+                }
+            );
+            let is_side = |piece: &&Piece| matches!(piece, Piece::Operand(at) if *at == position);
+            is_extreme && pieces.iter().filter(is_side).count() > 1
+        })
 }
 
 /// Whether an operand can divide by zero while the other one could be zero or NULL. Some warehouses then answer without working the divide out. A written number other than zero hides nothing.

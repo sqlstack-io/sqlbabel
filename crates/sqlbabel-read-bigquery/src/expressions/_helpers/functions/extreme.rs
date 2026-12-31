@@ -48,15 +48,7 @@ pub(crate) fn extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kin
     }
     let sides = sides
         .into_iter()
-        .map(|(node, kind)| match (kind, exact) {
-            (Kind::Whole(whole), _) | (Kind::WholeNumber(_, whole), None) => {
-                Ok((node, NumberType::Whole(whole)))
-            }
-            (_, Some(exact)) => decimal(kind, exact)
-                .map(|own| (node, NumberType::Decimal(own)))
-                .ok_or(Unread::UnsupportedTypes),
-            _ => Err(Unread::UnsupportedTypes),
-        })
+        .map(|(node, kind)| Ok((node, exact_type(kind, exact)?)))
         .collect::<Result<Vec<(Node, NumberType)>, Unread>>()?;
     let numeric = sides.iter().all(|(_, kind)| match kind {
         NumberType::Decimal(decimal) => is_numeric(*decimal),
@@ -72,13 +64,26 @@ pub(crate) fn extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kin
         right,
         result,
     };
-    let node = extreme_in_order((pick, Nulls::NullIfAny), sides, result, of, between)
+    let node = extreme_in_order((pick, Nulls::NullIfAny), (sides, result), of, between)
         .ok_or(Unread::Unsupported)?;
     let kind = match result {
         NumberType::Decimal(decimal) => Kind::Decimal(decimal),
         NumberType::Whole(whole) => Kind::Whole(whole),
     };
     Ok((node, kind))
+}
+
+/// The type of an exact side, beside the decimal `exact` if there is one.
+fn exact_type(kind: Kind, exact: Option<Kind>) -> Result<NumberType, Unread> {
+    match (kind, exact) {
+        (Kind::Whole(whole), _) | (Kind::WholeNumber(_, whole), None) => {
+            Ok(NumberType::Whole(whole))
+        }
+        (_, Some(exact)) => decimal(kind, exact)
+            .map(NumberType::Decimal)
+            .ok_or(Unread::UnsupportedTypes),
+        _ => Err(Unread::UnsupportedTypes),
+    }
 }
 
 /// Both functions give NaN when a side is NaN.
@@ -90,7 +95,7 @@ fn float_extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kind), U
         .map(|(node, kind)| Ok((to_float(node, kind, width)?, ())))
         .collect::<Result<Vec<(Node, ())>, Unread>>()?;
     let of = |(), ()| ExtremeOf::Float { width, nan };
-    let node = extreme_in_order((pick, Nulls::NullIfAny), sides, (), of, between)
+    let node = extreme_in_order((pick, Nulls::NullIfAny), (sides, ()), of, between)
         .ok_or(Unread::Unsupported)?;
     Ok((node, Kind::Float(width)))
 }
