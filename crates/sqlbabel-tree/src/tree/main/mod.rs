@@ -1,4 +1,5 @@
-pub mod bucket_of;
+pub mod bucket_of_exact;
+pub mod bucket_of_float;
 pub mod can_fail_unnoticed;
 pub mod exact_remainder;
 pub mod extreme_in_order;

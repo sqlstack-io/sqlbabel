@@ -20,9 +20,9 @@ def bucket_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     if name is None or len(requirement.columns) > 1:
         return []
     kind: NumberType = requirement.columns[name]
-    rows: list[Row] = [
-        (text,) for bound in step.operands[1:] for text in _around(bound=str(bound), kind=kind)
-    ]
+    rows: list[Row] = []
+    for bound in step.operands[1:]:
+        rows += [(text,) for text in _around(bound=str(bound), kind=kind)]
     return [row for row in rows if are_held(requirement=requirement, row=row)]
 
 

@@ -1,6 +1,7 @@
 //! `bucket`: PostgreSQL's SQL for how many of some bounds a number has reached.
 
-use sqlbabel_tree::operations::main::sql::bucket_sql::{bucket_function, bucket_sql};
+use sqlbabel_tree::operations::main::sql::bucket_function::bucket_function;
+use sqlbabel_tree::operations::main::sql::bucket_sql::bucket_sql;
 use sqlbabel_tree::operations::models::{BucketNan, BucketOf, Operation, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 

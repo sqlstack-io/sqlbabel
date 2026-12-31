@@ -2,9 +2,7 @@
 
 use sqlbabel_tree::operations::main::exact::exact_extreme::exact_extreme;
 use sqlbabel_tree::operations::main::sql::bucket_sql::bucket_sql;
-use sqlbabel_tree::operations::models::{
-    BucketNan, BucketOf, DecimalType, NumberType, Operation,
-};
+use sqlbabel_tree::operations::models::{BucketNan, BucketOf, DecimalType, NumberType, Operation};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::numbers::whole::accurate_cast;
@@ -51,7 +49,7 @@ pub(crate) fn bucket(operation: Operation) -> Option<Vec<Piece>> {
         BucketOf::Double(BucketNan::Null) => Some(IS_NAN),
         BucketOf::Double(BucketNan::Last) => None,
     };
-    let pieces = bucket_sql(bounds, is_nan)
+    let pieces: Vec<Piece> = bucket_sql(bounds, is_nan)
         .into_iter()
         .flat_map(|piece| match piece {
             Piece::Operand(0) => number_sql.clone(),

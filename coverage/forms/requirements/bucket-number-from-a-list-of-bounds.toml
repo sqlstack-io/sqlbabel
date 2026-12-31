@@ -184,9 +184,9 @@ types = [
 [[requirement]]
 warehouse = "bigquery"
 features = ["bq.functions.mathematical.range-bucket"]
-sql = "RANGE_BUCKET(a + b, [0, 100])"
+sql = "RANGE_BUCKET(a + b, [NUMERIC '-9223372036854775808', NUMERIC '0', NUMERIC '9223372036854775808'])"
 operation = "bucket from a list of bounds"
-operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "0", "100"]
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "-9223372036854775808", "0", "9223372036854775808"]
 types = [
   { a = "int64", b = "int64", inner = "int64", result = "int64" },
 ]
@@ -223,7 +223,7 @@ operands = ["a", "-32769", "2147483648"]
 types = [
   { a = [5, 2], result = "int32" },
   { a = [18, 2], result = "int32" },
-  { a = [38, 20], result = "int32" },
+  { a = [38, 30], result = "int32" },
 ]
 
 [[requirement]]
@@ -321,12 +321,41 @@ types = [
 [[requirement]]
 warehouse = "postgres"
 features = ["pg.functions.math.width-bucket"]
-sql = "width_bucket(a + b, ARRAY[0, 100])"
+sql = "width_bucket(a + b, ARRAY[-32768, 0, 32768])"
 operation = "bucket from a list of bounds"
-operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "0", "100"]
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "-32768", "0", "32768"]
 types = [
   { a = "int16", b = "int16", inner = "int16", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a + b, ARRAY[-2147483648, 0, 2147483648])"
+operation = "bucket from a list of bounds"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "-2147483648", "0", "2147483648"]
+types = [
   { a = "int32", b = "int32", inner = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.width-bucket"]
+sql = "width_bucket(a + b - b, ARRAY[-1, 1])"
+operation = "bucket from a list of bounds"
+operands = [
+  { operation = "subtract whole numbers", operands = [
+    { operation = "add whole numbers", operands = [
+      "a",
+      "b",
+    ] },
+    "b",
+  ] },
+  "-1",
+  "1",
+]
+types = [
+  { a = "int32", b = "int32", innermost = "int32", inner = "int32", result = "int32" },
 ]
 
 [[requirement]]

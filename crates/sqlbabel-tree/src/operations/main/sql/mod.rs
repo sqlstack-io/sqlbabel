@@ -1,5 +1,6 @@
 //! SQL that reads the same on more than one warehouse.
 
+pub mod bucket_function;
 pub mod bucket_sql;
 pub mod digits_sql;
 pub mod extreme_sql;

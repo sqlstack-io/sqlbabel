@@ -10,6 +10,7 @@ from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
 from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import Requirement
 from tests.unit.scripts.form_progress._test_types import (
+    AskedRowTestCase,
     FloatCheckTestCase,
     FloatRowTestCase,
     NestedTestCase,
@@ -60,14 +61,32 @@ warehouse = "postgres"
 features = ["width_bucket"]
 sql = "of a sum"
 operation = "bucket from a list of bounds"
-operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "0", "100"]
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }, "-2147483648", "0", "2147483648"]
 types = [{ a = "int32", b = "int32", inner = "int32", result = "int32" }]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["width_bucket"]
+sql = "back in range"
+operation = "bucket from a list of bounds"
+operands = [
+  { operation = "subtract whole numbers", operands = [
+    { operation = "add whole numbers", operands = ["a", "b"] },
+    "b",
+  ] },
+  "-1",
+  "1",
+]
+types = [{ a = "int32", b = "int32", innermost = "int32", inner = "int32", result = "int32" }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
 _PAST: dict[str, str] = {"error": "out of range"}
 _NAMED: list[str] = ["answer too large for its type"]
 _SUM: Requirement = _REQUIREMENTS["of a sum"]
+_BACK: Requirement = _REQUIREMENTS["back in range"]
 _LARGEST: tuple[str, str] = ("2147483647", "1")
+_LOWEST: tuple[str, str] = ("-2147483648", "-1")
+_ZERO: tuple[str, str] = ("0", "2147483647")
 
 
 @pytest.mark.parametrize(
@@ -106,11 +125,53 @@ def test_given_a_bucket_when_its_own_warehouse_answers_then_only_the_count_of_bo
     "test_case",
     (
         FloatRowTestCase(
-            "its bucket", _SUM, _LARGEST, _PAST, "2", _NAMED, "overflow_differs", "duckdb"
+            "its bucket", _SUM, _LARGEST, _PAST, "3", _NAMED, "overflow_differs", "duckdb"
         ),
-        FloatRowTestCase("not named", _SUM, _LARGEST, _PAST, "2", [], "wrong", "duckdb"),
-        FloatRowTestCase("another bucket", _SUM, _LARGEST, _PAST, "0", _NAMED, "wrong", "duckdb"),
+        FloatRowTestCase("not named", _SUM, _LARGEST, _PAST, "3", [], "wrong", "duckdb"),
+        FloatRowTestCase(
+            "the bucket it wraps to", _SUM, _LARGEST, _PAST, "1", _NAMED, "wrong", "duckdb"
+        ),
+        FloatRowTestCase(
+            "the bucket of the largest", _SUM, _LARGEST, _PAST, "2", _NAMED, "wrong", "duckdb"
+        ),
         FloatRowTestCase("NULL", _SUM, _LARGEST, _PAST, None, _NAMED, "wrong", "duckdb"),
+        FloatRowTestCase(
+            "its bucket below", _SUM, _LOWEST, _PAST, "0", _NAMED, "overflow_differs", "duckdb"
+        ),
+        FloatRowTestCase(
+            "the bucket of the lowest", _SUM, _LOWEST, _PAST, "1", _NAMED, "wrong", "duckdb"
+        ),
+        FloatRowTestCase(
+            "a sum that fits must agree",
+            _SUM,
+            ("2147483647", "0"),
+            "2",
+            "3",
+            _NAMED,
+            "wrong",
+            "duckdb",
+        ),
+        FloatRowTestCase(
+            "back in range",
+            _BACK,
+            ("5", "2147483647"),
+            _PAST,
+            "2",
+            _NAMED,
+            "overflow_differs",
+            "duckdb",
+        ),
+        FloatRowTestCase(
+            "back to another bucket",
+            _BACK,
+            ("5", "2147483647"),
+            _PAST,
+            "1",
+            _NAMED,
+            "wrong",
+            "duckdb",
+        ),
+        FloatRowTestCase("never out of range", _BACK, _ZERO, "1", "2", _NAMED, "wrong", "duckdb"),
     ),
     ids=lambda case: case.description,
 )
@@ -149,8 +210,23 @@ def test_given_a_tree_when_its_bounds_are_not_those_asked_then_it_is_not_expecte
     assert found is test_case.expected_match
 
 
-def test_given_bounds_when_choosing_rows_then_both_sides_of_each_are_asked() -> None:
-    fine: tuple[tuple[str | None, ...], ...] = required_rows(_REQUIREMENTS["finer than the column"])
-    float_rows: tuple[tuple[str | None, ...], ...] = required_rows(_REQUIREMENTS["NaN is last"])
-    assert {("1.23",), ("1.24",), ("-1.24",), ("-1.23",)} <= set(fine)
-    assert {("0.6999999999999998",), ("0.7",), ("0.7000000000000001",), ("nan",)} <= set(float_rows)
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        AskedRowTestCase("the last below a finer bound", "finer than the column", ("1.23",)),
+        AskedRowTestCase("the first past it", "finer than the column", ("1.24",)),
+        AskedRowTestCase("below zero", "finer than the column", ("-1.24",)),
+        AskedRowTestCase("and past it", "finer than the column", ("-1.23",)),
+        AskedRowTestCase("a whole number's bound", "whole", ("10",)),
+        AskedRowTestCase("the one before", "whole", ("9",)),
+        AskedRowTestCase("the last float below", "NaN is last", ("0.6999999999999998",)),
+        AskedRowTestCase("the bound", "NaN is last", ("0.7",)),
+        AskedRowTestCase("the next float", "NaN is last", ("0.7000000000000001",)),
+        AskedRowTestCase("NaN", "NaN is last", ("nan",)),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_bounds_when_rows_are_asked_then_both_sides_of_each_are(
+    test_case: AskedRowTestCase,
+) -> None:
+    assert test_case.expected_row in required_rows(_REQUIREMENTS[test_case.sql])

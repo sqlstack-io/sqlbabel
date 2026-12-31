@@ -4,7 +4,8 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_syntax::expressions::types::models::DataType;
 use sqlbabel_tree::operations::models::{BucketNan, FloatWidth, NumberType, WholeType};
-use sqlbabel_tree::tree::main::bucket_of::{bucket_of_exact, bucket_of_float};
+use sqlbabel_tree::tree::main::bucket_of_exact::bucket_of_exact;
+use sqlbabel_tree::tree::main::bucket_of_float::bucket_of_float;
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{DecimalConstant, DoubleConstant, Node, Unread, Value};
@@ -137,10 +138,18 @@ fn exact(bound: &Expression) -> Result<Value, Unread> {
     let (text, below_zero) = written(bound)?;
     let sign = if below_zero { -1 } else { 1 };
     if is_digits(text) {
-        let number: i64 = text.parse().map_err(|_| Unread::Unsupported)?;
-        return Ok(Value::Integer(number * sign));
+        if let Ok(number) = text.parse::<i64>() {
+            return Ok(Value::Integer(number * sign));
+        }
+        if form(bound)? == Written::Whole {
+            return Err(Unread::Unsupported);
+        }
     }
-    let number = read_decimal(text)?;
+    let number = if is_digits(text) {
+        read_decimal(&format!("{text}."))?
+    } else {
+        read_decimal(text)?
+    };
     if form(bound)? == Written::Numeric && number.scale > NUMERIC.scale {
         return Err(Unread::Unsupported);
     }
