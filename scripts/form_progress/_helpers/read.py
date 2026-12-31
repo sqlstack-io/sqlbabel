@@ -168,6 +168,8 @@ def _operand(
                 rule=types.get("inner_as_float", {}).get(name),
                 result=types.get("inner"),
             )
+            if isinstance(name, str)
+            else _innermost(table=name, types=types, upper=upper)
             for name in table["operands"]
         ),
         result=types.get("inner"),
@@ -175,6 +177,16 @@ def _operand(
         hides=table.get(HIDES),
     )
     return replace(step, answer_type=answer_type(types.get("inner_type")))
+
+
+def _innermost(*, table: dict[str, Any], types: dict[str, Any], upper: bool) -> Step:
+    """The operation inside one that is itself inside another. It names all its own settings."""
+    return _step(
+        operation=table["operation"],
+        operands=tuple(_stored(name=name, upper=upper) for name in table["operands"]),
+        result=types.get("innermost"),
+        settings=table,
+    )
 
 
 def _converted(

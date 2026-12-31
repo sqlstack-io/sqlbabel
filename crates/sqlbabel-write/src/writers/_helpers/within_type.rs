@@ -26,7 +26,7 @@ pub(crate) fn within_type(
     }
 }
 
-/// `node`, and every calculation inside it, failing past its own type.
+/// `node`, and every calculation inside it, failing past its own type. One that already does is left as it is: digits of a count of 1 bits come here twice.
 fn held(node: &Node, warehouse: Warehouse) -> Node {
     let Node::Operation {
         operation,
@@ -35,6 +35,9 @@ fn held(node: &Node, warehouse: Warehouse) -> Node {
     else {
         return node.clone();
     };
+    if matches!(operation, Operation::WholeWithin(_)) {
+        return node.clone();
+    }
     let inside = Node::Operation {
         operation: *operation,
         operands: operands

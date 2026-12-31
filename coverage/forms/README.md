@@ -60,6 +60,7 @@ as:
 - `operands`: which input goes first. One that is a table is an operation of its own, and one that is a
   list of two is the same operation again. `inner` in `types` is the type the warehouse gives its answer, and
   `inner_type` that type where the operation asks for a smaller one, as ClickHouse's `divideDecimal` does.
+  An operation inside that one is a table too, with all its own settings, and `innermost` is the type of its answer.
 - `constant_type`: the type the warehouse gives the number written in the expression.
 - `sign` of a `remainder`: `"the dividend's"`, `"never negative"`, or `"negative when both are"`. `"negative when both
   are, or wraps"` is Databricks's `pmod` between INT or BIGINT: it adds the divisor to every negative remainder, and
