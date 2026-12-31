@@ -73,6 +73,15 @@ sql = "-(a * b)"
 operation = "negate a floating-point number"
 operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
 types = [{ a = "float64", b = "float64", inner = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["safe"]
+sql = "safe a * b, plus a"
+operation = "add floating-point numbers"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "NULL or zero" }, "a"]
+past = "error or zero"
+types = [{ a = "float64", b = "float64", inner = "float64", result = "float64" }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
 _FAILED: Answer = {"error": "out of range"}
@@ -134,6 +143,36 @@ _ALLOWED: str = "known_difference"
         OwnOverflowTestCase(
             "whatever is around it", "-(a * b)", _OVER, "-inf", "-inf", "wrong", "bigquery"
         ),
+        OwnOverflowTestCase(
+            "a safe step fails there", "safe a * b", _OVER, None, _FAILED, _ALLOWED, "postgres"
+        ),
+        OwnOverflowTestCase(
+            "and is never NULL", "safe a * b", _OVER, None, None, "wrong", "postgres"
+        ),
+        OwnOverflowTestCase(
+            "nor inside another", "safe a * b, plus a", _OVER, None, None, "wrong", "postgres"
+        ),
+        OwnOverflowTestCase(
+            "which fails too", "safe a * b, plus a", _OVER, None, _FAILED, _ALLOWED, "postgres"
+        ),
+        OwnOverflowTestCase(
+            "a safe step is NULL on DuckDB", "safe a * b", _OVER, None, None, "exact", "duckdb"
+        ),
+        OwnOverflowTestCase(
+            "and never fails there", "safe a * b", _OVER, None, _FAILED, "wrong", "duckdb"
+        ),
+        OwnOverflowTestCase(
+            "NULL that is put in stays NULL",
+            "safe a * b",
+            (None, "3.0"),
+            None,
+            None,
+            "exact",
+            "postgres",
+        ),
+        OwnOverflowTestCase(
+            "a plain step is never NULL", "a * b", _OVER, "inf", None, "wrong", "postgres"
+        ),
     ),
     ids=lambda case: case.description,
 )
@@ -144,7 +183,11 @@ def test_given_a_step_past_the_limits_when_judged_then_only_the_targets_own_way_
         requirement=_REQUIREMENTS[test_case.sql],
         row=test_case.row,
         pair=(test_case.own, test_case.theirs),
-        differences=["last digits of a power", "outside what floating point holds"],
+        differences=[
+            "last digits of a power",
+            "outside what floating point holds",
+            "NULL for an answer too large",
+        ],
         target_warehouse=test_case.target,
     )
     assert found == test_case.expected_verdict
