@@ -661,7 +661,7 @@
 "pg.functions.conditional.coalesce" = ["COALESCE"]
 "pg.functions.conditional.greatest" = ["Greatest, skipping NULLs", "Greatest, NULL if any is NULL"]
 "pg.functions.conditional.least" = ["Least, skipping NULLs", "Least, NULL if any is NULL"]
-"pg.functions.conditional.nullif" = ["NULLIF"]
+"pg.functions.conditional.nullif" = ["NULLIF", "Divide, NULL on zero"]
 "pg.functions.datatype-xml.xmlparse" = ["Read XML"]
 "pg.functions.datatype-xml.xmlserialize-as" = ["Write XML"]
 "pg.functions.datetime.age" = ["Age between two dates, in years, months and days"]
