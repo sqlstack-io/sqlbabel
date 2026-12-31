@@ -33,6 +33,7 @@ from scripts.form_progress.constants import (
     SKIPPED,
     TOO_LARGE,
     TOO_LARGE_ELSEWHERE,
+    UNITS_IN_38_DIGITS,
     WRAPPED_ROUNDING,
     WRONG,
 )
@@ -108,7 +109,9 @@ def direction_outcome(
             requirement=requirement, row=row, pair=pair, target=target
         ):
             overflows = True
-        elif not _is_allowed(requirement=requirement, row=row, pair=pair, differences=differences):
+        elif not _is_allowed(
+            requirement=requirement, row=row, pair=pair, target=target, differences=differences
+        ):
             return WRONG
     others: bool = any(name not in OVERFLOWS for name in differences)
     if overflows:
@@ -130,7 +133,12 @@ def _same(*, left: Answer, right: Answer, every_digit: bool) -> bool:
 
 
 def _is_allowed(
-    *, requirement: Requirement, row: Row, pair: tuple[Answer, Answer], differences: list[str]
+    *,
+    requirement: Requirement,
+    row: Row,
+    pair: tuple[Answer, Answer],
+    target: str,
+    differences: list[str],
 ) -> bool:
     """Whether a difference the writer named covers these two answers."""
     own, theirs = pair
@@ -146,11 +154,20 @@ def _is_allowed(
         )
     wrong_past: set[str] = names_of_wrong_answers(requirement)
     if wrong_past and wrong_past <= set(differences):
+        if not is_wrapped(requirement=requirement, row=row, own=own):
+            return False
         right: Worked = right_answer(requirement=requirement, row=row)
-        return is_wrapped(requirement=requirement, row=row, own=own) and (
-            right.too_large
-            if theirs == {"error": OUT_OF_RANGE}
-            else isinstance(theirs, str) and Fraction(theirs) == right.number
+        if theirs != {"error": OUT_OF_RANGE}:
+            return isinstance(theirs, str) and Fraction(theirs) == right.number
+        return right.too_large and (
+            WRAPPED_ROUNDING not in wrong_past
+            or is_too_large_elsewhere(
+                requirement=requirement,
+                row=row,
+                pair=(str(right.number), theirs),
+                target=target,
+                units_held=UNITS_IN_38_DIGITS,
+            )
         )
     return (
         QUOTIENT_DECIMALS in differences

@@ -12,9 +12,9 @@ from scripts.form_progress.constants import (
     BIGINT_LIMIT,
     BIGNUMERIC_LIMIT,
     BIGQUERY,
+    CLICKHOUSE,
     DATABRICKS,
     DIGITS,
-    DIGITS_HELD,
     DIVIDE,
     EXTREMES,
     MULTIPLY,
@@ -22,6 +22,7 @@ from scripts.form_progress.constants import (
     OUT_OF_RANGE,
     ROUND,
     SNOWFLAKE,
+    UNITS_HELD,
     WHOLE_DIVIDE,
 )
 from scripts.form_progress.models import Requirement, Step, Worked
@@ -31,9 +32,14 @@ from scripts.form_requirements.types import NumberType
 
 
 def is_too_large_elsewhere(
-    *, requirement: Requirement, row: Row, pair: tuple[Answer, Answer], target: str
+    *,
+    requirement: Requirement,
+    row: Row,
+    pair: tuple[Answer, Answer],
+    target: str,
+    units_held: dict[str, int] = UNITS_HELD,
 ) -> bool:
-    """The source gives the right number, and one of its own answers does not fit `target`."""
+    """The first of `pair` is right, and it or a right answer on the way does not fit `target`."""
     own, theirs = pair
     if theirs != {"error": OUT_OF_RANGE} or not isinstance(own, str):
         return False
@@ -42,7 +48,9 @@ def is_too_large_elsewhere(
     if right.number != Fraction(own):
         return False
     for step in steps_of(requirement.asks):
-        limit: Fraction | None = _limit(target=target, step=step, requirement=requirement)
+        limit: Fraction | None = _limit(
+            target=target, step=step, requirement=requirement, units_held=units_held
+        )
         if limit is None:
             continue
         for one in step.operands if step.operation in EXTREMES else (step,):
@@ -53,12 +61,18 @@ def is_too_large_elsewhere(
                 continue
             if abs(number) > limit or number == limit:
                 return True
-            if number == -limit and limit not in (BIGINT_LIMIT, BIGNUMERIC_LIMIT):
+            if (
+                number == -limit
+                and target != CLICKHOUSE
+                and limit not in (BIGINT_LIMIT, BIGNUMERIC_LIMIT)
+            ):
                 return True
     return False
 
 
-def _limit(*, target: str, step: Step, requirement: Requirement) -> Fraction | None:
+def _limit(
+    *, target: str, step: Step, requirement: Requirement, units_held: dict[str, int]
+) -> Fraction | None:
     """The smallest number above zero `target` cannot hold with the decimals of this step."""
     decimals: int | None = _decimals(operand=step, requirement=requirement)
     if decimals is None:
@@ -71,8 +85,8 @@ def _limit(*, target: str, step: Step, requirement: Requirement) -> Fraction | N
         ]
         scale: int = max(one or 0 for one in sides)
         decimals = max(scale, min(scale + 6, 12))
-    if target in DIGITS_HELD:
-        return Fraction(10) ** (DIGITS_HELD[target] - decimals)
+    if target in units_held:
+        return Fraction(units_held[target], 10**decimals)
     return BIGNUMERIC_LIMIT if target == BIGQUERY else None
 
 
