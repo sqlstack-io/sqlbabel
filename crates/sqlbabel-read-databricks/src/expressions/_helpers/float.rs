@@ -6,6 +6,7 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
+use crate::expressions::_helpers::hidden::between;
 use crate::expressions::models::Kind;
 
 /// Whether an operation works in floating point: when either side is, and in a divide of two whole numbers. `operator` is `None` for a divide.
@@ -24,24 +25,23 @@ pub(crate) fn float_operation(
 ) -> Result<(Node, Kind), Unread> {
     let width = width(operator, left_kind, right_kind);
     let past = PastFloat::InfinityOrZero;
-    let node = Node::Operation {
-        operation: match operator {
-            Some(operator) => Operation::FloatArithmetic {
-                operator,
-                width,
-                past,
-            },
-            None => Operation::FloatDivide {
-                width,
-                on_zero: FloatOnZero::Error,
-                past,
-            },
+    let operation = match operator {
+        Some(operator) => Operation::FloatArithmetic {
+            operator,
+            width,
+            past,
         },
-        operands: vec![
-            to_float(left, left_kind, width)?,
-            to_float(right, right_kind, width)?,
-        ],
+        None => Operation::FloatDivide {
+            width,
+            on_zero: FloatOnZero::Error,
+            past,
+        },
     };
+    let node = between(
+        operation,
+        to_float(left, left_kind, width)?,
+        to_float(right, right_kind, width)?,
+    );
     Ok((node, Kind::Float(width)))
 }
 

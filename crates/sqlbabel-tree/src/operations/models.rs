@@ -193,6 +193,8 @@ pub enum Hides {
     BesideZeroOrNull,
     /// A first value that is NULL in every row of a block, as DuckDB does.
     AfterNull,
+    /// A value that is NULL, as BigQuery and Databricks do.
+    BesideNull,
 }
 
 /// A whole-number type.

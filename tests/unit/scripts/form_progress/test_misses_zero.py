@@ -19,12 +19,26 @@ sql = "(a / b) * a"
 operation = "multiply"
 operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
 """
-_MARKED, _PLAIN = parse_requirements(
+_FLOAT_ENTRY: str = """
+[[requirement]]
+warehouse = "bigquery"
+features = ["multiply"]
+sql = "(a / b) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error" }, "a"]
+hides = "beside NULL"
+past = "error or zero"
+types = [{ a = "float64", b = "float64", inner = "float64", result = "float64" }]
+"""
+_MARKED, _PLAIN, _BESIDE_NULL, _FLOAT = parse_requirements(
     'form = "Multiply"\n'
     + _ENTRY
     + f'hides = "beside zero or NULL"\ntypes = {_TYPES}\n'
     + _ENTRY
     + f"types = {_TYPES}\n"
+    + _ENTRY
+    + f'hides = "beside NULL"\ntypes = {_TYPES}\n'
+    + _FLOAT_ENTRY
 )
 _BY_ZERO: Answer = {"error": "division by zero"}
 
@@ -39,6 +53,11 @@ _BY_ZERO: Answer = {"error": "division by zero"}
         MissedZeroTestCase("NULL over 0 is NULL", _MARKED, (None, "0"), None, _BY_ZERO, False),
         MissedZeroTestCase("the tree marks nothing", _PLAIN, ("1", "0"), "0", _BY_ZERO, False),
         MissedZeroTestCase("the other one answers", _MARKED, ("1", "0"), "0", "7", False),
+        MissedZeroTestCase("beside NULL, NULL", _BESIDE_NULL, ("1", "0"), None, _BY_ZERO, True),
+        MissedZeroTestCase("beside NULL, 0", _BESIDE_NULL, ("1", "0"), "0", _BY_ZERO, False),
+        MissedZeroTestCase("floats, NULL", _FLOAT, ("1", "0"), None, _BY_ZERO, True),
+        MissedZeroTestCase("floats, NaN", _FLOAT, ("1", "0"), "NaN", _BY_ZERO, False),
+        MissedZeroTestCase("floats, NULL over 0", _FLOAT, (None, "0"), None, _BY_ZERO, False),
     ),
     ids=lambda case: case.description,
 )

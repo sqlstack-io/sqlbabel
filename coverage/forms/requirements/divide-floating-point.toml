@@ -369,6 +369,7 @@ warehouse = "bigquery"
 features = ["bq.expressions.operators.op-divide"]
 sql = "a / (b / a)"
 operation = "divide floating-point numbers"
+hides = "beside NULL"
 operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "a"] }]
 on_zero = "error"
 past = "error or zero"
@@ -1102,6 +1103,107 @@ operation = "divide floating-point numbers"
 operands = ["a", { operation = "round a floating-point number", operands = ["b"], rounding = "toward zero", zero = "keeps its sign" }]
 on_zero = "infinity or NaN"
 past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "(b / b) / a"
+operation = "divide floating-point numbers"
+hides = "beside zero or NULL"
+operands = [{ operation = "divide floating-point numbers", operands = ["b", "b"] }, "a"]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.divide"]
+sql = "a / (b / b)"
+operation = "divide floating-point numbers"
+hides = "beside zero or NULL"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "b"] }]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "(b / b) / a"
+operation = "divide floating-point numbers"
+hides = "beside NULL"
+operands = [{ operation = "divide floating-point numbers", operands = ["b", "b"] }, "a"]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "a / (b / b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "b"] }]
+on_zero = "error"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "(b / b) / a"
+operation = "divide floating-point numbers"
+hides = "beside NULL"
+operands = [{ operation = "divide floating-point numbers", operands = ["b", "b"] }, "a"]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-divide"]
+sql = "a / (b / b)"
+operation = "divide floating-point numbers"
+hides = "beside NULL"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "b"] }]
+on_zero = "error"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "(b / b) / a"
+operation = "divide floating-point numbers"
+operands = [{ operation = "divide floating-point numbers", operands = ["b", "b"] }, "a"]
+on_zero = "error unless NaN"
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / (b / b)"
+operation = "divide floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "b"] }]
+on_zero = "error unless NaN"
+past = "error"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
 ]

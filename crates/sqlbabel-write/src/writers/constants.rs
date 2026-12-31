@@ -51,10 +51,10 @@ pub const FLOAT_LIMITS: KnownDifference = KnownDifference {
     largest_gap: "none: at least one side fails",
 };
 
-/// Snowflake and DuckDB can answer without noticing a divide by zero.
+/// Snowflake, DuckDB, BigQuery and Databricks can answer without noticing a divide by zero.
 pub const MISSED_ZERO: KnownDifference = KnownDifference {
     name: "divide by zero that went unnoticed",
-    reason: "Snowflake can return NULL or 0 without noticing a divide by zero beside a value that is NULL or zero in every row, and DuckDB can return NULL without noticing one beside a value that is NULL for a whole block of rows. It depends on how the table is stored. The SQL here always fails on a divide by zero.",
+    reason: "Snowflake can return NULL or 0 without noticing a divide by zero beside a value that is NULL or zero in every row, DuckDB can return NULL without noticing one beside a value that is NULL for a whole block of rows, and BigQuery and Databricks can return NULL without noticing one beside a NULL. It depends on how the table is stored and how large it is. The SQL here always fails on a divide by zero.",
     largest_gap: "none: no number changes, but NULL or 0 can become an error",
 };
 

@@ -1357,6 +1357,7 @@ warehouse = "databricks"
 features = ["db.functions.plussign"]
 sql = "a + (a / b)"
 operation = "add"
+hides = "beside NULL"
 operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
 types = [
   { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
@@ -1380,6 +1381,7 @@ warehouse = "bigquery"
 features = ["bq.expressions.operators.op-plus"]
 sql = "(a / b) + a"
 operation = "add"
+hides = "beside NULL"
 operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
 types = [
   { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
@@ -1391,6 +1393,7 @@ warehouse = "bigquery"
 features = ["bq.expressions.operators.op-plus"]
 sql = "a + (a / b)"
 operation = "add"
+hides = "beside NULL"
 operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
 types = [
   { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
@@ -1503,6 +1506,7 @@ warehouse = "databricks"
 features = ["db.functions.plussign"]
 sql = "a + (a / b)"
 operation = "add floating-point numbers"
+hides = "beside NULL"
 operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error" }]
 past = "infinity or zero"
 types = [
@@ -1514,6 +1518,7 @@ warehouse = "bigquery"
 features = ["bq.expressions.operators.op-plus"]
 sql = "(a / b) + a"
 operation = "add floating-point numbers"
+hides = "beside NULL"
 operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error" }, "a"]
 past = "error or zero"
 types = [
@@ -1525,6 +1530,7 @@ warehouse = "bigquery"
 features = ["bq.expressions.operators.op-plus"]
 sql = "a + (a / b)"
 operation = "add floating-point numbers"
+hides = "beside NULL"
 operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error" }]
 past = "error or zero"
 types = [
@@ -1608,4 +1614,211 @@ types = [
   { a = [10, 2], b = [33, 1], inner = [38, 9], result = [76, 38] },
   { a = [26, 1], b = [38, 0], inner = [38, 9], result = [76, 38] },
   { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "(b / b) + a"
+operation = "add"
+hides = "beside zero or NULL"
+operands = [{ operation = "exact divide", operands = ["b", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [13, 8], result = [17, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [20, 10] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "a + (b / b)"
+operation = "add"
+hides = "beside zero or NULL"
+operands = ["a", { operation = "exact divide", operands = ["b", "b"], rounding = "half away from zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [13, 8], result = [17, 8] },
+  { a = [5, 0], b = [9, 4], inner = [19, 10], result = [20, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "(b / b) + a"
+operation = "add"
+operands = [{ operation = "exact divide", operands = ["b", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [13, 8], result = [17, 8] },
+  { a = [5, 0], b = [9, 4], inner = [23, 14], result = [24, 14] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + (b / b)"
+operation = "add"
+hides = "beside NULL"
+operands = ["a", { operation = "exact divide", operands = ["b", "b"], rounding = "half away from zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [13, 8], result = [17, 8] },
+  { a = [5, 0], b = [9, 4], inner = [23, 14], result = [24, 14] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "(b / b) + a"
+operation = "add"
+hides = "beside NULL"
+operands = [{ operation = "exact divide", operands = ["b", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a + (b / b)"
+operation = "add"
+hides = "beside NULL"
+operands = ["a", { operation = "exact divide", operands = ["b", "b"], rounding = "half away from zero", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+  { a = [5, 0], b = [9, 4], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "(b / b) + a"
+operation = "add"
+operands = [{ operation = "exact divide", operands = ["b", "b"], rounding = "toward zero", on_zero = "error even for NULL" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [9, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.operator.addition-and-subtraction-operators", "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+sql = "a + (b / b)"
+operation = "add"
+operands = ["a", { operation = "exact divide", operands = ["b", "b"], rounding = "toward zero", on_zero = "error even for NULL" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [9, 2], result = [18, 2] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "decimal_division(b, b) + a"
+operation = "add"
+operands = [{ operation = "exact divide", operands = ["b", "b"], rounding = "half to even", on_zero = "error" }, "a"]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [13, 8], result = [17, 8] },
+  { a = [5, 0], b = [9, 4], inner = [23, 14], result = [24, 14] },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-plus"]
+sql = "a + decimal_division(b, b)"
+operation = "add"
+hides = "after NULL"
+operands = ["a", { operation = "exact divide", operands = ["b", "b"], rounding = "half to even", on_zero = "error" }]
+types = [
+  { a = [10, 2], b = [5, 2], inner = [13, 8], result = [17, 8] },
+  { a = [5, 0], b = [9, 4], inner = [23, 14], result = [24, 14] },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "(b / b) + a"
+operation = "add floating-point numbers"
+hides = "beside zero or NULL"
+operands = [{ operation = "divide floating-point numbers", operands = ["b", "b"], on_zero = "error" }, "a"]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.expressions.operators-arithmetic.add"]
+sql = "a + (b / b)"
+operation = "add floating-point numbers"
+hides = "beside zero or NULL"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "b"], on_zero = "error" }]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "(b / b) + a"
+operation = "add floating-point numbers"
+operands = [{ operation = "divide floating-point numbers", operands = ["b", "b"], on_zero = "error" }, "a"]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.plussign"]
+sql = "a + (b / b)"
+operation = "add floating-point numbers"
+hides = "beside NULL"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "b"], on_zero = "error" }]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "(b / b) + a"
+operation = "add floating-point numbers"
+hides = "beside NULL"
+operands = [{ operation = "divide floating-point numbers", operands = ["b", "b"], on_zero = "error" }, "a"]
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.expressions.operators.op-plus"]
+sql = "a + (b / b)"
+operation = "add floating-point numbers"
+hides = "beside NULL"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "b"], on_zero = "error" }]
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "(b / b) + a"
+operation = "add floating-point numbers"
+operands = [{ operation = "divide floating-point numbers", operands = ["b", "b"], on_zero = "error unless NaN" }, "a"]
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-plus"]
+sql = "a + (b / b)"
+operation = "add floating-point numbers"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "b"], on_zero = "error unless NaN" }]
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
 ]

@@ -1528,6 +1528,7 @@ warehouse = "databricks"
 features = ["db.functions.minussign"]
 sql = "a - (a / b)"
 operation = "subtract"
+hides = "beside NULL"
 operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
 types = [
   { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
@@ -1539,6 +1540,7 @@ warehouse = "bigquery"
 features = ["bq.expressions.operators.op-minus"]
 sql = "(a / b) - a"
 operation = "subtract"
+hides = "beside NULL"
 operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
 types = [
   { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
@@ -1550,6 +1552,7 @@ warehouse = "bigquery"
 features = ["bq.expressions.operators.op-minus"]
 sql = "a - (a / b)"
 operation = "subtract"
+hides = "beside NULL"
 operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
 types = [
   { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
@@ -1616,6 +1619,7 @@ warehouse = "databricks"
 features = ["db.functions.minussign"]
 sql = "a - (a / b)"
 operation = "subtract floating-point numbers"
+hides = "beside NULL"
 operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error" }]
 past = "infinity or zero"
 types = [
@@ -1627,6 +1631,7 @@ warehouse = "bigquery"
 features = ["bq.expressions.operators.op-minus"]
 sql = "a - (a / b)"
 operation = "subtract floating-point numbers"
+hides = "beside NULL"
 operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error" }]
 past = "error or zero"
 types = [

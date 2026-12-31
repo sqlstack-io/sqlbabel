@@ -4,6 +4,7 @@ use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Opera
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::float::{float_operation, is_float};
+use crate::expressions::_helpers::hidden::between;
 use crate::expressions::models::Kind;
 
 /// Digits a NUMERIC holds before the point.
@@ -31,16 +32,17 @@ pub(crate) fn divide(
         return Err(Unread::UnsupportedTypes);
     }
     let result = NUMERIC;
-    let node = Node::Operation {
-        operation: Operation::ExactDivide {
+    let node = between(
+        Operation::ExactDivide {
             dividend,
             divisor,
             result: DivideResult::Fixed(result),
             rounding: Rounding::HalfAwayFromZero,
             on_zero: OnZero::Error,
         },
-        operands: vec![left, right],
-    };
+        left,
+        right,
+    );
     Ok((node, Kind::Decimal(result)))
 }
 

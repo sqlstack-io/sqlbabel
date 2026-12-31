@@ -601,10 +601,22 @@ fn given_a_divide_beside_a_column_when_writing_then_a_null_column_cannot_hide_it
             expected_sql: r#"list_transform([{l: "n", r: (CAST(decimal_division(CAST("a" AS DECIMAL(1,0)), CAST("b" AS DECIMAL(1,0)), 0) AS DECIMAL(1,0)))}], lambda z: z.l * z.r)[1]"#,
         },
         HiddenErrorTestCase {
-            description: "Databricks never hides it",
+            description: "Databricks",
             node: column_times_divide(),
             warehouse: Warehouse::Databricks,
-            expected_sql: "CAST(`n` * (CAST(BROUND(CAST(`a` AS DECIMAL(1,0)) / CAST(`b` AS DECIMAL(1,0)), 0) AS DECIMAL(1,0))) AS DECIMAL(2,0))",
+            expected_sql: "TRANSFORM(ARRAY(STRUCT(`n` AS l, (CAST(BROUND(CAST(`a` AS DECIMAL(1,0)) / CAST(`b` AS DECIMAL(1,0)), 0) AS DECIMAL(1,0))) AS r)), z -> CAST(z.l * z.r AS DECIMAL(2,0)))[0]",
+        },
+        HiddenErrorTestCase {
+            description: "BigQuery",
+            node: column_times_divide(),
+            warehouse: Warehouse::BigQuery,
+            expected_sql: "[`n`][OFFSET(0)] * [(CAST(ROUND(CAST(`a` AS BIGNUMERIC) / CAST(`b` AS BIGNUMERIC), 0, 'ROUND_HALF_EVEN') AS NUMERIC))][OFFSET(0)]",
+        },
+        HiddenErrorTestCase {
+            description: "PostgreSQL",
+            node: column_times_divide(),
+            warehouse: Warehouse::Postgres,
+            expected_sql: r#"(SELECT "n") * (SELECT (CAST((SELECT CASE WHEN q * 1 % 2 IN (0.5, -0.5) THEN TRUNC(q, 0) ELSE ROUND(q, 0) END FROM (SELECT CAST("a" AS NUMERIC(2,1)) / CAST("b" AS NUMERIC(1,0)) AS q) AS d) AS NUMERIC(1,0))))"#,
         },
         HiddenErrorTestCase {
             description: "a written number turned into floating point cannot hide it",
