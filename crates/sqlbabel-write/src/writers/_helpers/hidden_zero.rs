@@ -1,8 +1,8 @@
 //! Where a divide by zero that went unnoticed would end as something other than NULL or zero.
 
 use sqlbabel_tree::operations::models::{
-    AtZero, BelowZero, CheckedNull, CommonOf, FloatOnZero, Hides, MathsFunction, MathsRules, Nulls, OnZero, Operation, Operator,
-    Replaces,
+    AtZero, BelowZero, CheckedNull, CommonOf, FloatOnZero, Hides, MathsFunction, MathsRules, Nulls,
+    OnZero, Operation, Operator, Replaces,
 };
 use sqlbabel_tree::tree::models::Node;
 

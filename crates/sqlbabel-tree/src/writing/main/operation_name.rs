@@ -1,6 +1,8 @@
 //! `operation_name`: what a refusal calls an operation.
 
-use crate::operations::models::{CommonOf, ExtremeOf, FloatIs, MathsFunction, Operation, Operator, Pick};
+use crate::operations::models::{
+    CommonOf, ExtremeOf, FloatIs, MathsFunction, Operation, Operator, Pick,
+};
 
 /// The name of `operation` in a refusal.
 pub fn operation_name(operation: Operation) -> &'static str {

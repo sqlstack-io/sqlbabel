@@ -3,8 +3,8 @@
 use std::num::FpCategory;
 
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, MathsFunction, MathsRules, NumberType, Operation, PastFloat, PastType, PowerRules,
-    ToFloatRule,
+    FloatOnZero, FloatSource, FloatWidth, MathsFunction, MathsRules, NumberType, Operation,
+    PastFloat, PastType, PowerRules, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::models::Piece;

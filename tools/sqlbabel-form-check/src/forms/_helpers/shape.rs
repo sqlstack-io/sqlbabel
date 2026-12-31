@@ -2,10 +2,11 @@
 
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::models::{
-    BelowZero, CheckedNull, CommonFails, DecimalType, DivideResult, ExtremeOf, FloatOnZero,
-    FloatSource, FloatWidth, Hides, NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower,
-    Operation, PastFloat, PastRounding, PastType, PowerLimit, PowerRules, RemainderSign, Replaces,
-    Rounding, SignOf, SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
+    AtZero, BelowZero, CheckedNull, CommonFails, DecimalType, DivideResult, ExtremeOf, FloatOnZero,
+    FloatSource, FloatWidth, Hides, MathsFunction, MathsRules, MinusOneAndBelow, NanBeside,
+    NanSign, Nulls, NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding, PastType,
+    PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, SignOf, SignType, Steps,
+    ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::main::operation_name::operation_name;

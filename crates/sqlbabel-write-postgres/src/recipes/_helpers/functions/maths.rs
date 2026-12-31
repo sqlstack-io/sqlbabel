@@ -6,15 +6,17 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::writing::models::Piece;
 
-/// PostgreSQL's distance between two points is C's `hypot`. Its cosine and sine fail for an infinity. `None` for other limits than PostgreSQL's.
+/// PostgreSQL's distance between two points is C's `hypot`. It gives infinity past the limits, where the other functions fail. Its cosine and sine fail for an infinity. `None` for other limits than these.
 pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
-    if rules.past != PastFloat::Error {
+    let past = match rules.function {
+        MathsFunction::LongSide => PastFloat::InfinityOrZero,
+        _ => PastFloat::Error,
+    };
+    if rules.past != past {
         return None;
     }
     Some(filled(match rules.function {
-        MathsFunction::LongSide => {
-            "point(0, 0) <-> point(#, @)"
-        }
+        MathsFunction::LongSide => "point(0, 0) <-> point(#, @)",
         MathsFunction::LogOfOnePlus(MinusOneAndBelow::Null) => {
             "CASE WHEN # <= -1 THEN NULL WHEN 1 + # = 1 THEN # WHEN # > 1 THEN LN(1 + #) ELSE LN(1 + #) * # / ((1 + #) - 1) END"
         }

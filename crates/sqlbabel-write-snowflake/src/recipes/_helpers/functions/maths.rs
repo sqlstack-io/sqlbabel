@@ -21,12 +21,8 @@ pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
         MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float) => {
             "CASE WHEN # = -1 THEN -'inf'::FLOAT WHEN # < -1 THEN 'NaN'::FLOAT WHEN 1 + # = 1 THEN # WHEN # > 1 THEN LN(1 + #) ELSE LN(1 + #) * # / ((1 + #) - 1) END"
         }
-        MathsFunction::Secant => {
-            "1 / COS(#)"
-        }
-        MathsFunction::Cosecant(AtZero::Error) => {
-            "1 / SIN(#)"
-        }
+        MathsFunction::Secant => "1 / COS(#)",
+        MathsFunction::Cosecant(AtZero::Error) => "1 / SIN(#)",
         MathsFunction::Cosecant(AtZero::Infinity) => {
             "CASE WHEN # = 0 AND CAST(# AS VARCHAR) LIKE '-%' THEN -'inf'::FLOAT WHEN # = 0 THEN 'inf'::FLOAT ELSE 1 / SIN(#) END"
         }

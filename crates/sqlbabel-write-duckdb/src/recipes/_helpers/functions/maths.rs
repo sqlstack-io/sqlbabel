@@ -21,14 +21,10 @@ pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
         MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float) => {
             "CASE WHEN # = -1 THEN -'infinity'::DOUBLE WHEN # < -1 THEN 'nan'::DOUBLE WHEN 1 + # = 1 THEN # WHEN # > 1 THEN LN(1 + #) ELSE LN(1 + #) * # / ((1 + #) - 1) END"
         }
-        MathsFunction::Secant => {
-            "1 / COS(#)"
-        }
+        MathsFunction::Secant => "1 / COS(#)",
         MathsFunction::Cosecant(AtZero::Error) => {
             "CASE WHEN # = 0 THEN error('division by zero') ELSE 1 / SIN(#) END"
         }
-        MathsFunction::Cosecant(AtZero::Infinity) => {
-            "1 / SIN(#)"
-        }
+        MathsFunction::Cosecant(AtZero::Infinity) => "1 / SIN(#)",
     }))
 }

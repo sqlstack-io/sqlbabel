@@ -1,6 +1,8 @@
 //! `can_fail_unnoticed`: whether working a node out can fail in a way that another side may hide.
 
-use crate::operations::models::{BelowZero, FloatOnZero, OnZero, Operation, PowerLimit};
+use crate::operations::models::{
+    AtZero, BelowZero, FloatOnZero, MathsFunction, OnZero, Operation, PowerLimit,
+};
 use crate::tree::main::is_nonzero_number::is_nonzero_number;
 use crate::tree::models::Node;
 

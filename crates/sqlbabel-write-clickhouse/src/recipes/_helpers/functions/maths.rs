@@ -12,23 +12,15 @@ pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
         return None;
     }
     Some(filled(match rules.function {
-        MathsFunction::LongSide => {
-            "hypot(#, @)"
-        }
+        MathsFunction::LongSide => "hypot(#, @)",
         MathsFunction::LogOfOnePlus(MinusOneAndBelow::Null) => {
             "CASE WHEN # <= -1 THEN NULL ELSE log1p(#) END"
         }
-        MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float) => {
-            "log1p(#)"
-        }
-        MathsFunction::Secant => {
-            "1 / COS(#)"
-        }
+        MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float) => "log1p(#)",
+        MathsFunction::Secant => "1 / COS(#)",
         MathsFunction::Cosecant(AtZero::Error) => {
             "if(throwIf(# = 0, 'division by zero'), NULL, 1 / SIN(#))"
         }
-        MathsFunction::Cosecant(AtZero::Infinity) => {
-            "1 / SIN(#)"
-        }
+        MathsFunction::Cosecant(AtZero::Infinity) => "1 / SIN(#)",
     }))
 }
