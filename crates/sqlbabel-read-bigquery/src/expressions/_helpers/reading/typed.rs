@@ -20,6 +20,7 @@ use crate::expressions::_helpers::numbers::float::ieee_divide;
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::divide;
 use crate::expressions::_helpers::operators::divide::{divisor, safe_function};
+use crate::expressions::_helpers::operators::safe::{safe_arithmetic, safe_negate, safe_operator};
 use crate::expressions::_helpers::operators::whole_divide::{asked, whole_divide};
 use crate::expressions::_helpers::reading::names::column;
 use crate::expressions::models::Kind;
@@ -83,6 +84,18 @@ pub(crate) fn typed(
         }
         Expression::Function(call) if is_plain(call, "bit_count") => match call.args.as_slice() {
             [value] => count_bits(typed(value, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if safe_operator(call).is_some() => {
+            match (safe_operator(call), call.args.as_slice()) {
+                (Some(operator), [left, right]) => {
+                    safe_arithmetic(operator, typed(left, columns)?, typed(right, columns)?)
+                }
+                _ => Err(Unread::Unsupported),
+            }
+        }
+        Expression::Function(call) if is_plain(call, "SAFE_NEGATE") => match call.args.as_slice() {
+            [value] => safe_negate(typed(value, columns)?),
             _ => Err(Unread::Unsupported),
         },
         Expression::Div(sides) => {

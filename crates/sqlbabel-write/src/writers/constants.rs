@@ -112,6 +112,8 @@ pub(crate) const NULL_SKIPPED: &str = "a function that would skip the NULL of a 
 /// What is refused where a replacement for NaN fails for a row that does not need it on one warehouse and not on the other.
 pub(crate) const REPLACEMENT_FAILS: &str =
     "a replacement that can fail for a row that does not need it";
+/// What is refused on Databricks, which works out both steps as one and loses the NULL of the inner one.
+pub(crate) const REGROUPED: &str = "calculating with an answer that is NULL when it is too large";
 
 /// ClickHouse rounds a number of 20 digits or more twice on its way to floating point.
 pub const LONG_DIGITS: KnownDifference = KnownDifference {

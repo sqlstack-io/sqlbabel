@@ -12,6 +12,7 @@ pub(crate) fn whole_arithmetic(
     operator: Operator,
     (left, left_type): (Node, WholeType),
     (right, right_type): (Node, WholeType),
+    past: PastType,
 ) -> (Node, Kind) {
     let result = if left_type.bits < right_type.bits {
         right_type
@@ -24,7 +25,7 @@ pub(crate) fn whole_arithmetic(
             left: left_type,
             right: right_type,
             result,
-            past: PastType::Error,
+            past,
         },
         left,
         right,
@@ -33,12 +34,12 @@ pub(crate) fn whole_arithmetic(
 }
 
 /// A minus sign, which keeps the type and fails on its smallest value.
-pub(crate) fn whole_negate(value: Node, kind: WholeType) -> (Node, Kind) {
+pub(crate) fn whole_negate(value: Node, kind: WholeType, past: PastType) -> (Node, Kind) {
     let node = Node::Operation {
         operation: Operation::WholeNegate {
             value: kind,
             result: kind,
-            past: PastType::Error,
+            past,
         },
         operands: vec![value],
     };

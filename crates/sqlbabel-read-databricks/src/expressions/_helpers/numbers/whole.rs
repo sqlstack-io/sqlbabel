@@ -14,6 +14,7 @@ pub(crate) fn whole_arithmetic(
     operator: Operator,
     (left, left_type): (Node, WholeType),
     (right, right_type): (Node, WholeType),
+    past: PastType,
 ) -> (Node, Kind) {
     let result = if left_type.bits < right_type.bits {
         right_type
@@ -26,7 +27,7 @@ pub(crate) fn whole_arithmetic(
             left: left_type,
             right: right_type,
             result,
-            past: PastType::Error,
+            past,
         },
         left,
         right,

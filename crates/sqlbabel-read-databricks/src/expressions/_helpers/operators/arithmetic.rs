@@ -1,6 +1,7 @@
 //! `+`, `-` and `*` between two decimals, and a minus sign before one.
 
 use sqlbabel_tree::operations::main::exact_result::exact_result;
+use sqlbabel_tree::operations::main::regroups::regroups;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, Steps};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
@@ -26,10 +27,14 @@ pub(crate) fn arithmetic(
         return float_operation(Some(operator), (left, left_kind), (right, right_kind));
     }
     if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
+        if regroups(operator, &[left.clone(), right.clone()]) {
+            return Err(Unread::Unsupported);
+        }
         return Ok(whole_arithmetic(
             operator,
             (left, left_type),
             (right, right_type),
+            PastType::Error,
         ));
     }
     let other = left_kind;

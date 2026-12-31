@@ -11,6 +11,7 @@ use sqlbabel_tree::operations::models::{
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::round::rounded;
+use crate::recipes::_helpers::numbers::safe::{safe_arithmetic, safe_negate};
 
 /// ClickHouse's own answers grow no further than this many bits.
 const LARGEST_GROWN: u16 = 64;
@@ -33,6 +34,18 @@ pub(crate) fn whole(operation: Operation) -> Option<Vec<Piece>> {
             result,
             past: PastType::Error,
         } => whole_negate(value, result),
+        Operation::WholeArithmetic {
+            operator,
+            left,
+            right,
+            result,
+            past: PastType::Null,
+        } => safe_arithmetic(operator, left, right, result),
+        Operation::WholeNegate {
+            value,
+            result,
+            past: PastType::Null,
+        } => safe_negate(value, result),
         Operation::WholeArithmetic {
             operator,
             past: PastType::Wraps,
