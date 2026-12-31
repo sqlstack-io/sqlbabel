@@ -1,8 +1,9 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
-    BelowZero, DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Hides,
-    Nulls, NumberType, OnZero, OnePower, Operation, Operator, PastFloat, PastRounding, PastType,
-    Pick, PowerLimit, PowerRules, RemainderSign, Rounding, Steps, ToFloatRule, WholeType,
+    BelowZero, CheckedNull, DecimalType, DivideResult, ExtremeOf, FloatIs, FloatOnZero,
+    FloatSource, FloatWidth, Hides, Nulls, NumberType, OnZero, OnePower, Operation, Operator,
+    PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign, Rounding,
+    Steps, ToFloatRule, WholeType,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -405,5 +406,21 @@ pub(crate) fn float_power() -> Node {
             measured_max_ulps_near_one: 1,
         }),
         operands: ["a", "b"].map(plain_column).to_vec(),
+    }
+}
+
+/// Whether a decimal is NaN once it is floating point.
+pub(crate) fn is_nan(null: CheckedNull, node: Node) -> Node {
+    Node::Operation {
+        operation: Operation::FloatCheck {
+            width: FloatWidth::Double,
+            is: FloatIs::Nan,
+            null,
+        },
+        operands: vec![as_float(
+            node,
+            NumberType::Decimal(DIGIT),
+            ToFloatRule::Nearest,
+        )],
     }
 }

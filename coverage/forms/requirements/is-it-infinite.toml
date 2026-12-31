@@ -1,0 +1,333 @@
+# What asking whether a number is infinite, or finite, means on each warehouse, and the types it must be tested on.
+# README.md describes the fields. True and false are not 1 and 0: only ClickHouse's own functions answer with a number.
+# A change here needs a reviewer's approval.
+form = "Is it infinite"
+
+[not_covered.features]
+"dd.functions.date.isfinite" = "of dates and times; comes with their own form"
+"dd.functions.date.isinf" = "of dates and times; comes with their own form"
+"dd.functions.timestamp.isfinite" = "of dates and times; comes with their own form"
+"dd.functions.timestamp.isinf" = "of dates and times; comes with their own form"
+"dd.functions.timestamptz.isfinite" = "of dates and times; comes with their own form"
+"dd.functions.timestamptz.isinf" = "of dates and times; comes with their own form"
+"pg.functions.datetime.isfinite" = "of dates and times; comes with their own form"
+
+[not_covered.columns]
+"a decimal or a whole number of more than 64 bits on ClickHouse" = "ClickHouse refuses it"
+
+[[left_out]]
+claim = "a decimal or a whole number of more than 64 bits on ClickHouse"
+warehouse = "clickhouse"
+refused = [
+  { sql = "isInfinite(a)", a = [10, 2] },
+  { sql = "isFinite(a)", a = "int128" },
+]
+read = { sql = "isInfinite(a)", a = "int64" }
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.is-inf"]
+sql = "IS_INF(a)"
+operation = "is infinite"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "float64", result = "true or false" },
+  { a = "int64", as_float = { a = "nearest" }, result = "true or false" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "true or false" },
+  { a = [38, 9], as_float = { a = "nearest" }, result = "true or false" },
+  { a = [38, 20], as_float = { a = "nearest" }, result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.is-inf"]
+sql = "IS_INF(a * b)"
+operation = "is infinite"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "error or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.is-inf"]
+sql = "IS_INF(a - b)"
+operation = "is infinite"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"], past = "error or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.is-inf"]
+sql = "IS_INF(IEEE_DIVIDE(a, b))"
+operation = "is infinite"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.is-inf"]
+sql = "IS_INF(a / b)"
+operation = "is infinite"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "error or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.is-inf"]
+sql = "IS_INF(a / NULLIF(b, 0))"
+operation = "is infinite"
+operands = [{ operation = "exact divide", operands = ["a", "b"], on_zero = "NULL", rounding = "half away from zero" }]
+null = "NULL"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], as_float = { inner = "nearest" }, result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isinfinite"]
+sql = "isInfinite(a)"
+operation = "is infinite"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "float64", result = "uint8" },
+  { a = "float32", result = "uint8" },
+  { a = "int32", as_float = { a = "nearest" }, result = "uint8" },
+  { a = "int64", as_float = { a = "nearest" }, result = "uint8" },
+  { a = "uint64", as_float = { a = "nearest" }, result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isinfinite"]
+sql = "isInfinite(a * b)"
+operation = "is infinite"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isinfinite"]
+sql = "isInfinite(a - b)"
+operation = "is infinite"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isinfinite"]
+sql = "isInfinite(a / b)"
+operation = "is infinite"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isinfinite"]
+sql = "isInfinite(a) + 1"
+operation = "add whole numbers"
+operands = [{ operation = "is infinite", operands = ["a"], null = "NULL" }, "1"]
+constant_type = "uint8"
+types = [
+  { a = "float64", inner = "uint8", result = "uint16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isinfinite"]
+sql = "isInfinite(a) + b"
+operation = "add whole numbers"
+operands = [{ operation = "is infinite", operands = ["a"], null = "NULL" }, "b"]
+types = [
+  { a = "float64", b = "int32", inner = "uint8", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isfinite"]
+sql = "isFinite(a)"
+operation = "is finite"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "float64", result = "uint8" },
+  { a = "float32", result = "uint8" },
+  { a = "int32", as_float = { a = "nearest" }, result = "uint8" },
+  { a = "int64", as_float = { a = "nearest" }, result = "uint8" },
+  { a = "uint64", as_float = { a = "nearest" }, result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isfinite"]
+sql = "isFinite(a * b)"
+operation = "is finite"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isfinite"]
+sql = "isFinite(a - b)"
+operation = "is finite"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isfinite"]
+sql = "isFinite(a / b)"
+operation = "is finite"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isfinite"]
+sql = "isFinite(a) + 1"
+operation = "add whole numbers"
+operands = [{ operation = "is finite", operands = ["a"], null = "NULL" }, "1"]
+constant_type = "uint8"
+types = [
+  { a = "float64", inner = "uint8", result = "uint16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isfinite"]
+sql = "isFinite(a) + b"
+operation = "add whole numbers"
+operands = [{ operation = "is finite", operands = ["a"], null = "NULL" }, "b"]
+types = [
+  { a = "float64", b = "int32", inner = "uint8", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.isinf"]
+sql = "isinf(a)"
+operation = "is infinite"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "float64", result = "true or false" },
+  { a = "float32", result = "true or false" },
+  { a = "int32", as_float = { a = "nearest" }, result = "true or false" },
+  { a = "int64", as_float = { a = "nearest" }, result = "true or false" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "true or false" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "true or false" },
+  { a = [38, 9], as_float = { a = "nearest" }, result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.isinf"]
+sql = "isinf(a * b)"
+operation = "is infinite"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.isinf"]
+sql = "isinf(a - b)"
+operation = "is infinite"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.isinf"]
+sql = "isinf(a / b)"
+operation = "is infinite"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.isfinite"]
+sql = "isfinite(a)"
+operation = "is finite"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "float64", result = "true or false" },
+  { a = "float32", result = "true or false" },
+  { a = "int32", as_float = { a = "nearest" }, result = "true or false" },
+  { a = "int64", as_float = { a = "nearest" }, result = "true or false" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "true or false" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "true or false" },
+  { a = [38, 9], as_float = { a = "nearest" }, result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.isfinite"]
+sql = "isfinite(a * b)"
+operation = "is finite"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.isfinite"]
+sql = "isfinite(a - b)"
+operation = "is finite"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.isfinite"]
+sql = "isfinite(a / b)"
+operation = "is finite"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]

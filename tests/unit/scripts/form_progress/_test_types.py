@@ -249,3 +249,21 @@ class FailedRoundingTestCase:
     row: Row
     own: Answer
     expected_outcome: str
+
+
+@dataclass(frozen=True)
+class FloatCheckTestCase:
+    description: str
+    sql: str
+    row: Row
+    own: Answer
+    expected_true: bool
+
+
+@dataclass(frozen=True)
+class CheckedElsewhereTestCase:
+    description: str
+    sql: str
+    own: Answer
+    theirs: Answer
+    expected_outcome: str

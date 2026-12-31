@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
-from scripts.form_progress._helpers.meaning import values_of, worked_out
+from scripts.form_progress._helpers.meaning import truth_of, values_of, worked_out
 from scripts.form_progress._helpers.steps import kind_of
 from scripts.form_progress.constants import (
     ABSOLUTE_FLOAT,
@@ -14,6 +15,7 @@ from scripts.form_progress.constants import (
     DIVIDE_BY_ZERO,
     ERROR,
     ERROR_UNLESS_NAN,
+    FLOAT_CHECKS,
     FLOAT_DIVIDE,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
@@ -36,6 +38,8 @@ from scripts.form_progress.constants import (
     SIGN_FLOAT,
     SKIPPED,
     SQUARE_ROOT,
+    TRUTH_AS_NUMBER,
+    TRUTHS,
     WINS,
     WRAPPED,
     ZERO,
@@ -50,7 +54,14 @@ from scripts.form_requirements._helpers.rounded import rounded_float, sign_of
 from scripts.form_requirements.constants import NEAREST
 from scripts.form_requirements.main.as_float import as_float
 from scripts.form_requirements.main.float_result import float_result
-from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
+from scripts.form_requirements.models import (
+    DecimalType,
+    FloatResult,
+    FloatType,
+    TruthType,
+    WholeType,
+)
+from scripts.form_requirements.types import AnswerType
 
 
 def float_answer(
@@ -71,6 +82,10 @@ def is_answer(
     """Whether `answer` is this number in the source's width, or this many steps from it."""
     if not isinstance(answer, str) or number is None:
         return answer is None and number is None
+    asked: AnswerType | None = kind_of(operand=requirement.asks, requirement=requirement)
+    if isinstance(asked, (TruthType, WholeType)):
+        digit: str | None = TRUTHS.get(answer) if isinstance(asked, TruthType) else answer
+        return digit == str(int(number))
     kind: FloatType = _float_type(operand=requirement.asks, requirement=requirement)
     found: float = float_of(text=answer, kind=kind)
     if steps and is_within(left=found, right=number, steps=steps):
@@ -85,7 +100,18 @@ def worked_float(
     requirement: Requirement,
     differences: frozenset[str] = frozenset(),
 ) -> WorkedFloat:
-    """One part's answer."""
+    """One part's answer. True is 1 and false is 0."""
+    if isinstance(operand, Step) and operand.operation in (*FLOAT_CHECKS, TRUTH_AS_NUMBER):
+        checked: WorkedFloat = worked_float(
+            operand=operand.operands[0],
+            values=values,
+            requirement=requirement,
+            differences=differences,
+        )
+        failed: bool = bool(checked.errors) and checked.number is None
+        if failed or operand.operation == TRUTH_AS_NUMBER:
+            return checked
+        return replace(checked, number=truth_of(step=operand, number=checked.number), base=None)
     kind: FloatType = _float_type(operand=operand, requirement=requirement)
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)

@@ -9,7 +9,7 @@ from typing import Any
 from scripts.form_progress._helpers.meaning import is_quotient_cut, is_wrapped, right_answer
 from scripts.form_progress._helpers.shown import stored_columns
 from scripts.form_progress._helpers.steps import (
-    kind_of,
+    is_float_answer,
     names_of_wrong_answers,
 )
 from scripts.form_progress.constants import (
@@ -50,7 +50,6 @@ from scripts.form_progress.models import (
     Worked,
 )
 from scripts.form_progress.types import Answer, Operand, Row
-from scripts.form_requirements.models import FloatType
 
 
 def direction_outcome(
@@ -76,9 +75,7 @@ def direction_outcome(
         return NOT_TESTED
     differences: list[str] = [str(name) for name in written.get("differences", [])]
     overflows: bool = False
-    is_float: bool = isinstance(
-        kind_of(operand=requirement.asks, requirement=requirement), FloatType
-    )
+    is_float: bool = is_float_answer(operand=requirement.asks, requirement=requirement)
     for row in rows:
         if is_float:
             outcome: str = float_row(

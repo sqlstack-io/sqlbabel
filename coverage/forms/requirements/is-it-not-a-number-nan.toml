@@ -1,0 +1,254 @@
+# What asking whether a number is NaN means on each warehouse, and the types it must be tested on.
+# README.md describes the fields. True and false are not 1 and 0: only ClickHouse's own functions answer with a number.
+# A change here needs a reviewer's approval.
+form = "Is it not a number (NaN)"
+
+[not_covered.columns]
+"a decimal or a whole number of more than 64 bits on ClickHouse" = "ClickHouse refuses it"
+
+[[left_out]]
+claim = "a decimal or a whole number of more than 64 bits on ClickHouse"
+warehouse = "clickhouse"
+refused = [
+  { sql = "isNaN(a)", a = [10, 2] },
+  { sql = "isNaN(a)", a = "int128" },
+]
+read = { sql = "isNaN(a)", a = "int64" }
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.is-nan"]
+sql = "IS_NAN(a)"
+operation = "is not a number"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "float64", result = "true or false" },
+  { a = "int64", as_float = { a = "nearest" }, result = "true or false" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "true or false" },
+  { a = [38, 9], as_float = { a = "nearest" }, result = "true or false" },
+  { a = [38, 20], as_float = { a = "nearest" }, result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.is-nan"]
+sql = "IS_NAN(a * b)"
+operation = "is not a number"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "error or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.is-nan"]
+sql = "IS_NAN(a - b)"
+operation = "is not a number"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"], past = "error or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.is-nan"]
+sql = "IS_NAN(IEEE_DIVIDE(a, b))"
+operation = "is not a number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.is-nan"]
+sql = "IS_NAN(a / b)"
+operation = "is not a number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "error or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.is-nan"]
+sql = "IS_NAN(a / NULLIF(b, 0))"
+operation = "is not a number"
+operands = [{ operation = "exact divide", operands = ["a", "b"], on_zero = "NULL", rounding = "half away from zero" }]
+null = "NULL"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], as_float = { inner = "nearest" }, result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.isnan"]
+sql = "isnan(a)"
+operation = "is not a number"
+operands = ["a"]
+null = "false"
+types = [
+  { a = "float64", result = "true or false" },
+  { a = "float32", result = "true or false" },
+  { a = "int32", as_float = { a = "nearest" }, result = "true or false" },
+  { a = "int64", as_float = { a = "nearest" }, result = "true or false" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "true or false" },
+  { a = [38, 9], as_float = { a = "nearest" }, result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.isnan"]
+sql = "isnan(a * b)"
+operation = "is not a number"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "false"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.isnan"]
+sql = "isnan(a - b)"
+operation = "is not a number"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "false"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.isnan"]
+sql = "isnan(a / NULLIF(b, 0))"
+operation = "is not a number"
+operands = [{ operation = "exact divide", operands = ["a", "b"], on_zero = "NULL", rounding = "half away from zero" }]
+null = "false"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [18, 8], as_float = { inner = "nearest" }, result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isnan"]
+sql = "isNaN(a)"
+operation = "is not a number"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "float64", result = "uint8" },
+  { a = "float32", result = "uint8" },
+  { a = "int32", as_float = { a = "nearest" }, result = "uint8" },
+  { a = "int64", as_float = { a = "nearest" }, result = "uint8" },
+  { a = "uint64", as_float = { a = "nearest" }, result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isnan"]
+sql = "isNaN(a * b)"
+operation = "is not a number"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isnan"]
+sql = "isNaN(a - b)"
+operation = "is not a number"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isnan"]
+sql = "isNaN(a / b)"
+operation = "is not a number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isnan"]
+sql = "isNaN(a) + 1"
+operation = "add whole numbers"
+operands = [{ operation = "is not a number", operands = ["a"], null = "NULL" }, "1"]
+constant_type = "uint8"
+types = [
+  { a = "float64", inner = "uint8", result = "uint16" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.isnan"]
+sql = "isNaN(a) + b"
+operation = "add whole numbers"
+operands = [{ operation = "is not a number", operands = ["a"], null = "NULL" }, "b"]
+types = [
+  { a = "float64", b = "int32", inner = "uint8", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.isnan"]
+sql = "isnan(a)"
+operation = "is not a number"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = "float64", result = "true or false" },
+  { a = "float32", result = "true or false" },
+  { a = "int32", as_float = { a = "nearest" }, result = "true or false" },
+  { a = "int64", as_float = { a = "nearest" }, result = "true or false" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "true or false" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "true or false" },
+  { a = [38, 9], as_float = { a = "nearest" }, result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.isnan"]
+sql = "isnan(a * b)"
+operation = "is not a number"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.isnan"]
+sql = "isnan(a - b)"
+operation = "is not a number"
+operands = [{ operation = "subtract floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.isnan"]
+sql = "isnan(a / b)"
+operation = "is not a number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+null = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "true or false" },
+]

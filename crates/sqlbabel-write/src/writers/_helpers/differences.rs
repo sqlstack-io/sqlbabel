@@ -677,6 +677,8 @@ fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)
+        | Operation::FloatCheck { .. }
+        | Operation::TruthAsNumber(_)
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_) => false,

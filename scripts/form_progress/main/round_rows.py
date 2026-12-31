@@ -26,7 +26,7 @@ from scripts.form_requirements.main.rounded_quotient_pairs import rounded_quotie
 from scripts.form_requirements.main.rounding_steps import rounding_steps
 from scripts.form_requirements.main.whole_rounding import whole_rounding
 from scripts.form_requirements.models import DecimalType, WholeType
-from scripts.form_requirements.types import NumberType
+from scripts.form_requirements.types import AnswerType
 
 
 def round_rows(*, requirement: Requirement, step: Step) -> list[Row]:
@@ -35,7 +35,7 @@ def round_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     while isinstance(operand, Step) and operand.operation in (AS_DECIMAL, NEGATE, ROUND):
         (operand,) = operand.operands
     digits: int = step.settings[DIGITS]
-    column: NumberType | None = kind_of(operand=operand, requirement=requirement)
+    column: AnswerType | None = kind_of(operand=operand, requirement=requirement)
     if not isinstance(operand, Step):
         texts: list[str] = []
         if isinstance(column, WholeType):

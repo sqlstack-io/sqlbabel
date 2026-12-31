@@ -3,10 +3,10 @@
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
-    BelowZero, DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Hides,
-    NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding,
-    PastType, PowerLimit, PowerRules, RemainderSign, Rounding, SignOf, SignType, Steps,
-    ToFloatRule, WholeType, ZeroSign,
+    BelowZero, CheckedNull, DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource,
+    FloatWidth, Hides, NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation,
+    PastFloat, PastRounding, PastType, PowerLimit, PowerRules, RemainderSign, Rounding, SignOf,
+    SignType, Steps, ToFloatRule, WholeType, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -210,6 +210,14 @@ fn operation_shape(operation: Operation) -> Json {
             "past": past_float(past),
         }),
         Operation::FloatNegate(width) => json!({"value": float(width)}),
+        Operation::FloatCheck { width, is: _, null } => json!({
+            "value": float(width),
+            "null": match null {
+                CheckedNull::Null => "NULL",
+                CheckedNull::False => "false",
+            },
+        }),
+        Operation::TruthAsNumber(kind) => json!({"result": whole(kind)}),
         Operation::FloatRound {
             width,
             rounding,

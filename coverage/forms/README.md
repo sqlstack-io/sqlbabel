@@ -135,6 +135,9 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   difference "last digits of a power". 0, infinity, NaN, NULL and failures have no such room, and neither has a power of 0, 1 or -1, or a number to the power of 0. Two equal answers still have to be within the target's own limit. Calculating with a power could make the
   gap any size, so that is refused. A column to a written 2 is one multiply on Snowflake, Databricks, BigQuery and
   ClickHouse, so it is required to be `multiply floating-point numbers` there, with no room at all.
+- `null` of `is not a number`, `is infinite` and `is finite`: whether NULL gives `NULL` or `false`. NaN is neither infinite
+  nor finite. The answer is `true or false`, which is never 1 or 0. ClickHouse's own functions answer with a number, so
+  their `result` is `"uint8"`, and the answer must be 1 or 0 on every warehouse. Only such a number can be calculated with.
 - `nan` of a `greatest floating-point number` or a `least floating-point number`: `wins` when one NaN makes the answer NaN,
   or `skipped` when only NaNs do. Of 0 and -0, the first is the answer.
 - `as_float` in `types`: how each side that is another type becomes floating point first. `nearest` rounds

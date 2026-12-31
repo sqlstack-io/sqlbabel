@@ -1,7 +1,7 @@
 //! Where a divide by zero that went unnoticed would end as something other than NULL or zero.
 
 use sqlbabel_tree::operations::models::{
-    BelowZero, FloatOnZero, Hides, Nulls, OnZero, Operation, Operator,
+    BelowZero, CheckedNull, FloatOnZero, Hides, Nulls, OnZero, Operation, Operator,
 };
 use sqlbabel_tree::tree::models::Node;
 
@@ -14,6 +14,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::Power(_)
+        | Operation::FloatCheck { .. }
         | Operation::Extreme { .. } => true,
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }
@@ -30,6 +31,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::WholeRound { .. }
         | Operation::WholeToDecimal { .. }
         | Operation::FloatNegate(_)
+        | Operation::TruthAsNumber(_)
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_) => false,
@@ -88,12 +90,15 @@ pub(crate) fn can_divide_by_zero(node: &Node) -> bool {
     ) || operands.iter().any(can_divide_by_zero)
 }
 
-/// Whether `operation` can turn a NULL on one side into an ordinary number.
+/// Whether `operation` can turn a NULL on one side into an ordinary number, or into false.
 pub(crate) fn skips_null(operation: Operation) -> bool {
     matches!(
         operation,
         Operation::Extreme {
             nulls: Nulls::Skipped,
+            ..
+        } | Operation::FloatCheck {
+            null: CheckedNull::False,
             ..
         }
     )

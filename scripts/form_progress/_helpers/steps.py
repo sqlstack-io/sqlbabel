@@ -20,6 +20,8 @@ from scripts.form_progress.constants import (
     SIGNED_128,
     STEPS,
     SUM_WRAPS,
+    TRUTH,
+    TRUTH_AS_NUMBER,
     WRAPPED,
     WRAPPED_PMOD,
     WRAPPED_ROUNDING,
@@ -32,8 +34,8 @@ from scripts.form_progress.types import Operand
 from scripts.form_requirements._helpers.floats import float_name
 from scripts.form_requirements._helpers.wholes import whole_name
 from scripts.form_requirements.constants import SIGNED_128_LIMIT, STORAGE_BITS
-from scripts.form_requirements.models import DecimalType, FloatType, WholeType
-from scripts.form_requirements.types import NumberType
+from scripts.form_requirements.models import DecimalType, FloatType, TruthType, WholeType
+from scripts.form_requirements.types import AnswerType
 
 
 def steps_of(operand: Operand) -> tuple[Step, ...]:
@@ -46,7 +48,7 @@ def steps_of(operand: Operand) -> tuple[Step, ...]:
     return tuple(found)
 
 
-def kind_of(*, operand: Operand, requirement: Requirement) -> NumberType | None:
+def kind_of(*, operand: Operand, requirement: Requirement) -> AnswerType | None:
     """`None` when the values decide it."""
     if not isinstance(operand, Step):
         return requirement.columns.get(operand, requirement.constant_type)
@@ -55,16 +57,25 @@ def kind_of(*, operand: Operand, requirement: Requirement) -> NumberType | None:
     return operand.answer_type or operand.result
 
 
+def is_float_answer(*, operand: Operand, requirement: Requirement) -> bool:
+    """Whether the answer comes of floating point: a number there, or what a check says of one."""
+    kind: AnswerType | None = kind_of(operand=operand, requirement=requirement)
+    is_number: bool = isinstance(operand, Step) and operand.operation == TRUTH_AS_NUMBER
+    return is_number or isinstance(kind, (FloatType, TruthType))
+
+
 def decimal_of(*, operand: Operand, requirement: Requirement) -> DecimalType:
     """The operand's type, which must be a decimal's."""
-    kind: NumberType | None = kind_of(operand=operand, requirement=requirement)
+    kind: AnswerType | None = kind_of(operand=operand, requirement=requirement)
     if not isinstance(kind, DecimalType):
         raise UnsupportedColumnsError(requirement.sql)
     return kind
 
 
-def shape_of(kind: NumberType) -> list[int] | str:
+def shape_of(kind: AnswerType) -> list[int] | str:
     """A type as the files here write it: digits and decimals, or a name such as `int64`."""
+    if isinstance(kind, TruthType):
+        return TRUTH
     if isinstance(kind, FloatType):
         return float_name(kind)
     return whole_name(kind) if isinstance(kind, WholeType) else [kind.precision, kind.scale]

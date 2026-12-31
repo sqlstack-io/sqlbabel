@@ -1,6 +1,6 @@
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero, Operation, Operator, PastRounding,
-    PastType, Rounding, Steps, ToFloatRule,
+    CheckedNull, DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero, Operation, Operator,
+    PastRounding, PastType, Rounding, Steps, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
@@ -16,7 +16,7 @@ use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
     column_times_divide, digit_divide, divide_to_one_decimal, float_divide, float_power,
-    greatest_beside_digit, missed_root, plain_column, plus_column, postgres_arithmetic,
+    greatest_beside_digit, is_nan, missed_root, plain_column, plus_column, postgres_arithmetic,
     postgres_divide, safe_divide, unsigned_round, whole_add, whole_sum, wrapping_negate,
     wrapping_pmod, wrapping_round,
 };
@@ -400,7 +400,7 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             warehouse: Warehouse::Snowflake,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
-                operation: "a greatest or least that would skip the NULL of a divide by zero",
+                operation: "a greatest, a least or a check for NaN that would skip the NULL of a divide by zero",
             }),
         },
         DifferenceTestCase {
@@ -800,7 +800,7 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
-                operation: "a greatest or least that would skip the NULL of a divide by zero",
+                operation: "a greatest, a least or a check for NaN that would skip the NULL of a divide by zero",
             }),
         },
         DifferenceTestCase {
@@ -896,7 +896,8 @@ fn given_a_divide_beside_a_column_when_writing_then_a_null_column_cannot_hide_it
 }
 
 #[test]
-fn given_a_greatest_that_skips_null_when_a_side_has_one_for_an_error_then_only_that_is_refused() {
+fn given_a_greatest_or_a_check_that_skips_null_when_a_side_has_one_for_an_error_then_only_that_is_refused()
+ {
     let null_over_zero = || {
         clickhouse_divide(
             OnZero::ErrorEvenIfDividendNull,
@@ -910,7 +911,7 @@ fn given_a_greatest_that_skips_null_when_a_side_has_one_for_an_error_then_only_t
     };
     let refused = || {
         Err(Refusal::NoRecipe {
-            operation: "a greatest or least that would skip the NULL of a divide by zero",
+            operation: "a greatest, a least or a check for NaN that would skip the NULL of a divide by zero",
         })
     };
     let test_cases = [
@@ -945,6 +946,13 @@ fn given_a_greatest_that_skips_null_when_a_side_has_one_for_an_error_then_only_t
         DifferenceTestCase {
             description: "a divide by zero that may be missed, skipped",
             node: greatest_beside_digit(Nulls::Skipped, missed()),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: refused(),
+        },
+        DifferenceTestCase {
+            description: "a divide by zero that may be missed, called false",
+            node: is_nan(CheckedNull::False, missed()),
             warehouse: Warehouse::Postgres,
             allowed: Differences::Allowed,
             expected_differences: refused(),

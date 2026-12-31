@@ -12,6 +12,7 @@ use sqlbabel_tree::tree::models::{
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
 use crate::expressions::_helpers::functions::extreme;
+use crate::expressions::_helpers::functions::float_check;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::round;
 use crate::expressions::_helpers::functions::square_root::square_root;
@@ -45,6 +46,9 @@ pub(crate) fn typed(
             .map(|argument| typed(argument, columns))
             .collect::<Result<Vec<_>, _>>()?;
         return extreme::extreme(asked, sides);
+    }
+    if let Some((is, value)) = float_check::asked(expression) {
+        return float_check::float_check(is, typed(value, columns)?);
     }
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),

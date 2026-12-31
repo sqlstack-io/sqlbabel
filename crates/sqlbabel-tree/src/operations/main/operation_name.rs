@@ -1,6 +1,6 @@
 //! `operation_name`: what a refusal calls an operation.
 
-use crate::operations::models::{ExtremeOf, Operation, Operator, Pick};
+use crate::operations::models::{ExtremeOf, FloatIs, Operation, Operator, Pick};
 
 /// The name of `operation` in a refusal.
 pub fn operation_name(operation: Operation) -> &'static str {
@@ -37,6 +37,12 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::Power(_) => "power",
         Operation::FloatAbsolute(_) => "absolute value of a floating-point number",
         Operation::FloatSign { .. } => "sign of a floating-point number",
+        Operation::FloatCheck { is, .. } => match is {
+            FloatIs::Nan => "is not a number",
+            FloatIs::Infinite => "is infinite",
+            FloatIs::Finite => "is finite",
+        },
+        Operation::TruthAsNumber(_) => "true or false as a number",
         Operation::FloatRound { .. } => "round a floating-point number",
         Operation::ToFloat { .. } => "number as floating point",
         Operation::Extreme { pick, value, .. } => match (pick, value) {

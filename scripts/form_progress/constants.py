@@ -45,6 +45,15 @@ ABSOLUTE_WHOLE: str = "absolute value of a whole number"
 ABSOLUTE_FLOAT: str = "absolute value of a floating-point number"
 SIGN: str = "sign"
 SIGN_FLOAT: str = "sign of a floating-point number"
+IS_NAN: str = "is not a number"
+IS_INFINITE: str = "is infinite"
+IS_FINITE: str = "is finite"
+FLOAT_CHECKS: tuple[str, ...] = (IS_NAN, IS_INFINITE, IS_FINITE)
+TRUTH_AS_NUMBER: str = "true or false as a number"
+CHECKED_NULL: str = "null"
+FALSE: str = "false"
+TRUTH: str = "true or false"
+TRUTHS: dict[str, str] = {"true": "1", FALSE: "0"}
 SQUARE_ROOT: str = "square root"
 BELOW_ZERO: str = "below_zero"
 WHOLE_ROOTS: tuple[float, ...] = (4.0, 2.0, 0.25)
@@ -187,6 +196,8 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     SIGN: (NAN,),
     SIGN_FLOAT: (ZERO,),
     SQUARE_ROOT: (BELOW_ZERO,),
+    **dict.fromkeys(FLOAT_CHECKS, (CHECKED_NULL,)),
+    TRUTH_AS_NUMBER: (),
     POWER: (
         ZERO_TO_NEGATIVE,
         ZERO_TO_MINUS_INFINITY,

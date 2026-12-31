@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 27
+forms_with_requirements = 29
 forms_finished = 0
 
 [absolute-value.readers]
@@ -669,6 +669,111 @@ duckdb = { read = 47 }
 "duckdb to postgres" = { exact = 47 }
 "duckdb to clickhouse" = { exact = 45, overflow_differs = 1, refused = 1 }
 "duckdb to duckdb" = { exact = 47 }
+
+[is-it-infinite.not_covered]
+"dd.functions.date.isfinite" = "of dates and times; comes with their own form"
+"dd.functions.date.isinf" = "of dates and times; comes with their own form"
+"dd.functions.timestamp.isfinite" = "of dates and times; comes with their own form"
+"dd.functions.timestamp.isinf" = "of dates and times; comes with their own form"
+"dd.functions.timestamptz.isfinite" = "of dates and times; comes with their own form"
+"dd.functions.timestamptz.isinf" = "of dates and times; comes with their own form"
+"pg.functions.datetime.isfinite" = "of dates and times; comes with their own form"
+"a decimal or a whole number of more than 64 bits on ClickHouse" = "ClickHouse refuses it"
+
+[is-it-infinite.readers]
+snowflake = {}
+databricks = {}
+bigquery = { read = 10 }
+postgres = {}
+clickhouse = { read = 20 }
+duckdb = { read = 20 }
+
+[is-it-infinite.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = {}
+"databricks to databricks" = {}
+"databricks to bigquery" = {}
+"databricks to postgres" = {}
+"databricks to clickhouse" = {}
+"databricks to duckdb" = {}
+"bigquery to snowflake" = { exact = 7, known_difference = 3 }
+"bigquery to databricks" = { exact = 7, known_difference = 3 }
+"bigquery to bigquery" = { exact = 10 }
+"bigquery to postgres" = { exact = 6, known_difference = 4 }
+"bigquery to clickhouse" = { exact = 7, known_difference = 3 }
+"bigquery to duckdb" = { exact = 7, known_difference = 3 }
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = { exact = 20 }
+"clickhouse to databricks" = { exact = 20 }
+"clickhouse to bigquery" = { exact = 16, known_difference = 4 }
+"clickhouse to postgres" = { exact = 14, known_difference = 6 }
+"clickhouse to clickhouse" = { exact = 20 }
+"clickhouse to duckdb" = { exact = 20 }
+"duckdb to snowflake" = { exact = 20 }
+"duckdb to databricks" = { exact = 20 }
+"duckdb to bigquery" = { exact = 16, known_difference = 4 }
+"duckdb to postgres" = { exact = 14, known_difference = 6 }
+"duckdb to clickhouse" = { exact = 20 }
+"duckdb to duckdb" = { exact = 20 }
+
+[is-it-not-a-number-nan.not_covered]
+"a decimal or a whole number of more than 64 bits on ClickHouse" = "ClickHouse refuses it"
+
+[is-it-not-a-number-nan.readers]
+snowflake = {}
+databricks = { read = 9 }
+bigquery = { read = 10 }
+postgres = {}
+clickhouse = { read = 10 }
+duckdb = { read = 10 }
+
+[is-it-not-a-number-nan.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = { exact = 9 }
+"databricks to databricks" = { exact = 9 }
+"databricks to bigquery" = { exact = 7, known_difference = 2 }
+"databricks to postgres" = { exact = 7, known_difference = 2 }
+"databricks to clickhouse" = { exact = 9 }
+"databricks to duckdb" = { exact = 9 }
+"bigquery to snowflake" = { exact = 7, known_difference = 3 }
+"bigquery to databricks" = { exact = 7, known_difference = 3 }
+"bigquery to bigquery" = { exact = 10 }
+"bigquery to postgres" = { exact = 6, known_difference = 4 }
+"bigquery to clickhouse" = { exact = 7, known_difference = 3 }
+"bigquery to duckdb" = { exact = 7, known_difference = 3 }
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = { exact = 10 }
+"clickhouse to databricks" = { exact = 10 }
+"clickhouse to bigquery" = { exact = 8, known_difference = 2 }
+"clickhouse to postgres" = { exact = 7, known_difference = 3 }
+"clickhouse to clickhouse" = { exact = 10 }
+"clickhouse to duckdb" = { exact = 10 }
+"duckdb to snowflake" = { exact = 10 }
+"duckdb to databricks" = { exact = 10 }
+"duckdb to bigquery" = { exact = 8, known_difference = 2 }
+"duckdb to postgres" = { exact = 7, known_difference = 3 }
+"duckdb to clickhouse" = { exact = 10 }
+"duckdb to duckdb" = { exact = 10 }
 
 [least-null-if-any-is-null.not_covered]
 "db.functions.least" = "takes a CASE around it, which comes with CASE's own forms"

@@ -29,6 +29,11 @@ class FloatType:
 
 
 @dataclass(frozen=True)
+class TruthType:
+    """True or false, which is not 1 or 0."""
+
+
+@dataclass(frozen=True)
 class FloatResult:
     """An operation's answer. `past` is one too large, or rounded to zero from another number."""
 

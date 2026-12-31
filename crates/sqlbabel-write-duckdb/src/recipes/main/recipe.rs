@@ -59,9 +59,11 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic { operator, past, .. } => float_arithmetic(operator, past),
         Operation::FloatDivide { on_zero, past, .. } => float_divide(on_zero, past),
-        Operation::FloatRound { .. } | Operation::Power(_) | Operation::SquareRoot(_) => {
-            float_function(operation)
-        }
+        Operation::FloatCheck { .. }
+        | Operation::TruthAsNumber(_)
+        | Operation::FloatRound { .. }
+        | Operation::Power(_)
+        | Operation::SquareRoot(_) => float_function(operation),
         Operation::Extreme { .. } => extreme(operation),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
         Operation::WholeArithmetic {

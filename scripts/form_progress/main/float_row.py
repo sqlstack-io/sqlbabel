@@ -15,6 +15,7 @@ from scripts.form_progress.constants import (
     POWER_DIGITS,
     POWER_LIMITS,
     TOO_LARGE,
+    TRUTHS,
     WRAPPED,
     WRONG,
 )
@@ -43,7 +44,7 @@ def float_row(
         return WRONG
     same: bool = own == theirs
     if isinstance(own, str) and isinstance(theirs, str):
-        same = is_answer(requirement=requirement, answer=theirs, number=float(own))
+        same = is_answer(requirement=requirement, answer=theirs, number=float(TRUTHS.get(own, own)))
     asked: Operand = requirement.asks
     if same and not (isinstance(asked, Step) and asked.operation == POWER):
         return EXACT
