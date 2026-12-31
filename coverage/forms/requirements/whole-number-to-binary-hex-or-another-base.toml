@@ -900,6 +900,25 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.blob.hex"]
+sql = "hex(sign(a + b))"
+operation = "digits of a whole number"
+operands = [
+  { operation = "sign", operands = [
+    { operation = "add whole numbers", operands = [
+      "a",
+      "b",
+    ] },
+  ] },
+]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "uint64", b = "uint64", innermost = "uint64", inner = "int8", result = "text" },
+]
+
+[[requirement]]
 warehouse = "bigquery"
 features = ["bq.functions.string.format"]
 sql = "FORMAT('%x', a + b)"
