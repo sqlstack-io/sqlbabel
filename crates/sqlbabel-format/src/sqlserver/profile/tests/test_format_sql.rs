@@ -5,6 +5,76 @@ use crate::sqlserver::profile::constants::{BATCH_SEPARATOR_FAILURE, OPAQUE_STATE
 use crate::sqlserver::profile::tests::test_types;
 
 #[test]
+fn given_user_type_identifiers_when_formatting_then_their_case_survives_reformatting() {
+    let test_cases = [
+        test_types::TypeNameTestCase {
+            description: "schema and type identifiers that resemble keywords",
+            expected_names: &[
+                "date.quantity",
+                "time.quantity",
+                "timestamp.quantity",
+                "dbo.date",
+                "[sys].[Xml]",
+            ],
+            statements: &[
+                "DECLARE @x ?",
+                "SELECT CAST(NULL AS ?)",
+                "SELECT CONVERT(?, NULL)",
+                "CREATE TABLE orders(v ?)",
+                "CREATE PROCEDURE dbo.p @x ? AS SELECT @x",
+                "CREATE FUNCTION dbo.f(@x ?) RETURNS int AS BEGIN RETURN 1 END",
+            ],
+        },
+        test_types::TypeNameTestCase {
+            description: "an XML collection or its schema can be a type or keyword",
+            expected_names: &[
+                "(date)",
+                "(time)",
+                "(int)",
+                "(max)",
+                "(row)",
+                "(type)",
+                "([select])",
+                "(dbo.content)",
+                "(dbo.document)",
+                "(CONTENT date)",
+                "(DOCUMENT time)",
+                "(date.time)",
+                "([a, b])",
+                "(\"date\")",
+            ],
+            statements: &[
+                "DECLARE @x xml?",
+                "DECLARE @x sys.[xml]?",
+                "SELECT CAST(NULL AS xml?)",
+                "SELECT CONVERT(xml?, NULL)",
+                "CREATE TABLE orders(v xml?)",
+            ],
+        },
+    ];
+    for test_case in test_cases {
+        for statement in test_case.statements {
+            for (index, name) in test_case.expected_names.iter().enumerate() {
+                let sql = statement.replace('?', name);
+                let formatted = format_outcome(&sql, FormatDialect::SqlServer, None)
+                    .expect(test_case.description);
+                assert!(
+                    formatted.contains(test_case.expected_names[index]),
+                    "{}: {sql} became {formatted}",
+                    test_case.description
+                );
+                assert_eq!(
+                    format_outcome(&formatted, FormatDialect::SqlServer, None),
+                    Ok(formatted),
+                    "{}: {sql}",
+                    test_case.description
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_refused() {
     let test_cases = [
         test_types::FormatSqlTestCase {
@@ -13,6 +83,13 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             line_width: None,
             dialect: FormatDialect::SqlServer,
             expected_outcome: Ok("SELECT CONVERT(sys.[xml](max), NULL)"),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a bare type keeps keyword casing beside the same word as a collection name",
+            sql: "declare @x date, @y xml(date)",
+            line_width: None,
+            dialect: FormatDialect::SqlServer,
+            expected_outcome: Ok("DECLARE @x DATE, @y XML(date)"),
         },
         test_types::FormatSqlTestCase {
             description: "SQL Server bracketed names stay as written, a keyword inside brackets included",
