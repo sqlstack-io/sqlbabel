@@ -1,6 +1,6 @@
 //! `operation_name`: what a refusal calls an operation.
 
-use crate::operations::models::{CommonOf, ExtremeOf, FloatIs, Operation, Operator, Pick};
+use crate::operations::models::{CommonOf, ExtremeOf, FloatIs, MathsFunction, Operation, Operator, Pick};
 
 /// The name of `operation` in a refusal.
 pub fn operation_name(operation: Operation) -> &'static str {
@@ -44,6 +44,12 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::FloatNegate(_) => "negate a floating-point number",
         Operation::SquareRoot(_) => "square root",
         Operation::Power(_) => "power",
+        Operation::Maths(rules) => match rules.function {
+            MathsFunction::LongSide => "long side of a right triangle",
+            MathsFunction::LogOfOnePlus(_) => "logarithm of 1 plus a number",
+            MathsFunction::Secant => "secant",
+            MathsFunction::Cosecant(_) => "cosecant",
+        },
         Operation::FloatAbsolute(_) => "absolute value of a floating-point number",
         Operation::FloatSign { .. } => "sign of a floating-point number",
         Operation::FloatCheck { is, .. } => match is {

@@ -35,6 +35,7 @@ pub fn can_fail_unnoticed(node: &Node) -> bool {
             rules.zero_to_negative == PowerLimit::Error
                 || rules.negative_to_fraction == BelowZero::Error
         }
+        Operation::Maths(rules) => rules.function == MathsFunction::Cosecant(AtZero::Error),
         _ => false,
     };
     fails_inside

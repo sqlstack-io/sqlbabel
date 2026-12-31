@@ -1,0 +1,34 @@
+//! `maths`: Snowflake's SQL for maths functions whose last digits are not certain.
+
+use sqlbabel_tree::operations::main::filled::filled;
+use sqlbabel_tree::operations::models::{
+    AtZero, MathsFunction, MathsRules, MinusOneAndBelow, PastFloat,
+};
+use sqlbabel_tree::writing::models::Piece;
+
+/// The larger side is taken out of `hypot` so that no square is too large. Dividing by what `1 + #` really came to makes up for the digits it lost. `None` for other limits than Snowflake's.
+pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
+    if rules.past != PastFloat::InfinityOrZero {
+        return None;
+    }
+    Some(filled(match rules.function {
+        MathsFunction::LongSide => {
+            "CASE WHEN ABS(#) = 'inf'::FLOAT AND @ IS NOT NULL OR ABS(@) = 'inf'::FLOAT AND # IS NOT NULL THEN 'inf'::FLOAT WHEN ABS(#) > ABS(@) THEN ABS(#) * SQRT(1 + (@ / #) * (@ / #)) WHEN @ = 0 THEN ABS(#) ELSE ABS(@) * SQRT(1 + (# / @) * (# / @)) END"
+        }
+        MathsFunction::LogOfOnePlus(MinusOneAndBelow::Null) => {
+            "CASE WHEN # <= -1 THEN NULL WHEN 1 + # = 1 THEN # WHEN # > 1 THEN LN(1 + #) ELSE LN(1 + #) * # / ((1 + #) - 1) END"
+        }
+        MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float) => {
+            "CASE WHEN # = -1 THEN -'inf'::FLOAT WHEN # < -1 THEN 'NaN'::FLOAT WHEN 1 + # = 1 THEN # WHEN # > 1 THEN LN(1 + #) ELSE LN(1 + #) * # / ((1 + #) - 1) END"
+        }
+        MathsFunction::Secant => {
+            "1 / COS(#)"
+        }
+        MathsFunction::Cosecant(AtZero::Error) => {
+            "1 / SIN(#)"
+        }
+        MathsFunction::Cosecant(AtZero::Infinity) => {
+            "CASE WHEN # = 0 AND CAST(# AS VARCHAR) LIKE '-%' THEN -'inf'::FLOAT WHEN # = 0 THEN 'inf'::FLOAT ELSE 1 / SIN(#) END"
+        }
+    }))
+}

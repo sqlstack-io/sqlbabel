@@ -122,6 +122,7 @@ fn operation_shape(operation: Operation) -> Json {
             },
         }),
         Operation::Power(rules) => power_shape(rules),
+        Operation::Maths(rules) => maths_shape(rules),
         Operation::Sign { value, result } => json!({
             "value": match value {
                 SignOf::Exact(kind) => exact(kind),
@@ -410,6 +411,29 @@ fn exact(kind: NumberType) -> Json {
 
 fn decimal(kind: DecimalType) -> Json {
     json!([kind.precision, kind.scale])
+}
+
+fn maths_shape(rules: MathsRules) -> Json {
+    let mut shown = json!({
+        "result": float(FloatWidth::Double),
+        "past": past_float(rules.past),
+        "measured_max_ulps": rules.measured_max_ulps,
+    });
+    let special = match rules.function {
+        MathsFunction::LongSide | MathsFunction::Secant => None,
+        MathsFunction::LogOfOnePlus(MinusOneAndBelow::Null) => {
+            Some(("minus_one_and_below", "NULL"))
+        }
+        MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float) => {
+            Some(("minus_one_and_below", "minus infinity or NaN"))
+        }
+        MathsFunction::Cosecant(AtZero::Error) => Some(("at_zero", "error")),
+        MathsFunction::Cosecant(AtZero::Infinity) => Some(("at_zero", "infinity")),
+    };
+    if let (Some((name, rule)), Some(fields)) = (special, shown.as_object_mut()) {
+        fields.insert(name.to_owned(), rule.into());
+    }
+    shown
 }
 
 fn power_shape(rules: PowerRules) -> Json {

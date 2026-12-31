@@ -1,7 +1,7 @@
 //! Where a divide by zero that went unnoticed would end as something other than NULL or zero.
 
 use sqlbabel_tree::operations::models::{
-    BelowZero, CheckedNull, CommonOf, FloatOnZero, Hides, Nulls, OnZero, Operation, Operator,
+    AtZero, BelowZero, CheckedNull, CommonOf, FloatOnZero, Hides, MathsFunction, MathsRules, Nulls, OnZero, Operation, Operator,
     Replaces,
 };
 use sqlbabel_tree::tree::models::Node;
@@ -16,6 +16,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::Power(_)
+        | Operation::Maths(_)
         | Operation::FloatCheck { .. }
         | Operation::FloatReplace { .. }
         | Operation::Extreme { .. } => true,
@@ -67,7 +68,7 @@ pub(crate) fn can_fail_below_zero(node: &Node) -> bool {
         || operands.iter().any(can_fail_below_zero)
 }
 
-/// Whether `node`, or anything inside it, can fail on a divide by zero. A power does so for zero to a negative number.
+/// Whether `node`, or anything inside it, can fail on a divide by zero. A power does so for zero to a negative number, and a cosecant for zero.
 pub(crate) fn can_divide_by_zero(node: &Node) -> bool {
     let Node::Operation {
         operation,
@@ -91,6 +92,10 @@ pub(crate) fn can_divide_by_zero(node: &Node) -> bool {
             on_zero: FloatOnZero::Error | FloatOnZero::ErrorUnlessNan,
             ..
         } | Operation::Power(_)
+            | Operation::Maths(MathsRules {
+                function: MathsFunction::Cosecant(AtZero::Error),
+                ..
+            })
     ) || operands.iter().any(can_divide_by_zero)
 }
 
