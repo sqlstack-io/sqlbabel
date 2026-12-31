@@ -7,6 +7,8 @@ use sqlbabel_tree::operations::models::{
 use sqlbabel_tree::tree::main::can_divide_by_zero::can_divide_by_zero;
 use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
 
+use crate::expressions::_helpers::round::is_plain;
+
 /// The most digits a Snowflake number holds.
 const MAX_PRECISION: u8 = 38;
 
@@ -14,7 +16,10 @@ const MAX_PRECISION: u8 = 38;
 pub(crate) fn asked(expression: &Expression) -> Option<(&Expression, &Expression)> {
     match expression {
         Expression::Mod(sides) => Some((&sides.left, &sides.right)),
-        Expression::ModFunc(call) => Some((&call.this, &call.expression)),
+        Expression::Function(call) if is_plain(call, "MOD") => match call.args.as_slice() {
+            [left, right] => Some((left, right)),
+            _ => None,
+        },
         _ => None,
     }
 }

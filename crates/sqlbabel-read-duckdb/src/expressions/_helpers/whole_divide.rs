@@ -33,8 +33,10 @@ pub(crate) fn asked(expression: &Expression) -> Option<(Asked, &Expression, &Exp
                 &sides.right,
             ));
         }
-        Expression::Function(call) if is_plain(call, "//") => {
-            (Asked::WholeDivide, call.args.as_slice())
+        Expression::Operator(sides)
+            if matches!(sides.operator.as_deref(), Some(Expression::Var(name)) if name.this == "//") =>
+        {
+            return Some((Asked::WholeDivide, &sides.this, &sides.expression));
         }
         Expression::Function(call) if is_plain(call, "divide") => {
             (Asked::WholeDivide, call.args.as_slice())
