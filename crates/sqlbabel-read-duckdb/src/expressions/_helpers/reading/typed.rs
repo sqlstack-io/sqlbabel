@@ -15,6 +15,7 @@ use crate::expressions::_helpers::functions::count_bits::count_bits;
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::float_check;
 use crate::expressions::_helpers::functions::gcd_lcm;
+use crate::expressions::_helpers::functions::maths::maths;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::round;
 use crate::expressions::_helpers::functions::square_root::square_root;
@@ -77,6 +78,14 @@ pub(crate) fn typed(
             [value] => sign(typed(value, columns)?),
             _ => Err(Unread::Unsupported),
         },
+        Expression::Function(call)
+            if ["gamma", "lgamma"].iter().any(|name| is_plain(call, name)) =>
+        {
+            match call.args.as_slice() {
+                [value] => maths(&call.name, typed(value, columns)?),
+                _ => Err(Unread::Unsupported),
+            }
+        }
         Expression::Function(call) if is_plain(call, "sqrt") => match call.args.as_slice() {
             [value] => square_root(typed(value, columns)?),
             _ => Err(Unread::Unsupported),

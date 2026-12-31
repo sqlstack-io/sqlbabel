@@ -4,7 +4,7 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::models::{
-    FloatWidth, MathsFunction, MinusOneAndBelow, OnZero, Operator, WholeType,
+    AtPole, FloatWidth, MathsFunction, MinusOneAndBelow, OnZero, Operator, WholeType,
 };
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{DoubleConstant, Node, TypedColumn, Unread, Value};
@@ -102,6 +102,35 @@ pub(crate) fn typed(
             ),
             _ => Err(Unread::Unsupported),
         },
+        Expression::Function(call) if is_plain(call, "erf") => match call.args.as_slice() {
+            [value] => maths(MathsFunction::ErrorFunction, vec![typed(value, columns)?]),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "erfc") => match call.args.as_slice() {
+            [value] => maths(
+                MathsFunction::ErrorFunctionRest,
+                vec![typed(value, columns)?],
+            ),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "tgamma") => match call.args.as_slice() {
+            [value] => maths(
+                MathsFunction::Gamma(AtPole::Float),
+                vec![typed(value, columns)?],
+            ),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "lgamma") => match call.args.as_slice() {
+            [value] => maths(
+                MathsFunction::LogGamma(AtPole::Float),
+                vec![typed(value, columns)?],
+            ),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "e") && call.args.is_empty() => Ok((
+            Node::Value(Value::Double(read_double("2.718281828459045")?)),
+            Kind::Float(FloatWidth::Double),
+        )),
         Expression::Function(call) if is_plain(call, "log1p") => match call.args.as_slice() {
             [value] => maths(
                 MathsFunction::LogOfOnePlus(MinusOneAndBelow::Float),

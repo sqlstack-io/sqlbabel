@@ -1,0 +1,11 @@
+{
+"engine":"managed service, no version",
+"recorded":"2026-12-31",
+"statement":"SELECT i, CAST({sql} AS STRING) AS answer FROM (SELECT i, CAST(c0 AS NUMERIC) AS `a` FROM UNNEST([STRUCT<i INT64, c0 STRING>(0,'1')])) AS t",
+"inputs":[
+
+],
+"expressions":[
+
+]
+}

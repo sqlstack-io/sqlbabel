@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from scripts.form_progress.constants import (
     COSECANT,
+    LOG_GAMMA,
+    LOG_GAMMA_GAP,
     MATHS_LIMITS,
     NEAR_ONE,
     POLE_LIMITS,
@@ -11,19 +13,23 @@ from scripts.form_progress.constants import (
     POWER_LIMITS,
     SECANT,
 )
-from scripts.form_progress.models import WorkedFloat
+from scripts.form_progress.models import Allowance, WorkedFloat
 
 
-def last_steps(*, worked: WorkedFloat, warehouse: str) -> int:
+def last_steps(*, worked: WorkedFloat, warehouse: str) -> Allowance:
     """The limit counted in neighbouring 64-bit numbers, for a power by its base. 0 is exact."""
     if worked.function is not None:
         usual_steps: int = MATHS_LIMITS[worked.function][warehouse]
+        if worked.function == LOG_GAMMA and (worked.base or 0) < 0:
+            return Allowance(steps=usual_steps, gap=LOG_GAMMA_GAP)
         is_wave: bool = worked.function in (SECANT, COSECANT)
         if not is_wave or warehouse not in POLE_WAREHOUSES or abs(worked.base or 0) <= 1:
-            return usual_steps
+            return Allowance(steps=usual_steps)
         size: float = abs(worked.number or 0)
-        return next((steps for least, steps in POLE_LIMITS if size >= least), usual_steps)
+        return Allowance(
+            steps=next((steps for least, steps in POLE_LIMITS if size >= least), usual_steps)
+        )
     if worked.base is None:
-        return 0
+        return Allowance()
     usual, near_one = POWER_LIMITS[warehouse]
-    return near_one if abs(abs(worked.base) - 1) <= NEAR_ONE else usual
+    return Allowance(steps=near_one if abs(abs(worked.base) - 1) <= NEAR_ONE else usual)
