@@ -13,8 +13,10 @@ use sqlbabel_tree::operations::models::{
     OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick, RemainderSign, Rounding,
     Steps, WholeType,
 };
+use sqlbabel_tree::tree::main::can_overflow::can_overflow;
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::is_written_number::is_written_number;
+use sqlbabel_tree::tree::main::nulls_divisor::nulls_divisor;
 use sqlbabel_tree::tree::main::regroups::regroups;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
@@ -41,9 +43,9 @@ use crate::writers::_helpers::within_type::within_type;
 use crate::writers::constants::{
     COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MATHS_DIGITS, MAX_PRECISION,
     MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO, NULL_SKIPPED,
-    NULL_WHEN_LARGE, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED, ROUNDED_DOWN,
-    TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD,
-    WRAPPED_ROUNDING,
+    NULL_WHEN_LARGE, OVER_NULL, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED,
+    ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE,
+    WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -275,6 +277,13 @@ fn never_around(operation: Operation, operands: &[Node]) -> Option<&'static str>
         Some(POWER_INSIDE)
     } else if skips_null(operation) && operands.iter().any(can_hide) {
         Some(NULL_SKIPPED)
+    } else if nulls_divisor(operation)
+        && let [left, right] = operands
+        && is_written_number(right)
+        && !is_nonzero_number(right)
+        && can_overflow(left)
+    {
+        Some(OVER_NULL)
     } else {
         None
     }

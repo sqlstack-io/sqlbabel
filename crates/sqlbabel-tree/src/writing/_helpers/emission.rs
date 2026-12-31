@@ -2,8 +2,10 @@
 
 use crate::operations::models::Operation;
 use crate::tree::main::can_fail_unnoticed::can_fail_unnoticed;
+use crate::tree::main::can_overflow::can_overflow;
 use crate::tree::main::is_nonzero_number::is_nonzero_number;
 use crate::tree::main::needs_parentheses::needs_parentheses;
+use crate::tree::main::nulls_divisor::nulls_divisor;
 use crate::tree::models::Node;
 use crate::writing::_helpers::operand_count::operand_count;
 use crate::writing::_helpers::spelling::{column, value};
@@ -70,7 +72,9 @@ fn needs_both(operation: Operation, operands: &[Node], pieces: &[Piece]) -> bool
     !matches!(
         operation,
         Operation::FloatReplace { .. } | Operation::Bucket { .. }
-    ) && (can_hide_an_error(operands) || repeats(pieces, operands))
+    ) && (can_hide_an_error(operands)
+        || (nulls_divisor(operation) && operands.iter().any(can_overflow))
+        || repeats(pieces, operands))
 }
 
 /// Whether `pieces` use a side that is a greatest or a least more than once. Each level of a long list would then double the SQL. Both sides are worked out once instead.

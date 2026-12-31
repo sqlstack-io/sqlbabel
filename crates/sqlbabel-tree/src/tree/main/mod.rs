@@ -1,6 +1,7 @@
 pub mod bucket_of_exact;
 pub mod bucket_of_float;
 pub mod can_fail_unnoticed;
+pub mod can_overflow;
 pub mod exact_remainder;
 pub mod extreme_in_order;
 pub mod is_nonzero_number;
@@ -8,6 +9,7 @@ pub mod is_two;
 pub mod is_written_number;
 pub mod may_pass_digits;
 pub mod needs_parentheses;
+pub mod nulls_divisor;
 pub mod read_decimal;
 pub mod read_double;
 pub mod regroups;

@@ -1,4 +1,7 @@
-use crate::operations::models::{FloatWidth, Operation, Replaces, WorkedOut};
+use crate::operations::models::{
+    FloatWidth, NumberType, OnZero, Operation, Operator, PastType, RemainderSign, Replaces,
+    WholeType, WorkedOut,
+};
 use crate::tree::models::{DecimalConstant, Node, Value};
 use crate::writing::main::write_sql::write_sql;
 use crate::writing::models::Piece::{Operand, Sql};
@@ -16,6 +19,27 @@ fn given_a_divide_that_can_fail_when_the_other_side_could_hide_it_then_both_are_
         }))
     };
     let fails = || divide(column("a"), column("b"));
+    let whole = |bits: u16| WholeType { bits, signed: true };
+    let added = |result: WholeType| Node::Operation {
+        operation: Operation::WholeArithmetic {
+            operator: Operator::Add,
+            left: whole(32),
+            right: whole(32),
+            result,
+            past: PastType::Error,
+        },
+        operands: vec![column("a"), column("b")],
+    };
+    let left_over = |dividend: Node, on_zero: OnZero| Node::Operation {
+        operation: Operation::Remainder {
+            dividend: NumberType::Whole(whole(64)),
+            divisor: NumberType::Whole(whole(64)),
+            result: NumberType::Whole(whole(64)),
+            sign: RemainderSign::Dividend,
+            on_zero,
+        },
+        operands: vec![dividend, column("c")],
+    };
     let test_cases = [
         BothSidesTestCase {
             description: "a divide on its own",
@@ -68,6 +92,21 @@ fn given_a_divide_that_can_fail_when_the_other_side_could_hide_it_then_both_are_
                 operands: vec![column("c"), fails()],
             },
             expected_sql: Ok(r#""c"/("a"/"b")"#),
+        },
+        BothSidesTestCase {
+            description: "an add that can be too large, over a zero that becomes NULL",
+            node: left_over(added(whole(32)), OnZero::Null),
+            expected_sql: Ok(r#"both(("a"/"b")/"c")"#),
+        },
+        BothSidesTestCase {
+            description: "the same add, over a zero that fails anyway",
+            node: left_over(added(whole(32)), OnZero::Error),
+            expected_sql: Ok(r#"("a"/"b")/"c""#),
+        },
+        BothSidesTestCase {
+            description: "an add whose type holds every answer, over a zero that becomes NULL",
+            node: left_over(added(whole(64)), OnZero::Null),
+            expected_sql: Ok(r#"("a"/"b")/"c""#),
         },
     ];
     let recipes = Recipes {

@@ -1,13 +1,14 @@
-//! A calculated whole number whose digits, or 1 bits, are asked for.
+//! A calculated whole number whose digits, or 1 bits, are asked for, or that is divided by what can become NULL.
 
 use sqlbabel_tree::operations::models::{NumberType, Operation, PastRounding, PastType, WholeType};
+use sqlbabel_tree::tree::main::nulls_divisor::nulls_divisor;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::_helpers::differences::can_be_too_large;
 use crate::writers::main::column_type::column_type;
 
-/// The operands of `operation`, with a step around each calculation that fails where the source's own would. Not every warehouse has a type as small as the source's, and the digits or bits of a number the source cannot have look like those of another one.
+/// The operands of `operation`, with a step around each calculation that fails where the source's own would. Not every warehouse has a type as small as the source's, and the digits or bits of a number the source cannot have look like those of another one. A NULL divisor would hide it.
 pub(crate) fn within_type(
     operation: Operation,
     operands: &[Node],
@@ -16,7 +17,8 @@ pub(crate) fn within_type(
     if matches!(
         operation,
         Operation::WholeDigits { .. } | Operation::CountBits { .. }
-    ) {
+    ) || nulls_divisor(operation)
+    {
         operands
             .iter()
             .map(|operand| held(operand, warehouse))

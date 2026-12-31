@@ -3,9 +3,11 @@
 use sqlbabel_tree::operations::models::{ExtremeOf, NanBeside, Nulls, Operation};
 use sqlbabel_tree::writing::models::Piece;
 
-/// ClickHouse's functions and operators always work out both. A greatest or least that first looks for NULL or NaN can stop at the first operand, so there a tuple holds both before either is used.
+/// ClickHouse's functions and operators always work out both. A greatest or least that first looks for NULL or NaN, and a whole-number divide or remainder that first looks for a NULL dividend, can stop at the first operand, so there a tuple holds both before either is used.
 pub fn both_sides(operation: Operation, recipe: Vec<Piece>) -> Option<Vec<Piece>> {
-    let (Operation::Extreme {
+    let (Operation::WholeDivide { .. }
+    | Operation::Remainder { .. }
+    | Operation::Extreme {
         nulls: Nulls::NullIfAny | Nulls::NullIfFirst | Nulls::NullIfSecond,
         ..
     }
