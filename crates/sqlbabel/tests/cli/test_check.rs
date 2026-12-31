@@ -139,6 +139,40 @@ fn given_nested_function_calls_when_checked_or_converted_then_the_call_depth_lim
 fn given_sqlserver_files_when_checked_then_only_fully_parsed_batches_pass() {
     let test_cases = [
         CheckCommandTestCase {
+            description: "an empty XML collection name cannot pass a syntax check",
+            arguments: &["check", "--dialect", "sqlserver", "--json", "query.sql"],
+            sql: "SELECT CAST(NULL AS XML([x].[]))",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "{\n  \"ok\": false,",
+            expected_stderr_mention: "error[SBL0001]",
+        },
+        CheckCommandTestCase {
+            description: "an XML schema name of 128 UTF-16 units is valid",
+            arguments: &["check", "--dialect", "sqlserver", "--json", "query.sql"],
+            sql: concat!(
+                "DECLARE @x xml([",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "].items)"
+            ),
+            expected_exit_code: Some(0),
+            expected_stdout_prefix: "{\n  \"ok\": true,",
+            expected_stderr_mention: "sqlbabel check: done, no problems",
+        },
+        CheckCommandTestCase {
+            description: "a supplementary character takes an XML schema name past 128 UTF-16 units",
+            arguments: &["check", "--dialect", "sqlserver", "--json", "query.sql"],
+            sql: concat!(
+                "DECLARE @x xml([",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde𐐀",
+                "].items)"
+            ),
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "{\n  \"ok\": false,",
+            expected_stderr_mention: "error[SBL0001]",
+        },
+        CheckCommandTestCase {
             description: "TOP and bracketed identifiers parse as SQL Server",
             arguments: &["check", "--dialect", "sqlserver", "--json", "query.sql"],
             sql: "SELECT TOP (2) [id] FROM [orders]",
