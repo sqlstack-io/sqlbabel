@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from scripts.form_progress._helpers.floats import float_answer, is_answer
+from scripts.form_progress._helpers.meaning import values_of
 from scripts.form_progress.constants import (
     EXACT,
     FLOAT_LIMITS,
@@ -11,6 +12,7 @@ from scripts.form_progress.constants import (
     MISSED_ZERO,
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
+    POWER,
     POWER_DIGITS,
     POWER_LIMITS,
     TOO_LARGE,
@@ -18,9 +20,10 @@ from scripts.form_progress.constants import (
     WRONG,
 )
 from scripts.form_progress.main.misses_zero import misses_zero
+from scripts.form_progress.main.must_fail import must_fail
 from scripts.form_progress.main.power_steps import power_steps
-from scripts.form_progress.models import Requirement, WorkedFloat
-from scripts.form_progress.types import Answer, Row
+from scripts.form_progress.models import Requirement, Step, WorkedFloat
+from scripts.form_progress.types import Answer, Operand, Row
 
 
 def float_row(
@@ -33,10 +36,17 @@ def float_row(
 ) -> str:
     """What the two answers to one row are. All but a power is compared to the last bit."""
     own, theirs = pair
+    if own is None and must_fail(
+        operand=requirement.asks,
+        values=values_of(requirement=requirement, row=row),
+        requirement=requirement,
+    ):
+        return WRONG
+    same: bool = own == theirs
     if isinstance(own, str) and isinstance(theirs, str):
-        if is_answer(requirement=requirement, answer=theirs, number=float(own)):
-            return EXACT
-    elif own == theirs:
+        same = is_answer(requirement=requirement, answer=theirs, number=float(own))
+    asked: Operand = requirement.asks
+    if same and not (isinstance(asked, Step) and asked.operation == POWER):
         return EXACT
     if MISSED_ZERO in differences and misses_zero(requirement=requirement, row=row, pair=pair):
         return KNOWN_DIFFERENCE
@@ -44,14 +54,19 @@ def float_row(
     other: frozenset[str] = frozenset({LONG_DIGITS, WRAPPED}.intersection(differences))
     target: WorkedFloat = float_answer(requirement=requirement, row=row, differences=other)
     limits: list[int] = [
-        power_steps(base=worked.base, usual=usual, near_one=near_one)
-        if POWER_DIGITS in differences and worked.base is not None
-        else 0
+        0 if worked.base is None else power_steps(base=worked.base, usual=usual, near_one=near_one)
         for worked, (usual, near_one) in (
             (source, POWER_LIMITS[requirement.warehouse]),
             (target, POWER_LIMITS[target_warehouse or requirement.warehouse]),
         )
     ]
+    if same:
+        is_right: bool = isinstance(theirs, dict) or is_answer(
+            requirement=requirement, answer=theirs, number=target.number, steps=limits[1]
+        )
+        return EXACT if is_right else WRONG
+    if POWER_DIGITS not in differences:
+        limits = [0, 0]
     if {"error": OUT_OF_RANGE} in pair:
         others: list[Answer] = [one for one in pair if one != {"error": OUT_OF_RANGE}]
         expected: WorkedFloat = target if theirs in others else source

@@ -203,6 +203,15 @@ class PowerTestCase:
 
 
 @dataclass(frozen=True)
+class SameAnswerTestCase:
+    description: str
+    sql: str
+    row: Row
+    answer: Answer
+    expected_outcome: str
+
+
+@dataclass(frozen=True)
 class PowerDigitsTestCase:
     description: str
     row: Row

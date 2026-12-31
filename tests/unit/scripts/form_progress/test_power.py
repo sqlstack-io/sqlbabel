@@ -14,6 +14,7 @@ from tests.unit.scripts.form_progress._test_types import (
     ExtremeRowTestCase,
     PowerDigitsTestCase,
     PowerTestCase,
+    SameAnswerTestCase,
 )
 
 _FILE: str = """
@@ -62,6 +63,9 @@ _NONE: frozenset[str] = frozenset()
 # How far apart neighbouring 64-bit numbers are just above 1, and just above 8.
 _STEP: float = 2.0**-52
 _STEP_AT_EIGHT: float = 2.0**-49
+# Within the 1/16 of 1 where ClickHouse is further off, with a square that 64 bits hold exactly.
+_NEAR_ONE: Row = ("1.03125", "2")
+_SQUARED: float = 1.0634765625
 
 
 @pytest.mark.parametrize(
@@ -107,14 +111,26 @@ def test_given_a_power_when_worked_out_then_each_special_case_follows_its_own_se
             "another two steps off", ("2", "3"), 8 + 2 * _STEP_AT_EIGHT, "snowflake", "wrong"
         ),
         PowerDigitsTestCase(
-            "ClickHouse at 1, 89 steps off", ("1", "3"), 1 + 89 * _STEP, "clickhouse", "known"
+            "ClickHouse near 1, 89 steps off",
+            _NEAR_ONE,
+            _SQUARED + 89 * _STEP,
+            "clickhouse",
+            "known",
         ),
         PowerDigitsTestCase(
-            "ClickHouse at 1, 90 steps off", ("1", "3"), 1 + 90 * _STEP, "clickhouse", "wrong"
+            "ClickHouse near 1, 90 steps off",
+            _NEAR_ONE,
+            _SQUARED + 90 * _STEP,
+            "clickhouse",
+            "wrong",
         ),
         PowerDigitsTestCase(
-            "another at 1, two steps off", ("1", "3"), 1 + 2 * _STEP, "snowflake", "wrong"
+            "another near 1, two steps off", _NEAR_ONE, _SQUARED + 2 * _STEP, "snowflake", "wrong"
         ),
+        PowerDigitsTestCase("1 to 3, a step off", ("1", "3"), 1 + _STEP, "clickhouse", "wrong"),
+        PowerDigitsTestCase("0 to 0, a step off", ("0", "0"), 1 + _STEP, "clickhouse", "wrong"),
+        PowerDigitsTestCase("NaN to 0, a step off", ("nan", "0"), 1 + _STEP, "clickhouse", "wrong"),
+        PowerDigitsTestCase("2 to 0, a step off", ("2", "0"), 1 + _STEP, "clickhouse", "wrong"),
         PowerDigitsTestCase(
             "one step off, but not named", ("2", "3"), 8 + _STEP_AT_EIGHT, "clickhouse", "wrong", ()
         ),
@@ -141,6 +157,42 @@ def test_given_two_answers_to_a_power_when_compared_then_only_the_measured_steps
 @pytest.mark.parametrize(
     "test_case",
     (
+        SameAnswerTestCase("both right", _ANSWERS, _NEAR_ONE, repr(_SQUARED), "exact"),
+        SameAnswerTestCase(
+            "both off by what only the source may be",
+            _ANSWERS,
+            _NEAR_ONE,
+            repr(_SQUARED + 89 * _STEP),
+            "wrong",
+        ),
+        SameAnswerTestCase(
+            "both fail as they must",
+            _FAILS,
+            ("0", "-1"),
+            {"error": "zero to a negative power"},
+            "exact",
+        ),
+        SameAnswerTestCase("both NULL where it must fail", _FAILS, ("0", "-1"), None, "wrong"),
+        SameAnswerTestCase("both NULL for NULL", _FAILS, (None, "-1"), None, "exact"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_the_same_answer_twice_when_compared_then_it_must_still_be_right_for_the_target(
+    test_case: SameAnswerTestCase,
+) -> None:
+    outcome: str = float_row(
+        requirement=_REQUIREMENTS[test_case.sql],
+        row=test_case.row,
+        pair=(test_case.answer, test_case.answer),
+        differences=["last digits of a power"],
+        target_warehouse="duckdb",
+    )
+    assert outcome == test_case.expected_outcome
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
         ExtremeRowTestCase("-0 to an odd power", _ANSWERS, ("-0.0", "-3")),
         ExtremeRowTestCase("1 to NaN", _ANSWERS, ("1", "nan")),
         ExtremeRowTestCase("minus infinity to a fraction", _ANSWERS, ("-inf", "-1.5")),
@@ -155,5 +207,5 @@ def test_given_two_answers_to_a_power_when_compared_then_only_the_measured_steps
 def test_given_a_power_when_rows_are_asked_for_then_special_and_hard_ones_are(
     test_case: ExtremeRowTestCase,
 ) -> None:
-    rows: list[Row] = required_rows(_REQUIREMENTS[test_case.sql])
+    rows: tuple[Row, ...] = required_rows(_REQUIREMENTS[test_case.sql])
     assert test_case.expected_row in rows
