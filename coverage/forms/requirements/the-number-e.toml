@@ -1,0 +1,87 @@
+# What this means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types
+# are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+form = "The number e"
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.e"]
+sql = "a + e()"
+operation = "add floating-point numbers"
+operands = ["a", "2.718281828459045"]
+constant_type = "float64"
+past = "infinity or zero"
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.e"]
+sql = "e() - a"
+operation = "subtract floating-point numbers"
+operands = ["2.718281828459045", "a"]
+constant_type = "float64"
+past = "infinity or zero"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.e"]
+sql = "a * e()"
+operation = "multiply floating-point numbers"
+operands = ["a", "2.718281828459045"]
+constant_type = "float64"
+past = "infinity or zero"
+types = [
+  { a = "float64", result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.e"]
+sql = "a + e()"
+operation = "add floating-point numbers"
+operands = ["a", "2.718281828459045"]
+constant_type = "float64"
+past = "infinity or zero"
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.e"]
+sql = "e() - a"
+operation = "subtract floating-point numbers"
+operands = ["2.718281828459045", "a"]
+constant_type = "float64"
+past = "infinity or zero"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.e"]
+sql = "a * e()"
+operation = "multiply floating-point numbers"
+operands = ["a", "2.718281828459045"]
+constant_type = "float64"
+past = "infinity or zero"
+types = [
+  { a = "float64", result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]

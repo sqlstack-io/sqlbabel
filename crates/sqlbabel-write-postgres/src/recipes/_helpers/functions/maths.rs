@@ -2,14 +2,16 @@
 
 use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::models::{
-    AtZero, MathsFunction, MathsRules, MinusOneAndBelow, PastFloat,
+    AtPole, AtZero, MathsFunction, MathsRules, MinusOneAndBelow, PastFloat,
 };
 use sqlbabel_tree::writing::models::Piece;
 
-/// PostgreSQL's distance between two points is C's `hypot`. It gives infinity past the limits, where the other functions fail. Its cosine and sine fail for an infinity. `None` for other limits than these.
+/// PostgreSQL's distance between two points is C's `hypot`. It gives infinity past the limits, and `erfc` gives zero, where the other functions fail. Its cosine and sine fail for an infinity. `None` for other limits than these.
 pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
     let past = match rules.function {
-        MathsFunction::LongSide => PastFloat::InfinityOrZero,
+        MathsFunction::LongSide
+        | MathsFunction::ErrorFunction
+        | MathsFunction::ErrorFunctionRest => PastFloat::InfinityOrZero,
         _ => PastFloat::Error,
     };
     if rules.past != past {
@@ -31,6 +33,16 @@ pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
         }
         MathsFunction::Cosecant(AtZero::Infinity) => {
             "CASE WHEN # = 0 AND CAST(# AS text) LIKE '-%' THEN -'Infinity'::float8 WHEN # = 0 THEN 'Infinity'::float8 WHEN ABS(#) = 'Infinity'::float8 THEN 'NaN'::float8 ELSE 1 / SIN(#) END"
+        }
+        MathsFunction::ErrorFunction => "erf(#)",
+        MathsFunction::ErrorFunctionRest => "erfc(#)",
+        MathsFunction::Gamma(AtPole::Error) => "gamma(#)",
+        MathsFunction::Gamma(AtPole::Float) => {
+            "CASE WHEN # = 0 AND CAST(# AS text) LIKE '-%' THEN -'Infinity'::float8 WHEN # = 0 THEN 'Infinity'::float8 WHEN # < 0 AND # = FLOOR(#) THEN 'NaN'::float8 ELSE gamma(#) END"
+        }
+        MathsFunction::LogGamma(AtPole::Error) => "lgamma(#)",
+        MathsFunction::LogGamma(AtPole::Float) => {
+            "CASE WHEN # <= 0 AND # = FLOOR(#) THEN 'Infinity'::float8 ELSE lgamma(#) END"
         }
     }))
 }

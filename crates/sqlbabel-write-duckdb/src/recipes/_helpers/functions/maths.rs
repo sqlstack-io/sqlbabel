@@ -2,11 +2,11 @@
 
 use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::models::{
-    AtZero, MathsFunction, MathsRules, MinusOneAndBelow, PastFloat,
+    AtPole, AtZero, MathsFunction, MathsRules, MinusOneAndBelow, PastFloat,
 };
 use sqlbabel_tree::writing::models::Piece;
 
-/// The larger side is taken out of `hypot` so that no square is too large. Dividing by what `1 + #` really came to makes up for the digits it lost. `None` for other limits than DuckDB's.
+/// The larger side is taken out of `hypot` so that no square is too large. Dividing by what `1 + #` really came to makes up for the digits it lost. `None` for other limits than DuckDB's, and for the error function, which it does not have.
 pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
     if rules.past != PastFloat::InfinityOrZero {
         return None;
@@ -26,5 +26,14 @@ pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
             "CASE WHEN # = 0 THEN error('division by zero') ELSE 1 / SIN(#) END"
         }
         MathsFunction::Cosecant(AtZero::Infinity) => "1 / SIN(#)",
+        MathsFunction::Gamma(AtPole::Error) => {
+            "CASE WHEN # <= 0 AND # = FLOOR(#) THEN error('out of range') ELSE gamma(#) END"
+        }
+        MathsFunction::Gamma(AtPole::Float) => "gamma(#)",
+        MathsFunction::LogGamma(AtPole::Error) => {
+            "CASE WHEN # <= 0 AND # > -'infinity'::DOUBLE AND # = FLOOR(#) THEN error('out of range') ELSE lgamma(#) END"
+        }
+        MathsFunction::LogGamma(AtPole::Float) => "lgamma(#)",
+        MathsFunction::ErrorFunction | MathsFunction::ErrorFunctionRest => return None,
     }))
 }

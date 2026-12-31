@@ -16,6 +16,7 @@ from scripts.form_progress.constants import (
     ABSOLUTE_FLOAT,
     ALWAYS,
     AS_FLOAT,
+    AT_POLE,
     AT_ZERO,
     BELOW_ZERO,
     COSECANT,
@@ -27,9 +28,11 @@ from scripts.form_progress.constants import (
     FLOAT_DIVIDE,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
+    GAMMA,
     GREATEST_FLOAT,
     INFINITY_OR_ZERO,
     KEEPS_SIGN,
+    LOG_GAMMA,
     LOG_OF_ONE_PLUS,
     LONG_DIGITS,
     MATHS_LIMITS,
@@ -64,11 +67,11 @@ from scripts.form_progress.constants import (
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.main.judging.is_within import is_within
 from scripts.form_progress.main.judging.power_answer import power_answer
-from scripts.form_progress.models import Requirement, Step, Worked, WorkedFloat
+from scripts.form_progress.models import Allowance, Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of, is_same_float
 from scripts.form_requirements._helpers.rounded import rounded_float, sign_of
-from scripts.form_requirements.constants import NEAREST
+from scripts.form_requirements.constants import GAMMA_IS_ONE, NEAREST
 from scripts.form_requirements.main.floats.as_float import as_float
 from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.main.floats.maths_result import maths_result
@@ -95,9 +98,13 @@ def float_answer(
 
 
 def is_answer(
-    *, requirement: Requirement, answer: Answer, number: float | None, steps: int = 0
+    *,
+    requirement: Requirement,
+    answer: Answer,
+    number: float | None,
+    allowed: Allowance | None = None,
 ) -> bool:
-    """Whether `answer` is this number in the source's width, or this many steps from it."""
+    """Whether `answer` is this number in the source's width, or as near it as allowed."""
     if not isinstance(answer, str) or number is None:
         return answer is None and number is None
     asked: AnswerType | None = kind_of(operand=requirement.asks, requirement=requirement)
@@ -106,7 +113,7 @@ def is_answer(
         return digit == str(int(number))
     kind: FloatType = _float_type(operand=requirement.asks, requirement=requirement)
     found: float = float_of(text=answer, kind=kind)
-    if steps and is_within(left=found, right=number, steps=steps):
+    if allowed and allowed.steps and is_within(left=found, right=number, allowed=allowed):
         return True
     return is_same_float(left=found, right=float_of(text=repr(number), kind=kind))
 
@@ -223,12 +230,15 @@ def _maths(*, step: Step, numbers: list[float], kind: FloatType) -> WorkedFloat:
         return WorkedFloat(
             number=None, errors=frozenset({DIVIDE_BY_ZERO}), past=False, too_large=False
         )
+    if step.operation in (GAMMA, LOG_GAMMA) and _is_pole(numbers[0]):
+        return _at_pole(step=step, number=numbers[0])
     is_below: bool = step.operation == LOG_OF_ONE_PLUS and numbers[0] <= -1
     if is_below and step.settings[MINUS_ONE_AND_BELOW] == NULL_PAST:
         return WorkedFloat(number=None, errors=frozenset(), past=False, too_large=False)
     found: FloatResult = maths_result(function=step.operation, numbers=numbers, kind=kind)
     fails: bool = found.past and _fails_past(setting=step.settings[PAST], number=found.number)
-    is_certain: bool = not all(numbers) or not math.isfinite(found.number)
+    is_one: bool = step.operation == GAMMA and numbers[0] in GAMMA_IS_ONE
+    is_certain: bool = is_one or not all(numbers) or not math.isfinite(found.number)
     return WorkedFloat(
         number=found.number,
         errors=frozenset({OUT_OF_RANGE}) if fails else frozenset(),
@@ -236,6 +246,27 @@ def _maths(*, step: Step, numbers: list[float], kind: FloatType) -> WorkedFloat:
         too_large=False,
         base=None if is_certain else numbers[0],
         function=None if is_certain else step.operation,
+    )
+
+
+def _is_pole(number: float) -> bool:
+    """Where gamma has no value: zero, a whole number below it, and minus infinity."""
+    return number == -math.inf or (number <= 0 and number.is_integer())
+
+
+def _at_pole(*, step: Step, number: float) -> WorkedFloat:
+    """What `at_pole` says. The logarithm for minus infinity never fails."""
+    is_log: bool = step.operation == LOG_GAMMA
+    if step.settings[AT_POLE] == ERROR and not (is_log and math.isinf(number)):
+        return WorkedFloat(
+            number=None, errors=frozenset({OUT_OF_RANGE}), past=False, too_large=False
+        )
+    answer: float = math.inf if is_log else math.copysign(math.inf, number)
+    return WorkedFloat(
+        number=answer if is_log or not number else math.nan,
+        errors=frozenset(),
+        past=False,
+        too_large=False,
     )
 
 

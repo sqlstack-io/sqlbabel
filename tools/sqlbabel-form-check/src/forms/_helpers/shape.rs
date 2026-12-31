@@ -2,10 +2,10 @@
 
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::models::{
-    AtZero, BelowZero, CheckedNull, CommonFails, DecimalType, DivideResult, ExtremeOf, FloatOnZero,
-    FloatSource, FloatWidth, Hides, MathsFunction, MathsRules, MinusOneAndBelow, NanBeside,
-    NanSign, Nulls, NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding, PastType,
-    PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, SignOf, SignType, Steps,
+    AtPole, AtZero, BelowZero, CheckedNull, CommonFails, DecimalType, DivideResult, ExtremeOf,
+    FloatOnZero, FloatSource, FloatWidth, Hides, MathsFunction, MathsRules, MinusOneAndBelow,
+    NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding,
+    PastType, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, SignOf, SignType, Steps,
     ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
@@ -421,7 +421,15 @@ fn maths_shape(rules: MathsRules) -> Json {
         "measured_max_ulps": rules.measured_max_ulps,
     });
     let special = match rules.function {
-        MathsFunction::LongSide | MathsFunction::Secant => None,
+        MathsFunction::LongSide
+        | MathsFunction::Secant
+        | MathsFunction::ErrorFunction
+        | MathsFunction::ErrorFunctionRest => None,
+        MathsFunction::Gamma(AtPole::Error) | MathsFunction::LogGamma(AtPole::Error) => {
+            Some(("at_pole", "error"))
+        }
+        MathsFunction::Gamma(AtPole::Float) => Some(("at_pole", "infinity or NaN")),
+        MathsFunction::LogGamma(AtPole::Float) => Some(("at_pole", "infinity")),
         MathsFunction::LogOfOnePlus(MinusOneAndBelow::Null) => {
             Some(("minus_one_and_below", "NULL"))
         }

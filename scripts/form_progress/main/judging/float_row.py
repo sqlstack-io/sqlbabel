@@ -22,7 +22,7 @@ from scripts.form_progress.main.judging.last_steps import last_steps
 from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.null_float import is_null_float
-from scripts.form_progress.models import Requirement, Step, WorkedFloat
+from scripts.form_progress.models import Allowance, Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row
 
 
@@ -56,17 +56,17 @@ def float_row(
     source: WorkedFloat = float_answer(requirement=requirement, row=row)
     other: frozenset[str] = frozenset({LONG_DIGITS, WRAPPED}.intersection(differences))
     target: WorkedFloat = float_answer(requirement=requirement, row=row, differences=other)
-    limits: list[int] = [
+    limits: list[Allowance] = [
         last_steps(worked=source, warehouse=requirement.warehouse),
         last_steps(worked=target, warehouse=target_warehouse or requirement.warehouse),
     ]
     if same:
         is_right: bool = isinstance(theirs, dict) or is_answer(
-            requirement=requirement, answer=theirs, number=target.number, steps=limits[1]
+            requirement=requirement, answer=theirs, number=target.number, allowed=limits[1]
         )
         return EXACT if is_right else WRONG
     if digits not in differences:
-        limits = [0, 0]
+        limits = [Allowance(), Allowance()]
     if {"error": OUT_OF_RANGE} in pair:
         others: list[Answer] = [one for one in pair if one != {"error": OUT_OF_RANGE}]
         expected: WorkedFloat = target if theirs in others else source
@@ -83,7 +83,7 @@ def float_row(
                 requirement=requirement,
                 answer=one,
                 number=expected.number,
-                steps=limits[theirs in others],
+                allowed=limits[theirs in others],
             )
             for one in others
         ):
@@ -95,7 +95,7 @@ def float_row(
         past: bool = source.past or target.past
         return KNOWN_DIFFERENCE if past and FLOAT_LIMITS in differences else WRONG
     agreed: bool = all(
-        is_answer(requirement=requirement, answer=one, number=worked.number, steps=steps)
-        for one, worked, steps in zip(pair, (source, target), limits, strict=True)
+        is_answer(requirement=requirement, answer=one, number=worked.number, allowed=allowed)
+        for one, worked, allowed in zip(pair, (source, target), limits, strict=True)
     )
-    return KNOWN_DIFFERENCE if (other or any(limits)) and agreed else WRONG
+    return KNOWN_DIFFERENCE if (other or any(one.steps for one in limits)) and agreed else WRONG

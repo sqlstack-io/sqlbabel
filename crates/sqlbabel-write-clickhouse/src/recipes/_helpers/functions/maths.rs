@@ -2,11 +2,11 @@
 
 use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::models::{
-    AtZero, MathsFunction, MathsRules, MinusOneAndBelow, PastFloat,
+    AtPole, AtZero, MathsFunction, MathsRules, MinusOneAndBelow, PastFloat,
 };
 use sqlbabel_tree::writing::models::Piece;
 
-/// Its own functions, or the rules of the others around them. `throwIf` holds the whole test, as in a divide. `None` for other limits than ClickHouse's.
+/// Its own functions, or the rules of the others around them. `throwIf` holds the whole test, as in a divide. Its `lgamma` can be off by more than 2 beside a whole number below zero, so below zero the number is turned over instead, and its `log` loses digits on some versions, so `log2` is used. `None` for other limits than ClickHouse's.
 pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
     if rules.past != PastFloat::InfinityOrZero {
         return None;
@@ -22,5 +22,17 @@ pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
             "if(throwIf(# = 0, 'division by zero'), NULL, 1 / SIN(#))"
         }
         MathsFunction::Cosecant(AtZero::Infinity) => "1 / SIN(#)",
+        MathsFunction::ErrorFunction => "erf(#)",
+        MathsFunction::ErrorFunctionRest => "erfc(#)",
+        MathsFunction::Gamma(AtPole::Error) => {
+            "if(throwIf(# <= 0 AND # = floor(#), 'out of range'), NULL, tgamma(#))"
+        }
+        MathsFunction::Gamma(AtPole::Float) => "tgamma(#)",
+        MathsFunction::LogGamma(AtPole::Error) => {
+            "if(throwIf(# <= 0 AND # > -inf AND # = floor(#), 'out of range'), NULL, multiIf(# < 0 AND # = floor(#), inf, # < 0 AND # > -1e-20, -log2(-#) * 0.6931471805599453, # < 0, log2(abs(pi() / (# * sin(pi() * (# - round(#)))))) * 0.6931471805599453 - lgamma(-#), lgamma(#)))"
+        }
+        MathsFunction::LogGamma(AtPole::Float) => {
+            "multiIf(# < 0 AND # = floor(#), inf, # < 0 AND # > -1e-20, -log2(-#) * 0.6931471805599453, # < 0, log2(abs(pi() / (# * sin(pi() * (# - round(#)))))) * 0.6931471805599453 - lgamma(-#), lgamma(#))"
+        }
     }))
 }

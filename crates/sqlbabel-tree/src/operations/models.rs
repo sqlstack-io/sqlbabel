@@ -577,6 +577,23 @@ pub enum MathsFunction {
     Secant,
     /// 1 divided by the sine. NaN for an infinity.
     Cosecant(AtZero),
+    /// Twice the area under the bell curve `exp(-x * x) / sqrt(pi)` from 0 to the operand: `erf`.
+    ErrorFunction,
+    /// 1 less the error function, close for a tiny answer too: `erfc`.
+    ErrorFunctionRest,
+    /// Gamma, which is the factorial of a whole number less 1.
+    Gamma(AtPole),
+    /// The natural logarithm of the size of gamma.
+    LogGamma(AtPole),
+}
+
+/// What gamma and its logarithm give where gamma has no value: for zero, for a whole number below it, and for minus infinity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum AtPole {
+    /// It fails, but the logarithm for minus infinity is infinity.
+    Error,
+    /// Gamma is infinity with the sign of a zero, and NaN for the others. Its logarithm is infinity for all of them.
+    Float,
 }
 
 /// What the logarithm of 1 plus a number gives for -1 and every number below it.

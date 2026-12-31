@@ -1,0 +1,330 @@
+# What this means on each warehouse, and the types it must be tested on. README.md describes the fields. Result types
+# are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
+form = "Gamma and log gamma"
+
+[not_covered.columns]
+"a whole number of more than 64 bits on ClickHouse" = "not measured"
+"a number that can be below zero, in lgamma on ClickHouse" = "its answer can be off by more than 2 beside a whole number below zero"
+
+[[left_out]]
+claim = "a whole number of more than 64 bits on ClickHouse"
+warehouse = "clickhouse"
+refused = [
+  { sql = "tgamma(a)", a = "int128" },
+  { sql = "tgamma(a)", a = "uint256" },
+]
+read = { sql = "tgamma(a)", a = "int64" }
+
+[[left_out]]
+claim = "a number that can be below zero, in lgamma on ClickHouse"
+warehouse = "clickhouse"
+refused = [
+  { sql = "lgamma(a)", a = "float64" },
+  { sql = "lgamma(a)", a = "int64" },
+  { sql = "lgamma(a)", a = [10, 2] },
+]
+read = { sql = "lgamma(abs(a))", a = "float64" }
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.gamma"]
+sql = "gamma(a)"
+operation = "gamma"
+operands = ["a"]
+at_pole = "error"
+past = "error"
+measured_max_ulps = 9
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.gamma"]
+sql = "gamma(a)"
+operation = "gamma"
+operands = ["a"]
+at_pole = "error"
+past = "error"
+measured_max_ulps = 9
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.gamma"]
+sql = "gamma(abs(a))"
+operation = "gamma"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+at_pole = "error"
+past = "error"
+measured_max_ulps = 9
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.lgamma"]
+sql = "lgamma(a)"
+operation = "logarithm of gamma"
+operands = ["a"]
+at_pole = "error"
+past = "error"
+measured_max_ulps = 3
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.lgamma"]
+sql = "lgamma(a)"
+operation = "logarithm of gamma"
+operands = ["a"]
+at_pole = "error"
+past = "error"
+measured_max_ulps = 3
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.lgamma"]
+sql = "lgamma(abs(a))"
+operation = "logarithm of gamma"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+at_pole = "error"
+past = "error"
+measured_max_ulps = 3
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.tgamma"]
+sql = "tgamma(a)"
+operation = "gamma"
+operands = ["a"]
+at_pole = "infinity or NaN"
+past = "infinity or zero"
+measured_max_ulps = 6
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.tgamma"]
+sql = "tgamma(a)"
+operation = "gamma"
+operands = ["a"]
+at_pole = "infinity or NaN"
+past = "infinity or zero"
+measured_max_ulps = 6
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "digits, then divide" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "digits to 64 bits, then divide" }, result = "float64" },
+  { a = "int8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.tgamma"]
+sql = "tgamma(abs(a))"
+operation = "gamma"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+at_pole = "infinity or NaN"
+past = "infinity or zero"
+measured_max_ulps = 6
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.lgamma"]
+sql = "lgamma(a)"
+operation = "logarithm of gamma"
+operands = ["a"]
+at_pole = "infinity"
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [
+  { a = "uint8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.lgamma"]
+sql = "lgamma(abs(a))"
+operation = "logarithm of gamma"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+at_pole = "infinity"
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.math.lgamma"]
+sql = "lgamma(sqrt(a))"
+operation = "logarithm of gamma"
+operands = [{ operation = "square root", operands = ["a"], below_zero = "NaN" }]
+at_pole = "infinity"
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.gamma"]
+sql = "gamma(a)"
+operation = "gamma"
+operands = ["a"]
+at_pole = "infinity or NaN"
+past = "infinity or zero"
+measured_max_ulps = 6
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.gamma"]
+sql = "gamma(a)"
+operation = "gamma"
+operands = ["a"]
+at_pole = "infinity or NaN"
+past = "infinity or zero"
+measured_max_ulps = 6
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int128", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.gamma"]
+sql = "gamma(abs(a))"
+operation = "gamma"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+at_pole = "infinity or NaN"
+past = "infinity or zero"
+measured_max_ulps = 6
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.lgamma"]
+sql = "lgamma(a)"
+operation = "logarithm of gamma"
+operands = ["a"]
+at_pole = "infinity"
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [
+  { a = "float64", result = "float64" },
+  { a = "float32", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.lgamma"]
+sql = "lgamma(a)"
+operation = "logarithm of gamma"
+operands = ["a"]
+at_pole = "infinity"
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [
+  { a = [1, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [3, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [10, 2], as_float = { a = "nearest" }, result = "float64" },
+  { a = [18, 6], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 0], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+  { a = [38, 37], as_float = { a = "nearest" }, result = "float64" },
+  { a = "int8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint8", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint16", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int128", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.lgamma"]
+sql = "lgamma(abs(a))"
+operation = "logarithm of gamma"
+operands = [{ operation = "absolute value of a floating-point number", operands = ["a"] }]
+at_pole = "infinity"
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]

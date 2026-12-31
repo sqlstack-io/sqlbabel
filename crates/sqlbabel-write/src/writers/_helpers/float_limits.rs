@@ -36,7 +36,8 @@ pub(crate) fn equal_operations(operation: Operation, operands: &[Node]) -> Vec<O
     if let (Operation::Power(rules), [base, exponent]) = (operation, operands) {
         return equal_powers(rules, base, exponent);
     }
-    let limits = if operands.iter().all(is_far_inside) || never_past(operation) {
+    let stays_inside = operands.iter().all(is_far_inside) && !is_gamma(operation);
+    let limits = if stays_inside || never_past(operation) {
         with_all_limits(operation)
     } else {
         vec![operation]
@@ -131,6 +132,17 @@ fn never_past(operation: Operation) -> bool {
         operation,
         Operation::Maths(MathsRules {
             function: MathsFunction::LogOfOnePlus(_) | MathsFunction::Secant,
+            ..
+        })
+    )
+}
+
+/// Whether `operation` is gamma, which is too large for floating point from about 172 on.
+fn is_gamma(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::Maths(MathsRules {
+            function: MathsFunction::Gamma(_),
             ..
         })
     )

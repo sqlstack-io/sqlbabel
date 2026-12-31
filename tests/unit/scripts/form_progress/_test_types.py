@@ -281,6 +281,14 @@ class CheckedElsewhereTestCase:
 
 
 @dataclass(frozen=True)
+class MathsGapTestCase:
+    description: str
+    number: str
+    gap: float
+    expected_verdict: str
+
+
+@dataclass(frozen=True)
 class MathsStepsTestCase:
     description: str
     sql: str
