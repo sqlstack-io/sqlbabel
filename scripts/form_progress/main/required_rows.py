@@ -26,6 +26,7 @@ from scripts.form_progress.constants import (
     NEGATE,
     POWER,
     REMAINDER,
+    REPLACE_FLOAT,
     ROUND,
     ROUND_WHOLE,
     SQUARE_ROOT,
@@ -98,7 +99,7 @@ def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[R
             continue
         if step.operation in (*FLOAT_OPERATIONS, AS_FLOAT, WHOLE_DIVIDE, REMAINDER, POWER):
             continue
-        if step.operation in (*EXTREMES, *FLOAT_EXTREMES):
+        if step.operation in (*EXTREMES, *FLOAT_EXTREMES, REPLACE_FLOAT):
             continue
         if step.operation == DIVIDE:
             rows += divide_rows(requirement=requirement, step=step)

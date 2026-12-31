@@ -6,6 +6,9 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::writing::models::Piece;
 
+/// The most bits of a whole number that is the same in 32-bit and 64-bit floating point, whichever numbers of that size there are.
+const SAME_IN_SINGLE: u16 = 16;
+
 /// `+`, `-` or `*`. BigQuery has only 64-bit numbers, and fails on an answer too large for them.
 pub(crate) fn float_arithmetic(
     operator: Operator,
@@ -61,7 +64,7 @@ pub(crate) fn float_divide(
     }
 }
 
-/// The nearest number is what a cast gives. ClickHouse's way of rounding a decimal is written out: all the digits as a whole number, then divided. BigQuery holds every 32-bit number as it is.
+/// The nearest number is what a cast gives. ClickHouse's way of rounding a decimal is written out: all the digits as a whole number, then divided. BigQuery holds every 32-bit number as it is, so a whole number that 32 bits hold exactly needs no rounding to them.
 pub(crate) fn to_float(
     value: FloatSource,
     width: FloatWidth,
@@ -70,6 +73,11 @@ pub(crate) fn to_float(
     let (open, close) = match (value, width) {
         (FloatSource::Single, FloatWidth::Double) => return Some(vec![Piece::Operand(0)]),
         (_, FloatWidth::Double) => ("CAST(", " AS FLOAT64)"),
+        (FloatSource::Exact(NumberType::Whole(whole)), FloatWidth::Single)
+            if whole.bits <= SAME_IN_SINGLE =>
+        {
+            ("CAST(", " AS FLOAT64)")
+        }
         (_, FloatWidth::Single) => return None,
     };
     let decimal = match (value, rule) {

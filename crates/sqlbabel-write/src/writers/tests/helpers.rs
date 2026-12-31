@@ -2,8 +2,8 @@ use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
     BelowZero, CheckedNull, DecimalType, DivideResult, ExtremeOf, FloatIs, FloatOnZero,
     FloatSource, FloatWidth, Hides, Nulls, NumberType, OnZero, OnePower, Operation, Operator,
-    PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign, Rounding,
-    Steps, ToFloatRule, WholeType,
+    PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign, Replaces,
+    Rounding, Steps, ToFloatRule, WholeType, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -422,5 +422,17 @@ pub(crate) fn is_nan(null: CheckedNull, node: Node) -> Node {
             NumberType::Decimal(DIGIT),
             ToFloatRule::Nearest,
         )],
+    }
+}
+
+/// A column, or `other` where the column is NaN.
+pub(crate) fn nan_replaced(worked_out: WorkedOut, other: Node) -> Node {
+    Node::Operation {
+        operation: Operation::FloatReplace {
+            width: FloatWidth::Double,
+            replaces: Replaces::Nan,
+            worked_out,
+        },
+        operands: vec![plain_column("f"), other],
     }
 }

@@ -16,6 +16,7 @@ use crate::expressions::_helpers::functions::float_check;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::round;
 use crate::expressions::_helpers::functions::square_root::square_root;
+use crate::expressions::_helpers::numbers::float::nanvl;
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::divide;
 use crate::expressions::_helpers::operators::divide::{divisor, safe_function};
@@ -88,6 +89,10 @@ pub(crate) fn typed(
                 _ => Err(Unread::Unsupported),
             }
         }
+        Expression::Function(call) if is_plain(call, "nanvl") => match call.args.as_slice() {
+            [value, other] => nanvl(typed(value, columns)?, typed(other, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
         Expression::Div(sides) => {
             let (right, on_zero) = divisor(&sides.right, OnZero::Error);
             divide(

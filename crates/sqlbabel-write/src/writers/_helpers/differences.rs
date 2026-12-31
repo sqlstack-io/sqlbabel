@@ -34,6 +34,7 @@ use crate::writers::_helpers::narrowed::{
 };
 use crate::writers::_helpers::own_conversion::{converts_itself, extreme_of_decimals};
 use crate::writers::_helpers::power::is_power;
+use crate::writers::_helpers::replacement::fails_unneeded;
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ROOT, MISSED_ZERO,
@@ -62,7 +63,9 @@ fn settle_inside(
     else {
         return Ok((node.clone(), Vec::new()));
     };
-    if let Some(reason) = never_around(*operation, operands) {
+    if let Some(reason) = never_around(*operation, operands)
+        .or_else(|| fails_unneeded(*operation, operands, target.warehouse))
+    {
         return Err(Refusal::NoRecipe { operation: reason });
     }
     let recipe = target.recipe;
@@ -162,6 +165,8 @@ fn settle_inside(
         if !used.contains(&POWER_DIGITS) {
             used.push(POWER_DIGITS);
         }
+        with_short_numbers(operands, target.warehouse)
+    } else if let Operation::FloatReplace { .. } = source {
         with_short_numbers(operands, target.warehouse)
     } else {
         operands
@@ -679,6 +684,7 @@ fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatNegate(_)
         | Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
+        | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_) => false,

@@ -1,6 +1,6 @@
 use sqlbabel_tree::operations::models::{
     CheckedNull, DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero, Operation, Operator,
-    PastRounding, PastType, Rounding, Steps, ToFloatRule,
+    PastRounding, PastType, Rounding, Steps, ToFloatRule, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
@@ -16,9 +16,9 @@ use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
     column_times_divide, digit_divide, divide_to_one_decimal, float_divide, float_power,
-    greatest_beside_digit, is_nan, missed_root, plain_column, plus_column, postgres_arithmetic,
-    postgres_divide, safe_divide, unsigned_round, whole_add, whole_sum, wrapping_negate,
-    wrapping_pmod, wrapping_round,
+    greatest_beside_digit, is_nan, missed_root, nan_replaced, plain_column, plus_column,
+    postgres_arithmetic, postgres_divide, safe_divide, unsigned_round, whole_add, whole_sum,
+    wrapping_negate, wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -400,7 +400,7 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             warehouse: Warehouse::Snowflake,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
-                operation: "a greatest, a least or a check for NaN that would skip the NULL of a divide by zero",
+                operation: "a function that would skip the NULL of a divide by zero",
             }),
         },
         DifferenceTestCase {
@@ -800,7 +800,7 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
-                operation: "a greatest, a least or a check for NaN that would skip the NULL of a divide by zero",
+                operation: "a function that would skip the NULL of a divide by zero",
             }),
         },
         DifferenceTestCase {
@@ -911,7 +911,7 @@ fn given_a_greatest_or_a_check_that_skips_null_when_a_side_has_one_for_an_error_
     };
     let refused = || {
         Err(Refusal::NoRecipe {
-            operation: "a greatest, a least or a check for NaN that would skip the NULL of a divide by zero",
+            operation: "a function that would skip the NULL of a divide by zero",
         })
     };
     let test_cases = [
@@ -956,6 +956,82 @@ fn given_a_greatest_or_a_check_that_skips_null_when_a_side_has_one_for_an_error_
             warehouse: Warehouse::Postgres,
             allowed: Differences::Allowed,
             expected_differences: refused(),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_replacement_that_can_fail_when_its_failure_would_count_on_one_side_only_then_it_is_refused()
+ {
+    let as_double = |node| as_float(node, NumberType::Decimal(DIGIT), ToFloatRule::Nearest);
+    let fails = || as_double(digit_divide());
+    let one = || Node::Value(Value::Integer(1));
+    let fails_at_once = || as_double(clickhouse_divide(OnZero::Error, one(), one()));
+    let never = || float_divide(plain_column("a"), plain_column("b"));
+    let refused = || {
+        Err(Refusal::NoRecipe {
+            operation: "a replacement that can fail for a row that does not need it",
+        })
+    };
+    let test_cases = [
+        DifferenceTestCase {
+            description: "worked out when needed, to a warehouse that does the same",
+            node: nan_replaced(WorkedOut::WhenNeeded, fails()),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "worked out when needed, to ClickHouse, which may not wait",
+            node: nan_replaced(WorkedOut::WhenNeeded, fails()),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Allowed,
+            expected_differences: refused(),
+        },
+        DifferenceTestCase {
+            description: "to ClickHouse, but it never fails",
+            node: nan_replaced(WorkedOut::WhenNeeded, never()),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "PostgreSQL waits for a replacement of columns",
+            node: nan_replaced(WorkedOut::WhenNeeded, fails()),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "PostgreSQL does not wait for one without a column",
+            node: nan_replaced(WorkedOut::WhenNeeded, fails_at_once()),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: refused(),
+        },
+        DifferenceTestCase {
+            description: "always worked out, to a warehouse that waits",
+            node: nan_replaced(WorkedOut::Always, fails()),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: refused(),
+        },
+        DifferenceTestCase {
+            description: "always worked out, but it never fails",
+            node: nan_replaced(WorkedOut::Always, never()),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
         },
     ];
 

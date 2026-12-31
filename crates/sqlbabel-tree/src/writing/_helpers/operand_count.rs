@@ -12,6 +12,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::Remainder { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
+        | Operation::FloatReplace { .. }
         | Operation::Power(_)
         | Operation::Extreme { .. } => 2,
         Operation::Negate { .. }

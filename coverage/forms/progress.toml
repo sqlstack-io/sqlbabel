@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 29
+forms_with_requirements = 31
 forms_finished = 0
 
 [absolute-value.readers]
@@ -1195,6 +1195,102 @@ duckdb = { read = 15 }
 "duckdb to postgres" = { exact = 15 }
 "duckdb to clickhouse" = { exact = 15 }
 "duckdb to duckdb" = { exact = 15 }
+
+[replace-nan-or-infinity-with-a-value.not_covered]
+"a whole number of 64 bits or a decimal beside a floating-point number" = "ClickHouse gives such an answer no single type"
+"two whole numbers" = "nothing is ever NaN or infinite there, so it only replaces NULL"
+
+[replace-nan-or-infinity-with-a-value.readers]
+snowflake = {}
+databricks = {}
+bigquery = {}
+postgres = {}
+clickhouse = { read = 14 }
+duckdb = {}
+
+[replace-nan-or-infinity-with-a-value.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = {}
+"databricks to databricks" = {}
+"databricks to bigquery" = {}
+"databricks to postgres" = {}
+"databricks to clickhouse" = {}
+"databricks to duckdb" = {}
+"bigquery to snowflake" = {}
+"bigquery to databricks" = {}
+"bigquery to bigquery" = {}
+"bigquery to postgres" = {}
+"bigquery to clickhouse" = {}
+"bigquery to duckdb" = {}
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = { exact = 13, refused = 1 }
+"clickhouse to databricks" = { exact = 13, refused = 1 }
+"clickhouse to bigquery" = { exact = 12, known_difference = 1, refused = 1 }
+"clickhouse to postgres" = { exact = 10, known_difference = 3, refused = 1 }
+"clickhouse to clickhouse" = { exact = 14 }
+"clickhouse to duckdb" = { exact = 13, refused = 1 }
+"duckdb to snowflake" = {}
+"duckdb to databricks" = {}
+"duckdb to bigquery" = {}
+"duckdb to postgres" = {}
+"duckdb to clickhouse" = {}
+"duckdb to duckdb" = {}
+
+[replace-nan-with-a-value.readers]
+snowflake = {}
+databricks = { read = 18 }
+bigquery = {}
+postgres = {}
+clickhouse = {}
+duckdb = {}
+
+[replace-nan-with-a-value.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = { exact = 18 }
+"databricks to databricks" = { exact = 18 }
+"databricks to bigquery" = { exact = 13, known_difference = 5 }
+"databricks to postgres" = { exact = 13, known_difference = 5 }
+"databricks to clickhouse" = { exact = 16, refused = 2 }
+"databricks to duckdb" = { exact = 18 }
+"bigquery to snowflake" = {}
+"bigquery to databricks" = {}
+"bigquery to bigquery" = {}
+"bigquery to postgres" = {}
+"bigquery to clickhouse" = {}
+"bigquery to duckdb" = {}
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = {}
+"clickhouse to databricks" = {}
+"clickhouse to bigquery" = {}
+"clickhouse to postgres" = {}
+"clickhouse to clickhouse" = {}
+"clickhouse to duckdb" = {}
+"duckdb to snowflake" = {}
+"duckdb to databricks" = {}
+"duckdb to bigquery" = {}
+"duckdb to postgres" = {}
+"duckdb to clickhouse" = {}
+"duckdb to duckdb" = {}
 
 [round-halves-away-from-zero.not_covered]
 "a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"

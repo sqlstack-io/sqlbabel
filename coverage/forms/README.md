@@ -138,6 +138,10 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
 - `null` of `is not a number`, `is infinite` and `is finite`: whether NULL gives `NULL` or `false`. NaN is neither infinite
   nor finite. The answer is `true or false`, which is never 1 or 0. ClickHouse's own functions answer with a number, so
   their `result` is `"uint8"`, and the answer must be 1 or 0 on every warehouse. Only such a number can be calculated with.
+- `replaces` of a `replace a floating-point number`: `NaN`, where NULL and infinity stay, or `NaN, infinity and NULL`. The
+  second side comes back as it is, also when it is NULL, NaN or infinite. A failure of the first side is never replaced.
+- `worked_out` of the same: `when needed`, where a replacement that would fail does no harm on a row that keeps its
+  first side, or `always`, where it fails there too. SQL is refused for a warehouse that would fail on other rows than the source.
 - `nan` of a `greatest floating-point number` or a `least floating-point number`: `wins` when one NaN makes the answer NaN,
   or `skipped` when only NaNs do. Of 0 and -0, the first is the answer.
 - `as_float` in `types`: how each side that is another type becomes floating point first. `nearest` rounds

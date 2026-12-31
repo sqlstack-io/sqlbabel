@@ -523,6 +523,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         }
         | Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
+        | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
         | Operation::Extreme {
@@ -585,6 +586,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::WholeAbsolute { .. }
         | Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
+        | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::Extreme { .. }
         | Operation::ToFloat { .. }

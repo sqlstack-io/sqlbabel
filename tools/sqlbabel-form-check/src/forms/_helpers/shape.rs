@@ -5,8 +5,8 @@ use sqlbabel_tree::operations::main::operation_name::operation_name;
 use sqlbabel_tree::operations::models::{
     BelowZero, CheckedNull, DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource,
     FloatWidth, Hides, NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation,
-    PastFloat, PastRounding, PastType, PowerLimit, PowerRules, RemainderSign, Rounding, SignOf,
-    SignType, Steps, ToFloatRule, WholeType, ZeroSign,
+    PastFloat, PastRounding, PastType, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding,
+    SignOf, SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 
@@ -218,6 +218,21 @@ fn operation_shape(operation: Operation) -> Json {
             },
         }),
         Operation::TruthAsNumber(kind) => json!({"result": whole(kind)}),
+        Operation::FloatReplace {
+            width,
+            replaces,
+            worked_out,
+        } => json!({
+            "result": float(width),
+            "replaces": match replaces {
+                Replaces::Nan => "NaN",
+                Replaces::NotFiniteOrNull => "NaN, infinity and NULL",
+            },
+            "worked_out": match worked_out {
+                WorkedOut::WhenNeeded => "when needed",
+                WorkedOut::Always => "always",
+            },
+        }),
         Operation::FloatRound {
             width,
             rounding,

@@ -24,6 +24,7 @@ from scripts.form_progress.constants import (
     DIVIDEND_SIGN,
     DIVIDES,
     ERROR,
+    ERROR_EVEN_FOR_NULL,
     EXTREMES,
     FALSE,
     FEWEST_DECIMALS,
@@ -241,6 +242,22 @@ def worked_out(
     if is_past and not keeps_large and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE:
         return Worked(number=None, too_large=too_large)
     return Worked(number=answer, too_large=too_large or is_past)
+
+
+def divides_by_zero(*, operand: Operand, values: Values, requirement: Requirement) -> bool:
+    """Whether an exact divide in it fails on zero there. Most give NULL for NULL over zero."""
+    for step in steps_of(operand):
+        if step.operation not in DIVIDES:
+            continue
+        dividend, divisor = (
+            worked_out(operand=one, values=values, requirement=requirement).number
+            for one in step.operands
+        )
+        setting: str = step.settings[ON_ZERO]
+        is_error: bool = setting == ERROR and dividend is not None
+        if divisor == 0 and (is_error or setting == ERROR_EVEN_FOR_NULL):
+            return True
+    return False
 
 
 def _extreme(*, step: Step, sides: list[Worked]) -> Fraction | None:

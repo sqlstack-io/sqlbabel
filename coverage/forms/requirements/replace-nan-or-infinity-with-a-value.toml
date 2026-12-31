@@ -1,0 +1,108 @@
+# What replacing NaN, infinity and NULL means on ClickHouse, and the types it must be tested on.
+# README.md describes the fields. `worked_out` says whether a replacement nobody needs can make the query fail.
+# A change here needs a reviewer's approval.
+form = "Replace NaN or infinity with a value"
+
+[not_covered.columns]
+"a whole number of 64 bits or a decimal beside a floating-point number" = "ClickHouse gives such an answer no single type"
+"two whole numbers" = "nothing is ever NaN or infinite there, so it only replaces NULL"
+
+[[left_out]]
+claim = "a whole number of 64 bits or a decimal beside a floating-point number"
+warehouse = "clickhouse"
+refused = [
+  { sql = "ifNotFinite(a, b)", a = "float64", b = "int64" },
+  { sql = "ifNotFinite(a, b)", a = "int64", b = "float64" },
+  { sql = "ifNotFinite(a, b)", a = "float64", b = "uint64" },
+  { sql = "ifNotFinite(a, b)", a = "float64", b = [10, 2] },
+]
+read = { sql = "ifNotFinite(a, b)", a = "float64", b = "int32" }
+
+[[left_out]]
+claim = "two whole numbers"
+warehouse = "clickhouse"
+refused = [
+  { sql = "ifNotFinite(a, b)", a = "int32", b = "int32" },
+]
+read = { sql = "ifNotFinite(a, b)", a = "int32", b = "float64" }
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.ifnotfinite"]
+sql = "ifNotFinite(a, b)"
+operation = "replace a floating-point number"
+operands = ["a", "b"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
+  { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "float32", as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int32", as_float = { b = "nearest" }, result = "float64" },
+  { a = "int32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float32", b = "int32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+  { a = "float32", b = "int16", as_float = { b = "nearest" }, result = "float32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.ifnotfinite"]
+sql = "ifNotFinite(a, 0)"
+operation = "replace a floating-point number"
+operands = ["a", "0"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "uint8"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { "0" = "nearest" }, result = "float32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.ifnotfinite"]
+sql = "ifNotFinite(a / b, 0)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }, "0"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "uint8"
+types = [
+  { a = "float64", b = "float64", inner = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.ifnotfinite"]
+sql = "ifNotFinite(a, a / b)"
+operation = "replace a floating-point number"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "infinity or NaN", past = "infinity or zero" }]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.ifnotfinite"]
+sql = "ifNotFinite(a, intDiv(b, b))"
+operation = "replace a floating-point number"
+operands = ["a", { operation = "whole-number divide", operands = ["b", "b"], on_zero = "error even for NULL" }]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+types = [
+  { a = "float64", b = "int32", inner = "int32", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.ifnotfinite"]
+sql = "ifNotFinite(a, b) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "replace a floating-point number", operands = ["a", "b"], replaces = "NaN, infinity and NULL", worked_out = "always" }, "a"]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]

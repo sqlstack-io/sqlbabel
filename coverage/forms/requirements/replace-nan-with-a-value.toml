@@ -1,0 +1,101 @@
+# What replacing NaN means on Databricks, and the types it must be tested on.
+# README.md describes the fields. `worked_out` says whether a replacement nobody needs can make the query fail.
+# A change here needs a reviewer's approval.
+form = "Replace NaN with a value"
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.nanvl"]
+sql = "nanvl(a, b)"
+operation = "replace a floating-point number"
+operands = ["a", "b"]
+replaces = "NaN"
+worked_out = "when needed"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+  { a = "float32", b = "float32", result = "float32" },
+  { a = "float32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "float64", b = "float32", as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int32", as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = "int64", as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [10, 2], as_float = { b = "nearest" }, result = "float64" },
+  { a = "float64", b = [38, 9], as_float = { b = "nearest" }, result = "float64" },
+  { a = [10, 2], b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", b = "float64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", b = "int32", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.nanvl"]
+sql = "nanvl(a, 0)"
+operation = "replace a floating-point number"
+operands = ["a", "0"]
+replaces = "NaN"
+worked_out = "when needed"
+constant_type = "int32"
+types = [
+  { a = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+  { a = "float32", as_float = { a = "nearest", "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.nanvl"]
+sql = "nanvl(a * b, 0)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }, "0"]
+replaces = "NaN"
+worked_out = "when needed"
+constant_type = "int32"
+types = [
+  { a = "float64", b = "float64", inner = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.nanvl"]
+sql = "nanvl(a / b, 0)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "infinity or zero" }, "0"]
+replaces = "NaN"
+worked_out = "when needed"
+constant_type = "int32"
+types = [
+  { a = "float64", b = "float64", inner = "float64", as_float = { "0" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.nanvl"]
+sql = "nanvl(a, a / b)"
+operation = "replace a floating-point number"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "infinity or zero" }]
+replaces = "NaN"
+worked_out = "when needed"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.nanvl"]
+sql = "nanvl(a, b / b)"
+operation = "replace a floating-point number"
+operands = ["a", { operation = "divide floating-point numbers", operands = ["b", "b"], on_zero = "error", past = "infinity or zero" }]
+replaces = "NaN"
+worked_out = "when needed"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.nanvl"]
+sql = "nanvl(a, b) * a"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "replace a floating-point number", operands = ["a", "b"], replaces = "NaN", worked_out = "when needed" }, "a"]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]

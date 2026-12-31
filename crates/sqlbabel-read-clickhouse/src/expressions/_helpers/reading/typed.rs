@@ -13,6 +13,7 @@ use crate::expressions::_helpers::functions::float_check;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::round;
 use crate::expressions::_helpers::functions::square_root::square_root;
+use crate::expressions::_helpers::numbers::float::if_not_finite;
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::{divide, divide_decimal};
 use crate::expressions::_helpers::operators::safe::divisor;
@@ -86,6 +87,10 @@ pub(crate) fn typed(
                 _ => Err(Unread::Unsupported),
             }
         }
+        Expression::Function(call) if is_plain(call, "ifNotFinite") => match call.args.as_slice() {
+            [value, other] => if_not_finite(typed(value, columns)?, typed(other, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
         Expression::Function(call)
             if is_plain(call, "pow")
                 || is_plain(call, "power")
