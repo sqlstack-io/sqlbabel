@@ -43,9 +43,15 @@ def extreme_rows(*, requirement: Requirement, step: Step) -> list[Row]:
 
 
 def _shared(kinds: list[NumberType]) -> list[Fraction]:
-    """One, the largest number the smaller type has, and both below zero."""
-    largest: Fraction = min(Fraction(_largest(kind)) for kind in kinds)
-    return [sign * number for number in (Fraction(1), largest) for sign in (1, -1)]
+    """One, the largest number both types have exactly, and both below zero."""
+    largest: Fraction = min(_largest(kind) for kind in kinds)
+    unit: int = 10 ** min(_scale(kind) for kind in kinds)
+    whole: Fraction = Fraction(math.floor(largest * unit), unit)
+    return [sign * number for number in (Fraction(1), whole) for sign in (1, -1)]
+
+
+def _scale(kind: NumberType) -> int:
+    return kind.scale if isinstance(kind, DecimalType) else 0
 
 
 def _largest(kind: NumberType) -> Fraction:
@@ -62,12 +68,16 @@ def _around(*, number: Fraction, kind: NumberType) -> list[str]:
         found: float = float(number)
         if kind.bits != 64:
             return [repr(found)]
-        return [repr(one) for one in (math.nextafter(found, -math.inf), found)] + [
-            repr(math.nextafter(found, math.inf))
-        ]
-    scale: int = kind.scale if isinstance(kind, DecimalType) else 0
-    steps: int = math.floor(number * 10**scale)
+        near: tuple[float, ...] = (
+            math.nextafter(found, -math.inf),
+            found,
+            math.nextafter(found, math.inf),
+        )
+        return [repr(one) for one in near]
+    steps: int = math.floor(number * 10 ** _scale(kind))
     return [
-        decimal_text(steps=steps + more, kind=kind) if isinstance(kind, DecimalType) else str(steps + more)
+        decimal_text(steps=steps + more, kind=kind)
+        if isinstance(kind, DecimalType)
+        else str(steps + more)
         for more in (-1, 0, 1)
     ]

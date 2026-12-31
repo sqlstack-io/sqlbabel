@@ -874,3 +874,25 @@ nulls = "skipped"
 types = [
   { a = [5, 2], b = [10, 2], inner = [18, 8], result = [18, 8] },
 ]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.greatest"]
+sql = "a + greatest(b, 5)"
+operation = "add"
+operands = ["a", { operation = "greatest", operands = ["b", "5"], nulls = "skipped" }]
+constant_type = [1, 0]
+types = [
+  { a = "int32", b = [9, 2], as_decimal = { a = [10, 0] }, inner = [12, 2], result = [13, 2] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.greatest"]
+sql = "a + greatest(b, 5)"
+operation = "add"
+operands = ["a", { operation = "greatest", operands = ["b", "5"], nulls = "skipped" }]
+constant_type = [1, 0]
+types = [
+  { a = "int32", b = [9, 2], as_decimal = { a = [10, 0] }, inner = [12, 2], result = [13, 2] },
+]

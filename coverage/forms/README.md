@@ -53,7 +53,7 @@ Each `[[requirement]]` is one expression over a column `a`, and usually `b`, and
 as:
 
 - `operation`: `add`, `subtract`, `multiply`, `negate`, `absolute value`, `sign`, `round`, `whole-number divide`, `remainder`,
-  `same value` for a sign that changes nothing, or
+  `greatest`, `least`, `same value` for a sign that changes nothing, or
   an exact divide when there is none. Between whole numbers they are `add whole numbers`, `subtract whole
   numbers`, `multiply whole numbers`, `negate a whole number`, `absolute value of a whole number`
   and `round a whole number`. `sign` takes any number, and gives -1, 0 or 1.
@@ -91,10 +91,15 @@ as:
   hold unchanged, still negative. No column holds that number, but a sum or a product can be it. On an `absolute
   value` it is the same.
 - `nan`: what the `sign` of a floating-point NaN is: `0` or `1`.
+- `nulls` of a `greatest` or a `least`: `skipped`, so only NULLs give NULL, or `NULL if any`. Both take two numbers. One of
+  three is the first two, then the third, all in the one type the whole call has. A side that type does not hold fails,
+  even when it is not the answer. Under a `greatest` that skips NULL, a divide that gives NULL where the source fails
+  would become an ordinary number, so no known difference covers that and it is refused.
 
 Between floating-point numbers the operations are `add floating-point numbers` and so on, `divide
 floating-point numbers`, `negate a floating-point number`, `absolute value of a floating-point number`, `sign of a
-floating-point number`, whose answer is floating point too and NaN for NaN, and `round a floating-point number`. Each one's answer is
+floating-point number`, whose answer is floating point too and NaN for NaN, `greatest floating-point number`, `least
+floating-point number` and `round a floating-point number`. Each one's answer is
 rounded once, to the width `result` says, and of two numbers as near, to the one whose last bit is 0. They have:
 
 - `past`: what an answer too large for the width, or rounded to zero from another number, becomes:
@@ -104,6 +109,8 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as
   above, and the sign of an answer that is zero. -0.4 becomes -0 where `zero` is `keeps its sign`, and 0 where it
   is `has no sign`. The two are different answers, because 1 divided by them can be two different infinities.
+- `nan` of a `greatest floating-point number` or a `least floating-point number`: `wins` when one NaN makes the answer NaN,
+  or `skipped` when only NaNs do. Of 0 and -0, the first is the answer.
 - `as_float` in `types`: how each side that is another type becomes floating point first. `nearest` rounds
   it once. ClickHouse has two more. `digits, then divide` rounds its digits as a whole number, then their
   quotient by a power of ten. `digits to 64 bits, then divide` rounds those digits to 64 binary digits
@@ -137,7 +144,9 @@ not rounded first. For one column they are its extremes, the values nearest zero
 beside a constant. A rounding is tested on both sides of the points where its answer changes, after an even and
 an odd digit, near zero and near the largest value. One of a divide is also tested on answers that the divide's
 own rounding moves onto such a point. A whole-number divide and a remainder are tested on exact multiples of small and
-large divisors and on the last digit either side of each, in all four pairs of signs, up to the largest answer and just past it. Floating-point columns are tested on both zeros, both infinities, NaN, both ends of the
+large divisors and on the last digit either side of each, in all four pairs of signs, up to the largest answer and just past it.
+A greatest and a least are tested on equal numbers and the closest ones either side, small and as large as both types hold, and
+around the number written beside a column. Floating-point columns are tested on both zeros, both infinities, NaN, both ends of the
 type, answers halfway between two numbers and just past it, and answers just past both ends. Rounding one is tested
 on both signs of whole numbers, of halves and of the numbers next to them, near zero and where the numbers stop
 having halves. One of a sum or a quotient is tested on answers at, beside and only just reaching each half, and a

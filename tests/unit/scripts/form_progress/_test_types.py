@@ -142,3 +142,27 @@ class QuotientLimitTestCase:
 class QuotientRowTestCase:
     description: str
     expected_row: Row
+
+
+@dataclass(frozen=True)
+class ExtremeTestCase:
+    description: str
+    sql: str
+    row: Row
+    expected_number: Fraction | None
+    expected_too_large: bool
+
+
+@dataclass(frozen=True)
+class FloatExtremeTestCase:
+    description: str
+    sql: str
+    row: Row
+    expected_answer: str
+
+
+@dataclass(frozen=True)
+class ExtremeRowTestCase:
+    description: str
+    sql: str
+    expected_row: Row

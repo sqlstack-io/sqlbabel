@@ -1,8 +1,8 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation,
-    Operator, PastFloat, PastRounding, PastType, RemainderSign, Rounding, Steps, ToFloatRule,
-    WholeType,
+    DecimalType, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth, Nulls, NumberType,
+    OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick, RemainderSign, Rounding,
+    Steps, ToFloatRule, WholeType,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -212,6 +212,26 @@ pub(crate) fn clickhouse_divide(on_zero: OnZero, dividend: Node, divisor: Node) 
             on_zero,
         },
         operands: vec![dividend, divisor],
+    }
+}
+
+/// The greatest of a digit and `node`.
+pub(crate) fn greatest_beside_digit(nulls: Nulls, node: Node) -> Node {
+    let kind = DecimalType {
+        precision: 9,
+        scale: 2,
+    };
+    Node::Operation {
+        operation: Operation::Extreme {
+            pick: Pick::Greatest,
+            nulls,
+            value: ExtremeOf::Exact {
+                left: NumberType::Decimal(DIGIT),
+                right: NumberType::Decimal(kind),
+                result: NumberType::Decimal(kind),
+            },
+        },
+        operands: vec![plain_column("n"), node],
     }
 }
 

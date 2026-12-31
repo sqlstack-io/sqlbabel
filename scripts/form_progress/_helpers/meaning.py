@@ -220,9 +220,8 @@ def _fits(*, step: Step, number: Fraction) -> bool:
     """Whether the type of `step`'s answer holds this number. Every side is turned into it."""
     if isinstance(step.result, WholeType):
         return holds(kind=step.result, number=int(number))
-    return (
-        not isinstance(step.result, DecimalType)
-        or abs(number) < 10 ** (step.result.precision - step.result.scale)
+    return not isinstance(step.result, DecimalType) or abs(number) < 10 ** (
+        step.result.precision - step.result.scale
     )
 
 

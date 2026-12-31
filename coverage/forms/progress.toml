@@ -582,11 +582,11 @@ duckdb = {}
 
 [greatest-skipping-nulls.readers]
 snowflake = { not_tested = 28 }
-databricks = { not_tested = 38 }
+databricks = { not_tested = 39 }
 bigquery = {}
 postgres = { read = 38 }
 clickhouse = { read = 45, not_read = 1 }
-duckdb = { read = 44 }
+duckdb = { read = 45 }
 
 [greatest-skipping-nulls.directions]
 "snowflake to snowflake" = { not_tested = 28 }
@@ -595,12 +595,12 @@ duckdb = { read = 44 }
 "snowflake to postgres" = { not_tested = 28 }
 "snowflake to clickhouse" = { not_tested = 28 }
 "snowflake to duckdb" = { not_tested = 28 }
-"databricks to snowflake" = { not_tested = 38 }
-"databricks to databricks" = { not_tested = 38 }
-"databricks to bigquery" = { not_tested = 38 }
-"databricks to postgres" = { not_tested = 38 }
-"databricks to clickhouse" = { not_tested = 38 }
-"databricks to duckdb" = { not_tested = 38 }
+"databricks to snowflake" = { not_tested = 39 }
+"databricks to databricks" = { not_tested = 39 }
+"databricks to bigquery" = { not_tested = 39 }
+"databricks to postgres" = { not_tested = 39 }
+"databricks to clickhouse" = { not_tested = 39 }
+"databricks to duckdb" = { not_tested = 39 }
 "bigquery to snowflake" = {}
 "bigquery to databricks" = {}
 "bigquery to bigquery" = {}
@@ -619,12 +619,12 @@ duckdb = { read = 44 }
 "clickhouse to postgres" = { exact = 40, overflow_differs = 3, refused = 2, not_read = 1 }
 "clickhouse to clickhouse" = { exact = 45, not_read = 1 }
 "clickhouse to duckdb" = { exact = 35, overflow_differs = 3, refused = 7, not_read = 1 }
-"duckdb to snowflake" = { refused = 4, not_tested = 40 }
-"duckdb to databricks" = { refused = 4, not_tested = 40 }
-"duckdb to bigquery" = { not_tested = 44 }
-"duckdb to postgres" = { exact = 44 }
-"duckdb to clickhouse" = { exact = 42, overflow_differs = 1, refused = 1 }
-"duckdb to duckdb" = { exact = 44 }
+"duckdb to snowflake" = { refused = 4, not_tested = 41 }
+"duckdb to databricks" = { refused = 4, not_tested = 41 }
+"duckdb to bigquery" = { not_tested = 45 }
+"duckdb to postgres" = { exact = 45 }
+"duckdb to clickhouse" = { exact = 43, overflow_differs = 1, refused = 1 }
+"duckdb to duckdb" = { exact = 45 }
 
 [least-null-if-any-is-null.not_covered]
 "db.functions.least" = "takes a CASE around it, which comes with CASE's own forms"
@@ -696,11 +696,11 @@ duckdb = {}
 
 [least-skipping-nulls.readers]
 snowflake = { not_tested = 28 }
-databricks = { not_tested = 38 }
+databricks = { not_tested = 39 }
 bigquery = {}
 postgres = { read = 38 }
 clickhouse = { read = 45, not_read = 1 }
-duckdb = { read = 44 }
+duckdb = { read = 45 }
 
 [least-skipping-nulls.directions]
 "snowflake to snowflake" = { not_tested = 28 }
@@ -709,12 +709,12 @@ duckdb = { read = 44 }
 "snowflake to postgres" = { not_tested = 28 }
 "snowflake to clickhouse" = { not_tested = 28 }
 "snowflake to duckdb" = { not_tested = 28 }
-"databricks to snowflake" = { not_tested = 38 }
-"databricks to databricks" = { not_tested = 38 }
-"databricks to bigquery" = { not_tested = 38 }
-"databricks to postgres" = { not_tested = 38 }
-"databricks to clickhouse" = { not_tested = 38 }
-"databricks to duckdb" = { not_tested = 38 }
+"databricks to snowflake" = { not_tested = 39 }
+"databricks to databricks" = { not_tested = 39 }
+"databricks to bigquery" = { not_tested = 39 }
+"databricks to postgres" = { not_tested = 39 }
+"databricks to clickhouse" = { not_tested = 39 }
+"databricks to duckdb" = { not_tested = 39 }
 "bigquery to snowflake" = {}
 "bigquery to databricks" = {}
 "bigquery to bigquery" = {}
@@ -733,12 +733,12 @@ duckdb = { read = 44 }
 "clickhouse to postgres" = { exact = 40, overflow_differs = 3, refused = 2, not_read = 1 }
 "clickhouse to clickhouse" = { exact = 45, not_read = 1 }
 "clickhouse to duckdb" = { exact = 35, overflow_differs = 3, refused = 7, not_read = 1 }
-"duckdb to snowflake" = { refused = 4, not_tested = 40 }
-"duckdb to databricks" = { refused = 4, not_tested = 40 }
-"duckdb to bigquery" = { not_tested = 44 }
-"duckdb to postgres" = { exact = 44 }
-"duckdb to clickhouse" = { exact = 42, overflow_differs = 1, refused = 1 }
-"duckdb to duckdb" = { exact = 44 }
+"duckdb to snowflake" = { refused = 4, not_tested = 41 }
+"duckdb to databricks" = { refused = 4, not_tested = 41 }
+"duckdb to bigquery" = { not_tested = 45 }
+"duckdb to postgres" = { exact = 45 }
+"duckdb to clickhouse" = { exact = 43, overflow_differs = 1, refused = 1 }
+"duckdb to duckdb" = { exact = 45 }
 
 [multiply.not_covered]
 "ch.functions.distance.l2squarednorm" = "writes a vector length elsewhere with a multiply; waits for vectors"

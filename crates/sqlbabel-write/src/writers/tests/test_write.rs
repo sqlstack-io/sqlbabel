@@ -1,6 +1,6 @@
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, Hides, NumberType, OnZero, Operation, Operator, PastType, Rounding,
-    Steps, ToFloatRule,
+    DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero, Operation, Operator, PastType,
+    Rounding, Steps, ToFloatRule,
 };
 use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
@@ -14,9 +14,9 @@ use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
     DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
-    column_times_divide, digit_divide, divide_to_one_decimal, float_divide, plain_column,
-    postgres_arithmetic, postgres_divide, unsigned_round, whole_add, whole_sum, wrapping_negate,
-    wrapping_pmod,
+    column_times_divide, digit_divide, divide_to_one_decimal, float_divide, greatest_beside_digit,
+    plain_column, postgres_arithmetic, postgres_divide, unsigned_round, whole_add, whole_sum,
+    wrapping_negate, wrapping_pmod,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -707,6 +707,73 @@ fn given_a_divide_beside_a_column_when_writing_then_a_null_column_cannot_hide_it
             write(&test_case.node, test_case.warehouse, Differences::Refused)
                 .map(|written| written.sql),
             Ok(test_case.expected_sql.to_owned()),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_greatest_that_skips_null_when_a_side_has_one_for_an_error_then_only_that_is_refused() {
+    let null_over_zero = || {
+        clickhouse_divide(
+            OnZero::ErrorEvenIfDividendNull,
+            plain_column("a"),
+            plain_column("b"),
+        )
+    };
+    let missed = || Node::Operation {
+        operation: Operation::MayHideDivideByZero(Hides::BesideNull),
+        operands: vec![column_times_divide()],
+    };
+    let refused = || {
+        Err(Refusal::NoRecipe {
+            operation: "a greatest or least that would skip the NULL of a divide by zero",
+        })
+    };
+    let test_cases = [
+        DifferenceTestCase {
+            description: "NULL over zero, skipped",
+            node: greatest_beside_digit(Nulls::Skipped, null_over_zero()),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: refused(),
+        },
+        DifferenceTestCase {
+            description: "NULL over zero, kept",
+            node: greatest_beside_digit(Nulls::NullIfAny, null_over_zero()),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![NULL_OVER_ZERO]),
+        },
+        DifferenceTestCase {
+            description: "a divisor that is never zero",
+            node: greatest_beside_digit(
+                Nulls::Skipped,
+                clickhouse_divide(
+                    OnZero::ErrorEvenIfDividendNull,
+                    plain_column("a"),
+                    Node::Value(Value::Integer(4)),
+                ),
+            ),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "a divide by zero that may be missed, skipped",
+            node: greatest_beside_digit(Nulls::Skipped, missed()),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: refused(),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
             "{}",
             test_case.description
         );
