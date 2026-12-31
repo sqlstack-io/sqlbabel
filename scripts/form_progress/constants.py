@@ -18,6 +18,11 @@ SNOWFLAKE: str = "snowflake"
 DATABRICKS: str = "databricks"
 BIGQUERY: str = "bigquery"
 CLICKHOUSE: str = "clickhouse"
+WHOLE_COLUMN_BITS: dict[str, tuple[int, ...]] = {
+    DATABRICKS: (8, 16, 32, 64),
+    BIGQUERY: (64,),
+    "postgres": (16, 32, 64),
+}
 UPPER_CASE_NAMES: frozenset[str] = frozenset({"snowflake"})
 FORM_DIRECTORY: str = "coverage/forms"
 REQUIREMENTS_DIRECTORY: str = "coverage/forms/requirements"

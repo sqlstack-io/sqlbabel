@@ -96,7 +96,9 @@ def direction_outcome(
             continue
         pair: tuple[Answer, Answer] = (own.answers[row], theirs.answers[row])
         if COMMON_FAILS in differences and common_failure(requirement=requirement, row=row):
-            if not is_common_answered(requirement=requirement, row=row, theirs=pair[1]):
+            if not is_common_answered(
+                requirement=requirement, row=row, theirs=pair[1], target=target
+            ):
                 return WRONG
             if isinstance(pair[1], dict) and TOO_LARGE not in differences:
                 return WRONG
