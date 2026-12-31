@@ -3,10 +3,11 @@
 use sqlbabel_tree::operations::models::{
     DivideResult, OnZero, Operation, PastRounding, PastType, Rounding, Steps,
 };
+use sqlbabel_tree::writing::main::safe_divide::safe_divide;
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::arithmetic::{arithmetic, wrapping_arithmetic};
-use crate::recipes::_helpers::exact_divide::{exact_divide, own_divide};
+use crate::recipes::_helpers::exact_divide::{exact_divide, own_divide, zero};
 use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::float_round::float_round;
 use crate::recipes::_helpers::round::{round, rounded};
@@ -105,6 +106,10 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         } => Some(rounded(vec![Piece::Operand(0)], digits, rounding)),
         Operation::WholeToDecimal { value, result } => Some(whole_to_decimal(value, result)),
+        Operation::ExactDivide {
+            on_zero: OnZero::Null | OnZero::Zero | OnZero::ZeroEvenIfDivisorNull,
+            ..
+        } => safe_divide(operation, recipe, zero),
         Operation::ExactDivide { .. } | Operation::MayHideDivideByZero(_) => None,
     }
 }

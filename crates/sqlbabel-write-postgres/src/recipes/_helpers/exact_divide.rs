@@ -80,3 +80,8 @@ fn cast(value: Vec<Piece>, precision: u8, scale: u8) -> Vec<Piece> {
     ]);
     pieces
 }
+
+/// Zero as a `kind`, so that nothing beside it changes type.
+pub(crate) fn zero(kind: DecimalType) -> Vec<Piece> {
+    cast(vec![Piece::Number(0)], kind.precision, kind.scale)
+}

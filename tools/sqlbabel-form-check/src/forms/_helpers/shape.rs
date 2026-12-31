@@ -54,7 +54,9 @@ fn operation_shape(operation: Operation) -> Json {
                 OnZero::Error => "error",
                 OnZero::ErrorEvenIfDividendNull => "error even for NULL",
                 OnZero::Null => "NULL",
+                OnZero::NullOrTooLarge => "NULL, also when too large",
                 OnZero::Zero => "zero",
+                OnZero::ZeroEvenIfDivisorNull => "zero even for NULL",
             },
         }),
         Operation::Arithmetic {
