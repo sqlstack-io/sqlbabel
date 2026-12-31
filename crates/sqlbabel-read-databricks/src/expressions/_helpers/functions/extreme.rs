@@ -3,14 +3,13 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::main::exact_extreme::exact_extreme;
 use sqlbabel_tree::operations::models::{
-    DecimalType, ExtremeOf, FloatWidth, NanBeside, Nulls, NumberType, Pick, WholeType,
+    DecimalType, ExtremeOf, FloatWidth, NanBeside, Nulls, NumberType, Operation, Pick, WholeType,
 };
 use sqlbabel_tree::tree::main::extreme_in_order::extreme_in_order;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::numbers::float::to_float;
 use crate::expressions::_helpers::numbers::whole::decimal_of_whole;
-use crate::expressions::_helpers::operators::hidden::between;
 use crate::expressions::_helpers::reading::typed::is_plain;
 use crate::expressions::models::Kind;
 
@@ -81,7 +80,7 @@ pub(crate) fn extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kin
         right,
         result,
     };
-    let node = extreme_in_order((pick, Nulls::Skipped), (sides, result), of, between)
+    let node = extreme_in_order((pick, Nulls::Skipped), (sides, result), of, both)
         .ok_or(Unread::Unsupported)?;
     let kind = match result {
         NumberType::Decimal(decimal) => Kind::Decimal(decimal),
@@ -106,7 +105,15 @@ fn float_extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kind), U
         .map(|(node, kind)| Ok((to_float(node, kind, width)?, ())))
         .collect::<Result<Vec<(Node, ())>, Unread>>()?;
     let of = |(), ()| ExtremeOf::Float { width, nan };
-    let node = extreme_in_order((pick, Nulls::Skipped), (sides, ()), of, between)
+    let node = extreme_in_order((pick, Nulls::Skipped), (sides, ()), of, both)
         .ok_or(Unread::Unsupported)?;
     Ok((node, Kind::Float(width)))
+}
+
+/// `operation` on `left` and `right`. These functions always work out both, unlike Databricks's operators.
+fn both(operation: Operation, left: Node, right: Node) -> Node {
+    Node::Operation {
+        operation,
+        operands: vec![left, right],
+    }
 }

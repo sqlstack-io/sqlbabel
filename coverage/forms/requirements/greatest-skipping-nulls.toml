@@ -376,7 +376,6 @@ features = ["db.functions.greatest"]
 sql = "greatest(a, b / a)"
 operation = "greatest"
 operands = ["a", { operation = "exact divide", operands = ["b", "a"], rounding = "half away from zero", on_zero = "error" }]
-hides = "beside NULL"
 nulls = "skipped"
 types = [
   { a = [5, 2], b = [10, 2], inner = [18, 8], result = [18, 8] },
@@ -388,7 +387,6 @@ features = ["db.functions.greatest"]
 sql = "greatest(b / a, a)"
 operation = "greatest"
 operands = [{ operation = "exact divide", operands = ["b", "a"], rounding = "half away from zero", on_zero = "error" }, "a"]
-hides = "beside NULL"
 nulls = "skipped"
 types = [
   { a = [5, 2], b = [10, 2], inner = [18, 8], result = [18, 8] },

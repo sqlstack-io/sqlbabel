@@ -376,7 +376,6 @@ features = ["db.functions.least"]
 sql = "least(a, b / a)"
 operation = "least"
 operands = ["a", { operation = "exact divide", operands = ["b", "a"], rounding = "half away from zero", on_zero = "error" }]
-hides = "beside NULL"
 nulls = "skipped"
 types = [
   { a = [5, 2], b = [10, 2], inner = [18, 8], result = [18, 8] },
@@ -388,7 +387,6 @@ features = ["db.functions.least"]
 sql = "least(b / a, a)"
 operation = "least"
 operands = [{ operation = "exact divide", operands = ["b", "a"], rounding = "half away from zero", on_zero = "error" }, "a"]
-hides = "beside NULL"
 nulls = "skipped"
 types = [
   { a = [5, 2], b = [10, 2], inner = [18, 8], result = [18, 8] },
