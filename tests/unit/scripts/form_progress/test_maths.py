@@ -10,7 +10,11 @@ from scripts.form_progress._helpers.floats import float_answer
 from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress.main.judging.float_row import float_row
 from scripts.form_progress.models import Requirement, WorkedFloat
-from tests.unit.scripts.form_progress._test_types import MathsStepsTestCase, PowerTestCase
+from tests.unit.scripts.form_progress._test_types import (
+    MathsGapTestCase,
+    MathsStepsTestCase,
+    PowerTestCase,
+)
 
 _FILE: str = """
 form = "Maths"
@@ -78,6 +82,70 @@ at_zero = "error"
 past = "error"
 measured_max_ulps = 2
 types = [{ a = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["erf"]
+sql = "erf"
+operation = "error function"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 1
+types = [{ a = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["erfc"]
+sql = "erfc"
+operation = "1 less the error function"
+operands = ["a"]
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [{ a = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["gamma"]
+sql = "gamma"
+operation = "gamma"
+operands = ["a"]
+at_pole = "infinity or NaN"
+past = "infinity or zero"
+measured_max_ulps = 6
+types = [{ a = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["gamma fails"]
+sql = "gamma fails"
+operation = "gamma"
+operands = ["a"]
+at_pole = "error"
+past = "error"
+measured_max_ulps = 9
+types = [{ a = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["log gamma"]
+sql = "log gamma"
+operation = "logarithm of gamma"
+operands = ["a"]
+at_pole = "infinity"
+past = "infinity or zero"
+measured_max_ulps = 3
+types = [{ a = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["log gamma fails"]
+sql = "log gamma fails"
+operation = "logarithm of gamma"
+operands = ["a"]
+at_pole = "error"
+past = "error"
+measured_max_ulps = 3
+types = [{ a = "float64", result = "float64" }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
 _NONE: frozenset[str] = frozenset()
@@ -107,6 +175,26 @@ _DIGITS: list[str] = ["last digits of a maths function"]
         PowerTestCase("the pole fails", "csc fails", ("0",), "None", _ZERO),
         PowerTestCase("past the pole's edge", "csc", ("-1e-310",), "-inf", _NONE),
         PowerTestCase("which fails too", "csc fails", ("-1e-310",), "-inf", _RANGE),
+        PowerTestCase("the area to a half", "erf", ("0.5",), "0.5204998778130465", _NONE),
+        PowerTestCase("all of the area", "erf", ("-inf",), "-1.0", _NONE),
+        PowerTestCase("-0 has no area", "erf", ("-0.0",), "-0.0", _NONE),
+        PowerTestCase("the rest beyond 1", "erfc", ("1",), "0.15729920705028513", _NONE),
+        PowerTestCase("no rest is left", "erfc", ("28",), "0.0", _NONE),
+        PowerTestCase("the rest is all", "erfc", ("-inf",), "2.0", _NONE),
+        PowerTestCase("the root of pi", "gamma", ("0.5",), "1.772453850905516", _NONE),
+        PowerTestCase("below zero", "gamma", ("-0.5",), "-3.544907701811032", _NONE),
+        PowerTestCase("the factorial of 4", "gamma", ("5",), "24.0", _NONE),
+        PowerTestCase("a zero keeps its sign", "gamma", ("-0.0",), "-inf", _NONE),
+        PowerTestCase("a whole number below zero", "gamma", ("-3",), "nan", _NONE),
+        PowerTestCase("which fails elsewhere", "gamma fails", ("-3",), "None", _RANGE),
+        PowerTestCase("too large", "gamma", ("172",), "inf", _NONE),
+        PowerTestCase("which also fails", "gamma fails", ("172",), "inf", _RANGE),
+        PowerTestCase("too small, below zero", "gamma", ("-180.5",), "-0.0", _NONE),
+        PowerTestCase("its logarithm", "log gamma", ("-0.5",), "1.2655121234846454", _NONE),
+        PowerTestCase("the logarithm of 1", "log gamma", ("2",), "0.0", _NONE),
+        PowerTestCase("the logarithm at a pole", "log gamma", ("-3",), "inf", _NONE),
+        PowerTestCase("the pole's failure", "log gamma fails", ("0",), "None", _RANGE),
+        PowerTestCase("minus infinity never fails", "log gamma fails", ("-inf",), "inf", _NONE),
     ),
     ids=lambda case: case.description,
 )
@@ -134,6 +222,11 @@ def test_given_a_maths_function_when_worked_out_then_its_rules_hold(
         MathsStepsTestCase("elsewhere", "sec", "1.5986289000543612e+74", "postgres", 2),
         MathsStepsTestCase("a tiny angle", "csc", "1e-17", "duckdb", 2),
         MathsStepsTestCase("a logarithm on ClickHouse", "log or NULL", "0.3", "clickhouse", 1),
+        MathsStepsTestCase("an area", "erf", "0.3", "postgres", 1),
+        MathsStepsTestCase("the rest of one", "erfc", "0.3", "postgres", 3),
+        MathsStepsTestCase("gamma on DuckDB", "gamma", "4.5", "clickhouse", 6),
+        MathsStepsTestCase("gamma on PostgreSQL", "gamma", "4.5", "postgres", 9),
+        MathsStepsTestCase("the logarithm above zero", "log gamma", "4.5", "clickhouse", 3),
     ),
     ids=lambda case: case.description,
 )
@@ -154,3 +247,34 @@ def test_given_an_answer_beside_the_exact_one_when_judged_then_only_the_measured
         for steps in (test_case.expected_steps, test_case.expected_steps + 1)
     ]
     assert found == ["known_difference", "wrong"]
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        MathsGapTestCase(
+            "beside a root, across zero", "-2.4570247382208006", 2.9e-13, "known_difference"
+        ),
+        MathsGapTestCase("further from it", "-2.4570247382208006", 3.1e-13, "wrong"),
+        MathsGapTestCase("ClickHouse's own beside a pole", "-126.00000000000001", 2.03, "wrong"),
+        MathsGapTestCase("no gap above zero", "4.5", 2.9e-13, "wrong"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_logarithm_of_gamma_when_judged_then_only_below_zero_a_small_gap_is_allowed(
+    test_case: MathsGapTestCase,
+) -> None:
+    requirement: Requirement = _REQUIREMENTS["log gamma"]
+    exact: float | None = float_answer(requirement=requirement, row=(test_case.number,)).number
+    assert exact is not None
+    found: list[str] = [
+        float_row(
+            requirement=requirement,
+            row=(test_case.number,),
+            pair=(repr(exact), repr(exact + gap)),
+            differences=_DIGITS,
+            target_warehouse="postgres",
+        )
+        for gap in (test_case.gap, -test_case.gap)
+    ]
+    assert found == [test_case.expected_verdict] * 2

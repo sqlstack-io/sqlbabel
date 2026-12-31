@@ -76,6 +76,14 @@ class WorkedFloat:
 
 
 @dataclass(frozen=True)
+class Allowance:
+    """How far an answer may be from the exact one: neighbouring 64-bit numbers, or a plain gap."""
+
+    steps: int = 0
+    gap: float = 0.0
+
+
+@dataclass(frozen=True)
 class SavedAnswers:
     """What one real warehouse answered for one expression, by its input row."""
 

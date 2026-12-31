@@ -102,6 +102,12 @@ pub(crate) fn typed(
             ),
             _ => Err(Unread::Unsupported),
         },
+        Expression::Function(call) if is_plain(call, "e") && call.args.is_empty() => Ok((
+            Node::Value(Value::Double(DoubleConstant {
+                bits: std::f64::consts::E.to_bits(),
+            })),
+            Kind::Float(FloatWidth::Double),
+        )),
         Expression::Function(call) if is_plain(call, "log1p") => match call.args.as_slice() {
             [value] => maths(
                 MathsFunction::LogOfOnePlus(MinusOneAndBelow::Null),

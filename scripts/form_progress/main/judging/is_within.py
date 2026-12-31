@@ -5,12 +5,16 @@ from __future__ import annotations
 import math
 import struct
 
+from scripts.form_progress.models import Allowance
 
-def is_within(*, left: float, right: float, steps: int) -> bool:
+
+def is_within(*, left: float, right: float, allowed: Allowance) -> bool:
     """Whether two finite numbers with one sign are this close. Zero is close only to itself."""
+    if math.isfinite(left) and abs(left - right) <= allowed.gap and left and right:
+        return True
     if not (math.isfinite(left) and math.isfinite(right)) or left * math.copysign(1, right) <= 0:
         return False
-    return right != 0 and abs(_place(left) - _place(right)) <= steps
+    return right != 0 and abs(_place(left) - _place(right)) <= allowed.steps
 
 
 def _place(number: float) -> int:

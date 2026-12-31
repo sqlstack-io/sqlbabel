@@ -6,7 +6,7 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::writing::models::Piece;
 
-/// The larger side is taken out of `hypot` so that no square is too large. Dividing by what `1 + #` really came to makes up for the digits it lost. `None` for other limits than Snowflake's.
+/// The larger side is taken out of `hypot` so that no square is too large. Dividing by what `1 + #` really came to makes up for the digits it lost. `None` for other limits than Snowflake's, and for gamma and the error function, which it does not have.
 pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
     if rules.past != PastFloat::InfinityOrZero {
         return None;
@@ -26,5 +26,9 @@ pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
         MathsFunction::Cosecant(AtZero::Infinity) => {
             "CASE WHEN # = 0 AND CAST(# AS VARCHAR) LIKE '-%' THEN -'inf'::FLOAT WHEN # = 0 THEN 'inf'::FLOAT ELSE 1 / SIN(#) END"
         }
+        MathsFunction::ErrorFunction
+        | MathsFunction::ErrorFunctionRest
+        | MathsFunction::Gamma(_)
+        | MathsFunction::LogGamma(_) => return None,
     }))
 }
