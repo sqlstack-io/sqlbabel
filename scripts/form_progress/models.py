@@ -65,13 +65,14 @@ class Worked:
 
 @dataclass(frozen=True)
 class WorkedFloat:
-    """An answer worked out by hand, how it fails, why others may, and an inexact power's base."""
+    """An answer worked out by hand, its failures, why others fail, and what its last digits hang on."""
 
     number: float | None
     errors: frozenset[str]
     past: bool
     too_large: bool
     base: float | None = None
+    function: str | None = None
 
 
 @dataclass(frozen=True)

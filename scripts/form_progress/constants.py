@@ -76,6 +76,37 @@ NEGATIVE_TO_NAN: str = "negative_to_nan"
 ONE: str = "one"
 NAN_WORD: str = "NaN"
 MAX_ULPS: str = "measured_max_ulps"
+LONG_SIDE: str = "long side of a right triangle"
+LOG_OF_ONE_PLUS: str = "logarithm of 1 plus a number"
+SECANT: str = "secant"
+COSECANT: str = "cosecant"
+MINUS_ONE_AND_BELOW: str = "minus_one_and_below"
+AT_ZERO: str = "at_zero"
+# The most measured on each warehouse: its own function, or the SQL written there in its place.
+MATHS_LIMITS: dict[str, dict[str, int]] = {
+    LONG_SIDE: {
+        "snowflake": 2,
+        "databricks": 2,
+        "bigquery": 2,
+        "postgres": 1,
+        "clickhouse": 1,
+        "duckdb": 2,
+    },
+    LOG_OF_ONE_PLUS: {
+        "snowflake": 2,
+        "databricks": 1,
+        "bigquery": 2,
+        "postgres": 2,
+        "clickhouse": 1,
+        "duckdb": 2,
+    },
+    SECANT: dict.fromkeys(
+        ("snowflake", "databricks", "bigquery", "postgres", "clickhouse", "duckdb"), 2
+    ),
+    COSECANT: dict.fromkeys(
+        ("snowflake", "databricks", "bigquery", "postgres", "clickhouse", "duckdb"), 2
+    ),
+}
 MAX_ULPS_NEAR_ONE: str = "measured_max_ulps_near_one"
 NEAR_ONE: float = 0.0625
 POWER_LIMITS: dict[str, tuple[int, int]] = {
@@ -232,6 +263,10 @@ SETTINGS: dict[str, tuple[str, ...]] = {
         MAX_ULPS,
         MAX_ULPS_NEAR_ONE,
     ),
+    LONG_SIDE: (PAST, MAX_ULPS),
+    LOG_OF_ONE_PLUS: (MINUS_ONE_AND_BELOW, PAST, MAX_ULPS),
+    SECANT: (PAST, MAX_ULPS),
+    COSECANT: (AT_ZERO, PAST, MAX_ULPS),
     ROUND: (DIGITS, ROUNDING, PAST),
     **dict.fromkeys(EXTREMES, (NULLS,)),
     **dict.fromkeys(FLOAT_EXTREMES, (NULLS, NAN)),
@@ -255,6 +290,8 @@ NEGATIVE_ROOT: str = "square root of a negative number"
 ZERO_POWER: str = "zero to a negative power"
 INVALID_POWER: str = "invalid power of a negative base"
 POWER_DIGITS: str = "last digits of a power"
+MATHS_DIGITS: str = "last digits of a maths function"
+LAST_DIGITS: dict[str, str] = {POWER: POWER_DIGITS, **dict.fromkeys(MATHS_LIMITS, MATHS_DIGITS)}
 NULL_OVER_ZERO: str = "NULL divided by zero"
 NULL_WHEN_LARGE: str = "NULL for an answer too large"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"

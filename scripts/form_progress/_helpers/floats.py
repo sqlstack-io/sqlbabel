@@ -16,7 +16,9 @@ from scripts.form_progress.constants import (
     ABSOLUTE_FLOAT,
     ALWAYS,
     AS_FLOAT,
+    AT_ZERO,
     BELOW_ZERO,
+    COSECANT,
     DIGITS_THEN_DIVIDE,
     DIVIDE_BY_ZERO,
     ERROR,
@@ -28,12 +30,16 @@ from scripts.form_progress.constants import (
     GREATEST_FLOAT,
     INFINITY_OR_ZERO,
     KEEPS_SIGN,
+    LOG_OF_ONE_PLUS,
     LONG_DIGITS,
+    MATHS_LIMITS,
+    MINUS_ONE_AND_BELOW,
     NAN,
     NAN_WORD,
     NEGATE_FLOAT,
     NEGATIVE_ROOT,
     NULL_OR_ZERO,
+    NULL_PAST,
     NULLS,
     ON_ZERO,
     OUT_OF_RANGE,
@@ -65,6 +71,7 @@ from scripts.form_requirements._helpers.rounded import rounded_float, sign_of
 from scripts.form_requirements.constants import NEAREST
 from scripts.form_requirements.main.as_float import as_float
 from scripts.form_requirements.main.float_result import float_result
+from scripts.form_requirements.main.maths_result import maths_result
 from scripts.form_requirements.models import (
     DecimalType,
     FloatResult,
@@ -179,6 +186,14 @@ def worked_float(
             too_large=too_large,
             base=None if _is_identity(base=numbers[0], exponent=numbers[1]) else numbers[0],
         )
+    if operand.operation in MATHS_LIMITS:
+        found_maths: WorkedFloat = _maths(step=operand, numbers=numbers, kind=kind)
+        return replace(
+            found_maths,
+            errors=errors | found_maths.errors,
+            past=past or found_maths.past,
+            too_large=too_large,
+        )
     if operand.operation == ROUND_FLOAT:
         rounded: float = rounded_float(
             value=numbers[0],
@@ -198,6 +213,27 @@ def worked_float(
         errors |= {OUT_OF_RANGE}
     return WorkedFloat(
         number=found.number, errors=errors, past=past or found.past, too_large=too_large
+    )
+
+
+def _maths(*, step: Step, numbers: list[float], kind: FloatType) -> WorkedFloat:
+    """A maths function. Its last digits are certain where a rule gives the answer."""
+    if step.operation == COSECANT and not numbers[0] and step.settings[AT_ZERO] == ERROR:
+        return WorkedFloat(
+            number=None, errors=frozenset({DIVIDE_BY_ZERO}), past=False, too_large=False
+        )
+    is_below: bool = step.operation == LOG_OF_ONE_PLUS and numbers[0] <= -1
+    if is_below and step.settings[MINUS_ONE_AND_BELOW] == NULL_PAST:
+        return WorkedFloat(number=None, errors=frozenset(), past=False, too_large=False)
+    found: FloatResult = maths_result(function=step.operation, numbers=numbers, kind=kind)
+    fails: bool = found.past and _fails_past(setting=step.settings[PAST], number=found.number)
+    is_certain: bool = not all(numbers) or not math.isfinite(found.number)
+    return WorkedFloat(
+        number=found.number,
+        errors=frozenset({OUT_OF_RANGE}) if fails else frozenset(),
+        past=found.past,
+        too_large=False,
+        function=None if is_certain else step.operation,
     )
 
 

@@ -26,7 +26,9 @@ def maths_result(*, function: str, numbers: list[float], kind: FloatType) -> Flo
             return FloatResult(number=math.inf, past=False)
         if any(math.isnan(number) for number in numbers) or not any(numbers):
             return FloatResult(number=math.nan if any(numbers) else 0.0, past=False)
-        return _settled(work=lambda context: _long_side(numbers=numbers, context=context), kind=kind)
+        return _settled(
+            work=lambda context: _long_side(numbers=numbers, context=context), kind=kind
+        )
     if math.isnan(first):
         return FloatResult(number=first, past=False)
     if function == LOG_OF_ONE_PLUS:

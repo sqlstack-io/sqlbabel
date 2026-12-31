@@ -8,22 +8,20 @@ from scripts.form_progress.constants import (
     EXACT,
     FLOAT_LIMITS,
     KNOWN_DIFFERENCE,
+    LAST_DIGITS,
     LONG_DIGITS,
     NULL_WHEN_LARGE,
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
-    POWER,
-    POWER_DIGITS,
-    POWER_LIMITS,
     TOO_LARGE,
     TRUTHS,
     WRAPPED,
     WRONG,
 )
+from scripts.form_progress.main.judging.last_steps import last_steps
 from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.null_float import is_null_float
-from scripts.form_progress.main.judging.power_steps import power_steps
 from scripts.form_progress.models import Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row
 
@@ -36,7 +34,7 @@ def float_row(
     differences: list[str],
     target_warehouse: str | None = None,
 ) -> str:
-    """What the two answers to one row are. All but a power is compared to the last bit."""
+    """What the two answers to one row are. Most are compared to the last bit."""
     own, theirs = pair
     if own is None and must_fail(
         operand=requirement.asks,
@@ -48,7 +46,8 @@ def float_row(
     if isinstance(own, str) and isinstance(theirs, str):
         same = is_answer(requirement=requirement, answer=theirs, number=float(TRUTHS.get(own, own)))
     asked: Operand = requirement.asks
-    if same and not (isinstance(asked, Step) and asked.operation == POWER):
+    digits: str | None = LAST_DIGITS.get(asked.operation) if isinstance(asked, Step) else None
+    if same and digits is None:
         return EXACT
     if missed_failure(requirement=requirement, row=row, pair=pair) in differences:
         return KNOWN_DIFFERENCE
@@ -58,18 +57,15 @@ def float_row(
     other: frozenset[str] = frozenset({LONG_DIGITS, WRAPPED}.intersection(differences))
     target: WorkedFloat = float_answer(requirement=requirement, row=row, differences=other)
     limits: list[int] = [
-        0 if worked.base is None else power_steps(base=worked.base, usual=usual, near_one=near_one)
-        for worked, (usual, near_one) in (
-            (source, POWER_LIMITS[requirement.warehouse]),
-            (target, POWER_LIMITS[target_warehouse or requirement.warehouse]),
-        )
+        last_steps(worked=source, warehouse=requirement.warehouse),
+        last_steps(worked=target, warehouse=target_warehouse or requirement.warehouse),
     ]
     if same:
         is_right: bool = isinstance(theirs, dict) or is_answer(
             requirement=requirement, answer=theirs, number=target.number, steps=limits[1]
         )
         return EXACT if is_right else WRONG
-    if POWER_DIGITS not in differences:
+    if digits not in differences:
         limits = [0, 0]
     if {"error": OUT_OF_RANGE} in pair:
         others: list[Answer] = [one for one in pair if one != {"error": OUT_OF_RANGE}]
