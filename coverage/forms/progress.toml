@@ -1048,10 +1048,10 @@ duckdb = { read = 47 }
 
 [length-of-the-long-side-of-a-right-triangle-hypot.readers]
 snowflake = {}
-databricks = { not_tested = 25 }
+databricks = { read = 25 }
 bigquery = {}
 postgres = {}
-clickhouse = { not_tested = 33 }
+clickhouse = { read = 33 }
 duckdb = {}
 
 [length-of-the-long-side-of-a-right-triangle-hypot.directions]
@@ -1061,12 +1061,12 @@ duckdb = {}
 "snowflake to postgres" = {}
 "snowflake to clickhouse" = {}
 "snowflake to duckdb" = {}
-"databricks to snowflake" = { not_tested = 25 }
-"databricks to databricks" = { not_tested = 25 }
-"databricks to bigquery" = { not_tested = 25 }
-"databricks to postgres" = { not_tested = 25 }
-"databricks to clickhouse" = { not_tested = 25 }
-"databricks to duckdb" = { not_tested = 25 }
+"databricks to snowflake" = { known_difference = 25 }
+"databricks to databricks" = { known_difference = 25 }
+"databricks to bigquery" = { known_difference = 25 }
+"databricks to postgres" = { known_difference = 25 }
+"databricks to clickhouse" = { known_difference = 25 }
+"databricks to duckdb" = { known_difference = 25 }
 "bigquery to snowflake" = {}
 "bigquery to databricks" = {}
 "bigquery to bigquery" = {}
@@ -1079,12 +1079,12 @@ duckdb = {}
 "postgres to postgres" = {}
 "postgres to clickhouse" = {}
 "postgres to duckdb" = {}
-"clickhouse to snowflake" = { not_tested = 33 }
-"clickhouse to databricks" = { not_tested = 33 }
-"clickhouse to bigquery" = { not_tested = 33 }
-"clickhouse to postgres" = { not_tested = 33 }
-"clickhouse to clickhouse" = { not_tested = 33 }
-"clickhouse to duckdb" = { not_tested = 33 }
+"clickhouse to snowflake" = { known_difference = 33 }
+"clickhouse to databricks" = { known_difference = 33 }
+"clickhouse to bigquery" = { known_difference = 33 }
+"clickhouse to postgres" = { known_difference = 33 }
+"clickhouse to clickhouse" = { known_difference = 33 }
+"clickhouse to duckdb" = { known_difference = 33 }
 "duckdb to snowflake" = {}
 "duckdb to databricks" = {}
 "duckdb to bigquery" = {}
@@ -1097,10 +1097,10 @@ duckdb = {}
 
 [log-of-1-plus-a-small-number.readers]
 snowflake = {}
-databricks = { not_tested = 14 }
+databricks = { read = 14 }
 bigquery = {}
 postgres = {}
-clickhouse = { not_tested = 18 }
+clickhouse = { read = 18 }
 duckdb = {}
 
 [log-of-1-plus-a-small-number.directions]
@@ -1110,12 +1110,12 @@ duckdb = {}
 "snowflake to postgres" = {}
 "snowflake to clickhouse" = {}
 "snowflake to duckdb" = {}
-"databricks to snowflake" = { not_tested = 14 }
-"databricks to databricks" = { not_tested = 14 }
-"databricks to bigquery" = { not_tested = 14 }
-"databricks to postgres" = { not_tested = 14 }
-"databricks to clickhouse" = { not_tested = 14 }
-"databricks to duckdb" = { not_tested = 14 }
+"databricks to snowflake" = { known_difference = 14 }
+"databricks to databricks" = { known_difference = 14 }
+"databricks to bigquery" = { known_difference = 14 }
+"databricks to postgres" = { known_difference = 14 }
+"databricks to clickhouse" = { known_difference = 14 }
+"databricks to duckdb" = { known_difference = 14 }
 "bigquery to snowflake" = {}
 "bigquery to databricks" = {}
 "bigquery to bigquery" = {}
@@ -1128,12 +1128,12 @@ duckdb = {}
 "postgres to postgres" = {}
 "postgres to clickhouse" = {}
 "postgres to duckdb" = {}
-"clickhouse to snowflake" = { not_tested = 18 }
-"clickhouse to databricks" = { not_tested = 18 }
-"clickhouse to bigquery" = { not_tested = 18 }
-"clickhouse to postgres" = { not_tested = 18 }
-"clickhouse to clickhouse" = { not_tested = 18 }
-"clickhouse to duckdb" = { not_tested = 18 }
+"clickhouse to snowflake" = { known_difference = 18 }
+"clickhouse to databricks" = { known_difference = 18 }
+"clickhouse to bigquery" = { known_difference = 18 }
+"clickhouse to postgres" = { known_difference = 18 }
+"clickhouse to clickhouse" = { known_difference = 18 }
+"clickhouse to duckdb" = { known_difference = 18 }
 "duckdb to snowflake" = {}
 "duckdb to databricks" = {}
 "duckdb to bigquery" = {}
@@ -1700,8 +1700,8 @@ duckdb = { read = 60 }
 
 [secant-and-cosecant.readers]
 snowflake = {}
-databricks = { not_tested = 28 }
-bigquery = { not_tested = 20 }
+databricks = { read = 28 }
+bigquery = { read = 20 }
 postgres = {}
 clickhouse = {}
 duckdb = {}
@@ -1713,18 +1713,18 @@ duckdb = {}
 "snowflake to postgres" = {}
 "snowflake to clickhouse" = {}
 "snowflake to duckdb" = {}
-"databricks to snowflake" = { not_tested = 28 }
-"databricks to databricks" = { not_tested = 28 }
-"databricks to bigquery" = { not_tested = 28 }
-"databricks to postgres" = { not_tested = 28 }
-"databricks to clickhouse" = { not_tested = 28 }
-"databricks to duckdb" = { not_tested = 28 }
-"bigquery to snowflake" = { not_tested = 20 }
-"bigquery to databricks" = { not_tested = 20 }
-"bigquery to bigquery" = { not_tested = 20 }
-"bigquery to postgres" = { not_tested = 20 }
-"bigquery to clickhouse" = { not_tested = 20 }
-"bigquery to duckdb" = { not_tested = 20 }
+"databricks to snowflake" = { known_difference = 27, wrong = 1 }
+"databricks to databricks" = { known_difference = 28 }
+"databricks to bigquery" = { known_difference = 28 }
+"databricks to postgres" = { known_difference = 28 }
+"databricks to clickhouse" = { known_difference = 28 }
+"databricks to duckdb" = { known_difference = 27, wrong = 1 }
+"bigquery to snowflake" = { known_difference = 19, wrong = 1 }
+"bigquery to databricks" = { known_difference = 20 }
+"bigquery to bigquery" = { known_difference = 20 }
+"bigquery to postgres" = { known_difference = 20 }
+"bigquery to clickhouse" = { known_difference = 20 }
+"bigquery to duckdb" = { known_difference = 19, wrong = 1 }
 "postgres to snowflake" = {}
 "postgres to databricks" = {}
 "postgres to bigquery" = {}

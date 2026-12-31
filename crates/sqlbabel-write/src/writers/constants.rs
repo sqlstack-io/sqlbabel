@@ -104,7 +104,7 @@ pub const POWER_DIGITS: KnownDifference = KnownDifference {
 pub const MATHS_DIGITS: KnownDifference = KnownDifference {
     name: "last digits of a maths function",
     reason: "Warehouses do not agree on the last digits of functions such as `hypot`, `log1p`, `sec` and `csc`, and none promises them. The limits are the most that was measured on real warehouses, and not a promise. 0, infinity, NaN, NULL and errors are the same.",
-    largest_gap: "measured: 4 neighbouring 64-bit floating-point numbers, at most 2 on each side",
+    largest_gap: "measured: 4 neighbouring 64-bit floating-point numbers, at most 2 on each side, or 150,002 (about the 11th digit) when one side is Snowflake or DuckDB and a secant or cosecant is 10^12 or more in size",
 };
 
 /// What is refused where a calculation uses a power or a maths function, whose last digits it could make larger.

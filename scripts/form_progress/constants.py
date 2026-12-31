@@ -182,6 +182,12 @@ HARD_NUMBERS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("nan",),
     ),
     SECANT: (
+        ("1.5986289000543612e+74",),
+        ("6.426511099577231e+173",),
+        ("1.4918079000152377e+239",),
+        ("16809.09149303219",),
+        ("1.7765241907548024e+269",),
+        ("1.7180968173989758e+302",),
         ("0",),
         ("-0.0",),
         ("1",),
@@ -219,6 +225,12 @@ HARD_NUMBERS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("nan",),
     ),
     COSECANT: (
+        ("1.2853022199154463e+174",),
+        ("2.331386745148063e+283",),
+        ("4.997081486620113e+123",),
+        ("3.553048381509605e+269",),
+        ("2.48618585361444e+307",),
+        ("4.375975210426871e+84",),
         ("0",),
         ("-0.0",),
         ("1",),
@@ -256,6 +268,9 @@ HARD_NUMBERS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("nan",),
     ),
 }
+# From this size on, Snowflake and DuckDB lose digits of a secant or cosecant, because the angle is so near a pole.
+NEAR_POLE: float = 1e12
+POLE_LIMITS: dict[str, int] = {"snowflake": 150_000, "duckdb": 150_000}
 SPECIAL_BASES: tuple[str, ...] = (
     *("0", "-0.0", "1", "-1", "2", "-2", "0.5", "-0.5", "inf", "-inf", "nan"),
 )
