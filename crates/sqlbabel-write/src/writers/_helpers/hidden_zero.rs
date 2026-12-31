@@ -19,6 +19,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::Maths(_)
         | Operation::FloatCheck { .. }
         | Operation::FloatReplace { .. }
+        | Operation::Bucket { .. }
         | Operation::Extreme { .. } => true,
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }

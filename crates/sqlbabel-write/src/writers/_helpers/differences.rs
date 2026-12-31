@@ -828,6 +828,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         } => true,
         Operation::ExactDivide { .. }
         | Operation::Extreme { .. }
+        | Operation::Bucket { .. }
         | Operation::CountBits { .. }
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }

@@ -1,7 +1,7 @@
 //! `operation_name`: what a refusal calls an operation.
 
 use crate::operations::models::{
-    CommonOf, ExtremeOf, FloatIs, MathsFunction, Operation, Operator, Pick,
+    BucketOf, CommonOf, ExtremeOf, FloatIs, MathsFunction, Operation, Operator, Pick,
 };
 
 /// The name of `operation` in a refusal.
@@ -75,6 +75,10 @@ pub fn operation_name(operation: Operation) -> &'static str {
             (Pick::Least, ExtremeOf::Exact { .. }) => "least",
             (Pick::Greatest, ExtremeOf::Float { .. }) => "greatest floating-point number",
             (Pick::Least, ExtremeOf::Float { .. }) => "least floating-point number",
+        },
+        Operation::Bucket { of, .. } => match of {
+            BucketOf::Exact { .. } => "bucket from a list of bounds",
+            BucketOf::Double(_) => "bucket of a floating-point number from a list of bounds",
         },
         Operation::MayHideFailure(_) => "failure that may go unnoticed",
     }

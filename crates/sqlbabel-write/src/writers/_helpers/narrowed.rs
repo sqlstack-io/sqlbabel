@@ -6,8 +6,8 @@ use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
 use sqlbabel_tree::operations::models::{
-    DecimalType, DivideResult, ExtremeOf, NumberType, Operation, Operator, PastRounding, Rounding,
-    SignOf, SignType, Steps, WholeType,
+    BucketOf, DecimalType, DivideResult, ExtremeOf, NumberType, Operation, Operator, PastRounding,
+    Rounding, SignOf, SignType, Steps, WholeType,
 };
 use sqlbabel_tree::tree::main::exact_remainder::exact_remainder;
 use sqlbabel_tree::tree::models::Node;
@@ -499,6 +499,18 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             past,
             fails,
         },
+        Operation::Bucket {
+            of: BucketOf::Exact { number, bounds },
+            bounds: count,
+            result,
+        } => Operation::Bucket {
+            of: BucketOf::Exact {
+                number: number_written(0, number),
+                bounds,
+            },
+            bounds: count,
+            result,
+        },
         Operation::WholeNegate {
             value,
             result,
@@ -581,6 +593,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
+        | Operation::Bucket { .. }
         | Operation::Extreme {
             value: ExtremeOf::Float { .. },
             ..
@@ -634,6 +647,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }
         | Operation::WholeWithin(_)
+        | Operation::Bucket { .. }
         | Operation::Common { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }

@@ -12,6 +12,7 @@ use sqlbabel_tree::tree::models::{
 };
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
+use crate::expressions::_helpers::functions::bucket;
 use crate::expressions::_helpers::functions::count_bits::count_bits;
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::float_check;
@@ -41,6 +42,9 @@ pub(crate) fn typed(
             typed(right, columns)?,
             on_zero,
         );
+    }
+    if let Some((value, list)) = bucket::asked(expression) {
+        return bucket::bucket(typed(value, columns)?, list);
     }
     if let Some((asked, arguments)) = extreme::asked(expression) {
         let sides = arguments

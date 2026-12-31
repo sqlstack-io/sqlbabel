@@ -270,8 +270,40 @@ pub enum Operation {
         /// What the two values are.
         value: ExtremeOf,
     },
+    /// How many bounds a number has reached, which are those at or below it. The first operand is the number. The others are the bounds, numbers written in the query, lowest first. Two equal ones both count. NULL gives NULL.
+    Bucket {
+        /// What is compared.
+        of: BucketOf,
+        /// How many bounds there are, at least one.
+        bounds: u16,
+        /// The answer's type.
+        result: WholeType,
+    },
     /// An operation on two values, as a warehouse works it out that can answer without noticing that one of them fails, on a divide by zero for one. Whether it does depends on how the table is stored.
     MayHideFailure(Hides),
+}
+
+/// What `Bucket` compares.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BucketOf {
+    /// Exact numbers, by their exact values. No bound is rounded to the number's decimals.
+    Exact {
+        /// The number's type.
+        number: NumberType,
+        /// The smallest type that holds every bound.
+        bounds: DecimalType,
+    },
+    /// 64-bit floating-point numbers. 0 and -0 are equal.
+    Double(BucketNan),
+}
+
+/// What `Bucket` gives for NaN.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BucketNan {
+    /// NULL.
+    Null,
+    /// The last bucket, as if it were the greatest number.
+    Last,
 }
 
 /// Which of the two `Common` gives.

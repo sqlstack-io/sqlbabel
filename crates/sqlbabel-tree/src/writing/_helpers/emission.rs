@@ -65,10 +65,12 @@ fn operation_sql(
     Ok(sql)
 }
 
-/// Whether both sides have to be worked out before either is used. Never for a replacement, whose failure counts only where it is needed.
+/// Whether both sides have to be worked out before either is used. Never for a replacement, whose failure counts only where it is needed, nor beside bounds, which cannot fail.
 fn needs_both(operation: Operation, operands: &[Node], pieces: &[Piece]) -> bool {
-    !matches!(operation, Operation::FloatReplace { .. })
-        && (can_hide_an_error(operands) || repeats(pieces, operands))
+    !matches!(
+        operation,
+        Operation::FloatReplace { .. } | Operation::Bucket { .. }
+    ) && (can_hide_an_error(operands) || repeats(pieces, operands))
 }
 
 /// Whether `pieces` use a side that is a greatest or a least more than once. Each level of a long list would then double the SQL. Both sides are worked out once instead.

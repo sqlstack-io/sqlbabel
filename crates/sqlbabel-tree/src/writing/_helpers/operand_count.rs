@@ -5,6 +5,7 @@ use crate::operations::models::{MathsFunction, MathsRules, Operation};
 /// How many operands `operation` takes.
 pub(crate) fn operand_count(operation: Operation) -> usize {
     match operation {
+        Operation::Bucket { bounds, .. } => usize::from(bounds) + 1,
         Operation::ExactDivide { .. }
         | Operation::Arithmetic { .. }
         | Operation::WholeArithmetic { .. }

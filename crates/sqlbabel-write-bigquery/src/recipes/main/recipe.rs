@@ -5,6 +5,7 @@ use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{OnZero, Operation, PastRounding, PastType, Steps};
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::functions::bucket::bucket;
 use crate::recipes::_helpers::functions::extreme::extreme;
 use crate::recipes::_helpers::functions::float_function::float_function;
 use crate::recipes::_helpers::functions::round::round;
@@ -90,6 +91,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::SquareRoot(_) => float_function(operation),
+        Operation::Bucket { .. } => bucket(operation),
         Operation::Extreme { .. } => extreme(operation),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
         Operation::WholeArithmetic {

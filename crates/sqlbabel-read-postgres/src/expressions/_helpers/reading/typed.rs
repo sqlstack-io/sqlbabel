@@ -7,6 +7,7 @@ use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::models::{DecimalConstant, Node, TypedColumn, Unread, Value};
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
+use crate::expressions::_helpers::functions::bucket;
 use crate::expressions::_helpers::functions::count_bits::{as_bits, count_bits};
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::gcd_lcm;
@@ -34,6 +35,9 @@ pub(crate) fn typed(
             typed(right, columns)?,
             on_zero,
         );
+    }
+    if let Some((value, list)) = bucket::asked(expression) {
+        return bucket::bucket(typed(value, columns)?, list);
     }
     if let Some((asked, arguments)) = extreme::asked(expression) {
         let sides = arguments
