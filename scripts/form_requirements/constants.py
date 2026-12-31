@@ -97,3 +97,9 @@ TOWARD_ZERO: str = "toward zero"
 DOWN: str = "down"
 UP: str = "up"
 HALVES_TESTED: int = 8
+LONG_SIDE: str = "long side of a right triangle"
+LOG_OF_ONE_PLUS: str = "logarithm of 1 plus a number"
+SECANT: str = "secant"
+COSECANT: str = "cosecant"
+# The largest 64-bit number has 309 digits before the point.
+LARGEST_ANGLE_DIGITS: int = 340
