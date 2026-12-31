@@ -86,6 +86,7 @@ _NULL: str = "NULL for an answer too large"
 _TYPE: str = "answer too large for its type"
 _SIDE: Requirement = _REQUIREMENTS["a longer side"]
 _AROUND: Requirement = _REQUIREMENTS["safe around plain"]
+_FLOAT: Requirement = _REQUIREMENTS["float"]
 _WHOLE: str = "safe around plain whole"
 _LARGEST: str = str(2**63 - 1)
 # Seven of these need 19 digits, which Snowflake's column holds, but not a BIGINT.
@@ -202,11 +203,21 @@ def test_given_a_safe_calculation_when_its_own_warehouse_answers_then_only_its_o
             [_TYPE],
             "wrong",
         ),
+        FloatRowTestCase(
+            "floating point that fails is named",
+            _FLOAT,
+            ("1e308", "10.0"),
+            None,
+            _RANGE,
+            [_NULL],
+            "known_difference",
+        ),
+        FloatRowTestCase("and not left out", _FLOAT, ("1e308", "10.0"), None, _RANGE, [], "wrong"),
         FloatRowTestCase("nor NULL", _AROUND, ("1", _PAST), _RANGE, None, [_NULL, _TYPE], "wrong"),
     ),
     ids=lambda case: case.description,
 )
-def test_given_a_long_decimal_when_another_warehouse_differs_then_each_cause_has_to_be_named(
+def test_given_an_answer_too_large_when_another_warehouse_differs_then_each_cause_has_to_be_named(
     test_case: FloatRowTestCase,
 ) -> None:
     found: str = direction_of(test_case=test_case, column={"decimal": [38, 10]})
