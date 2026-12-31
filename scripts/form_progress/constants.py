@@ -190,10 +190,12 @@ NULL_OR_TOO_LARGE: str = "NULL, also when too large"
 ERROR_UNLESS_NAN: str = "error unless NaN"
 INFINITY_OR_ZERO: str = "infinity or zero"
 ERROR_OR_ZERO: str = "error or zero"
+NULL_OR_ZERO: str = "NULL or zero"
 DIGITS_THEN_DIVIDE: str = "digits, then divide"
 ROUNDING: str = "rounding"
 STEPS: str = "steps"
 EXACT_STEPS: str = "exact"
+NULL_STEPS: str = "exact, NULL when too large"
 PAST: str = "past"
 WRAPS: str = "wraps"
 NULL_PAST: str = "NULL"
@@ -201,6 +203,8 @@ MULTIPLE_BELOW: str = "multiple below"
 WRAPS_BEFORE_CUT: str = "wraps before digits are cut"
 DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: ERROR, NAN: NO_NAN, FAILS: NEVER}
 SIGNED_128: str = "signed 128-bit"
+BIGNUMERIC_DIGITS: int = 76
+BIGNUMERIC_LIMIT: int = 2**255
 SETTINGS: dict[str, tuple[str, ...]] = {
     DIVIDE: (ROUNDING, ON_ZERO),
     WHOLE_DIVIDE: (ON_ZERO,),

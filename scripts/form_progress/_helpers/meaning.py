@@ -18,6 +18,8 @@ from scripts.form_progress.constants import (
     ABSOLUTE_WHOLE,
     ADD,
     AS_DECIMAL,
+    BIGNUMERIC_DIGITS,
+    BIGNUMERIC_LIMIT,
     CHECKED_NULL,
     COMMON,
     COMMON_DIVISOR,
@@ -46,6 +48,7 @@ from scripts.form_progress.constants import (
     NEVER_NEGATIVE,
     NULL_OR_TOO_LARGE,
     NULL_PAST,
+    NULL_STEPS,
     NULLS,
     ON_ZERO,
     OUT_OF_RANGE,
@@ -246,9 +249,20 @@ def worked_out(
         answer = wrapped_round(step=operand, number=numbers[0], decimals=inner.scale)
         return Worked(number=answer, too_large=too_large)
     is_past: bool = abs(answer) >= limit
-    if is_past and not keeps_large and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE:
+    if not keeps_large and (
+        (is_past and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE)
+        or (operand.settings.get(STEPS) == NULL_STEPS and _is_unheld(answer, operand.result))
+    ):
         return Worked(number=None, too_large=too_large)
     return Worked(number=answer, too_large=too_large or is_past)
+
+
+def _is_unheld(answer: Fraction, kind: DecimalType) -> bool:
+    """Whether the type cannot hold it. A BIGNUMERIC holds some numbers of one more digit."""
+    units: Fraction = answer * 10**kind.scale
+    if kind.precision == BIGNUMERIC_DIGITS:
+        return not -BIGNUMERIC_LIMIT <= units < BIGNUMERIC_LIMIT
+    return abs(units) >= 10**kind.precision
 
 
 def divides_by_zero(*, operand: Operand, values: Values, requirement: Requirement) -> bool:

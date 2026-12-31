@@ -22,19 +22,20 @@ pub(crate) fn arithmetic(
     operator: Operator,
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
+    past: PastType,
 ) -> Result<(Node, Kind), Unread> {
     if is_float(Some(operator), left_kind, right_kind) {
         return float_operation(Some(operator), (left, left_kind), (right, right_kind));
     }
     if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
-        if regroups(operator, &[left.clone(), right.clone()]) {
+        if regroups(operator, past, &[left.clone(), right.clone()]) {
             return Err(Unread::Unsupported);
         }
         return Ok(whole_arithmetic(
             operator,
             (left, left_type),
             (right, right_type),
-            PastType::Error,
+            past,
         ));
     }
     let other = left_kind;
@@ -53,7 +54,11 @@ pub(crate) fn arithmetic(
             left: left_type,
             right: right_type,
             result,
-            steps: Steps::Exact,
+            steps: if past == PastType::Null {
+                Steps::ExactOrNull
+            } else {
+                Steps::Exact
+            },
         },
         left,
         right,

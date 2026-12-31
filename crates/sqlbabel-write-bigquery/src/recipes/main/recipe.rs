@@ -11,6 +11,7 @@ use crate::recipes::_helpers::functions::round::round;
 use crate::recipes::_helpers::functions::sign::sign;
 use crate::recipes::_helpers::functions::whole_function::whole_function;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
+use crate::recipes::_helpers::numbers::safe::safe_decimals;
 use crate::recipes::_helpers::numbers::whole::{
     whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
@@ -32,6 +33,13 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
             steps: Steps::Exact,
         } => arithmetic(operator, left, right, result),
+        Operation::Arithmetic {
+            operator,
+            left,
+            right,
+            result,
+            steps: Steps::ExactOrNull,
+        } => safe_decimals(operator, left, right, result),
         Operation::Round {
             value,
             digits,

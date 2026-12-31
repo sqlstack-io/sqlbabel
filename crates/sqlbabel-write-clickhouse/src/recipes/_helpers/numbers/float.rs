@@ -1,5 +1,6 @@
 //! `float`: ClickHouse's SQL for floating-point numbers.
 
+use sqlbabel_tree::operations::main::null_past_float::null_past_float;
 use sqlbabel_tree::operations::main::operator_sql::operator_sql;
 use sqlbabel_tree::operations::models::{
     FloatOnZero, FloatSource, FloatWidth, NumberType, Operator, PastFloat, ToFloatRule,
@@ -19,6 +20,13 @@ pub(crate) fn float_arithmetic(
     width: FloatWidth,
     past: PastFloat,
 ) -> Option<Vec<Piece>> {
+    if width == FloatWidth::Double && past == PastFloat::NullOrZero {
+        return Some(null_past_float(
+            operator,
+            ["isInfinite(", ")"],
+            ["isFinite(", ")"],
+        ));
+    }
     if past != PastFloat::InfinityOrZero {
         return None;
     }

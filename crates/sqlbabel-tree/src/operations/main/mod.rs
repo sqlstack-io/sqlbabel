@@ -10,6 +10,7 @@ pub mod extreme_sql;
 pub mod filled;
 pub mod holds_whole;
 pub mod null_past;
+pub mod null_past_float;
 pub mod operation_name;
 pub mod operator_sql;
 pub mod power_sql;

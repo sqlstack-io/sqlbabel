@@ -137,6 +137,10 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Round { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }
+        | Operation::Arithmetic {
+            steps: Steps::ExactOrNull,
+            ..
+        }
         | Operation::MayHideFailure(_) => None,
     }
 }
