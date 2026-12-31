@@ -146,6 +146,9 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   written there in its place. The checker allows no more, except that Snowflake and DuckDB lose digits of a secant or cosecant of an
   angle above 1 in size that is close to a pole. There the limit grows with the size of the exact answer: 6 from 10^12, 50 from 10^13,
   700 from 10^14, 7,500 from 10^15, 42,000 from 10^16 and 150,000 from 10^17. Calculating with one is refused as well.
+  Near the top of floating point, a long side whose exact answer rounds to infinity may be the largest number instead, if the exact
+  answer is no more steps past that number than the warehouse's limit. The difference "outside what floating point holds" has to be
+  named too. No other answer may stand for an infinity, and an infinity may not stand for a number.
   The logarithm of gamma below zero crosses zero between whole numbers, where a few steps mean nothing, so there an answer may also
   be 0.0000000000003 off. ClickHouse's own `lgamma` can be off by more than 2 beside a whole number below zero, so it is read only for
   an operand that cannot be below zero, and SQL written for ClickHouse does not use it there.

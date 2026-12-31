@@ -65,8 +65,8 @@ def float_row(
             requirement=requirement, answer=theirs, number=target.number, allowed=limits[1]
         )
         return EXACT if is_right else WRONG
-    if digits not in differences:
-        limits = [Allowance(), Allowance()]
+    if digits not in differences or FLOAT_LIMITS not in differences:
+        limits = _named(limits=limits, sides=(source, target), digits=digits in differences)
     if {"error": OUT_OF_RANGE} in pair:
         others: list[Answer] = [one for one in pair if one != {"error": OUT_OF_RANGE}]
         expected: WorkedFloat = target if theirs in others else source
@@ -99,3 +99,13 @@ def float_row(
         for one, worked, allowed in zip(pair, (source, target), limits, strict=True)
     )
     return KNOWN_DIFFERENCE if (other or any(one.steps for one in limits)) and agreed else WRONG
+
+
+def _named(
+    *, limits: list[Allowance], sides: tuple[WorkedFloat, WorkedFloat], digits: bool
+) -> list[Allowance]:
+    """What is left of the limits when the last digits, or an answer past the top, is not named."""
+    return [
+        allowed if digits and not side.steps_past else Allowance()
+        for side, allowed in zip(sides, limits, strict=True)
+    ]

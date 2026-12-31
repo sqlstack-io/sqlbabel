@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import math
+import sys
 from dataclasses import replace
+from fractions import Fraction
 
 from scripts.form_progress._helpers.meaning import (
     divides_by_zero,
@@ -35,6 +37,7 @@ from scripts.form_progress.constants import (
     LOG_GAMMA,
     LOG_OF_ONE_PLUS,
     LONG_DIGITS,
+    LONG_SIDE,
     MATHS_LIMITS,
     MINUS_ONE_AND_BELOW,
     NAN,
@@ -246,6 +249,7 @@ def _maths(*, step: Step, numbers: list[float], kind: FloatType) -> WorkedFloat:
         too_large=False,
         base=None if is_certain else numbers[0],
         function=None if is_certain else step.operation,
+        steps_past=_steps_past(numbers) if step.operation == LONG_SIDE and found.past else None,
     )
 
 
@@ -268,6 +272,17 @@ def _at_pole(*, step: Step, number: float) -> WorkedFloat:
         past=False,
         too_large=False,
     )
+
+
+def _steps_past(sides: list[float]) -> int | None:
+    """How many steps past the largest number the long side is, up to the most ever measured."""
+    if not all(math.isfinite(side) for side in sides):
+        return None
+    square: Fraction = sum((Fraction(side) ** 2 for side in sides), Fraction(0))
+    largest: Fraction = Fraction(sys.float_info.max)
+    step: Fraction = Fraction(math.ulp(sys.float_info.max))
+    most: int = max(MATHS_LIMITS[LONG_SIDE].values())
+    return next((n for n in range(1, most + 1) if square <= (largest + n * step) ** 2), None)
 
 
 def _from_exact(

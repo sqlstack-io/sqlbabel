@@ -11,6 +11,8 @@ from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress.main.judging.float_row import float_row
 from scripts.form_progress.models import Requirement, WorkedFloat
 from tests.unit.scripts.form_progress._test_types import (
+    LargestPairTestCase,
+    LargestTestCase,
     MathsGapTestCase,
     MathsStepsTestCase,
     PowerTestCase,
@@ -154,6 +156,10 @@ _RANGE: frozenset[str] = frozenset({"out of range"})
 # These times 2 to the power 700, whose squares are past the largest 64-bit number.
 _THREE, _FOUR, _FIVE = (repr(size * 2.0**700) for size in (3, 4, 5))
 _DIGITS: list[str] = ["last digits of a maths function"]
+_LIMITS: list[str] = ["outside what floating point holds"]
+_BOTH: list[str] = [*_DIGITS, *_LIMITS]
+_MAX: str = "1.7976931348623157e308"
+_BELOW: str = "1.7976931348623155e308"
 
 
 @pytest.mark.parametrize(
@@ -278,3 +284,67 @@ def test_given_a_logarithm_of_gamma_when_judged_then_only_below_zero_a_small_gap
         for gap in (test_case.gap, -test_case.gap)
     ]
     assert found == [test_case.expected_verdict] * 2
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        LargestTestCase("half a step past it", "hypot", ("2e300", _MAX), "duckdb", _BOTH, True),
+        LargestTestCase("the other way round", "hypot", (_MAX, "2e300"), "duckdb", _BOTH, True),
+        LargestTestCase(
+            "one side below zero", "hypot", ("-" + _MAX, "2e300"), "duckdb", _BOTH, True
+        ),
+        LargestTestCase("1.3 steps, within 2", "hypot", (_MAX, "3e300"), "duckdb", _BOTH, True),
+        LargestTestCase("1.3 steps, past 1", "hypot", (_MAX, "3e300"), "postgres", _BOTH, False),
+        LargestTestCase("2.2 steps, past 2", "hypot", (_MAX, "4e300"), "duckdb", _BOTH, False),
+        LargestTestCase("far past it", "hypot", (_MAX, _MAX), "duckdb", _BOTH, False),
+        LargestTestCase(
+            "the limits are not named", "hypot", (_MAX, "2e300"), "duckdb", _DIGITS, False
+        ),
+        LargestTestCase(
+            "the digits are not named", "hypot", (_MAX, "2e300"), "duckdb", _LIMITS, False
+        ),
+        LargestTestCase("an infinite side", "hypot", ("inf", "2e300"), "duckdb", _BOTH, False),
+        LargestTestCase("another function", "csc", ("5e-324",), "duckdb", _BOTH, False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_the_largest_number_beside_infinity_when_judged_then_only_a_near_long_side_is_allowed(
+    test_case: LargestTestCase,
+) -> None:
+    found: str = float_row(
+        requirement=_REQUIREMENTS[test_case.sql],
+        row=test_case.row,
+        pair=("inf", _MAX),
+        differences=test_case.differences,
+        target_warehouse=test_case.target,
+    )
+    assert (found == "known_difference") is test_case.expected_allowed
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        LargestPairTestCase(
+            "a number below the largest", ("inf", _BELOW), (_MAX, "2e300"), "wrong"
+        ),
+        LargestPairTestCase("minus the largest", ("inf", "-" + _MAX), (_MAX, "2e300"), "wrong"),
+        LargestPairTestCase("NULL", ("inf", None), (_MAX, "2e300"), "wrong"),
+        LargestPairTestCase("NaN", ("inf", "nan"), (_MAX, "2e300"), "wrong"),
+        LargestPairTestCase("an early infinity", (_MAX, "inf"), (_MAX, "1.8e300"), "wrong"),
+        LargestPairTestCase("both stop half a step early", (_MAX, _MAX), (_MAX, "2e300"), "exact"),
+        LargestPairTestCase("both stop far too early", (_MAX, _MAX), (_MAX, "4e300"), "wrong"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_long_side_near_the_largest_number_when_judged_then_nothing_else_passes(
+    test_case: LargestPairTestCase,
+) -> None:
+    found: str = float_row(
+        requirement=_REQUIREMENTS["hypot"],
+        row=test_case.row,
+        pair=test_case.pair,
+        differences=_BOTH,
+        target_warehouse="duckdb",
+    )
+    assert found == test_case.expected_verdict

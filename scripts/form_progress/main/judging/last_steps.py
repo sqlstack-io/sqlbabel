@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import math
+
 from scripts.form_progress.constants import (
     COSECANT,
     LOG_GAMMA,
     LOG_GAMMA_GAP,
+    LONG_SIDE,
     MATHS_LIMITS,
     NEAR_ONE,
     POLE_LIMITS,
@@ -18,6 +21,9 @@ from scripts.form_progress.models import Allowance, WorkedFloat
 
 def last_steps(*, worked: WorkedFloat, warehouse: str) -> Allowance:
     """The limit counted in neighbouring 64-bit numbers, for a power by its base. 0 is exact."""
+    if worked.steps_past is not None:
+        most: int = MATHS_LIMITS[LONG_SIDE][warehouse]
+        return Allowance(steps=most if worked.steps_past <= most else 0)
     if worked.function is not None:
         usual_steps: int = MATHS_LIMITS[worked.function][warehouse]
         if worked.function == LOG_GAMMA and (worked.base or 0) < 0:
@@ -29,7 +35,7 @@ def last_steps(*, worked: WorkedFloat, warehouse: str) -> Allowance:
         return Allowance(
             steps=next((steps for least, steps in POLE_LIMITS if size >= least), usual_steps)
         )
-    if worked.base is None:
+    if worked.base is None or math.isinf(worked.number or 0):
         return Allowance()
     usual, near_one = POWER_LIMITS[warehouse]
     return Allowance(steps=near_one if abs(abs(worked.base) - 1) <= NEAR_ONE else usual)

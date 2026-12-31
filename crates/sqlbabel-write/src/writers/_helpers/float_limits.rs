@@ -148,6 +148,27 @@ fn is_gamma(operation: Operation) -> bool {
     )
 }
 
+/// Whether `operation` can give the largest number where the exact answer, just past it, is infinity. A long side does so only when both others are larger than any exact or 32-bit number.
+pub(crate) fn can_stop_at_largest(operation: Operation, operands: &[Node]) -> bool {
+    let is_long_side = matches!(
+        operation,
+        Operation::Maths(MathsRules {
+            function: MathsFunction::LongSide,
+            ..
+        })
+    );
+    let is_converted = |node: &Node| {
+        matches!(
+            node,
+            Node::Operation {
+                operation: Operation::ToFloat { .. },
+                ..
+            }
+        )
+    };
+    is_long_side && !operands.iter().any(is_converted)
+}
+
 /// `operation` with each of the limits, or on its own when it has none.
 fn with_all_limits(operation: Operation) -> Vec<Operation> {
     [
