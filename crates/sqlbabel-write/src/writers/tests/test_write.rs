@@ -512,7 +512,7 @@ fn given_a_floating_point_divide_when_writing_then_each_difference_is_named_only
 #[test]
 fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or_refused() {
     let hidden = || Node::Operation {
-        operation: Operation::MayHideDivideByZero(Hides::BesideZeroOrNull),
+        operation: Operation::MayHideFailure(Hides::BesideZeroOrNull),
         operands: vec![column_times_divide()],
     };
     let two_digits = DecimalType {
@@ -604,7 +604,7 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             node: with_digit(
                 Operator::Add,
                 Node::Operation {
-                    operation: Operation::MayHideDivideByZero(Hides::BesideZeroOrNull),
+                    operation: Operation::MayHideFailure(Hides::BesideZeroOrNull),
                     operands: vec![Node::Operation {
                         operation: Operation::Arithmetic {
                             operator: Operator::Add,
@@ -627,7 +627,7 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             warehouse: Warehouse::Databricks,
             allowed: Differences::Refused,
             expected_differences: Err(Refusal::OnlyWithDifference {
-                operation: "divide by zero that may go unnoticed",
+                operation: "failure that may go unnoticed",
                 difference: MISSED_ZERO.name,
             }),
         },
@@ -723,7 +723,7 @@ fn given_a_greatest_that_skips_null_when_a_side_has_one_for_an_error_then_only_t
         )
     };
     let missed = || Node::Operation {
-        operation: Operation::MayHideDivideByZero(Hides::BesideNull),
+        operation: Operation::MayHideFailure(Hides::BesideNull),
         operands: vec![column_times_divide()],
     };
     let refused = || {

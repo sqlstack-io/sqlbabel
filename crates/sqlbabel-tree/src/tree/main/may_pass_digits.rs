@@ -40,7 +40,7 @@ pub fn may_pass_digits(node: &Node, most: u8) -> bool {
         Operation::Negate { .. }
         | Operation::Absolute { .. }
         | Operation::Sign { .. }
-        | Operation::MayHideDivideByZero(_) => Some(0),
+        | Operation::MayHideFailure(_) => Some(0),
         _ => None,
     };
     digits.is_none_or(|digits| digits > most)

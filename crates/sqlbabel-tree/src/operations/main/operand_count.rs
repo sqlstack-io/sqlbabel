@@ -27,6 +27,6 @@ pub fn operand_count(operation: Operation) -> usize {
         | Operation::FloatNegate(_)
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
-        | Operation::MayHideDivideByZero(_) => 1,
+        | Operation::MayHideFailure(_) => 1,
     }
 }

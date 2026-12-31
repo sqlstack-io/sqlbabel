@@ -4,7 +4,7 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_tree::operations::models::{
     DecimalType, NumberType, OnZero, Operation, RemainderSign, WholeType,
 };
-use sqlbabel_tree::tree::main::can_divide_by_zero::can_divide_by_zero;
+use sqlbabel_tree::tree::main::can_fail_unnoticed::can_fail_unnoticed;
 use sqlbabel_tree::tree::models::{Node, Unread, Value};
 
 use crate::expressions::_helpers::numbers::whole::{grown, whole_sides};
@@ -196,9 +196,9 @@ fn operation(
     }
 }
 
-/// The node, or a refusal when a side can divide by zero itself: whether that goes unnoticed here was not measured.
+/// The node, or a refusal when a side can fail itself: whether that goes unnoticed here was not measured.
 fn node(operation: Operation, left: Node, right: Node) -> Result<Node, Unread> {
-    if can_divide_by_zero(&left) || can_divide_by_zero(&right) {
+    if can_fail_unnoticed(&left) || can_fail_unnoticed(&right) {
         return Err(Unread::Unsupported);
     }
     Ok(Node::Operation {

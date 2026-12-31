@@ -29,11 +29,11 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::FloatNegate(_)
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
-        | Operation::MayHideDivideByZero(_) => false,
+        | Operation::MayHideFailure(_) => false,
     }
 }
 
-/// Whether `node`, or anything inside it, may give NULL or zero without noticing a divide by zero.
+/// Whether `node`, or anything inside it, may give NULL or zero without noticing a failure.
 pub(crate) fn can_hide(node: &Node) -> bool {
     let Node::Operation {
         operation,
@@ -42,7 +42,7 @@ pub(crate) fn can_hide(node: &Node) -> bool {
     else {
         return false;
     };
-    matches!(operation, Operation::MayHideDivideByZero(_)) || operands.iter().any(can_hide)
+    matches!(operation, Operation::MayHideFailure(_)) || operands.iter().any(can_hide)
 }
 
 /// Whether `operation` can turn a NULL on one side into an ordinary number.
@@ -56,7 +56,7 @@ pub(crate) fn skips_null(operation: Operation) -> bool {
     )
 }
 
-/// Whether `node`, or anything inside it, is a multiply that may give zero without noticing a divide by zero. NULL, the other answer it may give, stays NULL whatever is done to it, except by an operation that `skips_null`.
+/// Whether `node`, or anything inside it, is a multiply that may give zero without noticing a failure. NULL, the other answer it may give, stays NULL whatever is done to it, except by an operation that `skips_null`.
 pub(crate) fn can_hide_as_zero(node: &Node) -> bool {
     let Node::Operation {
         operation,
@@ -79,7 +79,7 @@ pub(crate) fn can_hide_as_zero(node: &Node) -> bool {
     };
     (matches!(
         operation,
-        Operation::MayHideDivideByZero(Hides::BesideZeroOrNull)
+        Operation::MayHideFailure(Hides::BesideZeroOrNull)
     ) && operands.iter().any(multiplies))
         || operands.iter().any(can_hide_as_zero)
 }

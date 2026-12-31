@@ -196,8 +196,8 @@ pub enum Operation {
         /// What the two values are.
         value: ExtremeOf,
     },
-    /// An operation on two values, as a warehouse works it out that can answer without noticing a divide by zero in one of them. Whether it does depends on how the table is stored.
-    MayHideDivideByZero(Hides),
+    /// An operation on two values, as a warehouse works it out that can answer without noticing that one of them fails, on a divide by zero for one. Whether it does depends on how the table is stored.
+    MayHideFailure(Hides),
 }
 
 /// Which of two values `Extreme` gives.
@@ -363,7 +363,7 @@ pub enum ToFloatRule {
     LongDigitsThenDivide,
 }
 
-/// Beside what a warehouse may not notice a divide by zero.
+/// Beside what a warehouse may not notice a failure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Hides {
     /// A value it knows to be NULL in every row or, in a multiply, zero in every row, as Snowflake does.

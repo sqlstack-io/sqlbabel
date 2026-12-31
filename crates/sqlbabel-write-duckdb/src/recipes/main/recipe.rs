@@ -123,6 +123,6 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Absolute { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
-        | Operation::MayHideDivideByZero(_) => None,
+        | Operation::MayHideFailure(_) => None,
     }
 }

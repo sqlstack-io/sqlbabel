@@ -1,7 +1,7 @@
-//! Where Snowflake may answer without noticing a divide by zero.
+//! Where Snowflake may answer without noticing a failure.
 
 use sqlbabel_tree::operations::models::{Hides, Operation, Operator};
-use sqlbabel_tree::tree::main::can_divide_by_zero::can_divide_by_zero;
+use sqlbabel_tree::tree::main::can_fail_unnoticed::can_fail_unnoticed;
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::is_written_number::is_written_number;
 use sqlbabel_tree::tree::models::Node;
@@ -16,8 +16,8 @@ pub(crate) fn between(operation: Operation, left: Node, right: Node) -> Node {
         }
     );
     let hides = |side: &Node| !is_nonzero_number(side) && (multiplies || !is_written_number(side));
-    let hidden = (can_divide_by_zero(&left) && hides(&right))
-        || (can_divide_by_zero(&right) && hides(&left));
+    let hidden = (can_fail_unnoticed(&left) && hides(&right))
+        || (can_fail_unnoticed(&right) && hides(&left));
     let node = Node::Operation {
         operation,
         operands: vec![left, right],
@@ -26,7 +26,7 @@ pub(crate) fn between(operation: Operation, left: Node, right: Node) -> Node {
         return node;
     }
     Node::Operation {
-        operation: Operation::MayHideDivideByZero(Hides::BesideZeroOrNull),
+        operation: Operation::MayHideFailure(Hides::BesideZeroOrNull),
         operands: vec![node],
     }
 }

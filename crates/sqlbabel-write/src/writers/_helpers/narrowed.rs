@@ -520,7 +520,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             value: ExtremeOf::Float { .. },
             ..
         }
-        | Operation::MayHideDivideByZero(_) => operation,
+        | Operation::MayHideFailure(_) => operation,
     }
 }
 
@@ -576,7 +576,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::FloatRound { .. }
         | Operation::Extreme { .. }
         | Operation::ToFloat { .. }
-        | Operation::MayHideDivideByZero(_) => None,
+        | Operation::MayHideFailure(_) => None,
     }
 }
 

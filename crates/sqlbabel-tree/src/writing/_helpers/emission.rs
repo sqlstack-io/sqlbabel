@@ -3,7 +3,7 @@
 use crate::operations::main::operand_count::operand_count;
 use crate::operations::main::operation_name::operation_name;
 use crate::operations::models::Operation;
-use crate::tree::main::can_divide_by_zero::can_divide_by_zero;
+use crate::tree::main::can_fail_unnoticed::can_fail_unnoticed;
 use crate::tree::main::is_nonzero_number::is_nonzero_number;
 use crate::tree::main::needs_parentheses::needs_parentheses;
 use crate::tree::models::Node;
@@ -82,13 +82,13 @@ fn repeats(pieces: &[Piece], operands: &[Node]) -> bool {
         })
 }
 
-/// Whether an operand can divide by zero while the other one could be zero or NULL. Some warehouses then answer without working the divide out. A written number other than zero hides nothing.
+/// Whether an operand can fail while the other one could be zero or NULL. Some warehouses then answer without working it out. A written number other than zero hides nothing.
 fn can_hide_an_error(operands: &[Node]) -> bool {
     let [left, right] = operands else {
         return false;
     };
-    (can_divide_by_zero(left) && !is_nonzero_number(right))
-        || (can_divide_by_zero(right) && !is_nonzero_number(left))
+    (can_fail_unnoticed(left) && !is_nonzero_number(right))
+        || (can_fail_unnoticed(right) && !is_nonzero_number(left))
 }
 
 /// Refuses a recipe that adds too much, before its SQL is built. Each operand's own text is taken off once; every further use, and any parentheses put around it, counts.

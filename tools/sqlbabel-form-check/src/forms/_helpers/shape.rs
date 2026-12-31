@@ -259,7 +259,7 @@ fn operation_shape(operation: Operation) -> Json {
                 }),
             }
         }
-        Operation::MayHideDivideByZero(hides) => json!({
+        Operation::MayHideFailure(hides) => json!({
             "hides": match hides {
                 Hides::BesideZeroOrNull => "beside zero or NULL",
                 Hides::AfterNull => "after NULL",

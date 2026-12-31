@@ -44,6 +44,6 @@ pub fn operation_name(operation: Operation) -> &'static str {
             (Pick::Greatest, ExtremeOf::Float { .. }) => "greatest floating-point number",
             (Pick::Least, ExtremeOf::Float { .. }) => "least floating-point number",
         },
-        Operation::MayHideDivideByZero(_) => "divide by zero that may go unnoticed",
+        Operation::MayHideFailure(_) => "failure that may go unnoticed",
     }
 }

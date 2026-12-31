@@ -106,7 +106,7 @@ fn settle_inside(
         });
     }
     let source = never_over_zero(*operation, &operands);
-    if let Operation::MayHideDivideByZero(_) = source
+    if let Operation::MayHideFailure(_) = source
         && let [noticing] = operands.as_slice()
     {
         if target.differences == Differences::Refused {
@@ -562,7 +562,7 @@ fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatNegate(_)
         | Operation::FloatRound { .. }
         | Operation::ToFloat { .. }
-        | Operation::MayHideDivideByZero(_) => false,
+        | Operation::MayHideFailure(_) => false,
     }
 }
 

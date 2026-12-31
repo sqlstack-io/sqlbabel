@@ -25,7 +25,7 @@ pub enum Warehouse {
 pub struct Recipes {
     /// The SQL for an operation, or `None` when it is not written yet.
     pub operation: fn(Operation) -> Option<Vec<Piece>>,
-    /// Used when one operand can divide by zero and the other could hide it. `None` for a warehouse that never hides one.
+    /// Used when one operand can fail and the other could hide it. `None` for a warehouse that never hides one.
     pub both_sides: Option<BothSides>,
 }
 

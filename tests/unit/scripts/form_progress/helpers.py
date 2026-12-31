@@ -66,7 +66,7 @@ NESTED_TREE: dict[str, Any] = TREE | {
 }
 HIDING: Requirement = replace(NESTED, asks=replace(NESTED_STEP, hides="beside zero or NULL"))
 HIDING_TREE: dict[str, Any] = {
-    "operation": "divide by zero that may go unnoticed",
+    "operation": "failure that may go unnoticed",
     "hides": "beside zero or NULL",
     "operands": [NESTED_TREE],
 }
