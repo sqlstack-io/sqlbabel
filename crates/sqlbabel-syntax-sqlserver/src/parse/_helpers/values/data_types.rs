@@ -148,7 +148,12 @@ impl<'sql> Parser<'sql> {
             _ => 1..=8000,
         };
         if !range.contains(&size) {
-            return Err(self.error_at(self.at - 1));
+            let mut error = self.error_at(self.at - 1);
+            if size == 0 {
+                error.message =
+                    format!("Length or precision specification 0 is invalid for {name}.");
+            }
+            return Err(error);
         }
         Ok(vec![Modifier::Number(size)])
     }

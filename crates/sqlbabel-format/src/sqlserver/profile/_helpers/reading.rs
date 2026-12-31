@@ -145,11 +145,14 @@ pub(crate) fn lex_sqlserver(sql: &str) -> Result<(Vec<Lexeme>, Vec<Comment>), St
     }
     let mut kinds: HashMap<(&str, Discriminant<TokenKind>), TokenType> = HashMap::new();
     let mut lexemes: Vec<Lexeme> = Vec::with_capacity(tokens.len());
-    for token in &tokens {
+    for (index, token) in tokens.iter().enumerate() {
         let raw = &sql[token.start..token.end];
-        let kind = *kinds
+        let mut kind = *kinds
             .entry((raw, discriminant(&token.kind)))
             .or_insert_with(|| token_type(token, raw));
+        if token.kind == TokenKind::Word && is_type_identifier(&tokens, index) {
+            kind = TokenType::Identifier;
+        }
         lexemes.push(Lexeme {
             start: token.start,
             end: token.end,
@@ -158,6 +161,28 @@ pub(crate) fn lex_sqlserver(sql: &str) -> Result<(Vec<Lexeme>, Vec<Comment>), St
         });
     }
     Ok((lexemes, comments))
+}
+
+/// A qualifier or an XML collection name can have the spelling of a built-in type.
+fn is_type_identifier(tokens: &[Token], index: usize) -> bool {
+    match tokens.get(index + 1).map(|token| &token.kind) {
+        Some(TokenKind::Char('.')) => return true,
+        Some(TokenKind::Char(')')) => {}
+        _ => return false,
+    }
+    let before = match &tokens[..index] {
+        [before @ .., mode]
+            if mode.kind == TokenKind::Word
+                && (mode.value.eq_ignore_ascii_case("CONTENT")
+                    || mode.value.eq_ignore_ascii_case("DOCUMENT")) =>
+        {
+            before
+        }
+        before => before,
+    };
+    matches!(before, [.., xml, open] if open.kind == TokenKind::Char('(')
+        && matches!(xml.kind, TokenKind::Word | TokenKind::Quoted(_))
+        && xml.value.eq_ignore_ascii_case("XML"))
 }
 
 /// The first byte the scanner skipped that is neither whitespace nor inside a comment, which a layout would drop.

@@ -5,9 +5,37 @@ use serde_json::Value;
 use crate::parse::main::parse_strict::parse_strict;
 use crate::parse::tests::helpers::{identifier_texts, operand_disagreements, verdict};
 use crate::parse::tests::test_types::{
-    ExpectedVerdict, NodeSpanTestCase, RangeTestCase, ReceiptsTestCase, SpanTestCase,
-    ValueTestCase, VerdictTestCase,
+    ExpectedVerdict, ModifierErrorTestCase, NodeSpanTestCase, RangeTestCase, ReceiptsTestCase,
+    SpanTestCase, ValueTestCase, VerdictTestCase,
 };
+
+#[test]
+fn given_invalid_zero_modifiers_when_parsed_then_the_error_names_the_type_at_the_zero() {
+    let test_cases = [
+        ModifierErrorTestCase {
+            description: "zero precision in a cast after a multibyte character",
+            sql: "SELECT CAST('é' AS datetime(0))",
+            expected_message: "Length or precision specification 0 is invalid for DATETIME.",
+            expected_position: 29,
+        },
+        ModifierErrorTestCase {
+            description: "zero length in a column declaration",
+            sql: "CREATE TABLE t (v VARCHAR(0))",
+            expected_message: "Length or precision specification 0 is invalid for VARCHAR.",
+            expected_position: 26,
+        },
+    ];
+    for test_case in test_cases {
+        let failure = parse_strict(test_case.sql).expect_err(test_case.description);
+        let error = failure.parse_error();
+        assert_eq!(
+            (error.message.as_str(), error.position),
+            (test_case.expected_message, test_case.expected_position),
+            "{}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_mixed_update_assignments_when_round_tripping_then_only_compounds_have_a_third_field() {
