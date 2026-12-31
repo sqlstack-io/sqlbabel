@@ -1,0 +1,781 @@
+# What the digits of a whole number in another base are on each warehouse, and the types it must be tested on. README.md describes the fields.
+# The answer is text and is compared letter by letter. A change here needs a reviewer's approval.
+form = "Whole number to binary, hex or another base"
+
+[not_covered.features]
+"ch.functions.encoding.bitmasktoarray" = "gives an array of powers of 2, which comes with arrays"
+"ch.functions.encoding.bitmasktolist" = "gives a list of powers of 2 as text, which are not digits"
+"ch.functions.encoding.bitpositionstoarray" = "gives an array of positions, which comes with arrays"
+"ch.functions.encoding.unbin" = "turns binary digits into bytes, which comes with Text to hex"
+"ch.functions.string.conv" = "takes the number as text, which comes with reading numbers from text"
+"bq.functions.string.to-hex" = "takes bytes, not a number, which comes with Text to hex"
+"dd.functions.text.unbin" = "turns binary digits into bytes, which comes with Text to hex"
+"dd.functions.blob.unbin" = "turns binary digits into bytes, which comes with Text to hex"
+
+[not_covered.columns]
+"text, bytes, a decimal or floating point" = "their hex is that of the bytes they are stored in, not the digits of a number"
+"conv from a base other than 10 on Databricks" = "reads the digits of text, not a whole number"
+"zeros in front by a third argument or a format's width" = "waits for padding text"
+"a SMALLINT on PostgreSQL" = "PostgreSQL cannot choose between the function for 32 bits and the one for 64"
+"an unsigned or 128-bit number for to_base on DuckDB" = "DuckDB refuses what a BIGINT may not hold"
+
+[[left_out]]
+claim = "text, bytes, a decimal or floating point"
+warehouse = "clickhouse"
+refused = [
+  { sql = "hex(a)", a = [10, 2] },
+  { sql = "hex(a)", a = "float64" },
+  { sql = "bin(a)", a = "float32" },
+]
+read = { sql = "hex(a)", a = "int64" }
+
+[[left_out]]
+claim = "conv from a base other than 10 on Databricks"
+warehouse = "databricks"
+refused = [
+  { sql = "conv(a, 16, 10)", a = "int64" },
+  { sql = "conv(a, 10, 37)", a = "int64" },
+  { sql = "conv(a, 10, 1)", a = "int64" },
+]
+read = { sql = "conv(a, 10, 16)", a = "int64" }
+
+[[left_out]]
+claim = "zeros in front by a third argument or a format's width"
+warehouse = "duckdb"
+refused = [{ sql = "to_base(a, 16, 8)", a = "int64" }]
+read = { sql = "to_base(a, 16)", a = "int64" }
+
+[[left_out]]
+claim = "zeros in front by a third argument or a format's width"
+warehouse = "bigquery"
+refused = [
+  { sql = "FORMAT('%08x', a)", a = "int64" },
+  { sql = "FORMAT('%#x', a)", a = "int64" },
+  { sql = "FORMAT('0x%x', a)", a = "int64" },
+]
+read = { sql = "FORMAT('%x', a)", a = "int64" }
+
+[[left_out]]
+claim = "a SMALLINT on PostgreSQL"
+warehouse = "postgres"
+refused = [{ sql = "to_hex(a)", a = "int16" }]
+read = { sql = "to_hex(a)", a = "int32" }
+
+[[left_out]]
+claim = "an unsigned or 128-bit number for to_base on DuckDB"
+warehouse = "duckdb"
+refused = [
+  { sql = "to_base(a, 16)", a = "uint64" },
+  { sql = "to_base(a, 16)", a = "int128" },
+]
+read = { sql = "to_base(a, 16)", a = "uint32" }
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.hex"]
+sql = "hex(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "int8", result = "text" },
+  { a = "int16", result = "text" },
+  { a = "int32", result = "text" },
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.hex"]
+sql = "lower(hex(a))"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 64 }
+letters = "small"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.bin"]
+sql = "bin(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = { bits = 64 }
+types = [
+  { a = "int8", result = "text" },
+  { a = "int16", result = "text" },
+  { a = "int32", result = "text" },
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, 2)"
+operation = "digits of a whole number"
+operands = [{ operation = "replace a whole number", operands = ["a"], replaced = "-9223372036854775808", with = "-1" }]
+base = 2
+below_zero = { bits = 64 }
+types = [
+  { a = "int64", inner = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, -2)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = "minus sign"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, 3)"
+operation = "digits of a whole number"
+operands = [{ operation = "replace a whole number", operands = ["a"], replaced = "-9223372036854775808", with = "-1" }]
+base = 3
+below_zero = { bits = 64 }
+types = [
+  { a = "int64", inner = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, -3)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 3
+below_zero = "minus sign"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, 8)"
+operation = "digits of a whole number"
+operands = [{ operation = "replace a whole number", operands = ["a"], replaced = "-9223372036854775808", with = "-1" }]
+base = 8
+below_zero = { bits = 64 }
+types = [
+  { a = "int64", inner = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, -8)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 8
+below_zero = "minus sign"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, 10)"
+operation = "digits of a whole number"
+operands = [{ operation = "replace a whole number", operands = ["a"], replaced = "-9223372036854775808", with = "-1" }]
+base = 10
+below_zero = { bits = 64 }
+types = [
+  { a = "int64", inner = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, -10)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 10
+below_zero = "minus sign"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, 16)"
+operation = "digits of a whole number"
+operands = [{ operation = "replace a whole number", operands = ["a"], replaced = "-9223372036854775808", with = "-1" }]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "int64", inner = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, -16)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = "minus sign"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, 36)"
+operation = "digits of a whole number"
+operands = [{ operation = "replace a whole number", operands = ["a"], replaced = "-9223372036854775808", with = "-1" }]
+base = 36
+below_zero = { bits = 64 }
+types = [
+  { a = "int64", inner = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, -36)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 36
+below_zero = "minus sign"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "conv(a, 10, 16)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "int8", result = "text" },
+  { a = "int16", result = "text" },
+  { a = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.conv"]
+sql = "lower(conv(a, 10, 36))"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 36
+below_zero = { bits = 64 }
+letters = "small"
+types = [
+  { a = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.string.to-bin"]
+sql = "to_bin(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = { bits = 32 }
+types = [
+  { a = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.string.to-bin"]
+sql = "to_bin(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = { bits = 64 }
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.string.to-oct"]
+sql = "to_oct(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 8
+below_zero = { bits = 32 }
+types = [
+  { a = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.string.to-oct"]
+sql = "to_oct(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 8
+below_zero = { bits = 64 }
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.string.to-hex"]
+sql = "to_hex(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 32 }
+letters = "small"
+types = [
+  { a = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.string.to-hex"]
+sql = "to_hex(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 64 }
+letters = "small"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.string.to-hex"]
+sql = "upper(to_hex(a))"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 32 }
+types = [
+  { a = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.string.to-hex"]
+sql = "upper(to_hex(a))"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.hex"]
+sql = "hex(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 8 }
+whole_groups_of = 2
+types = [
+  { a = "int8", result = "text" },
+  { a = "uint8", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.bin"]
+sql = "bin(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = { bits = 8 }
+whole_groups_of = 8
+types = [
+  { a = "int8", result = "text" },
+  { a = "uint8", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.hex"]
+sql = "hex(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 16 }
+whole_groups_of = 2
+types = [
+  { a = "int16", result = "text" },
+  { a = "uint16", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.bin"]
+sql = "bin(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = { bits = 16 }
+whole_groups_of = 8
+types = [
+  { a = "int16", result = "text" },
+  { a = "uint16", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.hex"]
+sql = "hex(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 32 }
+whole_groups_of = 2
+types = [
+  { a = "int32", result = "text" },
+  { a = "uint32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.bin"]
+sql = "bin(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = { bits = 32 }
+whole_groups_of = 8
+types = [
+  { a = "int32", result = "text" },
+  { a = "uint32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.hex"]
+sql = "hex(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 64 }
+whole_groups_of = 2
+types = [
+  { a = "int64", result = "text" },
+  { a = "uint64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.bin"]
+sql = "bin(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = { bits = 64 }
+whole_groups_of = 8
+types = [
+  { a = "int64", result = "text" },
+  { a = "uint64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.hex"]
+sql = "hex(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 128 }
+whole_groups_of = 2
+types = [
+  { a = "int128", result = "text" },
+  { a = "uint128", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.bin"]
+sql = "bin(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = { bits = 128 }
+whole_groups_of = 8
+types = [
+  { a = "int128", result = "text" },
+  { a = "uint128", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.hex"]
+sql = "hex(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 256 }
+whole_groups_of = 2
+types = [
+  { a = "int256", result = "text" },
+  { a = "uint256", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.bin"]
+sql = "bin(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = { bits = 256 }
+whole_groups_of = 8
+types = [
+  { a = "int256", result = "text" },
+  { a = "uint256", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.encoding.hex"]
+sql = "lower(hex(a))"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 32 }
+letters = "small"
+whole_groups_of = 2
+types = [
+  { a = "int32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.blob.hex"]
+sql = "hex(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "int8", result = "text" },
+  { a = "int16", result = "text" },
+  { a = "int32", result = "text" },
+  { a = "int64", result = "text" },
+  { a = "uint8", result = "text" },
+  { a = "uint16", result = "text" },
+  { a = "uint32", result = "text" },
+  { a = "uint64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.blob.hex"]
+sql = "hex(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 128 }
+types = [
+  { a = "int128", result = "text" },
+  { a = "uint128", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.text.bin"]
+sql = "bin(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = { bits = 64 }
+types = [
+  { a = "int8", result = "text" },
+  { a = "int16", result = "text" },
+  { a = "int32", result = "text" },
+  { a = "int64", result = "text" },
+  { a = "uint8", result = "text" },
+  { a = "uint16", result = "text" },
+  { a = "uint32", result = "text" },
+  { a = "uint64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.text.bin"]
+sql = "bin(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = { bits = 128 }
+types = [
+  { a = "int128", result = "text" },
+  { a = "uint128", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.text.hex"]
+sql = "to_hex(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 64 }
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.text.bin"]
+sql = "to_binary(a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = { bits = 64 }
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.blob.hex"]
+sql = "lower(hex(a))"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = { bits = 64 }
+letters = "small"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.text.to-base"]
+sql = "to_base(a, 2)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 2
+below_zero = "error"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.text.to-base"]
+sql = "to_base(a, 7)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 7
+below_zero = "error"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.text.to-base"]
+sql = "to_base(a, 8)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 8
+below_zero = "error"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.text.to-base"]
+sql = "to_base(a, 16)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = "error"
+types = [
+  { a = "int8", result = "text" },
+  { a = "int16", result = "text" },
+  { a = "int32", result = "text" },
+  { a = "int64", result = "text" },
+  { a = "uint8", result = "text" },
+  { a = "uint16", result = "text" },
+  { a = "uint32", result = "text" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.text.to-base"]
+sql = "to_base(a, 36)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 36
+below_zero = "error"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.string.format"]
+sql = "FORMAT('%x', a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = "minus sign"
+letters = "small"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.string.format"]
+sql = "FORMAT('%X', a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = "minus sign"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.string.format"]
+sql = "FORMAT('%o', a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 8
+below_zero = "minus sign"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.string.format"]
+sql = "UPPER(FORMAT('%x', a))"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = "minus sign"
+types = [
+  { a = "int64", result = "text" },
+]

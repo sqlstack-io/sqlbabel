@@ -29,6 +29,7 @@ from scripts.form_progress.constants import (
     OPERANDS,
     POWER,
     REPLACE_FLOAT,
+    REPLACE_WHOLE,
     ROUND,
     ROUND_FLOAT,
     ROUND_WHOLE,
@@ -37,6 +38,7 @@ from scripts.form_progress.constants import (
     SQUARE_ROOT,
     TRUTH_AS_NUMBER,
     UNSCALED,
+    WHOLE_DIGITS,
 )
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
@@ -105,7 +107,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         TRUTH_AS_NUMBER,
     ):
         return {"result": result}
-    if step.operation in (NEGATE, NEGATE_FLOAT, ABSOLUTE_FLOAT, *FLOAT_CHECKS):
+    if step.operation in (NEGATE, NEGATE_FLOAT, ABSOLUTE_FLOAT, WHOLE_DIGITS, *FLOAT_CHECKS):
         return {"value": kinds[0]}
     if step.operation in (
         NEGATE_WHOLE,
@@ -116,6 +118,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         ABSOLUTE,
         ABSOLUTE_WHOLE,
         COUNT_BITS,
+        REPLACE_WHOLE,
         SIGN,
         SIGN_FLOAT,
     ):

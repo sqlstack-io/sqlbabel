@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fractions import Fraction
+from typing import Any
 
 from scripts.form_requirements.constants import ADD, MULTIPLY, QUOTIENT, SUBTRACT
 
@@ -543,6 +544,19 @@ ROUND: str = "round"
 DIGITS: str = "digits"
 SAME_VALUE: str = "same value"
 COUNT_BITS: str = "count of the 1 bits"
+WHOLE_DIGITS: str = "digits of a whole number"
+BASE: str = "base"
+LETTERS: str = "letters"
+CAPITAL: str = "capital"
+WHOLE_GROUPS_OF: str = "whole_groups_of"
+DIGITS_BELOW_ZERO: str = "below_zero"
+MINUS_SIGN: str = "minus sign"
+BITS: str = "bits"
+DIGITS_AND_LETTERS: str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+REPLACE_WHOLE: str = "replace a whole number"
+REPLACED: str = "replaced"
+WITH: str = "with"
+TEXT: str = "text"
 COUNTED: str = "counted"
 COMMON_DIVISOR: str = "greatest common divisor"
 COMMON_MULTIPLE: str = "lowest common multiple"
@@ -601,7 +615,14 @@ WRAPS: str = "wraps"
 NULL_PAST: str = "NULL"
 MULTIPLE_BELOW: str = "multiple below"
 WRAPS_BEFORE_CUT: str = "wraps before digits are cut"
-DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: ERROR, NAN: NO_NAN, FAILS: NEVER}
+DEFAULTS: dict[str, Any] = {
+    STEPS: EXACT_STEPS,
+    PAST: ERROR,
+    NAN: NO_NAN,
+    FAILS: NEVER,
+    LETTERS: CAPITAL,
+    WHOLE_GROUPS_OF: 1,
+}
 SIGNED_128: str = "signed 128-bit"
 BIGNUMERIC_DIGITS: int = 76
 SETTINGS: dict[str, tuple[str, ...]] = {
@@ -644,6 +665,8 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     **dict.fromkeys(EXTREMES, (NULLS,)),
     **dict.fromkeys(FLOAT_EXTREMES, (NULLS, NAN)),
     COUNT_BITS: (COUNTED,),
+    WHOLE_DIGITS: (BASE, DIGITS_BELOW_ZERO, LETTERS, WHOLE_GROUPS_OF),
+    REPLACE_WHOLE: (REPLACED, WITH),
     **dict.fromkeys(COMMON, (PAST, FAILS)),
     NEGATE_WHOLE: (PAST,),
     ROUND_WHOLE: (DIGITS, ROUNDING, PAST),
@@ -660,6 +683,7 @@ UNSCALED: str = "unscaled"
 DOUBLE: str = "double"
 DIVIDE_BY_ZERO: str = "division by zero"
 NEGATIVE_ROOT: str = "square root of a negative number"
+NUMBER_BELOW_ZERO: str = "number below zero"
 ZERO_POWER: str = "zero to a negative power"
 INVALID_POWER: str = "invalid power of a negative base"
 POWER_DIGITS: str = "last digits of a power"

@@ -14,6 +14,8 @@ const FORMATS: [(&str, u8, Letters); 3] = [
     ("%X", 16, Letters::Capital),
     ("%o", 8, Letters::Capital),
 ];
+/// The largest base whose digits have no letters. The tree always says capital for these.
+const MOST_WITHOUT_LETTERS: u8 = 10;
 /// The functions that change the letters.
 const CASES: [(&str, Letters); 2] = [("UPPER", Letters::Capital), ("LOWER", Letters::Small)];
 
@@ -70,7 +72,11 @@ pub(crate) fn whole_digits(
         value: whole,
         base: asked.base,
         below_zero: DigitsBelowZero::MinusSign,
-        letters: asked.letters,
+        letters: if asked.base > MOST_WITHOUT_LETTERS {
+            asked.letters
+        } else {
+            Letters::Capital
+        },
         whole_groups_of: 1,
     };
     let node = Node::Operation {

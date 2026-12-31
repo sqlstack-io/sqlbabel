@@ -35,11 +35,13 @@ from scripts.form_progress.constants import (
     ROUND_WHOLE,
     SQUARE_ROOT,
     SUBTRACT,
+    WHOLE_DIGITS,
     WHOLE_DIVIDE,
     WHOLE_OPERATIONS,
 )
 from scripts.form_progress.main.rows.common_rows import common_rows
 from scripts.form_progress.main.rows.cut_rows import cut_rows
+from scripts.form_progress.main.rows.digit_rows import digit_rows
 from scripts.form_progress.main.rows.extreme_rows import extreme_rows
 from scripts.form_progress.main.rows.maths_rows import maths_rows
 from scripts.form_progress.main.rows.power_rows import power_rows
@@ -67,6 +69,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += round_rows(requirement=requirement, step=step)
         if step.operation in (WHOLE_DIVIDE, REMAINDER):
             rows += cut_rows(requirement=requirement, step=step)
+        if step.operation == WHOLE_DIGITS:
+            rows += digit_rows(requirement=requirement, step=step)
         if step.operation == COUNT_BITS:
             rows += bit_rows(requirement=requirement, step=step)
         if step.operation in COMMON:

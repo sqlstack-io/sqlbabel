@@ -539,7 +539,7 @@
 "bq.functions.string.contains-substr" = ["Contains"]
 "bq.functions.string.edit-distance" = ["Edit distance"]
 "bq.functions.string.ends-with" = ["Ends with"]
-"bq.functions.string.format" = ["Fill in a text template"]
+"bq.functions.string.format" = ["Fill in a text template", "Whole number to binary, hex or another base"]
 "bq.functions.string.from-base32" = ["Text to and from Base32"]
 "bq.functions.string.from-base64" = ["Base64 to text"]
 "bq.functions.string.from-hex" = ["Hex to text"]

@@ -20,6 +20,7 @@ from scripts.form_progress.constants import (
     SIGNED_128,
     STEPS,
     SUM_WRAPS,
+    TEXT,
     TRUTH,
     TRUTH_AS_NUMBER,
     WRAPPED,
@@ -34,7 +35,7 @@ from scripts.form_progress.types import Operand
 from scripts.form_requirements._helpers.floats import float_name
 from scripts.form_requirements._helpers.wholes import whole_name
 from scripts.form_requirements.constants import SIGNED_128_LIMIT, STORAGE_BITS
-from scripts.form_requirements.models import DecimalType, FloatType, TruthType, WholeType
+from scripts.form_requirements.models import DecimalType, FloatType, TextType, TruthType, WholeType
 from scripts.form_requirements.types import AnswerType
 
 
@@ -74,6 +75,8 @@ def decimal_of(*, operand: Operand, requirement: Requirement) -> DecimalType:
 
 def shape_of(kind: AnswerType) -> list[int] | str:
     """A type as the files here write it: digits and decimals, or a name such as `int64`."""
+    if isinstance(kind, TextType):
+        return TEXT
     if isinstance(kind, TruthType):
         return TRUTH
     if isinstance(kind, FloatType):

@@ -34,6 +34,11 @@ class TruthType:
 
 
 @dataclass(frozen=True)
+class TextType:
+    """Text, compared letter by letter."""
+
+
+@dataclass(frozen=True)
 class FloatResult:
     """An operation's answer. `past` is one too large, or rounded to zero from another number."""
 

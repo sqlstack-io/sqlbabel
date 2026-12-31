@@ -54,6 +54,8 @@ from scripts.form_progress.constants import (
     OUT_OF_RANGE,
     PAST,
     REMAINDER,
+    REPLACE_WHOLE,
+    REPLACED,
     REST_SIGN,
     ROUND,
     ROUND_WHOLE,
@@ -67,6 +69,7 @@ from scripts.form_progress.constants import (
     TRUTH_AS_NUMBER,
     WHOLE_DIVIDE,
     WHOLE_OPERATIONS,
+    WITH,
     WRAPS,
     ZERO,
     ZERO_EVEN_FOR_NULL,
@@ -79,7 +82,7 @@ from scripts.form_requirements._helpers.floats import float_of
 from scripts.form_requirements._helpers.rounded import sign_of, signed_rounded
 from scripts.form_requirements._helpers.wholes import holds, wrapped
 from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
-from scripts.form_requirements.models import DecimalType, FloatType, TruthType, WholeType
+from scripts.form_requirements.models import DecimalType, FloatType, TextType, TruthType, WholeType
 
 
 def right_answer(*, requirement: Requirement, row: Row) -> Worked:
@@ -204,7 +207,7 @@ def worked_out(
         return Worked(number=numbers[0] if is_kept else opposite, too_large=too_large)
     if operand.operation == SIGN:
         return Worked(number=Fraction(sign_of(numbers[0])), too_large=too_large)
-    if operand.result is None or isinstance(operand.result, (FloatType, TruthType)):
+    if operand.result is None or isinstance(operand.result, (FloatType, TextType, TruthType)):
         return Worked(number=None, too_large=too_large)
     if isinstance(operand.result, WholeType):
         number: int = int(_whole(step=operand, numbers=numbers))
@@ -357,6 +360,9 @@ def _whole(*, step: Step, numbers: list[Fraction]) -> Fraction:
         return abs(numbers[0])
     if step.operation == NEGATE_WHOLE:
         return -numbers[0]
+    if step.operation == REPLACE_WHOLE:
+        is_replaced: bool = numbers[0] == int(step.settings[REPLACED])
+        return Fraction(step.settings[WITH]) if is_replaced else numbers[0]
     if step.operation == COUNT_BITS:
         return Fraction((int(numbers[0]) % 2 ** step.settings[COUNTED]).bit_count())
     if step.operation in COMMON:

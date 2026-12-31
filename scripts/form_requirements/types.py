@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from scripts.form_requirements.models import DecimalType, FloatType, TruthType, WholeType
+from scripts.form_requirements.models import DecimalType, FloatType, TextType, TruthType, WholeType
 
 type NumberType = DecimalType | WholeType | FloatType
 
-type AnswerType = NumberType | TruthType
+type AnswerType = NumberType | TruthType | TextType

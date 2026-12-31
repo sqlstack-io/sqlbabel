@@ -14,18 +14,24 @@ from scripts.form_progress.constants import (
     OUT_OF_RANGE,
     PAST,
     STEPS,
+    WHOLE_DIGITS,
     ZERO_AND_LIMITS,
 )
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.last_steps import last_steps
 from scripts.form_progress.main.judging.must_fail import must_fail
+from scripts.form_progress.main.judging.text_answers import text_answers
 from scripts.form_progress.models import Allowance, Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Row, Values
 
 
 def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
     """Whether the warehouse's own answer is the required one, to the last bit but for a power."""
+    if isinstance(requirement.asks, Step) and requirement.asks.operation == WHOLE_DIGITS:
+        return own in text_answers(
+            requirement=requirement, step=requirement.asks, row=row, is_own=True
+        )
     if not is_float_answer(operand=requirement.asks, requirement=requirement):
         return _is_exact_answer(requirement=requirement, row=row, own=own)
     worked: WorkedFloat = float_answer(requirement=requirement, row=row)

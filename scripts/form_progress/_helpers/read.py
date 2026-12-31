@@ -21,6 +21,7 @@ from scripts.form_progress.constants import (
     RULE,
     SAME_VALUE,
     SETTINGS,
+    TEXT,
     TRUTH,
     TRUTH_AS_NUMBER,
     UPPER_CASE_NAMES,
@@ -37,7 +38,7 @@ from scripts.form_progress.models import (
 )
 from scripts.form_progress.types import Operand
 from scripts.form_requirements._helpers.wholes import whole_type
-from scripts.form_requirements.models import DecimalType, FloatType, TruthType, WholeType
+from scripts.form_requirements.models import DecimalType, FloatType, TextType, TruthType, WholeType
 from scripts.form_requirements.types import AnswerType, NumberType
 
 
@@ -121,7 +122,9 @@ def number_type(value: Any) -> NumberType | None:
 
 
 def answer_type(value: Any) -> AnswerType | None:
-    """A number's type, or `truth` for true and false."""
+    """A number's type, or the names of text and of true and false."""
+    if value == TEXT:
+        return TextType()
     return TruthType() if value == TRUTH else number_type(value)
 
 

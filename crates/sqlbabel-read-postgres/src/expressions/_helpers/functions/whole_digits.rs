@@ -9,6 +9,8 @@ use crate::expressions::models::Kind;
 
 /// Each function and its base.
 const FUNCTIONS: [(&str, u8); 3] = [("to_bin", 2), ("to_oct", 8), ("to_hex", 16)];
+/// The largest base whose digits have no letters. The tree always says capital for these.
+const MOST_WITHOUT_LETTERS: u8 = 10;
 /// The functions that change the letters.
 const CASES: [(&str, Letters); 2] = [("upper", Letters::Capital), ("lower", Letters::Small)];
 /// The smallest type they take.
@@ -63,7 +65,11 @@ pub(crate) fn whole_digits(
         value: whole,
         base: asked.base,
         below_zero: DigitsBelowZero::Bits(whole.bits),
-        letters: asked.letters,
+        letters: if asked.base > MOST_WITHOUT_LETTERS {
+            asked.letters
+        } else {
+            Letters::Capital
+        },
         whole_groups_of: 1,
     };
     let node = Node::Operation {
