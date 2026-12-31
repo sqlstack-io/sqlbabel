@@ -8,8 +8,8 @@ from fractions import Fraction
 import pytest
 
 from scripts.form_progress._helpers.meaning import right_answer
-from scripts.form_progress.main.required_rows import required_rows
-from scripts.form_progress.main.too_large_elsewhere import is_too_large_elsewhere
+from scripts.form_progress.main.judging.too_large_elsewhere import is_too_large_elsewhere
+from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import Progress, Requirement, Step
 from scripts.form_progress.types import Answer, Row
 from scripts.form_requirements._helpers.decimals import decimal_text

@@ -8,8 +8,8 @@ from scripts.form_progress._helpers.floats import float_answer, is_answer
 from scripts.form_progress._helpers.meaning import values_of, worked_out
 from scripts.form_progress._helpers.steps import is_float_answer, steps_of
 from scripts.form_progress.constants import POWER_LIMITS
-from scripts.form_progress.main.must_fail import must_fail
-from scripts.form_progress.main.power_steps import power_steps
+from scripts.form_progress.main.judging.must_fail import must_fail
+from scripts.form_progress.main.judging.power_steps import power_steps
 from scripts.form_progress.models import Requirement, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Row
 

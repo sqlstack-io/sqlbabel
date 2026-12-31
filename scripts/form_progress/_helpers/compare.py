@@ -37,10 +37,10 @@ from scripts.form_progress.constants import (
     WRAPPED_ROUNDING,
     WRONG,
 )
-from scripts.form_progress.main.float_row import float_row
-from scripts.form_progress.main.missed_failure import missed_failure
-from scripts.form_progress.main.null_when_large import is_null_when_large
-from scripts.form_progress.main.too_large_elsewhere import is_too_large_elsewhere
+from scripts.form_progress.main.judging.float_row import float_row
+from scripts.form_progress.main.judging.missed_failure import missed_failure
+from scripts.form_progress.main.judging.null_when_large import is_null_when_large
+from scripts.form_progress.main.judging.too_large_elsewhere import is_too_large_elsewhere
 from scripts.form_progress.models import (
     AnswerFile,
     Requirement,

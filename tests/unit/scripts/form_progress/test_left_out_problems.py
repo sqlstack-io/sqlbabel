@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.form_progress.main.left_out_problems import left_out_problems
+from scripts.form_progress.main.progress.left_out_problems import left_out_problems
 from scripts.form_progress.models import LeftOutExample, NotCovered, Shown
 from scripts.form_requirements.models import FloatType, WholeType
 from tests.unit.scripts.form_progress._test_types import LeftOutTestCase

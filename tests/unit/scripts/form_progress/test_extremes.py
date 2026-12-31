@@ -9,8 +9,8 @@ import pytest
 from scripts.form_progress._helpers.floats import float_answer
 from scripts.form_progress._helpers.meaning import right_answer
 from scripts.form_progress._helpers.read import parse_requirements
-from scripts.form_progress.main.required_rows import required_rows
-from scripts.form_progress.main.too_large_elsewhere import is_too_large_elsewhere
+from scripts.form_progress.main.judging.too_large_elsewhere import is_too_large_elsewhere
+from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import Requirement, Worked
 from tests.unit.scripts.form_progress._test_types import (
     ExtremeRowTestCase,

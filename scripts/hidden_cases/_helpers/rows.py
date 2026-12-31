@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from random import Random
 
-from scripts.form_progress.main.required_rows import required_rows
+from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import Requirement
 from scripts.form_progress.types import Row
 from scripts.form_requirements._helpers.decimals import decimal_text

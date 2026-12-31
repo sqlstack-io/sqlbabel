@@ -36,11 +36,11 @@ from scripts.form_progress.constants import (
     WHOLE_DIVIDE,
     WHOLE_OPERATIONS,
 )
-from scripts.form_progress.main.cut_rows import cut_rows
-from scripts.form_progress.main.extreme_rows import extreme_rows
-from scripts.form_progress.main.power_rows import power_rows
-from scripts.form_progress.main.round_rows import round_rows
-from scripts.form_progress.main.square_root_rows import square_root_rows
+from scripts.form_progress.main.rows.cut_rows import cut_rows
+from scripts.form_progress.main.rows.extreme_rows import extreme_rows
+from scripts.form_progress.main.rows.power_rows import power_rows
+from scripts.form_progress.main.rows.round_rows import round_rows
+from scripts.form_progress.main.rows.square_root_rows import square_root_rows
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
 from scripts.form_requirements.main.near_zero_values import near_zero_values
