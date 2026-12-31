@@ -44,6 +44,7 @@ from scripts.form_progress.constants import (
     WRAPPED_ROUNDING,
     WRONG,
 )
+from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_answered import is_common_answered
 from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.float_row import float_row
@@ -58,7 +59,7 @@ from scripts.form_progress.models import (
     Step,
     Worked,
 )
-from scripts.form_progress.types import Answer, Operand, Row
+from scripts.form_progress.types import Answer, Operand, Row, Values
 
 
 def direction_outcome(
@@ -115,7 +116,9 @@ def direction_outcome(
             ):
                 return WRONG
             continue
-        if _is_overflow(requirement=requirement, row=row, pair=pair, differences=differences):
+        if _is_overflow(
+            requirement=requirement, row=row, pair=pair, target=target, differences=differences
+        ):
             if requirement.warehouse == target or TOO_LARGE not in differences:
                 return WRONG
             overflows = True
@@ -192,7 +195,12 @@ def _is_allowed(
 
 
 def _is_overflow(
-    *, requirement: Requirement, row: Row, pair: tuple[Answer, Answer], differences: list[str]
+    *,
+    requirement: Requirement,
+    row: Row,
+    pair: tuple[Answer, Answer],
+    target: str,
+    differences: list[str],
 ) -> bool:
     """One side fails for a large number, the other gives the answer or what a safe step hides."""
     if {"error": OUT_OF_RANGE} not in pair:
@@ -205,15 +213,18 @@ def _is_overflow(
     right: Worked = right_answer(requirement=requirement, row=row)
     if not right.too_large:
         return False
+    values: Values = values_of(requirement=requirement, row=row)
     if others == [right.number]:
-        return True
+        return others != [None] or not child_fails(
+            operand=requirement.asks,
+            values=values,
+            requirement=requirement,
+            target=target if pair[1] is None else None,
+        )
     if NULL_WHEN_LARGE not in differences or pair[0] != {"error": OUT_OF_RANGE}:
         return False
     kept: Worked = worked_out(
-        operand=requirement.asks,
-        values=values_of(requirement=requirement, row=row),
-        requirement=requirement,
-        keeps_large=True,
+        operand=requirement.asks, values=values, requirement=requirement, keeps_large=True
     )
     return others == [kept.number]
 

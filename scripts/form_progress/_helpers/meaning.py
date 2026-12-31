@@ -254,14 +254,14 @@ def worked_out(
         (is_past and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE)
         or (
             operand.settings.get(STEPS) == NULL_STEPS
-            and _is_unheld(answer=answer, kind=operand.result)
+            and is_unheld(answer=answer, kind=operand.result)
         )
     ):
         return Worked(number=None, too_large=fails_inside)
     return Worked(number=answer, too_large=too_large or is_past)
 
 
-def _is_unheld(*, answer: Fraction, kind: DecimalType) -> bool:
+def is_unheld(*, answer: Fraction, kind: DecimalType) -> bool:
     """Whether the type cannot hold it. A BIGNUMERIC holds some numbers of one more digit."""
     if kind.precision == BIGNUMERIC_DIGITS:
         return not -BIGNUMERIC_LIMIT <= answer < BIGNUMERIC_LIMIT
