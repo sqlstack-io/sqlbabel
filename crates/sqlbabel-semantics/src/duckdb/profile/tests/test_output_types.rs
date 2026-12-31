@@ -44,6 +44,26 @@ fn given_engine_recorded_duckdb_types_when_typing_outputs_then_none_is_wrong() {
 fn given_duckdb_functions_when_typing_outputs_then_each_has_the_engine_type() {
     let test_cases = [
         DuckdbTypeTestCase {
+            description: "a struct literal retains its typed fields",
+            sql: "SELECT {'a': 1, 'b': 'text'} AS v",
+            expected_type: Some("STRUCT(a INTEGER, b VARCHAR)"),
+        },
+        DuckdbTypeTestCase {
+            description: "a list literal retains its element type",
+            sql: "SELECT [1, 2, 3] AS v",
+            expected_type: Some("INTEGER[]"),
+        },
+        DuckdbTypeTestCase {
+            description: "a field read has the declared type",
+            sql: "SELECT s.a AS v FROM t",
+            expected_type: Some("INTEGER"),
+        },
+        DuckdbTypeTestCase {
+            description: "list expansion removes one layer",
+            sql: "SELECT UNNEST(l) AS v FROM t",
+            expected_type: Some("INTEGER"),
+        },
+        DuckdbTypeTestCase {
             description: "UPPER and LOWER give text",
             sql: "SELECT UPPER(name) AS v FROM t",
             expected_type: Some("VARCHAR"),
@@ -161,6 +181,8 @@ fn given_duckdb_functions_when_typing_outputs_then_each_has_the_engine_type() {
                 typed_column("price", "DECIMAL(10,2)"),
                 typed_column("name", "VARCHAR"),
                 typed_column("created_at", "TIMESTAMP"),
+                typed_column("s", "STRUCT(a INTEGER, b VARCHAR)"),
+                typed_column("l", "INTEGER[]"),
             ],
         )]),
         open: HashMap::new(),
