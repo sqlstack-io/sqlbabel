@@ -17,16 +17,19 @@ from scripts.form_progress.constants import (
     DIVIDE_BY_ZERO,
     DIVIDES,
     EXACT,
+    EXTREMES,
     KNOWN_DIFFERENCE,
     MISSED_ZERO,
     NOT_READ,
     NOT_TESTED,
     NULL_OVER_ZERO,
+    NULLS,
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
     OVERFLOWS,
     QUOTIENT_DECIMALS,
     REFUSED,
+    SKIPPED,
     TOO_LARGE,
     TOO_LARGE_ELSEWHERE,
     WRONG,
@@ -169,7 +172,9 @@ def _is_null_over_zero(*, operand: Operand, values: dict[str, str | None]) -> bo
 
 def _is_null(*, operand: Operand, values: dict[str, str | None]) -> bool:
     if isinstance(operand, Step):
-        return any(_is_null(operand=one, values=values) for one in operand.operands)
+        nulls: list[bool] = [_is_null(operand=one, values=values) for one in operand.operands]
+        skips: bool = operand.operation in EXTREMES and operand.settings[NULLS] == SKIPPED
+        return all(nulls) if skips else any(nulls)
     return values.get(operand, operand) is None
 
 

@@ -15,7 +15,9 @@ from scripts.form_progress.constants import (
     DIVIDE,
     DIVIDEND_SIGN,
     DIVIDES,
+    EXTREMES,
     FEWEST_DECIMALS,
+    GREATEST,
     LARGEST_GAP,
     MAX_PRECISION,
     MOST_DECIMALS,
@@ -25,6 +27,7 @@ from scripts.form_progress.constants import (
     NEGATE,
     NEGATE_WHOLE,
     NEVER_NEGATIVE,
+    NULLS,
     ON_ZERO,
     OUT_OF_RANGE,
     PAST,
@@ -35,6 +38,7 @@ from scripts.form_progress.constants import (
     ROUNDING,
     SIGN,
     SIGNED_128,
+    SKIPPED,
     STEPS,
     SUBTRACT,
     SUM_WRAPS,
@@ -142,6 +146,11 @@ def worked_out(
     ]
     too_large: bool = any(side.too_large for side in sides)
     numbers: list[Fraction] = [side.number for side in sides if side.number is not None]
+    if operand.operation in EXTREMES:
+        return Worked(
+            number=_extreme(step=operand, sides=sides),
+            too_large=too_large or any(not _fits(step=operand, number=one) for one in numbers),
+        )
     if operand.operation == DIVIDE and _gives_zero(step=operand, sides=sides):
         return Worked(number=Fraction(0), too_large=too_large)
     if len(numbers) != len(sides) or (operand.operation in DIVIDES and not numbers[1]):
@@ -197,6 +206,24 @@ def worked_out(
         rounding=operand.settings.get(ROUNDING, HALF_AWAY_FROM_ZERO),
     )
     return Worked(number=answer, too_large=too_large or abs(answer) >= limit)
+
+
+def _extreme(*, step: Step, sides: list[Worked]) -> Fraction | None:
+    """The greatest or the least of the sides that are not NULL, or NULL beside one that is."""
+    numbers: list[Fraction] = [side.number for side in sides if side.number is not None]
+    if not numbers or (step.settings[NULLS] != SKIPPED and len(numbers) < len(sides)):
+        return None
+    return max(numbers) if step.operation == GREATEST else min(numbers)
+
+
+def _fits(*, step: Step, number: Fraction) -> bool:
+    """Whether the type of `step`'s answer holds this number. Every side is turned into it."""
+    if isinstance(step.result, WholeType):
+        return holds(kind=step.result, number=int(number))
+    return (
+        not isinstance(step.result, DecimalType)
+        or abs(number) < 10 ** (step.result.precision - step.result.scale)
+    )
 
 
 def _gives_zero(*, step: Step, sides: list[Worked]) -> bool:

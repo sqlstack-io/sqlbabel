@@ -15,7 +15,9 @@ from scripts.form_progress.constants import (
     BESIDE_ROUNDED,
     BIGINT_LIMIT,
     DIVIDE,
+    FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
+    GREATEST_FLOAT,
     MULTIPLY,
     ROUND_FLOAT,
     ROUNDING,
@@ -102,7 +104,7 @@ def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
             pair if places == [0, 1] else (pair[1], pair[0])
             for pair in float_pairs(operator=operator, kind=step.result)
         ]
-    return [row for row in rows if _are_held(requirement=requirement, row=row)]
+    return [row for row in rows if are_held(requirement=requirement, row=row)]
 
 
 def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
@@ -151,8 +153,11 @@ def _halfway_rows(*, requirement: Requirement, step: Step, place: int | None) ->
             FLOAT_OPERATIONS.get(one.operation, "") for one in steps_of(requirement.asks)
         }
         beside: str = "1" if operators & {MULTIPLY, QUOTIENT} else "0"
+        for one in steps_of(requirement.asks):
+            if one.operation in FLOAT_EXTREMES:
+                beside = "-inf" if one.operation == GREATEST_FLOAT else "inf"
         rows = [(value, beside) if place == 0 else (beside, value) for value in values]
-    return [row for row in rows if _are_held(requirement=requirement, row=row)]
+    return [row for row in rows if are_held(requirement=requirement, row=row)]
 
 
 def rows_between_columns(*, requirement: Requirement, step: Step) -> list[Row]:
@@ -163,7 +168,7 @@ def rows_between_columns(*, requirement: Requirement, step: Step) -> list[Row]:
         operand=step.operands[0], requirement=requirement
     )
     rows: list[Row] = [(one, other) if first_is_left else (other, one) for one, other in texts]
-    return [row for row in rows if _are_held(requirement=requirement, row=row)]
+    return [row for row in rows if are_held(requirement=requirement, row=row)]
 
 
 def rows_behind_a_sign(*, requirement: Requirement, step: Step) -> list[Row]:
@@ -187,7 +192,7 @@ def rows_behind_a_sign(*, requirement: Requirement, step: Step) -> list[Row]:
         )
     ]
     rows: list[Row] = [(one, other) if sides == names else (other, one) for one, other in texts]
-    return [row for row in rows if _are_held(requirement=requirement, row=row)]
+    return [row for row in rows if are_held(requirement=requirement, row=row)]
 
 
 def rows_beside_a_constant(*, requirement: Requirement, step: Step) -> list[Row]:
@@ -209,7 +214,7 @@ def rows_beside_a_constant(*, requirement: Requirement, step: Step) -> list[Row]
         written=(constant, None) if place else (None, constant),
     )
     rows: list[Row] = [(pair[place],) for pair in texts]
-    return [row for row in rows if _are_held(requirement=requirement, row=row)]
+    return [row for row in rows if are_held(requirement=requirement, row=row)]
 
 
 def divide_rows(*, requirement: Requirement, step: Step) -> list[Row]:
@@ -330,7 +335,7 @@ def _decimals(*kinds: NumberType | None) -> list[DecimalType | None]:
     return [kind if isinstance(kind, DecimalType) else None for kind in kinds]
 
 
-def _are_held(*, requirement: Requirement, row: Row) -> bool:
+def are_held(*, requirement: Requirement, row: Row) -> bool:
     """Whether each column's type has the value given for it. Decimals are given their own."""
     return all(
         _is_held(kind=kind, value=value)

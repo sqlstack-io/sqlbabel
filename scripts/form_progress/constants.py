@@ -44,6 +44,15 @@ ABSOLUTE_WHOLE: str = "absolute value of a whole number"
 ABSOLUTE_FLOAT: str = "absolute value of a floating-point number"
 SIGN: str = "sign"
 SIGN_FLOAT: str = "sign of a floating-point number"
+GREATEST: str = "greatest"
+LEAST: str = "least"
+GREATEST_FLOAT: str = "greatest floating-point number"
+LEAST_FLOAT: str = "least floating-point number"
+EXTREMES: tuple[str, ...] = (GREATEST, LEAST)
+FLOAT_EXTREMES: tuple[str, ...] = (GREATEST_FLOAT, LEAST_FLOAT)
+NULLS: str = "nulls"
+SKIPPED: str = "skipped"
+WINS: str = "wins"
 NAN: str = "nan"
 NO_NAN: str = "none"
 ROUND: str = "round"
@@ -103,6 +112,8 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     SIGN: (NAN,),
     SIGN_FLOAT: (ZERO,),
     ROUND: (DIGITS, ROUNDING),
+    **dict.fromkeys(EXTREMES, (NULLS,)),
+    **dict.fromkeys(FLOAT_EXTREMES, (NULLS, NAN)),
     NEGATE_WHOLE: (PAST,),
     ROUND_WHOLE: (DIGITS, ROUNDING, PAST),
     AS_DECIMAL: (),

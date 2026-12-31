@@ -19,6 +19,8 @@ from scripts.form_progress.constants import (
     ADD,
     AS_FLOAT,
     DIVIDE,
+    EXTREMES,
+    FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
     MULTIPLY,
     NEGATE,
@@ -30,6 +32,7 @@ from scripts.form_progress.constants import (
     WHOLE_OPERATIONS,
 )
 from scripts.form_progress.main.cut_rows import cut_rows
+from scripts.form_progress.main.extreme_rows import extreme_rows
 from scripts.form_progress.main.round_rows import round_rows
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
@@ -53,6 +56,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += round_rows(requirement=requirement, step=step)
         if step.operation in (WHOLE_DIVIDE, REMAINDER):
             rows += cut_rows(requirement=requirement, step=step)
+        if step.operation in (*EXTREMES, *FLOAT_EXTREMES):
+            rows += extreme_rows(requirement=requirement, step=step)
     return tuple(dict.fromkeys(rows))
 
 
@@ -84,6 +89,8 @@ def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[R
         if None in sides or len(set(sides)) < len(sides):
             continue
         if step.operation in (*FLOAT_OPERATIONS, AS_FLOAT, WHOLE_DIVIDE, REMAINDER):
+            continue
+        if step.operation in (*EXTREMES, *FLOAT_EXTREMES):
             continue
         if step.operation == DIVIDE:
             rows += divide_rows(requirement=requirement, step=step)

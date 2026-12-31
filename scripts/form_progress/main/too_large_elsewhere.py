@@ -16,6 +16,7 @@ from scripts.form_progress.constants import (
     DIGITS,
     DIGITS_HELD,
     DIVIDE,
+    EXTREMES,
     MULTIPLY,
     NEGATE,
     OUT_OF_RANGE,
@@ -41,16 +42,19 @@ def is_too_large_elsewhere(
     if right.number != Fraction(own):
         return False
     for step in steps_of(requirement.asks):
-        number: Fraction | None = worked_out(
-            operand=step, values=values, requirement=requirement
-        ).number
         limit: Fraction | None = _limit(target=target, step=step, requirement=requirement)
-        if number is None or limit is None:
+        if limit is None:
             continue
-        if abs(number) > limit or number == limit:
-            return True
-        if number == -limit and limit not in (BIGINT_LIMIT, BIGNUMERIC_LIMIT):
-            return True
+        for one in step.operands if step.operation in EXTREMES else (step,):
+            number: Fraction | None = worked_out(
+                operand=one, values=values, requirement=requirement
+            ).number
+            if number is None:
+                continue
+            if abs(number) > limit or number == limit:
+                return True
+            if number == -limit and limit not in (BIGINT_LIMIT, BIGNUMERIC_LIMIT):
+                return True
     return False
 
 

@@ -32,7 +32,7 @@ use crate::writers::_helpers::own_conversion::{converts_itself, extreme_of_decim
 use crate::writers::_helpers::whole_digits::whole_digits;
 use crate::writers::constants::{
     FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MAX_PRECISION, MISSED_ZERO, MOST_DECIMALS,
-    NULL_OVER_ZERO, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
+    NULL_OVER_ZERO, NULL_SKIPPED, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
     UNNOTICED_INSIDE, WRAPPED, WRAPPED_PMOD,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
@@ -56,11 +56,14 @@ fn settle_inside(
     else {
         return Ok((node.clone(), Vec::new()));
     };
-    if (changes_zero(*operation) && operands.iter().any(can_hide_as_zero))
-        || (skips_null(*operation) && operands.iter().any(can_hide))
-    {
+    if changes_zero(*operation) && operands.iter().any(can_hide_as_zero) {
         return Err(Refusal::NoRecipe {
             operation: UNNOTICED_INSIDE,
+        });
+    }
+    if skips_null(*operation) && operands.iter().any(can_hide) {
+        return Err(Refusal::NoRecipe {
+            operation: NULL_SKIPPED,
         });
     }
     let recipe = target.recipe;
@@ -79,6 +82,11 @@ fn settle_inside(
         if !used.contains(&difference) {
             used.push(difference);
         }
+    }
+    if skips_null(*operation) && used.contains(&NULL_OVER_ZERO) {
+        return Err(Refusal::NoRecipe {
+            operation: NULL_SKIPPED,
+        });
     }
     let source = never_over_zero(*operation, &operands);
     if let Operation::MayHideDivideByZero(_) = source

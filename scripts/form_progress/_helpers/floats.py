@@ -14,12 +14,15 @@ from scripts.form_progress.constants import (
     ERROR,
     ERROR_UNLESS_NAN,
     FLOAT_DIVIDE,
+    FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
+    GREATEST_FLOAT,
     INFINITY_OR_ZERO,
     KEEPS_SIGN,
     LONG_DIGITS,
     NAN,
     NEGATE_FLOAT,
+    NULLS,
     ON_ZERO,
     OUT_OF_RANGE,
     PAST,
@@ -28,6 +31,8 @@ from scripts.form_progress.constants import (
     RULE,
     SIGN,
     SIGN_FLOAT,
+    SKIPPED,
+    WINS,
     WRAPPED,
     ZERO,
 )
@@ -91,6 +96,10 @@ def worked_float(
     errors: frozenset[str] = frozenset().union(*(side.errors for side in sides))
     past: bool = any(side.past for side in sides)
     too_large: bool = any(side.too_large for side in sides)
+    if operand.operation in FLOAT_EXTREMES:
+        kept: list[float] = numbers if _answers_beside_null(step=operand, sides=sides) else []
+        found_first: float | None = _first_extreme(step=operand, numbers=kept)
+        return WorkedFloat(number=found_first, errors=errors, past=past, too_large=too_large)
     if len(numbers) != len(sides):
         return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
     if operand.operation in (AS_FLOAT, NEGATE_FLOAT):
@@ -158,6 +167,20 @@ def _from_exact(
         past=False,
         too_large=exact.too_large,
     )
+
+
+def _answers_beside_null(*, step: Step, sides: list[WorkedFloat]) -> bool:
+    return step.settings[NULLS] == SKIPPED or all(side.number is not None for side in sides)
+
+
+def _first_extreme(*, step: Step, numbers: list[float]) -> float | None:
+    """The first of the greatest or least numbers, so 0 beside -0 keeps the sign it comes with."""
+    ordered: list[float] = [number for number in numbers if not math.isnan(number)]
+    if len(ordered) < len(numbers) and (step.settings[NAN] == WINS or not ordered):
+        return math.nan
+    if not ordered:
+        return None
+    return max(ordered) if step.operation == GREATEST_FLOAT else min(ordered)
 
 
 def _without_size_or_sign(*, step: Step, number: float) -> float:
