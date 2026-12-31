@@ -153,7 +153,7 @@ fn with_all_limits(operation: Operation) -> Vec<Operation> {
 }
 
 /// Whether `node` is a 64-bit number made from an exact one. Those are zero or between 1e-76 and 1e77, so one operation on two of them stays inside the limits.
-fn is_far_inside(node: &Node) -> bool {
+pub(crate) fn is_far_inside(node: &Node) -> bool {
     matches!(
         node,
         Node::Operation {

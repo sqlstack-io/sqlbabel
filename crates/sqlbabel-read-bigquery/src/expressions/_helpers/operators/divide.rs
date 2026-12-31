@@ -3,7 +3,9 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::Function;
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
+use sqlbabel_tree::operations::models::{
+    DecimalType, DivideResult, OnZero, Operation, PastFloat, Rounding,
+};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::functions::round::is_plain;
@@ -27,7 +29,12 @@ pub(crate) fn divide(
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
     if is_float(None, left_kind, right_kind) && on_zero == OnZero::Error {
-        return float_operation(None, (left, left_kind), (right, right_kind));
+        return float_operation(
+            None,
+            (left, left_kind),
+            (right, right_kind),
+            PastFloat::ErrorOrZero,
+        );
     }
     let (Some(dividend), Some(divisor)) = (
         decimal(left_kind, right_kind),

@@ -6,6 +6,8 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::writing::models::Piece;
 
+use crate::recipes::_helpers::numbers::safe::own_function;
+
 /// The most bits of a whole number that is the same in 32-bit and 64-bit floating point, whichever numbers of that size there are.
 const SAME_IN_SINGLE: u16 = 16;
 
@@ -15,7 +17,13 @@ pub(crate) fn float_arithmetic(
     width: FloatWidth,
     past: PastFloat,
 ) -> Option<Vec<Piece>> {
-    if width != FloatWidth::Double || past != PastFloat::ErrorOrZero {
+    if width != FloatWidth::Double {
+        return None;
+    }
+    if past == PastFloat::NullOrZero {
+        return Some(own_function(operator));
+    }
+    if past != PastFloat::ErrorOrZero {
         return None;
     }
     Some(vec![

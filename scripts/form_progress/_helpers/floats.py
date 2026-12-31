@@ -33,6 +33,7 @@ from scripts.form_progress.constants import (
     NAN_WORD,
     NEGATE_FLOAT,
     NEGATIVE_ROOT,
+    NULL_OR_ZERO,
     NULLS,
     ON_ZERO,
     OUT_OF_RANGE,
@@ -191,6 +192,8 @@ def worked_float(
     found: FloatResult = float_result(
         operator=FLOAT_OPERATIONS[operand.operation], left=numbers[0], right=numbers[1], kind=kind
     )
+    if found.past and _is_null_past(step=operand, number=found.number):
+        return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
     if found.past and _fails_past(setting=operand.settings[PAST], number=found.number):
         errors |= {OUT_OF_RANGE}
     return WorkedFloat(
@@ -297,8 +300,14 @@ def _fails_on_zero(*, step: Step, numbers: list[float]) -> bool:
     )
 
 
+def _is_null_past(*, step: Step, number: float) -> bool:
+    return step.settings[PAST] == NULL_OR_ZERO and math.isinf(number)
+
+
 def _fails_past(*, setting: str, number: float) -> bool:
-    return setting != INFINITY_OR_ZERO and (setting == ERROR or math.isinf(number))
+    return setting not in (INFINITY_OR_ZERO, NULL_OR_ZERO) and (
+        setting == ERROR or math.isinf(number)
+    )
 
 
 def _float_type(*, operand: Operand, requirement: Requirement) -> FloatType:

@@ -4,7 +4,7 @@ use sqlbabel_syntax::expressions::functions::models::Function;
 use sqlbabel_tree::operations::models::{Operator, PastType};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
-use crate::expressions::_helpers::numbers::whole::{whole_arithmetic, whole_sides};
+use crate::expressions::_helpers::operators::arithmetic::arithmetic;
 use crate::expressions::_helpers::reading::typed::is_plain;
 use crate::expressions::models::Kind;
 
@@ -23,24 +23,11 @@ pub(crate) fn safe_operator(call: &Function) -> Option<Operator> {
         .map(|(_, operator)| operator)
 }
 
-/// It between two whole numbers. On a stored table Databricks turns `try_add(1, a + 1)` into `a + 2` before it runs, so a failure inside a side becomes NULL. A side that is worked out is not read.
+/// It between two numbers, which is the operator but for an answer too large.
 pub(crate) fn safe_arithmetic(
     operator: Operator,
-    (left, left_kind): (Node, Kind),
-    (right, right_kind): (Node, Kind),
+    left: (Node, Kind),
+    right: (Node, Kind),
 ) -> Result<(Node, Kind), Unread> {
-    if [&left, &right]
-        .into_iter()
-        .any(|side| matches!(side, Node::Operation { .. }))
-    {
-        return Err(Unread::Unsupported);
-    }
-    let (left_type, right_type) =
-        whole_sides(left_kind, right_kind).ok_or(Unread::UnsupportedTypes)?;
-    Ok(whole_arithmetic(
-        operator,
-        (left, left_type),
-        (right, right_type),
-        PastType::Null,
-    ))
+    arithmetic(operator, left, right, PastType::Null)
 }

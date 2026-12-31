@@ -8,7 +8,7 @@ use sqlbabel_tree::writing::models::Piece;
 use crate::recipes::_helpers::operators::product_in_parts::product_in_parts;
 
 /// The most digits a Databricks decimal holds.
-const MAX_PRECISION: u8 = 38;
+pub(crate) const MAX_PRECISION: u8 = 38;
 /// The decimals an answer past that many digits still keeps, when it has them.
 const KEPT_SCALE: u8 = 6;
 

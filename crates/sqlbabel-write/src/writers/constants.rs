@@ -9,10 +9,10 @@ pub const NULL_OVER_ZERO: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes",
 };
 
-/// Databricks's `try_divide` and BigQuery's `SAFE_DIVIDE` do not fail when an answer is too large.
+/// Databricks's `try_` functions and BigQuery's `SAFE_` ones do not fail when an answer is too large.
 pub const NULL_WHEN_LARGE: KnownDifference = KnownDifference {
     name: "NULL for an answer too large",
-    reason: "Databricks's `try_divide` and BigQuery's `SAFE_DIVIDE` give NULL when an answer has more digits than its type holds, as well as for zero. The SQL here gives NULL for zero only. It fails on such an answer, or returns the right number where its own type holds it.",
+    reason: "Databricks's `try_` functions and BigQuery's `SAFE_` ones, such as `try_divide` and `SAFE_ADD`, give NULL when an answer is too large for its type. The SQL here fails on such an answer, or returns the right number where its own type holds it.",
     largest_gap: "none: no number changes, but NULL can become an error or the right number",
 };
 
@@ -124,6 +124,8 @@ pub const LONG_DIGITS: KnownDifference = KnownDifference {
 
 /// The most digits every warehouse's decimal holds.
 pub(crate) const MAX_PRECISION: u8 = 38;
+/// The digits of a BIGNUMERIC, the widest decimal of any.
+pub(crate) const MOST_DIGITS: u8 = 76;
 /// The fewest digits before the point an answer may be narrowed to: what a 64-bit whole number holds.
 pub(crate) const FEWEST_WHOLE: u8 = 18;
 /// The fewest decimals that may stand in for PostgreSQL's.

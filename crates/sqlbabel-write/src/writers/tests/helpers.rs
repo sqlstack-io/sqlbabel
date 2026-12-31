@@ -56,30 +56,72 @@ pub(crate) fn bits_of(name: &str) -> Node {
 
 /// `a inner b`, NULL past 64 bits, then `outer 1`, which fails there.
 pub(crate) fn around_safe(inner: Operator, outer: Operator) -> Node {
+    beside_number(outer, whole_step(inner, PastType::Null), 1)
+}
+
+/// The same around a safe add, with a step beside `number` between the two.
+pub(crate) fn around_safe_beside(between: Operator, number: i64, outer: Operator) -> Node {
+    let safe = whole_step(Operator::Add, PastType::Null);
+    beside_number(outer, beside_number(between, safe, number), 1)
+}
+
+/// `node` and a written number, in a step that fails past 64 bits.
+fn beside_number(operator: Operator, node: Node, number: i64) -> Node {
+    Node::Operation {
+        operation: whole_operation(operator, PastType::Error),
+        operands: vec![node, Node::Value(Value::Integer(number))],
+    }
+}
+
+fn whole_step(operator: Operator, past: PastType) -> Node {
+    Node::Operation {
+        operation: whole_operation(operator, past),
+        operands: ["a", "b"].map(plain_column).to_vec(),
+    }
+}
+
+fn whole_operation(operator: Operator, past: PastType) -> Operation {
     let kind = WholeType {
         bits: 64,
         signed: true,
     };
-    let step = |operator: Operator, past: PastType, operands: Vec<Node>| Node::Operation {
-        operation: Operation::WholeArithmetic {
-            operator,
-            left: kind,
-            right: kind,
-            result: kind,
-            past,
+    Operation::WholeArithmetic {
+        operator,
+        left: kind,
+        right: kind,
+        result: kind,
+        past,
+    }
+}
+
+/// BigQuery's safe multiply of two floating-point columns.
+pub(crate) fn safe_float_multiply() -> Node {
+    Node::Operation {
+        operation: Operation::FloatArithmetic {
+            operator: Operator::Multiply,
+            width: FloatWidth::Double,
+            past: PastFloat::NullOrZero,
         },
-        operands,
+        operands: ["a", "b"].map(plain_column).to_vec(),
+    }
+}
+
+/// A safe add of two decimals with 38 digits, of these scales.
+pub(crate) fn safe_decimal_add(left: u8, right: u8, result: DecimalType) -> Node {
+    let side = |scale: u8| DecimalType {
+        precision: 38,
+        scale,
     };
-    let safe = step(
-        inner,
-        PastType::Null,
-        vec![plain_column("a"), plain_column("b")],
-    );
-    step(
-        outer,
-        PastType::Error,
-        vec![safe, Node::Value(Value::Integer(1))],
-    )
+    Node::Operation {
+        operation: Operation::Arithmetic {
+            operator: Operator::Add,
+            left: side(left),
+            right: side(right),
+            result,
+            steps: Steps::ExactOrNull,
+        },
+        operands: ["a", "b"].map(plain_column).to_vec(),
+    }
 }
 
 /// ClickHouse's `gcd` or `lcm` of two 64-bit columns.
@@ -103,20 +145,7 @@ pub(crate) fn clickhouse_common(of: CommonOf, past: PastType) -> Node {
 
 /// Two 64-bit whole numbers added into 64 bits.
 pub(crate) fn whole_add(past: PastType) -> Node {
-    let kind = WholeType {
-        bits: 64,
-        signed: true,
-    };
-    Node::Operation {
-        operation: Operation::WholeArithmetic {
-            operator: Operator::Add,
-            left: kind,
-            right: kind,
-            result: kind,
-            past,
-        },
-        operands: ["a", "b"].map(plain_column).to_vec(),
-    }
+    whole_step(Operator::Add, past)
 }
 
 /// ClickHouse's rounding of an unsigned column to tens, which gives 250 for 255.

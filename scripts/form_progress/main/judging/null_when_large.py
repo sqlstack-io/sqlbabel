@@ -1,4 +1,4 @@
-"""Whether a safe divide gave NULL because its answer is too large."""
+"""Whether a safe step gave NULL because its answer is too large."""
 
 from __future__ import annotations
 
@@ -6,7 +6,13 @@ from fractions import Fraction
 
 from scripts.form_progress._helpers.meaning import values_of, worked_out
 from scripts.form_progress._helpers.steps import steps_of
-from scripts.form_progress.constants import NULL_OR_TOO_LARGE, ON_ZERO, OUT_OF_RANGE
+from scripts.form_progress.constants import (
+    NULL_OR_TOO_LARGE,
+    NULL_STEPS,
+    ON_ZERO,
+    OUT_OF_RANGE,
+    STEPS,
+)
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Row, Values
 
@@ -17,13 +23,13 @@ def is_null_when_large(*, requirement: Requirement, row: Row, pair: tuple[Answer
     if own is not None or theirs is None:
         return False
     values: Values = values_of(requirement=requirement, row=row)
-    divides: list[Step] = [
+    safe: list[Step] = [
         step
         for step in steps_of(requirement.asks)
-        if step.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE
+        if step.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE or step.settings.get(STEPS) == NULL_STEPS
     ]
     if not any(
-        _is_too_large_itself(step=step, values=values, requirement=requirement) for step in divides
+        _is_too_large_itself(step=step, values=values, requirement=requirement) for step in safe
     ):
         return False
     if theirs == {"error": OUT_OF_RANGE}:

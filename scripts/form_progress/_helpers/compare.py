@@ -6,7 +6,13 @@ from decimal import Decimal
 from fractions import Fraction
 from typing import Any
 
-from scripts.form_progress._helpers.meaning import is_quotient_cut, is_wrapped, right_answer
+from scripts.form_progress._helpers.meaning import (
+    is_quotient_cut,
+    is_wrapped,
+    right_answer,
+    values_of,
+    worked_out,
+)
 from scripts.form_progress._helpers.shown import stored_columns
 from scripts.form_progress._helpers.steps import (
     is_float_answer,
@@ -109,7 +115,7 @@ def direction_outcome(
             ):
                 return WRONG
             continue
-        if _is_overflow(requirement=requirement, row=row, pair=pair):
+        if _is_overflow(requirement=requirement, row=row, pair=pair, differences=differences):
             if requirement.warehouse == target or TOO_LARGE not in differences:
                 return WRONG
             overflows = True
@@ -185,8 +191,10 @@ def _is_allowed(
     )
 
 
-def _is_overflow(*, requirement: Requirement, row: Row, pair: tuple[Answer, Answer]) -> bool:
-    """One side fails and the other gives the right answer, and a number is past its type."""
+def _is_overflow(
+    *, requirement: Requirement, row: Row, pair: tuple[Answer, Answer], differences: list[str]
+) -> bool:
+    """One side fails for a large number, the other gives the answer or what a safe step hides."""
     if {"error": OUT_OF_RANGE} not in pair:
         return False
     others: list[Fraction | None] = [
@@ -195,7 +203,19 @@ def _is_overflow(*, requirement: Requirement, row: Row, pair: tuple[Answer, Answ
         if not isinstance(answer, dict)
     ]
     right: Worked = right_answer(requirement=requirement, row=row)
-    return right.too_large and others == [right.number]
+    if not right.too_large:
+        return False
+    if others == [right.number]:
+        return True
+    if NULL_WHEN_LARGE not in differences or pair[0] != {"error": OUT_OF_RANGE}:
+        return False
+    kept: Worked = worked_out(
+        operand=requirement.asks,
+        values=values_of(requirement=requirement, row=row),
+        requirement=requirement,
+        keeps_large=True,
+    )
+    return others == [kept.number]
 
 
 def _is_null_over_zero(*, operand: Operand, values: dict[str, str | None]) -> bool:

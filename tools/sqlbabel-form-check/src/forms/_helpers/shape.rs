@@ -65,6 +65,7 @@ fn operation_shape(operation: Operation) -> Json {
             "result": decimal(result),
             "steps": match steps {
                 Steps::Exact => "exact",
+                Steps::ExactOrNull => "exact, NULL when too large",
                 Steps::Signed128 => "signed 128-bit",
             },
         }),
@@ -380,6 +381,7 @@ fn past_float(past: PastFloat) -> &'static str {
     match past {
         PastFloat::InfinityOrZero => "infinity or zero",
         PastFloat::ErrorOrZero => "error or zero",
+        PastFloat::NullOrZero => "NULL or zero",
         PastFloat::Error => "error",
     }
 }

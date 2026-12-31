@@ -4,6 +4,7 @@ use sqlbabel_tree::operations::main::operator_sql::operator_sql;
 use sqlbabel_tree::operations::models::{
     FloatOnZero, FloatSource, FloatWidth, NumberType, Operator, PastFloat, ToFloatRule,
 };
+use sqlbabel_tree::writing::main::null_past_float::null_past_float;
 use sqlbabel_tree::writing::models::Piece;
 
 /// The most digits a decimal has when both ways of rounding it always agree: its digits and its power of ten are then exact in 64 bits.
@@ -19,6 +20,13 @@ pub(crate) fn float_arithmetic(
     width: FloatWidth,
     past: PastFloat,
 ) -> Option<Vec<Piece>> {
+    if width == FloatWidth::Double && past == PastFloat::NullOrZero {
+        return Some(null_past_float(
+            operator,
+            ["isInfinite(", ")"],
+            ["isFinite(", ")"],
+        ));
+    }
     if past != PastFloat::InfinityOrZero {
         return None;
     }

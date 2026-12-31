@@ -5,7 +5,9 @@ use sqlbabel_tree::operations::models::{Operator, PastType};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::functions::round::is_plain;
-use crate::expressions::_helpers::numbers::whole::{whole_arithmetic, whole_negate, whole_sides};
+use crate::expressions::_helpers::numbers::whole::whole_negate;
+use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
+use crate::expressions::_helpers::operators::divide::is_numeric;
 use crate::expressions::models::Kind;
 
 /// Each function, and what it does.
@@ -23,33 +25,20 @@ pub(crate) fn safe_operator(call: &Function) -> Option<Operator> {
         .map(|(_, operator)| operator)
 }
 
-/// It between two whole numbers. A side that is worked out is not read: whether a failure inside it is always noticed was not measured on stored tables.
+/// It between two numbers, which is the operator but for an answer too large.
 pub(crate) fn safe_arithmetic(
     operator: Operator,
-    (left, left_kind): (Node, Kind),
-    (right, right_kind): (Node, Kind),
+    left: (Node, Kind),
+    right: (Node, Kind),
 ) -> Result<(Node, Kind), Unread> {
-    if [&left, &right]
-        .into_iter()
-        .any(|side| matches!(side, Node::Operation { .. }))
-    {
-        return Err(Unread::Unsupported);
-    }
-    let (left_type, right_type) =
-        whole_sides(left_kind, right_kind).ok_or(Unread::UnsupportedTypes)?;
-    Ok(whole_arithmetic(
-        operator,
-        (left, left_type),
-        (right, right_type),
-        PastType::Null,
-    ))
+    arithmetic(operator, left, right, PastType::Null)
 }
 
-/// `SAFE_NEGATE` of a whole-number column.
+/// `SAFE_NEGATE`. NUMERIC and FLOAT64 hold the other sign of every number, so there it is a minus sign. The lowest BIGNUMERIC gives NULL, which is not read.
 pub(crate) fn safe_negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
-    match (&value, kind) {
-        (Node::Operation { .. }, _) => Err(Unread::Unsupported),
-        (_, Kind::Whole(whole)) => Ok(whole_negate(value, whole, PastType::Null)),
-        _ => Err(Unread::UnsupportedTypes),
+    match kind {
+        Kind::Whole(whole) => Ok(whole_negate(value, whole, PastType::Null)),
+        Kind::Decimal(decimal) if !is_numeric(decimal) => Err(Unread::Unsupported),
+        _ => negate((value, kind)),
     }
 }

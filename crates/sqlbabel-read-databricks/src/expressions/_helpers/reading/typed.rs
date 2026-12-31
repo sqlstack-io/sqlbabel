@@ -3,7 +3,9 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{Function, SetQuantifier};
 use sqlbabel_syntax::expressions::names::models::Literal;
-use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, OnZero, Operator, WholeType};
+use sqlbabel_tree::operations::models::{
+    DecimalType, FloatWidth, OnZero, Operator, PastType, WholeType,
+};
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{
@@ -135,7 +137,12 @@ fn between(
     right: &Expression,
     columns: &[TypedColumn],
 ) -> Result<(Node, Kind), Unread> {
-    arithmetic(operator, typed(left, columns)?, typed(right, columns)?)
+    arithmetic(
+        operator,
+        typed(left, columns)?,
+        typed(right, columns)?,
+        PastType::Error,
+    )
 }
 
 /// Whether `call` is `name(...)` with nothing but arguments in it.

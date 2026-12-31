@@ -4,6 +4,7 @@ use sqlbabel_tree::operations::main::operator_sql::operator_sql;
 use sqlbabel_tree::operations::models::{
     FloatOnZero, FloatSource, FloatWidth, NumberType, Operator, PastFloat, ToFloatRule,
 };
+use sqlbabel_tree::writing::main::null_past_float::null_past_float;
 use sqlbabel_tree::writing::models::Piece;
 
 /// The most bits of a whole number that is the same in 32-bit and 64-bit floating point, whichever numbers of that size there are.
@@ -15,6 +16,13 @@ pub(crate) fn float_arithmetic(
     width: FloatWidth,
     past: PastFloat,
 ) -> Option<Vec<Piece>> {
+    if width == FloatWidth::Double && past == PastFloat::NullOrZero {
+        return Some(null_past_float(
+            operator,
+            ["ABS(", ") = 'inf'::FLOAT"],
+            ["ABS(", ") < 'inf'::FLOAT"],
+        ));
+    }
     if width != FloatWidth::Double || past != PastFloat::InfinityOrZero {
         return None;
     }

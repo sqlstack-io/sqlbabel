@@ -4,10 +4,18 @@ use sqlbabel_tree::operations::main::operator_sql::operator_sql;
 use sqlbabel_tree::operations::models::{
     FloatOnZero, FloatSource, FloatWidth, NumberType, Operator, PastFloat, ToFloatRule,
 };
+use sqlbabel_tree::writing::main::null_past_float::null_past_float;
 use sqlbabel_tree::writing::models::Piece;
 
 /// `+`, `-` or `*`, in the width of its operands.
 pub(crate) fn float_arithmetic(operator: Operator, past: PastFloat) -> Option<Vec<Piece>> {
+    if past == PastFloat::NullOrZero {
+        return Some(null_past_float(
+            operator,
+            ["isinf(", ")"],
+            ["isfinite(", ")"],
+        ));
+    }
     if past != PastFloat::InfinityOrZero {
         return None;
     }
