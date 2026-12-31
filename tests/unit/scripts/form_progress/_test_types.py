@@ -305,3 +305,20 @@ class LargestPairTestCase:
     pair: tuple[Answer, Answer]
     row: Row
     expected_verdict: str
+
+
+@dataclass(frozen=True)
+class PastTheTopTestCase:
+    description: str
+    target: str
+    row: Row
+    answer: Answer
+    expected_verdict: str
+
+
+@dataclass(frozen=True)
+class SameLargestTestCase:
+    description: str
+    target: str
+    differences: list[str]
+    expected_verdict: str

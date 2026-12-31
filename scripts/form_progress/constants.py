@@ -106,6 +106,7 @@ MATHS_LIMITS: dict[str, dict[str, int]] = {
         ("snowflake", "databricks", "bigquery", "postgres", "clickhouse", "duckdb"), 2
     ),
 }
+FAILS_PAST: dict[str, tuple[str, ...]] = {LONG_SIDE: ("bigquery",)}
 MAX_ULPS_NEAR_ONE: str = "measured_max_ulps_near_one"
 NEAR_ONE: float = 0.0625
 POWER_LIMITS: dict[str, tuple[int, int]] = {
