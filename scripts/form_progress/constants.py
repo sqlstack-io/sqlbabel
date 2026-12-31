@@ -78,7 +78,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     ADD: (STEPS,),
     SUBTRACT: (STEPS,),
     MULTIPLY: (STEPS,),
-    NEGATE: (),
+    NEGATE: (PAST,),
     ROUND: (DIGITS, ROUNDING),
     NEGATE_WHOLE: (PAST,),
     ROUND_WHOLE: (DIGITS, ROUNDING, PAST),

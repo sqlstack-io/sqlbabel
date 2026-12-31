@@ -9,6 +9,7 @@ from itertools import product
 from scripts.form_progress._helpers.meaning import kept_elsewhere
 from scripts.form_progress._helpers.steps import column_of, constant_of, kind_of, steps_of
 from scripts.form_progress.constants import (
+    ADD,
     AS_DECIMAL,
     AS_FLOAT,
     BESIDE_ROUNDED,
@@ -17,6 +18,7 @@ from scripts.form_progress.constants import (
     MULTIPLY,
     ROUND_FLOAT,
     ROUNDING,
+    SUBTRACT,
     WHOLE_OPERATIONS,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
@@ -36,6 +38,7 @@ from scripts.form_requirements.main.halfway_steps import halfway_steps
 from scripts.form_requirements.main.inner_rounding_cases import inner_rounding_cases
 from scripts.form_requirements.main.product_pairs import product_pairs
 from scripts.form_requirements.main.rounded_pairs import rounded_pairs
+from scripts.form_requirements.main.storage_edges import storage_edges
 from scripts.form_requirements.main.sum_pairs import sum_pairs
 from scripts.form_requirements.main.turning_points import turning_points
 from scripts.form_requirements.main.whole_extremes import whole_extremes
@@ -159,6 +162,30 @@ def rows_between_columns(*, requirement: Requirement, step: Step) -> list[Row]:
         operand=step.operands[0], requirement=requirement
     )
     rows: list[Row] = [(one, other) if first_is_left else (other, one) for one, other in texts]
+    return [row for row in rows if _are_held(requirement=requirement, row=row)]
+
+
+def rows_behind_a_minus(*, requirement: Requirement, step: Step) -> list[Row]:
+    """The rows whose sum or product no storage can hold with the other sign."""
+    names: list[str] = list(requirement.columns)
+    (operand,) = step.operands
+    if not isinstance(operand, Step) or operand.operation not in (ADD, SUBTRACT, MULTIPLY):
+        return []
+    sides: list[str | None] = [
+        column_of(operand=one, requirement=requirement) for one in operand.operands
+    ]
+    left, right, result = _decimals(
+        *(kind_of(operand=one, requirement=requirement) for one in operand.operands), operand.result
+    )
+    if sorted(map(str, sides)) != names or left is None or right is None or result is None:
+        return []
+    texts: list[tuple[str, str]] = [
+        (decimal_text(steps=one, kind=left), decimal_text(steps=other, kind=right))
+        for one, other in storage_edges(
+            operator=operand.operation, left=left, right=right, result=result
+        )
+    ]
+    rows: list[Row] = [(one, other) if sides == names else (other, one) for one, other in texts]
     return [row for row in rows if _are_held(requirement=requirement, row=row)]
 
 

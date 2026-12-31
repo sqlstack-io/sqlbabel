@@ -175,8 +175,18 @@ rounding = "half away from zero", past = "multiple below" },
 ]
 constant_type = "uint8"
 types = [{ a = "uint8", inner = "uint8", result = "uint16" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["negate"]
+sql = "-(a * b)"
+operation = "negate"
+operands = [{ operation = "multiply", operands = ["a", "b"] }]
+types = [{ a = [9, 1], b = [9, 1], inner = [9, 2], answer_type = [9, 2], past = "wraps" }]
 """
-WHOLE_NUMBERS, BESIDE_A_DECIMAL, ROUNDED, ROUNDED_THEN_DOUBLED = parse_requirements(_WHOLE_FILE)
+WHOLE_NUMBERS, BESIDE_A_DECIMAL, ROUNDED, ROUNDED_THEN_DOUBLED, NEGATED = parse_requirements(
+    _WHOLE_FILE
+)
 BESIDE_TREE: dict[str, Any] = {
     "operation": "add",
     "left": [9, 0],

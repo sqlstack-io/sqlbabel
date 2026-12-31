@@ -231,6 +231,13 @@ fn unwrapped(
             result,
             past: PastType::Error,
         },
+        Operation::Negate {
+            value,
+            past: PastType::Wraps,
+        } => Operation::Negate {
+            value,
+            past: PastType::Error,
+        },
         Operation::WholeNegate {
             value,
             result,
@@ -292,7 +299,7 @@ fn keeps_every_digit(node: &Node) -> bool {
         Node::Operation {
             operation:
                 Operation::Arithmetic { .. }
-                | Operation::Negate(_)
+                | Operation::Negate { .. }
                 | Operation::Round { .. }
                 | Operation::WholeToDecimal { .. },
             operands,
@@ -407,7 +414,7 @@ fn can_be_too_large(operation: Operation) -> bool {
         Operation::WholeToDecimal { value, result } => digits_of_whole(value)
             .is_none_or(|digits| digits > result.precision.saturating_sub(result.scale)),
         Operation::ExactDivide { .. }
-        | Operation::Negate(_)
+        | Operation::Negate { .. }
         | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::FloatNegate(_)

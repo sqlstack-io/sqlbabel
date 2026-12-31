@@ -1,7 +1,8 @@
 //! `+`, `-` and `*` between two decimals, and a minus sign before one.
 
 use sqlbabel_tree::operations::main::exact_result::exact_result;
-use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, Steps};
+use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, Steps};
+use sqlbabel_tree::tree::main::may_pass_digits::may_pass_digits;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::divide::stored_digits;
@@ -59,6 +60,34 @@ pub(crate) fn arithmetic(
     Ok((node, Kind::Decimal(result)))
 }
 
+/// Whether `value` can be the smallest number that storage for `stored` digits holds. Adding two numbers of at most that many digits stays inside every storage but the one for 38, whose smallest is -1.7 times 10 to the power 38.
+fn may_be_smallest(value: &Node, stored: u8) -> bool {
+    if let Node::Operation {
+        operation,
+        operands,
+    } = value
+    {
+        match *operation {
+            Operation::Negate { .. } => {
+                return operands.iter().any(|one| may_be_smallest(one, stored));
+            }
+            Operation::Arithmetic {
+                operator: operator @ (Operator::Add | Operator::Subtract),
+                left,
+                right,
+                ..
+            } if stored != MAX_PRECISION => {
+                let fits = exact_result(operator, left, right)
+                    .is_some_and(|exact| exact.precision <= stored.saturating_add(1));
+                return !fits || operands.iter().any(|one| may_pass_digits(one, stored));
+            }
+            _ => {}
+        }
+    }
+    may_pass_digits(value, stored)
+}
+
+/// A minus sign keeps the type. A calculation can give the smallest number the storage holds, which comes back unchanged.
 pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
     if let Kind::Float(width) = kind {
         return Ok(float_negate(value, width));
@@ -69,8 +98,16 @@ pub(crate) fn negate((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread
     let Kind::Decimal(decimal) = kind else {
         return Err(Unread::UnsupportedTypes);
     };
+    let past = if may_be_smallest(&value, stored_digits(decimal.precision)?) {
+        PastType::Wraps
+    } else {
+        PastType::Error
+    };
     let node = Node::Operation {
-        operation: Operation::Negate(decimal),
+        operation: Operation::Negate {
+            value: decimal,
+            past,
+        },
         operands: vec![value],
     };
     Ok((node, kind))
