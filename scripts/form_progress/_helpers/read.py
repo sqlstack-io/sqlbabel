@@ -15,11 +15,14 @@ from scripts.form_progress.constants import (
     DEFAULTS,
     DIVIDE,
     FLOAT,
+    FLOAT_CHECKS,
     HIDES,
     REQUIREMENTS_DIRECTORY,
     RULE,
     SAME_VALUE,
     SETTINGS,
+    TRUTH,
+    TRUTH_AS_NUMBER,
     UPPER_CASE_NAMES,
     WAREHOUSES,
 )
@@ -34,8 +37,8 @@ from scripts.form_progress.models import (
 )
 from scripts.form_progress.types import Operand
 from scripts.form_requirements._helpers.wholes import whole_type
-from scripts.form_requirements.models import DecimalType, FloatType
-from scripts.form_requirements.types import NumberType
+from scripts.form_requirements.models import DecimalType, FloatType, TruthType, WholeType
+from scripts.form_requirements.types import AnswerType, NumberType
 
 
 def read_requirements(*, root: Path) -> dict[str, tuple[Requirement, ...]]:
@@ -84,7 +87,7 @@ def parse_requirements(text: str) -> tuple[Requirement, ...]:
                     asks=_asks(entry=entry, types=types, upper=upper),
                     columns=_columns(types=types, upper=upper),
                     constant_type=number_type(entry.get("constant_type")),
-                    answer_type=number_type(types.get("answer_type", types.get("result"))),
+                    answer_type=answer_type(types.get("answer_type", types.get("result"))),
                 )
             )
     return tuple(found)
@@ -115,6 +118,11 @@ def number_type(value: Any) -> NumberType | None:
     if isinstance(value, str) and value.startswith(FLOAT):
         return FloatType(int(value.removeprefix(FLOAT)))
     return whole_type(value) if isinstance(value, str) else DecimalType(*value)
+
+
+def answer_type(value: Any) -> AnswerType | None:
+    """A number's type, or `truth` for true and false."""
+    return TruthType() if value == TRUTH else number_type(value)
 
 
 def _asks(*, entry: dict[str, Any], types: dict[str, Any], upper: bool) -> Operand:
@@ -163,7 +171,7 @@ def _operand(
         settings=entry | table,
         hides=table.get(HIDES),
     )
-    return replace(step, answer_type=number_type(types.get("inner_type")))
+    return replace(step, answer_type=answer_type(types.get("inner_type")))
 
 
 def _converted(
@@ -171,6 +179,8 @@ def _converted(
 ) -> Operand:
     """The operand turned into this decimal, or into floating point, where the types say so."""
     if rule is not None:
+        if not isinstance(answer_type(result), FloatType):
+            result = f"{FLOAT}64"
         return _step(operation=AS_FLOAT, operands=(operand,), result=result, settings={RULE: rule})
     if decimal is None:
         return operand
@@ -185,11 +195,17 @@ def _step(
     settings: dict[str, Any],
     hides: str | None = None,
 ) -> Step:
+    kind: AnswerType | None = answer_type(result)
+    if operation in FLOAT_CHECKS and isinstance(kind, WholeType):
+        check: Step = _step(
+            operation=operation, operands=operands, result=TRUTH, settings=settings, hides=hides
+        )
+        return Step(operation=TRUTH_AS_NUMBER, operands=(check,), result=kind, settings={})
     names: tuple[str, ...] = SETTINGS[operation]
     return Step(
         operation=operation,
         operands=operands,
-        result=number_type(result),
+        result=kind,
         settings={name: settings.get(name, DEFAULTS.get(name)) for name in names},
         hides=hides,
     )
@@ -217,6 +233,6 @@ def _answers(*, path: Path) -> AnswerFile:
             raise ConflictingAnswersError(f"{path}: two answers for {entry['sql']} on {columns}")
         saved[key] = SavedAnswers(
             answers=dict(zip(rows, entry["answers"], strict=True)),
-            answer_type=number_type(entry.get("answer_type")),
+            answer_type=answer_type(entry.get("answer_type")),
         )
     return AnswerFile(saved=saved)

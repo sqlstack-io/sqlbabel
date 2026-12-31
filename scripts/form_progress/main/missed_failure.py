@@ -16,6 +16,7 @@ from scripts.form_progress.constants import (
     MISSED_ZERO,
     NEGATIVE_ROOT,
     ON_ZERO,
+    TRUTHS,
 )
 from scripts.form_progress.models import Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Answer, Row, Values
@@ -27,7 +28,7 @@ def missed_failure(
 ) -> str | None:
     """The difference that explains the source's NULL, or marked 0, where the other one failed."""
     own, theirs = pair
-    if isinstance(own, dict) or (own is not None and float(own)):
+    if isinstance(own, dict) or own in TRUTHS or (own is not None and float(own)):
         return None
     values: Values = values_of(requirement=requirement, row=row)
     marked: list[Step] = [step for step in steps_of(requirement.asks) if step.hides]

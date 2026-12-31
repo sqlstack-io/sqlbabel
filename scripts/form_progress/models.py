@@ -7,7 +7,7 @@ from fractions import Fraction
 from typing import Any
 
 from scripts.form_progress.types import Answer, Operand, Row
-from scripts.form_requirements.types import NumberType
+from scripts.form_requirements.types import AnswerType, NumberType
 
 
 @dataclass(frozen=True)
@@ -16,10 +16,10 @@ class Step:
 
     operation: str
     operands: tuple[Operand, ...]
-    result: NumberType | None
+    result: AnswerType | None
     settings: dict[str, Any] = field(hash=False)
     hides: str | None = None
-    answer_type: NumberType | None = None
+    answer_type: AnswerType | None = None
 
 
 @dataclass(frozen=True)
@@ -33,7 +33,7 @@ class Requirement:
     asks: Operand
     columns: dict[str, NumberType]
     constant_type: NumberType | None
-    answer_type: NumberType | None
+    answer_type: AnswerType | None
 
 
 @dataclass(frozen=True)
@@ -79,7 +79,7 @@ class SavedAnswers:
     """What one real warehouse answered for one expression, by its input row."""
 
     answers: dict[Row, Answer]
-    answer_type: NumberType | None
+    answer_type: AnswerType | None
 
 
 @dataclass(frozen=True)

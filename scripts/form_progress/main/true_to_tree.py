@@ -6,18 +6,17 @@ from fractions import Fraction
 
 from scripts.form_progress._helpers.floats import float_answer, is_answer
 from scripts.form_progress._helpers.meaning import values_of, worked_out
-from scripts.form_progress._helpers.steps import kind_of, steps_of
+from scripts.form_progress._helpers.steps import is_float_answer, steps_of
 from scripts.form_progress.constants import POWER_LIMITS
 from scripts.form_progress.main.must_fail import must_fail
 from scripts.form_progress.main.power_steps import power_steps
 from scripts.form_progress.models import Requirement, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Row
-from scripts.form_requirements.models import FloatType
 
 
 def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
     """Whether the warehouse's own answer is the required one, to the last bit but for a power."""
-    if not isinstance(kind_of(operand=requirement.asks, requirement=requirement), FloatType):
+    if not is_float_answer(operand=requirement.asks, requirement=requirement):
         return _is_exact_answer(requirement=requirement, row=row, own=own)
     worked: WorkedFloat = float_answer(requirement=requirement, row=row)
     if isinstance(own, dict):

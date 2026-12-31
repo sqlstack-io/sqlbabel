@@ -54,7 +54,7 @@ from scripts.form_requirements.models import (
     RoundingPair,
     WholeType,
 )
-from scripts.form_requirements.types import NumberType
+from scripts.form_requirements.types import AnswerType, NumberType
 
 
 def extreme_values(*, requirement: Requirement, name: str) -> tuple[str | None, ...]:
@@ -292,8 +292,8 @@ def _nested(requirement: Requirement) -> NestedDivide | None:
 def _texts(
     *,
     step: Step,
-    left: NumberType | None,
-    right: NumberType | None,
+    left: AnswerType | None,
+    right: AnswerType | None,
     written: tuple[Decimal | None, Decimal | None] = (None, None),
 ) -> list[tuple[str, str]]:
     """The pairs of an operation's two sides, one of which the expression may have written."""
@@ -331,7 +331,7 @@ def _texts(
     ]
 
 
-def _decimals(*kinds: NumberType | None) -> list[DecimalType | None]:
+def _decimals(*kinds: AnswerType | None) -> list[DecimalType | None]:
     return [kind if isinstance(kind, DecimalType) else None for kind in kinds]
 
 
@@ -353,7 +353,7 @@ def _is_held(*, kind: NumberType, value: str) -> bool:
 
 
 def cut_pairs(
-    *, dividend: NumberType, divisor: NumberType, written: Decimal | None, result: NumberType | None
+    *, dividend: NumberType, divisor: NumberType, written: Decimal | None, result: AnswerType | None
 ) -> list[tuple[str, str]]:
     """Multiples of the divisor and one last digit either side, in every pair of signs that fits."""
     steps: int | None = None if written is None else abs(int(written.scaleb(_scale(divisor))))
@@ -399,11 +399,11 @@ def _above_zero(
     return found
 
 
-def _scale(kind: NumberType) -> int:
+def _scale(kind: AnswerType) -> int:
     return kind.scale if isinstance(kind, DecimalType) else 0
 
 
-def _largest(kind: NumberType | None) -> int:
+def _largest(kind: AnswerType | None) -> int:
     """In steps of last decimals."""
     if isinstance(kind, WholeType):
         return whole_limits(kind)[1]
