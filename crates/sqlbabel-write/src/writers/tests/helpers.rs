@@ -488,6 +488,27 @@ pub(crate) fn missed_root(number: Node) -> Node {
     }
 }
 
+/// What is left of `dividend` over `divisor`, or NULL over zero, marked as BigQuery reads it where a number too large may go unnoticed.
+pub(crate) fn missed_large(dividend: Node, divisor: Node) -> Node {
+    let whole = NumberType::Whole(WholeType {
+        bits: 64,
+        signed: true,
+    });
+    Node::Operation {
+        operation: Operation::MayHideFailure(Hides::BesideNull),
+        operands: vec![Node::Operation {
+            operation: Operation::Remainder {
+                dividend: whole,
+                divisor: whole,
+                result: whole,
+                sign: RemainderSign::Dividend,
+                on_zero: OnZero::Null,
+            },
+            operands: vec![dividend, divisor],
+        }],
+    }
+}
+
 /// ClickHouse's minus sign before `value`.
 pub(crate) fn wrapping_negate(value: Node) -> Node {
     Node::Operation {

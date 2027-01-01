@@ -93,6 +93,13 @@ pub const MISSED_ROOT: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes, but NULL can become an error",
 };
 
+/// BigQuery and Databricks can answer NULL without noticing that a number beside a divisor that becomes NULL is too large.
+pub const MISSED_LARGE: KnownDifference = KnownDifference {
+    name: "number too large that went unnoticed",
+    reason: "BigQuery and Databricks can return NULL where the divisor is NULL, or a zero that the query turns into NULL, without noticing that the number being divided is too large for its type. BigQuery was seen to do it for `MOD` in a table of one row, and Databricks for both on values written in the query. The SQL here always fails on such a number.",
+    largest_gap: "none: no number changes, but NULL can become an error",
+};
+
 /// No warehouse promises the last digits of a power, so no two of them always agree.
 pub const POWER_DIGITS: KnownDifference = KnownDifference {
     name: "last digits of a power",

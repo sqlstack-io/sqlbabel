@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 from scripts.form_progress._helpers.floats import worked_float
 from scripts.form_progress._helpers.meaning import values_of, worked_out
 from scripts.form_progress._helpers.steps import kind_of, steps_of
@@ -12,12 +14,16 @@ from scripts.form_progress.constants import (
     ERROR,
     ERROR_EVEN_FOR_NULL,
     FLOAT_DIVIDE,
+    MISSED_LARGE,
     MISSED_ROOT,
     MISSED_ZERO,
     NEGATIVE_ROOT,
     ON_ZERO,
+    OUT_OF_RANGE,
     TRUTHS,
 )
+from scripts.form_progress.main.judging.child_fails import child_fails
+from scripts.form_progress.main.judging.goes_unnoticed import goes_unnoticed
 from scripts.form_progress.models import Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Answer, Row, Values
 from scripts.form_requirements.models import FloatType
@@ -37,6 +43,18 @@ def missed_failure(
             _hides_a_root(step=step, values=values, requirement=requirement) for step in marked
         )
         return MISSED_ROOT if is_missed else None
+    if theirs == {"error": OUT_OF_RANGE}:
+        for step in marked:
+            sides: list[tuple[Fraction | None, bool]] = [
+                (
+                    worked_out(operand=side, values=values, requirement=requirement).number,
+                    child_fails(operand=side, values=values, requirement=requirement),
+                )
+                for side in step.operands
+            ]
+            if own is None and goes_unnoticed(step=step, sides=sides, requirement=requirement):
+                return MISSED_LARGE
+        return None
     if theirs != {"error": DIVIDE_BY_ZERO}:
         return None
     inside: list[Step] = []

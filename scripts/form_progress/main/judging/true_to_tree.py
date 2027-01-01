@@ -8,6 +8,7 @@ from scripts.form_progress._helpers.floats import float_answer, is_answer
 from scripts.form_progress._helpers.meaning import divides_by_zero, values_of, worked_out
 from scripts.form_progress._helpers.steps import is_float_answer, steps_of
 from scripts.form_progress.constants import (
+    BESIDE_ZERO,
     FAILS,
     NULL_PAST,
     NULL_STEPS,
@@ -74,7 +75,7 @@ def _is_exact_answer(*, requirement: Requirement, row: Row, own: Answer) -> bool
     if own is None or worked.number is not None:
         return (None if own is None else Fraction(own)) == worked.number
     return any(
-        step.result is None or (step.hides is not None and not Fraction(own))
+        step.result is None or (step.hides == BESIDE_ZERO and not Fraction(own))
         for step in steps_of(requirement.asks)
     )
 

@@ -27,6 +27,7 @@ from scripts.form_progress.constants import (
     EXTREMES,
     KNOWN_DIFFERENCE,
     MISSED_FAILURES,
+    MISSED_LARGE,
     NOT_READ,
     NOT_TESTED,
     NULL_OVER_ZERO,
@@ -126,6 +127,11 @@ def direction_outcome(
             ):
                 return WRONG
             continue
+        missed: str | None = missed_failure(requirement=requirement, row=row, pair=pair)
+        if missed in differences:
+            continue
+        if missed == MISSED_LARGE:
+            return WRONG
         if _is_overflow(
             requirement=requirement, row=row, pair=pair, target=target, differences=differences
         ):
@@ -186,8 +192,6 @@ def _is_allowed(
 ) -> bool:
     """Whether a difference the writer named covers these two answers."""
     own, theirs = pair
-    if missed_failure(requirement=requirement, row=row, pair=pair) in differences:
-        return True
     if NULL_WHEN_LARGE in differences and is_null_when_large(
         requirement=requirement, row=row, pair=pair
     ):

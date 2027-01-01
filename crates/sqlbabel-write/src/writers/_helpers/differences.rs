@@ -17,6 +17,7 @@ use sqlbabel_tree::tree::main::can_overflow::can_overflow;
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::is_written_number::is_written_number;
 use sqlbabel_tree::tree::main::nulls_divisor::nulls_divisor;
+use sqlbabel_tree::tree::main::overflows_beside_zero::overflows_beside_zero;
 use sqlbabel_tree::tree::main::regroups::regroups;
 use sqlbabel_tree::tree::models::Node;
 use sqlbabel_tree::writing::errors::Refusal;
@@ -42,10 +43,10 @@ use crate::writers::_helpers::replacement::fails_unneeded;
 use crate::writers::_helpers::within_type::within_type;
 use crate::writers::constants::{
     COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MATHS_DIGITS, MAX_PRECISION,
-    MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO, NULL_SKIPPED,
-    NULL_WHEN_LARGE, OVER_NULL, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS, REGROUPED,
-    ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE,
-    WRAPPED_PMOD, WRAPPED_ROUNDING,
+    MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO,
+    NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL, POWER_DIGITS, POWER_INSIDE, QUOTIENT_DECIMALS,
+    REGROUPED, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE, WRAPPED,
+    WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -128,7 +129,7 @@ fn settle_inside(
     if let Operation::MayHideFailure(_) = source
         && let [noticing] = operands.as_slice()
     {
-        for difference in missed_failures(noticing) {
+        for difference in missed_failures(noticing, misses_large(node)) {
             used = with_difference(used, difference, source, target)?;
         }
         return Ok((noticing.clone(), used));
@@ -306,19 +307,33 @@ fn worked_out_otherwise(
     (warehouse == Warehouse::Databricks && regroups(operator, past, operands)).then_some(REGROUPED)
 }
 
+/// Whether `mark` is around a step that may miss a number too large. Asked of the step as it was read, because a warehouse may write it in a larger type.
+fn misses_large(mark: &Node) -> bool {
+    let Node::Operation { operands, .. } = mark else {
+        return false;
+    };
+    operands.iter().any(|marked| {
+        matches!(marked, Node::Operation { operation, operands }
+            if matches!(operands.as_slice(), [left, right] if overflows_beside_zero(*operation, left, right)))
+    })
+}
+
 /// The differences that a failure missed inside a marked step makes. The step's own failure is never missed.
-fn missed_failures(marked: &Node) -> Vec<KnownDifference> {
+fn missed_failures(marked: &Node, has_large: bool) -> Vec<KnownDifference> {
     let sides = match marked {
         Node::Operation { operands, .. } => operands.as_slice(),
         _ => &[],
     };
     let has_root = sides.iter().any(can_fail_below_zero);
     let mut missed: Vec<KnownDifference> = Vec::new();
-    if !has_root || sides.iter().any(can_divide_by_zero) {
+    if !(has_root || has_large) || sides.iter().any(can_divide_by_zero) {
         missed.push(MISSED_ZERO);
     }
     if has_root {
         missed.push(MISSED_ROOT);
+    }
+    if has_large {
+        missed.push(MISSED_LARGE);
     }
     missed
 }

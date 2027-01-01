@@ -92,7 +92,11 @@ as:
   inside the marked operand is over zero. An add or subtract around a marked multiply would make another number of that
   0, and floating point can make NaN of it, so both are refused. The failure of a square root below zero can go unnoticed
   in the same places, but only as NULL, and only where another side of the same marked step is NULL. That is the known difference
-  "square root of a negative number that went unnoticed".
+  "square root of a negative number that went unnoticed". A third failure can too: a dividend too large for its type, in a
+  marked whole-number divide or remainder with `on_zero = "NULL"`, beside a divisor that is NULL or 0. BigQuery was seen
+  to miss it for `MOD` in a table of one row, and never for `DIV`. Databricks was seen to miss it for both on values
+  written in the query, and never on a stored table. That is the known difference "number too large that went
+  unnoticed", and only the source's NULL beside the other one's failure is excused by it.
 - `past = "wraps"`: on ClickHouse, a whole-number answer outside its type wraps round to a wrong one
   without an error. `past = "multiple below"` is what it does when it rounds an unsigned number: 255 to tens is
   250, not 260. Other warehouses must then give the right number, which is the known difference "ClickHouse

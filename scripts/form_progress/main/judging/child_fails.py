@@ -17,6 +17,7 @@ from scripts.form_progress.constants import (
     STEPS,
     SUBTRACT,
 )
+from scripts.form_progress.main.judging.goes_unnoticed import goes_unnoticed
 from scripts.form_progress.main.judging.has_room import has_room
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand, Values
@@ -39,6 +40,8 @@ def child_fails(
         for one in operand.operands
     ]
     if any(number is None and not fails for number, fails in sides):
+        return False
+    if target is None and goes_unnoticed(step=operand, sides=sides, requirement=requirement):
         return False
     if any(fails for _, fails in sides):
         return True

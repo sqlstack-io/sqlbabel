@@ -104,6 +104,19 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "databricks"
+features = ["db.functions.div"]
+sql = "(a - 1) DIV nullif(b, 0)"
+operation = "whole-number divide"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "1"] }, "b"]
+on_zero = "NULL"
+hides = "beside NULL"
+constant_type = "int32"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
 warehouse = "bigquery"
 features = ["bq.functions.mathematical.div"]
 sql = "DIV(a, b)"
@@ -142,6 +155,18 @@ on_zero = "NULL"
 types = [
   { a = "int64", b = "int64", result = "int64" },
   { a = [10, 2], b = [5, 2], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "DIV(a - 1, NULLIF(b, 0))"
+operation = "whole-number divide"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "1"] }, "b"]
+on_zero = "NULL"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
 ]
 
 [[requirement]]
@@ -292,4 +317,16 @@ on_zero = "NULL"
 types = [
   { a = "int32", b = "int32", result = "int32" },
   { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.numeric.op-slash-slash"]
+sql = "(a - 1) // nullif(b, 0)"
+operation = "whole-number divide"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "1"] }, "b"]
+on_zero = "NULL"
+constant_type = "int64"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
 ]
