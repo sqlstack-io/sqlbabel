@@ -7,6 +7,7 @@ from fractions import Fraction
 from typing import Any
 
 from scripts.form_progress._helpers.meaning import (
+    is_only_held,
     is_quotient_cut,
     is_wrapped,
     right_answer,
@@ -302,6 +303,12 @@ def _is_overflow(
     ):
         return False
     values: Values = values_of(requirement=requirement, row=row)
+    if (
+        pair[0] is None
+        and target in HOLDS_PAST_ITS_DIGITS
+        and is_only_held(requirement=requirement, values=values)
+    ):
+        return False
     if others != [None] and counts_too_large(requirement=requirement, values=values):
         return False
     if others == [right.number]:

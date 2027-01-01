@@ -31,7 +31,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             left,
             right,
             result,
-            steps: Steps::Exact,
+            steps: Steps::Exact | Steps::HeldIn128,
         } => arithmetic(operator, left, right, result),
         Operation::Arithmetic {
             operator,
@@ -59,7 +59,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::ToWhole { .. }
         | Operation::ToDecimal { .. }
         | Operation::WholeWithin(_)
-        | Operation::DecimalWithin(_)
+        | Operation::DecimalWithin { .. }
         | Operation::WholeArithmetic {
             past: PastType::Null,
             ..

@@ -76,6 +76,7 @@ fn operation_shape(operation: Operation) -> Json {
             "steps": match steps {
                 Steps::Exact => "exact",
                 Steps::ExactOrNull => "exact, NULL when too large",
+                Steps::HeldIn128 => "exact, held in 128 bits",
                 Steps::Signed128 => "signed 128-bit",
             },
         }),
@@ -270,7 +271,7 @@ fn operation_shape(operation: Operation) -> Json {
             "null": cast_null(null),
         }),
         Operation::WholeWithin(kind) => json!({"value": whole(kind)}),
-        Operation::DecimalWithin(kind) => json!({"value": decimal(kind)}),
+        Operation::DecimalWithin { kind, .. } => json!({"value": decimal(kind)}),
         Operation::WholeReplace {
             value,
             replaced,

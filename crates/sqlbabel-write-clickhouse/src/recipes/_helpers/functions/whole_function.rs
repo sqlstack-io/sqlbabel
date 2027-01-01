@@ -1,7 +1,7 @@
 //! `whole_function`: ClickHouse's SQL for the functions of whole numbers alone, and for a bucket number.
 
 use sqlbabel_tree::operations::main::sql::replaced_whole::replaced_whole;
-use sqlbabel_tree::operations::models::{DecimalType, Operation};
+use sqlbabel_tree::operations::models::{DecimalEnd, DecimalType, Operation};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::bucket::bucket;
@@ -22,7 +22,10 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
         Operation::Common { .. } => gcd_lcm(operation),
         Operation::WholeDigits { .. } => whole_digits(operation),
         Operation::WholeReplace { replaced, with, .. } => Some(replaced_whole(replaced, with)),
-        Operation::DecimalWithin(kind) => decimal_within(kind),
+        Operation::DecimalWithin {
+            kind,
+            end: DecimalEnd::Digits,
+        } => decimal_within(kind),
         Operation::ToWhole {
             value,
             result,

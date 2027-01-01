@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::replaced_whole::replaced_whole;
 use sqlbabel_tree::operations::main::sql::whole_within::whole_within;
-use sqlbabel_tree::operations::models::{CastNull, Operation, PastType};
+use sqlbabel_tree::operations::models::{CastNull, DecimalEnd, DecimalType, Operation, PastType};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::bucket::bucket;
@@ -41,7 +41,14 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
             whole_within(kind, [true, true], filled("ERROR('number out of range')"))
                 .map(with_long_numbers)
         }
-        Operation::DecimalWithin(kind) => Some(vec![
+        Operation::DecimalWithin {
+            kind,
+            end: DecimalEnd::Signed128,
+        } => Some(held_in_128(kind)),
+        Operation::DecimalWithin {
+            kind,
+            end: DecimalEnd::Digits,
+        } => Some(vec![
             Piece::Sql("CASE WHEN ABS("),
             Piece::Operand(0),
             Piece::Sql(") >= BIGNUMERIC '"),
@@ -63,6 +70,35 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
         } => to_decimal(value, result),
         _ => None,
     }
+}
+
+/// The operand, or a failure past signed 128 bits of its last decimals.
+fn held_in_128(kind: DecimalType) -> Vec<Piece> {
+    let decimals = || {
+        if kind.scale == 0 {
+            vec![]
+        } else {
+            vec![Piece::Sql("e-"), Piece::Number(kind.scale.into())]
+        }
+    };
+    let mut pieces = vec![
+        Piece::Sql("CASE WHEN "),
+        Piece::Operand(0),
+        Piece::Sql(" NOT BETWEEN BIGNUMERIC '-"),
+        Piece::Number(i128::MIN.unsigned_abs()),
+    ];
+    pieces.extend(decimals());
+    pieces.extend([
+        Piece::Sql("' AND BIGNUMERIC '"),
+        Piece::Number(i128::MAX.unsigned_abs()),
+    ]);
+    pieces.extend(decimals());
+    pieces.extend([
+        Piece::Sql("' THEN ERROR('number out of range') ELSE "),
+        Piece::Operand(0),
+        Piece::Sql(" END"),
+    ]);
+    pieces
 }
 
 /// BigQuery reads bare digits as an INT64, and fails on more than one holds. A longer number is written as a BIGNUMERIC.

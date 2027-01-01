@@ -12,6 +12,7 @@ from scripts.form_progress.constants import (
     AS_FLOAT,
     BUCKET_FLOAT,
     CAST_DECIMAL,
+    DIVIDES,
     MULTIPLE_BELOW,
     MULTIPLY,
     NEGATE,
@@ -19,7 +20,6 @@ from scripts.form_progress.constants import (
     NULL_ON_ZERO,
     ON_ZERO,
     PAST,
-    REMAINDER,
     REST_SIGN,
     ROUND,
     ROUNDED_DOWN,
@@ -29,7 +29,6 @@ from scripts.form_progress.constants import (
     TEXT,
     TRUTH,
     TRUTH_AS_NUMBER,
-    WHOLE_DIVIDE,
     WRAPPED,
     WRAPPED_PMOD,
     WRAPPED_ROUNDING,
@@ -103,15 +102,16 @@ def shape_of(kind: AnswerType) -> list[int] | str:
     return whole_name(kind) if isinstance(kind, WholeType) else [kind.precision, kind.scale]
 
 
-def nulls_divisor(*, step: Step, requirement: Requirement) -> bool:
-    """Whether it turns a zero divisor into NULL. Not for decimals, which are not measured yet."""
-    return (
-        step.operation in (WHOLE_DIVIDE, REMAINDER)
-        and step.settings[ON_ZERO] == NULL_ON_ZERO
-        and all(
-            isinstance(kind_of(operand=side, requirement=requirement), WholeType)
-            for side in step.operands
-        )
+def nulls_divisor(step: Step) -> bool:
+    """Whether it divides exact numbers and turns a zero divisor into NULL."""
+    return step.operation in DIVIDES and step.settings[ON_ZERO] == NULL_ON_ZERO
+
+
+def divides_wholes(*, step: Step, requirement: Requirement) -> bool:
+    """Whether both sides of a divide are whole numbers."""
+    return all(
+        isinstance(kind_of(operand=side, requirement=requirement), WholeType)
+        for side in step.operands
     )
 
 

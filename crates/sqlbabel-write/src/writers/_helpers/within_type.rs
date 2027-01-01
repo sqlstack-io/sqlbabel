@@ -2,7 +2,8 @@
 
 use sqlbabel_tree::operations::main::exact::passed_ends::passed_ends;
 use sqlbabel_tree::operations::models::{
-    DecimalType, NumberType, Operation, PastRounding, PastType, Steps, WholeType,
+    DecimalEnd, DecimalType, NumberType, Operation, Operator, PastRounding, PastType, Steps,
+    WholeType,
 };
 use sqlbabel_tree::tree::main::nulls_divisor::nulls_divisor;
 use sqlbabel_tree::tree::models::Node;
@@ -72,16 +73,20 @@ fn held(node: &Node, warehouse: Warehouse) -> Node {
     };
     if matches!(
         operation,
-        Operation::WholeWithin(_) | Operation::DecimalWithin(_)
+        Operation::WholeWithin(_) | Operation::DecimalWithin { .. }
     ) {
         return node.clone();
     }
     let inside = Node::Operation {
         operation: *operation,
-        operands: operands
-            .iter()
-            .map(|operand| held(operand, warehouse))
-            .collect(),
+        operands: lined_up(
+            *operation,
+            operands
+                .iter()
+                .map(|operand| held(operand, warehouse))
+                .collect(),
+            warehouse,
+        ),
     };
     match failing_type(*operation) {
         Some(kind) if can_be_too_large(*operation) && is_wider(warehouse, kind) => {
@@ -95,7 +100,14 @@ fn held(node: &Node, warehouse: Warehouse) -> Node {
                 if can_be_too_large(*operation) && holds_more(*operation, kind, warehouse) =>
             {
                 Node::Operation {
-                    operation: Operation::DecimalWithin(kind),
+                    operation: Operation::DecimalWithin {
+                        kind,
+                        end: if held_in_128(*operation) {
+                            DecimalEnd::Signed128
+                        } else {
+                            DecimalEnd::Digits
+                        },
+                    },
                     operands: vec![inside],
                 }
             }
@@ -104,23 +116,66 @@ fn held(node: &Node, warehouse: Warehouse) -> Node {
     }
 }
 
-/// Whether `warehouse` gives some numbers past `kind` without an error: a BIGNUMERIC has one digit more, and the 128 bits that Snowflake and ClickHouse keep 38 digits in hold up to 1.7e38. ClickHouse's own steps are left as they are.
+/// The sides of an add or a subtract. One that has more digits before the point than the answer's type fails past that type where `warehouse` adds it up in a longer one: the source gives it the answer's decimals first.
+fn lined_up(operation: Operation, operands: Vec<Node>, warehouse: Warehouse) -> Vec<Node> {
+    let Operation::Arithmetic {
+        operator: Operator::Add | Operator::Subtract,
+        left,
+        right,
+        result,
+        steps: Steps::Exact | Steps::HeldIn128,
+    } = operation
+    else {
+        return operands;
+    };
+    let whole = |kind: DecimalType| kind.precision.saturating_sub(kind.scale);
+    let is_longer = |kind: DecimalType| {
+        result.precision == MAX_PRECISION
+            && whole(kind) > whole(result)
+            && matches!(
+                warehouse,
+                Warehouse::BigQuery | Warehouse::ClickHouse | Warehouse::Postgres
+            )
+    };
+    operands
+        .into_iter()
+        .zip([left, right])
+        .map(|(operand, kind)| {
+            if is_longer(kind) {
+                Node::Operation {
+                    operation: Operation::DecimalWithin {
+                        kind: result,
+                        end: DecimalEnd::Digits,
+                    },
+                    operands: vec![operand],
+                }
+            } else {
+                operand
+            }
+        })
+        .collect()
+}
+
+/// Whether `warehouse` gives some numbers past `kind` without an error: a BIGNUMERIC has one digit more, and the 128 bits that Snowflake and ClickHouse keep 38 digits in hold up to 1.7e38. A type of more digits is BIGNUMERIC's own, which holds up to 5.7e38 and fails past that by itself. ClickHouse's own steps are left as they are.
 fn holds_more(operation: Operation, kind: DecimalType, warehouse: Warehouse) -> bool {
     match warehouse {
-        Warehouse::BigQuery => true,
-        Warehouse::Snowflake => kind.precision == MAX_PRECISION,
-        Warehouse::ClickHouse => {
-            kind.precision == MAX_PRECISION
-                && !matches!(
-                    operation,
-                    Operation::Arithmetic {
-                        steps: Steps::Signed128,
-                        ..
-                    }
-                )
+        Warehouse::BigQuery => kind.precision <= MAX_PRECISION,
+        Warehouse::Snowflake | Warehouse::ClickHouse => {
+            kind.precision == MAX_PRECISION && !held_in_128(operation)
         }
         _ => false,
     }
+}
+
+/// Whether `operation` keeps what fits signed 128 bits, as Snowflake and ClickHouse do by themselves.
+fn held_in_128(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::Arithmetic {
+            steps: Steps::HeldIn128 | Steps::Signed128,
+            ..
+        }
+    )
 }
 
 /// The decimal type past which `operation` fails or wraps round, if it has one.
@@ -128,7 +183,7 @@ fn failing_decimal(operation: Operation) -> Option<DecimalType> {
     match operation {
         Operation::Arithmetic {
             result,
-            steps: Steps::Exact | Steps::Signed128,
+            steps: Steps::Exact | Steps::HeldIn128 | Steps::Signed128,
             ..
         }
         | Operation::Round {

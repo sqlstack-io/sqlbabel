@@ -1,9 +1,10 @@
-//! `can_overflow`: whether working out a whole number can fail because its type does not hold the answer.
+//! `can_overflow`: whether working out an exact number can fail because its type does not hold the answer.
 
 use crate::operations::main::exact::exact_whole::exact_whole;
 use crate::operations::main::exact::holds_whole::holds_whole;
 use crate::operations::main::exact::passed_ends::passed_ends;
-use crate::operations::models::{NumberType, Operation, PastRounding, PastType};
+use crate::operations::main::exact::passes_digits::passes_digits;
+use crate::operations::models::{NumberType, Operation, PastRounding, PastType, Steps};
 use crate::tree::models::Node;
 
 /// Whether `node`, or anything inside it, is such a step. An add, a subtract or a multiply whose type holds every answer is not.
@@ -29,6 +30,14 @@ pub fn can_overflow(node: &Node) -> bool {
             past: PastType::Error,
             ..
         } => passed_ends(value, result) != [false, false],
+        Operation::Arithmetic {
+            steps: Steps::Exact | Steps::HeldIn128 | Steps::Signed128,
+            ..
+        }
+        | Operation::Round {
+            past: PastRounding::Error,
+            ..
+        } => passes_digits(*operation),
         Operation::WholeNegate {
             past: PastType::Error,
             ..
@@ -47,7 +56,7 @@ pub fn can_overflow(node: &Node) -> bool {
             ..
         }
         | Operation::WholeWithin(_)
-        | Operation::DecimalWithin(_) => true,
+        | Operation::DecimalWithin { .. } => true,
         _ => false,
     };
     itself || operands.iter().any(can_overflow)

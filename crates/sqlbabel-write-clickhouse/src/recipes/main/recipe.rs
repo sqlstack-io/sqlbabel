@@ -40,7 +40,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             left,
             right,
             result,
-            steps: Steps::Exact,
+            steps: Steps::Exact | Steps::HeldIn128,
         } => arithmetic(operator, left, right, result),
         Operation::Arithmetic {
             operator,
@@ -86,7 +86,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }
         | Operation::ToWhole { .. }
-        | Operation::DecimalWithin(_)
+        | Operation::DecimalWithin { .. }
         | Operation::WholeWithin(_) => whole_function(operation),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {
