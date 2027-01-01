@@ -1,7 +1,7 @@
 //! `whole_function`: ClickHouse's SQL for the functions of whole numbers alone, and for a bucket number.
 
 use sqlbabel_tree::operations::main::sql::replaced_whole::replaced_whole;
-use sqlbabel_tree::operations::models::Operation;
+use sqlbabel_tree::operations::models::{DecimalType, Operation};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::bucket::bucket;
@@ -22,6 +22,7 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
         Operation::Common { .. } => gcd_lcm(operation),
         Operation::WholeDigits { .. } => whole_digits(operation),
         Operation::WholeReplace { replaced, with, .. } => Some(replaced_whole(replaced, with)),
+        Operation::DecimalWithin(kind) => decimal_within(kind),
         Operation::ToWhole {
             value,
             result,
@@ -30,4 +31,19 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
         } => to_whole(value, result, past, null),
         _ => None,
     }
+}
+
+/// The operand, or a failure past `kind`. Its size is taken in 256 bits, because the lowest number of 128 bits has no opposite there.
+fn decimal_within(kind: DecimalType) -> Option<Vec<Piece>> {
+    Some(vec![
+        Piece::Sql("if(throwIf(ifNull(abs(toDecimal256("),
+        Piece::Operand(0),
+        Piece::Sql(", "),
+        Piece::Number(kind.scale.into()),
+        Piece::Sql(")) >= toDecimal256('"),
+        Piece::Number(10u128.checked_pow(kind.precision.checked_sub(kind.scale)?.into())?),
+        Piece::Sql("', 0), 0), 'number out of range') = 0, "),
+        Piece::Operand(0),
+        Piece::Sql(", NULL)"),
+    ])
 }

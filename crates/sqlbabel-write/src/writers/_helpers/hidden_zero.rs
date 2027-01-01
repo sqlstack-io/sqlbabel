@@ -41,6 +41,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::WholeReplace { .. }
         | Operation::ToWhole { .. }
         | Operation::WholeWithin(_)
+        | Operation::DecimalWithin(_)
         | Operation::WholeToDecimal { .. }
         | Operation::FloatNegate(_)
         | Operation::TruthAsNumber(_)

@@ -124,6 +124,8 @@ pub enum Operation {
     },
     /// A whole number that must fit this type. The query fails where it does not. NULL stays NULL. Only writers use it, on a warehouse that calculates in a wider type than the source.
     WholeWithin(WholeType),
+    /// The same for a decimal.
+    DecimalWithin(DecimalType),
     /// A whole number, or another one in its place where it is the one named. NULL stays NULL.
     WholeReplace {
         /// Its type and the answer's.

@@ -86,6 +86,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }
         | Operation::ToWhole { .. }
+        | Operation::DecimalWithin(_)
         | Operation::WholeWithin(_) => whole_function(operation),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {

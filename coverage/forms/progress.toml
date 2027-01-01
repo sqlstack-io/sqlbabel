@@ -2207,7 +2207,7 @@ databricks = {}
 bigquery = {}
 postgres = {}
 clickhouse = { read = 80 }
-duckdb = { read = 49 }
+duckdb = { read = 53 }
 
 [unsigned-and-128-bit-whole-numbers.directions]
 "snowflake to snowflake" = {}
@@ -2240,12 +2240,12 @@ duckdb = { read = 49 }
 "clickhouse to postgres" = { exact = 13, known_difference = 61, known_difference_and_overflow_differs = 4, refused = 2 }
 "clickhouse to clickhouse" = { exact = 80 }
 "clickhouse to duckdb" = { exact = 11, known_difference = 58, known_difference_and_overflow_differs = 4, refused = 7 }
-"duckdb to snowflake" = { exact = 35, overflow_differs = 6, refused = 8 }
-"duckdb to databricks" = { exact = 37, overflow_differs = 4, refused = 8 }
-"duckdb to bigquery" = { exact = 43, overflow_differs = 5, refused = 1 }
-"duckdb to postgres" = { exact = 47, overflow_differs = 1, refused = 1 }
-"duckdb to clickhouse" = { exact = 47, overflow_differs = 2 }
-"duckdb to duckdb" = { exact = 49 }
+"duckdb to snowflake" = { exact = 39, known_difference = 1, overflow_differs = 5, refused = 8 }
+"duckdb to databricks" = { exact = 41, overflow_differs = 4, refused = 8 }
+"duckdb to bigquery" = { exact = 47, known_difference = 1, overflow_differs = 4, refused = 1 }
+"duckdb to postgres" = { exact = 50, known_difference = 1, overflow_differs = 1, refused = 1 }
+"duckdb to clickhouse" = { exact = 50, known_difference = 1, overflow_differs = 2 }
+"duckdb to duckdb" = { exact = 52, known_difference = 1 }
 
 [whole-number-to-binary-hex-or-another-base.not_covered]
 "ch.functions.encoding.bitmasktoarray" = "gives an array of powers of 2, which comes with arrays"

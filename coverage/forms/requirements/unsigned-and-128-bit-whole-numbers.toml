@@ -1080,6 +1080,54 @@ types = [
 [[requirement]]
 warehouse = "duckdb"
 features = ["dd.expressions.data-types.utinyint"]
+sql = "TRY_CAST(a + b AS UTINYINT)"
+operation = "cast to a whole number"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+past = "NULL"
+null = "NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.data-types.uhugeint"]
+sql = "TRY_CAST(a + b AS UHUGEINT)"
+operation = "cast to a whole number"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+past = "NULL"
+null = "NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = "uint128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.data-types.ubigint"]
+sql = "TRY_CAST(a - b AS UBIGINT)"
+operation = "cast to a whole number"
+operands = [{ operation = "round", operands = [{ operation = "subtract", operands = ["a", "b"] }], digits = 0, rounding = "half away from zero", past = "error" }]
+past = "NULL"
+null = "NULL"
+types = [
+  { a = [38, 2], b = [38, 2], innermost = [38, 2], inner = [37, 0], result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.data-types.ubigint"]
+sql = "TRY(CAST(a + b AS UBIGINT))"
+operation = "cast to a whole number"
+operands = [{ operation = "add", operands = ["a", "b"], steps = "exact, NULL when too large" }]
+past = "NULL"
+null = "NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.data-types.utinyint"]
 sql = "TRY(CAST(a AS UTINYINT))"
 operation = "cast to a whole number"
 operands = ["a"]
