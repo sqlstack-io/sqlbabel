@@ -6,10 +6,11 @@ from decimal import Decimal
 from fractions import Fraction
 
 from scripts.form_progress._helpers.meaning import values_of, worked_out
-from scripts.form_progress._helpers.steps import steps_of
+from scripts.form_progress._helpers.steps import decimal_kept, steps_of
 from scripts.form_progress.constants import (
     ABSOLUTE,
     BIGINT_LIMIT,
+    BIGNUMERIC_DIGITS,
     BIGNUMERIC_LIMIT,
     BIGQUERY,
     CLICKHOUSE,
@@ -17,6 +18,7 @@ from scripts.form_progress.constants import (
     DIGITS,
     DIVIDE,
     EXTREMES,
+    INT64_BITS,
     MULTIPLY,
     NEGATE,
     OUT_OF_RANGE,
@@ -27,7 +29,7 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
-from scripts.form_requirements.models import DecimalType
+from scripts.form_requirements.models import DecimalType, WholeType
 from scripts.form_requirements.types import NumberType
 
 
@@ -85,6 +87,11 @@ def _limit(
         ]
         scale: int = max(one or 0 for one in sides)
         decimals = max(scale, min(scale + 6, 12))
+    if target == BIGQUERY and isinstance(step.result, WholeType) and step.result.bits <= INT64_BITS:
+        return BIGINT_LIMIT
+    kind: DecimalType | None = decimal_kept(step)
+    if target == CLICKHOUSE and decimals and kind and kind.precision == BIGNUMERIC_DIGITS:
+        return Fraction(2**255, 10**kind.scale)
     if target in units_held:
         return Fraction(units_held[target], 10**decimals)
     return BIGNUMERIC_LIMIT if target == BIGQUERY else None
