@@ -1113,6 +1113,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatToBigint { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_) => false,
     }

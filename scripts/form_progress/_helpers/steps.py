@@ -23,6 +23,7 @@ from scripts.form_progress.constants import (
     PAST,
     REST_SIGN,
     ROUND,
+    ROUND_TO_BIGINT,
     ROUNDED_DOWN,
     SIGNED_128,
     STEPS,
@@ -73,11 +74,12 @@ def kind_of(*, operand: Operand, requirement: Requirement) -> AnswerType | None:
 
 
 def is_float_answer(*, operand: Operand, requirement: Requirement) -> bool:
-    """Whether it comes of floating point: a number there, a check of one, or its bucket."""
+    """Whether it comes of floating point: a number, a check of one, its bucket or its BIGINT."""
     kind: AnswerType | None = kind_of(operand=operand, requirement=requirement)
     is_number: bool = isinstance(operand, Step) and operand.operation in (
         TRUTH_AS_NUMBER,
         BUCKET_FLOAT,
+        ROUND_TO_BIGINT,
     )
     return is_number or isinstance(kind, (FloatType, TruthType))
 

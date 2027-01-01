@@ -50,6 +50,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::TruthAsNumber(_)
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatToBigint { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_) => 1,
     }

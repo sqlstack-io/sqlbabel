@@ -7,6 +7,7 @@ use sqlbabel_tree::writing::models::Piece;
 use crate::recipes::_helpers::functions::float_check::float_check;
 use crate::recipes::_helpers::functions::float_round::float_round;
 use crate::recipes::_helpers::functions::float_round_decimals::float_round_decimals;
+use crate::recipes::_helpers::functions::float_to_bigint::float_to_bigint;
 use crate::recipes::_helpers::functions::list_length::list_length;
 use crate::recipes::_helpers::functions::list_product::list_product;
 use crate::recipes::_helpers::functions::maths::maths;
@@ -27,6 +28,7 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
             rule,
             zero,
         } => float_round_decimals(decimals, rule, zero),
+        Operation::FloatToBigint { rounding, ends } => float_to_bigint(rounding, ends),
         Operation::FloatCheck { .. } | Operation::TruthAsNumber(_) => float_check(operation),
         Operation::FloatReplace {
             replaces: Replaces::Nan,

@@ -64,6 +64,7 @@ from scripts.form_progress.constants import (
     REST_SIGN,
     ROUND,
     ROUND_QUOTIENT,
+    ROUND_TO_BIGINT,
     ROUND_WHOLE,
     ROUNDING,
     SIGN,
@@ -89,6 +90,7 @@ from scripts.form_requirements._helpers.floats import float_of
 from scripts.form_requirements._helpers.rounded import sign_of, signed_rounded
 from scripts.form_requirements._helpers.wholes import holds, wrapped
 from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
+from scripts.form_requirements.main.roundings.rounded_into import rounded_into
 from scripts.form_requirements.models import (
     DecimalType,
     FloatType,
@@ -188,6 +190,8 @@ def worked_out(
         return _sign_of_float(step=operand, kind=kind, values=values, requirement=requirement)
     if operand.operation == TRUTH_AS_NUMBER:
         return _checked_column(step=operand, values=values, requirement=requirement)
+    if operand.operation == ROUND_TO_BIGINT:
+        return _rounded_column(step=operand, values=values, requirement=requirement)
     if operand.operation == ROUND_QUOTIENT:
         return _rounded_quotient(step=operand, values=values, requirement=requirement, twice=wraps)
     sides: list[Worked] = [
@@ -368,6 +372,20 @@ def _sign_of_float(
     if math.isnan(number):
         return Worked(number=Fraction(step.settings[NAN]), too_large=False)
     return Worked(number=Fraction(sign_of(number)), too_large=False)
+
+
+def _rounded_column(*, step: Step, values: Values, requirement: Requirement) -> Worked:
+    """A floating-point column rounded into a whole-number type. Nothing inside is worked out."""
+    (operand,) = step.operands
+    if operand not in requirement.columns or not isinstance(step.result, WholeType):
+        raise UnsupportedColumnsError(requirement.sql)
+    text: str | None = values[str(operand)]
+    if text is None:
+        return Worked(number=None, too_large=False)
+    number: int = rounded_into(
+        value=float(text), rounding=step.settings[ROUNDING], kind=step.result
+    )
+    return Worked(number=Fraction(number), too_large=False)
 
 
 def _checked_column(*, step: Step, values: Values, requirement: Requirement) -> Worked:

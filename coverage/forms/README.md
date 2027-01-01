@@ -173,6 +173,11 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as
   above, and the sign of an answer that is zero. -0.4 becomes -0 where `zero` is `keeps its sign`, and 0 where it
   is `has no sign`. The two are different answers, because 1 divided by them can be two different infinities.
+- `rounding` of a `round a floating-point number into a BIGINT`, which is what Databricks's `floor` and `ceil` do. A number past either
+  end of a BIGINT becomes that end, as infinity does, and NaN becomes 0. Nothing fails, so `floor(1e300)` is 9223372036854775807. The tree also
+  says in `ends` whether the number can be NaN or past an end at all. It cannot, so `ends` is `never`, when it is the quotient of
+  two whole numbers and the first has at most 32 bits or the second is written and is not 0, 1 or -1. The checker works that out from the
+  types itself. The answers are compared as whole numbers, because floating point does not hold 9223372036854775807.
 - `digits`, `rule` and `zero` of a `round a floating-point number to decimals`, whose halves go away from zero. `rule` says
   which number is rounded: `the exact number` that is stored, `the shortest text` that reads back as it, or `the product` with a
   power of ten, rounded to 64 bits, where a half that the exact product is below goes toward zero. 2.675 to two decimals is 2.67,
@@ -304,7 +309,9 @@ A greatest and a least are tested on equal numbers and the closest ones either s
 around the number written beside a column. Floating-point columns are tested on both zeros, both infinities, NaN, both ends of the
 type, answers halfway between two numbers and just past it, and answers just past both ends. Rounding one is tested
 on both signs of whole numbers, of halves and of the numbers next to them, near zero and where the numbers stop
-having halves. Rounding to decimals, which is a multiply, a rounding and a divide, is tested on numbers whose product is at and beside
+having halves. One that goes into a BIGINT is also tested on both ends of it and the
+next numbers either side, and on quotients of whole numbers that floating point makes a whole number of, such as 9007199254740995 and 3. A whole number that
+becomes floating point before it is rounded is tested on the first ones halfway between two, 9007199254740993 and 9007199254740995. Rounding to decimals, which is a multiply, a rounding and a divide, is tested on numbers whose product is at and beside
 whole numbers and halves, such as `1.005` and `2.675`. A square root is tested on whole roots, both ends, numbers just below zero and those whose exact
 roots come closest to the middle of two floating-point ones. A power is tested on every pair of special numbers, on numbers near 1 to huge
 powers, on both sides of the edge of `measured_max_ulps_near_one`, and on answers closest to the middle of two floating-point ones. The other maths functions are tested on special numbers, both ends of

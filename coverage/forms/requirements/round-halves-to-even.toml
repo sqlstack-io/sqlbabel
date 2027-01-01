@@ -1600,3 +1600,30 @@ constant_type = "float64"
 types = [
   { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
 ]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "half to even"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a / b)"
+operation = "round a floating-point number"
+operands = [{ operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }]
+rounding = "half to even"
+zero = "keeps its sign"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+  { a = "int32", b = "int32", inner = "int32", as_float = { inner = "nearest" }, result = "float64" },
+]

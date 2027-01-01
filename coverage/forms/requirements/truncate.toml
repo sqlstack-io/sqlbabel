@@ -4,28 +4,18 @@
 form = "Truncate"
 
 [not_covered.columns]
-"a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"
-"a PostgreSQL whole-number column without digits, such as trunc(a)" = "answers in floating point; next, with floating-point columns"
+"a BigQuery whole-number column rounded to tens, such as TRUNC(a, -1)" = "answers in floating point, as for a floating-point column; next"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
 "a PostgreSQL divide rounded to tens, such as trunc(a / b, -1)" = "not read yet"
 
 [[left_out]]
-claim = "a BigQuery whole-number column"
+claim = "a BigQuery whole-number column rounded to tens, such as TRUNC(a, -1)"
 warehouse = "bigquery"
 refused = [
-  { sql = "TRUNC(a)", a = "int64" },
   { sql = "TRUNC(a, -1)", a = "int64" },
 ]
-read = { sql = "TRUNC(a)", a = [38, 9] }
-
-[[left_out]]
-claim = "a PostgreSQL whole-number column without digits, such as trunc(a)"
-warehouse = "postgres"
-refused = [
-  { sql = "trunc(a)", a = "int64" },
-]
-read = { sql = "trunc(a, -1)", a = "int64" }
+read = { sql = "TRUNC(a)", a = "int64" }
 
 [[left_out]]
 claim = "a floating-point column rounded to decimals or to tens"
@@ -1559,4 +1549,43 @@ rounding = "toward zero"
 types = [
   { a = [17, 2], b = [5, 2], inner = "by value", result = [18, 0], answer_type = "by value" },
   { a = [18, 2], b = [18, 2], inner = "by value", result = [19, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.trunc"]
+sql = "TRUNC(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "toward zero"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "toward zero"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a / b)"
+operation = "round a floating-point number"
+operands = [{ operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }]
+rounding = "toward zero"
+zero = "keeps its sign"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+  { a = "int32", b = "int32", inner = "int32", as_float = { inner = "nearest" }, result = "float64" },
 ]

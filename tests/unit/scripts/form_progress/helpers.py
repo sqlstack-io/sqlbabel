@@ -337,3 +337,32 @@ def is_excused(*, requirement: Requirement, test_case: TooLargeTestCase) -> bool
     return is_null_when_large(
         requirement=requirement, row=test_case.row, pair=(test_case.own, test_case.theirs)
     )
+
+
+def bigint_tree(*, bits: int, ends: str) -> dict[str, Any]:
+    """Databricks's `floor(a / b)` with this many bits in `a` and a BIGINT `b`."""
+    sides: list[dict[str, Any]] = [
+        {
+            "operation": "number as floating point",
+            "operands": [{"column": name}],
+            "value": f"int{size}",
+            "result": "float64",
+            "rule": "nearest",
+        }
+        for name, size in (("a", bits), ("b", 64))
+    ]
+    return {
+        "operation": "round a floating-point number into a BIGINT",
+        "rounding": "down",
+        "result": "int64",
+        "ends": ends,
+        "operands": [
+            {
+                "operation": "divide floating-point numbers",
+                "operands": sides,
+                "on_zero": "error",
+                "past": "infinity or zero",
+                "result": "float64",
+            }
+        ],
+    }

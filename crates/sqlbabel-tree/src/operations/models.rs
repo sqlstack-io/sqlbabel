@@ -324,6 +324,13 @@ pub enum Operation {
         /// The sign of an answer that is zero.
         zero: ZeroSign,
     },
+    /// A 64-bit floating-point number rounded to a whole one, in a 64-bit whole-number type. One past either end of the type becomes that end, and NaN becomes 0.
+    FloatToBigint {
+        /// Which way it is rounded, down or up.
+        rounding: Rounding,
+        /// Whether the operand can be NaN or past an end.
+        ends: BigintEnds,
+    },
     /// A number as a floating-point one.
     ToFloat {
         /// Its type.
@@ -504,6 +511,15 @@ pub enum ListNulls {
     /// The list may be NULL or hold a NULL.
     Possible,
     /// Neither the list nor anything in it is ever NULL.
+    Never,
+}
+
+/// What is known about the operand of `FloatToBigint`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BigintEnds {
+    /// It may be NaN, or past an end.
+    Possible,
+    /// It is never NaN and never past an end, such as a quotient of a 32-bit whole number.
     Never,
 }
 

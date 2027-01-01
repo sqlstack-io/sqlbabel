@@ -617,6 +617,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatToBigint { .. }
         | Operation::ToFloat { .. }
         | Operation::Bucket { .. }
         | Operation::Extreme {
@@ -701,6 +702,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
         | Operation::FloatRoundDecimals { .. }
+        | Operation::FloatToBigint { .. }
         | Operation::Extreme { .. }
         | Operation::ToFloat { .. }
         | Operation::SeededRandom(_)

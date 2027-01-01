@@ -5,6 +5,7 @@ pub(crate) mod float_check;
 pub(crate) mod float_function;
 pub(crate) mod float_round;
 pub(crate) mod float_round_decimals;
+pub(crate) mod float_to_bigint;
 pub(crate) mod list_length;
 pub(crate) mod maths;
 pub(crate) mod power;

@@ -2,7 +2,7 @@
 
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::models::{
-    AtPole, AtZero, BelowZero, BucketNan, BucketOf, CastNull, CheckedNull, CommonFails,
+    AtPole, AtZero, BelowZero, BigintEnds, BucketNan, BucketOf, CastNull, CheckedNull, CommonFails,
     DecimalType, DecimalsRule, DigitsBelowZero, DivideResult, EmptyProduct, ExtremeOf,
     FloatDivisor, FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth, Hides, LengthOf,
     Letters, ListNulls, MathsFunction, MathsRules, MinusOneAndBelow, NanBeside, NanSign, Nulls,
@@ -392,6 +392,14 @@ fn operation_shape(operation: Operation) -> Json {
             "result": float(width),
             "rounding": rounding_name(rounding),
             "zero": zero_name(zero),
+        }),
+        Operation::FloatToBigint { rounding, ends } => json!({
+            "result": "int64",
+            "rounding": rounding_name(rounding),
+            "ends": match ends {
+                BigintEnds::Possible => "possible",
+                BigintEnds::Never => "never",
+            },
         }),
         Operation::FloatRoundDecimals {
             decimals,

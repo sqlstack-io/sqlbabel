@@ -4,28 +4,18 @@
 form = "Round, halves away from zero"
 
 [not_covered.columns]
-"a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"
-"a PostgreSQL whole-number column without digits, such as round(a)" = "answers in floating point; next, with floating-point columns"
+"a BigQuery whole-number column rounded to tens, such as ROUND(a, -1)" = "answers in floating point, as for a floating-point column; next"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
 "a PostgreSQL divide rounded to tens, such as round(a / b, -1)" = "not read yet"
 
 [[left_out]]
-claim = "a BigQuery whole-number column"
+claim = "a BigQuery whole-number column rounded to tens, such as ROUND(a, -1)"
 warehouse = "bigquery"
 refused = [
-  { sql = "ROUND(a)", a = "int64" },
   { sql = "ROUND(a, -1)", a = "int64" },
 ]
-read = { sql = "ROUND(a)", a = [38, 9] }
-
-[[left_out]]
-claim = "a PostgreSQL whole-number column without digits, such as round(a)"
-warehouse = "postgres"
-refused = [
-  { sql = "round(a)", a = "int64" },
-]
-read = { sql = "round(a, -1)", a = "int64" }
+read = { sql = "ROUND(a)", a = "int64" }
 
 [[left_out]]
 claim = "a floating-point column rounded to decimals or to tens"
@@ -2148,4 +2138,29 @@ rounding = "half away from zero"
 constant_type = [4, 1]
 types = [
   { a = "int64", b = "int64", innermost = [23, 1], innermost_as_decimal = { a = [19, 0] }, inner = "by value", inner_as_decimal = { b = [19, 0] }, result = [25, 2], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.round"]
+sql = "ROUND(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "half away from zero"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.round"]
+sql = "ROUND(a, 2)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 2
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
 ]

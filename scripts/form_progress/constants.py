@@ -644,6 +644,10 @@ WHOLE_FROM: tuple[int, int] = (2**52, 2**53)
 NEGATE_FLOAT: str = "negate a floating-point number"
 ROUND_FLOAT: str = "round a floating-point number"
 ROUND_DECIMALS: str = "round a floating-point number to decimals"
+ROUND_TO_BIGINT: str = "round a floating-point number into a BIGINT"
+ENDS: str = "ends"
+POSSIBLE: str = "possible"
+SMALL_BITS: int = 32
 ZERO: str = "zero"
 KEEPS_SIGN: str = "keeps its sign"
 AS_FLOAT: str = "number as floating point"
@@ -762,6 +766,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     NEGATE_FLOAT: (),
     ROUND_FLOAT: (ROUNDING, ZERO),
     ROUND_DECIMALS: (DIGITS, RULE, ZERO),
+    ROUND_TO_BIGINT: (ROUNDING,),
     AS_FLOAT: (RULE,),
 }
 INTEGER: str = "integer"

@@ -44,6 +44,7 @@ from scripts.form_requirements.main.decimals.product_pairs import product_pairs
 from scripts.form_requirements.main.decimals.storage_edges import storage_edges
 from scripts.form_requirements.main.decimals.sum_pairs import sum_pairs
 from scripts.form_requirements.main.decimals.turning_points import turning_points
+from scripts.form_requirements.main.floats.first_ties import first_ties
 from scripts.form_requirements.main.floats.float_extremes import float_extremes
 from scripts.form_requirements.main.floats.float_pairs import float_pairs
 from scripts.form_requirements.main.floats.float_rounding import float_rounding
@@ -142,6 +143,11 @@ def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         return [(one, other) if name == names[1] else (other, one) for one, other in pairs]
     if not isinstance(operand, Step) or kinds[0] != kinds[-1]:
         return []
+    if operand.operation == AS_FLOAT and isinstance(step.result, FloatType):
+        ties: list[Row] = [(str(number),) for number in first_ties(kind=step.result)]
+        return [
+            row for row in ties if len(names) == 1 and are_held(requirement=requirement, row=row)
+        ]
     sides: list[str | None] = [
         column_of(operand=one, requirement=requirement) for one in operand.operands
     ]

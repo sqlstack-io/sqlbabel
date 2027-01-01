@@ -4,23 +4,18 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::Function;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
-use sqlbabel_tree::operations::models::{
-    DecimalType, Operation, PastRounding, Rounding, WholeType, ZeroSign,
-};
+use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Rounding, ZeroSign};
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_round, float_round_decimals};
+use crate::expressions::_helpers::numbers::float::{
+    BIGINT, float_round, float_round_decimals, float_to_bigint,
+};
 use crate::expressions::_helpers::numbers::whole::{whole_as_decimal, whole_round};
 use crate::expressions::_helpers::reading::typed::{is_plain, typed};
 use crate::expressions::models::Kind;
 
 /// The most digits a decimal holds.
 const MAX_PRECISION: u8 = 38;
-/// What `floor` and `ceil` make of a whole number.
-const BIGINT: WholeType = WholeType {
-    bits: 64,
-    signed: true,
-};
 /// The most digits a rounding is read with.
 const MOST_DIGITS: i8 = 38;
 /// Each function and how it rounds.
@@ -32,7 +27,7 @@ const FUNCTIONS: [(&str, Rounding); 5] = [
     ("ceiling", Rounding::Up),
 ];
 
-/// Databricks has no function that cuts a number off. `round` and `bround` keep a whole number's type. `floor` and `ceil` make a BIGINT of it, or a decimal when they are given digits.
+/// Databricks has no function that cuts a number off. `round` and `bround` keep a whole number's type. `floor` and `ceil` make a BIGINT of it, or a decimal when they are given digits, and a BIGINT of a floating-point number too.
 pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
     if let ([value], true) = (call.args.as_slice(), is_plain(call, "rint")) {
         return match typed(value, columns)? {
@@ -62,6 +57,9 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
             return whole_round((node, whole), digits, rounding, BIGINT);
         }
         Kind::Whole(whole) => whole_as_decimal(node, whole)?,
+        Kind::Float(width) if floors && call.args.len() == 1 => {
+            return float_to_bigint(node, width, rounding);
+        }
         Kind::Float(width) if !floors && digits == 0 => {
             return float_round(node, width, rounding, ZeroSign::Dropped);
         }

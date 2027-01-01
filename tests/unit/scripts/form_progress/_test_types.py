@@ -393,3 +393,12 @@ class ListRowsTestCase:
     description: str
     requirement: Requirement
     expected_rows: set[Row]
+
+
+@dataclass(frozen=True)
+class BigintEndsTestCase:
+    description: str
+    requirement: Requirement
+    bits: int
+    ends: str
+    expected_match: bool

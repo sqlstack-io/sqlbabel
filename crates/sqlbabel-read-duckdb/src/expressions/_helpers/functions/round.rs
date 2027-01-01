@@ -4,10 +4,12 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::Function;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
-use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Rounding};
+use sqlbabel_tree::operations::models::{
+    DecimalType, FloatWidth, Operation, PastRounding, Rounding,
+};
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_round, float_round_decimals};
+use crate::expressions::_helpers::numbers::float::{float_round, float_round_decimals, to_float};
 use crate::expressions::_helpers::numbers::whole::whole_round;
 use crate::expressions::_helpers::reading::typed::{is_plain, typed};
 use crate::expressions::models::Kind;
@@ -27,7 +29,7 @@ const FUNCTIONS: [(&str, Rounding); 7] = [
     ("trunc", Rounding::TowardZero),
 ];
 
-/// `round_even` needs its digits, and `floor` and `ceil` take none.
+/// `round_even` needs its digits, and `floor` and `ceil` take none. Those two turn a whole number into floating point.
 pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
     let (_, rounding) = FUNCTIONS
         .into_iter()
@@ -44,6 +46,10 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
     let (node, kind) = typed(value, columns)?;
     let decimal = match kind {
         Kind::Decimal(decimal) => decimal,
+        Kind::Whole(_) if matches!(rounding, Rounding::Down | Rounding::Up) => {
+            let node = to_float(node, kind, FloatWidth::Double)?;
+            return float_round(node, FloatWidth::Double, rounding);
+        }
         Kind::Whole(whole) => return whole_round(node, whole, digits, rounding),
         Kind::Float(width) if digits == 0 => return float_round(node, width, rounding),
         Kind::Float(width) if rounding == Rounding::HalfAwayFromZero => {

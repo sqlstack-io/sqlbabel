@@ -7,12 +7,9 @@ form = "Floor"
 "dd.functions.numeric.fdiv" = "divides in floating point and rounds down; waits for floating-point columns"
 
 [not_covered.columns]
-"a BigQuery whole-number column" = "answers in floating point; next, with floating-point columns"
-"a PostgreSQL whole-number column without digits, such as floor(a)" = "answers in floating point; next, with floating-point columns"
-"a DuckDB whole-number column" = "answers in floating point; next, with floating-point columns"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
-"a Databricks floating-point column" = "answers in BIGINT, and gives a wrong one past it; next"
+"a Databricks floating-point column given digits, such as floor(a, 2)" = "a cast to a decimal comes first; next"
 
 [[left_out]]
 claim = "dd.functions.numeric.fdiv"
@@ -21,30 +18,6 @@ refused = [
   { sql = "fdiv(a, b)", a = "float64", b = "float64" },
 ]
 read = { sql = "floor(a / b)", a = "float64", b = "float64" }
-
-[[left_out]]
-claim = "a BigQuery whole-number column"
-warehouse = "bigquery"
-refused = [
-  { sql = "FLOOR(a)", a = "int64" },
-]
-read = { sql = "FLOOR(a)", a = [38, 9] }
-
-[[left_out]]
-claim = "a PostgreSQL whole-number column without digits, such as floor(a)"
-warehouse = "postgres"
-refused = [
-  { sql = "floor(a)", a = "int64" },
-]
-read = { sql = "floor(a)", a = [10, 2] }
-
-[[left_out]]
-claim = "a DuckDB whole-number column"
-warehouse = "duckdb"
-refused = [
-  { sql = "floor(a)", a = "int64" },
-]
-read = { sql = "floor(a)", a = [10, 2] }
 
 [[left_out]]
 claim = "a floating-point column rounded to decimals or to tens"
@@ -89,16 +62,22 @@ refused = [
 read = { sql = "floor(a)", a = "float64" }
 
 [[left_out]]
-claim = "a Databricks floating-point column"
+claim = "a Databricks floating-point column given digits, such as floor(a, 2)"
 warehouse = "databricks"
 refused = [
-  { sql = "floor(a)", a = "float64" },
   { sql = "floor(a, 0)", a = "float64" },
   { sql = "floor(a, 2)", a = "float64" },
   { sql = "floor(a, -1)", a = "float64" },
+]
+read = { sql = "floor(a)", a = "float64" }
+
+[[left_out]]
+claim = "a 32-bit floating-point column"
+warehouse = "databricks"
+refused = [
   { sql = "floor(a)", a = "float32" },
 ]
-read = { sql = "floor(a)", a = [10, 2] }
+read = { sql = "floor(a)", a = "float64" }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -1306,4 +1285,129 @@ types = [
   { a = [17, 2], b = [5, 2], inner = "by value", result = [19, 0], answer_type = "by value" },
   { a = [18, 2], b = [18, 2], inner = "by value", result = [20, 0], answer_type = "by value" },
   { a = "int64", b = [5, 2], inner = "by value", inner_as_decimal = { a = [19, 0] }, result = [23, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.floor"]
+sql = "FLOOR(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "down"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.floor"]
+sql = "floor(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "down"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int16", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.floor"]
+sql = "floor(a / b)"
+operation = "round a floating-point number"
+operands = [{ operation = "whole-number divide", operands = ["a", "b"], on_zero = "error" }]
+rounding = "down"
+zero = "keeps its sign"
+types = [
+  { a = "int64", b = "int64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
+  { a = "int32", b = "int32", inner = "int32", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.floor"]
+sql = "floor(a)"
+operation = "round a floating-point number"
+operands = ["a"]
+rounding = "down"
+zero = "keeps its sign"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int32", as_float = { a = "nearest" }, result = "float64" },
+  { a = "uint64", as_float = { a = "nearest" }, result = "float64" },
+  { a = "int128", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a)"
+operation = "round a floating-point number into a BIGINT"
+operands = ["a"]
+rounding = "down"
+types = [
+  { a = "float64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "-floor(a)"
+operation = "negate a whole number"
+operands = [{ operation = "round a floating-point number into a BIGINT", operands = ["a"], rounding = "down" }]
+past = "error"
+types = [
+  { a = "float64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a + b)"
+operation = "round a floating-point number into a BIGINT"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+rounding = "down"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a / b)"
+operation = "round a floating-point number into a BIGINT"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "infinity or zero" }]
+rounding = "down"
+types = [
+  { a = "int64", b = "int64", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "int64" },
+  { a = "int32", b = "int32", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "int64" },
+  { a = "int64", b = "int32", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "int64" },
+  { a = "int32", b = "int64", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a / NULLIF(b, 0))"
+operation = "round a floating-point number into a BIGINT"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "NULL", past = "infinity or zero" }]
+rounding = "down"
+types = [
+  { a = "int64", b = "int64", inner = "float64", inner_as_float = { a = "nearest", b = "nearest" }, result = "int64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.floor"]
+sql = "floor(a / 10)"
+operation = "round a floating-point number into a BIGINT"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "10"], on_zero = "error", past = "infinity or zero" }]
+rounding = "down"
+constant_type = "int32"
+types = [
+  { a = "int64", inner = "float64", inner_as_float = { a = "nearest", "10" = "nearest" }, result = "int64" },
+  { a = "int32", inner = "float64", inner_as_float = { a = "nearest", "10" = "nearest" }, result = "int64" },
 ]

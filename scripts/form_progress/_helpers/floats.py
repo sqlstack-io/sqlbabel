@@ -63,6 +63,7 @@ from scripts.form_progress.constants import (
     REPLACES,
     ROUND_DECIMALS,
     ROUND_FLOAT,
+    ROUND_TO_BIGINT,
     ROUNDING,
     RULE,
     SAFE_ON_ZERO,
@@ -92,6 +93,7 @@ from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.main.floats.maths_result import maths_result
 from scripts.form_requirements.main.floats.remainder_steps import remainder_steps
 from scripts.form_requirements.main.roundings.rounded_decimals import rounded_decimals
+from scripts.form_requirements.main.roundings.rounded_into import rounded_into
 from scripts.form_requirements.models import (
     DecimalType,
     FloatResult,
@@ -155,14 +157,18 @@ def worked_float(
             return checked
         said: float | None = truth_of(step=operand, number=checked.number)
         return replace(checked, number=said, base=None, function=None)
-    if isinstance(operand, Step) and operand.operation == BUCKET_FLOAT:
+    if isinstance(operand, Step) and operand.operation in (BUCKET_FLOAT, ROUND_TO_BIGINT):
         inside: WorkedFloat = worked_float(
             operand=operand.operands[0],
             values=values,
             requirement=requirement,
             differences=differences,
         )
-        reached: float | None = _bounds_reached(step=operand, number=inside.number)
+        reached: float | None = (
+            _bounds_reached(step=operand, number=inside.number)
+            if operand.operation == BUCKET_FLOAT
+            else _into_bigint(step=operand, number=inside.number)
+        )
         return replace(inside, number=reached, base=None, function=None)
     if isinstance(operand, Step) and operand.operation in LIST_ANSWERS:
         return worked_list(step=operand, values=values)
@@ -303,6 +309,13 @@ def _rounded(*, step: Step, number: float) -> float:
         value=number, decimals=step.settings[DIGITS], rule=step.settings[RULE]
     )
     return cut if cut or keeps_sign else 0.0
+
+
+def _into_bigint(*, step: Step, number: float | None) -> float | None:
+    """A whole number, which floating point holds exactly for every answer."""
+    if number is None or not isinstance(step.result, WholeType):
+        return None
+    return rounded_into(value=number, rounding=step.settings[ROUNDING], kind=step.result)
 
 
 def _bounds_reached(*, step: Step, number: float | None) -> float | None:

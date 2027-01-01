@@ -23,6 +23,7 @@ from scripts.form_progress.constants import (
     DIVIDES,
     DIVISOR_EXPONENT,
     DOUBLE,
+    ENDS,
     EXACT_RULE,
     FLOAT_CHECKS,
     FLOAT_EXTREMES,
@@ -44,6 +45,7 @@ from scripts.form_progress.constants import (
     ROUND_DECIMALS,
     ROUND_FLOAT,
     ROUND_QUOTIENT,
+    ROUND_TO_BIGINT,
     ROUND_WHOLE,
     RULE,
     SEEDED,
@@ -54,6 +56,7 @@ from scripts.form_progress.constants import (
     UNSCALED,
     WHOLE_DIGITS,
 )
+from scripts.form_progress.main.roundings.bigint_ends import bigint_ends
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
 from scripts.form_requirements.models import FloatType
@@ -96,6 +99,8 @@ def _is_step(*, node: dict[str, Any], step: Step, requirement: Requirement) -> b
     }
     if step.operation == FLOAT_REMAINDER:
         expected[DIVISOR_EXPONENT] = _exponent_of(step=step, requirement=requirement)
+    if step.operation == ROUND_TO_BIGINT:
+        expected[ENDS] = bigint_ends(step=step, requirement=requirement)
     return (
         {key: value for key, value in node.items() if key != OPERANDS} == expected
         and len(found) == len(step.operands)
@@ -121,6 +126,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
         ROUND_DECIMALS,
         ROUND_FLOAT,
         ROUND_QUOTIENT,
+        ROUND_TO_BIGINT,
         SQUARE_ROOT,
         POWER,
         *LIST_ANSWERS,

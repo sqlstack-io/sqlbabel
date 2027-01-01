@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from scripts.form_progress._helpers.floats import float_answer, is_answer
 from scripts.form_progress._helpers.meaning import values_of
+from scripts.form_progress._helpers.steps import kind_of
 from scripts.form_progress.constants import (
     EXACT,
     FLOAT_LIMITS,
@@ -29,6 +30,7 @@ from scripts.form_progress.main.judging.root_past_limits import root_past_limits
 from scripts.form_progress.main.roundings.rounded_by import rounded_by
 from scripts.form_progress.models import Allowance, Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row
+from scripts.form_requirements.models import WholeType
 
 
 def float_row(
@@ -82,10 +84,8 @@ def _judged(
     warehouse: str,
 ) -> str:
     """The same for two answers that are shown as their warehouses show them."""
-    own, theirs = pair
-    same: bool = own == theirs
-    if isinstance(own, str) and isinstance(theirs, str):
-        same = is_answer(requirement=requirement, answer=theirs, number=float(TRUTHS.get(own, own)))
+    _, theirs = pair
+    same: bool = _is_same(requirement=requirement, pair=pair)
     asked: Operand = requirement.asks
     digits: str | None = LAST_DIGITS.get(asked.operation) if isinstance(asked, Step) else None
     elsewhere: Requirement | None = rounded_by(
@@ -108,12 +108,12 @@ def _judged(
         last_steps(worked=source, warehouse=requirement.warehouse),
         last_steps(worked=target, warehouse=warehouse),
     ]
-    named: list[Allowance] = _named(
-        limits=limits,
-        sides=(source, target),
-        digits=digits in differences,
-        past=FLOAT_LIMITS in differences,
-    )
+    named: list[Allowance] = [
+        allowed
+        if digits in differences and (FLOAT_LIMITS in differences or not side.steps_past)
+        else Allowance()
+        for side, allowed in zip((source, target), limits, strict=True)
+    ]
     if same:
         is_replay: bool = warehouse == requirement.warehouse or not target.steps_past
         is_right: bool = isinstance(theirs, dict) or is_answer(
@@ -164,15 +164,13 @@ def _judged(
     )
 
 
-def _named(
-    *,
-    limits: list[Allowance],
-    sides: tuple[WorkedFloat, WorkedFloat],
-    digits: bool,
-    past: bool,
-) -> list[Allowance]:
-    """What is left of the limits when the last digits, or an answer past the top, is not named."""
-    return [
-        allowed if digits and (past or not side.steps_past) else Allowance()
-        for side, allowed in zip(sides, limits, strict=True)
-    ]
+def _is_same(*, requirement: Requirement, pair: tuple[Answer, Answer]) -> bool:
+    """Whether both are one answer. A whole number is never turned into floating point."""
+    own, theirs = pair
+    if not isinstance(own, str) or not isinstance(theirs, str):
+        return own == theirs
+    is_whole: bool = isinstance(
+        kind_of(operand=requirement.asks, requirement=requirement), WholeType
+    )
+    number: float = int(own) if is_whole else float(TRUTHS.get(own, own))
+    return is_answer(requirement=requirement, answer=theirs, number=number)
