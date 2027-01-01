@@ -1502,6 +1502,13 @@ fn given_a_safe_step_when_the_target_has_none_then_the_null_is_named_and_strict_
             expected_differences: Ok(vec![NULL_WHEN_LARGE, TOO_LARGE]),
         },
         DifferenceTestCase {
+            description: "no target has a safe common divisor, so its NULL is named",
+            node: clickhouse_common(CommonOf::Divisor, PastType::Null),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![NULL_WHEN_LARGE]),
+        },
+        DifferenceTestCase {
             description: "a side too long for the answer's type can fail where the answer fits",
             node: safe_decimal_add(0, 10, WITH_6),
             warehouse: Warehouse::Postgres,

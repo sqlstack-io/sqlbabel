@@ -6,6 +6,7 @@ form = "NULL if anything in the expression fails"
 "greatest or least around a calculation that can fail, inside TRY" = "TRY is NULL for all of it, and greatest and least would skip the NULL of the calculation"
 "a decimal add or subtract inside TRY with a side longer than the answer's type" = "it is NULL although the answer fits"
 "to_base inside TRY" = "it fails below zero, and that was not tested"
+"a calculation that can fail, after a TRY in the same expression" = "DuckDB misses its failure in a table of one row where the TRY is NULL, and fails in one of two rows"
 
 [[left_out]]
 claim = "greatest or least around a calculation that can fail, inside TRY"
@@ -32,6 +33,21 @@ refused = [
   { sql = "TRY(to_base(a, 2))", a = "int64", b = "int64" },
 ]
 read = { sql = "TRY(hex(a))", a = "int64", b = "int64" }
+
+[[left_out]]
+claim = "a calculation that can fail, after a TRY in the same expression"
+warehouse = "duckdb"
+refused = [
+  { sql = "TRY(a + 1) + (a + 1)", a = "int64", b = "int64" },
+  { sql = "TRY(a + 1) + (b // (b - 7))", a = "int64", b = "int64" },
+  { sql = "TRY(a + 1) + (a // b)", a = "int64", b = "int64" },
+  { sql = "TRY(a + 1) // (a + 1)", a = "int64", b = "int64" },
+  { sql = "TRY(a % b) + (a + 1)", a = "int64", b = "int64" },
+  { sql = "-TRY(a + 1) + round(a, -1)", a = "int64", b = "int64" },
+  { sql = "(TRY(a + 1) + 1) + (a + 1)", a = "int64", b = "int64" },
+  { sql = "TRY(a + 1) + (a * b)", a = [38, 0], b = [5, 2] },
+]
+read = { sql = "(b // (b - 7)) + TRY(a + 1)", a = "int64", b = "int64" }
 
 [[requirement]]
 warehouse = "duckdb"
@@ -205,9 +221,9 @@ types = [
 [[requirement]]
 warehouse = "duckdb"
 features = ["dd.expressions.try.try"]
-sql = "TRY(a + 1) + (a + 1)"
+sql = "(a + 1) + TRY(a + 1)"
 operation = "add whole numbers"
-operands = [{ operation = "add whole numbers", operands = ["a", "1"], past = "NULL" }, { operation = "add whole numbers", operands = ["a", "1"] }]
+operands = [{ operation = "add whole numbers", operands = ["a", "1"] }, { operation = "add whole numbers", operands = ["a", "1"], past = "NULL" }]
 constant_type = "int64"
 types = [
   { a = "int64", inner = "int64", result = "int64" },

@@ -1,6 +1,7 @@
 //! `TRY`, which gives NULL where anything inside it fails.
 
 use sqlbabel_syntax::Expression;
+use sqlbabel_syntax::traversal::main::for_each_child::for_each_child;
 use sqlbabel_tree::operations::main::exact::exact_extreme::exact_extreme;
 use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::main::exact::exact_rounded::exact_rounded;
@@ -12,9 +13,10 @@ use sqlbabel_tree::operations::models::{
     PastRounding, PastType, Steps,
 };
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
-use sqlbabel_tree::tree::models::{Node, Unread, Value};
+use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread, Value};
 
-use crate::expressions::_helpers::reading::typed::is_plain;
+use crate::expressions::_helpers::operators::divide::divisor;
+use crate::expressions::_helpers::reading::typed::{is_plain, typed};
 use crate::expressions::models::Kind;
 
 /// What `TRY` is asked about.
@@ -31,6 +33,36 @@ pub(crate) fn asked(expression: &Expression) -> Option<&Expression> {
 /// Every step that can fail gives NULL instead, and every step around it passes the NULL on. It no longer matters whether DuckDB notices a failure.
 pub(crate) fn any_failure((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
     Ok((null_on_failure(value)?.0, kind))
+}
+
+/// Whether a side that can fail comes after one with a `TRY`. In a table of one row, DuckDB does not work that side out when the `TRY` is NULL, and misses the failure. In one of two rows it fails. Inside a `TRY` both are NULL.
+pub(crate) fn hides_a_later_side(expression: &Expression, columns: &[TypedColumn]) -> bool {
+    if asked(expression).is_some() {
+        return false;
+    }
+    let mut is_after_try = false;
+    let mut is_hidden = false;
+    for_each_child(expression, |_, side| {
+        is_hidden |= hides_a_later_side(side, columns) || (is_after_try && can_fail(side, columns));
+        is_after_try |= has_try(side);
+    });
+    is_hidden
+}
+
+fn has_try(expression: &Expression) -> bool {
+    let mut is_found = asked(expression).is_some();
+    for_each_child(expression, |_, side| is_found |= has_try(side));
+    is_found
+}
+
+/// Whether working `side` out can fail. One that is not read might. The name of an operator is not worked out.
+fn can_fail(side: &Expression, columns: &[TypedColumn]) -> bool {
+    if matches!(side, Expression::Var(_)) {
+        return false;
+    }
+    typed(divisor(side, OnZero::Error).0, columns)
+        .and_then(|(node, _)| null_on_failure(node))
+        .map_or(true, |(_, is_changed)| is_changed)
 }
 
 /// The same value, and whether a step in it gives NULL where it failed before. `greatest` and `least` would skip such a NULL, so they are not read around one.
