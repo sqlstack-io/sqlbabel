@@ -365,6 +365,41 @@ pub(crate) fn safe_divide(digits: u8) -> Node {
     }
 }
 
+/// BigQuery's `SAFE.DIV` of two whole numbers.
+pub(crate) fn safe_whole_divide() -> Node {
+    let kind = NumberType::Whole(WholeType {
+        bits: 64,
+        signed: true,
+    });
+    Node::Operation {
+        operation: Operation::WholeDivide {
+            dividend: kind,
+            divisor: kind,
+            result: kind,
+            on_zero: OnZero::NullOrTooLarge,
+        },
+        operands: vec![plain_column("a"), plain_column("b")],
+    }
+}
+
+/// BigQuery's `SAFE.ROUND` of a NUMERIC to tens.
+pub(crate) fn safe_round() -> Node {
+    let kind = DecimalType {
+        precision: 38,
+        scale: 9,
+    };
+    Node::Operation {
+        operation: Operation::Round {
+            value: kind,
+            digits: -1,
+            rounding: Rounding::HalfAwayFromZero,
+            result: kind,
+            past: PastRounding::Null,
+        },
+        operands: vec![plain_column("a")],
+    }
+}
+
 /// The greatest of a digit and `node`.
 pub(crate) fn greatest_beside_digit(nulls: Nulls, node: Node) -> Node {
     let kind = DecimalType {

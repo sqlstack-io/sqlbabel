@@ -470,6 +470,31 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.floor"]
+sql = "SAFE.FLOOR(a)"
+operation = "round"
+operands = ["a"]
+digits = 0
+rounding = "down"
+past = "NULL"
+types = [
+  { a = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.floor"]
+sql = "SAFE.FLOOR(a)"
+operation = "round"
+operands = ["a"]
+digits = 0
+rounding = "down"
+types = [
+  { a = [10, 2], result = [38, 9] },
+]
+
+[[requirement]]
 warehouse = "postgres"
 features = ["pg.functions.math.floor"]
 sql = "floor(a)"

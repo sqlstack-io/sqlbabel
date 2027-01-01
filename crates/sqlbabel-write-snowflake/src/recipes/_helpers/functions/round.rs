@@ -22,7 +22,7 @@ pub(crate) fn round_decimal(operation: Operation) -> Option<Vec<Piece>> {
     match past {
         PastRounding::Error => round(value, digits, rounding, result),
         PastRounding::WrapsBeforeCut => Some(rounded(vec![Piece::Operand(0)], digits, rounding)),
-        PastRounding::Wraps | PastRounding::MultipleBelow => None,
+        PastRounding::Wraps | PastRounding::MultipleBelow | PastRounding::Null => None,
     }
 }
 

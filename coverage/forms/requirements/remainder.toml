@@ -10,10 +10,20 @@ form = "Remainder"
 "dd.functions.numeric.fmod" = "answers in floating point; next, with floating-point rows"
 
 [not_covered.columns]
+"a calculation inside SAFE.MOD on BigQuery" = "a failure of the calculation must not become NULL, and that was not tested"
 "a floating-point column" = "next, with floating-point rows"
 "two signed ClickHouse columns" = "fails on the smallest number over -1, whose remainder is 0; waits for a named difference"
 "decimals that need more than 38 digits once lined up" = "Snowflake fails and DuckDB answers in floating point"
 "ClickHouse decimals of which twice the decimals do not fit their storage" = "fails on every row"
+
+[[left_out]]
+claim = "a calculation inside SAFE.MOD on BigQuery"
+warehouse = "bigquery"
+refused = [
+  { sql = "SAFE.MOD(a + 1, b)", a = "int64", b = "int64" },
+  { sql = "SAFE.MOD(a, b - 1)", a = "int64", b = "int64" },
+]
+read = { sql = "SAFE.MOD(a, b)", a = "int64", b = "int64" }
 
 [[left_out]]
 claim = "ch.functions.arithmetic.modornull"
@@ -307,6 +317,19 @@ hides = "beside NULL"
 constant_type = "int64"
 types = [
   { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.mod"]
+sql = "SAFE.MOD(a, b)"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = [10, 2], b = [5, 2], result = [38, 9] },
 ]
 
 [[requirement]]

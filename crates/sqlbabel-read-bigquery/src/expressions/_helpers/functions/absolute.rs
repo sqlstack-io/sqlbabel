@@ -7,6 +7,7 @@ use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::operators::arithmetic::BIGNUMERIC;
 use crate::expressions::_helpers::operators::divide::{NUMERIC, is_numeric};
+use crate::expressions::_helpers::operators::safe::safe_negate;
 use crate::expressions::models::Kind;
 
 /// `ABS` keeps the type, and fails on the smallest whole number.
@@ -34,6 +35,15 @@ pub(crate) fn absolute((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unre
         _ => return Err(Unread::UnsupportedTypes),
     };
     Ok((on(operation, value), result))
+}
+
+/// `SAFE.ABS`. Only the lowest whole number and the lowest BIGNUMERIC fail. The other sign of a whole number has the same size, and is NULL for the lowest one. The BIGNUMERIC is not read.
+pub(crate) fn safe_absolute((value, kind): (Node, Kind)) -> Result<(Node, Kind), Unread> {
+    match kind {
+        Kind::Whole(_) => absolute(safe_negate((value, kind))?),
+        Kind::Decimal(decimal) if !is_numeric(decimal) => Err(Unread::Unsupported),
+        _ => absolute((value, kind)),
+    }
 }
 
 /// `SIGN` keeps the type and NaN, and gives 0 for -0.

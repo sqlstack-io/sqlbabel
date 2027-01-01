@@ -2,13 +2,36 @@
 
 use sqlbabel_tree::operations::main::sql::digits_sql::digits_sql;
 use sqlbabel_tree::operations::main::sql::step_sql::step_sql;
-use sqlbabel_tree::operations::models::{DecimalType, Rounding};
+use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
-use crate::recipes::_helpers::operators::exact_divide::fits_numeric;
+use crate::recipes::_helpers::operators::arithmetic::{BIGNUMERIC, NUMERIC};
+use crate::recipes::_helpers::operators::exact_divide::{fits_bignumeric, fits_numeric};
+
+/// The SQL for rounding a decimal that BigQuery's types hold, with an error or NULL for an answer too large. `None` for any other operation.
+pub(crate) fn round(operation: Operation) -> Option<Vec<Piece>> {
+    let Operation::Round {
+        value,
+        digits,
+        rounding,
+        result,
+        past,
+    } = operation
+    else {
+        return None;
+    };
+    if !fits_bignumeric(result) || !fits_bignumeric(value) {
+        return None;
+    }
+    match past {
+        PastRounding::Error => plain_round(value, digits, rounding, result),
+        PastRounding::Null => safe_round(value, digits, rounding, result),
+        PastRounding::Wraps | PastRounding::WrapsBeforeCut | PastRounding::MultipleBelow => None,
+    }
+}
 
 /// BigQuery's `FLOOR` and `CEIL` take no digits, so those start from the cut-off number. Rounding a BIGNUMERIC's halves to even before the point overlooks its decimals, so a tie is told by the remainder there. Digits past the value's own change nothing.
-pub(crate) fn round(
+fn plain_round(
     value: DecimalType,
     digits: i8,
     rounding: Rounding,
@@ -19,6 +42,37 @@ pub(crate) fn round(
         return Some(cast(own, result));
     }
     Some(cast(rounded(own, value, digits, rounding)?, result))
+}
+
+/// The same with NULL for an answer too large, by BigQuery's own function. `None` where it has none, or answers in another type.
+fn safe_round(
+    value: DecimalType,
+    digits: i8,
+    rounding: Rounding,
+    result: DecimalType,
+) -> Option<Vec<Piece>> {
+    let is_numeric = fits_numeric(value);
+    if result != if is_numeric { NUMERIC } else { BIGNUMERIC } {
+        return None;
+    }
+    let own = cast(vec![Piece::Operand(0)], value);
+    match rounding {
+        Rounding::HalfAwayFromZero => Some(called("SAFE.ROUND(", own, digits, ")")),
+        Rounding::HalfToEven if is_numeric => {
+            Some(called("SAFE.ROUND(", own, digits, ", 'ROUND_HALF_EVEN')"))
+        }
+        Rounding::Down if digits == 0 => Some(joined([
+            vec![Piece::Sql("SAFE.FLOOR(")],
+            own,
+            vec![Piece::Sql(")")],
+        ])),
+        Rounding::Up if digits == 0 => Some(joined([
+            vec![Piece::Sql("SAFE.CEIL(")],
+            own,
+            vec![Piece::Sql(")")],
+        ])),
+        _ => None,
+    }
 }
 
 /// `own`, a number of type `value`, rounded to fewer digits than it has.

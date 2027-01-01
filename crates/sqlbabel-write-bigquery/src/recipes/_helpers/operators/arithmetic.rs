@@ -8,12 +8,12 @@ use sqlbabel_tree::writing::models::Piece;
 use crate::recipes::_helpers::operators::exact_divide::{fits_bignumeric, fits_numeric};
 
 /// What a NUMERIC answers in.
-const NUMERIC: DecimalType = DecimalType {
+pub(crate) const NUMERIC: DecimalType = DecimalType {
     precision: 38,
     scale: 9,
 };
 /// What a BIGNUMERIC answers in.
-const BIGNUMERIC: DecimalType = DecimalType {
+pub(crate) const BIGNUMERIC: DecimalType = DecimalType {
     precision: 76,
     scale: 38,
 };

@@ -111,6 +111,37 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.abs"]
+sql = "SAFE.ABS(a)"
+operation = "absolute value of a whole number"
+operands = [{ operation = "negate a whole number", operands = ["a"], past = "NULL" }]
+types = [
+  { a = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.abs"]
+sql = "SAFE.ABS(a - 1)"
+operation = "absolute value of a whole number"
+operands = [{ operation = "negate a whole number", operands = [{ operation = "subtract whole numbers", operands = ["a", "1"] }], past = "NULL" }]
+constant_type = "int64"
+types = [
+  { a = "int64", innermost = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.abs"]
+sql = "SAFE.ABS(a)"
+operation = "absolute value"
+operands = ["a"]
+types = [
+  { a = [10, 2], result = [38, 9] },
+]
+
+[[requirement]]
 warehouse = "postgres"
 features = ["pg.functions.math.abs"]
 sql = "abs(a)"

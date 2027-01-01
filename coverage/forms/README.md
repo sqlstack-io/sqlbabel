@@ -97,6 +97,11 @@ as:
   to miss it for `MOD` in a table of one row, and never for `DIV`. Databricks was seen to miss it for both on values
   written in the query, and never on a stored table. That is the known difference "number too large that went
   unnoticed", and only the source's NULL beside the other one's failure is excused by it.
+- `SAFE.` before a BigQuery function makes the function's own failure NULL, and no failure inside an argument. `SAFE.DIV` has
+  `on_zero = "NULL, also when too large"`. `SAFE.ROUND`, `SAFE.CEIL` and `SAFE.FLOOR` have `past = "NULL"` where the types allow an
+  answer too large, and are the plain function where they do not. Elsewhere such an answer fails or is the right number, which is the known
+  difference "NULL for an answer too large". `SAFE.ABS` of a whole number is the size of its other sign, which `past = "NULL"` makes NULL
+  for the lowest one.
 - `below_zero = "NULL"` on a `square root` is BigQuery's `SAFE.SQRT`. A failure inside its operand still fails. A divide that
   is too large below zero fails on BigQuery and PostgreSQL, but is minus infinity elsewhere, so the root there is NULL. That
   is the known difference "NULL for the square root of a divide too large below zero". It is allowed only where the operand

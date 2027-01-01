@@ -16,7 +16,7 @@ use crate::recipes::_helpers::numbers::whole::{
     whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
 use crate::recipes::_helpers::operators::arithmetic::arithmetic;
-use crate::recipes::_helpers::operators::exact_divide::{divide, fits_bignumeric, zero};
+use crate::recipes::_helpers::operators::exact_divide::{divide, zero};
 use crate::recipes::_helpers::operators::whole_divide::cut;
 
 /// BigQuery's SQL for `operation`, or `None` when it is not written yet.
@@ -40,15 +40,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             result,
             steps: Steps::ExactOrNull,
         } => safe_decimals(operator, left, right, result),
-        Operation::Round {
-            value,
-            digits,
-            rounding,
-            result,
-            past: PastRounding::Error,
-        } if fits_bignumeric(result) && fits_bignumeric(value) => {
-            round(value, digits, rounding, result)
-        }
+        Operation::Round { .. } => round(operation),
         Operation::Negate {
             past: PastType::Error,
             ..
@@ -114,7 +106,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         } => whole_round(value, digits, rounding, result),
         Operation::WholeToDecimal { value, result } => whole_to_decimal(value, result),
         Operation::WholeDivide {
-            on_zero: OnZero::Error,
+            on_zero: OnZero::Error | OnZero::NullOrTooLarge,
             ..
         }
         | Operation::Remainder {
@@ -137,7 +129,6 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }
         | Operation::Arithmetic { .. }
-        | Operation::Round { .. }
         | Operation::WholeArithmetic { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }

@@ -427,6 +427,7 @@ fn past_rounding(past: PastRounding) -> &'static str {
         PastRounding::Wraps => "wraps",
         PastRounding::WrapsBeforeCut => "wraps before digits are cut",
         PastRounding::MultipleBelow => "multiple below",
+        PastRounding::Null => "NULL",
     }
 }
 

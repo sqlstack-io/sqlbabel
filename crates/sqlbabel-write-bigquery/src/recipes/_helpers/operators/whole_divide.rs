@@ -3,10 +3,11 @@
 use sqlbabel_tree::operations::main::exact::exact_decimal::exact_decimal;
 use sqlbabel_tree::operations::main::exact::exact_quotient::exact_quotient;
 use sqlbabel_tree::operations::main::sql::signed_remainder::signed_remainder;
-use sqlbabel_tree::operations::models::{NumberType, Operation, RemainderSign};
+use sqlbabel_tree::operations::models::{NumberType, OnZero, Operation, RemainderSign};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::numbers::whole::cast;
+use crate::recipes::_helpers::operators::arithmetic::{BIGNUMERIC, NUMERIC};
 use crate::recipes::_helpers::operators::exact_divide::{fits_bignumeric, fits_numeric};
 use crate::recipes::main::column_type::column_type;
 
@@ -17,8 +18,8 @@ pub(crate) fn cut(operation: Operation) -> Option<Vec<Piece>> {
             dividend,
             divisor,
             result,
-            ..
-        } => whole_divide(dividend, divisor, result),
+            on_zero,
+        } => whole_divide(dividend, divisor, result, on_zero == OnZero::NullOrTooLarge),
         Operation::Remainder {
             dividend,
             divisor,
@@ -30,11 +31,12 @@ pub(crate) fn cut(operation: Operation) -> Option<Vec<Piece>> {
     }
 }
 
-/// `DIV` cuts exactly, and fails past the wider side's type, so the dividend is widened where the answer needs more.
+/// `DIV` cuts exactly, and fails past the wider side's type, so the dividend is widened where the answer needs more. `SAFE.` makes that NULL, and is written only where the answer has its own type.
 fn whole_divide(
     dividend: NumberType,
     divisor: NumberType,
     result: NumberType,
+    is_safe: bool,
 ) -> Option<Vec<Piece>> {
     let (left_type, right_type, wanted) = (stored(dividend)?, stored(divisor)?, stored(result)?);
     let (left, right) = (exact_decimal(left_type)?, exact_decimal(right_type)?);
@@ -43,6 +45,16 @@ fn whole_divide(
         (left_type, right_type),
         (NumberType::Whole(_), NumberType::Whole(_))
     );
+    if is_safe {
+        let own = if both_whole {
+            left_type
+        } else if fits_numeric(left) && fits_numeric(right) {
+            NumberType::Decimal(NUMERIC)
+        } else {
+            NumberType::Decimal(BIGNUMERIC)
+        };
+        return (own == wanted).then(|| filled_sides("SAFE.DIV("));
+    }
     let widened = if both_whole {
         matches!(wanted, NumberType::Decimal(_)).then_some(wanted)
     } else {
@@ -61,6 +73,17 @@ fn whole_divide(
     cast(pieces, wanted)
 }
 
+/// `name` around both sides.
+fn filled_sides(name: &'static str) -> Vec<Piece> {
+    vec![
+        Piece::Sql(name),
+        Piece::Operand(0),
+        Piece::Sql(", "),
+        Piece::Operand(1),
+        Piece::Sql(")"),
+    ]
+}
+
 /// `MOD` has the dividend's sign.
 fn remainder(
     dividend: NumberType,
@@ -69,13 +92,7 @@ fn remainder(
     sign: RemainderSign,
 ) -> Option<Vec<Piece>> {
     let (left_type, right_type, wanted) = (stored(dividend)?, stored(divisor)?, stored(result)?);
-    let own = vec![
-        Piece::Sql("MOD("),
-        Piece::Operand(0),
-        Piece::Sql(", "),
-        Piece::Operand(1),
-        Piece::Sql(")"),
-    ];
+    let own = filled_sides("MOD(");
     let answer = signed_remainder(sign, own, vec![Piece::Operand(1)])?;
     let both_whole = matches!(
         (left_type, right_type),

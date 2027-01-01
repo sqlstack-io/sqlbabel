@@ -3,7 +3,8 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::models::{
-    AtZero, BelowZero, DecimalType, MathsFunction, OnZero, Operator, PastType, WholeType,
+    AtZero, BelowZero, DecimalType, MathsFunction, OnZero, Operator, PastRounding, PastType,
+    WholeType,
 };
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
@@ -11,7 +12,7 @@ use sqlbabel_tree::tree::models::{
     DecimalConstant, DoubleConstant, Node, TypedColumn, Unread, Value,
 };
 
-use crate::expressions::_helpers::functions::absolute::{absolute, sign};
+use crate::expressions::_helpers::functions::absolute::{absolute, safe_absolute, sign};
 use crate::expressions::_helpers::functions::bucket;
 use crate::expressions::_helpers::functions::count_bits::count_bits;
 use crate::expressions::_helpers::functions::extreme;
@@ -37,19 +38,20 @@ pub(crate) fn typed(
 ) -> Result<(Node, Kind), Unread> {
     if let Some((prefixed, call)) = safe_prefix(expression) {
         return match (prefixed, asked(&call)) {
-            (Prefixed::NullOnZero, Some((asked, left, right))) => {
+            (Prefixed::OnZero(on_zero), Some((asked, left, right))) => {
                 let (left, right) = (typed(left, columns)?, typed(right, columns)?);
                 if [&left.0, &right.0].into_iter().any(is_operation) {
                     return Err(Unread::Unsupported);
                 }
-                whole_divide(asked, left, right, OnZero::Null)
+                whole_divide(asked, left, right, on_zero)
             }
-            (Prefixed::NullOnZero, None) => Err(Unread::Unsupported),
-            (Prefixed::NullBelowZero, _) => match &call {
-                Expression::Function(root) => match root.args.as_slice() {
-                    [value] => square_root(typed(value, columns)?, BelowZero::Null),
-                    _ => Err(Unread::Unsupported),
-                },
+            (Prefixed::OnZero(_), None) => Err(Unread::Unsupported),
+            (Prefixed::NullBelowZero, _) => {
+                square_root(typed(only(&call)?, columns)?, BelowZero::Null)
+            }
+            (Prefixed::NullForLowest, _) => safe_absolute(typed(only(&call)?, columns)?),
+            (Prefixed::NullWhenLarge, _) => match &call {
+                Expression::Function(call) => round(call, columns, PastRounding::Null),
                 _ => Err(Unread::Unsupported),
             },
             (Prefixed::Unchanged, _) => typed(&call, columns),
@@ -158,7 +160,18 @@ pub(crate) fn typed(
                 }
                 divide(left, right, on_zero)
             }
-            _ => round(call, columns),
+            _ => round(call, columns, PastRounding::Error),
+        },
+        _ => Err(Unread::Unsupported),
+    }
+}
+
+/// The one argument of `call`.
+fn only(call: &Expression) -> Result<&Expression, Unread> {
+    match call {
+        Expression::Function(call) => match call.args.as_slice() {
+            [value] => Ok(value),
+            _ => Err(Unread::Unsupported),
         },
         _ => Err(Unread::Unsupported),
     }

@@ -598,6 +598,8 @@ pub enum PastRounding {
     WrapsBeforeCut,
     /// The answer is the next multiple below, which is wrong, without an error, as ClickHouse's unsigned ones are.
     MultipleBelow,
+    /// The answer is NULL. A failure on the way to an operand still fails.
+    Null,
 }
 
 /// What `Arithmetic` does.

@@ -222,7 +222,10 @@ def worked_out(
         if operand.settings.get(PAST) == MULTIPLE_BELOW and not fits:
             below: int = number - 10 ** -operand.settings[DIGITS]
             return Worked(number=Fraction(below if wraps else number), too_large=too_large)
-        if operand.settings.get(PAST) == NULL_PAST and not fits:
+        is_null: bool = operand.settings.get(PAST) == NULL_PAST or (
+            not keeps_large and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE
+        )
+        if is_null and not fits:
             return Worked(number=None, too_large=too_large)
         return Worked(number=Fraction(number), too_large=too_large or not fits)
     if wraps and operand.settings.get(STEPS) == SIGNED_128:
@@ -249,18 +252,17 @@ def worked_out(
         decimals=operand.settings[DIGITS] if is_round else operand.result.scale,
         rounding=operand.settings.get(ROUNDING, HALF_AWAY_FROM_ZERO),
     )
-    if wraps and is_round and operand.settings[PAST] != ERROR:
+    if wraps and is_round and operand.settings[PAST] not in (ERROR, NULL_PAST):
         inner: DecimalType = decimal_of(operand=operand.operands[0], requirement=requirement)
         answer = wrapped_round(step=operand, number=numbers[0], decimals=inner.scale)
         return Worked(number=answer, too_large=too_large)
     is_past: bool = abs(answer) >= limit
-    if not keeps_large and (
-        (is_past and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE)
-        or (
-            operand.settings.get(STEPS) == NULL_STEPS
-            and is_unheld(answer=answer, kind=operand.result)
-        )
-    ):
+    is_safe: bool = (
+        operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE
+        or operand.settings.get(STEPS) == NULL_STEPS
+        or operand.settings.get(PAST) == NULL_PAST
+    )
+    if not keeps_large and is_safe and is_unheld(answer=answer, kind=operand.result):
         return Worked(number=None, too_large=fails_inside)
     return Worked(number=answer, too_large=too_large or is_past)
 

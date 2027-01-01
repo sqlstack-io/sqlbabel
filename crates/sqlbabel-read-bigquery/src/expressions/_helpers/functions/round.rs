@@ -30,8 +30,12 @@ const HALVES: [(&str, Rounding); 2] = [
     ("ROUND_HALF_AWAY_FROM_ZERO", Rounding::HalfAwayFromZero),
 ];
 
-/// `ROUND` with a third argument says how it treats halves. A BIGNUMERIC loses its decimals before its halves are rounded to even before the point.
-pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
+/// `ROUND` with a third argument says how it treats halves. A BIGNUMERIC loses its decimals before its halves are rounded to even before the point. An answer outside the type does `past`, where there can be one.
+pub(crate) fn round(
+    call: &Function,
+    columns: &[TypedColumn],
+    past: PastRounding,
+) -> Result<(Node, Kind), Unread> {
     let (_, rounding) = FUNCTIONS
         .into_iter()
         .find(|(name, _)| is_plain(call, name))
@@ -54,11 +58,17 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         }
         _ => return Err(Unread::UnsupportedTypes),
     };
-    exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
+    let exact = exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
     let result = if is_numeric(decimal) {
         NUMERIC
     } else {
         BIGNUMERIC
+    };
+    let whole = |kind: DecimalType| kind.precision.saturating_sub(kind.scale);
+    let past = if whole(exact) > whole(result) {
+        past
+    } else {
+        PastRounding::Error
     };
     let step = |value: DecimalType, digits: i8, rounding: Rounding, node: Node| Node::Operation {
         operation: Operation::Round {
@@ -66,7 +76,7 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
             digits,
             rounding,
             result,
-            past: PastRounding::Error,
+            past,
         },
         operands: vec![node],
     };

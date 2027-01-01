@@ -2,6 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::Function;
+use sqlbabel_tree::operations::models::OnZero;
 
 use crate::expressions::_helpers::functions::round::is_plain;
 
@@ -11,6 +12,12 @@ const SAFE: &str = "SAFE";
 const NEVER_FAIL: [&str; 4] = ["FORMAT", "RANGE_BUCKET", "SEC", "TRUNC"];
 /// The function that fails only for a divide by zero.
 const REMAINDER: &str = "MOD";
+/// The function that fails for a divide by zero, and for an answer too large.
+const WHOLE_DIVIDE: &str = "DIV";
+/// The function that fails only for the lowest whole number.
+const ABSOLUTE: &str = "ABS";
+/// The functions that fail only for an answer too large.
+const ROUNDINGS: [&str; 4] = ["ROUND", "FLOOR", "CEIL", "CEILING"];
 /// The function that fails only below zero.
 const SQUARE_ROOT: &str = "SQRT";
 
@@ -19,10 +26,14 @@ const SQUARE_ROOT: &str = "SQRT";
 pub(crate) enum Prefixed {
     /// Nothing.
     Unchanged,
-    /// Dividing by zero gives NULL.
-    NullOnZero,
+    /// Dividing does this on zero.
+    OnZero(OnZero),
+    /// A number whose size its type does not hold gives NULL.
+    NullForLowest,
     /// A number below zero gives NULL.
     NullBelowZero,
+    /// An answer too large gives NULL.
+    NullWhenLarge,
 }
 
 /// The call after the prefix, and what the prefix does to it. `None` for every other expression, and for a function that is not read with one.
@@ -42,9 +53,15 @@ pub(crate) fn safe_prefix(expression: &Expression) -> Option<(Prefixed, Expressi
         ..call.as_ref().clone()
     };
     let prefixed = if is_plain(&plain, REMAINDER) {
-        Prefixed::NullOnZero
+        Prefixed::OnZero(OnZero::Null)
+    } else if is_plain(&plain, WHOLE_DIVIDE) {
+        Prefixed::OnZero(OnZero::NullOrTooLarge)
+    } else if is_plain(&plain, ABSOLUTE) {
+        Prefixed::NullForLowest
     } else if is_plain(&plain, SQUARE_ROOT) {
         Prefixed::NullBelowZero
+    } else if ROUNDINGS.iter().any(|round| is_plain(&plain, round)) {
+        Prefixed::NullWhenLarge
     } else if NEVER_FAIL.iter().any(|never| is_plain(&plain, never)) {
         Prefixed::Unchanged
     } else {

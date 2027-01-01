@@ -433,7 +433,10 @@ fn fails_past_type(source: Operation, failing: Option<Operation>, smallest: Oper
 fn holds_another_digit(operation: Operation) -> bool {
     matches!(
         operation,
-        Operation::Arithmetic { result, .. } if result.precision == MOST_DIGITS && can_be_too_large(operation)
+        Operation::Arithmetic { result, .. }
+        | Operation::Round { result, .. }
+        | Operation::WholeDivide { result: NumberType::Decimal(result), .. }
+            if result.precision == MOST_DIGITS && can_be_too_large(operation)
     )
 }
 
@@ -460,8 +463,14 @@ fn is_null_when_large(operation: Operation) -> bool {
         Operation::ExactDivide {
             on_zero: OnZero::NullOrTooLarge,
             ..
+        } | Operation::WholeDivide {
+            on_zero: OnZero::NullOrTooLarge,
+            ..
         } | Operation::Arithmetic {
             steps: Steps::ExactOrNull,
+            ..
+        } | Operation::Round {
+            past: PastRounding::Null,
             ..
         } | Operation::FloatArithmetic {
             past: PastFloat::NullOrZero,
@@ -480,11 +489,16 @@ fn is_null_when_large(operation: Operation) -> bool {
 fn fails_when_large(operation: Operation, operands: &[Node], target: Target) -> Option<Operation> {
     let mut other = operation;
     match &mut other {
-        Operation::ExactDivide { on_zero, .. } if *on_zero == OnZero::NullOrTooLarge => {
+        Operation::ExactDivide { on_zero, .. } | Operation::WholeDivide { on_zero, .. }
+            if *on_zero == OnZero::NullOrTooLarge =>
+        {
             *on_zero = OnZero::Null;
         }
         Operation::Arithmetic { steps, .. } if *steps == Steps::ExactOrNull => {
             *steps = Steps::Exact;
+        }
+        Operation::Round { past, .. } if *past == PastRounding::Null => {
+            *past = PastRounding::Error;
         }
         Operation::FloatArithmetic { past, .. } if *past == PastFloat::NullOrZero => {
             *past = PastFloat::ErrorOrZero;

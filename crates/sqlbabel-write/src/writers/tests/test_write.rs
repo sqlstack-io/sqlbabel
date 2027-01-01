@@ -19,8 +19,8 @@ use crate::writers::tests::helpers::{
     digit_divide, divide_to_one_decimal, float_divide, float_power, float_secant,
     greatest_beside_digit, is_nan, long_side, missed_large, missed_root, nan_replaced,
     plain_column, plus_column, postgres_arithmetic, postgres_divide, safe_decimal_add, safe_divide,
-    safe_float_multiply, safe_root, short_hex, short_sum, unsigned_round, whole_add, whole_sum,
-    wrapping_negate, wrapping_pmod, wrapping_round,
+    safe_float_multiply, safe_root, safe_round, safe_whole_divide, short_hex, short_sum,
+    unsigned_round, whole_add, whole_sum, wrapping_negate, wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -403,6 +403,54 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
                 operation: "a function that would skip the NULL of a divide by zero",
+            }),
+        },
+        DifferenceTestCase {
+            description: "BigQuery's own safe whole divide is NULL for an answer too large",
+            node: safe_whole_divide(),
+            warehouse: Warehouse::BigQuery,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "elsewhere a safe whole divide fails or is right, which is named",
+            node: safe_whole_divide(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![NULL_WHEN_LARGE]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses a safe whole divide",
+            node: safe_whole_divide(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "whole-number divide",
+                difference: NULL_WHEN_LARGE.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "BigQuery's own safe rounding is NULL for an answer too large",
+            node: safe_round(),
+            warehouse: Warehouse::BigQuery,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "elsewhere a safe rounding fails or is right, which is named",
+            node: safe_round(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![NULL_WHEN_LARGE]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses a safe rounding",
+            node: safe_round(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "round",
+                difference: NULL_WHEN_LARGE.name,
             }),
         },
         DifferenceTestCase {
