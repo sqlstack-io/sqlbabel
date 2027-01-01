@@ -191,6 +191,7 @@ fn given_recipes_when_writing_then_each_operation_adds_at_most_the_limit() {
         let recipes = Recipes {
             operation: test_case.recipe,
             both_sides: test_case.both_sides,
+            hold: None,
         };
         let written =
             write_sql(&test_case.node, Warehouse::DuckDb, recipes).map(|sql| sql.chars().count());

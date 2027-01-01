@@ -42,7 +42,7 @@ fn operation_sql(
     let recipe = (recipes.operation)(operation);
     let pieces = match recipes.both_sides {
         Some(both_sides) => recipe.and_then(|pieces| {
-            if needs_both(operation, operands, &pieces, warehouse) {
+            if needs_both(operation, operands, warehouse) {
                 both_sides(operation, pieces)
             } else {
                 Some(pieces)
@@ -55,6 +55,10 @@ fn operation_sql(
         .iter()
         .map(|operand| Ok(enclosed(operand, emit(operand, warehouse, recipes)?)))
         .collect::<Result<Vec<String>, Refusal>>()?;
+    let pieces = match held(operation, &pieces, operands, recipes) {
+        Some(held) if length(name, &held, &written)? < length(name, &pieces, &written)? => held,
+        _ => pieces,
+    };
     check_size(name, &pieces, operands, &written)?;
     let mut sql = String::new();
     for piece in pieces {
@@ -67,21 +71,60 @@ fn operation_sql(
     Ok(sql)
 }
 
-/// Whether both sides have to be worked out before either is used. Not for Snowflake's own sums on Snowflake, which answer there as they did. Never for a replacement, whose failure counts only where it is needed, nor beside bounds, which cannot fail.
-fn needs_both(
+/// `pieces` with each operand worked out once and then used by name. `None` when no calculation is used more than once, or when one must be worked out only where it is needed.
+fn held(
     operation: Operation,
-    operands: &[Node],
     pieces: &[Piece],
-    warehouse: Warehouse,
-) -> bool {
-    !matches!(
+    operands: &[Node],
+    recipes: Recipes,
+) -> Option<Vec<Piece>> {
+    if only_where_needed(operation) {
+        return None;
+    }
+    let uses = |position: usize| {
+        pieces
+            .iter()
+            .filter(|piece| matches!(piece, Piece::Operand(at) if *at == position))
+            .count()
+    };
+    operands
+        .iter()
+        .enumerate()
+        .any(|(position, node)| matches!(node, Node::Operation { .. }) && uses(position) > 1)
+        .then_some(())?;
+    recipes.hold?(operands.len(), pieces.to_vec())
+}
+
+fn length(operation: &'static str, pieces: &[Piece], written: &[String]) -> Result<usize, Refusal> {
+    pieces
+        .iter()
+        .map(|piece| {
+            Ok(match piece {
+                Piece::Sql(text) => text.chars().count(),
+                Piece::Number(number) => number.to_string().len(),
+                Piece::Operand(position) => {
+                    operand_text(operation, written, *position)?.chars().count()
+                }
+            })
+        })
+        .sum()
+}
+
+/// Whether both sides have to be worked out before either is used. Not for Snowflake's own sums on Snowflake, which answer there as they did. Never for a replacement, whose failure counts only where it is needed, nor beside bounds, which cannot fail.
+fn needs_both(operation: Operation, operands: &[Node], warehouse: Warehouse) -> bool {
+    !only_where_needed(operation)
+        && (can_hide_an_error(operands)
+            || (nulls_divisor(operation)
+                && operands.iter().any(can_overflow)
+                && !(warehouse == Warehouse::Snowflake && operands.iter().any(holds_128))))
+}
+
+/// A replacement, whose failure counts only where it is needed, and bounds, which cannot fail.
+fn only_where_needed(operation: Operation) -> bool {
+    matches!(
         operation,
         Operation::FloatReplace { .. } | Operation::Bucket { .. }
-    ) && (can_hide_an_error(operands)
-        || (nulls_divisor(operation)
-            && operands.iter().any(can_overflow)
-            && !(warehouse == Warehouse::Snowflake && operands.iter().any(holds_128)))
-        || repeats(pieces, operands))
+    )
 }
 
 /// Whether a step in `node` comes from Snowflake and holds what fits 128 bits.
@@ -100,23 +143,6 @@ fn holds_128(node: &Node) -> bool {
             ..
         }
     ) || operands.iter().any(holds_128)
-}
-
-/// Whether `pieces` use a side that is a greatest or a least more than once. Each level of a long list would then double the SQL. Both sides are worked out once instead.
-fn repeats(pieces: &[Piece], operands: &[Node]) -> bool {
-    let has_two_sides = operands.len() > 1;
-    has_two_sides
-        && operands.iter().enumerate().any(|(position, node)| {
-            let is_extreme = matches!(
-                node,
-                Node::Operation {
-                    operation: Operation::Extreme { .. },
-                    ..
-                }
-            );
-            let is_side = |piece: &&Piece| matches!(piece, Piece::Operand(at) if *at == position);
-            is_extreme && pieces.iter().filter(is_side).count() > 1
-        })
 }
 
 /// Whether an operand can fail while the other one could be zero or NULL. Some warehouses then answer without working it out. A written number other than zero hides nothing.
