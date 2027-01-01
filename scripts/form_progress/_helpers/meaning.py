@@ -248,7 +248,8 @@ def worked_out(
         )
     limit: int = 10 ** (operand.result.precision - operand.result.scale)
     if operand.operation in (AS_DECIMAL, CAST_DECIMAL):
-        return Worked(number=numbers[0], too_large=too_large or abs(numbers[0]) >= limit)
+        is_past: bool = is_unheld(answer=numbers[0], kind=operand.result)
+        return Worked(number=numbers[0], too_large=too_large or is_past)
     is_round: bool = operand.operation == ROUND
     answer: Fraction = signed_rounded(
         value=numbers[0] if is_round else _exact(step=operand, numbers=numbers),
@@ -259,7 +260,7 @@ def worked_out(
         inner: DecimalType = decimal_of(operand=operand.operands[0], requirement=requirement)
         answer = wrapped_round(step=operand, number=numbers[0], decimals=inner.scale)
         return Worked(number=answer, too_large=too_large)
-    is_past: bool = abs(answer) >= limit
+    is_past = abs(answer) >= limit
     is_safe: bool = (
         operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE
         or operand.settings.get(STEPS) == NULL_STEPS

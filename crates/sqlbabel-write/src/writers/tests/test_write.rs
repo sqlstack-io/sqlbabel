@@ -22,7 +22,7 @@ use crate::writers::tests::helpers::{
     plain_column, plus_column, postgres_arithmetic, postgres_divide, safe_cosecant,
     safe_decimal_add, safe_divide, safe_float_multiply, safe_power, safe_root, safe_round,
     safe_whole_divide, short_cast, short_divide, short_hex, short_sum, try_common, unsigned_round,
-    whole_add, whole_sum, wrapping_negate, wrapping_pmod, wrapping_round,
+    whole_add, whole_sum, wide_cast, wide_negate, wrapping_negate, wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -522,6 +522,78 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
                 operation: "a function that would skip a NULL that stands for a failure",
+            }),
+        },
+        DifferenceTestCase {
+            description: "a cast to 60 digits on its own needs no more than its numbers have on Snowflake",
+            node: wide_cast(CastNull::Null),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "inside another step it needs all 60 on Snowflake",
+            node: wide_negate(wide_cast(CastNull::Null)),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "cast to a decimal",
+            }),
+        },
+        DifferenceTestCase {
+            description: "a cast to 60 digits on its own needs no more than its numbers have on Databricks",
+            node: wide_cast(CastNull::Null),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "inside another step it needs all 60 on Databricks",
+            node: wide_negate(wide_cast(CastNull::Null)),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "cast to a decimal",
+            }),
+        },
+        DifferenceTestCase {
+            description: "a cast to 60 digits on its own needs no more than its numbers have on DuckDb",
+            node: wide_cast(CastNull::Null),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "inside another step it needs all 60 on DuckDb",
+            node: wide_negate(wide_cast(CastNull::Null)),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "cast to a decimal",
+            }),
+        },
+        DifferenceTestCase {
+            description: "which PostgreSQL has",
+            node: wide_negate(wide_cast(CastNull::Null)),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "a cast to 60 digits that fails on NULL gives NULL elsewhere",
+            node: wide_cast(CastNull::Error),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![CAST_NULL]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses the NULL of a cast to 60 digits",
+            node: wide_cast(CastNull::Error),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "cast to a decimal",
+                difference: CAST_NULL.name,
             }),
         },
         DifferenceTestCase {

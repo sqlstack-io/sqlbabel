@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 45
+forms_with_requirements = 46
 forms_finished = 0
 
 [absolute-value.readers]
@@ -304,6 +304,60 @@ duckdb = { read = 12 }
 "duckdb to postgres" = { exact = 11, refused = 1 }
 "duckdb to clickhouse" = { exact = 12 }
 "duckdb to duckdb" = { exact = 12 }
+
+[decimals-with-more-than-38-digits.not_covered]
+"dd.expressions.data-types.bignum" = "a whole number of any length. DuckDB multiplies, divides and takes the size of one in floating point, so its digits are lost"
+"a column with values that would not fit the type" = "it fails for some values, and on ClickHouse only past what 256 bits hold, whatever the type says"
+"PostgreSQL numeric without a precision, or with its last digit before the point" = "it has no fixed number of decimals, or rounds to tens, and neither is a type the other warehouses have"
+"a ClickHouse decimal of more than 38 digits given more decimals" = "the number ClickHouse keeps under a NULL can then be too large, and the cast fails"
+"a written number of more than 38 digits" = "the tree holds no constant that long yet"
+"a floating-point column" = "PostgreSQL reads it as 15 digits, ClickHouse cuts digits no rule explains, and BigQuery was not measured"
+
+[decimals-with-more-than-38-digits.readers]
+snowflake = {}
+databricks = {}
+bigquery = { read = 25 }
+postgres = { read = 23 }
+clickhouse = { read = 31 }
+duckdb = {}
+
+[decimals-with-more-than-38-digits.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = {}
+"databricks to databricks" = {}
+"databricks to bigquery" = {}
+"databricks to postgres" = {}
+"databricks to clickhouse" = {}
+"databricks to duckdb" = {}
+"bigquery to snowflake" = { exact = 8, overflow_differs = 2, refused = 15 }
+"bigquery to databricks" = { exact = 10, refused = 15 }
+"bigquery to bigquery" = { exact = 25 }
+"bigquery to postgres" = { exact = 25 }
+"bigquery to clickhouse" = { exact = 17, refused = 8 }
+"bigquery to duckdb" = { exact = 10, refused = 15 }
+"postgres to snowflake" = { exact = 15, overflow_differs = 1, refused = 7 }
+"postgres to databricks" = { exact = 16, refused = 7 }
+"postgres to bigquery" = { exact = 16, refused = 7 }
+"postgres to postgres" = { exact = 23 }
+"postgres to clickhouse" = { exact = 23 }
+"postgres to duckdb" = { exact = 16, refused = 7 }
+"clickhouse to snowflake" = { exact = 14, known_difference = 8, overflow_differs = 1, refused = 8 }
+"clickhouse to databricks" = { exact = 14, known_difference = 8, overflow_differs = 1, refused = 8 }
+"clickhouse to bigquery" = { exact = 16, known_difference = 8, overflow_differs = 1, refused = 6 }
+"clickhouse to postgres" = { exact = 19, known_difference = 11, overflow_differs = 1 }
+"clickhouse to clickhouse" = { exact = 31 }
+"clickhouse to duckdb" = { exact = 14, known_difference = 8, overflow_differs = 1, refused = 8 }
+"duckdb to snowflake" = {}
+"duckdb to databricks" = {}
+"duckdb to bigquery" = {}
+"duckdb to postgres" = {}
+"duckdb to clickhouse" = {}
+"duckdb to duckdb" = {}
 
 [divide-0-on-zero-or-null.not_covered]
 "a floating-point column" = "next, with floating-point rows"

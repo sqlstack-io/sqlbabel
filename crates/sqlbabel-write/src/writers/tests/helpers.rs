@@ -18,6 +18,11 @@ const MOST_DIGITS: DecimalType = DecimalType {
     scale: 0,
 };
 
+const WIDE: DecimalType = DecimalType {
+    precision: 60,
+    scale: 5,
+};
+
 const SHORT: WholeType = WholeType {
     bits: 32,
     signed: true,
@@ -88,6 +93,32 @@ pub(crate) fn short_cast(past: PastType, null: CastNull) -> Node {
             null,
         },
         operands: vec![plain_column("a")],
+    }
+}
+
+/// The column `a` of 64 bits cast to a decimal of 60 digits.
+pub(crate) fn wide_cast(null: CastNull) -> Node {
+    Node::Operation {
+        operation: Operation::ToDecimal {
+            value: NumberType::Whole(WholeType {
+                bits: 64,
+                signed: true,
+            }),
+            result: WIDE,
+            null,
+        },
+        operands: vec![plain_column("a")],
+    }
+}
+
+/// `node`, a decimal of 60 digits, with the other sign.
+pub(crate) fn wide_negate(node: Node) -> Node {
+    Node::Operation {
+        operation: Operation::Negate {
+            value: WIDE,
+            past: PastType::Error,
+        },
+        operands: vec![node],
     }
 }
 
