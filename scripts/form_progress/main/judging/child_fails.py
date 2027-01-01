@@ -5,7 +5,7 @@ from __future__ import annotations
 from fractions import Fraction
 
 from scripts.form_progress._helpers.meaning import is_unheld, worked_out
-from scripts.form_progress._helpers.steps import is_float_answer
+from scripts.form_progress._helpers.steps import is_float_answer, nulls_divisor
 from scripts.form_progress.constants import (
     ADD,
     BESIDE_NULL,
@@ -21,7 +21,6 @@ from scripts.form_progress.constants import (
 )
 from scripts.form_progress.main.judging.goes_unnoticed import goes_unnoticed
 from scripts.form_progress.main.judging.has_room import has_room
-from scripts.form_progress.main.judging.nulls_divisor import nulls_divisor
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand, Values
 from scripts.form_requirements.models import DecimalType, WholeType
