@@ -30,11 +30,7 @@ from scripts.form_requirements.models import DecimalType, WholeType
 def child_fails(
     *, operand: Operand, values: Values, requirement: Requirement, target: str | None = None
 ) -> bool:
-    """Whether it has to fail, on `target` or the source. Beside NULL that may go unnoticed.
-
-    SQL that turns a zero divisor into NULL first works out both sides, in the source's width, so
-    only a source that is marked may miss a failure there.
-    """
+    """Whether it must fail, on `target` or the source. Only a marked source misses it by NULL."""
     if not isinstance(operand, Step) or any(
         is_float_answer(operand=one, requirement=requirement) for one in operand.operands
     ):
