@@ -222,9 +222,10 @@ def worked_out(
         if operand.settings.get(PAST) == MULTIPLE_BELOW and not fits:
             below: int = number - 10 ** -operand.settings[DIGITS]
             return Worked(number=Fraction(below if wraps else number), too_large=too_large)
-        is_null: bool = operand.settings.get(PAST) == NULL_PAST or (
-            not keeps_large and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE
-        )
+        can_keep: bool = operand.operation in (ROUND_WHOLE, *COMMON)
+        is_null: bool = (
+            operand.settings.get(PAST) == NULL_PAST and not (keeps_large and can_keep)
+        ) or (not keeps_large and operand.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE)
         if is_null and not fits:
             return Worked(number=None, too_large=too_large)
         return Worked(number=Fraction(number), too_large=too_large or not fits)
