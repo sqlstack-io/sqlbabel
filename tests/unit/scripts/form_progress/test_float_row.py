@@ -87,11 +87,23 @@ operands = [{ operation = "negate a whole number", operands = ["a"], past = "err
 on_zero = "error"
 past = "infinity or zero"
 types = [{ a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["round"]
+sql = "round(a, 2)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 2
+rule = "the shortest text"
+zero = "has no sign"
+types = [{ a = "float64", result = "float64" }]
 """
-_FLOATS, _LONG_DECIMAL, _SINGLES, _RINT, _ROUND, _NOTICES, _MAY_MISS, _MINUS = parse_requirements(
-    _FILE
+_FLOATS, _LONG_DECIMAL, _SINGLES, _RINT, _ROUND, _NOTICES, _MAY_MISS, _MINUS, _TEXT_ROUND = (
+    parse_requirements(_FILE)
 )
 _LIMITS: list[str] = ["outside what floating point holds"]
+_HALVES: list[str] = ["halves of a floating-point number rounded to decimals"]
 _LAST_BIT: list[str] = ["last bit of a long ClickHouse number"]
 _OUT_OF_RANGE: Answer = {"error": "out of range"}
 _BY_ZERO: Answer = {"error": "division by zero"}
@@ -245,6 +257,56 @@ _ROUNDED_ONCE: str = "1.2089258196146294e+24"
             None,
             ["answer too large for its type"],
             "wrong",
+        ),
+        FloatRowTestCase(
+            "a half that BigQuery rounds down",
+            _TEXT_ROUND,
+            ("2.675",),
+            "2.68",
+            "2.67",
+            _HALVES,
+            "known_difference",
+            "bigquery",
+        ),
+        FloatRowTestCase(
+            "the same half without a name",
+            _TEXT_ROUND,
+            ("2.675",),
+            "2.68",
+            "2.67",
+            [],
+            "wrong",
+            "bigquery",
+        ),
+        FloatRowTestCase(
+            "a half BigQuery does not round up",
+            _TEXT_ROUND,
+            ("2.675",),
+            "2.68",
+            "2.68",
+            _HALVES,
+            "wrong",
+            "bigquery",
+        ),
+        FloatRowTestCase(
+            "the other way from a half",
+            _TEXT_ROUND,
+            ("2.675",),
+            "2.68",
+            "2.69",
+            _HALVES,
+            "wrong",
+            "bigquery",
+        ),
+        FloatRowTestCase(
+            "zero with the sign BigQuery keeps",
+            _TEXT_ROUND,
+            ("-0.0001",),
+            "0.0",
+            "-0.0",
+            _HALVES,
+            "known_difference",
+            "bigquery",
         ),
     ),
     ids=lambda case: case.description,

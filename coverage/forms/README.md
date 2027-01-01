@@ -160,6 +160,9 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   which number is rounded: `the exact number` that is stored, `the shortest text` that reads back as it, or `the product` with a
   power of ten, rounded to 64 bits, where a half that the exact product is below goes toward zero. 2.675 to two decimals is 2.67,
   2.68 and 2.67. No answer is too large, and infinity and NaN stay as they are.
+  Where the target has no short SQL for the source's rule, it rounds by its own, which is the known difference "halves of a
+  floating-point number rounded to decimals", and only where the rounding is the last step. Each side then has to be what its own
+  rule gives, on every row. Snowflake's own is `the nearest product`, which does not look at the exact one.
 - `below_zero` of a `square root`: `error` or `NaN`. The root of -0 is -0. An `error` is a failure of its own, "square root
   of a negative number", so failing for another reason is wrong.
 - `zero_to_negative`, `zero_to_minus_infinity`, `negative_to_fraction`, `minus_infinity_to_fraction`, `negative_to_nan`

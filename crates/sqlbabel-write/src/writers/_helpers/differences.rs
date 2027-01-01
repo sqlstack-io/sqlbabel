@@ -26,7 +26,8 @@ use sqlbabel_tree::writing::models::{Piece, Warehouse};
 
 use crate::writers::_helpers::constant_types::{as_decimals, on_constant_types};
 use crate::writers::_helpers::float_limits::{
-    can_stop_at_largest, equal_operations, is_far_inside, other_limits, rounded_once, shortest,
+    can_stop_at_largest, equal_operations, is_far_inside, other_limits, rounded_elsewhere,
+    rounded_once, shortest,
 };
 use crate::writers::_helpers::float_sides::{
     extreme_without_conversions, with_short_numbers, without_conversions,
@@ -232,6 +233,7 @@ fn settle_inside(
             .or_else(|| rounded_up(written, recipe))
             .or_else(|| other_limits(&equal, recipe))
             .or_else(|| rounded_once(written, recipe))
+            .or_else(|| rounded_elsewhere(written, recipe).filter(|_| !inside))
             .or_else(|| quotient_decimals(written, recipe).filter(|_| alone))
             .or_else(|| {
                 let other = narrowed(written, target.warehouse)?;

@@ -603,6 +603,8 @@ pub enum DecimalsRule {
     ShortestText,
     /// The number times a power of ten, rounded once to 64 bits, as DuckDB does. Where that is a half that the exact product is below, it goes toward zero. The whole number is divided again. A product too large leaves the number as it is.
     Product,
+    /// The same without looking at the exact product, as Snowflake does, for a number below 2 to the 52nd. A larger one stays as it is. No reader gives it: it is what Snowflake has in place of the others.
+    NearestProduct,
 }
 
 /// The sign of a zero answer.

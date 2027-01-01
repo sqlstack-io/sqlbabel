@@ -379,6 +379,7 @@ fn operation_shape(operation: Operation) -> Json {
                 DecimalsRule::Exact => "the exact number",
                 DecimalsRule::ShortestText => "the shortest text",
                 DecimalsRule::Product => "the product",
+                DecimalsRule::NearestProduct => "the nearest product",
             },
             "zero": zero_name(zero),
         }),

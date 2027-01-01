@@ -25,6 +25,7 @@ from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.null_float import is_null_float
 from scripts.form_progress.main.judging.own_overflow import is_own_overflow
 from scripts.form_progress.main.judging.root_past_limits import root_past_limits
+from scripts.form_progress.main.roundings.rounded_by import rounded_by
 from scripts.form_progress.models import Allowance, Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row
 
@@ -74,7 +75,10 @@ def _judged(
         same = is_answer(requirement=requirement, answer=theirs, number=float(TRUTHS.get(own, own)))
     asked: Operand = requirement.asks
     digits: str | None = LAST_DIGITS.get(asked.operation) if isinstance(asked, Step) else None
-    if same and digits is None:
+    elsewhere: Requirement | None = rounded_by(
+        requirement=requirement, warehouse=warehouse, differences=differences
+    )
+    if same and digits is None and elsewhere is None:
         return EXACT
     if missed_failure(requirement=requirement, row=row, pair=pair) in differences:
         return KNOWN_DIFFERENCE
@@ -84,7 +88,9 @@ def _judged(
         return KNOWN_DIFFERENCE if ROOT_PAST_LIMITS in differences else WRONG
     source: WorkedFloat = float_answer(requirement=requirement, row=row)
     other: frozenset[str] = frozenset({LONG_DIGITS, WRAPPED}.intersection(differences))
-    target: WorkedFloat = float_answer(requirement=requirement, row=row, differences=other)
+    target: WorkedFloat = float_answer(
+        requirement=elsewhere or requirement, row=row, differences=other
+    )
     limits: list[Allowance] = [
         last_steps(worked=source, warehouse=requirement.warehouse),
         last_steps(worked=target, warehouse=warehouse),
@@ -129,13 +135,20 @@ def _judged(
             return KNOWN_DIFFERENCE
         if source.too_large and TOO_LARGE in differences:
             return OVERFLOW_DIFFERS
-        past: bool = source.past or target.past
-        return KNOWN_DIFFERENCE if past and FLOAT_LIMITS in differences else WRONG
+        return (
+            KNOWN_DIFFERENCE
+            if FLOAT_LIMITS in differences and (source.past or target.past)
+            else WRONG
+        )
     agreed: bool = all(
         is_answer(requirement=requirement, answer=one, number=worked.number, allowed=allowed)
         for one, worked, allowed in zip(pair, (source, target), named, strict=True)
     )
-    return KNOWN_DIFFERENCE if (other or any(one.steps for one in named)) and agreed else WRONG
+    return (
+        KNOWN_DIFFERENCE
+        if agreed and (other or elsewhere or any(one.steps for one in named))
+        else WRONG
+    )
 
 
 def _named(

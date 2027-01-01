@@ -5,7 +5,15 @@ from __future__ import annotations
 from fractions import Fraction
 from typing import Any
 
-from scripts.form_requirements.constants import ADD, MULTIPLY, QUOTIENT, SUBTRACT
+from scripts.form_requirements.constants import (
+    ADD,
+    EXACT_NUMBER,
+    MULTIPLY,
+    NEAREST_PRODUCT,
+    QUOTIENT,
+    SHORTEST_TEXT,
+    SUBTRACT,
+)
 
 WAREHOUSES: tuple[str, ...] = (
     "snowflake",
@@ -769,6 +777,15 @@ ROUNDED_DOWN: str = "ClickHouse rounded down on unsigned overflow"
 TOO_LARGE: str = "answer too large for its type"
 TOO_LARGE_ELSEWHERE: str = "answer too large for the other warehouse"
 FLOAT_LIMITS: str = "outside what floating point holds"
+ROUNDED_HALVES: str = "halves of a floating-point number rounded to decimals"
+DROPS_SIGN: str = "has no sign"
+ROUNDS_BY: dict[str, tuple[str, str]] = {
+    "bigquery": (EXACT_NUMBER, KEEPS_SIGN),
+    "clickhouse": (EXACT_NUMBER, KEEPS_SIGN),
+    "databricks": (EXACT_NUMBER, KEEPS_SIGN),
+    "postgres": (SHORTEST_TEXT, DROPS_SIGN),
+    "snowflake": (NEAREST_PRODUCT, DROPS_SIGN),
+}
 LONG_DIGITS: str = "last bit of a long ClickHouse number"
 OVERFLOWS: frozenset[str] = frozenset({TOO_LARGE, TOO_LARGE_ELSEWHERE})
 FEWEST_DECIMALS: int = 16

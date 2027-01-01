@@ -83,6 +83,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::TruthAsNumber(_)
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
+        | Operation::FloatRoundDecimals { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
@@ -145,7 +146,6 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
         | Operation::SeededRandom(_)
-        | Operation::FloatRoundDecimals { .. }
         | Operation::MayHideFailure(_) => None,
     }
 }

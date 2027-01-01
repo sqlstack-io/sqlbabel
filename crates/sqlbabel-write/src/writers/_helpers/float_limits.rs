@@ -3,14 +3,15 @@
 use std::num::FpCategory;
 
 use sqlbabel_tree::operations::models::{
-    BucketNan, BucketOf, FloatOnZero, FloatSource, FloatWidth, LengthOf, MathsFunction, MathsRules,
-    NumberType, Operation, PastFloat, PastType, PowerRules, ToFloatRule,
+    BucketNan, BucketOf, DecimalsRule, FloatOnZero, FloatSource, FloatWidth, LengthOf,
+    MathsFunction, MathsRules, NumberType, Operation, PastFloat, PastType, PowerRules, ToFloatRule,
+    ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::writers::_helpers::power::equal_powers;
-use crate::writers::constants::{FLOAT_LIMITS, LONG_DIGITS};
+use crate::writers::constants::{FLOAT_LIMITS, LONG_DIGITS, ROUNDED_HALVES};
 use crate::writers::models::KnownDifference;
 
 /// Every way to say `operation` that gives the same answer on these operands. Limits do not matter to operands far inside them, nor to the sign of a column or a number. A written divisor that is not zero never meets the zero rule, and an exact dividend is never NaN, nor is an exact number beside bounds.
@@ -139,6 +140,29 @@ pub(crate) fn rounded_once(
     };
     let other = Operation::ToFloat { value, width, rule };
     recipe(other).map(|_| (other, LONG_DIGITS))
+}
+
+/// A rounding to decimals in the first way that `recipe` writes, the nearest to the others first.
+pub(crate) fn rounded_elsewhere(
+    operation: Operation,
+    recipe: fn(Operation) -> Option<Vec<Piece>>,
+) -> Option<(Operation, KnownDifference)> {
+    let Operation::FloatRoundDecimals { decimals, .. } = operation else {
+        return None;
+    };
+    [
+        (DecimalsRule::Exact, ZeroSign::Kept),
+        (DecimalsRule::ShortestText, ZeroSign::Dropped),
+        (DecimalsRule::NearestProduct, ZeroSign::Dropped),
+    ]
+    .into_iter()
+    .map(|(rule, zero)| Operation::FloatRoundDecimals {
+        decimals,
+        rule,
+        zero,
+    })
+    .find(|other| recipe(*other).is_some())
+    .map(|other| (other, ROUNDED_HALVES))
 }
 
 /// Whether every answer of `operation` that is not infinite or NaN is one that floating point holds.
