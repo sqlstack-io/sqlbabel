@@ -9,7 +9,8 @@ use crate::duckdb::conversion::models::DuckdbOptions;
 
 /// The calls converting `tree` types, by name and argument type families, whether or not the statement then converts.
 pub(crate) fn statement_calls(tree: &Expression) -> Vec<(String, Vec<String>)> {
-    if tree.tree_depth() > MAX_TREE_DEPTH {
+    let (depth, clause) = tree.depth_and_clause();
+    if clause.is_some() || depth > MAX_TREE_DEPTH {
         return Vec::new();
     }
     let Ok(node) = serde_json::to_value(tree) else {

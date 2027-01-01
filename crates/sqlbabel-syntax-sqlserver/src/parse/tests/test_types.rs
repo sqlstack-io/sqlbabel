@@ -18,6 +18,13 @@ pub(crate) struct VerdictTestCase {
     pub(crate) expected_verdict: ExpectedVerdict,
 }
 
+pub(crate) struct ModifierErrorTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_message: &'static str,
+    pub(crate) expected_position: usize,
+}
+
 /// An input whose identifier nodes, each spanning its own text, number `expected_identifiers`.
 pub(crate) struct SpanTestCase {
     pub(crate) description: &'static str,

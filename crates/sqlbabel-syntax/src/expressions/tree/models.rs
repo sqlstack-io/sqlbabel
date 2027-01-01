@@ -167,6 +167,7 @@ use crate::expressions::functions::models::Localtimestamp;
 use crate::expressions::functions::models::MakeInterval;
 use crate::expressions::functions::models::ManhattanDistance;
 use crate::expressions::functions::models::Minhash;
+use crate::expressions::functions::models::ModifiedCall;
 use crate::expressions::functions::models::Nullif;
 use crate::expressions::functions::models::ObjectAgg;
 use crate::expressions::functions::models::ObjectInsert;
@@ -855,6 +856,7 @@ pub enum Expression {
     MemberOf(Box<BinaryOp>),
 
     Function(Box<Function>),
+    ModifiedCall(Box<ModifiedCall>),
 
     Upsert(Box<Upsert>),
     StorageProperty(Box<StorageProperty>),

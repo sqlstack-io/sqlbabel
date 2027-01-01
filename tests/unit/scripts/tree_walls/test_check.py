@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ from tests.unit.scripts.tree_walls._test_types import (
 )
 from tests.unit.scripts.tree_walls.helpers import (
     READER,
+    REPOSITORY,
     TREE,
     WRITER,
     check,
@@ -25,6 +27,10 @@ from tests.unit.scripts.tree_walls.helpers import (
 
 _DEPENDENCIES: str = "[dependencies]\n"
 _TREE_ENTRY: str = "sqlbabel-tree.workspace = true"
+_VERSION: str = tomllib.loads((REPOSITORY / "Cargo.toml").read_text(encoding="utf-8"))["workspace"][
+    "package"
+]["version"]
+_FORM_CHECK_LOCK: str = f'name = "sqlbabel-form-check"\nversion = "{_VERSION}"\ndependencies = [\n'
 
 
 @pytest.mark.parametrize(
@@ -197,9 +203,8 @@ _TREE_ENTRY: str = "sqlbabel-tree.workspace = true"
         WallTestCase(
             "the form check uses a writer",
             "Cargo.lock",
-            'name = "sqlbabel-form-check"\nversion = "0.171.1"\ndependencies = [\n',
-            'name = "sqlbabel-form-check"\nversion = "0.171.1"\ndependencies = [\n'
-            ' "sqlbabel-write-duckdb",\n',
+            _FORM_CHECK_LOCK,
+            f'{_FORM_CHECK_LOCK} "sqlbabel-write-duckdb",\n',
             "sqlbabel-form-check uses sqlbabel-write-duckdb",
         ),
         WallTestCase(

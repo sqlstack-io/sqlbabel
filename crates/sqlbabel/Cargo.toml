@@ -33,7 +33,7 @@ sha2.workspace = true
 sqlbabel-compare.workspace = true
 sqlbabel-convert = { workspace = true, features = ["bigquery", "clickhouse", "databricks", "duckdb", "engine", "postgres", "snowflake", "sqlite"] }
 sqlbabel-diagnostics = { workspace = true, features = ["snowflake"] }
-sqlbabel-parse = { workspace = true, features = ["bigquery", "clickhouse", "databricks", "duckdb", "postgres", "sqlite"] }
+sqlbabel-parse = { workspace = true, features = ["bigquery", "clickhouse", "databricks", "duckdb", "postgres", "sqlite", "sqlserver"] }
 sqlbabel-blocks = { workspace = true, features = ["engine"] }
 sqlbabel-format = { workspace = true, features = ["bigquery", "duckdb"] }
 sqlbabel-evidence = { workspace = true, features = ["bigquery", "clickhouse", "databricks", "duckdb", "postgres", "snowflake", "sqlite"] }
@@ -50,7 +50,6 @@ arrow.workspace = true
 duckdb.workspace = true
 fastrand.workspace = true
 libm.workspace = true
-sqlbabel-parse = { workspace = true, features = ["sqlserver"] }
 tempfile.workspace = true
 
 [lints]

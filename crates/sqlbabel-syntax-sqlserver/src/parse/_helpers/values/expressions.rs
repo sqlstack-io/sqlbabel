@@ -5,9 +5,13 @@ use sqlbabel_syntax::expressions::operators::models::{
     BinaryOp, CollationExpr, LikeOp, QuantifiedExpr, QuantifiedOp, UnaryOp,
 };
 use sqlbabel_syntax::expressions::typed_functions::models::AtTimeZone;
+use sqlbabel_syntax::expressions::types::models::Tuple;
 
-use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_any_name};
-use crate::parse::_helpers::tree::nodes::{between, exists, in_list, null_test};
+use crate::parse::_helpers::statements::queries::empty_star;
+use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_name};
+use crate::parse::_helpers::tree::nodes::{
+    between, column_from, exists, function, in_list, null_test,
+};
 use crate::scan::models::{Token, TokenKind};
 
 /// The engine's error for a value where a condition is expected (error 4145).
@@ -36,6 +40,13 @@ pub(crate) fn is_condition(expression: &Expression) -> bool {
         | Expression::NullSafeEq(_)
         | Expression::NullSafeNeq(_) => true,
         Expression::Paren(paren) => is_condition(&paren.this),
+        Expression::Function(call) => {
+            !call.quoted
+                && call.qualified_name.is_empty()
+                && (call.name.eq_ignore_ascii_case("CONTAINS")
+                    || call.name.eq_ignore_ascii_case("UPDATE")
+                    || call.name.eq_ignore_ascii_case("FREETEXT"))
+        }
         _ => false,
     }
 }
@@ -185,8 +196,60 @@ impl<'sql> Parser<'sql> {
         }
     }
 
+    /// The third argument of either full-text predicate always follows LANGUAGE.
+    fn full_text_predicate(&mut self) -> Parsing<Expression> {
+        let name = identifier(&self.advance()?);
+        self.expect_char('(')?;
+        let columns = if self.eat_char('*') {
+            Expression::Star(Box::new(empty_star(None)))
+        } else if self.is_char('(') {
+            let expressions = self.parenthesized(|parser| Ok(column_from(parser.multipart(4)?)))?;
+            Expression::Tuple(Box::new(Tuple { expressions }))
+        } else if self.kw("PROPERTY") && self.char_at(1, '(') {
+            return Err(self.gap("full_text_property", self.offset()));
+        } else {
+            column_from(self.multipart(4)?)
+        };
+        self.expect_char(',')?;
+        if !self.is(|token| matches!(token.kind, TokenKind::String { .. } | TokenKind::Variable)) {
+            return Err(self.error());
+        }
+        let mut args = vec![columns, self.primary_value()?];
+        if self.eat_char(',') {
+            self.expect_kw("LANGUAGE")?;
+            args.push(
+                if self.is(|token| {
+                    matches!(token.kind, TokenKind::String { .. } | TokenKind::Variable)
+                }) {
+                    self.primary_value()?
+                } else {
+                    self.integer()?
+                },
+            );
+        }
+        self.expect_char(')')?;
+        Ok(Expression::Function(Box::new(function(vec![name], args))))
+    }
+
+    fn trigger_update(&mut self) -> Parsing<Expression> {
+        let name = identifier(&self.advance()?);
+        self.expect_char('(')?;
+        let column = column_from(vec![self.name()?]);
+        self.expect_char(')')?;
+        Ok(Expression::Function(Box::new(function(
+            vec![name],
+            vec![column],
+        ))))
+    }
+
     /// A value, then at most one comparison or predicate on it.
     fn predicate(&mut self) -> Parsing<Expression> {
+        if self.in_trigger && self.kw("UPDATE") && self.char_at(1, '(') {
+            return self.trigger_update();
+        }
+        if self.kw_in(0, &["CONTAINS", "FREETEXT"]) && self.char_at(1, '(') {
+            return self.full_text_predicate();
+        }
         if self.kw("EXISTS") {
             self.at += 1;
             self.expect_char('(')?;
@@ -337,7 +400,8 @@ impl<'sql> Parser<'sql> {
                 this = self.value(this, start)?;
                 self.link()?;
                 self.at += 1;
-                let name: Token = self.expect_token(is_any_name)?;
+                let name: Token =
+                    self.expect_token(|token| token.kind == TokenKind::Word && is_name(token))?;
                 this = Expression::Collation(Box::new(CollationExpr {
                     this,
                     collation: name.value,

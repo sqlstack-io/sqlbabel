@@ -11,10 +11,11 @@ use crate::lineage::_helpers::tracing::lineages::{
     combined, constant, direct, traced_if, unresolved,
 };
 use crate::lineage::_helpers::tracing::reuse::alias_read;
+use crate::lineage::_helpers::typing::nested::field_type;
 use crate::lineage::constants::POSITIONAL_COLUMN_BASE;
 use crate::lineage::models::{
-    Lineage, LineageContext, LineageScope, Nullability, SchemaColumn, ScopeSource, ScopedColumn,
-    TransformKind,
+    Engine, Lineage, LineageContext, LineageScope, Nullability, SchemaColumn, ScopeSource,
+    ScopedColumn, TransformKind,
 };
 
 /// The resolved key of an identifier.
@@ -43,6 +44,22 @@ pub(crate) fn column_lineage(
     ) {
         (Some(found), _, _) => found,
         (None, None, [only]) => missing_column(only, name),
+        (None, Some(base), _) if Engine::of(context) == Engine::DuckDB => {
+            let Some(read) = resolved_column(None, base, scope, context) else {
+                return unresolved();
+            };
+            let Some(data_type) = read
+                .data_type
+                .as_deref()
+                .and_then(|ty| field_type(ty, &[name], context))
+            else {
+                return unresolved();
+            };
+            Lineage {
+                data_type: Some(data_type),
+                ..combined(vec![read], TransformKind::Expression)
+            }
+        }
         (None, _, _) => unresolved(),
     }
 }
@@ -247,7 +264,13 @@ pub(crate) fn name_path_lineage(
         }
         [(length, lineage, _), ..] => match parts.len() - length {
             1 => lineage.clone(),
-            _ => combined(vec![lineage.clone()], TransformKind::Expression),
+            _ => Lineage {
+                data_type: lineage
+                    .data_type
+                    .as_deref()
+                    .and_then(|ty| field_type(ty, &parts[length + 1..], context)),
+                ..combined(vec![lineage.clone()], TransformKind::Expression)
+            },
         },
     }
 }
