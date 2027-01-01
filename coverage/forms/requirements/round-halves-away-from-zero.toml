@@ -8,7 +8,7 @@ form = "Round, halves away from zero"
 "a PostgreSQL whole-number column without digits, such as round(a)" = "answers in floating point; next, with floating-point columns"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
-"a PostgreSQL divide inside the rounding, such as round(a / b)" = "its decimals depend on the values; next"
+"a PostgreSQL divide inside the rounding that needs more than 16 digits, such as round of 17" = "its own rounding can change the answer; next"
 
 [[left_out]]
 claim = "a BigQuery whole-number column"
@@ -76,13 +76,14 @@ refused = [
 read = { sql = "round(a)", a = "float64" }
 
 [[left_out]]
-claim = "a PostgreSQL divide inside the rounding, such as round(a / b)"
+claim = "a PostgreSQL divide inside the rounding that needs more than 16 digits, such as round of 17"
 warehouse = "postgres"
 refused = [
-  { sql = "round(a / b)", a = [10, 2], b = [10, 2] },
-  { sql = "round(a / b, 1)", a = [10, 2], b = [10, 2] },
+  { sql = "round(a / b)", a = [17, 2], b = [5, 2] },
+  { sql = "round(a / b, 2)", a = [15, 2], b = [5, 2] },
+  { sql = "round(a / b, -1)", a = [10, 2], b = [5, 2] },
 ]
-read = { sql = "round(a)", a = [10, 2] }
+read = { sql = "round(a / b)", a = [16, 2], b = [5, 2] }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -2028,4 +2029,71 @@ operands = [{ operation = "round a floating-point number to decimals", operands 
 past = "infinity or zero"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a / b, 2)"
+operation = "exact divide"
+operands = ["a", "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [10, 2], result = [13, 2], answer_type = "by value" },
+  { a = [14, 2], b = [5, 2], result = [17, 2], answer_type = "by value" },
+  { a = [5, 0], b = [9, 4], result = [12, 2], answer_type = "by value" },
+  { a = [16, 4], b = [5, 0], result = [15, 2], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a / b)"
+operation = "exact divide"
+operands = ["a", "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], result = [11, 0], answer_type = "by value" },
+  { a = [16, 2], b = [5, 2], result = [17, 0], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(a / NULLIF(b, 0), 2)"
+operation = "exact divide"
+operands = ["a", "b"]
+rounding = "half away from zero"
+on_zero = "NULL"
+types = [
+  { a = [10, 2], b = [10, 2], result = [13, 2], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.round"]
+sql = "round(100.0 * a / b, 2)"
+operation = "exact divide"
+operands = [{ operation = "multiply", operands = ["100.0", "a"] }, "b"]
+constant_type = [4, 1]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = "int32", b = "int32", inner = [14, 1], inner_as_decimal = { a = [10, 0] }, as_decimal = { b = [10, 0] }, result = [16, 2], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(100.0 * a / b, 2)"
+operation = "round"
+operands = [{ operation = "exact divide", operands = [{ operation = "multiply", operands = ["100.0", "a"] }, "b"], rounding = "half away from zero", on_zero = "error" }]
+digits = 2
+rounding = "half away from zero"
+constant_type = [4, 1]
+types = [
+  { a = "int32", b = "int32", innermost = [15, 1], innermost_as_decimal = { a = [10, 0] }, inner = [26, 12], inner_as_decimal = { b = [10, 0] }, result = [17, 2] },
+  { a = "int64", b = "int64", innermost = [25, 1], innermost_as_decimal = { a = [20, 0] }, inner = [38, 14], inner_as_decimal = { b = [20, 0] }, result = [27, 2] },
 ]

@@ -1315,3 +1315,67 @@ on_zero = "error"
 types = [
   { a = [10, 2], b = [5, 2], inner = "by value", result = "by value" },
 ]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "a / b"
+operands = ["a", "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = "int32", as_decimal = { b = [10, 0] }, result = [21, 13] },
+  { a = "int64", b = [5, 2], as_decimal = { a = [20, 0] }, result = [28, 6] },
+  { a = "int8", b = [9, 4], as_decimal = { a = [3, 0] }, result = [17, 10] },
+  { a = [38, 10], b = "int64", as_decimal = { b = [20, 0] }, result = [38, 10] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "a / 10.0"
+operands = ["a", "10.0"]
+constant_type = [3, 1]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = "int64", as_decimal = { a = [20, 0] }, result = [27, 6] },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.slashsign"]
+sql = "100.0 * a / b"
+operands = [{ operation = "multiply", operands = ["100.0", "a"] }, "b"]
+constant_type = [4, 1]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = "int32", b = "int32", inner = [15, 1], inner_as_decimal = { a = [10, 0] }, as_decimal = { b = [10, 0] }, result = [26, 12] },
+  { a = "int64", b = "int64", inner = [25, 1], inner_as_decimal = { a = [20, 0] }, as_decimal = { b = [20, 0] }, result = [38, 14] },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "a / b"
+operands = ["a", "b"]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = "int32", as_decimal = { b = [10, 0] }, result = "by value" },
+  { a = "int64", b = [5, 2], as_decimal = { a = [19, 0] }, result = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.expressions.math.op-slash"]
+sql = "100.0 * a / b"
+operands = [{ operation = "multiply", operands = ["100.0", "a"] }, "b"]
+constant_type = [4, 1]
+rounding = "half away from zero"
+on_zero = "error"
+types = [
+  { a = "int32", b = "int32", inner = [14, 1], inner_as_decimal = { a = [10, 0] }, as_decimal = { b = [10, 0] }, result = "by value" },
+  { a = "int64", b = "int64", inner = [23, 1], inner_as_decimal = { a = [19, 0] }, as_decimal = { b = [19, 0] }, result = "by value" },
+]

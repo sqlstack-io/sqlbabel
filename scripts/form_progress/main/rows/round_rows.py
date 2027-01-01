@@ -19,6 +19,7 @@ from scripts.form_progress.constants import (
     SUBTRACT,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
+from scripts.form_progress.main.rows.product_over_column import product_over_column
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
 from scripts.form_requirements._helpers.decimals import decimal_text, largest_steps
@@ -59,6 +60,13 @@ def round_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         raise UnsupportedColumnsError(requirement.sql)
     if all(one in requirement.columns for one in operand.operands):
         return _of_two_columns(requirement=requirement, inner=operand, digits=digits)
+    if len(requirement.columns) > 1:
+        rows: list[Row] = product_over_column(
+            requirement=requirement, divide=operand, digits=digits
+        )
+        if not rows:
+            raise UnsupportedColumnsError(requirement.sql)
+        return rows
     return _beside_a_constant(requirement=requirement, inner=operand, digits=digits)
 
 

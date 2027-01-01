@@ -8,7 +8,7 @@ form = "Truncate"
 "a PostgreSQL whole-number column without digits, such as trunc(a)" = "answers in floating point; next, with floating-point columns"
 "a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a 32-bit floating-point column" = "next, with its own rows"
-"a PostgreSQL divide inside the rounding, such as trunc(a / b)" = "its decimals depend on the values; next"
+"a PostgreSQL divide inside the rounding that needs more than 16 digits, such as trunc of 17" = "its own rounding can change the answer; next"
 
 [[left_out]]
 claim = "a BigQuery whole-number column"
@@ -88,12 +88,14 @@ refused = [
 read = { sql = "trunc(a)", a = "float64" }
 
 [[left_out]]
-claim = "a PostgreSQL divide inside the rounding, such as trunc(a / b)"
+claim = "a PostgreSQL divide inside the rounding that needs more than 16 digits, such as trunc of 17"
 warehouse = "postgres"
 refused = [
-  { sql = "trunc(a / b)", a = [10, 2], b = [10, 2] },
+  { sql = "trunc(a / b)", a = [17, 2], b = [5, 2] },
+  { sql = "trunc(a / b, 2)", a = [15, 2], b = [5, 2] },
+  { sql = "trunc(a / b, -1)", a = [10, 2], b = [5, 2] },
 ]
-read = { sql = "trunc(a)", a = [10, 2] }
+read = { sql = "trunc(a / b)", a = [16, 2], b = [5, 2] }
 
 [[requirement]]
 warehouse = "snowflake"
@@ -1502,4 +1504,32 @@ rounding = "toward zero"
 zero = "keeps its sign"
 types = [
   { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a / b, 2)"
+operation = "exact divide"
+operands = ["a", "b"]
+rounding = "toward zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [10, 2], result = [13, 2], answer_type = "by value" },
+  { a = [14, 2], b = [5, 2], result = [17, 2], answer_type = "by value" },
+  { a = [5, 0], b = [9, 4], result = [12, 2], answer_type = "by value" },
+  { a = [16, 4], b = [5, 0], result = [15, 2], answer_type = "by value" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.math.trunc"]
+sql = "trunc(a / b)"
+operation = "exact divide"
+operands = ["a", "b"]
+rounding = "toward zero"
+on_zero = "error"
+types = [
+  { a = [10, 2], b = [5, 2], result = [11, 0], answer_type = "by value" },
+  { a = [16, 2], b = [5, 2], result = [17, 0], answer_type = "by value" },
 ]

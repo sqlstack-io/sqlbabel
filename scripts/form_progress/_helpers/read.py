@@ -187,7 +187,12 @@ def _innermost(*, table: dict[str, Any], types: dict[str, Any], upper: bool) -> 
     return _step(
         operation=table["operation"],
         operands=tuple(
-            _stored(name=one, upper=upper)
+            _converted(
+                operand=_stored(name=one, upper=upper),
+                decimal=types.get("innermost_as_decimal", {}).get(one),
+                rule=None,
+                result=types.get("innermost"),
+            )
             if isinstance(one, str)
             else _innermost(table=one, types=types, upper=upper)
             for one in table["operands"]

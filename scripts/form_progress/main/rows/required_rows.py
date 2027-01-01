@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from itertools import product
 
+from scripts.form_progress._helpers.meaning import kept_elsewhere
 from scripts.form_progress._helpers.operation_rows import (
     bit_rows,
     divide_rows,
@@ -53,6 +54,7 @@ from scripts.form_progress.main.rows.extreme_rows import extreme_rows
 from scripts.form_progress.main.rows.held_rows import held_rows
 from scripts.form_progress.main.rows.maths_rows import maths_rows
 from scripts.form_progress.main.rows.power_rows import power_rows
+from scripts.form_progress.main.rows.product_over_column import product_over_column
 from scripts.form_progress.main.rows.round_rows import round_rows
 from scripts.form_progress.main.rows.square_root_rows import square_root_rows
 from scripts.form_progress.models import Requirement, Step
@@ -128,6 +130,9 @@ def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[R
             column_of(operand=one, requirement=requirement) for one in step.operands
         ]
         if None in sides or len(set(sides)) < len(sides):
+            kept: object = step.result or kept_elsewhere(requirement)
+            if step.operation == DIVIDE and isinstance(kept, DecimalType):
+                rows += product_over_column(requirement=requirement, divide=step, digits=kept.scale)
             continue
         if step.operation in (
             *FLOAT_OPERATIONS,
