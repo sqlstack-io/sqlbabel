@@ -1,6 +1,7 @@
 use sqlbabel_tree::operations::models::{
     CastNull, CheckedNull, CommonOf, DecimalType, DivideResult, Hides, Nulls, NumberType, OnZero,
-    Operation, Operator, PastRounding, PastType, Rounding, Steps, ToFloatRule, WorkedOut,
+    Operation, Operator, PastRounding, PastType, Rounding, SeededFunction, Steps, ToFloatRule,
+    WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, Node, Value};
 use sqlbabel_tree::writing::errors::Refusal;
@@ -15,14 +16,15 @@ use crate::writers::constants::{
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
-    DIGIT, around_safe, around_safe_beside, as_float, bigquery_float_divide, bigquery_multiply,
-    bigquery_square_plus, bits_of, clickhouse_common, clickhouse_divide, column_times_divide,
-    decimal_cast, digit_divide, divide_to_one_decimal, float_divide, float_power, float_secant,
-    greatest_beside_digit, is_nan, long_side, missed_large, missed_root, nan_replaced,
-    plain_column, plus_column, postgres_arithmetic, postgres_divide, safe_cosecant,
+    DIGIT, absolute_seeded, around_safe, around_safe_beside, as_float, bigquery_float_divide,
+    bigquery_multiply, bigquery_square_plus, bits_of, clickhouse_common, clickhouse_divide,
+    column_times_divide, decimal_cast, digit_divide, divide_to_one_decimal, float_divide,
+    float_power, float_secant, greatest_beside_digit, is_nan, long_side, missed_large, missed_root,
+    nan_replaced, plain_column, plus_column, postgres_arithmetic, postgres_divide, safe_cosecant,
     safe_decimal_add, safe_divide, safe_float_multiply, safe_power, safe_root, safe_round,
-    safe_whole_divide, short_cast, short_divide, short_hex, short_sum, try_common, unsigned_round,
-    whole_add, whole_sum, wide_cast, wide_negate, wrapping_negate, wrapping_pmod, wrapping_round,
+    safe_whole_divide, seeded, short_cast, short_divide, short_hex, short_sum, try_common,
+    unsigned_round, whole_add, whole_sum, wide_cast, wide_negate, wrapping_negate, wrapping_pmod,
+    wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -1710,6 +1712,52 @@ fn given_a_safe_step_when_the_target_has_none_then_the_null_is_named_and_strict_
             warehouse: Warehouse::Postgres,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![NULL_WHEN_LARGE, TOO_LARGE]),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            write(&test_case.node, test_case.warehouse, test_case.allowed)
+                .map(|written| written.differences),
+            test_case.expected_differences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_random_number_from_a_seed_when_writing_then_only_its_own_warehouse_has_it_and_only_alone()
+ {
+    const NAME: &str = "random number from a seed";
+    let test_cases = [
+        DifferenceTestCase {
+            description: "Databricks keeps its own",
+            node: seeded(SeededFunction::DatabricksRandn),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "Databricks does not stand in for Snowflake",
+            node: seeded(SeededFunction::SnowflakeRandom),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::OnlyAtHome { operation: NAME }),
+        },
+        DifferenceTestCase {
+            description: "DuckDB has no seed in an expression",
+            node: seeded(SeededFunction::DatabricksRand),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::OnlyAtHome { operation: NAME }),
+        },
+        DifferenceTestCase {
+            description: "nothing is written around one, even at home",
+            node: absolute_seeded(SeededFunction::DatabricksRand),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe { operation: NAME }),
         },
     ];
 

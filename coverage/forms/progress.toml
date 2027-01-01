@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 46
+forms_with_requirements = 47
 forms_finished = 0
 
 [absolute-value.readers]
@@ -1646,6 +1646,56 @@ duckdb = { read = 46 }
 "duckdb to postgres" = { known_difference = 46 }
 "duckdb to clickhouse" = { known_difference = 46 }
 "duckdb to duckdb" = { known_difference = 46 }
+
+[random-number-from-a-fixed-seed.not_covered]
+"no seed, or a seed that is not a written whole number of 64 bits" = "without a seed nothing ties two runs together, Snowflake fails on NULL and Databricks on a fraction or a column"
+"a random number inside a calculation" = "some SQL uses a number twice, and two calls were not measured to agree there"
+
+[random-number-from-a-fixed-seed.readers]
+snowflake = { read = 7 }
+databricks = { read = 21 }
+bigquery = {}
+postgres = {}
+clickhouse = {}
+duckdb = {}
+
+[random-number-from-a-fixed-seed.directions]
+"snowflake to snowflake" = { kept_as_written = 7 }
+"snowflake to databricks" = { refused = 7 }
+"snowflake to bigquery" = { refused = 7 }
+"snowflake to postgres" = { refused = 7 }
+"snowflake to clickhouse" = { refused = 7 }
+"snowflake to duckdb" = { refused = 7 }
+"databricks to snowflake" = { refused = 21 }
+"databricks to databricks" = { kept_as_written = 21 }
+"databricks to bigquery" = { refused = 21 }
+"databricks to postgres" = { refused = 21 }
+"databricks to clickhouse" = { refused = 21 }
+"databricks to duckdb" = { refused = 21 }
+"bigquery to snowflake" = {}
+"bigquery to databricks" = {}
+"bigquery to bigquery" = {}
+"bigquery to postgres" = {}
+"bigquery to clickhouse" = {}
+"bigquery to duckdb" = {}
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = {}
+"clickhouse to databricks" = {}
+"clickhouse to bigquery" = {}
+"clickhouse to postgres" = {}
+"clickhouse to clickhouse" = {}
+"clickhouse to duckdb" = {}
+"duckdb to snowflake" = {}
+"duckdb to databricks" = {}
+"duckdb to bigquery" = {}
+"duckdb to postgres" = {}
+"duckdb to clickhouse" = {}
+"duckdb to duckdb" = {}
 
 [remainder-never-negative.not_covered]
 "ch.functions.arithmetic.pmodornull" = "what it gives where positiveModulo fails was not measured"

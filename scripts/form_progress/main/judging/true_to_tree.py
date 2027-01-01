@@ -28,10 +28,10 @@ from scripts.form_progress.main.casts.is_hidden_past import is_hidden_past
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.common_failure import common_failure
 from scripts.form_progress.main.judging.counts_too_large import counts_too_large
-from scripts.form_progress.main.judging.is_seeded_number import is_seeded_number
 from scripts.form_progress.main.judging.last_steps import last_steps
 from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.text_answer import text_answer
+from scripts.form_progress.main.seeded.is_seeded_number import is_seeded_number
 from scripts.form_progress.models import Allowance, Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Row, Values
 

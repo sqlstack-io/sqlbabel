@@ -3,8 +3,8 @@ use sqlbabel_tree::operations::models::{
     AtZero, BelowZero, CastNull, CheckedNull, CommonFails, CommonOf, DecimalType, DigitsBelowZero,
     DivideResult, ExtremeOf, FloatIs, FloatOnZero, FloatSource, FloatWidth, Hides, Letters,
     MathsFunction, MathsRules, Nulls, NumberType, OnZero, OnePower, Operation, Operator, PastFloat,
-    PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, Steps,
-    ToFloatRule, WholeType, WorkedOut,
+    PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding,
+    SeededFunction, Steps, ToFloatRule, WholeType, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -792,5 +792,21 @@ pub(crate) fn nan_replaced(worked_out: WorkedOut, other: Node) -> Node {
             worked_out,
         },
         operands: vec![plain_column("f"), other],
+    }
+}
+
+/// A random number from the seed 1.
+pub(crate) fn seeded(function: SeededFunction) -> Node {
+    Node::Operation {
+        operation: Operation::SeededRandom(function),
+        operands: vec![Node::Value(Value::Integer(1))],
+    }
+}
+
+/// The same without its sign, which no reader makes.
+pub(crate) fn absolute_seeded(function: SeededFunction) -> Node {
+    Node::Operation {
+        operation: Operation::FloatAbsolute(FloatWidth::Double),
+        operands: vec![seeded(function)],
     }
 }

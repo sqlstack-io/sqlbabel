@@ -368,3 +368,21 @@ class AskedRowTestCase:
     description: str
     sql: str
     expected_row: tuple[str | None, ...]
+
+
+@dataclass(frozen=True)
+class SeededOutcomeTestCase:
+    description: str
+    target: str
+    sql: str | None
+    answer: Answer
+    expected_outcome: str
+    saved: int = 2
+
+
+@dataclass(frozen=True)
+class SeededNumberTestCase:
+    description: str
+    function: str
+    answer: Answer
+    expected_number: bool

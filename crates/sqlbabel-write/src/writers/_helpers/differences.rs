@@ -53,7 +53,13 @@ use crate::writers::models::{Differences, KnownDifference, Target};
 
 /// `node` with each operation `target` cannot write replaced by its approved stand-in, if it has one, and each difference that makes, once.
 pub(crate) fn settle(node: &Node, target: Target) -> Result<(Node, Vec<KnownDifference>), Refusal> {
-    settle_inside(node, target, None, false)
+    match node {
+        Node::Operation {
+            operation: operation @ Operation::SeededRandom(function),
+            ..
+        } => kept_at_home(node, *operation, *function, target.warehouse),
+        _ => settle_inside(node, target, None, false),
+    }
 }
 
 /// A random number from a seed, on the warehouse it came from only.
@@ -90,14 +96,6 @@ fn settle_inside(
     else {
         return Ok((node.clone(), Vec::new()));
     };
-    if let (Operation::SeededRandom(_), true) = (operation, inside) {
-        return Err(Refusal::NoRecipe {
-            operation: operation_name(*operation),
-        });
-    }
-    if let Operation::SeededRandom(function) = operation {
-        return kept_at_home(node, *operation, *function, target.warehouse);
-    }
     if let Some(reason) = never_around(*operation, operands)
         .or_else(|| fails_unneeded(*operation, operands, target.warehouse))
         .or_else(|| worked_out_otherwise(*operation, operands, target.warehouse))
@@ -313,10 +311,23 @@ fn last_digits(operation: Operation) -> Option<KnownDifference> {
     }
 }
 
+/// The name of a random number from a seed, which no operation is written around.
+fn seeded_name(node: &Node) -> Option<&'static str> {
+    match node {
+        Node::Operation {
+            operation: operation @ Operation::SeededRandom(_),
+            ..
+        } => Some(operation_name(*operation)),
+        _ => None,
+    }
+}
+
 /// What is refused about `operation` around these operands, whichever differences are allowed.
 fn never_around(operation: Operation, operands: &[Node]) -> Option<&'static str> {
     let is_mark = matches!(operation, Operation::MayHideFailure(_));
-    if changes_zero(operation) && operands.iter().any(can_hide_as_zero) {
+    if let Some(seeded) = operands.iter().find_map(seeded_name) {
+        Some(seeded)
+    } else if changes_zero(operation) && operands.iter().any(can_hide_as_zero) {
         Some(UNNOTICED_INSIDE)
     } else if !is_mark && operands.iter().any(is_inexact) {
         Some(POWER_INSIDE)

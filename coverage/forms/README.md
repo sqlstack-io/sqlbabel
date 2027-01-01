@@ -210,6 +210,9 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   than 38 digits. They give the number in the shortest type that holds every value cast, but only where the cast is the whole expression. Inside
   another operation the long type decides the answer, so that is refused there.
 - `replaced` and `with` of a `replace a whole number`: the number that is replaced, and the one that takes its place.
+- `function` of a `random number from a seed`: `databricks rand`, `databricks random`, `databricks randn` or `snowflake random`. Its operand
+  is the seed, a written whole number of 64 bits. It is read only as the whole expression. No other function gives the same
+  numbers, so every other warehouse refuses it.
 - `fails` of a `greatest common divisor` or a `lowest common multiple`: `"on zero and the type's limits"` is ClickHouse's. It fails with
   "division by zero" when a side is 0, and with "out of range" on a type's smallest number beside -1, and on the smallest and largest
   number of a signed answer of 64 bits or more. Other warehouses give the right number, or fail where it does not fit, which is the known
@@ -295,6 +298,9 @@ out in writing, or a `progress.toml` that is out of date. Its words:
   holds, and one warehouse fails where the other still returns it. No number is wrong. Such a direction is not exact, and the
   writer must name the difference. Naming one the answers never show changes nothing.
 - `known_difference_and_overflow_differs`: both of the above.
+- `kept_as_written`: a random number from a seed, on its own warehouse only. The SQL is the same call with the same seed, and the
+  warehouse answered it with a number of the function's type and range. Nothing says which number is right, or that it
+  comes back, so this is not `exact`.
 - `refused`: the writer has no SQL for it.
 - `not_tested`: an answer is missing. Never a pass.
 - `wrong`: a tree or an answer that does not match.

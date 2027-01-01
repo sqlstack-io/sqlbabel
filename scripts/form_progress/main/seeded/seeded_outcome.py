@@ -13,8 +13,8 @@ from scripts.form_progress.constants import (
     SEEDED_FUNCTION,
     WRONG,
 )
-from scripts.form_progress.main.judging.is_seeded_number import is_seeded_number
-from scripts.form_progress.models import AnswerFile, Requirement, Shown, Step
+from scripts.form_progress.main.seeded.is_seeded_number import is_seeded_number
+from scripts.form_progress.models import AnswerFile, Requirement, SavedAnswers, Shown, Step
 
 
 def seeded_outcome(
@@ -38,7 +38,7 @@ def seeded_outcome(
     if sql != call or written.get("differences"):
         return WRONG
     for asked in (requirement.sql, call):
-        saved = answers[target].saved.get((asked, ()))
+        saved: SavedAnswers | None = answers[target].saved.get((asked, ()))
         if saved is None or () not in saved.answers:
             return NOT_TESTED
         if not is_seeded_number(function=function, answer=saved.answers[()]):
