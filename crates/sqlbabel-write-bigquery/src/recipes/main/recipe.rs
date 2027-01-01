@@ -1,12 +1,13 @@
 //! `recipe`: BigQuery's SQL for each operation.
 
+use sqlbabel_tree::operations::main::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
     DivideResult, OnZero, Operation, PastRounding, PastType, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::arithmetic::arithmetic;
-use crate::recipes::_helpers::exact_divide::{exact_divide, fits_bignumeric};
+use crate::recipes::_helpers::exact_divide::{exact_divide, fits_bignumeric, zero};
 use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::float_round::float_round;
 use crate::recipes::_helpers::long_divide::long_divide;
@@ -82,6 +83,10 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             past: PastRounding::Error,
         } => whole_round(value, digits, rounding, result),
         Operation::WholeToDecimal { value, result } => whole_to_decimal(value, result),
+        Operation::ExactDivide {
+            on_zero: OnZero::Null | OnZero::Zero | OnZero::ZeroEvenIfDivisorNull,
+            ..
+        } => safe_divide(operation, recipe, zero),
         Operation::ExactDivide { .. }
         | Operation::Arithmetic { .. }
         | Operation::Round { .. }

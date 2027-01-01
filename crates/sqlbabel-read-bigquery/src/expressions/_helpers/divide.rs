@@ -18,8 +18,9 @@ pub(crate) const NUMERIC: DecimalType = DecimalType {
 pub(crate) fn divide(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
+    on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
-    if is_float(None, left_kind, right_kind) {
+    if is_float(None, left_kind, right_kind) && on_zero == OnZero::Error {
         return float_operation(None, (left, left_kind), (right, right_kind));
     }
     let (Some(dividend), Some(divisor)) = (
@@ -38,7 +39,7 @@ pub(crate) fn divide(
             divisor,
             result: DivideResult::Fixed(result),
             rounding: Rounding::HalfAwayFromZero,
-            on_zero: OnZero::Error,
+            on_zero,
         },
         left,
         right,

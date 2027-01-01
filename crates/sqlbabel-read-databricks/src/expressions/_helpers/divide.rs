@@ -12,11 +12,13 @@ const MAX_PRECISION: u8 = 38;
 /// The fewest decimals a divide keeps.
 const MIN_SCALE: u8 = 6;
 
+/// Databricks compares a DECIMAL(38,38) with 0 in fewer decimals, so there it takes the smallest numbers for zero. A divide that is safe on zero is not read with such a divisor.
 pub(crate) fn divide(
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
+    on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
-    if is_float(None, left_kind, right_kind) {
+    if is_float(None, left_kind, right_kind) && on_zero == OnZero::Error {
         return float_operation(None, (left, left_kind), (right, right_kind));
     }
     let (Some(dividend), Some(divisor)) = (
@@ -25,6 +27,9 @@ pub(crate) fn divide(
     ) else {
         return Err(Unread::UnsupportedTypes);
     };
+    if on_zero != OnZero::Error && divisor.scale == MAX_PRECISION {
+        return Err(Unread::UnsupportedTypes);
+    }
     let result = quotient(dividend, divisor);
     let node = between(
         Operation::ExactDivide {
@@ -32,7 +37,7 @@ pub(crate) fn divide(
             divisor,
             result: DivideResult::Fixed(result),
             rounding: Rounding::HalfAwayFromZero,
-            on_zero: OnZero::Error,
+            on_zero,
         },
         left,
         right,

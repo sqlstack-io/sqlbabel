@@ -1,0 +1,46 @@
+# What each warehouse's own divide that answers 0 means, and the types it must be tested on. README.md
+# describes the fields. Result types are the ones the real warehouse gave its own answer. A change here
+# needs a reviewer's approval.
+form = "Divide, 0 on zero or NULL"
+
+[not_covered.columns]
+"a floating-point column" = "next, with floating-point rows"
+"a calculation inside the call, such as DIV0NULL(a / b, b)" = "what it does with an error inside was not measured everywhere"
+
+[[left_out]]
+claim = "a floating-point column"
+warehouse = "snowflake"
+refused = [
+  { sql = "DIV0NULL(a, b)", a = "float64", b = "float64" },
+  { sql = "DIV0NULL(a, b)", a = [10, 2], b = "float64" },
+]
+read = { sql = "DIV0NULL(a, b)", a = [10, 2], b = [5, 2] }
+
+[[left_out]]
+claim = "a calculation inside the call, such as DIV0NULL(a / b, b)"
+warehouse = "snowflake"
+refused = [
+  { sql = "DIV0NULL(a / b, b)", a = [10, 2], b = [5, 2] },
+  { sql = "DIV0NULL(a, a / b)", a = [10, 2], b = [5, 2] },
+  { sql = "DIV0NULL(a, b + b)", a = [10, 2], b = [5, 2] },
+]
+read = { sql = "DIV0NULL(a, b)", a = [10, 2], b = [5, 2] }
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.div0null"]
+sql = "DIV0NULL(a, b)"
+operands = ["a", "b"]
+rounding = "half away from zero"
+on_zero = "zero even for NULL"
+types = [
+  { a = [10, 2], b = [5, 2], result = [18, 8] },
+  { a = [5, 0], b = [9, 4], result = [15, 6] },
+  { a = [10, 2], b = [38, 0], result = [16, 8] },
+  { a = [38, 0], b = [38, 0], result = [38, 6] },
+  { a = [20, 8], b = [20, 8], result = [32, 12] },
+  { a = [1, 0], b = [1, 0], result = [7, 6] },
+  { a = [18, 6], b = [3, 0], result = [24, 12] },
+  { a = [20, 13], b = [5, 2], result = [22, 13] },
+  { a = [5, 0], b = [38, 37], result = [38, 6] },
+]

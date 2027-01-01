@@ -18,6 +18,7 @@ from scripts.form_progress.constants import (
     MULTIPLY,
     NEGATE,
     NEGATE_WHOLE,
+    ON_ZERO,
     OUT_OF_RANGE,
     PAST,
     ROUND,
@@ -28,6 +29,8 @@ from scripts.form_progress.constants import (
     SUBTRACT,
     WHOLE_OPERATIONS,
     WRAPS,
+    ZERO,
+    ZERO_EVEN_FOR_NULL,
 )
 from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Operand, Row, Values
@@ -121,6 +124,8 @@ def worked_out(
     ]
     too_large: bool = any(side.too_large for side in sides)
     numbers: list[Fraction] = [side.number for side in sides if side.number is not None]
+    if operand.operation == DIVIDE and _gives_zero(step=operand, sides=sides):
+        return Worked(number=Fraction(0), too_large=too_large)
     if len(numbers) != len(sides) or (operand.operation == DIVIDE and not numbers[1]):
         return Worked(number=None, too_large=too_large)
     if operand.operation == NEGATE:
@@ -167,6 +172,16 @@ def worked_out(
         rounding=operand.settings.get(ROUNDING, HALF_AWAY_FROM_ZERO),
     )
     return Worked(number=answer, too_large=too_large or abs(answer) >= limit)
+
+
+def _gives_zero(*, step: Step, sides: list[Worked]) -> bool:
+    """Whether a divide that answers 0 on zero does so here. A NULL dividend always gives NULL."""
+    dividend, divisor = (side.number for side in sides)
+    if dividend is None:
+        return False
+    if divisor is None:
+        return step.settings[ON_ZERO] == ZERO_EVEN_FOR_NULL
+    return not divisor and step.settings[ON_ZERO] in (ZERO, ZERO_EVEN_FOR_NULL)
 
 
 def _whole(*, step: Step, numbers: list[Fraction]) -> Fraction:

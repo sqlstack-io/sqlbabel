@@ -72,3 +72,8 @@ pub(crate) fn fits_bignumeric(kind: DecimalType) -> bool {
 pub(crate) fn fits_numeric(kind: DecimalType) -> bool {
     kind.scale <= NUMERIC_SCALE && kind.precision.saturating_sub(kind.scale) <= NUMERIC_WHOLE
 }
+
+/// Zero, which BigQuery reads as whichever decimal type is beside it.
+pub(crate) fn zero(_: DecimalType) -> Vec<Piece> {
+    vec![Piece::Number(0)]
+}

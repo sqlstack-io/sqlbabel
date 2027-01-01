@@ -1190,7 +1190,7 @@
 "sf.functions.normal" = ["Random numbers and text"]
 "sf.functions.nth-value" = ["NTH_VALUE"]
 "sf.functions.ntile" = ["NTILE"]
-"sf.functions.nullif" = ["NULLIF"]
+"sf.functions.nullif" = ["NULLIF", "Divide, NULL on zero"]
 "sf.functions.nullifzero" = ["NULLIF"]
 "sf.functions.nvl" = ["COALESCE"]
 "sf.functions.nvl2" = ["IF"]

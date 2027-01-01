@@ -834,7 +834,7 @@
 "dd.functions.utility.md5-number-lower" = ["MD5 as a number"]
 "dd.functions.utility.md5-number-upper" = ["MD5 as a number"]
 "dd.functions.utility.nextval" = ["Sequences"]
-"dd.functions.utility.nullif" = ["NULLIF"]
+"dd.functions.utility.nullif" = ["NULLIF", "Divide, NULL on zero"]
 "dd.functions.utility.parse-formatted-bytes" = ["Readable size text to bytes"]
 "dd.functions.utility.pg-typeof" = ["SQL type of a value"]
 "dd.functions.utility.query" = ["Query text as a table (TO_QUERY)"]

@@ -574,7 +574,7 @@
 "db.functions.now" = ["Current timestamp"]
 "db.functions.nth-value" = ["NTH_VALUE"]
 "db.functions.ntile" = ["NTILE"]
-"db.functions.nullif" = ["NULLIF"]
+"db.functions.nullif" = ["NULLIF", "Divide, NULL on zero"]
 "db.functions.nullifzero" = ["NULLIF"]
 "db.functions.nvl" = ["COALESCE"]
 "db.functions.nvl2" = ["IF", "CASE"]

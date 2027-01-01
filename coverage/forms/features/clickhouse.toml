@@ -843,7 +843,7 @@
 "ch.functions.functions-for-nulls.isnull" = ["IS NULL"]
 "ch.functions.functions-for-nulls.isnullable" = ["SQL type of a value"]
 "ch.functions.functions-for-nulls.iszeroornull" = ["IS NULL", "Equal, not equal"]
-"ch.functions.functions-for-nulls.nullif" = ["NULLIF"]
+"ch.functions.functions-for-nulls.nullif" = ["NULLIF", "Divide, NULL on zero"]
 "ch.functions.geo.coordinates.geodistance" = ["Distance between two places"]
 "ch.functions.geo.coordinates.greatcircleangle" = ["Distance between two places"]
 "ch.functions.geo.coordinates.greatcircledistance" = ["Distance between two places"]

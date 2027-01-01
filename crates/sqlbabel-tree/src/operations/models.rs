@@ -302,6 +302,10 @@ pub enum OnZero {
     ErrorEvenIfDividendNull,
     /// The answer is NULL.
     Null,
-    /// The answer is zero.
+    /// The answer is NULL, and so is one with more digits before the point than the result holds.
+    NullOrTooLarge,
+    /// The answer is zero, unless the dividend is NULL: that answer is NULL.
     Zero,
+    /// The same, and a NULL divisor counts as zero.
+    ZeroEvenIfDivisorNull,
 }
