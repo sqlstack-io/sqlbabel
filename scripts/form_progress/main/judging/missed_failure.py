@@ -6,7 +6,12 @@ from fractions import Fraction
 
 from scripts.form_progress._helpers.floats import worked_float
 from scripts.form_progress._helpers.meaning import values_of, worked_out
-from scripts.form_progress._helpers.steps import is_float_answer, kind_of, steps_of
+from scripts.form_progress._helpers.steps import (
+    is_float_answer,
+    kind_of,
+    passes_failures_on,
+    steps_of,
+)
 from scripts.form_progress.constants import (
     BESIDE_ZERO,
     DIVIDE_BY_ZERO,
@@ -25,7 +30,7 @@ from scripts.form_progress.constants import (
 from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.goes_unnoticed import goes_unnoticed
 from scripts.form_progress.models import Requirement, Step, WorkedFloat
-from scripts.form_progress.types import Answer, Row, Values
+from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements.models import FloatType
 
 
@@ -47,11 +52,7 @@ def missed_failure(
         for step in marked:
             sides: list[tuple[Fraction | float | None, bool]] = [
                 (
-                    (
-                        worked_float
-                        if is_float_answer(operand=side, requirement=requirement)
-                        else worked_out
-                    )(operand=side, values=values, requirement=requirement).number,
+                    _number_of(operand=side, values=values, requirement=requirement),
                     child_fails(operand=side, values=values, requirement=requirement),
                 )
                 for side in step.operands
@@ -63,7 +64,10 @@ def missed_failure(
         return None
     inside: list[Step] = []
     for step in marked:
-        if step.hides == BESIDE_ZERO or own is None:
+        if passes_failures_on(step) and step.hides != BESIDE_ZERO:
+            if own is None and _hides_a_zero(step=step, values=values, requirement=requirement):
+                return MISSED_ZERO
+        elif step.hides == BESIDE_ZERO or own is None:
             inside += steps_of(step)[1:]
     divides: list[Step] = [step for step in inside if step.operation in (*DIVIDES, *FLOAT_DIVIDES)]
     is_over_zero: bool = any(
@@ -81,6 +85,30 @@ def _hides_a_root(*, step: Step, values: Values, requirement: Requirement) -> bo
     ]
     has_null: bool = any(side.number is None and not side.errors for side in sides)
     return has_null and any(NEGATIVE_ROOT in side.errors for side in sides)
+
+
+def _hides_a_zero(*, step: Step, values: Values, requirement: Requirement) -> bool:
+    """Whether one side divides by zero where the function that divides them may not notice."""
+    sides: list[tuple[Fraction | float | None, bool]] = []
+    for side in step.operands:
+        divides: list[Step] = [
+            one for one in steps_of(side) if one.operation in (*DIVIDES, *FLOAT_DIVIDES)
+        ]
+        is_over_zero: bool = any(
+            _is_over_zero(step=one, values=values, requirement=requirement) for one in divides
+        )
+        sides.append(
+            (_number_of(operand=side, values=values, requirement=requirement), is_over_zero)
+        )
+    return goes_unnoticed(step=step, sides=sides, requirement=requirement)
+
+
+def _number_of(
+    *, operand: Operand, values: Values, requirement: Requirement
+) -> Fraction | float | None:
+    if is_float_answer(operand=operand, requirement=requirement):
+        return worked_float(operand=operand, values=values, requirement=requirement).number
+    return worked_out(operand=operand, values=values, requirement=requirement).number
 
 
 def _is_over_zero(*, step: Step, values: Values, requirement: Requirement) -> bool:

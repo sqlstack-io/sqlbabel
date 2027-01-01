@@ -5,6 +5,8 @@ use std::num::FpCategory;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::models::{DecimalType, FloatWidth, OnZero, Operator};
+use sqlbabel_tree::tree::main::is_plain_arithmetic::is_plain_arithmetic;
+use sqlbabel_tree::tree::main::marked_beside_null::marked_beside_null;
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{
@@ -87,10 +89,11 @@ pub(crate) fn typed(
         Expression::Function(call) => match (safe_function(call), call.args.as_slice()) {
             (Some(on_zero), [left, right]) => {
                 let (left, right) = (typed(left, columns)?, typed(right, columns)?);
-                if [&left.0, &right.0].into_iter().any(is_operation) {
+                if ![&left.0, &right.0].into_iter().all(is_plain_arithmetic) {
                     return Err(Unread::Unsupported);
                 }
-                divide(left, right, on_zero)
+                let (node, kind) = divide(left, right, on_zero)?;
+                Ok((marked_beside_null(node), kind))
             }
             _ => round(call, columns),
         },
@@ -164,9 +167,4 @@ fn whole_number(text: &str, sign: i64) -> Result<(Node, ColumnType), Unread> {
         scale: 0,
     });
     Ok((Node::Value(Value::Integer(number * sign)), kind))
-}
-
-/// Whether `node` is worked out rather than read. It could then fail, and what these functions do with that error was not measured everywhere.
-fn is_operation(node: &Node) -> bool {
-    matches!(node, Node::Operation { .. })
 }

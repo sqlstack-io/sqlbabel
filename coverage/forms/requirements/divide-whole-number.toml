@@ -4,16 +4,16 @@
 form = "Divide, whole number"
 
 [not_covered.columns]
-"a calculation inside SAFE.DIV on BigQuery" = "a failure of the calculation must not become NULL, and that was not tested"
+"a function that can fail inside SAFE.DIV" = "a failure of its own, such as the root of a negative number, was not measured inside"
 "a ClickHouse dividend and divisor of which one is unsigned" = "gives a wrong number for large ones, unless the dividend is signed and has more bits"
 "DuckDB decimals" = "it divides them in floating point and cuts nothing"
 
 [[left_out]]
-claim = "a calculation inside SAFE.DIV on BigQuery"
+claim = "a function that can fail inside SAFE.DIV"
 warehouse = "bigquery"
 refused = [
-  { sql = "SAFE.DIV(a + 1, b)", a = "int64", b = "int64" },
-  { sql = "SAFE.DIV(a, b - 1)", a = "int64", b = "int64" },
+  { sql = "SAFE.DIV(ABS(a), b)", a = "int64", b = "int64" },
+  { sql = "SAFE.DIV(a, DIV(a, b))", a = "int64", b = "int64" },
 ]
 read = { sql = "SAFE.DIV(a, b)", a = "int64", b = "int64" }
 
@@ -481,4 +481,99 @@ on_zero = "zero"
 constant_type = "uint8"
 types = [
   { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a + a, b)"
+operation = "whole-number divide"
+operands = [{ operation = "add whole numbers", operands = ["a", "a"], past = "error" }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a + a, b)"
+operation = "whole-number divide"
+operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(b, a + a)"
+operation = "whole-number divide"
+operands = ["b", { operation = "add whole numbers", operands = ["a", "a"], past = "error" }]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(b, a + a)"
+operation = "whole-number divide"
+operands = ["b", { operation = "add", operands = ["a", "a"] }]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [38, 9], b = [38, 9], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a - b, b)"
+operation = "whole-number divide"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "b"], past = "error" }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a - b, b)"
+operation = "whole-number divide"
+operands = [{ operation = "subtract", operands = ["a", "b"] }, "b"]
+on_zero = "NULL, also when too large"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a / b, b)"
+operation = "whole-number divide"
+operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "b"]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.div"]
+sql = "SAFE.DIV(a, a / b)"
+operation = "whole-number divide"
+operands = ["a", { operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }]
+on_zero = "NULL, also when too large"
+hides = "beside NULL, not beside zero"
+types = [
+  { a = [10, 2], b = [5, 2], inner = [38, 9], result = [38, 9] },
 ]

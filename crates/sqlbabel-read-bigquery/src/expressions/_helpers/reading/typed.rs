@@ -6,6 +6,8 @@ use sqlbabel_tree::operations::models::{
     AtZero, BelowZero, DecimalType, MathsFunction, OnZero, Operator, PastRounding, PastType,
     WholeType,
 };
+use sqlbabel_tree::tree::main::is_plain_arithmetic::is_plain_arithmetic;
+use sqlbabel_tree::tree::main::marked_beside_null::marked_beside_null;
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{
@@ -42,10 +44,11 @@ pub(crate) fn typed(
         return match (prefixed, asked(&call)) {
             (Prefixed::OnZero(on_zero), Some((asked, left, right))) => {
                 let (left, right) = (typed(left, columns)?, typed(right, columns)?);
-                if [&left.0, &right.0].into_iter().any(is_operation) {
+                if ![&left.0, &right.0].into_iter().all(is_plain_arithmetic) {
                     return Err(Unread::Unsupported);
                 }
-                whole_divide(asked, left, right, on_zero)
+                let (node, kind) = whole_divide(asked, left, right, on_zero)?;
+                Ok((marked_beside_null(node), kind))
             }
             (Prefixed::OnZero(_), None) => Err(Unread::Unsupported),
             (Prefixed::NullBelowZero, _) => {
@@ -54,7 +57,7 @@ pub(crate) fn typed(
             (Prefixed::NullForLowest, _) => safe_absolute(typed(only(&call)?, columns)?),
             (Prefixed::NullCosecant, _) => {
                 let value = typed(only(&call)?, columns)?;
-                if is_operation(&value.0) {
+                if !is_plain_arithmetic(&value.0) {
                     return Err(Unread::Unsupported);
                 }
                 maths(MathsFunction::Cosecant(AtZero::Null), vec![value])
@@ -63,10 +66,11 @@ pub(crate) fn typed(
                 Expression::Function(call) => match call.args.as_slice() {
                     [base, exponent] => {
                         let (base, exponent) = (typed(base, columns)?, typed(exponent, columns)?);
-                        if [&base.0, &exponent.0].into_iter().any(is_operation) {
+                        if ![&base.0, &exponent.0].into_iter().all(is_plain_arithmetic) {
                             return Err(Unread::Unsupported);
                         }
-                        power(base, exponent, true)
+                        let (node, kind) = power(base, exponent, true)?;
+                        Ok((marked_beside_null(node), kind))
                     }
                     _ => Err(Unread::Unsupported),
                 },
@@ -192,10 +196,11 @@ pub(crate) fn typed(
         Expression::Function(call) => match (safe_function(call), call.args.as_slice()) {
             (Some(on_zero), [left, right]) => {
                 let (left, right) = (typed(left, columns)?, typed(right, columns)?);
-                if [&left.0, &right.0].into_iter().any(is_operation) {
+                if ![&left.0, &right.0].into_iter().all(is_plain_arithmetic) {
                     return Err(Unread::Unsupported);
                 }
-                divide(left, right, on_zero)
+                let (node, kind) = divide(left, right, on_zero)?;
+                Ok((marked_beside_null(node), kind))
             }
             _ => round(call, columns, PastRounding::Error),
         },
@@ -280,9 +285,4 @@ fn float_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
         Node::Value(Value::Double(DoubleConstant { bits })),
         Kind::DoubleNumber,
     ))
-}
-
-/// Whether `node` is worked out rather than read. It could then fail, and what these functions do with that error was not measured everywhere.
-fn is_operation(node: &Node) -> bool {
-    matches!(node, Node::Operation { .. })
 }

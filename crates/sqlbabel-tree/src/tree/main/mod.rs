@@ -1,3 +1,4 @@
+pub mod answers_on_zero;
 pub mod bucket_of_exact;
 pub mod bucket_of_float;
 pub mod can_fail_unnoticed;
@@ -6,11 +7,12 @@ pub mod exact_remainder;
 pub mod extreme_in_order;
 pub mod float_remainder;
 pub mod is_nonzero_number;
+pub mod is_plain_arithmetic;
 pub mod is_two;
 pub mod is_written_number;
+pub mod marked_beside_null;
 pub mod may_pass_digits;
 pub mod needs_parentheses;
-pub mod nulls_divisor;
 pub mod overflows_after_null;
 pub mod overflows_beside_zero;
 pub mod power_of_two;

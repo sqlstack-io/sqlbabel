@@ -6,9 +6,9 @@ from fractions import Fraction
 
 from scripts.form_progress._helpers.meaning import is_past_128, is_unheld, worked_out
 from scripts.form_progress._helpers.steps import (
+    answers_on_zero,
     divides_wholes,
     is_float_answer,
-    nulls_divisor,
     steps_of,
 )
 from scripts.form_progress.constants import (
@@ -46,7 +46,7 @@ def child_fails(
         is_float_answer(operand=one, requirement=requirement) for one in operand.operands
     ):
         return False
-    is_divide: bool = nulls_divisor(operand)
+    is_divide: bool = answers_on_zero(operand)
     sides: list[tuple[Fraction | None, bool]] = [
         (
             worked_out(operand=one, values=values, requirement=requirement).number,

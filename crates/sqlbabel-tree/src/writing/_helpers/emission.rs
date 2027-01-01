@@ -1,11 +1,11 @@
 //! Joining recipes and operands into SQL, and measuring what each operation adds.
 
 use crate::operations::models::{FloatDivisor, FloatRemainderRule, Operation, Steps};
+use crate::tree::main::answers_on_zero::answers_on_zero;
 use crate::tree::main::can_fail_unnoticed::can_fail_unnoticed;
 use crate::tree::main::can_overflow::can_overflow;
 use crate::tree::main::is_nonzero_number::is_nonzero_number;
 use crate::tree::main::needs_parentheses::needs_parentheses;
-use crate::tree::main::nulls_divisor::nulls_divisor;
 use crate::tree::main::power_of_two::power_of_two;
 use crate::tree::models::Node;
 use crate::writing::_helpers::needless_nullif::without_needless_nullif;
@@ -131,7 +131,7 @@ fn length(operation: &'static str, pieces: &[Piece], written: &[String]) -> Resu
 fn needs_both(operation: Operation, operands: &[Node], warehouse: Warehouse) -> bool {
     !only_where_needed(operation)
         && (can_hide_an_error(operands)
-            || (nulls_divisor(operation)
+            || (answers_on_zero(operation)
                 && operands.iter().any(can_overflow)
                 && !(warehouse == Warehouse::Snowflake && operands.iter().any(holds_128))))
 }

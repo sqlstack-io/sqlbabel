@@ -43,7 +43,7 @@ def float_row(
 ) -> str:
     """What the two answers to one row are. Most are compared to the last bit."""
     own, theirs = pair
-    if own is None and must_fail(
+    if not isinstance(own, dict) and must_fail(
         operand=requirement.asks,
         values=values_of(requirement=requirement, row=row),
         requirement=requirement,
@@ -57,7 +57,8 @@ def float_row(
         == MISSED_LARGE
     ):
         return WRONG
-    if not is_own_overflow(
+    is_replayed_null: bool = target == requirement.warehouse and own is None and theirs is None
+    if not is_replayed_null and not is_own_overflow(
         requirement=requirement,
         row=row,
         answer=theirs,

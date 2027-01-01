@@ -6,7 +6,7 @@ from fractions import Fraction
 from itertools import product
 
 from scripts.form_progress._helpers.operation_rows import are_held
-from scripts.form_progress._helpers.steps import column_of, nulls_divisor, steps_of
+from scripts.form_progress._helpers.steps import answers_on_zero, column_of, steps_of
 from scripts.form_progress.constants import HELD_128_LIMIT, MAX_PRECISION
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
@@ -20,7 +20,7 @@ def held_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         column_of(operand=side, requirement=requirement) for side in step.operands
     ]
     if not isinstance(step.result, DecimalType) or not any(
-        nulls_divisor(one) for one in steps_of(requirement.asks)
+        answers_on_zero(one) for one in steps_of(requirement.asks)
     ):
         return []
     times: int = max(names.count(name) for name in names)

@@ -11,6 +11,9 @@ pub fn both_sides(operation: Operation, recipe: Vec<Piece>) -> Option<Vec<Piece>
             _ => both_first(recipe),
         });
     }
+    if matches!(recipe.first(), Some(Piece::Sql(text)) if text.starts_with("CASE WHEN ")) {
+        return Some(both_first(recipe));
+    }
     Some(
         recipe
             .into_iter()

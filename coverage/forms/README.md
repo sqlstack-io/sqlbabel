@@ -133,6 +133,13 @@ as:
   seen in a table of one row. The saved answers do not say which they came from, so the check allows it on all of them.
   That is the known difference "number too large that went unnoticed", and only the source's NULL beside the
   other one's failure is excused by it. A NULL from both is wrong there, because the SQL written for the other one must fail.
+  `"beside NULL, not beside zero"` is for the functions that give NULL or 0 over zero: `DIV0` and `DIV0NULL` on Snowflake, and
+  `SAFE_DIVIDE`, `SAFE.DIV`, `SAFE.MOD` and `SAFE.POWER` on BigQuery. None of them makes NULL or 0 of a failure inside them, but
+  they may not notice one beside a side that is NULL: a divide by zero, or a number too large for its type. They always notice it
+  beside a zero. `DIV0NULL` always notices its left side, and `SAFE.POWER` its base, so neither has the mark for that side.
+  Databricks's `try_divide` misses its left side beside 0 too, and keeps `"beside NULL"`. All of them were missed only on a row written in the query or
+  in a stored table of one row, never with two rows. Only what was measured may stand inside: adding, subtracting, multiplying,
+  dividing, changing the sign or the type, and a rounding or `ABS` that cannot be too large.
 - `SAFE.` before a BigQuery function makes the function's own failure NULL, and no failure inside an argument. `SAFE.DIV` has
   `on_zero = "NULL, also when too large"`. `SAFE.ROUND`, `SAFE.CEIL` and `SAFE.FLOOR` have `past = "NULL"` where the types allow an
   answer too large, and are the plain function where they do not. Elsewhere such an answer fails or is the right number, which is the known

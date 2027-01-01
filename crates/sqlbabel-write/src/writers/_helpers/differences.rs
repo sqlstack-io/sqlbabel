@@ -10,14 +10,14 @@ use sqlbabel_tree::operations::main::exact::quotient_once::quotient_once;
 use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     BelowZero, CastNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, FloatOnZero,
-    FloatSource, FloatWidth, LengthOf, NanBeside, Nulls, NumberType, OnZero, Operation, Operator,
-    PastFloat, PastRounding, PastType, Pick, PowerRules, RemainderFails, RemainderSign, RootDigits,
-    Rounding, SeededFunction, Steps, ToFloatRule, WholeType,
+    FloatSource, FloatWidth, Hides, LengthOf, NanBeside, Nulls, NumberType, OnZero, Operation,
+    Operator, PastFloat, PastRounding, PastType, Pick, PowerRules, RemainderFails, RemainderSign,
+    RootDigits, Rounding, SeededFunction, Steps, ToFloatRule, WholeType,
 };
+use sqlbabel_tree::tree::main::answers_on_zero::answers_on_zero;
 use sqlbabel_tree::tree::main::can_overflow::can_overflow;
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::is_written_number::is_written_number;
-use sqlbabel_tree::tree::main::nulls_divisor::nulls_divisor;
 use sqlbabel_tree::tree::main::overflows_after_null::overflows_after_null;
 use sqlbabel_tree::tree::main::overflows_beside_zero::overflows_beside_zero;
 use sqlbabel_tree::tree::main::regroups::regroups;
@@ -436,7 +436,7 @@ fn never_around(operation: Operation, operands: &[Node]) -> Option<&'static str>
         Some(POWER_INSIDE)
     } else if skips_null(operation) && operands.iter().any(can_hide) {
         Some(NULL_SKIPPED)
-    } else if nulls_divisor(operation)
+    } else if answers_on_zero(operation)
         && let [left, right] = operands
         && is_written_number(right)
         && !is_nonzero_number(right)
@@ -467,12 +467,18 @@ fn worked_out_otherwise(
 
 /// Whether `mark` is around a step that may miss a number too large. Asked of the step as it was read, because a warehouse may write it in a larger type.
 fn misses_large(mark: &Node) -> bool {
-    let Node::Operation { operands, .. } = mark else {
+    let Node::Operation {
+        operation: hides,
+        operands,
+    } = mark
+    else {
         return false;
     };
+    let is_either = *hides == Operation::MayHideFailure(Hides::BesideNullNotZero);
     operands.iter().any(|marked| {
         matches!(marked, Node::Operation { operation, operands }
-            if matches!(operands.as_slice(), [left, right] if overflows_beside_zero(*operation, left, right) || overflows_after_null(*operation, left, right)))
+            if (is_either && operands.iter().any(can_overflow))
+                || matches!(operands.as_slice(), [left, right] if overflows_beside_zero(*operation, left, right) || overflows_after_null(*operation, left, right)))
     })
 }
 

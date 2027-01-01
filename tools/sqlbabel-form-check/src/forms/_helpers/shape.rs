@@ -480,6 +480,7 @@ fn operation_shape(operation: Operation) -> Json {
                 Hides::BesideZeroOrNull => "beside zero or NULL",
                 Hides::AfterNull => "after NULL",
                 Hides::BesideNull => "beside NULL",
+                Hides::BesideNullNotZero => "beside NULL, not beside zero",
             },
         }),
     }

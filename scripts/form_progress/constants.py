@@ -634,6 +634,7 @@ AS_DECIMAL: str = "whole number as a decimal"
 HIDES: str = "hides"
 BESIDE_ZERO: str = "beside zero or NULL"
 BESIDE_NULL: str = "beside NULL"
+BESIDE_NULL_NOT_ZERO: str = "beside NULL, not beside zero"
 MAY_HIDE: str = "failure that may go unnoticed"
 WHOLE_OPERATIONS: dict[str, str] = {
     "add whole numbers": ADD,

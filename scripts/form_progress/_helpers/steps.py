@@ -8,6 +8,7 @@ from scripts.form_progress.constants import (
     ABSOLUTE,
     ABSOLUTE_FLOAT,
     ADD,
+    ANSWERS_TOO_LARGE,
     AS_DECIMAL,
     AS_FLOAT,
     BUCKET_FLOAT,
@@ -21,10 +22,12 @@ from scripts.form_progress.constants import (
     NULL_ON_ZERO,
     ON_ZERO,
     PAST,
+    POWER,
     REST_SIGN,
     ROUND,
     ROUND_TO_BIGINT,
     ROUNDED_DOWN,
+    SAFE_ON_ZERO,
     SIGNED_128,
     STEPS,
     SUM_WRAPS,
@@ -36,6 +39,7 @@ from scripts.form_progress.constants import (
     WRAPPED_ROUNDING,
     WRAPS,
     WRAPS_BEFORE_CUT,
+    ZERO_TO_NEGATIVE,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step
@@ -105,9 +109,19 @@ def shape_of(kind: AnswerType) -> list[int] | str:
     return whole_name(kind) if isinstance(kind, WholeType) else [kind.precision, kind.scale]
 
 
-def nulls_divisor(step: Step) -> bool:
-    """Whether it divides and turns a zero divisor into NULL."""
-    return step.operation in (*DIVIDES, *FLOAT_DIVIDES) and step.settings[ON_ZERO] == NULL_ON_ZERO
+def answers_on_zero(step: Step) -> bool:
+    """Whether it divides and gives NULL or zero for a zero divisor."""
+    return step.operation in (*DIVIDES, *FLOAT_DIVIDES) and step.settings[ON_ZERO] in (
+        *SAFE_ON_ZERO,
+        *ANSWERS_TOO_LARGE,
+    )
+
+
+def passes_failures_on(step: Step) -> bool:
+    """Whether it gives an answer where it would fail, but never for a failure of its operands."""
+    return answers_on_zero(step) or (
+        step.operation == POWER and step.settings[ZERO_TO_NEGATIVE] == NULL_ON_ZERO
+    )
 
 
 def divides_wholes(*, step: Step, requirement: Requirement) -> bool:

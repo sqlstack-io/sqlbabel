@@ -723,6 +723,8 @@ pub enum Hides {
     AfterNull,
     /// A value that is NULL, as BigQuery, Databricks and PostgreSQL do.
     BesideNull,
+    /// A value that is NULL, but not a zero divisor, as the functions of BigQuery and Snowflake that do not fail on zero do.
+    BesideNullNotZero,
 }
 
 /// A whole-number type.

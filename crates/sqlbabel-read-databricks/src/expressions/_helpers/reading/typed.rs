@@ -7,6 +7,7 @@ use sqlbabel_tree::operations::models::{
     AtZero, DecimalType, FloatWidth, MathsFunction, MinusOneAndBelow, OnZero, Operator, PastType,
     WholeType,
 };
+use sqlbabel_tree::tree::main::is_plain_arithmetic::is_plain_arithmetic;
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
 use sqlbabel_tree::tree::models::{
@@ -156,7 +157,7 @@ pub(crate) fn typed(
         Expression::Function(call) => match (safe_function(call), call.args.as_slice()) {
             (Some(on_zero), [left, right]) => {
                 let (left, right) = (typed(left, columns)?, typed(right, columns)?);
-                if [&left.0, &right.0].into_iter().any(is_operation) {
+                if ![&left.0, &right.0].into_iter().all(is_plain_arithmetic) {
                     return Err(Unread::Unsupported);
                 }
                 divide(left, right, on_zero)
@@ -249,9 +250,4 @@ fn float_number(text: &str, sign: i64) -> Result<(Node, Kind), Unread> {
         Node::Value(Value::Double(DoubleConstant { bits })),
         Kind::Float(FloatWidth::Double),
     ))
-}
-
-/// Whether `node` is worked out rather than read. It could then fail, and what these functions do with that error was not measured everywhere.
-fn is_operation(node: &Node) -> bool {
-    matches!(node, Node::Operation { .. })
 }
