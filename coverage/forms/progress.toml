@@ -613,7 +613,7 @@ duckdb = { read = 5 }
 [divide-null-on-zero.readers]
 snowflake = { read = 14 }
 databricks = { read = 24 }
-bigquery = { read = 14, not_read = 2 }
+bigquery = { read = 16, not_read = 2 }
 postgres = { read = 11 }
 clickhouse = { read = 21, not_read = 4 }
 duckdb = { read = 7 }
@@ -625,18 +625,18 @@ duckdb = { read = 7 }
 "snowflake to postgres" = { exact = 9, overflow_differs = 1, known_difference_and_overflow_differs = 4 }
 "snowflake to clickhouse" = { exact = 10, known_difference = 3, known_difference_and_overflow_differs = 1 }
 "snowflake to duckdb" = { exact = 9, known_difference_and_overflow_differs = 1, refused = 4 }
-"databricks to snowflake" = { exact = 15, known_difference = 6, overflow_differs = 1, refused = 2 }
-"databricks to databricks" = { exact = 22, known_difference = 2 }
-"databricks to bigquery" = { exact = 16, known_difference = 5, overflow_differs = 1, refused = 2 }
-"databricks to postgres" = { exact = 18, known_difference = 6 }
-"databricks to clickhouse" = { exact = 17, known_difference = 6, overflow_differs = 1 }
+"databricks to snowflake" = { exact = 16, known_difference = 5, overflow_differs = 1, refused = 2 }
+"databricks to databricks" = { exact = 23, known_difference = 1 }
+"databricks to bigquery" = { exact = 17, known_difference = 4, overflow_differs = 1, refused = 2 }
+"databricks to postgres" = { exact = 19, known_difference = 5 }
+"databricks to clickhouse" = { exact = 18, known_difference = 5, overflow_differs = 1 }
 "databricks to duckdb" = { exact = 16, known_difference = 2, refused = 6 }
-"bigquery to snowflake" = { exact = 9, known_difference = 1, refused = 4, not_read = 2 }
-"bigquery to databricks" = { exact = 11, refused = 3, not_read = 2 }
-"bigquery to bigquery" = { exact = 14, not_read = 2 }
-"bigquery to postgres" = { exact = 12, known_difference = 2, not_read = 2 }
-"bigquery to clickhouse" = { exact = 11, known_difference = 2, overflow_differs = 1, not_read = 2 }
-"bigquery to duckdb" = { exact = 11, known_difference = 1, refused = 2, not_read = 2 }
+"bigquery to snowflake" = { exact = 9, known_difference = 2, refused = 5, not_read = 2 }
+"bigquery to databricks" = { exact = 11, known_difference = 1, refused = 4, not_read = 2 }
+"bigquery to bigquery" = { exact = 14, known_difference = 2, not_read = 2 }
+"bigquery to postgres" = { exact = 12, known_difference = 4, not_read = 2 }
+"bigquery to clickhouse" = { exact = 11, known_difference = 4, overflow_differs = 1, not_read = 2 }
+"bigquery to duckdb" = { exact = 11, known_difference = 2, refused = 3, not_read = 2 }
 "postgres to snowflake" = { known_difference = 8, refused = 3 }
 "postgres to databricks" = { known_difference = 8, refused = 3 }
 "postgres to bigquery" = { known_difference = 8, refused = 3 }

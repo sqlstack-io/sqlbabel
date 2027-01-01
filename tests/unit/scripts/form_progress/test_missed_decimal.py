@@ -32,22 +32,27 @@ _SNOWFLAKE: str = _ENTRY + 'rounding = "half away from zero"\nhides = "beside ze
 _LEFT: str = '{ operation = "add", operands = ["a", "a"] }, "b"'
 _RIGHT: str = '"a", { operation = "add", operands = ["b", "b"] }'
 _HELD: str = '{ operation = "add", operands = ["a", "a"], steps = "exact, held in 128 bits" }, "b"'
-_REST_LEFT, _REST_RIGHT, _DIVIDE_LEFT, _DIVIDE_RIGHT, _HELD_LEFT = parse_requirements(
-    'form = "Remainder"\n'
-    + _REMAINDER.format(
-        warehouse="databricks", sql="(a + a) % b", operation="remainder", operands=_LEFT
-    )
-    + _REMAINDER.format(
-        warehouse="databricks", sql="a % (b + b)", operation="remainder", operands=_RIGHT
-    )
-    + _DIVIDE.format(
-        warehouse="databricks", sql="(a + a) / b", operation="exact divide", operands=_LEFT
-    )
-    + _DIVIDE.format(
-        warehouse="databricks", sql="a / (b + b)", operation="exact divide", operands=_RIGHT
-    )
-    + _SNOWFLAKE.format(
-        warehouse="snowflake", sql="(a + a) / b", operation="exact divide", operands=_HELD
+_REST_LEFT, _REST_RIGHT, _DIVIDE_LEFT, _DIVIDE_RIGHT, _NOTICED_RIGHT, _HELD_LEFT = (
+    parse_requirements(
+        'form = "Remainder"\n'
+        + _REMAINDER.format(
+            warehouse="databricks", sql="(a + a) % b", operation="remainder", operands=_LEFT
+        )
+        + _REMAINDER.format(
+            warehouse="databricks", sql="a % (b + b)", operation="remainder", operands=_RIGHT
+        )
+        + _DIVIDE.format(
+            warehouse="databricks", sql="(a + a) / b", operation="exact divide", operands=_LEFT
+        )
+        + _DIVIDE.format(
+            warehouse="bigquery", sql="a / (b + b)", operation="exact divide", operands=_RIGHT
+        )
+        + _DIVIDE.format(
+            warehouse="databricks", sql="a / (b + b)", operation="exact divide", operands=_RIGHT
+        )
+        + _SNOWFLAKE.format(
+            warehouse="snowflake", sql="(a + a) / b", operation="exact divide", operands=_HELD
+        )
     )
 )
 (_FEWER_DECIMALS,) = parse_requirements(
@@ -97,6 +102,14 @@ _GENERIC: str = "answer too large for its type"
         ),
         MissedFailureTestCase(
             "divisor of a remainder", _REST_RIGHT, (None, _TOO_LARGE_TWICE), None, _TOO_LARGE, None
+        ),
+        MissedFailureTestCase(
+            "divisor on Databricks",
+            _NOTICED_RIGHT,
+            (None, _TOO_LARGE_TWICE),
+            None,
+            _TOO_LARGE,
+            None,
         ),
         MissedFailureTestCase(
             "past 128 bits", _HELD_LEFT, (_PAST_128, "0"), None, _TOO_LARGE, _MISSED

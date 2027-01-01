@@ -666,8 +666,7 @@ MISSED_DIVIDEND: dict[str, tuple[str, ...]] = {
 }
 MISSED_DIVISOR: dict[str, tuple[str, ...]] = {
     "snowflake": (DIVIDE, REMAINDER),
-    "databricks": (DIVIDE,),
-    BIGQUERY: (WHOLE_DIVIDE, REMAINDER),
+    BIGQUERY: (DIVIDE, WHOLE_DIVIDE, REMAINDER),
 }
 BIGNUMERIC_DIGITS: int = 76
 BIGNUMERIC: tuple[int, int] = (BIGNUMERIC_DIGITS, 38)

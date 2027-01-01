@@ -100,8 +100,8 @@ as:
   BigQuery for `MOD` in a table of one row, never for `DIV`; on Databricks for `/`, `%` and `DIV`; on Snowflake for
   decimals in a table of one row. On Databricks it was seen on values written in the query and not on a stored table. The saved
   answers do not say which they came from, so the check allows it on both. The divisor of a decimal divide
-  can be missed only beside a dividend that is NULL: on BigQuery for `DIV` and `MOD`, on Databricks for `/`, and on
-  Snowflake. That is the known difference "number too large that went unnoticed", and only the source's NULL beside the
+  can be missed only beside a dividend that is NULL, in a table of one row: on BigQuery for `/`, `DIV` and `MOD`, and on Snowflake.
+  Databricks always failed there. That is the known difference "number too large that went unnoticed", and only the source's NULL beside the
   other one's failure is excused by it. A NULL from both is wrong there, because the SQL written for the other one must fail.
 - `SAFE.` before a BigQuery function makes the function's own failure NULL, and no failure inside an argument. `SAFE.DIV` has
   `on_zero = "NULL, also when too large"`. `SAFE.ROUND`, `SAFE.CEIL` and `SAFE.FLOOR` have `past = "NULL"` where the types allow an
