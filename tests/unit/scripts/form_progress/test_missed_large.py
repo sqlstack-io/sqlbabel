@@ -32,7 +32,26 @@ operation = "add whole numbers"
 constant_type = "int64"
 operands = [{ operation = "remainder", operands = ["a", "b"], sign = "the dividend's", on_zero = "NULL", hides = "beside NULL" }, { operation = "add whole numbers", operands = ["a", "1"] }]
 """
-_MARKED, _PLAIN, _ELSEWHERE = parse_requirements(
+_DIVIDE_ENTRY: str = """
+[[requirement]]
+warehouse = "bigquery"
+features = ["div"]
+sql = "DIV(a - 1, NULLIF(b, 0))"
+operation = "whole-number divide"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "1"] }, "b"]
+on_zero = "NULL"
+constant_type = "int64"
+"""
+_SUM_ENTRY: str = """
+[[requirement]]
+warehouse = "duckdb"
+features = ["add"]
+sql = "(a - 1) + b"
+operation = "add whole numbers"
+operands = [{ operation = "subtract whole numbers", operands = ["a", "1"] }, "b"]
+constant_type = "int64"
+"""
+_MARKED, _PLAIN, _ELSEWHERE, _DIVIDE, _SUM = parse_requirements(
     'form = "Remainder"\n'
     + _ENTRY
     + 'hides = "beside NULL"\n'
@@ -41,8 +60,13 @@ _MARKED, _PLAIN, _ELSEWHERE = parse_requirements(
     + _TYPES
     + _OUTSIDE
     + _TYPES
+    + _DIVIDE_ENTRY
+    + _TYPES
+    + _SUM_ENTRY
+    + _TYPES
 )
 _LARGEST: str = "9223372036854775807"
+_LOWEST: str = "-9223372036854775808"
 _JUST_FITS: str = "9223372036854775806"
 _TOO_LARGE: Answer = {"error": "out of range"}
 _BY_ZERO: Answer = {"error": "division by zero"}
@@ -113,6 +137,52 @@ def test_given_a_null_beside_a_failure_when_named_then_only_a_marked_dividend_wa
             "wrong",
         ),
         FloatRowTestCase(
+            "the target missed it beside NULL, with both names",
+            _MARKED,
+            (_LARGEST, None),
+            _TOO_LARGE,
+            None,
+            [_MISSED, _GENERIC],
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "the target missed a dividend over NULL",
+            _DIVIDE,
+            (_LOWEST, None),
+            _TOO_LARGE,
+            None,
+            [_GENERIC],
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "the target holds more but its SQL checks",
+            _DIVIDE,
+            (_LOWEST, "0"),
+            _TOO_LARGE,
+            None,
+            [_GENERIC],
+            "wrong",
+            "snowflake",
+        ),
+        FloatRowTestCase(
+            "a source without a mark missed it",
+            _DIVIDE,
+            (_LOWEST, None),
+            None,
+            _TOO_LARGE,
+            [_GENERIC],
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "a sum beside NULL has no check",
+            _SUM,
+            (_LOWEST, None),
+            _TOO_LARGE,
+            None,
+            [_GENERIC],
+            "overflow_differs",
+        ),
+        FloatRowTestCase(
             "no mark", _PLAIN, (_LARGEST, "0"), None, _TOO_LARGE, [_MISSED, _GENERIC], "wrong"
         ),
         FloatRowTestCase(
@@ -135,6 +205,7 @@ def test_given_a_missed_number_when_directions_are_judged_then_only_its_own_name
         MissedFailureTestCase("over 5", _MARKED, (_LARGEST, "5"), None, None, None),
         MissedFailureTestCase("given as 0", _MARKED, (_LARGEST, "0"), "0", None, None),
         MissedFailureTestCase("no mark", _PLAIN, (_LARGEST, "0"), None, None, None),
+        MissedFailureTestCase("no mark, over NULL", _DIVIDE, (_LOWEST, None), None, None, None),
     ),
     ids=lambda case: case.description,
 )
