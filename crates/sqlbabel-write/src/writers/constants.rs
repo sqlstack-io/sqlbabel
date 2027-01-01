@@ -165,7 +165,7 @@ pub const LONG_DIGITS: KnownDifference = KnownDifference {
 /// Warehouses round a floating-point number beside a half in different ways, and some have no short SQL for another's way.
 pub const ROUNDED_HALVES: KnownDifference = KnownDifference {
     name: "halves of a floating-point number rounded to decimals",
-    reason: "A number such as 2.675 is stored as a little less. BigQuery rounds the stored number and Databricks the text it shows, while Snowflake and DuckDB multiply it by a power of ten first. So a number beside a half can go up on one and down on another. The SQL here rounds in the other warehouse's own way, and a zero may lose or keep its minus sign. Every number that is not beside a half is the same.",
+    reason: "A number such as 2.675 is stored as a little less. BigQuery rounds the stored number and Databricks the text it shows, while Snowflake and DuckDB multiply it by a power of ten first. So a number beside a half can go up on one and down on another. The SQL here rounds in the other warehouse's own way, and a zero may lose or keep its minus sign. A number of 16 or more digits, counting the decimals kept, can also come back as its neighbour. Every other number is the same.",
     largest_gap: "1 in the last decimal kept, or one neighbouring 64-bit floating-point number where that is more",
 };
 
