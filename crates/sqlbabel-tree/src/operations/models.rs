@@ -256,6 +256,15 @@ pub enum Operation {
         /// Whether the list may be NULL or hold one.
         nulls: ListNulls,
     },
+    /// The numbers of a list of 64-bit floating-point numbers multiplied from the first to the last, starting at 1 and rounding once after each. A NULL in it is skipped. A NULL list, and one of nothing but NULLs, give NULL.
+    ListProduct {
+        /// What a list with nothing in it gives.
+        empty: EmptyProduct,
+        /// What a step between two finite numbers does when its answer is too large, or too small to be anything but zero.
+        past: PastFloat,
+        /// Whether the list may be NULL or hold one.
+        nulls: ListNulls,
+    },
     /// Whether a floating-point number is NaN, infinite or finite: true or false.
     FloatCheck {
         /// The operand's width.
@@ -450,10 +459,19 @@ pub enum LengthOf {
     Largest,
 }
 
-/// What is known about NULL in `ListLength`'s list. A column's type does not say, so a reader only claims `Never` where its warehouse cannot hold one.
+/// What `ListProduct` gives for a list with nothing in it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum EmptyProduct {
+    /// NULL.
+    Null,
+    /// 0, which is ClickHouse's.
+    Zero,
+}
+
+/// What is known about NULL in the list of `ListLength` or `ListProduct`. A column's type does not say, so a reader only claims `Never` where its warehouse cannot hold one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ListNulls {
-    /// The list may be NULL, which gives NULL, or hold a NULL, which fails.
+    /// The list may be NULL or hold a NULL.
     Possible,
     /// Neither the list nor anything in it is ever NULL.
     Never,

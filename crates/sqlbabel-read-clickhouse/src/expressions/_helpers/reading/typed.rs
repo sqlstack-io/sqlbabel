@@ -15,6 +15,7 @@ use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::float_check;
 use crate::expressions::_helpers::functions::gcd_lcm;
 use crate::expressions::_helpers::functions::list_length;
+use crate::expressions::_helpers::functions::list_product;
 use crate::expressions::_helpers::functions::maths::maths;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::round;
@@ -70,6 +71,9 @@ pub(crate) fn typed(
     }
     if let Some((of, list)) = list_length::asked(expression) {
         return list_length::list_length(of, typed(list, columns)?);
+    }
+    if let Some(list) = list_product::asked(expression) {
+        return list_product::list_product(typed(list, columns)?);
     }
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),

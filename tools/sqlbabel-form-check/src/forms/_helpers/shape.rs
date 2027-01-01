@@ -3,11 +3,11 @@
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::models::{
     AtPole, AtZero, BelowZero, BucketNan, BucketOf, CastNull, CheckedNull, CommonFails,
-    DecimalType, DigitsBelowZero, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth,
-    Hides, LengthOf, Letters, ListNulls, MathsFunction, MathsRules, MinusOneAndBelow, NanBeside,
-    NanSign, Nulls, NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding, PastType,
-    PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, SeededFunction, SignOf, SignType,
-    Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
+    DecimalType, DigitsBelowZero, DivideResult, EmptyProduct, ExtremeOf, FloatOnZero, FloatSource,
+    FloatWidth, Hides, LengthOf, Letters, ListNulls, MathsFunction, MathsRules, MinusOneAndBelow,
+    NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding,
+    PastType, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, SeededFunction, SignOf,
+    SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::main::operation_name::operation_name;
@@ -142,10 +142,16 @@ fn operation_shape(operation: Operation) -> Json {
                 LengthOf::Largest => "largest size",
             },
             "past": past_float(past),
-            "list_nulls": match nulls {
-                ListNulls::Possible => "possible",
-                ListNulls::Never => "never",
+            "list_nulls": list_nulls(nulls),
+        }),
+        Operation::ListProduct { empty, past, nulls } => json!({
+            "result": float(FloatWidth::Double),
+            "empty": match empty {
+                EmptyProduct::Null => "NULL",
+                EmptyProduct::Zero => "0",
             },
+            "past": past_float(past),
+            "list_nulls": list_nulls(nulls),
         }),
         Operation::Sign { value, result } => json!({
             "value": match value {
@@ -471,6 +477,13 @@ fn past_rounding(past: PastRounding) -> &'static str {
         PastRounding::WrapsBeforeCut => "wraps before digits are cut",
         PastRounding::MultipleBelow => "multiple below",
         PastRounding::Null => "NULL",
+    }
+}
+
+fn list_nulls(nulls: ListNulls) -> &'static str {
+    match nulls {
+        ListNulls::Possible => "possible",
+        ListNulls::Never => "never",
     }
 }
 

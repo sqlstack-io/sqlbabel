@@ -7,6 +7,7 @@ use sqlbabel_tree::writing::models::Piece;
 use crate::recipes::_helpers::functions::float_check::float_check;
 use crate::recipes::_helpers::functions::float_round::float_round;
 use crate::recipes::_helpers::functions::list_length::list_length;
+use crate::recipes::_helpers::functions::list_product::list_product;
 use crate::recipes::_helpers::functions::maths::maths;
 use crate::recipes::_helpers::functions::power::power;
 
@@ -30,6 +31,7 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
         Operation::Power(rules) => power(rules),
         Operation::Maths(rules) => maths(rules),
         Operation::ListLength { of, past, .. } => list_length(of, past),
+        Operation::ListProduct { empty, past, nulls } => list_product(empty, past, nulls),
         Operation::SquareRoot(BelowZero::Error) => Some(filled("SQRT(#)")),
         Operation::SquareRoot(BelowZero::Null) => {
             Some(filled("CASE WHEN # < 0 THEN NULL ELSE SQRT(#) END"))

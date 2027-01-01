@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 48
+forms_with_requirements = 49
 forms_finished = 0
 
 [absolute-value.readers]
@@ -1450,6 +1450,56 @@ duckdb = { read = 21 }
 "duckdb to postgres" = { exact = 18, known_difference = 1, overflow_differs = 2 }
 "duckdb to clickhouse" = { exact = 20, known_difference = 1 }
 "duckdb to duckdb" = { exact = 20, known_difference = 1 }
+
+[multiply-all-values-of-a-column-or-array.not_covered]
+"dd.functions.aggregates.product" = "the rows of a column have no order, and another order rounds to another answer"
+"a list of 32-bit numbers" = "how each warehouse rounds between two of them was not measured"
+
+[multiply-all-values-of-a-column-or-array.readers]
+snowflake = {}
+databricks = {}
+bigquery = {}
+postgres = {}
+clickhouse = { read = 4 }
+duckdb = { read = 5 }
+
+[multiply-all-values-of-a-column-or-array.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = {}
+"databricks to databricks" = {}
+"databricks to bigquery" = {}
+"databricks to postgres" = {}
+"databricks to clickhouse" = {}
+"databricks to duckdb" = {}
+"bigquery to snowflake" = {}
+"bigquery to databricks" = {}
+"bigquery to bigquery" = {}
+"bigquery to postgres" = {}
+"bigquery to clickhouse" = {}
+"bigquery to duckdb" = {}
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = { exact = 4 }
+"clickhouse to databricks" = { exact = 4 }
+"clickhouse to bigquery" = { refused = 4 }
+"clickhouse to postgres" = { known_difference = 4 }
+"clickhouse to clickhouse" = { exact = 4 }
+"clickhouse to duckdb" = { exact = 4 }
+"duckdb to snowflake" = { exact = 5 }
+"duckdb to databricks" = { exact = 5 }
+"duckdb to bigquery" = { refused = 5 }
+"duckdb to postgres" = { known_difference = 5 }
+"duckdb to clickhouse" = { refused = 5 }
+"duckdb to duckdb" = { exact = 5 }
 
 [multiply.not_covered]
 "ch.functions.distance.l2squarednorm" = "writes a vector length elsewhere with a multiply; waits for vectors"

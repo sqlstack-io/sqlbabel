@@ -140,6 +140,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeRound { .. }
         | Operation::Common { .. }
         | Operation::SeededRandom(_)
+        | Operation::ListProduct { .. }
         | Operation::MayHideFailure(_) => None,
     }
 }

@@ -604,6 +604,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
+        | Operation::ListProduct { .. }
         | Operation::FloatSign { .. }
         | Operation::Sign {
             value: SignOf::Float { .. },
@@ -682,6 +683,7 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
+        | Operation::ListProduct { .. }
         | Operation::FloatSign { .. }
         | Operation::Sign { .. }
         | Operation::WholeAbsolute { .. }

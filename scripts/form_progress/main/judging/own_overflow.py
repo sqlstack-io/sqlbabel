@@ -10,7 +10,7 @@ from scripts.form_progress.constants import (
     FLOAT_OPERATIONS,
     INFINITY_OR_NAN,
     INFINITY_OR_ZERO,
-    LIST_LENGTH,
+    LIST_ANSWERS,
     MATHS_LIMITS,
     NEVER_FAILS_PAST,
     NULL_OR_ZERO,
@@ -61,7 +61,7 @@ def _limited(*, operand: Operand, warehouse: str | None) -> Operand:
     if not isinstance(operand, Step):
         return operand
     settings: dict[str, object] = dict(operand.settings)
-    is_float: bool = operand.operation in (*FLOAT_OPERATIONS, POWER, LIST_LENGTH, *MATHS_LIMITS)
+    is_float: bool = operand.operation in (*FLOAT_OPERATIONS, POWER, *LIST_ANSWERS, *MATHS_LIMITS)
     if is_float:
         settings[PAST] = _own_limits(step=operand, warehouse=warehouse)
     operands: tuple[Operand, ...] = tuple(

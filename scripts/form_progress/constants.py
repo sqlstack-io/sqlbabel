@@ -577,7 +577,11 @@ CAST_WHOLE: str = "cast to a whole number"
 CAST_DECIMAL: str = "cast to a decimal"
 CASTS: tuple[str, ...] = (CAST_WHOLE, CAST_DECIMAL)
 LIST_LENGTH: str = "length of a list as a vector"
+LIST_PRODUCT: str = "product of a list in order"
+LIST_ANSWERS: tuple[str, ...] = (LIST_LENGTH, LIST_PRODUCT)
 LENGTH_OF: str = "of"
+EMPTY_PRODUCT: str = "empty"
+EMPTY_IS_ZERO: str = "0"
 LIST_NULLS: str = "list_nulls"
 NULL_IN_LIST: str = "NULL in a list"
 SEEDED: str = "random number from a seed"
@@ -704,6 +708,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     CAST_DECIMAL: (CHECKED_NULL,),
     SEEDED: (SEEDED_FUNCTION,),
     LIST_LENGTH: (LENGTH_OF, PAST, LIST_NULLS),
+    LIST_PRODUCT: (EMPTY_PRODUCT, PAST, LIST_NULLS),
     NEGATE_WHOLE: (PAST,),
     ROUND_WHOLE: (DIGITS, ROUNDING, PAST),
     AS_DECIMAL: (),

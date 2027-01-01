@@ -145,6 +145,14 @@ class ListLengthTestCase:
 
 
 @dataclass(frozen=True)
+class ListProductTestCase:
+    description: str
+    numbers: list[float]
+    expected_number: str
+    expected_past: bool
+
+
+@dataclass(frozen=True)
 class ListStepsTestCase:
     description: str
     of: str

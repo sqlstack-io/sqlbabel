@@ -1037,6 +1037,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
+        | Operation::ListProduct { .. }
         | Operation::Sign { .. }
         | Operation::FloatSign { .. }
         | Operation::FloatArithmetic { .. }

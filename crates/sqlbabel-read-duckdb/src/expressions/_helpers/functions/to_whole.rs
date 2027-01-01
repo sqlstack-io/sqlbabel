@@ -70,7 +70,7 @@ pub(crate) fn to_whole(
             };
             (rounded, NumberType::Decimal(result))
         }
-        Kind::Float(_) | Kind::Other => return Err(Unread::UnsupportedTypes),
+        Kind::Float(_) | Kind::DoubleList | Kind::Other => return Err(Unread::UnsupportedTypes),
     };
     let past = if passed_ends(value, asked.result) == [false, false] {
         PastType::Error

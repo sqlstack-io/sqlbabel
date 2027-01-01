@@ -46,7 +46,7 @@ pub(crate) fn extreme(pick: Pick, sides: Vec<(Node, Kind)>) -> Result<(Node, Kin
     let result = match shared {
         Kind::Whole(whole) => NumberType::Whole(whole),
         Kind::Decimal(decimal) => NumberType::Decimal(decimal),
-        Kind::WholeNumber(_) | Kind::Float(_) | Kind::Other => {
+        Kind::WholeNumber(_) | Kind::Float(_) | Kind::DoubleList | Kind::Other => {
             return Err(Unread::UnsupportedTypes);
         }
     };
@@ -88,7 +88,7 @@ fn own_type(kind: Kind) -> Result<NumberType, Unread> {
         Kind::Decimal(decimal) => Ok(NumberType::Decimal(decimal)),
         Kind::Whole(whole) => Ok(NumberType::Whole(whole)),
         Kind::WholeNumber(number) => Ok(NumberType::Whole(written_type(number))),
-        Kind::Float(_) | Kind::Other => Err(Unread::UnsupportedTypes),
+        Kind::Float(_) | Kind::DoubleList | Kind::Other => Err(Unread::UnsupportedTypes),
     }
 }
 

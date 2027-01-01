@@ -29,6 +29,7 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         | Operation::SquareRoot(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
+        | Operation::ListProduct { .. }
         | Operation::Sign { .. }
         | Operation::FloatSign { .. }
         | Operation::Round { .. }

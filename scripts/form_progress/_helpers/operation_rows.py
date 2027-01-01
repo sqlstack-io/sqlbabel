@@ -21,6 +21,7 @@ from scripts.form_progress.constants import (
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
     GREATEST_FLOAT,
+    LIST_PRODUCT,
     MULTIPLY,
     ROUND_FLOAT,
     ROUNDING,
@@ -34,7 +35,7 @@ from scripts.form_requirements._helpers.decimals import decimal_text, largest_st
 from scripts.form_requirements._helpers.floats import float_of, is_same_float
 from scripts.form_requirements._helpers.nearest import nearest_to
 from scripts.form_requirements._helpers.wholes import holds, whole_limits
-from scripts.form_requirements.constants import QUOTIENT
+from scripts.form_requirements.constants import LISTS, PRODUCT_LISTS, QUOTIENT
 from scripts.form_requirements.main.decimals.decimal_extremes import decimal_extremes
 from scripts.form_requirements.main.decimals.divide_cases import divide_cases
 from scripts.form_requirements.main.decimals.product_pairs import product_pairs
@@ -66,7 +67,13 @@ def extreme_values(*, requirement: Requirement, name: str) -> tuple[str | None, 
     """The values one column must be tested on whatever it is used for."""
     kind: NumberType = requirement.columns[name]
     if isinstance(kind, ListType):
-        return list_extremes(holds_null=requirement.warehouse != CLICKHOUSE)
+        multiplies: bool = any(
+            step.operation == LIST_PRODUCT for step in steps_of(requirement.asks)
+        )
+        return list_extremes(
+            lists=LISTS + PRODUCT_LISTS if multiplies else LISTS,
+            holds_null=requirement.warehouse != CLICKHOUSE,
+        )
     if isinstance(kind, FloatType):
         return float_extremes(kind)
     if isinstance(kind, DecimalType):

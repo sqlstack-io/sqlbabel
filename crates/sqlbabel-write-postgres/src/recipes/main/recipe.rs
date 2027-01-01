@@ -92,6 +92,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
+        | Operation::ListProduct { .. }
         | Operation::SquareRoot(_) => float_function(operation),
         Operation::Extreme { .. } => extreme(operation),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),

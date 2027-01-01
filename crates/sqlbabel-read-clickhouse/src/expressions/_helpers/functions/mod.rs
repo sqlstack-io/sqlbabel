@@ -4,6 +4,7 @@ pub(crate) mod extreme;
 pub(crate) mod float_check;
 pub(crate) mod gcd_lcm;
 pub(crate) mod list_length;
+pub(crate) mod list_product;
 pub(crate) mod maths;
 pub(crate) mod power;
 pub(crate) mod round;

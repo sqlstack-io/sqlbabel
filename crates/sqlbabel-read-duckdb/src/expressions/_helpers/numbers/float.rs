@@ -101,7 +101,7 @@ pub(crate) fn to_float(node: Node, kind: Kind, width: FloatWidth) -> Result<Node
             FloatSource::Exact(NumberType::Whole(written_type(number))),
             ToFloatRule::Nearest,
         ),
-        Kind::Other => return Err(Unread::UnsupportedTypes),
+        Kind::DoubleList | Kind::Other => return Err(Unread::UnsupportedTypes),
     };
     Ok(Node::Operation {
         operation: Operation::ToFloat { value, width, rule },

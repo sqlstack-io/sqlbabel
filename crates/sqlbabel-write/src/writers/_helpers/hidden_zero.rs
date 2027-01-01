@@ -21,6 +21,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }
+        | Operation::ListProduct { .. }
         | Operation::FloatCheck { .. }
         | Operation::FloatReplace { .. }
         | Operation::Bucket { .. }

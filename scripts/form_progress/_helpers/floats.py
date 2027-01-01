@@ -36,7 +36,7 @@ from scripts.form_progress.constants import (
     INFINITY_OR_ZERO,
     KEEPS_SIGN,
     LAST_BUCKET,
-    LIST_LENGTH,
+    LIST_ANSWERS,
     LOG_GAMMA,
     LOG_OF_ONE_PLUS,
     LONG_DIGITS,
@@ -74,7 +74,7 @@ from scripts.form_progress.constants import (
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.main.judging.is_within import is_within
 from scripts.form_progress.main.judging.power_answer import power_answer
-from scripts.form_progress.main.lists.worked_length import worked_length
+from scripts.form_progress.main.lists.worked_list import worked_list
 from scripts.form_progress.models import Allowance, Requirement, Step, Worked, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row, Values
 from scripts.form_requirements._helpers.floats import float_of, is_same_float
@@ -155,8 +155,8 @@ def worked_float(
         )
         reached: float | None = _bounds_reached(step=operand, number=inside.number)
         return replace(inside, number=reached, base=None, function=None)
-    if isinstance(operand, Step) and operand.operation == LIST_LENGTH:
-        return worked_length(step=operand, values=values)
+    if isinstance(operand, Step) and operand.operation in LIST_ANSWERS:
+        return worked_list(step=operand, values=values)
     kind: FloatType = _float_type(operand=operand, requirement=requirement)
     if not isinstance(operand, Step):
         text: str | None = values.get(operand, operand)
