@@ -13,6 +13,7 @@ from scripts.form_progress.constants import (
     NULL_WHEN_LARGE,
     OUT_OF_RANGE,
     OVERFLOW_DIFFERS,
+    ROOT_PAST_LIMITS,
     TOO_LARGE,
     TRUTHS,
     WRAPPED,
@@ -23,6 +24,7 @@ from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.must_fail import must_fail
 from scripts.form_progress.main.judging.null_float import is_null_float
 from scripts.form_progress.main.judging.own_overflow import is_own_overflow
+from scripts.form_progress.main.judging.root_past_limits import root_past_limits
 from scripts.form_progress.models import Allowance, Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Answer, Operand, Row
 
@@ -78,6 +80,8 @@ def _judged(
         return KNOWN_DIFFERENCE
     if is_null_float(requirement=requirement, row=row, pair=pair):
         return KNOWN_DIFFERENCE if NULL_WHEN_LARGE in differences else WRONG
+    if root_past_limits(requirement=requirement, row=row, pair=pair):
+        return KNOWN_DIFFERENCE if ROOT_PAST_LIMITS in differences else WRONG
     source: WorkedFloat = float_answer(requirement=requirement, row=row)
     other: frozenset[str] = frozenset({LONG_DIGITS, WRAPPED}.intersection(differences))
     target: WorkedFloat = float_answer(requirement=requirement, row=row, differences=other)

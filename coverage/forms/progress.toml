@@ -1946,7 +1946,7 @@ duckdb = { read = 27 }
 [square-root.readers]
 snowflake = { read = 16 }
 databricks = { read = 22 }
-bigquery = { read = 8 }
+bigquery = { read = 14 }
 postgres = { read = 28 }
 clickhouse = { read = 31 }
 duckdb = { read = 28 }
@@ -1964,12 +1964,12 @@ duckdb = { read = 28 }
 "databricks to postgres" = { exact = 19, known_difference = 3 }
 "databricks to clickhouse" = { exact = 22 }
 "databricks to duckdb" = { exact = 22 }
-"bigquery to snowflake" = { exact = 4, known_difference = 3, overflow_differs = 1 }
-"bigquery to databricks" = { exact = 5, known_difference = 3 }
-"bigquery to bigquery" = { exact = 7, known_difference = 1 }
-"bigquery to postgres" = { exact = 5, known_difference = 3 }
-"bigquery to clickhouse" = { exact = 5, known_difference = 3 }
-"bigquery to duckdb" = { exact = 5, known_difference = 3 }
+"bigquery to snowflake" = { exact = 8, known_difference = 5, overflow_differs = 1 }
+"bigquery to databricks" = { exact = 9, known_difference = 5 }
+"bigquery to bigquery" = { exact = 13, known_difference = 1 }
+"bigquery to postgres" = { exact = 9, known_difference = 5 }
+"bigquery to clickhouse" = { exact = 9, known_difference = 5 }
+"bigquery to duckdb" = { exact = 9, known_difference = 5 }
 "postgres to snowflake" = { exact = 22, known_difference = 5, overflow_differs = 1 }
 "postgres to databricks" = { exact = 23, known_difference = 5 }
 "postgres to bigquery" = { exact = 23, known_difference = 5 }

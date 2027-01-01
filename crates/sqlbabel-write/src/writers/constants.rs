@@ -100,6 +100,13 @@ pub const MISSED_LARGE: KnownDifference = KnownDifference {
     largest_gap: "none: no number changes, but NULL can become an error",
 };
 
+/// A divide that is too large below zero is an error on BigQuery. Elsewhere it is minus infinity, whose square root is NULL here.
+pub const ROOT_PAST_LIMITS: KnownDifference = KnownDifference {
+    name: "NULL for the square root of a divide too large below zero",
+    reason: "BigQuery fails when a divide is too large for floating point, even inside `SAFE.SQRT`. Snowflake, Databricks, ClickHouse and DuckDB answer minus infinity, which is below zero, so the square root is NULL. Every other answer is the same.",
+    largest_gap: "none: no number changes, but an error can become NULL",
+};
+
 /// No warehouse promises the last digits of a power, so no two of them always agree.
 pub const POWER_DIGITS: KnownDifference = KnownDifference {
     name: "last digits of a power",

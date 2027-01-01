@@ -488,6 +488,18 @@ pub(crate) fn missed_root(number: Node) -> Node {
     }
 }
 
+/// BigQuery's divide of two floating-point numbers, which fails on zero and where the answer is too large.
+pub(crate) fn bigquery_float_divide(dividend: Node, divisor: Node) -> Node {
+    Node::Operation {
+        operation: Operation::FloatDivide {
+            width: FloatWidth::Double,
+            on_zero: FloatOnZero::Error,
+            past: PastFloat::ErrorOrZero,
+        },
+        operands: vec![dividend, divisor],
+    }
+}
+
 /// The square root of `number`, or NULL below zero.
 pub(crate) fn safe_root(number: Node) -> Node {
     Node::Operation {

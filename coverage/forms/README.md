@@ -97,6 +97,10 @@ as:
   to miss it for `MOD` in a table of one row, and never for `DIV`. Databricks was seen to miss it for both on values
   written in the query, and never on a stored table. That is the known difference "number too large that went
   unnoticed", and only the source's NULL beside the other one's failure is excused by it.
+- `below_zero = "NULL"` on a `square root` is BigQuery's `SAFE.SQRT`. A failure inside its operand still fails. A divide that
+  is too large below zero fails on BigQuery and PostgreSQL, but is minus infinity elsewhere, so the root there is NULL. That
+  is the known difference "NULL for the square root of a divide too large below zero". It is allowed only where the operand
+  is one divide of two columns or numbers, both finite; any other calculation that can be too large is refused.
 - `past = "wraps"`: on ClickHouse, a whole-number answer outside its type wraps round to a wrong one
   without an error. `past = "multiple below"` is what it does when it rounds an unsigned number: 255 to tens is
   250, not 260. Other warehouses must then give the right number, which is the known difference "ClickHouse

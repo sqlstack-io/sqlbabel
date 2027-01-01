@@ -705,6 +705,7 @@ NULL_WHEN_LARGE: str = "NULL for an answer too large"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
 MISSED_ZERO: str = "divide by zero that went unnoticed"
 MISSED_ROOT: str = "square root of a negative number that went unnoticed"
+ROOT_PAST_LIMITS: str = "NULL for the square root of a divide too large below zero"
 MISSED_LARGE: str = "number too large that went unnoticed"
 MISSED_FAILURES: tuple[str, ...] = (MISSED_ZERO, MISSED_ROOT, MISSED_LARGE)
 WRAPPED: str = "ClickHouse answer that wrapped round"

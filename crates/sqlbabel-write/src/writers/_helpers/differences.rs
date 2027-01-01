@@ -45,8 +45,8 @@ use crate::writers::constants::{
     COMMON_FAILS, FEWEST_DECIMALS, FLOAT_LIMITS, LARGEST_WHOLE, MATHS_DIGITS, MAX_PRECISION,
     MISSED_LARGE, MISSED_ROOT, MISSED_ZERO, MOST_DECIMALS, MOST_DIGITS, NULL_OVER_ZERO,
     NULL_PAST_LIMITS, NULL_SKIPPED, NULL_WHEN_LARGE, OVER_NULL, POWER_DIGITS, POWER_INSIDE,
-    QUOTIENT_DECIMALS, REGROUPED, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, UNNOTICED_INSIDE,
-    WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
+    QUOTIENT_DECIMALS, REGROUPED, ROOT_PAST_LIMITS, ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE,
+    UNNOTICED_INSIDE, WRAPPED, WRAPPED_INSIDE, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::models::{Differences, KnownDifference, Target};
 
@@ -110,7 +110,11 @@ fn settle_inside(
             used.push(difference);
         }
     }
-    if let Some(reason) = never_around_difference(*operation, &used) {
+    if !inside && is_root_of_divide(*operation, &operands) && used.contains(&FLOAT_LIMITS) {
+        if target.warehouse != Warehouse::Postgres {
+            used = with_difference(used, ROOT_PAST_LIMITS, *operation, target)?;
+        }
+    } else if let Some(reason) = never_around_difference(*operation, &used) {
         return Err(Refusal::NoRecipe { operation: reason });
     }
     let source = never_over_zero(*operation, &operands);
@@ -336,6 +340,13 @@ fn missed_failures(marked: &Node, has_large: bool) -> Vec<KnownDifference> {
         missed.push(MISSED_LARGE);
     }
     missed
+}
+
+/// Whether `operation` is a square root that is NULL below zero, of one column or number divided by another. Only there is it known that minus infinity comes from the divide, and not from a step before it.
+fn is_root_of_divide(operation: Operation, operands: &[Node]) -> bool {
+    operation == Operation::SquareRoot(BelowZero::Null)
+        && matches!(operands, [Node::Operation { operation: Operation::FloatDivide { .. }, operands: sides }]
+            if sides.iter().all(|side| matches!(side, Node::Column(_) | Node::Value(_))))
 }
 
 /// What is refused about `operation` around operands written with the differences `used`.

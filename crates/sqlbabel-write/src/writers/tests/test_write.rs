@@ -8,19 +8,19 @@ use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
     COMMON_FAILS, FLOAT_LIMITS, LONG_DIGITS, MATHS_DIGITS, MISSED_LARGE, MISSED_ROOT, MISSED_ZERO,
-    NULL_OVER_ZERO, NULL_WHEN_LARGE, POWER_DIGITS, QUOTIENT_DECIMALS, ROUNDED_DOWN, TOO_LARGE,
-    TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD, WRAPPED_ROUNDING,
+    NULL_OVER_ZERO, NULL_WHEN_LARGE, POWER_DIGITS, QUOTIENT_DECIMALS, ROOT_PAST_LIMITS,
+    ROUNDED_DOWN, TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD, WRAPPED_ROUNDING,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
 use crate::writers::tests::helpers::{
-    DIGIT, around_safe, around_safe_beside, as_float, bigquery_multiply, bigquery_square_plus,
-    bits_of, clickhouse_common, clickhouse_divide, column_times_divide, digit_divide,
-    divide_to_one_decimal, float_divide, float_power, float_secant, greatest_beside_digit, is_nan,
-    long_side, missed_large, missed_root, nan_replaced, plain_column, plus_column,
-    postgres_arithmetic, postgres_divide, safe_decimal_add, safe_divide, safe_float_multiply,
-    short_hex, short_sum, unsigned_round, whole_add, whole_sum, wrapping_negate, wrapping_pmod,
-    wrapping_round,
+    DIGIT, around_safe, around_safe_beside, as_float, bigquery_float_divide, bigquery_multiply,
+    bigquery_square_plus, bits_of, clickhouse_common, clickhouse_divide, column_times_divide,
+    digit_divide, divide_to_one_decimal, float_divide, float_power, float_secant,
+    greatest_beside_digit, is_nan, long_side, missed_large, missed_root, nan_replaced,
+    plain_column, plus_column, postgres_arithmetic, postgres_divide, safe_decimal_add, safe_divide,
+    safe_float_multiply, safe_root, short_hex, short_sum, unsigned_round, whole_add, whole_sum,
+    wrapping_negate, wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -831,8 +831,35 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             expected_differences: Ok(vec![]),
         },
         DifferenceTestCase {
-            description: "it would make NULL of a divide that is too large",
-            node: safe_root(float_divide(plain_column("a"), plain_column("b"))),
+            description: "a divide that is too large below zero can become NULL",
+            node: safe_root(bigquery_float_divide(plain_column("a"), plain_column("b"))),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![FLOAT_LIMITS, ROOT_PAST_LIMITS]),
+        },
+        DifferenceTestCase {
+            description: "PostgreSQL fails on that divide too",
+            node: safe_root(bigquery_float_divide(plain_column("a"), plain_column("b"))),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![FLOAT_LIMITS]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that NULL",
+            node: safe_root(bigquery_float_divide(plain_column("a"), plain_column("b"))),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "square root",
+                difference: ROOT_PAST_LIMITS.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "a divide of a divide could have failed earlier",
+            node: safe_root(bigquery_float_divide(
+                bigquery_float_divide(plain_column("a"), plain_column("b")),
+                plain_column("c"),
+            )),
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
