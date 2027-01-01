@@ -57,7 +57,7 @@ _TINY: str = "1e-200"
 _SUBNORMAL: str = "1e-160"
 _TOO_LARGE: Answer = {"error": "out of range"}
 _LIMITS: str = "outside what floating point holds"
-_NAME: str = "NULL for a divide whose side does not fit in floating point"
+_NAME: str = "NULL where a side does not fit in floating point"
 _UNNOTICED: str = "number too large that went unnoticed"
 _BOTH: list[str] = [_LIMITS, _NAME, "answer too large for its type"]
 

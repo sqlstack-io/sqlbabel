@@ -109,7 +109,7 @@ pub const MISSED_LARGE: KnownDifference = KnownDifference {
 
 /// A failure that the source notices can disappear under a divisor that becomes NULL.
 pub const HIDDEN_LIMITS: KnownDifference = KnownDifference {
-    name: "NULL for a divide whose side does not fit in floating point",
+    name: "NULL where a side does not fit in floating point",
     reason: "BigQuery and PostgreSQL fail when a side of a divide is too large for floating point, and PostgreSQL also when it is too close to zero. Elsewhere that side becomes infinity or zero, and the divide goes on: over a zero that `NULLIF` turns into NULL, or beside NULL, its answer is NULL and nothing fails.",
     largest_gap: "none in numbers: the answer is NULL where the source fails",
 };
