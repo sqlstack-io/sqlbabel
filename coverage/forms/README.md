@@ -92,11 +92,13 @@ as:
   inside the marked operand is over zero. An add or subtract around a marked multiply would make another number of that
   0, and floating point can make NaN of it, so both are refused. The failure of a square root below zero can go unnoticed
   in the same places, but only as NULL, and only where another side of the same marked step is NULL. That is the known difference
-  "square root of a negative number that went unnoticed". A third failure can too: a dividend too large for its type, in a
-  marked whole-number divide or remainder with `on_zero = "NULL"`, beside a divisor that is NULL or 0. BigQuery was seen
-  to miss it for `MOD` in a table of one row, and never for `DIV`. Databricks was seen to miss it for both on values
-  written in the query, and never on a stored table. That is the known difference "number too large that went
-  unnoticed", and only the source's NULL beside the other one's failure is excused by it.
+  "square root of a negative number that went unnoticed". A third failure can too: a side too large for its type, in a
+  marked divide or remainder with `on_zero = "NULL"`. The dividend can be missed beside a divisor that is NULL or 0: on
+  BigQuery for `MOD` in a table of one row, never for `DIV`; on Databricks for `/`, `%` and `DIV` on values written in
+  the query, never on a stored table; on Snowflake for decimals in a table of one row. The divisor of a decimal divide
+  can be missed only beside a dividend that is NULL: on BigQuery for `DIV` and `MOD`, on Databricks for `/`, and on
+  Snowflake. That is the known difference "number too large that went unnoticed", and only the source's NULL beside the
+  other one's failure is excused by it.
 - `SAFE.` before a BigQuery function makes the function's own failure NULL, and no failure inside an argument. `SAFE.DIV` has
   `on_zero = "NULL, also when too large"`. `SAFE.ROUND`, `SAFE.CEIL` and `SAFE.FLOOR` have `past = "NULL"` where the types allow an
   answer too large, and are the plain function where they do not. Elsewhere such an answer fails or is the right number, which is the known

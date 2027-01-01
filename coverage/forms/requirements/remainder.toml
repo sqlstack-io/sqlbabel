@@ -585,6 +585,7 @@ operation = "remainder"
 operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
 sign = "the dividend's"
 on_zero = "NULL"
+hides = "beside NULL"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] },
 ]

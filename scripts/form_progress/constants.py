@@ -661,6 +661,7 @@ HELD_128: str = "exact, held in 128 bits"
 HELD_128_LIMIT: int = 2**127
 MISSED_DIVIDEND: dict[str, tuple[str, ...]] = {
     "snowflake": (DIVIDE, REMAINDER),
+    "databricks": (DIVIDE, WHOLE_DIVIDE, REMAINDER),
     BIGQUERY: (REMAINDER,),
 }
 MISSED_DIVISOR: dict[str, tuple[str, ...]] = {

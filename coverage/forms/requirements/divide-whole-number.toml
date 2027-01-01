@@ -363,6 +363,7 @@ sql = "(a + a) DIV nullif(b, 0)"
 operation = "whole-number divide"
 operands = [{ operation = "add", operands = ["a", "a"] }, "b"]
 on_zero = "NULL"
+hides = "beside NULL"
 types = [
   { a = [38, 0], b = [38, 0], inner = [38, 0], result = "int64" },
 ]
