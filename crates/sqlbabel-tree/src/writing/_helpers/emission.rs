@@ -9,7 +9,7 @@ use crate::tree::main::nulls_divisor::nulls_divisor;
 use crate::tree::models::Node;
 use crate::writing::_helpers::operand_count::operand_count;
 use crate::writing::_helpers::spelling::{column, value};
-use crate::writing::constants::MAX_ADDED_CHARACTERS;
+use crate::writing::constants::{MAX_ADDED_CHARACTERS, MAX_HELD_OPERANDS};
 use crate::writing::errors::Refusal;
 use crate::writing::main::operation_name::operation_name;
 use crate::writing::models::{Piece, Recipes, Warehouse};
@@ -78,7 +78,7 @@ fn held(
     operands: &[Node],
     recipes: Recipes,
 ) -> Option<Vec<Piece>> {
-    if only_where_needed(operation) {
+    if only_where_needed(operation) || operands.len() > MAX_HELD_OPERANDS {
         return None;
     }
     let uses = |position: usize| {
@@ -92,7 +92,9 @@ fn held(
         .enumerate()
         .any(|(position, node)| matches!(node, Node::Operation { .. }) && uses(position) > 1)
         .then_some(())?;
-    recipes.hold?(operands.len(), pieces.to_vec())
+    recipes
+        .hold
+        .map(|hold| hold(operands.len(), pieces.to_vec()))
 }
 
 fn length(operation: &'static str, pieces: &[Piece], written: &[String]) -> Result<usize, Refusal> {

@@ -4,10 +4,7 @@ use sqlbabel_tree::operations::main::sql::with_names::with_names;
 use sqlbabel_tree::writing::models::Piece;
 
 /// Names the operands with a lambda over a list of one.
-pub fn hold(operands: usize, recipe: Vec<Piece>) -> Option<Vec<Piece>> {
-    if !(1..=2).contains(&operands) {
-        return None;
-    }
+pub fn hold(operands: usize, recipe: Vec<Piece>) -> Vec<Piece> {
     let (open, names, close) = if operands == 1 {
         (
             vec![Piece::Sql("list_transform(["), Piece::Operand(0)],
@@ -30,5 +27,5 @@ pub fn hold(operands: usize, recipe: Vec<Piece>) -> Option<Vec<Piece>> {
     pieces.push(Piece::Sql(close));
     pieces.extend(with_names(recipe, names));
     pieces.push(Piece::Sql(")[1]"));
-    Some(pieces)
+    pieces
 }

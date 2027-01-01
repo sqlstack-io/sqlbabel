@@ -53,7 +53,7 @@ fn given_a_recipe_that_repeats_an_operand_when_it_is_a_calculation_then_it_is_wr
             ];
             pieces.extend(with_names(recipe, ["l", "r"]));
             pieces.push(Sql(")"));
-            Some(pieces)
+            pieces
         }),
     };
 
