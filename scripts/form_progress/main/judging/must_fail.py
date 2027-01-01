@@ -2,16 +2,30 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from scripts.form_progress._helpers.floats import worked_float
-from scripts.form_progress._helpers.steps import is_float_answer, nulls_divisor
-from scripts.form_progress.constants import OUT_OF_RANGE
+from scripts.form_progress._helpers.steps import is_float_answer, nulls_divisor, steps_of
+from scripts.form_progress.constants import (
+    BESIDE_NULL,
+    HIDDEN_LIMITS,
+    MISSED_LARGE,
+    OUT_OF_RANGE,
+)
+from scripts.form_progress.main.judging.child_fails import child_fails
 from scripts.form_progress.main.judging.goes_unnoticed import goes_unnoticed
 from scripts.form_progress.models import Requirement, Step, WorkedFloat
 from scripts.form_progress.types import Operand, Values
 
 
-def must_fail(*, operand: Operand, values: Values, requirement: Requirement) -> bool:
-    """Beside NULL a large number may go unnoticed, but in a safe divide only where it is marked."""
+def must_fail(
+    *,
+    operand: Operand,
+    values: Values,
+    requirement: Requirement,
+    excuses: frozenset[str] = frozenset(),
+) -> bool:
+    """Beside NULL it may go unnoticed, in a safe divide only where marked or `excuses` names it."""
     if not isinstance(operand, Step) or not is_float_answer(
         operand=operand, requirement=requirement
     ):
@@ -26,14 +40,21 @@ def must_fail(*, operand: Operand, values: Values, requirement: Requirement) -> 
     if not any(side.errors for _, side in sides):
         return True
     if nulls_divisor(operand) and all(side.errors <= {OUT_OF_RANGE} for _, side in sides):
+        is_limit: bool = not any(
+            child_fails(operand=step, values=values, requirement=requirement)
+            for step in steps_of(operand)
+        )
+        if is_limit and HIDDEN_LIMITS in excuses:
+            return False
+        is_measured: bool = is_limit and MISSED_LARGE in excuses and not operand.hides
         return not goes_unnoticed(
-            step=operand,
+            step=replace(operand, hides=BESIDE_NULL) if is_measured else operand,
             sides=[(side.number, bool(side.errors)) for _, side in sides],
             requirement=requirement,
         )
     has_null: bool = any(side.number is None and not side.errors for _, side in sides)
     return any(
-        must_fail(operand=one, values=values, requirement=requirement)
+        must_fail(operand=one, values=values, requirement=requirement, excuses=excuses)
         for one, side in sides
         if not (has_null and (operand.hides or side.errors == {OUT_OF_RANGE}))
     )

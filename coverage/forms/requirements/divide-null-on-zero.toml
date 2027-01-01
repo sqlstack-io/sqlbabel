@@ -883,3 +883,175 @@ types = [
   { a = "int128", b = "int128", as_float = { a = "digits to 64 bits, then divide", b = "digits to 64 bits, then divide" }, result = "float64" },
   { a = "uint256", b = "int64", as_float = { a = "digits to 64 bits, then divide", b = "nearest" }, result = "float64" },
 ]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conditional-expressions.nullif"]
+sql = "(a + a) / NULLIF(b, 0)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "a"], past = "error or zero" }, "b"]
+on_zero = "NULL"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conditional-expressions.nullif"]
+sql = "b / NULLIF(a + a, 0)"
+operation = "divide floating-point numbers"
+operands = ["b", { operation = "add floating-point numbers", operands = ["a", "a"], past = "error or zero" }]
+on_zero = "NULL"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conditional-expressions.nullif"]
+sql = "(a * a) / NULLIF(b, 0)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "a"], past = "error or zero" }, "b"]
+on_zero = "NULL"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conditional-expressions.nullif"]
+sql = "b / NULLIF(a * a, 0)"
+operation = "divide floating-point numbers"
+operands = ["b", { operation = "multiply floating-point numbers", operands = ["a", "a"], past = "error or zero" }]
+on_zero = "NULL"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conditional-expressions.nullif"]
+sql = "1 / NULLIF(a * a, 0)"
+operation = "divide floating-point numbers"
+operands = ["1", { operation = "multiply floating-point numbers", operands = ["a", "a"], past = "error or zero" }]
+on_zero = "NULL"
+past = "error or zero"
+constant_type = "int64"
+types = [
+  { a = "float64", inner = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conditional-expressions.nullif"]
+sql = "1 / NULLIF(1 / NULLIF(a + a, 0), 0)"
+operation = "divide floating-point numbers"
+operands = ["1", { operation = "divide floating-point numbers", operands = ["1", { operation = "add floating-point numbers", operands = ["a", "a"], past = "error or zero" }], on_zero = "NULL", past = "error or zero" }]
+on_zero = "NULL"
+past = "error or zero"
+constant_type = "int64"
+types = [
+  { a = "float64", innermost = "float64", inner = "float64", inner_as_float = { "1" = "nearest" }, as_float = { "1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.conditional-expressions.nullif"]
+sql = "((a + a) - b) / NULLIF(b, 0)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "subtract floating-point numbers", operands = [{ operation = "add floating-point numbers", operands = ["a", "a"], past = "error or zero" }, "b"], past = "error or zero" }, "b"]
+on_zero = "NULL"
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", innermost = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.nullif"]
+sql = "(a + a) / NULLIF(b, 0)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "add floating-point numbers", operands = ["a", "a"], past = "error" }, "b"]
+on_zero = "NULL"
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.nullif"]
+sql = "b / NULLIF(a + a, 0)"
+operation = "divide floating-point numbers"
+operands = ["b", { operation = "add floating-point numbers", operands = ["a", "a"], past = "error" }]
+on_zero = "NULL"
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.nullif"]
+sql = "(a * a) / NULLIF(b, 0)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "a"], past = "error" }, "b"]
+on_zero = "NULL"
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.nullif"]
+sql = "b / NULLIF(a * a, 0)"
+operation = "divide floating-point numbers"
+operands = ["b", { operation = "multiply floating-point numbers", operands = ["a", "a"], past = "error" }]
+on_zero = "NULL"
+past = "error"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.nullif"]
+sql = "1 / NULLIF(a * a, 0)"
+operation = "divide floating-point numbers"
+operands = ["1", { operation = "multiply floating-point numbers", operands = ["a", "a"], past = "error" }]
+on_zero = "NULL"
+past = "error"
+constant_type = "int32"
+types = [
+  { a = "float64", inner = "float64", as_float = { "1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.nullif"]
+sql = "1 / NULLIF(1 / NULLIF(a + a, 0), 0)"
+operation = "divide floating-point numbers"
+operands = ["1", { operation = "divide floating-point numbers", operands = ["1", { operation = "add floating-point numbers", operands = ["a", "a"], past = "error" }], on_zero = "NULL", past = "error" }]
+on_zero = "NULL"
+past = "error"
+constant_type = "int32"
+types = [
+  { a = "float64", innermost = "float64", inner = "float64", inner_as_float = { "1" = "nearest" }, as_float = { "1" = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "postgres"
+features = ["pg.functions.conditional.nullif"]
+sql = "((a + a) - b) / NULLIF(b, 0)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "subtract floating-point numbers", operands = [{ operation = "add floating-point numbers", operands = ["a", "a"], past = "error" }, "b"], past = "error" }, "b"]
+on_zero = "NULL"
+past = "error"
+types = [
+  { a = "float64", b = "float64", innermost = "float64", inner = "float64", result = "float64" },
+]

@@ -7,6 +7,7 @@ from scripts.form_progress._helpers.meaning import values_of
 from scripts.form_progress.constants import (
     EXACT,
     FLOAT_LIMITS,
+    HIDDEN_LIMITS,
     KNOWN_DIFFERENCE,
     LAST_DIGITS,
     LONG_DIGITS,
@@ -45,6 +46,7 @@ def float_row(
         operand=requirement.asks,
         values=values_of(requirement=requirement, row=row),
         requirement=requirement,
+        excuses=frozenset({MISSED_LARGE}),
     ):
         return WRONG
     target: str = target_warehouse or requirement.warehouse
@@ -130,6 +132,7 @@ def _judged(
             operand=asked,
             values=values_of(requirement=requirement, row=row),
             requirement=requirement,
+            excuses=frozenset(differences) & {HIDDEN_LIMITS if theirs is None else MISSED_LARGE},
         ):
             return WRONG
         if any(
