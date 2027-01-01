@@ -1109,6 +1109,7 @@ warehouse = "databricks"
 features = ["db.functions.asterisksign"]
 sql = "(a / b) * b"
 operation = "multiply floating-point numbers"
+hides = "beside NULL"
 operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error" }, "b"]
 past = "infinity or zero"
 types = [
@@ -1246,6 +1247,7 @@ warehouse = "postgres"
 features = ["pg.expressions.math.op-star"]
 sql = "(a / b) * b"
 operation = "multiply floating-point numbers"
+hides = "beside NULL"
 operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error unless NaN" }, "b"]
 past = "error"
 types = [
@@ -1515,6 +1517,7 @@ warehouse = "databricks"
 features = ["db.functions.asterisksign"]
 sql = "(a / b) * a"
 operation = "multiply"
+hides = "beside NULL"
 operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
 types = [
   { a = [10, 2], b = [5, 2], inner = [18, 8], result = [29, 10] },
@@ -1746,6 +1749,7 @@ warehouse = "databricks"
 features = ["db.functions.asterisksign"]
 sql = "(a / b) * a"
 operation = "multiply floating-point numbers"
+hides = "beside NULL"
 operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error" }, "a"]
 past = "infinity or zero"
 types = [
@@ -1817,6 +1821,7 @@ warehouse = "postgres"
 features = ["pg.expressions.math.op-star"]
 sql = "(a / b) * a"
 operation = "multiply floating-point numbers"
+hides = "beside NULL"
 operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error unless NaN" }, "a"]
 past = "error"
 types = [
@@ -1828,6 +1833,7 @@ warehouse = "postgres"
 features = ["pg.expressions.math.op-star"]
 sql = "a * (a / b)"
 operation = "multiply floating-point numbers"
+hides = "beside NULL"
 operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error unless NaN" }]
 past = "error"
 types = [
@@ -1956,6 +1962,7 @@ warehouse = "databricks"
 features = ["db.functions.asterisksign"]
 sql = "(b / b) * a"
 operation = "multiply"
+hides = "beside NULL"
 operands = [{ operation = "exact divide", operands = ["b", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
 types = [
   { a = [10, 2], b = [5, 2], inner = [13, 8], result = [24, 10] },

@@ -647,7 +647,7 @@ fn given_a_divide_beside_a_column_when_writing_then_a_null_column_cannot_hide_it
             description: "BigQuery",
             node: column_times_divide(),
             warehouse: Warehouse::BigQuery,
-            expected_sql: "[`n`][OFFSET(0)] * [(CAST(ROUND(CAST(`a` AS BIGNUMERIC) / CAST(`b` AS BIGNUMERIC), 0, 'ROUND_HALF_EVEN') AS NUMERIC))][OFFSET(0)]",
+            expected_sql: "(SELECT l * r FROM UNNEST([STRUCT(`n` AS l, (CAST(ROUND(CAST(`a` AS BIGNUMERIC) / CAST(`b` AS BIGNUMERIC), 0, 'ROUND_HALF_EVEN') AS NUMERIC)) AS r)]))",
         },
         HiddenErrorTestCase {
             description: "PostgreSQL",

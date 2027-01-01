@@ -1517,6 +1517,7 @@ warehouse = "databricks"
 features = ["db.functions.minussign"]
 sql = "(a / b) - a"
 operation = "subtract"
+hides = "beside NULL"
 operands = [{ operation = "exact divide", operands = ["a", "b"], rounding = "half away from zero", on_zero = "error" }, "a"]
 types = [
   { a = [10, 2], b = [5, 2], inner = [18, 8], result = [19, 8] },
@@ -1643,6 +1644,7 @@ warehouse = "postgres"
 features = ["pg.expressions.math.op-minus"]
 sql = "a - (a / b)"
 operation = "subtract floating-point numbers"
+hides = "beside NULL"
 operands = ["a", { operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error unless NaN" }]
 past = "error"
 types = [
