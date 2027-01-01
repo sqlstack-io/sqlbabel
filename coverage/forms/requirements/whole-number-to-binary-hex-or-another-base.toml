@@ -756,6 +756,19 @@ types = [
 [[requirement]]
 warehouse = "bigquery"
 features = ["bq.functions.string.format"]
+sql = "SAFE.FORMAT('%x', a)"
+operation = "digits of a whole number"
+operands = ["a"]
+base = 16
+below_zero = "minus sign"
+letters = "small"
+types = [
+  { a = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.string.format"]
 sql = "FORMAT('%X', a)"
 operation = "digits of a whole number"
 operands = ["a"]
@@ -941,6 +954,19 @@ types = [
 warehouse = "bigquery"
 features = ["bq.functions.string.format"]
 sql = "FORMAT('%x', a + b)"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
+base = 16
+below_zero = "minus sign"
+letters = "small"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.string.format"]
+sql = "SAFE.FORMAT('%x', a + b)"
 operation = "digits of a whole number"
 operands = [{ operation = "add whole numbers", operands = ["a", "b"] }]
 base = 16
