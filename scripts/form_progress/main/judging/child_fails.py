@@ -8,17 +8,20 @@ from scripts.form_progress._helpers.meaning import is_unheld, worked_out
 from scripts.form_progress._helpers.steps import is_float_answer
 from scripts.form_progress.constants import (
     ADD,
+    BESIDE_NULL,
     ERROR,
     EXACT_STEPS,
     EXTREMES,
     NULL_OR_TOO_LARGE,
     ON_ZERO,
+    OWN_WIDTH,
     PAST,
     STEPS,
     SUBTRACT,
 )
 from scripts.form_progress.main.judging.goes_unnoticed import goes_unnoticed
 from scripts.form_progress.main.judging.has_room import has_room
+from scripts.form_progress.main.judging.nulls_divisor import nulls_divisor
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand, Values
 from scripts.form_requirements.models import DecimalType, WholeType
@@ -27,18 +30,32 @@ from scripts.form_requirements.models import DecimalType, WholeType
 def child_fails(
     *, operand: Operand, values: Values, requirement: Requirement, target: str | None = None
 ) -> bool:
-    """Whether it has to fail, on `target` or the source. Beside NULL that may go unnoticed."""
+    """Whether it has to fail, on `target` or the source. Beside NULL that may go unnoticed.
+
+    SQL that turns a zero divisor into NULL first works out both sides, in the source's width, so
+    only a source that is marked may miss a failure there.
+    """
     if not isinstance(operand, Step) or any(
         is_float_answer(operand=one, requirement=requirement) for one in operand.operands
     ):
         return False
+    is_checked: bool = nulls_divisor(step=operand, requirement=requirement) and (
+        target is not None or operand.hides != BESIDE_NULL
+    )
     sides: list[tuple[Fraction | None, bool]] = [
         (
             worked_out(operand=one, values=values, requirement=requirement).number,
-            child_fails(operand=one, values=values, requirement=requirement, target=target),
+            child_fails(
+                operand=one,
+                values=values,
+                requirement=requirement,
+                target=OWN_WIDTH if is_checked and target else target,
+            ),
         )
         for one in operand.operands
     ]
+    if is_checked and any(fails for _, fails in sides):
+        return True
     if any(number is None and not fails for number, fails in sides):
         return False
     if target is None and goes_unnoticed(step=operand, sides=sides, requirement=requirement):
