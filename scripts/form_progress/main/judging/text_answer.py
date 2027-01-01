@@ -20,11 +20,14 @@ from scripts.form_progress.models import Requirement, Step, Worked
 from scripts.form_progress.types import Answer, Row
 
 
-def text_answer(*, requirement: Requirement, step: Step, row: Row) -> Answer:
-    """The right text, NULL or failure. A number too large for its type fails everywhere."""
+def text_answer(*, requirement: Requirement, step: Step, row: Row, wraps: bool = False) -> Answer:
+    """The right text, NULL or failure. With `wraps`, the number may go round."""
     (operand,) = step.operands
     worked: Worked = worked_out(
-        operand=operand, values=values_of(requirement=requirement, row=row), requirement=requirement
+        operand=operand,
+        values=values_of(requirement=requirement, row=row),
+        requirement=requirement,
+        wraps=wraps,
     )
     if worked.too_large:
         return {"error": OUT_OF_RANGE}

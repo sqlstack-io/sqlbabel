@@ -13,7 +13,9 @@ from tests.unit.scripts.form_progress._test_types import (
     AskedRowTestCase,
     DigitsTestCase,
     FloatCheckTestCase,
+    FloatRowTestCase,
 )
+from tests.unit.scripts.form_progress.helpers import direction_of
 
 _FILE: str = """
 form = "Whole number to binary, hex or another base"
@@ -81,9 +83,22 @@ operands = [{ operation = "add whole numbers", operands = ["a", "a"] }]
 base = 16
 below_zero = { bits = 64 }
 types = [{ a = "int32", inner = "int32", result = "text" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["hex"]
+sql = "of a sum that goes round"
+operation = "digits of a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "1"], past = "wraps" }]
+constant_type = "uint64"
+base = 16
+below_zero = { bits = 64 }
+whole_groups_of = 2
+types = [{ a = "uint64", inner = "uint64", result = "text" }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
 _BELOW: dict[str, str] = {"error": "number below zero"}
+_WRAPPED: str = "ClickHouse answer that wrapped round"
 _PAST: dict[str, str] = {"error": "out of range"}
 _ONES: str = "F" * 16
 _LOWEST: str = "-9223372036854775808"
@@ -175,3 +190,70 @@ def test_given_digits_when_rows_are_asked_then_each_turning_point_is(
     test_case: AskedRowTestCase,
 ) -> None:
     assert test_case.expected_row in required_rows(_REQUIREMENTS[test_case.sql])
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FloatRowTestCase(
+            description="a failure for 00",
+            requirement=_REQUIREMENTS["of a sum that goes round"],
+            row=("18446744073709551615",),
+            own="00",
+            theirs=_PAST,
+            differences=[_WRAPPED],
+            expected_outcome="known_difference",
+        ),
+        FloatRowTestCase(
+            description="unnamed",
+            requirement=_REQUIREMENTS["of a sum that goes round"],
+            row=("18446744073709551615",),
+            own="00",
+            theirs=_PAST,
+            differences=[],
+            expected_outcome="wrong",
+        ),
+        FloatRowTestCase(
+            description="00 for 00",
+            requirement=_REQUIREMENTS["of a sum that goes round"],
+            row=("18446744073709551615",),
+            own="00",
+            theirs="00",
+            differences=[_WRAPPED],
+            expected_outcome="wrong",
+        ),
+        FloatRowTestCase(
+            description="a digit more",
+            requirement=_REQUIREMENTS["of a sum that goes round"],
+            row=("18446744073709551615",),
+            own="00",
+            theirs="010000000000000000",
+            differences=[_WRAPPED],
+            expected_outcome="wrong",
+        ),
+        FloatRowTestCase(
+            description="not what the source gives",
+            requirement=_REQUIREMENTS["of a sum that goes round"],
+            row=("18446744073709551615",),
+            own="01",
+            theirs=_PAST,
+            differences=[_WRAPPED],
+            expected_outcome="wrong",
+        ),
+        FloatRowTestCase(
+            description="a failure of one that fits",
+            requirement=_REQUIREMENTS["of a sum that goes round"],
+            row=("18446744073709551614",),
+            own="FFFFFFFFFFFFFFFF",
+            theirs=_PAST,
+            differences=[_WRAPPED],
+            expected_outcome="wrong",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_digits_of_a_sum_when_it_went_round_then_another_warehouse_must_fail(
+    test_case: FloatRowTestCase,
+) -> None:
+    column: dict[str, list[int]] = {"decimal": [20, 0]}
+    assert direction_of(test_case=test_case, column=column) == test_case.expected_outcome
