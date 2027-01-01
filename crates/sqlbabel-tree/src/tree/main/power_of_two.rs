@@ -1,14 +1,8 @@
 //! `power_of_two`: the exponent of a divisor that is a power of two.
 
 use crate::operations::models::{FloatSource, FloatWidth, Operation, ToFloatRule};
+use crate::tree::constants::{EXPONENT_BIAS, FRACTION_BITS, LEAST_EXPONENT};
 use crate::tree::models::{Node, Value};
-
-/// The bits of a 64-bit floating-point number after its exponent.
-const FRACTION_BITS: u32 = 52;
-/// What is taken off a stored exponent.
-const EXPONENT_BIAS: i16 = 1023;
-/// The exponent of the smallest number above zero.
-const LEAST_EXPONENT: i16 = -1074;
 
 /// The exponent, when `node` is a number written in the query that is 2 to a whole power once its sign is dropped and it is rounded to 64 bits. It is told from the number's bits. `None` for every other node, and for a number rounded in any way but to the nearest.
 #[must_use]
@@ -34,11 +28,14 @@ pub fn power_of_two(node: &Node) -> Option<i16> {
     };
     let size = f64::from_bits(bits).abs().to_bits();
     let fraction = size & ((1 << FRACTION_BITS) - 1);
-    let stored = i16::try_from(size >> FRACTION_BITS).ok()?;
+    let (Ok(stored), Ok(place)) = (
+        i16::try_from(size >> FRACTION_BITS),
+        i16::try_from(fraction.trailing_zeros()),
+    ) else {
+        return None;
+    };
     match (stored, fraction) {
-        (0, _) if fraction.is_power_of_two() => {
-            LEAST_EXPONENT.checked_add(i16::try_from(fraction.trailing_zeros()).ok()?)
-        }
+        (0, _) if fraction.is_power_of_two() => LEAST_EXPONENT.checked_add(place),
         (1.., 0) if f64::from_bits(size).is_finite() => stored.checked_sub(EXPONENT_BIAS),
         _ => None,
     }
@@ -46,5 +43,8 @@ pub fn power_of_two(node: &Node) -> Option<i16> {
 
 /// The bits of the 64-bit number nearest to `text`.
 fn nearest(text: &str) -> Option<u64> {
-    text.parse::<f64>().ok().map(f64::to_bits)
+    let Ok(number) = text.parse::<f64>() else {
+        return None;
+    };
+    Some(number.to_bits())
 }

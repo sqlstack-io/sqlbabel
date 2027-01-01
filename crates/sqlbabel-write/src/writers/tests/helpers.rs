@@ -1,10 +1,10 @@
 use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
     AtZero, BelowZero, CastNull, CheckedNull, CommonFails, CommonOf, DecimalType, DigitsBelowZero,
-    DivideResult, ExtremeOf, FloatIs, FloatOnZero, FloatSource, FloatWidth, Hides, LengthOf,
-    Letters, ListNulls, MathsFunction, MathsRules, Nulls, NumberType, OnZero, OnePower, Operation,
-    Operator, PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign,
-    Replaces, Rounding, SeededFunction, Steps, ToFloatRule, WholeType, WorkedOut,
+    DivideResult, ExtremeOf, FloatIs, FloatOnZero, FloatRemainderRule, FloatSource, FloatWidth,
+    Hides, LengthOf, Letters, ListNulls, MathsFunction, MathsRules, Nulls, NumberType, OnZero,
+    OnePower, Operation, Operator, PastFloat, PastRounding, PastType, Pick, PowerLimit, PowerRules,
+    RemainderSign, Replaces, Rounding, SeededFunction, Steps, ToFloatRule, WholeType, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -665,6 +665,17 @@ pub(crate) fn bigquery_float_divide(dividend: Node, divisor: Node) -> Node {
             past: PastFloat::ErrorOrZero,
         },
         operands: vec![dividend, divisor],
+    }
+}
+
+/// What is left of the column `a` over `divisor`, which fails on zero.
+pub(crate) fn float_remainder(rule: FloatRemainderRule, divisor: Node) -> Node {
+    Node::Operation {
+        operation: Operation::FloatRemainder {
+            rule,
+            on_zero: FloatOnZero::Error,
+        },
+        operands: vec![plain_column("a"), divisor],
     }
 }
 

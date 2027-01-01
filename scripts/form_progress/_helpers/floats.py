@@ -28,12 +28,12 @@ from scripts.form_progress.constants import (
     DIVIDE_BY_ZERO,
     ERROR,
     ERROR_UNLESS_NAN,
-    FLOAT_CHECKS,
     EXACT_RULE,
+    FLOAT_CHECKS,
     FLOAT_DIVIDES,
-    FLOAT_REMAINDER,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
+    FLOAT_REMAINDER,
     GAMMA,
     GREATEST_FLOAT,
     INFINITY_OR_ZERO,
@@ -90,7 +90,7 @@ from scripts.form_requirements.constants import GAMMA_IS_ONE, NEAREST
 from scripts.form_requirements.main.floats.as_float import as_float
 from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.main.floats.maths_result import maths_result
-from scripts.form_requirements.main.floats.remainder_steps import divided_rest, exact_rest
+from scripts.form_requirements.main.floats.remainder_steps import remainder_steps
 from scripts.form_requirements.main.roundings.rounded_decimals import rounded_decimals
 from scripts.form_requirements.models import (
     DecimalType,
@@ -248,9 +248,11 @@ def worked_float(
         errors |= {DIVIDE_BY_ZERO}
         return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
     if operand.operation == FLOAT_REMAINDER:
-        rest: WorkedFloat = _rest(step=operand, numbers=numbers, kind=kind)
-        return replace(
-            rest, errors=errors | rest.errors, past=past or rest.past, too_large=too_large
+        return _rest(
+            step=operand,
+            numbers=numbers,
+            kind=kind,
+            before=WorkedFloat(number=None, errors=errors, past=past, too_large=too_large),
         )
     found: FloatResult = float_result(
         operator=FLOAT_OPERATIONS[operand.operation], left=numbers[0], right=numbers[1], kind=kind
@@ -264,25 +266,22 @@ def worked_float(
     )
 
 
-def _rest(*, step: Step, numbers: list[float], kind: FloatType) -> WorkedFloat:
+def _rest(*, step: Step, numbers: list[float], kind: FloatType, before: WorkedFloat) -> WorkedFloat:
     """A remainder. Only where every step fails past the limits does its divide fail there too."""
     left, right = numbers
-    if step.settings[RULE] == EXACT_RULE:
-        return WorkedFloat(
-            number=exact_rest(left=left, right=right),
-            errors=frozenset(),
-            past=False,
-            too_large=False,
-        )
-    worked: tuple[FloatResult, ...] = divided_rest(left=left, right=right, kind=kind)
+    worked: tuple[FloatResult, ...] = remainder_steps(
+        left=left, right=right, kind=kind, is_exact=step.settings[RULE] == EXACT_RULE
+    )
     setting: str = step.settings[PAST]
     counted: tuple[FloatResult, ...] = worked if setting == ERROR else worked[1:]
-    fails: bool = any(one.past and _fails_past(setting=setting, number=one.number) for one in counted)
-    return WorkedFloat(
+    fails: bool = any(
+        one.past and _fails_past(setting=setting, number=one.number) for one in counted
+    )
+    return replace(
+        before,
         number=worked[-1].number,
-        errors=frozenset({OUT_OF_RANGE}) if fails else frozenset(),
-        past=any(one.past for one in worked),
-        too_large=False,
+        errors=before.errors | {OUT_OF_RANGE} if fails else before.errors,
+        past=before.past or any(one.past for one in worked),
     )
 
 

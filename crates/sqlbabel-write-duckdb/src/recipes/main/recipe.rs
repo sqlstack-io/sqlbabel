@@ -18,7 +18,6 @@ use crate::recipes::_helpers::numbers::whole::{
 };
 use crate::recipes::_helpers::operators::arithmetic::arithmetic;
 use crate::recipes::_helpers::operators::exact_divide::{exact_divide, zero};
-use crate::recipes::_helpers::operators::float_remainder::float_remainder;
 use crate::recipes::_helpers::operators::long_divide::long_divide;
 use crate::recipes::_helpers::operators::whole_divide::{remainder, whole_divide};
 
@@ -80,14 +79,14 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             on_zero: FloatOnZero::Null | FloatOnZero::Zero | FloatOnZero::ZeroEvenIfDivisorNull,
             past: PastFloat::InfinityOrZero | PastFloat::ErrorOrZero | PastFloat::Error,
             ..
-        } => safe_divide(operation, recipe, zero),
-        Operation::FloatDivide { on_zero, past, .. } => float_divide(on_zero, past),
-        Operation::FloatRemainder {
+        }
+        | Operation::FloatRemainder {
             on_zero: FloatOnZero::Null,
             ..
         } => safe_divide(operation, recipe, zero),
-        Operation::FloatRemainder { rule, on_zero } => float_remainder(rule, on_zero),
-        Operation::FloatCheck { .. }
+        Operation::FloatDivide { on_zero, past, .. } => float_divide(on_zero, past),
+        Operation::FloatRemainder { .. }
+        | Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }

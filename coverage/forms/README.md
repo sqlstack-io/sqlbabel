@@ -142,7 +142,7 @@ as:
 
 Between floating-point numbers the operations are `add floating-point numbers` and so on, `divide
 floating-point numbers`, `negate a floating-point number`, `absolute value of a floating-point number`, `sign of a
-floating-point number`, whose answer is floating point too and NaN for NaN, `greatest floating-point number`, `least
+floating-point number`, whose answer is floating point too and NaN for NaN, `remainder of floating-point numbers`, `greatest floating-point number`, `least
 floating-point number`, `square root`, `power`, `long side of a right triangle`, `logarithm of 1 plus a number`, `secant`, `cosecant`, `error function`,
 `1 less the error function`, `gamma`, `logarithm of gamma` and
 `round a floating-point number`. Each one's answer but that of a power and of the eight after it is
@@ -154,6 +154,14 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   A target has to show such an answer in its own way, whatever the source does. PostgreSQL fails, except in `hypot`, `erf` and
   `erfc`. BigQuery fails for one too large and gives zero for one too small, except in `IEEE_DIVIDE`. The others give infinity or zero.
 - `on_zero`: `infinity or NaN`, `error`, or `error unless NaN` when a NaN over zero is NaN.
+- `rule` of a `remainder of floating-point numbers`. `exact` is C's `fmod`, as DuckDB and Databricks answer: no digit is lost,
+  and a zero has the dividend's sign. `divided` is `a - b * trunc(a / b)` with each step rounded, as Snowflake and ClickHouse
+  answer. 1e17 and 11 leave 10 by the first and 16 by the second, and 1 and infinity leave 1 or NaN, so neither may stand for the
+  other, and there is no known difference for it. BigQuery, ClickHouse, PostgreSQL and Snowflake have no short SQL for `exact`, so it
+  is refused there, except by a power of two written in the query. The checker works that power out from the written number itself,
+  and the tree has to name the same one. `on_zero` is `NaN`, `error` or `NULL`. An exact one is never too large, so its `past` is
+  `never`. The steps of a divided one can be: 1 and 5e-324 give minus infinity, where PostgreSQL fails. BigQuery's divide does not
+  fail there, but its multiply can. Both are the known difference "outside what floating point holds".
 - `zero` of a `sign of a floating-point number`: whether -0 gives -0 or 0.
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as
   above, and the sign of an answer that is zero. -0.4 becomes -0 where `zero` is `keeps its sign`, and 0 where it

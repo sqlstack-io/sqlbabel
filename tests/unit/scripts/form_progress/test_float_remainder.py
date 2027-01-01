@@ -1,0 +1,187 @@
+"""What a remainder of two floating-point numbers counts as, by each of its two rules."""
+
+from __future__ import annotations
+
+import pytest
+
+from scripts.form_progress._helpers.read import parse_requirements
+from scripts.form_progress._helpers.trees import is_expected
+from scripts.form_progress.main.judging.float_row import float_row
+from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
+from scripts.form_progress.types import Answer, Row
+from tests.unit.scripts.form_progress._test_types import (
+    FloatRowTestCase,
+    NestedTestCase,
+    OwnFloatTestCase,
+)
+
+_FILE: str = """
+form = "Remainder"
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["percent"]
+sql = "a % b"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "exact"
+on_zero = "NaN"
+past = "never"
+types = [{ a = "float64", b = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["percent"]
+sql = "a % b"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided"
+on_zero = "error"
+past = "infinity or zero"
+types = [{ a = "float64", b = "float64", result = "float64" }]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["percent"]
+sql = "a % (-8)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "-8"]
+rule = "exact"
+on_zero = "error"
+past = "never"
+constant_type = "int32"
+types = [{ a = "float64", as_float = { "-8" = "nearest" }, result = "float64" }]
+"""
+_EXACT, _DIVIDED, _BY_EIGHT = parse_requirements(_FILE)
+_LIMITS: list[str] = ["outside what floating point holds"]
+_OUT_OF_RANGE: Answer = {"error": "out of range"}
+_BY_ZERO: Answer = {"error": "division by zero"}
+# 1e17 is 1 less than a multiple of 11. The quotient has no room for that, so the steps leave 16.
+_LONG_QUOTIENT: Row = ("1e17", "11")
+# The quotient is rounded up, and its multiple of the divisor is past the largest number.
+_LARGE_MULTIPLE: Row = ("1.7976931348623157e308", "835.9293388159498")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        OwnFloatTestCase("no digit is lost", _EXACT, _LONG_QUOTIENT, "10.0", True),
+        OwnFloatTestCase("digits lost by an exact one", _EXACT, _LONG_QUOTIENT, "16.0", False),
+        OwnFloatTestCase("a rounded quotient", _DIVIDED, _LONG_QUOTIENT, "16.0", True),
+        OwnFloatTestCase("no digit lost by steps", _DIVIDED, _LONG_QUOTIENT, "10.0", False),
+        OwnFloatTestCase("the dividend's sign", _EXACT, ("-7", "2"), "-1.0", True),
+        OwnFloatTestCase("the divisor's sign", _EXACT, ("-7", "2"), "1.0", False),
+        OwnFloatTestCase("zero with its sign", _EXACT, ("-6", "2"), "-0.0", True),
+        OwnFloatTestCase("zero that lost it", _EXACT, ("-6", "2"), "0.0", False),
+        OwnFloatTestCase("a zero from taking away", _DIVIDED, ("-6", "2"), "0.0", True),
+        OwnFloatTestCase("one that kept a sign", _DIVIDED, ("-6", "2"), "-0.0", False),
+        OwnFloatTestCase("by infinity", _EXACT, ("1", "Infinity"), "1.0", True),
+        OwnFloatTestCase("infinity in the steps", _DIVIDED, ("1", "Infinity"), "nan", True),
+        OwnFloatTestCase("infinity ignored", _DIVIDED, ("1", "Infinity"), "1.0", False),
+        OwnFloatTestCase("NaN on zero", _EXACT, ("1", "0"), "nan", True),
+        OwnFloatTestCase("an error on zero", _DIVIDED, ("1", "0"), _BY_ZERO, True),
+        OwnFloatTestCase("NULL over zero", _DIVIDED, (None, "0"), None, True),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_remainder_when_checked_then_it_is_what_its_own_rule_gives(
+    test_case: OwnFloatTestCase,
+) -> None:
+    found: bool = is_true_to_tree(
+        requirement=test_case.requirement, row=test_case.row, own=test_case.own
+    )
+    assert found is test_case.expected_match
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FloatRowTestCase(
+            "the other rule under a name", _DIVIDED, _LONG_QUOTIENT, "16", "10", _LIMITS, "wrong"
+        ),
+        FloatRowTestCase(
+            "a quotient too large, which fails there",
+            _DIVIDED,
+            ("1", "5e-324"),
+            "-inf",
+            _OUT_OF_RANGE,
+            _LIMITS,
+            "known_difference",
+        ),
+        FloatRowTestCase(
+            "the same without a name",
+            _DIVIDED,
+            ("1", "5e-324"),
+            "-inf",
+            _OUT_OF_RANGE,
+            [],
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "a multiple too large, which fails on BigQuery",
+            _DIVIDED,
+            _LARGE_MULTIPLE,
+            "-inf",
+            _OUT_OF_RANGE,
+            _LIMITS,
+            "known_difference",
+            "bigquery",
+        ),
+        FloatRowTestCase(
+            "a failure inside the limits",
+            _DIVIDED,
+            ("7", "2"),
+            "1",
+            _OUT_OF_RANGE,
+            _LIMITS,
+            "wrong",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_two_remainders_when_compared_then_only_a_step_past_the_limits_is_excused(
+    test_case: FloatRowTestCase,
+) -> None:
+    outcome: str = float_row(
+        requirement=test_case.requirement,
+        row=test_case.row,
+        pair=(test_case.own, test_case.theirs),
+        differences=test_case.differences,
+        target_warehouse=test_case.target,
+    )
+    assert outcome == test_case.expected_outcome
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        NestedTestCase("the divisor's own power", {}, True),
+        NestedTestCase("another power", {"divisor_exponent": 2}, False),
+        NestedTestCase("no power", {"divisor_exponent": None}, False),
+        NestedTestCase("the other rule", {"rule": "divided"}, False),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_written_divisor_when_its_tree_names_another_power_then_it_is_not_expected(
+    test_case: NestedTestCase,
+) -> None:
+    tree: dict[str, object] = {
+        "operation": "remainder of floating-point numbers",
+        "rule": "exact",
+        "divisor_exponent": 3,
+        "on_zero": "error",
+        "past": "never",
+        "result": "float64",
+        "operands": [
+            {"column": "a"},
+            {
+                "operation": "number as floating point",
+                "value": "int32",
+                "rule": "nearest",
+                "result": "float64",
+                "operands": [{"integer": "-8"}],
+            },
+        ],
+    }
+    found: bool = is_expected(tree=tree | test_case.tree, requirement=_BY_EIGHT)
+    assert found is test_case.expected_match

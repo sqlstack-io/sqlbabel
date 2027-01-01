@@ -6,7 +6,8 @@ from decimal import Decimal
 
 from scripts.form_progress._helpers.operation_rows import cut_pairs
 from scripts.form_progress._helpers.steps import column_of
-from scripts.form_progress.constants import MAX_PRECISION, WHOLE_DIVIDE
+from scripts.form_progress.constants import FLOAT_REMAINDER, MAX_PRECISION, WHOLE_DIVIDE
+from scripts.form_progress.main.rows.remainder_rows import remainder_rows
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
 from scripts.form_requirements.models import DecimalType
@@ -15,6 +16,8 @@ from scripts.form_requirements.types import NumberType
 
 def cut_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     """Exact multiples of the divisor and one last digit either side, with every pair of signs."""
+    if step.operation == FLOAT_REMAINDER:
+        return remainder_rows(requirement=requirement, step=step)
     dividend, divisor = (column_of(operand=one, requirement=requirement) for one in step.operands)
     right: object = step.operands[1]
     if dividend is None or (divisor is None and not isinstance(right, str)):

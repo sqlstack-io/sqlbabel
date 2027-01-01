@@ -53,7 +53,6 @@ from scripts.form_progress.main.rows.extreme_rows import extreme_rows
 from scripts.form_progress.main.rows.held_rows import held_rows
 from scripts.form_progress.main.rows.maths_rows import maths_rows
 from scripts.form_progress.main.rows.power_rows import power_rows
-from scripts.form_progress.main.rows.remainder_rows import remainder_rows
 from scripts.form_progress.main.rows.round_rows import round_rows
 from scripts.form_progress.main.rows.square_root_rows import square_root_rows
 from scripts.form_progress.models import Requirement, Step
@@ -80,10 +79,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += held_rows(requirement=requirement, step=step)
         if step.operation in (ROUND, ROUND_WHOLE):
             rows += round_rows(requirement=requirement, step=step)
-        if step.operation in (WHOLE_DIVIDE, REMAINDER):
+        if step.operation in (WHOLE_DIVIDE, REMAINDER, FLOAT_REMAINDER):
             rows += cut_rows(requirement=requirement, step=step)
-        if step.operation == FLOAT_REMAINDER:
-            rows += remainder_rows(requirement=requirement, step=step)
         if step.operation == WHOLE_DIGITS:
             rows += digit_rows(requirement=requirement, step=step)
         if step.operation in (BUCKET, BUCKET_FLOAT):
