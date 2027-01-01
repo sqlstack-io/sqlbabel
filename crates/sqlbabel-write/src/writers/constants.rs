@@ -123,6 +123,9 @@ pub(crate) const UNNOTICED_INSIDE: &str =
     "calculating with a multiply that may miss a divide by zero";
 /// What is refused where the NULL of a divide by zero, or of an answer too large, missed or allowed by a difference, would be skipped and an ordinary number take its place.
 pub(crate) const NULL_SKIPPED: &str = "a function that would skip the NULL of a divide by zero";
+/// What is refused where a number too large for floating point is an error on one warehouse, and minus infinity on another, whose square root would then be NULL.
+pub(crate) const NULL_PAST_LIMITS: &str =
+    "a square root that is NULL below zero, of a calculation that can be too large";
 /// What is refused where the divisor is a written 0 that becomes NULL. Most warehouses then answer NULL without noticing that the other side is too large, and the SQL here would fail.
 pub(crate) const OVER_NULL: &str = "dividing a calculation that can be too large by a written zero";
 /// What is refused where a replacement for NaN fails for a row that does not need it on one warehouse and not on the other.

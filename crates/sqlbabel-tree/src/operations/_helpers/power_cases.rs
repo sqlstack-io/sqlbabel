@@ -77,6 +77,7 @@ pub(crate) fn below_zero(
             case.push(words.negative_fails.1);
         }
         BelowZero::Nan => case.extend([" THEN ", words.nan]),
+        BelowZero::Null => case.push(" THEN NULL"),
     }
     case
 }

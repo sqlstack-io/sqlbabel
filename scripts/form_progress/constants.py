@@ -66,6 +66,7 @@ WORKED_OUT: str = "worked_out"
 ALWAYS: str = "always"
 SQUARE_ROOT: str = "square root"
 BELOW_ZERO: str = "below_zero"
+NULL_BELOW_ZERO: str = "NULL"
 WHOLE_ROOTS: tuple[float, ...] = (4.0, 2.0, 0.25)
 SQUARE_REMAINDERS: range = range(-31, 34, 8)
 POWER: str = "power"

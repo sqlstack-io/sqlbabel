@@ -11,6 +11,8 @@ const SAFE: &str = "SAFE";
 const NEVER_FAIL: [&str; 4] = ["FORMAT", "RANGE_BUCKET", "SEC", "TRUNC"];
 /// The function that fails only for a divide by zero.
 const REMAINDER: &str = "MOD";
+/// The function that fails only below zero.
+const SQUARE_ROOT: &str = "SQRT";
 
 /// What the prefix does to a function.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,6 +21,8 @@ pub(crate) enum Prefixed {
     Unchanged,
     /// Dividing by zero gives NULL.
     NullOnZero,
+    /// A number below zero gives NULL.
+    NullBelowZero,
 }
 
 /// The call after the prefix, and what the prefix does to it. `None` for every other expression, and for a function that is not read with one.
@@ -39,6 +43,8 @@ pub(crate) fn safe_prefix(expression: &Expression) -> Option<(Prefixed, Expressi
     };
     let prefixed = if is_plain(&plain, REMAINDER) {
         Prefixed::NullOnZero
+    } else if is_plain(&plain, SQUARE_ROOT) {
+        Prefixed::NullBelowZero
     } else if NEVER_FAIL.iter().any(|never| is_plain(&plain, never)) {
         Prefixed::Unchanged
     } else {

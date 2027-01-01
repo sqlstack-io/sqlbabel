@@ -29,6 +29,9 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
         Operation::Power(rules) => power(rules),
         Operation::Maths(rules) => maths(rules),
         Operation::SquareRoot(BelowZero::Error) => Some(filled("SQRT(#)")),
+        Operation::SquareRoot(BelowZero::Null) => {
+            Some(filled("CASE WHEN # < 0 THEN NULL ELSE SQRT(#) END"))
+        }
         Operation::SquareRoot(BelowZero::Nan) => {
             Some(filled("CASE WHEN # < 0 THEN 'NaN'::FLOAT ELSE SQRT(#) END"))
         }

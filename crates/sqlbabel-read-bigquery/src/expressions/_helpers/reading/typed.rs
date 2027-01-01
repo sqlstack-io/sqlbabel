@@ -3,7 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::models::{
-    AtZero, DecimalType, MathsFunction, OnZero, Operator, PastType, WholeType,
+    AtZero, BelowZero, DecimalType, MathsFunction, OnZero, Operator, PastType, WholeType,
 };
 use sqlbabel_tree::tree::main::read_decimal::read_decimal;
 use sqlbabel_tree::tree::main::read_double::read_double;
@@ -45,6 +45,13 @@ pub(crate) fn typed(
                 whole_divide(asked, left, right, OnZero::Null)
             }
             (Prefixed::NullOnZero, None) => Err(Unread::Unsupported),
+            (Prefixed::NullBelowZero, _) => match &call {
+                Expression::Function(root) => match root.args.as_slice() {
+                    [value] => square_root(typed(value, columns)?, BelowZero::Null),
+                    _ => Err(Unread::Unsupported),
+                },
+                _ => Err(Unread::Unsupported),
+            },
             (Prefixed::Unchanged, _) => typed(&call, columns),
         };
     }
@@ -95,7 +102,7 @@ pub(crate) fn typed(
             _ => Err(Unread::Unsupported),
         },
         Expression::Function(call) if is_plain(call, "SQRT") => match call.args.as_slice() {
-            [value] => square_root(typed(value, columns)?),
+            [value] => square_root(typed(value, columns)?, BelowZero::Error),
             _ => Err(Unread::Unsupported),
         },
         Expression::Function(call) if is_plain(call, "SEC") => match call.args.as_slice() {

@@ -629,6 +629,8 @@ pub enum BelowZero {
     Error,
     /// NaN.
     Nan,
+    /// NULL.
+    Null,
 }
 
 /// Which maths function, and what one warehouse gives where others do not agree.

@@ -46,6 +46,7 @@ from scripts.form_progress.constants import (
     NAN_WORD,
     NEGATE_FLOAT,
     NEGATIVE_ROOT,
+    NULL_BELOW_ZERO,
     NULL_OR_ZERO,
     NULL_PAST,
     NULLS,
@@ -192,6 +193,8 @@ def worked_float(
     if operand.operation == SQUARE_ROOT:
         if numbers[0] < 0 and operand.settings[BELOW_ZERO] == ERROR:
             errors |= {NEGATIVE_ROOT}
+            return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
+        if numbers[0] < 0 and operand.settings[BELOW_ZERO] == NULL_BELOW_ZERO:
             return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
         root: float = math.nan if numbers[0] < 0 else math.sqrt(numbers[0])
         return WorkedFloat(number=root, errors=errors, past=past, too_large=too_large)

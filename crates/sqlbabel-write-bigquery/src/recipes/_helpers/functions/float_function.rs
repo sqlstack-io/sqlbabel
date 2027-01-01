@@ -29,6 +29,7 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
         Operation::Power(rules) => power(rules),
         Operation::Maths(rules) => maths(rules),
         Operation::SquareRoot(BelowZero::Error) => Some(filled("SQRT(#)")),
+        Operation::SquareRoot(BelowZero::Null) => Some(filled("SAFE.SQRT(#)")),
         Operation::SquareRoot(BelowZero::Nan) => {
             Some(filled("IF(# < 0, CAST('NaN' AS FLOAT64), SQRT(#))"))
         }

@@ -488,6 +488,14 @@ pub(crate) fn missed_root(number: Node) -> Node {
     }
 }
 
+/// The square root of `number`, or NULL below zero.
+pub(crate) fn safe_root(number: Node) -> Node {
+    Node::Operation {
+        operation: Operation::SquareRoot(BelowZero::Null),
+        operands: vec![number],
+    }
+}
+
 /// What is left of `dividend` over `divisor`, or NULL over zero, marked as BigQuery reads it where a number too large may go unnoticed.
 pub(crate) fn missed_large(dividend: Node, divisor: Node) -> Node {
     let whole = NumberType::Whole(WholeType {

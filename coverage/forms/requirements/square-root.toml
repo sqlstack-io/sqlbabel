@@ -337,6 +337,72 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sqrt"]
+sql = "SAFE.SQRT(a)"
+operation = "square root"
+operands = ["a"]
+below_zero = "NULL"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sqrt"]
+sql = "SAFE.SQRT(a)"
+operation = "square root"
+operands = ["a"]
+below_zero = "NULL"
+types = [
+  { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sqrt"]
+sql = "SAFE.SQRT(a / b)"
+operation = "square root"
+operands = [{ operation = "divide floating-point numbers", operands = ["a", "b"], on_zero = "error", past = "error or zero" }]
+below_zero = "NULL"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sqrt"]
+sql = "SAFE.SQRT(SQRT(a))"
+operation = "square root"
+operands = [{ operation = "square root", operands = ["a"], below_zero = "error" }]
+below_zero = "NULL"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sqrt"]
+sql = "SQRT(SAFE.SQRT(a))"
+operation = "square root"
+operands = [{ operation = "square root", operands = ["a"], below_zero = "NULL" }]
+below_zero = "error"
+types = [
+  { a = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sqrt"]
+sql = "SAFE.SQRT(a) + b"
+operation = "add floating-point numbers"
+operands = [{ operation = "square root", operands = ["a"], below_zero = "NULL" }, "b"]
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
 warehouse = "postgres"
 features = ["pg.functions.math.sqrt"]
 sql = "sqrt(a)"

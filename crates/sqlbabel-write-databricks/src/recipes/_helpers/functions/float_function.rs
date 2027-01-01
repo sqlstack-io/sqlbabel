@@ -33,6 +33,9 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
         Operation::SquareRoot(BelowZero::Error) => Some(filled(
             "CASE WHEN # < 0 THEN CAST(RAISE_ERROR('square root of a negative number') AS DOUBLE) ELSE SQRT(#) END",
         )),
+        Operation::SquareRoot(BelowZero::Null) => {
+            Some(filled("CASE WHEN # < 0 THEN NULL ELSE SQRT(#) END"))
+        }
         Operation::SquareRoot(BelowZero::Nan) => Some(filled("SQRT(#)")),
         _ => None,
     }

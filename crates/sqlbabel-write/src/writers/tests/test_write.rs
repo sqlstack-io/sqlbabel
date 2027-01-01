@@ -824,6 +824,22 @@ fn given_a_divide_by_zero_that_may_go_unnoticed_when_writing_then_it_is_named_or
             expected_differences: Ok(vec![MISSED_ROOT]),
         },
         DifferenceTestCase {
+            description: "a root that is NULL below zero hides no failure of a column",
+            node: safe_root(plain_column("b")),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "it would make NULL of a divide that is too large",
+            node: safe_root(float_divide(plain_column("a"), plain_column("b"))),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Err(Refusal::NoRecipe {
+                operation: "a square root that is NULL below zero, of a calculation that can be too large",
+            }),
+        },
+        DifferenceTestCase {
             description: "strict refuses that root",
             node: missed_root(plain_column("b")),
             warehouse: Warehouse::DuckDb,

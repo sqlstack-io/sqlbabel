@@ -120,6 +120,7 @@ fn operation_shape(operation: Operation) -> Json {
             "below_zero": match below_zero {
                 BelowZero::Error => "error",
                 BelowZero::Nan => "NaN",
+                BelowZero::Null => "NULL",
             },
         }),
         Operation::Power(rules) => power_shape(rules),
@@ -503,6 +504,7 @@ fn power_shape(rules: PowerRules) -> Json {
     let below_zero = |rule| match rule {
         BelowZero::Error => "error",
         BelowZero::Nan => "NaN",
+        BelowZero::Null => "NULL",
     };
     json!({
         "result": float(FloatWidth::Double),

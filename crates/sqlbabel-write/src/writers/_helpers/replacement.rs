@@ -49,7 +49,7 @@ fn can_fail(node: &Node) -> bool {
         | Operation::FloatSign { .. }
         | Operation::FloatRound { .. }
         | Operation::FloatReplace { .. }
-        | Operation::SquareRoot(BelowZero::Nan)
+        | Operation::SquareRoot(BelowZero::Nan | BelowZero::Null)
         | Operation::ToFloat { .. }
         | Operation::Extreme {
             value: ExtremeOf::Float { .. },
