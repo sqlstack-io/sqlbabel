@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.176.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.175.1...v0.176.0) (2027-01-01)
+
+
+### Features
+
+* **tree:** translate divides that answer NULL or 0 on zero ([#1156](https://github.com/sqlstack-io/sqlbabel/issues/1156)) ([73a9d38](https://github.com/sqlstack-io/sqlbabel/commit/73a9d38245ebc24ecc73b7c51c9cfd3d9aac97fc))
+
 ## [0.175.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.175.0...v0.175.1) (2026-12-31)
 
 
