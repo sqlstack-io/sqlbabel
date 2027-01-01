@@ -15,9 +15,11 @@ from scripts.form_requirements.models import FloatType
 
 
 def decimal_halves(*, decimals: int, kind: FloatType) -> tuple[str, ...]:
-    """Both signs of written halves of up to 17 digits, the numbers beside them, and exact halves."""
+    """Both signs of written halves of up to 17 digits, those beside them, and exact halves."""
     last: int = 2 ** (DIGITS_OF[kind.bits] - 1)
     found: list[float] = [float(last), math.nextafter(last, 0), float(10) ** -(decimals + 2)]
+    first: float = float(Fraction(5, 10 ** (decimals + 1)))
+    found += [math.nextafter(first, 0), first, math.nextafter(first, math.inf)]
     for digits in DIGITS_BESIDE_HALVES:
         most: int = 10 ** max(digits - 1, 1)
         for number in range(1, HALVES_EACH + 1):

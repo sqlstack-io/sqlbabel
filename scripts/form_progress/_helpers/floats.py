@@ -15,7 +15,6 @@ from scripts.form_progress._helpers.meaning import (
 )
 from scripts.form_progress._helpers.steps import kind_of
 from scripts.form_progress.constants import (
-    DIGITS,
     ABSOLUTE_FLOAT,
     ALWAYS,
     AS_FLOAT,
@@ -24,6 +23,7 @@ from scripts.form_progress.constants import (
     BELOW_ZERO,
     BUCKET_FLOAT,
     COSECANT,
+    DIGITS,
     DIGITS_THEN_DIVIDE,
     DIVIDE_BY_ZERO,
     ERROR,
@@ -232,21 +232,9 @@ def worked_float(
             past=past or found_maths.past,
             too_large=too_large,
         )
-    if operand.operation == ROUND_FLOAT:
-        rounded: float = rounded_float(
-            value=numbers[0],
-            rounding=operand.settings[ROUNDING],
-            keeps_sign=operand.settings[ZERO] == KEEPS_SIGN,
-        )
-        return WorkedFloat(number=rounded, errors=errors, past=past, too_large=too_large)
-    if operand.operation == ROUND_DECIMALS:
-        cut: float = rounded_decimals(
-            value=numbers[0], decimals=operand.settings[DIGITS], rule=operand.settings[RULE]
-        )
-        drops: bool = not cut and operand.settings[ZERO] != KEEPS_SIGN
-        return WorkedFloat(
-            number=0.0 if drops else cut, errors=errors, past=past, too_large=too_large
-        )
+    if operand.operation in (ROUND_FLOAT, ROUND_DECIMALS):
+        cut: float = _rounded(step=operand, number=numbers[0])
+        return WorkedFloat(number=cut, errors=errors, past=past, too_large=too_large)
     if operand.operation == FLOAT_DIVIDE and _fails_on_zero(step=operand, numbers=numbers):
         errors |= {DIVIDE_BY_ZERO}
         return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
@@ -260,6 +248,17 @@ def worked_float(
     return WorkedFloat(
         number=found.number, errors=errors, past=past or found.past, too_large=too_large
     )
+
+
+def _rounded(*, step: Step, number: float) -> float:
+    """To a whole number, or to decimals as the warehouse's own function does it."""
+    keeps_sign: bool = step.settings[ZERO] == KEEPS_SIGN
+    if step.operation == ROUND_FLOAT:
+        return rounded_float(value=number, rounding=step.settings[ROUNDING], keeps_sign=keeps_sign)
+    cut: float = rounded_decimals(
+        value=number, decimals=step.settings[DIGITS], rule=step.settings[RULE]
+    )
+    return cut if cut or keeps_sign else 0.0
 
 
 def _bounds_reached(*, step: Step, number: float | None) -> float | None:

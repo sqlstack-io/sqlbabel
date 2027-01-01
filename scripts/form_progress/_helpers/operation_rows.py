@@ -9,7 +9,6 @@ from itertools import product
 from scripts.form_progress._helpers.meaning import kept_elsewhere
 from scripts.form_progress._helpers.steps import column_of, constant_of, kind_of, steps_of
 from scripts.form_progress.constants import (
-    DIGITS,
     ADD,
     AS_DECIMAL,
     AS_FLOAT,
@@ -18,6 +17,7 @@ from scripts.form_progress.constants import (
     CAST_DECIMAL,
     CLICKHOUSE,
     COUNTED,
+    DIGITS,
     DIVIDE,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
@@ -47,8 +47,8 @@ from scripts.form_requirements.main.decimals.turning_points import turning_point
 from scripts.form_requirements.main.floats.float_extremes import float_extremes
 from scripts.form_requirements.main.floats.float_pairs import float_pairs
 from scripts.form_requirements.main.floats.float_rounding import float_rounding
-from scripts.form_requirements.main.roundings.decimal_halves import decimal_halves
 from scripts.form_requirements.main.floats.list_extremes import list_extremes
+from scripts.form_requirements.main.roundings.decimal_halves import decimal_halves
 from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
 from scripts.form_requirements.main.roundings.inner_rounding_cases import inner_rounding_cases
 from scripts.form_requirements.main.roundings.rounded_pairs import rounded_pairs

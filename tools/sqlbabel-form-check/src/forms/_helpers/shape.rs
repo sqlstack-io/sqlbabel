@@ -374,6 +374,7 @@ fn operation_shape(operation: Operation) -> Json {
             zero,
         } => json!({
             "digits": decimals,
+            "result": float(FloatWidth::Double),
             "rule": match rule {
                 DecimalsRule::Exact => "the exact number",
                 DecimalsRule::ShortestText => "the shortest text",

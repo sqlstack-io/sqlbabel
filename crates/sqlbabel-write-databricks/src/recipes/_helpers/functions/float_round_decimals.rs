@@ -5,6 +5,8 @@ use sqlbabel_tree::writing::models::Piece;
 
 /// A digit after the point for each decimal kept.
 const ZEROS: &str = "000000000";
+/// The decimals at which `FORMAT_NUMBER` rounds half of the last one, such as 0.0005 to three, to zero. The number stored for it is a little more than that half, so it goes up.
+const LOSES_FIRST_HALF: [u8; 5] = [3, 4, 5, 8, 9];
 
 /// `FORMAT_NUMBER` rounds the exact number, halves to even. Half a last decimal is added to an exact half first, which makes it go away from zero. From 2 to the 52nd on every number is whole or has one binary decimal, and stays as it is.
 pub(crate) fn float_round_decimals(
@@ -20,27 +22,41 @@ pub(crate) fn float_round_decimals(
             Piece::Number(decimals.into()),
             Piece::Sql(")"),
         ],
-        (DecimalsRule::Exact, ZeroSign::Kept) => vec![
-            Piece::Sql("CASE WHEN ABS("),
-            Piece::Operand(0),
-            Piece::Sql(") < 4503599627370496 THEN CAST(FORMAT_NUMBER(CASE WHEN ABS("),
-            Piece::Operand(0),
-            Piece::Sql(" * "),
-            Piece::Number(2_u128.pow(u32::from(decimals) + 1)),
-            Piece::Sql(") % 2 = 1 THEN "),
-            Piece::Operand(0),
-            Piece::Sql(" + SIGN("),
-            Piece::Operand(0),
-            Piece::Sql(") * 5e-"),
-            Piece::Number(u128::from(decimals) + 1),
-            Piece::Sql(" ELSE "),
-            Piece::Operand(0),
-            Piece::Sql(" END, '0."),
-            Piece::Sql(ZEROS.get(..decimals.into())?),
-            Piece::Sql("') AS DOUBLE) ELSE "),
-            Piece::Operand(0),
-            Piece::Sql(" END"),
-        ],
+        (DecimalsRule::Exact, ZeroSign::Kept) => {
+            let mut pieces = vec![
+                Piece::Sql("CASE WHEN ABS("),
+                Piece::Operand(0),
+                Piece::Sql(") < 4503599627370496 THEN CAST(FORMAT_NUMBER(CASE WHEN ABS("),
+                Piece::Operand(0),
+                Piece::Sql(" * "),
+                Piece::Number(2_u128.pow(u32::from(decimals) + 1)),
+                Piece::Sql(") % 2 = 1"),
+            ];
+            if LOSES_FIRST_HALF.contains(&decimals) {
+                pieces.extend([
+                    Piece::Sql(" OR ABS("),
+                    Piece::Operand(0),
+                    Piece::Sql(") = 5e-"),
+                    Piece::Number(u128::from(decimals) + 1),
+                ]);
+            }
+            pieces.extend([
+                Piece::Sql(" THEN "),
+                Piece::Operand(0),
+                Piece::Sql(" + SIGN("),
+                Piece::Operand(0),
+                Piece::Sql(") * 5e-"),
+                Piece::Number(u128::from(decimals) + 1),
+                Piece::Sql(" ELSE "),
+                Piece::Operand(0),
+                Piece::Sql(" END, '0."),
+                Piece::Sql(ZEROS.get(..decimals.into())?),
+                Piece::Sql("') AS DOUBLE) ELSE "),
+                Piece::Operand(0),
+                Piece::Sql(" END"),
+            ]);
+            pieces
+        }
         _ => return None,
     };
     Some(pieces)

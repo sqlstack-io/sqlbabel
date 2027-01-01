@@ -70,6 +70,15 @@ class WholeRoundingTestCase:
 
 
 @dataclass(frozen=True)
+class RoundedDecimalsTestCase:
+    description: str
+    value: float
+    decimals: int
+    rule: str
+    expected_number: str
+
+
+@dataclass(frozen=True)
 class FloatRoundingTestCase:
     description: str
     kind: FloatType

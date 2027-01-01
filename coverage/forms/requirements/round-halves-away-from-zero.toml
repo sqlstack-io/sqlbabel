@@ -39,7 +39,6 @@ read = { sql = "ROUND(a)", a = "float64" }
 claim = "a floating-point column rounded to decimals or to tens"
 warehouse = "databricks"
 refused = [
-  { sql = "round(a, 2)", a = "float64" },
   { sql = "round(a, -1)", a = "float64" },
 ]
 read = { sql = "round(a)", a = "float64" }
@@ -48,7 +47,6 @@ read = { sql = "round(a)", a = "float64" }
 claim = "a floating-point column rounded to decimals or to tens"
 warehouse = "bigquery"
 refused = [
-  { sql = "ROUND(a, 2)", a = "float64" },
   { sql = "ROUND(a, -1)", a = "float64" },
 ]
 read = { sql = "ROUND(a)", a = "float64" }
@@ -57,7 +55,6 @@ read = { sql = "ROUND(a)", a = "float64" }
 claim = "a floating-point column rounded to decimals or to tens"
 warehouse = "duckdb"
 refused = [
-  { sql = "round(a, 2)", a = "float64" },
   { sql = "round(a, -1)", a = "float64" },
 ]
 read = { sql = "round(a)", a = "float64" }
