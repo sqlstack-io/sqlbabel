@@ -25,7 +25,7 @@ use crate::writers::_helpers::float_limits::{
 use crate::writers::_helpers::float_sides::without_conversions;
 use crate::writers::_helpers::hidden_zero::{can_hide_as_zero, changes_zero};
 use crate::writers::_helpers::narrowed::{
-    in_own_type, narrowed, on_written_types, tightened, wastes_digits,
+    in_own_type, narrowed, on_written_types, tightened, wastes_digits, written_type,
 };
 use crate::writers::_helpers::own_conversion::converts_itself;
 use crate::writers::_helpers::whole_digits::whole_digits;
@@ -41,7 +41,7 @@ pub(crate) fn settle(node: &Node, target: Target) -> Result<(Node, Vec<KnownDiff
     settle_inside(node, target, None, false)
 }
 
-/// `beside` is the type of the other side of the operation that uses the answer, and `inside` is whether there is such an operation.
+/// `beside` is the type the other side of the operation that uses the answer is written in, and `inside` is whether there is such an operation.
 fn settle_inside(
     node: &Node,
     target: Target,
@@ -62,11 +62,28 @@ fn settle_inside(
     }
     let recipe = target.recipe;
     let alone = !inside && operands.iter().all(keeps_every_digit);
-    let (operands, inner): (Vec<Node>, Vec<Vec<KnownDifference>>) = operands
+    let sides = operands
         .iter()
+        .map(|operand| {
+            (!is_converted(operand))
+                .then(|| settle_inside(operand, target, None, true))
+                .transpose()
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let settled = sides
+        .iter()
+        .flatten()
+        .find_map(|(node, _)| written_type(node));
+    let (operands, inner): (Vec<Node>, Vec<Vec<KnownDifference>>) = sides
+        .into_iter()
+        .zip(operands)
         .enumerate()
-        .map(|(position, operand)| {
-            settle_inside(operand, target, other_side(*operation, position), true)
+        .map(|(position, (side, operand))| match side {
+            Some(side) => Ok(side),
+            None => {
+                let beside = settled.or_else(|| other_side(*operation, position));
+                settle_inside(operand, target, beside, true)
+            }
         })
         .collect::<Result<Vec<_>, _>>()?
         .into_iter()
@@ -170,6 +187,17 @@ fn settle_inside(
         operands,
     };
     Ok((settled, used))
+}
+
+/// Whether `node` is a whole number turned into a decimal. What it is written as depends on the other side, so that is settled first.
+fn is_converted(node: &Node) -> bool {
+    matches!(
+        node,
+        Node::Operation {
+            operation: Operation::WholeToDecimal { .. },
+            ..
+        }
+    )
 }
 
 /// The type of the side of an add, a subtract or a multiply that is not at `position`.

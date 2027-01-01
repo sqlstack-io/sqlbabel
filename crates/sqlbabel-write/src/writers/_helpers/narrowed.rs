@@ -435,7 +435,7 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
 }
 
 /// The type of an operation's answer. `None` for a column, a constant, or an answer without one type.
-fn written_type(node: &Node) -> Option<DecimalType> {
+pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
     let Node::Operation { operation, .. } = node else {
         return None;
     };
