@@ -7,6 +7,7 @@ use crate::operations::models::{
 /// The name of `operation` in a refusal.
 pub fn operation_name(operation: Operation) -> &'static str {
     match operation {
+        Operation::SeededRandom(_) => "random number from a seed",
         Operation::ExactDivide { .. } => "exact divide",
         Operation::Arithmetic { operator, .. } => match operator {
             Operator::Add => "add",

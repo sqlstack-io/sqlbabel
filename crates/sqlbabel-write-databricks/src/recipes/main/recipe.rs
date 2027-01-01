@@ -2,7 +2,9 @@
 
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
-use sqlbabel_tree::operations::models::{OnZero, Operation, PastRounding, PastType, Steps};
+use sqlbabel_tree::operations::models::{
+    OnZero, Operation, PastRounding, PastType, SeededFunction, Steps,
+};
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::extreme::extreme;
@@ -22,6 +24,9 @@ use crate::recipes::_helpers::operators::whole_divide::{remainder, whole_divide}
 /// Databricks's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
     match operation {
+        Operation::SeededRandom(SeededFunction::DatabricksRand) => Some(filled("rand(#)")),
+        Operation::SeededRandom(SeededFunction::DatabricksRandom) => Some(filled("random(#)")),
+        Operation::SeededRandom(SeededFunction::DatabricksRandn) => Some(filled("randn(#)")),
         Operation::ExactDivide {
             on_zero: OnZero::Error | OnZero::NullOrTooLarge,
             ..
@@ -145,6 +150,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
         | Operation::Round { .. }
+        | Operation::SeededRandom(_)
         | Operation::MayHideFailure(_)
         | Operation::DecimalWithin(_) => None,
     }

@@ -12,6 +12,11 @@ pub enum Refusal {
         /// The operation.
         operation: &'static str,
     },
+    /// Only the warehouse the SQL came from gives this answer, and no SQL on another one can.
+    OnlyAtHome {
+        /// The operation.
+        operation: &'static str,
+    },
     /// The warehouse has no exact SQL for this, only SQL with a known difference, and those are not allowed here.
     OnlyWithDifference {
         /// The operation.
@@ -56,6 +61,12 @@ impl Display for Refusal {
                 write!(
                     formatter,
                     "{operation} is not written for this warehouse yet"
+                )
+            }
+            Self::OnlyAtHome { operation } => {
+                write!(
+                    formatter,
+                    "{operation} differs between warehouses, so it stays on its own"
                 )
             }
             Self::OnlyWithDifference {

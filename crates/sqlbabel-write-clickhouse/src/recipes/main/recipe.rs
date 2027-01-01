@@ -144,6 +144,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             steps: Steps::ExactOrNull,
             ..
         }
+        | Operation::SeededRandom(_)
         | Operation::MayHideFailure(_) => None,
     }
 }

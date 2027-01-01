@@ -21,7 +21,8 @@ pub(crate) fn operand_count(operation: Operation) -> usize {
         })
         | Operation::Common { .. }
         | Operation::Extreme { .. } => 2,
-        Operation::Negate { .. }
+        Operation::SeededRandom(_)
+        | Operation::Negate { .. }
         | Operation::Absolute { .. }
         | Operation::WholeAbsolute { .. }
         | Operation::FloatAbsolute(_)

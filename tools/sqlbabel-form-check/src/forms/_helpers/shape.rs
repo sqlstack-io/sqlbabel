@@ -6,8 +6,8 @@ use sqlbabel_tree::operations::models::{
     DecimalType, DigitsBelowZero, DivideResult, ExtremeOf, FloatOnZero, FloatSource, FloatWidth,
     Hides, Letters, MathsFunction, MathsRules, MinusOneAndBelow, NanBeside, NanSign, Nulls,
     NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding, PastType, PowerLimit,
-    PowerRules, RemainderSign, Replaces, Rounding, SignOf, SignType, Steps, ToFloatRule, WholeType,
-    WorkedOut, ZeroSign,
+    PowerRules, RemainderSign, Replaces, Rounding, SeededFunction, SignOf, SignType, Steps,
+    ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::main::operation_name::operation_name;
@@ -39,6 +39,14 @@ pub(crate) fn shape(node: &Node) -> Json {
 
 fn operation_shape(operation: Operation) -> Json {
     match operation {
+        Operation::SeededRandom(function) => json!({
+            "function": match function {
+                SeededFunction::SnowflakeRandom => "snowflake random",
+                SeededFunction::DatabricksRand => "databricks rand",
+                SeededFunction::DatabricksRandom => "databricks random",
+                SeededFunction::DatabricksRandn => "databricks randn",
+            },
+        }),
         Operation::ExactDivide {
             dividend,
             divisor,

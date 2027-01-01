@@ -5,6 +5,8 @@ use crate::operations::types::{CastSide, StoredType};
 /// What an operation means. Every option that changes an answer is a typed field.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Operation {
+    /// A random number that one warehouse's own function works out from a seed, a written 64-bit whole number. No other function gives the same one, so only that function can stand for it, and it is never part of another operation.
+    SeededRandom(SeededFunction),
     /// The first operand divided by the second, exactly, then rounded.
     ExactDivide {
         /// The dividend's type.
@@ -833,4 +835,17 @@ pub enum OnZero {
     Zero,
     /// The same, and a NULL divisor counts as zero.
     ZeroEvenIfDivisorNull,
+}
+
+/// The functions of `SeededRandom`, each by its own name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SeededFunction {
+    /// Snowflake's `RANDOM`: a signed 64-bit whole number.
+    SnowflakeRandom,
+    /// Databricks's `rand`: a 64-bit floating-point number from 0 up to 1.
+    DatabricksRand,
+    /// Databricks's `random`, which is also from 0 up to 1.
+    DatabricksRandom,
+    /// Databricks's `randn`: a 64-bit floating-point number around 0, of any size.
+    DatabricksRandn,
 }

@@ -15,7 +15,8 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
             operator != Operator::Multiply
         }
         Operation::Common { of, .. } => of != CommonOf::Multiple,
-        Operation::FloatArithmetic { .. }
+        Operation::SeededRandom(_)
+        | Operation::FloatArithmetic { .. }
         | Operation::FloatDivide { .. }
         | Operation::Power(_)
         | Operation::Maths(_)

@@ -11,7 +11,7 @@ use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::models::{
     BelowZero, CastNull, CommonFails, CommonOf, DecimalType, DivideResult, ExtremeOf, NanBeside,
     Nulls, NumberType, OnZero, Operation, Operator, PastFloat, PastRounding, PastType, Pick,
-    PowerRules, RemainderSign, Rounding, Steps, WholeType,
+    PowerRules, RemainderSign, Rounding, SeededFunction, Steps, WholeType,
 };
 use sqlbabel_tree::tree::main::can_overflow::can_overflow;
 use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
@@ -56,6 +56,26 @@ pub(crate) fn settle(node: &Node, target: Target) -> Result<(Node, Vec<KnownDiff
     settle_inside(node, target, None, false)
 }
 
+/// A random number from a seed, on the warehouse it came from only.
+fn kept_at_home(
+    node: &Node,
+    operation: Operation,
+    function: SeededFunction,
+    warehouse: Warehouse,
+) -> Result<(Node, Vec<KnownDifference>), Refusal> {
+    let home = match function {
+        SeededFunction::SnowflakeRandom => Warehouse::Snowflake,
+        SeededFunction::DatabricksRand
+        | SeededFunction::DatabricksRandom
+        | SeededFunction::DatabricksRandn => Warehouse::Databricks,
+    };
+    (warehouse == home)
+        .then(|| (node.clone(), Vec::new()))
+        .ok_or(Refusal::OnlyAtHome {
+            operation: operation_name(operation),
+        })
+}
+
 /// `beside` is the type the other side of the operation that uses the answer is written in, and `inside` is whether there is such an operation.
 fn settle_inside(
     node: &Node,
@@ -70,6 +90,14 @@ fn settle_inside(
     else {
         return Ok((node.clone(), Vec::new()));
     };
+    if let (Operation::SeededRandom(_), true) = (operation, inside) {
+        return Err(Refusal::NoRecipe {
+            operation: operation_name(*operation),
+        });
+    }
+    if let Operation::SeededRandom(function) = operation {
+        return kept_at_home(node, *operation, *function, target.warehouse);
+    }
     if let Some(reason) = never_around(*operation, operands)
         .or_else(|| fails_unneeded(*operation, operands, target.warehouse))
         .or_else(|| worked_out_otherwise(*operation, operands, target.warehouse))
@@ -976,6 +1004,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         }) => true,
         Operation::ExactDivide { .. }
         | Operation::Extreme { .. }
+        | Operation::SeededRandom(_)
         | Operation::Bucket { .. }
         | Operation::CountBits { .. }
         | Operation::WholeDigits { .. }

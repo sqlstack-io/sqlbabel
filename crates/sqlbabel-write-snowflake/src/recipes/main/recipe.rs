@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
-    DivideResult, OnZero, Operation, PastRounding, PastType, Steps,
+    DivideResult, OnZero, Operation, PastRounding, PastType, SeededFunction, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -23,6 +23,7 @@ use crate::recipes::_helpers::operators::whole_divide::{remainder, whole_divide}
 /// Snowflake's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
     match operation {
+        Operation::SeededRandom(SeededFunction::SnowflakeRandom) => Some(filled("RANDOM(#)")),
         Operation::ExactDivide {
             dividend,
             divisor,
@@ -141,6 +142,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::Absolute { .. }
         | Operation::WholeNegate { .. }
         | Operation::WholeRound { .. }
+        | Operation::SeededRandom(_)
         | Operation::MayHideFailure(_) => None,
     }
 }
