@@ -1451,7 +1451,7 @@ databricks = {}
 bigquery = {}
 postgres = {}
 clickhouse = {}
-duckdb = { read = 46 }
+duckdb = { read = 52 }
 
 [null-if-anything-in-the-expression-fails.directions]
 "snowflake to snowflake" = {}
@@ -1484,12 +1484,12 @@ duckdb = { read = 46 }
 "clickhouse to postgres" = {}
 "clickhouse to clickhouse" = {}
 "clickhouse to duckdb" = {}
-"duckdb to snowflake" = { exact = 29, known_difference = 14, overflow_differs = 1, known_difference_and_overflow_differs = 2 }
-"duckdb to databricks" = { exact = 28, known_difference = 14, refused = 4 }
-"duckdb to bigquery" = { exact = 33, known_difference = 9, known_difference_and_overflow_differs = 2, refused = 2 }
-"duckdb to postgres" = { exact = 30, known_difference = 15, known_difference_and_overflow_differs = 1 }
-"duckdb to clickhouse" = { exact = 30, known_difference = 16 }
-"duckdb to duckdb" = { exact = 30, known_difference = 16 }
+"duckdb to snowflake" = { exact = 29, known_difference = 20, overflow_differs = 1, known_difference_and_overflow_differs = 2 }
+"duckdb to databricks" = { exact = 28, known_difference = 20, refused = 4 }
+"duckdb to bigquery" = { exact = 33, known_difference = 15, known_difference_and_overflow_differs = 2, refused = 2 }
+"duckdb to postgres" = { exact = 30, known_difference = 21, known_difference_and_overflow_differs = 1 }
+"duckdb to clickhouse" = { exact = 30, known_difference = 22 }
+"duckdb to duckdb" = { exact = 30, known_difference = 22 }
 
 [plus-sign-in-front-of-a-value.readers]
 snowflake = { read = 6 }
@@ -2207,7 +2207,7 @@ databricks = {}
 bigquery = {}
 postgres = {}
 clickhouse = { read = 80 }
-duckdb = { read = 45 }
+duckdb = { read = 49 }
 
 [unsigned-and-128-bit-whole-numbers.directions]
 "snowflake to snowflake" = {}
@@ -2234,18 +2234,18 @@ duckdb = { read = 45 }
 "postgres to postgres" = {}
 "postgres to clickhouse" = {}
 "postgres to duckdb" = {}
-"clickhouse to snowflake" = { exact = 10, known_difference = 59, known_difference_and_overflow_differs = 3, refused = 8 }
+"clickhouse to snowflake" = { exact = 10, known_difference = 58, known_difference_and_overflow_differs = 4, refused = 8 }
 "clickhouse to databricks" = { exact = 10, known_difference = 58, known_difference_and_overflow_differs = 4, refused = 8 }
 "clickhouse to bigquery" = { exact = 11, known_difference = 57, known_difference_and_overflow_differs = 5, refused = 7 }
 "clickhouse to postgres" = { exact = 13, known_difference = 61, known_difference_and_overflow_differs = 4, refused = 2 }
 "clickhouse to clickhouse" = { exact = 80 }
 "clickhouse to duckdb" = { exact = 11, known_difference = 58, known_difference_and_overflow_differs = 4, refused = 7 }
-"duckdb to snowflake" = { exact = 32, overflow_differs = 5, refused = 8 }
-"duckdb to databricks" = { exact = 33, overflow_differs = 4, refused = 8 }
-"duckdb to bigquery" = { exact = 40, overflow_differs = 4, refused = 1 }
-"duckdb to postgres" = { exact = 43, overflow_differs = 1, refused = 1 }
-"duckdb to clickhouse" = { exact = 44, overflow_differs = 1 }
-"duckdb to duckdb" = { exact = 45 }
+"duckdb to snowflake" = { exact = 35, overflow_differs = 6, refused = 8 }
+"duckdb to databricks" = { exact = 37, overflow_differs = 4, refused = 8 }
+"duckdb to bigquery" = { exact = 43, overflow_differs = 5, refused = 1 }
+"duckdb to postgres" = { exact = 47, overflow_differs = 1, refused = 1 }
+"duckdb to clickhouse" = { exact = 47, overflow_differs = 2 }
+"duckdb to duckdb" = { exact = 49 }
 
 [whole-number-to-binary-hex-or-another-base.not_covered]
 "ch.functions.encoding.bitmasktoarray" = "gives an array of powers of 2, which comes with arrays"

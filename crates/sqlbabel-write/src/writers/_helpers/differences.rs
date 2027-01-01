@@ -508,14 +508,18 @@ fn is_null_when_large(operation: Operation) -> bool {
     )
 }
 
-/// The same step that fails for an answer too large, when `operation` is NULL for one and `target` has no such step. A divide is still NULL on zero.
+/// The same step that fails for an answer too large, when `operation` is NULL for one and `target` has no such step. A divide is still NULL on zero, which a written number other than zero is not.
 fn fails_when_large(operation: Operation, operands: &[Node], target: Target) -> Option<Operation> {
     let mut other = operation;
     match &mut other {
         Operation::ExactDivide { on_zero, .. } | Operation::WholeDivide { on_zero, .. }
             if *on_zero == OnZero::NullOrTooLarge =>
         {
-            *on_zero = OnZero::Null;
+            *on_zero = if operands.get(1).is_some_and(is_nonzero_number) {
+                OnZero::Error
+            } else {
+                OnZero::Null
+            };
         }
         Operation::Arithmetic { steps, .. } if *steps == Steps::ExactOrNull => {
             *steps = Steps::Exact;

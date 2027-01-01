@@ -951,6 +951,54 @@ types = [
 
 [[requirement]]
 warehouse = "duckdb"
+features = ["dd.expressions.data-types.ubigint"]
+sql = "CAST(-a AS UBIGINT)"
+operation = "cast to a whole number"
+operands = [{ operation = "negate a whole number", operands = ["a"] }]
+past = "error"
+null = "NULL"
+types = [
+  { a = "uint32", inner = "uint32", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.data-types.hugeint"]
+sql = "CAST(a + b AS HUGEINT)"
+operation = "cast to a whole number"
+operands = [{ operation = "add", operands = ["a", "b"] }]
+past = "error"
+null = "NULL"
+types = [
+  { a = [38, 0], b = [38, 0], inner = [38, 0], result = "int128" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.data-types.utinyint"]
+sql = "CAST(-a AS UTINYINT)"
+operation = "cast to a whole number"
+operands = [{ operation = "negate a whole number", operands = ["a"] }]
+past = "error"
+null = "NULL"
+types = [
+  { a = "uint16", inner = "uint16", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.expressions.data-types.ubigint"]
+sql = "CAST(least(-a, b) AS UBIGINT)"
+operation = "cast to a whole number"
+operands = [{ operation = "least", operands = [{ operation = "negate a whole number", operands = ["a"] }, "b"], nulls = "skipped" }]
+past = "error"
+null = "NULL"
+types = [
+  { a = "uint32", b = "uint32", innermost = "uint32", inner = "uint32", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
 features = ["dd.expressions.data-types.utinyint"]
 sql = "TRY_CAST(a AS UTINYINT)"
 operation = "cast to a whole number"
