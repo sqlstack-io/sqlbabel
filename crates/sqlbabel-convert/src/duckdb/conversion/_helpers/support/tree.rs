@@ -72,6 +72,9 @@ pub(crate) fn understood<'a>(
     let Some(object) = payload.as_object() else {
         return Err(refused(kind, format!("the {kind} node has no fields")));
     };
+    if matches!(kind, "update") {
+        crate::analysis::main::plain_assignments::plain_assignments(list(object, "set"))?;
+    }
     if matches!(kind, "cte")
         && !understood.contains(&"key_items")
         && list(object, "key_items")
