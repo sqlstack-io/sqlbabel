@@ -37,6 +37,7 @@ OPERANDS: str = "operands"
 WHOLE: str = "whole"
 DECIMAL: str = "decimal"
 FLOAT: str = "float"
+FLOATS: str = "floats"
 DIVIDE: str = "exact divide"
 WHOLE_DIVIDE: str = "whole-number divide"
 REMAINDER: str = "remainder"
@@ -575,6 +576,10 @@ FEWEST_LIMITED_BITS: int = 64
 CAST_WHOLE: str = "cast to a whole number"
 CAST_DECIMAL: str = "cast to a decimal"
 CASTS: tuple[str, ...] = (CAST_WHOLE, CAST_DECIMAL)
+LIST_LENGTH: str = "length of a list as a vector"
+LENGTH_OF: str = "of"
+LIST_NULLS: str = "list_nulls"
+NULL_IN_LIST: str = "NULL in a list"
 SEEDED: str = "random number from a seed"
 SEEDED_FUNCTION: str = "function"
 NORMAL_NUMBERS: str = "databricks randn"
@@ -630,6 +635,7 @@ PAST: str = "past"
 OWN_LIMITS: dict[str, str] = {"postgres": ERROR, "bigquery": ERROR_OR_ZERO}
 NEVER_FAILS_PAST: dict[str, tuple[str, ...]] = {
     "postgres": (LONG_SIDE, ERROR_FUNCTION, ERROR_REST),
+    BIGQUERY: (LIST_LENGTH,),
 }
 SAFE_STEPS_ON: tuple[str, ...] = ("snowflake", "databricks", "bigquery", "clickhouse", "duckdb")
 SAFE_EVERYWHERE: tuple[str, ...] = (COSECANT,)
@@ -697,6 +703,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     CAST_WHOLE: (PAST, CHECKED_NULL),
     CAST_DECIMAL: (CHECKED_NULL,),
     SEEDED: (SEEDED_FUNCTION,),
+    LIST_LENGTH: (LENGTH_OF, PAST, LIST_NULLS),
     NEGATE_WHOLE: (PAST,),
     ROUND_WHOLE: (DIGITS, ROUNDING, PAST),
     AS_DECIMAL: (),
@@ -720,7 +727,12 @@ ZERO_POWER: str = "zero to a negative power"
 INVALID_POWER: str = "invalid power of a negative base"
 POWER_DIGITS: str = "last digits of a power"
 MATHS_DIGITS: str = "last digits of a maths function"
-LAST_DIGITS: dict[str, str] = {POWER: POWER_DIGITS, **dict.fromkeys(MATHS_LIMITS, MATHS_DIGITS)}
+LENGTH_DIGITS: str = "last digits of a vector's length"
+LAST_DIGITS: dict[str, str] = {
+    POWER: POWER_DIGITS,
+    LIST_LENGTH: LENGTH_DIGITS,
+    **dict.fromkeys(MATHS_LIMITS, MATHS_DIGITS),
+}
 NULL_OVER_ZERO: str = "NULL divided by zero"
 NULL_WHEN_LARGE: str = "NULL for an answer too large"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"

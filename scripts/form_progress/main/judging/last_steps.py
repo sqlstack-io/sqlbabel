@@ -24,6 +24,8 @@ def last_steps(*, worked: WorkedFloat, warehouse: str) -> Allowance:
     if worked.steps_past is not None:
         most: int = MATHS_LIMITS[LONG_SIDE][warehouse]
         return Allowance(steps=most if worked.steps_past <= most else 0)
+    if worked.steps:
+        return Allowance(steps=worked.steps)
     if worked.function is not None:
         usual_steps: int = MATHS_LIMITS[worked.function][warehouse]
         if worked.function == LOG_GAMMA and (worked.base or 0) < 0:

@@ -9,7 +9,7 @@ from math import gcd
 from scripts.form_requirements._helpers.decimals import decimal_text, largest_steps
 from scripts.form_requirements._helpers.floats import largest_float
 from scripts.form_requirements._helpers.wholes import whole_limits
-from scripts.form_requirements.models import DecimalType, FloatType, RoundingPair
+from scripts.form_requirements.models import DecimalType, FloatType, ListType, RoundingPair
 from scripts.form_requirements.types import NumberType
 
 
@@ -75,8 +75,8 @@ def _scale(kind: NumberType) -> int:
 
 
 def _largest(kind: NumberType) -> Fraction:
-    if isinstance(kind, FloatType):
-        return Fraction(largest_float(kind))
+    if isinstance(kind, (FloatType, ListType)):
+        return Fraction(largest_float(FloatType(kind.bits)))
     if isinstance(kind, DecimalType):
         return Fraction(largest_steps(kind), 10**kind.scale)
     return Fraction(whole_limits(kind)[1])

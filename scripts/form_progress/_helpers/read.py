@@ -37,6 +37,7 @@ from scripts.form_progress.models import (
     Step,
 )
 from scripts.form_progress.types import Operand
+from scripts.form_requirements._helpers.floats import list_type
 from scripts.form_requirements._helpers.wholes import whole_type
 from scripts.form_requirements.models import DecimalType, FloatType, TextType, TruthType, WholeType
 from scripts.form_requirements.types import AnswerType, NumberType
@@ -116,6 +117,8 @@ def number_type(value: Any) -> NumberType | None:
     """Digits and decimals, or a name such as `int64`. `None` when the values decide."""
     if value in (None, BY_VALUE):
         return None
+    if isinstance(value, str) and (kind := list_type(value)):
+        return kind
     if isinstance(value, str) and value.startswith(FLOAT):
         return FloatType(int(value.removeprefix(FLOAT)))
     return whole_type(value) if isinstance(value, str) else DecimalType(*value)

@@ -39,10 +39,17 @@ from scripts.form_progress.constants import (
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Operand
-from scripts.form_requirements._helpers.floats import float_name
+from scripts.form_requirements._helpers.floats import float_name, list_name
 from scripts.form_requirements._helpers.wholes import whole_name
 from scripts.form_requirements.constants import SIGNED_128_LIMIT, STORAGE_BITS
-from scripts.form_requirements.models import DecimalType, FloatType, TextType, TruthType, WholeType
+from scripts.form_requirements.models import (
+    DecimalType,
+    FloatType,
+    ListType,
+    TextType,
+    TruthType,
+    WholeType,
+)
 from scripts.form_requirements.types import AnswerType
 
 
@@ -91,6 +98,8 @@ def shape_of(kind: AnswerType) -> list[int] | str:
         return TRUTH
     if isinstance(kind, FloatType):
         return float_name(kind)
+    if isinstance(kind, ListType):
+        return list_name(kind)
     return whole_name(kind) if isinstance(kind, WholeType) else [kind.precision, kind.scale]
 
 

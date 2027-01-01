@@ -85,7 +85,14 @@ from scripts.form_requirements._helpers.floats import float_of
 from scripts.form_requirements._helpers.rounded import sign_of, signed_rounded
 from scripts.form_requirements._helpers.wholes import holds, wrapped
 from scripts.form_requirements.constants import HALF_AWAY_FROM_ZERO
-from scripts.form_requirements.models import DecimalType, FloatType, TextType, TruthType, WholeType
+from scripts.form_requirements.models import (
+    DecimalType,
+    FloatType,
+    ListType,
+    TextType,
+    TruthType,
+    WholeType,
+)
 
 
 def right_answer(*, requirement: Requirement, row: Row) -> Worked:
@@ -210,7 +217,9 @@ def worked_out(
         return Worked(number=numbers[0] if is_kept else opposite, too_large=too_large)
     if operand.operation == SIGN:
         return Worked(number=Fraction(sign_of(numbers[0])), too_large=too_large)
-    if operand.result is None or isinstance(operand.result, (FloatType, TextType, TruthType)):
+    if operand.result is None or isinstance(
+        operand.result, (FloatType, ListType, TextType, TruthType)
+    ):
         return Worked(number=None, too_large=too_large)
     if isinstance(operand.result, WholeType):
         number: int = int(_whole(step=operand, numbers=numbers))

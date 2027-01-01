@@ -213,6 +213,14 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
 - `function` of a `random number from a seed`: `databricks rand`, `databricks random`, `databricks randn` or `snowflake random`. Its operand
   is the seed, a written whole number of 64 bits. It is read only as the whole expression. No other function gives the same
   numbers, so every other warehouse refuses it.
+- `of`, `past` and `list_nulls` of a `length of a list as a vector`. `of` is `sum of the sizes`, `root of the sum of the squares` or
+  `largest size`. Each square is rounded to 64 bits before it is added. A NULL list gives NULL, an empty one 0, and a NULL inside one fails
+  with "NULL in a list". NaN wins in the two sums and is skipped for the largest. Numbers may be added in any order, so a sum may be off by
+  a number of last digits that is proven from the length of the list, which is the known difference "last digits of a vector's length". The
+  largest has no such room. PostgreSQL fails where finite numbers make a sum too large, but not because infinity is in the list. Calculating
+  with a length is refused.
+  `list_nulls` is `never` for ClickHouse, whose lists cannot be NULL or hold one, and `possible` elsewhere. ClickHouse refuses a length
+  where it is `possible`. A stored BigQuery column never holds such a NULL either, but a column made by a query can, and both have the same type.
 - `fails` of a `greatest common divisor` or a `lowest common multiple`: `"on zero and the type's limits"` is ClickHouse's. It fails with
   "division by zero" when a side is 0, and with "out of range" on a type's smallest number beside -1, and on the smallest and largest
   number of a signed answer of 64 bits or more. Other warehouses give the right number, or fail where it does not fit, which is the known
@@ -265,7 +273,8 @@ powers, on both sides of the edge of `measured_max_ulps_near_one`, and on answer
 what they take, and the numbers whose answers were measured furthest off, such as angles closest to a pole. Rounding a sum or a quotient is tested on answers at, beside and only just reaching each half, and a
 column that is rounded before it divides on each of its values beside a finite number and NaN. A number
 put in a bucket is tested on each bound, or the nearest its type has, and the next numbers either side. An exact column
-beside one is tested on numbers next to the middle of two floating-point ones, where rounding twice shows. Nobody lists them, so none can be left out.
+beside one is tested on numbers next to the middle of two floating-point ones, where rounding twice shows. A length is tested on lists with NaN, infinity, NULL and both zeros, on sums and squares around both ends of
+floating point, and on lists of 201 numbers in both orders. Nobody lists them, so none can be left out.
 
 ## Answers
 

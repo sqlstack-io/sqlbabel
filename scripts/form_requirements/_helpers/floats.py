@@ -12,10 +12,12 @@ from scripts.form_requirements.constants import (
     FAR_PAST,
     FIRST_PRECISION,
     LARGEST_POWER,
+    LIST_WORD,
     MOST_EXACT_BITS,
+    NULL_ELEMENT,
     SMALLEST_POWER,
 )
-from scripts.form_requirements.models import FloatResult, FloatType
+from scripts.form_requirements.models import FloatResult, FloatType, ListType
 
 
 def float_name(kind: FloatType) -> str:
@@ -139,3 +141,21 @@ def settled(*, work: Callable[[Context], Decimal], kind: FloatType) -> FloatResu
         if digits > FIRST_PRECISION * 2:
             return FloatResult(number=nearest_float(value=near, kind=kind), past=False)
         digits *= 2
+
+
+def list_name(kind: ListType) -> str:
+    """Such as `float64 list`."""
+    return f"float{kind.bits}{LIST_WORD}"
+
+
+def list_type(name: str) -> ListType | None:
+    """The type with this name, if it is a list's."""
+    is_list: bool = name.startswith("float") and name.endswith(LIST_WORD)
+    return ListType(int(name.removeprefix("float").removesuffix(LIST_WORD))) if is_list else None
+
+
+def elements_of(text: str) -> list[float | None]:
+    """The numbers in `[1, nan, NULL]`."""
+    inside: str = text.removeprefix("[").removesuffix("]")
+    written: list[str] = inside.split(", ") if inside else []
+    return [None if one == NULL_ELEMENT else float(one) for one in written]

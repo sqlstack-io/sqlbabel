@@ -29,6 +29,13 @@ class FloatType:
 
 
 @dataclass(frozen=True)
+class ListType:
+    """A list of floating-point numbers of `bits` bits. Its value is written as `[1, nan, NULL]`."""
+
+    bits: int
+
+
+@dataclass(frozen=True)
 class TruthType:
     """True or false, which is not 1 or 0."""
 

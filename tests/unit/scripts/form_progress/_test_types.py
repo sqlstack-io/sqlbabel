@@ -386,3 +386,10 @@ class SeededNumberTestCase:
     function: str
     answer: Answer
     expected_number: bool
+
+
+@dataclass(frozen=True)
+class ListRowsTestCase:
+    description: str
+    requirement: Requirement
+    expected_rows: set[Row]

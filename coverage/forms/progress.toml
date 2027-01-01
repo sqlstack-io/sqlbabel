@@ -1,7 +1,7 @@
 # Written by `make form-progress-update`; `make form-progress` fails when it is stale.
 # Each number counts required expressions, once for each set of types.
 forms = 886
-forms_with_requirements = 47
+forms_with_requirements = 48
 forms_finished = 0
 
 [absolute-value.readers]
@@ -1247,6 +1247,60 @@ duckdb = { read = 47 }
 "duckdb to postgres" = { exact = 47 }
 "duckdb to clickhouse" = { exact = 45, overflow_differs = 1, refused = 1 }
 "duckdb to duckdb" = { exact = 47 }
+
+[length-of-a-vector-norm.not_covered]
+"db.functions.vector-norm" = "it takes 32-bit numbers and answers in 32 bits, which is not read yet"
+"ch.functions.distance.l2squarednorm" = "the square of the length, without the root, is not read yet"
+"ch.functions.distance.norml2squared" = "another name of `L2SquaredNorm`"
+"ch.functions.distance.normlp" = "another name of `LpNorm`"
+"ch.functions.distance.lpnorm" = "a length with any other power is a power of every number, which was not measured"
+"a list of 32-bit numbers" = "ClickHouse adds them in 32 bits and Databricks in more, so they are not the same length"
+
+[length-of-a-vector-norm.readers]
+snowflake = {}
+databricks = {}
+bigquery = { read = 5 }
+postgres = {}
+clickhouse = { read = 6 }
+duckdb = {}
+
+[length-of-a-vector-norm.directions]
+"snowflake to snowflake" = {}
+"snowflake to databricks" = {}
+"snowflake to bigquery" = {}
+"snowflake to postgres" = {}
+"snowflake to clickhouse" = {}
+"snowflake to duckdb" = {}
+"databricks to snowflake" = {}
+"databricks to databricks" = {}
+"databricks to bigquery" = {}
+"databricks to postgres" = {}
+"databricks to clickhouse" = {}
+"databricks to duckdb" = {}
+"bigquery to snowflake" = { exact = 1, known_difference = 4 }
+"bigquery to databricks" = { exact = 1, known_difference = 4 }
+"bigquery to bigquery" = { exact = 1, known_difference = 4 }
+"bigquery to postgres" = { exact = 1, known_difference = 4 }
+"bigquery to clickhouse" = { refused = 5 }
+"bigquery to duckdb" = { exact = 1, known_difference = 4 }
+"postgres to snowflake" = {}
+"postgres to databricks" = {}
+"postgres to bigquery" = {}
+"postgres to postgres" = {}
+"postgres to clickhouse" = {}
+"postgres to duckdb" = {}
+"clickhouse to snowflake" = { exact = 2, known_difference = 4 }
+"clickhouse to databricks" = { exact = 2, known_difference = 4 }
+"clickhouse to bigquery" = { exact = 2, known_difference = 4 }
+"clickhouse to postgres" = { exact = 2, known_difference = 4 }
+"clickhouse to clickhouse" = { exact = 2, known_difference = 4 }
+"clickhouse to duckdb" = { exact = 2, known_difference = 4 }
+"duckdb to snowflake" = {}
+"duckdb to databricks" = {}
+"duckdb to bigquery" = {}
+"duckdb to postgres" = {}
+"duckdb to clickhouse" = {}
+"duckdb to duckdb" = {}
 
 [length-of-the-long-side-of-a-right-triangle-hypot.not_covered]
 "a whole number of more than 64 bits on ClickHouse" = "not measured"

@@ -15,6 +15,7 @@ from scripts.form_progress.constants import (
     BESIDE_ROUNDED,
     BIGINT_LIMIT,
     CAST_DECIMAL,
+    CLICKHOUSE,
     COUNTED,
     DIVIDE,
     FLOAT_EXTREMES,
@@ -43,6 +44,7 @@ from scripts.form_requirements.main.decimals.turning_points import turning_point
 from scripts.form_requirements.main.floats.float_extremes import float_extremes
 from scripts.form_requirements.main.floats.float_pairs import float_pairs
 from scripts.form_requirements.main.floats.float_rounding import float_rounding
+from scripts.form_requirements.main.floats.list_extremes import list_extremes
 from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
 from scripts.form_requirements.main.roundings.inner_rounding_cases import inner_rounding_cases
 from scripts.form_requirements.main.roundings.rounded_pairs import rounded_pairs
@@ -52,6 +54,7 @@ from scripts.form_requirements.models import (
     DecimalType,
     DivideCase,
     FloatType,
+    ListType,
     NestedDivide,
     RoundingPair,
     WholeType,
@@ -62,6 +65,8 @@ from scripts.form_requirements.types import AnswerType, NumberType
 def extreme_values(*, requirement: Requirement, name: str) -> tuple[str | None, ...]:
     """The values one column must be tested on whatever it is used for."""
     kind: NumberType = requirement.columns[name]
+    if isinstance(kind, ListType):
+        return list_extremes(holds_null=requirement.warehouse != CLICKHOUSE)
     if isinstance(kind, FloatType):
         return float_extremes(kind)
     if isinstance(kind, DecimalType):
@@ -138,7 +143,7 @@ def _halfway_rows(*, requirement: Requirement, step: Step, place: int | None) ->
     if place is None or not isinstance(step.result, FloatType):
         return []
     kind: NumberType = tuple(requirement.columns.values())[place]
-    if isinstance(kind, FloatType) or isinstance(step.operands[0], Step):
+    if isinstance(kind, (FloatType, ListType)) or isinstance(step.operands[0], Step):
         return []
     exact: DecimalType = (
         kind if isinstance(kind, DecimalType) else DecimalType(len(str(whole_limits(kind)[1])), 0)
@@ -372,6 +377,8 @@ def are_held(*, requirement: Requirement, row: Row) -> bool:
 
 
 def _is_held(*, kind: NumberType, value: str) -> bool:
+    if isinstance(kind, ListType):
+        return True
     if isinstance(kind, FloatType):
         return is_same_float(left=float(value), right=float_of(text=value, kind=kind))
     if isinstance(kind, DecimalType):
