@@ -5,6 +5,7 @@ from __future__ import annotations
 from fractions import Fraction
 
 from scripts.form_progress.constants import (
+    ABSOLUTE,
     ABSOLUTE_FLOAT,
     ADD,
     AS_DECIMAL,
@@ -159,3 +160,11 @@ def negated(*, number: Fraction, kind: DecimalType) -> Fraction:
 
 def _wrapped(number: int) -> int:
     return (number + SIGNED_128_LIMIT) % (2 * SIGNED_128_LIMIT) - SIGNED_128_LIMIT
+
+
+def decimal_kept(step: Step) -> DecimalType | None:
+    """The decimal type of a step's answer. A sign step keeps its operand's."""
+    (first, *_) = step.operands
+    if step.operation in (NEGATE, ABSOLUTE) and isinstance(first, Step):
+        return decimal_kept(first)
+    return step.result if isinstance(step.result, DecimalType) else None

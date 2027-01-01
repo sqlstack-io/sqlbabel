@@ -26,6 +26,7 @@ from scripts.form_progress.constants import (
     DIVIDES,
     EXACT,
     EXTREMES,
+    HOLDS_PAST_ITS_DIGITS,
     KNOWN_DIFFERENCE,
     MISSED_FAILURES,
     MISSED_LARGE,
@@ -277,6 +278,18 @@ def _is_overflow(
     ]
     right: Worked = right_answer(requirement=requirement, row=row)
     if not right.too_large:
+        return False
+    if (
+        isinstance(pair[0], str)
+        and target in HOLDS_PAST_ITS_DIGITS
+        and not is_too_large_elsewhere(
+            requirement=requirement,
+            row=row,
+            pair=pair,
+            target=target,
+            units_held=UNITS_IN_38_DIGITS,
+        )
+    ):
         return False
     values: Values = values_of(requirement=requirement, row=row)
     if others != [None] and counts_too_large(requirement=requirement, values=values):
