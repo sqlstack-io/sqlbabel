@@ -12,6 +12,8 @@ use crate::expressions::models::Kind;
 
 /// The most digits that 128 bits hold.
 const SHORT: u8 = 38;
+/// The most digits of a decimal kept in 32, 64, 128 and 256 bits, and the most decimals that every number of so many bits can be given in 256.
+const MOST_ADDED: [(u8, u8); 4] = [(9, 67), (18, 57), (38, 38), (76, 0)];
 /// The most digits that 256 bits hold.
 const LONG: u8 = 76;
 /// The most bits of a whole number that `CAST` takes.
@@ -79,7 +81,7 @@ pub(crate) fn asked(expression: &Expression) -> Option<Asked<'_>> {
     }
 }
 
-/// ClickHouse cuts off the decimals that do not fit. It keeps a number under each NULL, and one of 256 bits may not fit once it has more decimals, so that is not read.
+/// ClickHouse cuts off the decimals that do not fit. It keeps a number under each NULL, which can be any that its bits hold, and not only one of the type. A cast that fails on some of those is not read.
 pub(crate) fn to_decimal(
     asked: Asked<'_>,
     (node, kind): (Node, Kind),
@@ -88,11 +90,7 @@ pub(crate) fn to_decimal(
         Kind::Whole(whole) | Kind::WholeNumber(_, whole) if whole.bits <= asked.most_bits => {
             NumberType::Whole(whole)
         }
-        Kind::Decimal(decimal)
-            if decimal.precision <= SHORT || asked.result.scale <= decimal.scale =>
-        {
-            NumberType::Decimal(decimal)
-        }
+        Kind::Decimal(decimal) if has_room(decimal, asked.result) => NumberType::Decimal(decimal),
         _ => return Err(Unread::UnsupportedTypes),
     };
     let node = to_decimal::to_decimal(
@@ -103,6 +101,14 @@ pub(crate) fn to_decimal(
     )
     .ok_or(Unread::UnsupportedTypes)?;
     Ok((node, Kind::Decimal(asked.result)))
+}
+
+/// Whether 256 bits hold every number that the bits of `kind` do, with the decimals of `result`.
+fn has_room(kind: DecimalType, result: DecimalType) -> bool {
+    MOST_ADDED
+        .into_iter()
+        .find(|(digits, _)| kind.precision <= *digits)
+        .is_some_and(|(_, most)| result.scale.saturating_sub(kind.scale) <= most)
 }
 
 fn plain_type(kind: &DataType) -> Option<DecimalType> {

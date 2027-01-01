@@ -9,7 +9,7 @@ form = "Decimals with more than 38 digits"
 [not_covered.columns]
 "a column with values that would not fit the type" = "it fails for some values, and on ClickHouse only past what 256 bits hold, whatever the type says"
 "PostgreSQL numeric without a precision, or with its last digit before the point" = "it has no fixed number of decimals, or rounds to tens, and neither is a type the other warehouses have"
-"a ClickHouse decimal of more than 38 digits given more decimals" = "the number ClickHouse keeps under a NULL can then be too large, and the cast fails"
+"a ClickHouse decimal given more decimals than 256 bits have room for" = "the number ClickHouse keeps under a NULL can be any that its 32, 64, 128 or 256 bits hold, and the cast fails on one too large: past 67, 57, 38 or 0 more decimals"
 "a written number of more than 38 digits" = "the tree holds no constant that long yet"
 "a floating-point column" = "PostgreSQL reads it as 15 digits, ClickHouse cuts digits no rule explains, and BigQuery was not measured"
 
@@ -49,12 +49,39 @@ refused = [
 read = { sql = "a::numeric(39,2)", a = "int64" }
 
 [[left_out]]
-claim = "a ClickHouse decimal of more than 38 digits given more decimals"
+claim = "a ClickHouse decimal given more decimals than 256 bits have room for"
 warehouse = "clickhouse"
 refused = [
   { sql = "toDecimal256(a, 15)", a = [60, 10] },
 ]
 read = { sql = "toDecimal256(a, 10)", a = [60, 10] }
+
+[[left_out]]
+claim = "a ClickHouse decimal given more decimals than 256 bits have room for"
+warehouse = "clickhouse"
+refused = [
+  { sql = "toDecimal256(a, 68)", a = [5, 0] },
+  { sql = "toDecimal256(a, 69)", a = [5, 1] },
+]
+read = { sql = "toDecimal256(a, 67)", a = [5, 0] }
+
+[[left_out]]
+claim = "a ClickHouse decimal given more decimals than 256 bits have room for"
+warehouse = "clickhouse"
+refused = [
+  { sql = "toDecimal256(a, 58)", a = [18, 0] },
+  { sql = "toDecimal256(a, 66)", a = [10, 0] },
+  { sql = "accurateCastOrNull(a, 'Decimal(76, 66)')", a = [10, 0] },
+]
+read = { sql = "toDecimal256(a, 57)", a = [18, 0] }
+
+[[left_out]]
+claim = "a ClickHouse decimal given more decimals than 256 bits have room for"
+warehouse = "clickhouse"
+refused = [
+  { sql = "toDecimal256(a, 39)", a = [19, 0] },
+]
+read = { sql = "toDecimal256(a, 38)", a = [19, 0] }
 
 [[left_out]]
 claim = "dd.expressions.data-types.bignum"
@@ -578,6 +605,17 @@ operands = [{ operation = "round", operands = ["a"], digits = 10, rounding = "to
 null = "NULL"
 types = [
   { a = [60, 20], inner = [50, 10], result = [76, 10] },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.type-conversion.todecimal256"]
+sql = "toDecimal256(a, 57)"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [
+  { a = [18, 0], result = [76, 57] },
 ]
 
 [[requirement]]

@@ -18,7 +18,7 @@ from scripts.form_progress.constants import (
     ABSOLUTE_WHOLE,
     ADD,
     AS_DECIMAL,
-    BIGNUMERIC_DIGITS,
+    BIGNUMERIC,
     BIGNUMERIC_LIMIT,
     BUCKET,
     CAST_DECIMAL,
@@ -273,7 +273,7 @@ def worked_out(
 
 def is_unheld(*, answer: Fraction, kind: DecimalType) -> bool:
     """Whether the type cannot hold it. A BIGNUMERIC holds some numbers of one more digit."""
-    if kind.precision == BIGNUMERIC_DIGITS:
+    if (kind.precision, kind.scale) == BIGNUMERIC:
         return not -BIGNUMERIC_LIMIT <= answer < BIGNUMERIC_LIMIT
     return abs(answer) >= 10 ** (kind.precision - kind.scale)
 

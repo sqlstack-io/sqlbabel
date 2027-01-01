@@ -43,6 +43,15 @@ operation = "cast to a decimal"
 operands = ["a"]
 null = "error"
 types = [{ a = "int64", result = [60, 2] }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["cast"]
+sql = "long"
+operation = "cast to a decimal"
+operands = ["a"]
+null = "NULL"
+types = [{ a = [60, 10], result = [76, 10] }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
 _PAST: dict[str, str] = {"error": "out of range"}
@@ -50,6 +59,7 @@ _OF_NULL: dict[str, str] = {"error": "cast of NULL"}
 _NO_NULL: str = "ClickHouse cast that fails on NULL"
 _LAST: str = "99999999999999999999999999999999999999.99999999999999999999999999999999999999"
 _LARGEST: str = "578960446186580977117854925043439539266.34992332820282019728792003956564819967"
+_FIFTY: str = f"{'9' * 50}.{'9' * 10}"
 _COLUMN: dict[str, Any] = {"whole": [64, True]}
 
 
@@ -61,6 +71,8 @@ _COLUMN: dict[str, Any] = {"whole": [64, True]}
         FloatCheckTestCase("the 77th digit", "kept", (_LARGEST,), _LARGEST, True),
         FloatCheckTestCase("no failure at the 77th", "kept", (_LARGEST,), _PAST, False),
         FloatCheckTestCase("nor another number there", "kept", (_LARGEST,), _LAST, False),
+        FloatCheckTestCase("50 digits", "long", (_FIFTY,), _FIFTY, True),
+        FloatCheckTestCase("no failure at 50", "long", (_FIFTY,), _PAST, False),
         FloatCheckTestCase("NULL stays", "kept", (None,), None, True),
         FloatCheckTestCase("a carry above", "rounded", ("999.95",), "1000.0", True),
         FloatCheckTestCase("a carry below", "rounded", ("-999.95",), "-1000.0", True),

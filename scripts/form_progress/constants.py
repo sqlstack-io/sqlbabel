@@ -638,6 +638,7 @@ DEFAULTS: dict[str, Any] = {
 }
 SIGNED_128: str = "signed 128-bit"
 BIGNUMERIC_DIGITS: int = 76
+BIGNUMERIC: tuple[int, int] = (BIGNUMERIC_DIGITS, 38)
 SETTINGS: dict[str, tuple[str, ...]] = {
     DIVIDE: (ROUNDING, ON_ZERO),
     WHOLE_DIVIDE: (ON_ZERO,),
