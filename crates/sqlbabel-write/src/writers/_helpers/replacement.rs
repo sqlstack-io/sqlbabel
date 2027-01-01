@@ -48,6 +48,7 @@ fn can_fail(node: &Node) -> bool {
         | Operation::FloatAbsolute(_)
         | Operation::FloatSign { .. }
         | Operation::FloatRound { .. }
+        | Operation::FloatRoundDecimals { .. }
         | Operation::FloatReplace { .. }
         | Operation::SquareRoot(BelowZero::Nan | BelowZero::Null)
         | Operation::ToFloat { .. }

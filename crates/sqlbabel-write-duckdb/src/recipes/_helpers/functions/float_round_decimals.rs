@@ -1,0 +1,49 @@
+//! `float_round_decimals`: DuckDB's SQL for rounding a floating-point number to decimals.
+
+use sqlbabel_tree::operations::models::{DecimalsRule, ZeroSign};
+use sqlbabel_tree::writing::models::Piece;
+
+/// Its `round` rounds the product. `format` rounds the exact number, halves to even, so half a last decimal is added to an exact half first. A number too large for the decimal has no decimals to round.
+pub(crate) fn float_round_decimals(
+    decimals: u8,
+    rule: DecimalsRule,
+    zero: ZeroSign,
+) -> Option<Vec<Piece>> {
+    let pieces = match (rule, zero) {
+        (DecimalsRule::Product, ZeroSign::Kept) => vec![
+            Piece::Sql("round("),
+            Piece::Operand(0),
+            Piece::Sql(", "),
+            Piece::Number(decimals.into()),
+            Piece::Sql(")"),
+        ],
+        (DecimalsRule::ShortestText, ZeroSign::Dropped) => vec![
+            Piece::Sql("coalesce(CAST(TRY_CAST(CAST("),
+            Piece::Operand(0),
+            Piece::Sql(" AS VARCHAR) AS DECIMAL(38, "),
+            Piece::Number(decimals.into()),
+            Piece::Sql(")) AS DOUBLE), "),
+            Piece::Operand(0),
+            Piece::Sql(")"),
+        ],
+        (DecimalsRule::Exact, ZeroSign::Kept) => vec![
+            Piece::Sql("CAST(format('{:."),
+            Piece::Number(decimals.into()),
+            Piece::Sql("f}', CASE WHEN abs("),
+            Piece::Operand(0),
+            Piece::Sql(" * "),
+            Piece::Number(2_u128.pow(u32::from(decimals) + 1)),
+            Piece::Sql(") % 2 = 1 THEN "),
+            Piece::Operand(0),
+            Piece::Sql(" + sign("),
+            Piece::Operand(0),
+            Piece::Sql(") * 5e-"),
+            Piece::Number(u128::from(decimals) + 1),
+            Piece::Sql(" ELSE "),
+            Piece::Operand(0),
+            Piece::Sql(" END) AS DOUBLE)"),
+        ],
+        _ => return None,
+    };
+    Some(pieces)
+}

@@ -15,6 +15,7 @@ from scripts.form_progress._helpers.meaning import (
 )
 from scripts.form_progress._helpers.steps import kind_of
 from scripts.form_progress.constants import (
+    DIGITS,
     ABSOLUTE_FLOAT,
     ALWAYS,
     AS_FLOAT,
@@ -57,6 +58,7 @@ from scripts.form_progress.constants import (
     POWER,
     REPLACE_FLOAT,
     REPLACES,
+    ROUND_DECIMALS,
     ROUND_FLOAT,
     ROUNDING,
     RULE,
@@ -83,6 +85,7 @@ from scripts.form_requirements.constants import GAMMA_IS_ONE, NEAREST
 from scripts.form_requirements.main.floats.as_float import as_float
 from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.main.floats.maths_result import maths_result
+from scripts.form_requirements.main.roundings.rounded_decimals import rounded_decimals
 from scripts.form_requirements.models import (
     DecimalType,
     FloatResult,
@@ -236,6 +239,14 @@ def worked_float(
             keeps_sign=operand.settings[ZERO] == KEEPS_SIGN,
         )
         return WorkedFloat(number=rounded, errors=errors, past=past, too_large=too_large)
+    if operand.operation == ROUND_DECIMALS:
+        cut: float = rounded_decimals(
+            value=numbers[0], decimals=operand.settings[DIGITS], rule=operand.settings[RULE]
+        )
+        drops: bool = not cut and operand.settings[ZERO] != KEEPS_SIGN
+        return WorkedFloat(
+            number=0.0 if drops else cut, errors=errors, past=past, too_large=too_large
+        )
     if operand.operation == FLOAT_DIVIDE and _fails_on_zero(step=operand, numbers=numbers):
         errors |= {DIVIDE_BY_ZERO}
         return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)

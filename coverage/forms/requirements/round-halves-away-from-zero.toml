@@ -1804,3 +1804,231 @@ constant_type = "float64"
 types = [
   { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
 ]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, 1)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 1
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, 2)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 2
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, 4)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 4
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, 9)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 9
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a * b, 2)"
+operation = "round a floating-point number to decimals"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+digits = 2
+rule = "the product"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round"]
+sql = "round(a, 2) * b"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number to decimals", operands = ["a"], digits = 2, rule = "the product", zero = "keeps its sign" }, "b"]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.round"]
+sql = "ROUND(a, 1)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 1
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.round"]
+sql = "ROUND(a, 2)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 2
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.round"]
+sql = "ROUND(a, 4)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 4
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.round"]
+sql = "ROUND(a, 9)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 9
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.round"]
+sql = "ROUND(a * b, 2)"
+operation = "round a floating-point number to decimals"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "error or zero" }]
+digits = 2
+rule = "the exact number"
+zero = "keeps its sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.round"]
+sql = "ROUND(a, 2) * b"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number to decimals", operands = ["a"], digits = 2, rule = "the exact number", zero = "keeps its sign" }, "b"]
+past = "error or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, 1)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 1
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, 2)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 2
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, 4)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 4
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, 9)"
+operation = "round a floating-point number to decimals"
+operands = ["a"]
+digits = 9
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a * b, 2)"
+operation = "round a floating-point number to decimals"
+operands = [{ operation = "multiply floating-point numbers", operands = ["a", "b"], past = "infinity or zero" }]
+digits = 2
+rule = "the shortest text"
+zero = "has no sign"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "databricks"
+features = ["db.functions.round"]
+sql = "round(a, 2) * b"
+operation = "multiply floating-point numbers"
+operands = [{ operation = "round a floating-point number to decimals", operands = ["a"], digits = 2, rule = "the shortest text", zero = "has no sign" }, "b"]
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", inner = "float64", result = "float64" },
+]

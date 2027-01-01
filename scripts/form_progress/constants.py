@@ -615,6 +615,7 @@ FLOAT_OPERATIONS: dict[str, str] = {
 }
 NEGATE_FLOAT: str = "negate a floating-point number"
 ROUND_FLOAT: str = "round a floating-point number"
+ROUND_DECIMALS: str = "round a floating-point number to decimals"
 ZERO: str = "zero"
 KEEPS_SIGN: str = "keeps its sign"
 AS_FLOAT: str = "number as floating point"
@@ -728,6 +729,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     FLOAT_DIVIDE: (ON_ZERO, PAST),
     NEGATE_FLOAT: (),
     ROUND_FLOAT: (ROUNDING, ZERO),
+    ROUND_DECIMALS: (DIGITS, RULE, ZERO),
     AS_FLOAT: (RULE,),
 }
 INTEGER: str = "integer"

@@ -50,6 +50,7 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         | Operation::FloatNegate(_)
         | Operation::TruthAsNumber(_)
         | Operation::FloatRound { .. }
+        | Operation::FloatRoundDecimals { .. }
         | Operation::ToFloat { .. }
         | Operation::MayHideFailure(_) => false,
     }

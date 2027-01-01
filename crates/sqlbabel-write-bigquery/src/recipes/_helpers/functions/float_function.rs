@@ -6,11 +6,12 @@ use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::float_check::float_check;
 use crate::recipes::_helpers::functions::float_round::float_round;
+use crate::recipes::_helpers::functions::float_round_decimals::float_round_decimals;
 use crate::recipes::_helpers::functions::list_length::list_length;
 use crate::recipes::_helpers::functions::maths::maths;
 use crate::recipes::_helpers::functions::power::power;
 
-/// A check, a replacement for NaN, rounding to a whole number, a power, another maths function or a square root. `None` for any other operation.
+/// A check, a replacement for NaN, rounding to a whole number or to decimals, a power, another maths function or a square root. `None` for any other operation.
 pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
     match operation {
         Operation::FloatRound {
@@ -18,6 +19,11 @@ pub(crate) fn float_function(operation: Operation) -> Option<Vec<Piece>> {
             rounding,
             zero,
         } => float_round(width, rounding, zero),
+        Operation::FloatRoundDecimals {
+            decimals,
+            rule,
+            zero,
+        } => float_round_decimals(decimals, rule, zero),
         Operation::FloatCheck { .. } | Operation::TruthAsNumber(_) => float_check(operation),
         Operation::FloatReplace {
             replaces: Replaces::Nan,

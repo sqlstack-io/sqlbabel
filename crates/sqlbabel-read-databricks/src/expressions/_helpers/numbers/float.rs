@@ -1,13 +1,16 @@
 //! Floating point: `+`, `-`, `*`, `/` and a minus sign.
 
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, Operator, PastFloat, Replaces,
-    Rounding, ToFloatRule, WorkedOut, ZeroSign,
+    DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, Operator, PastFloat,
+    Replaces, Rounding, ToFloatRule, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::operators::hidden::between;
 use crate::expressions::models::Kind;
+
+/// The most decimals a floating-point number is rounded to here.
+const MOST_FLOAT_DECIMALS: u8 = 9;
 
 /// Whether an operation works in floating point: when either side is, and in a divide of two whole numbers. `operator` is `None` for a divide.
 pub(crate) fn is_float(operator: Option<Operator>, left: Kind, right: Kind) -> bool {
@@ -72,6 +75,29 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
         operands: vec![value],
     };
     (node, Kind::Float(width))
+}
+
+/// Rounding to decimals, halves away from zero. Up to 9 decimals of a 64-bit number were measured.
+pub(crate) fn float_round_decimals(
+    value: Node,
+    width: FloatWidth,
+    digits: i8,
+) -> Result<(Node, Kind), Unread> {
+    let decimals = match (width, u8::try_from(digits)) {
+        (FloatWidth::Double, Ok(decimals)) if (1..=MOST_FLOAT_DECIMALS).contains(&decimals) => {
+            decimals
+        }
+        _ => return Err(Unread::UnsupportedTypes),
+    };
+    let node = Node::Operation {
+        operation: Operation::FloatRoundDecimals {
+            decimals,
+            rule: DecimalsRule::ShortestText,
+            zero: ZeroSign::Dropped,
+        },
+        operands: vec![value],
+    };
+    Ok((node, Kind::Float(width)))
 }
 
 /// Rounding to a whole number. `round` and `bround` give a zero without a sign, and `rint` keeps it. 32-bit numbers are not read yet.

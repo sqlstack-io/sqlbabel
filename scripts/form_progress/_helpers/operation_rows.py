@@ -9,6 +9,7 @@ from itertools import product
 from scripts.form_progress._helpers.meaning import kept_elsewhere
 from scripts.form_progress._helpers.steps import column_of, constant_of, kind_of, steps_of
 from scripts.form_progress.constants import (
+    DIGITS,
     ADD,
     AS_DECIMAL,
     AS_FLOAT,
@@ -23,6 +24,7 @@ from scripts.form_progress.constants import (
     GREATEST_FLOAT,
     LIST_PRODUCT,
     MULTIPLY,
+    ROUND_DECIMALS,
     ROUND_FLOAT,
     ROUNDING,
     SUBTRACT,
@@ -45,6 +47,7 @@ from scripts.form_requirements.main.decimals.turning_points import turning_point
 from scripts.form_requirements.main.floats.float_extremes import float_extremes
 from scripts.form_requirements.main.floats.float_pairs import float_pairs
 from scripts.form_requirements.main.floats.float_rounding import float_rounding
+from scripts.form_requirements.main.roundings.decimal_halves import decimal_halves
 from scripts.form_requirements.main.floats.list_extremes import list_extremes
 from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
 from scripts.form_requirements.main.roundings.inner_rounding_cases import inner_rounding_cases
@@ -98,6 +101,8 @@ def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     ]
     if step.operation == AS_FLOAT:
         return _halfway_rows(requirement=requirement, step=step, place=places[0])
+    if step.operation == ROUND_DECIMALS:
+        return _decimals_rows(requirement=requirement, step=step)
     if step.operation == ROUND_FLOAT:
         return _float_rounding_rows(requirement=requirement, step=step)
     operator: str = FLOAT_OPERATIONS.get(step.operation, "")
@@ -150,6 +155,16 @@ def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     if sides != names:
         return []
     return list(rounded_pairs(operator=operator, kind=kinds[0]))
+
+
+def _decimals_rows(*, requirement: Requirement, step: Step) -> list[Row]:
+    """The halves in the first column, each beside 1, which a multiply by leaves as they are."""
+    kinds: list[NumberType] = list(requirement.columns.values())
+    if not isinstance(kinds[0], FloatType) or kinds[0] != kinds[-1]:
+        return []
+    beside: tuple[str, ...] = (repr(float(1)),) * (len(kinds) - 1)
+    values: tuple[str, ...] = decimal_halves(decimals=step.settings[DIGITS], kind=kinds[0])
+    return [(value, *beside) for value in values]
 
 
 def _halfway_rows(*, requirement: Requirement, step: Step, place: int | None) -> list[Row]:

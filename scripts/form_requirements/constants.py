@@ -220,3 +220,9 @@ LONG_LISTS: tuple[tuple[str, str, int], ...] = (
     ("1", "1.1102230246251565e-16", 200),
     ("1", "1.0536712127723509e-08", 200),
 )
+EXACT_NUMBER: str = "the exact number"
+SHORTEST_TEXT: str = "the shortest text"
+PRODUCT_RULE: str = "the product"
+DIGITS_BESIDE_HALVES: tuple[int, ...] = (3, 8, 15, 16, 17)
+HALVES_EACH: int = 12
+SPREAD: int = 7_368_787
