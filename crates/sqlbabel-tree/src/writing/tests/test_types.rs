@@ -38,3 +38,9 @@ pub(crate) struct BothSidesTestCase {
     pub(crate) node: Node,
     pub(crate) expected_sql: Result<&'static str, Refusal>,
 }
+
+pub(crate) struct HoldTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) node: Node,
+    pub(crate) expected_sql: &'static str,
+}

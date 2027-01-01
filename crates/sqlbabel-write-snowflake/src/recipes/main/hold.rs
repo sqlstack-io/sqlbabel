@@ -1,6 +1,6 @@
 //! `hold`: a recipe in which Snowflake works each operand out once.
 
-use sqlbabel_tree::writing::main::with_names::with_names;
+use sqlbabel_tree::operations::main::sql::with_names::with_names;
 use sqlbabel_tree::writing::models::Piece;
 
 /// Names the operands in a sub-select. Snowflake refuses one around an aggregate.

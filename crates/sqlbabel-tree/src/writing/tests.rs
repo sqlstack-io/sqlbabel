@@ -2,6 +2,8 @@
 mod helpers;
 #[path = "tests/test_both_sides.rs"]
 mod test_both_sides;
+#[path = "tests/test_hold.rs"]
+mod test_hold;
 #[path = "tests/test_limit.rs"]
 mod test_limit;
 #[path = "tests/test_spelling.rs"]

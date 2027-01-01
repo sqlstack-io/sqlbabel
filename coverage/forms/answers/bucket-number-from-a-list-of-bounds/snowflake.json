@@ -1,6 +1,6 @@
 {
 "engine":"10.44.109",
-"recorded":"2026-12-31",
+"recorded":"2027-01-01",
 "statement":"SELECT i, CAST({sql} AS VARCHAR) AS answer FROM (SELECT column1 AS i, CAST(column2 AS NUMBER(10,2)) AS \"a\" FROM (VALUES (0,'1'))) AS t",
 "inputs":[
 [[null],["0"],["1"],["-1"],["9223372036854775807"],["9223372036854775806"],["-9223372036854775808"],["-9223372036854775807"],["2"],["3"],["4"],["5"],["6"],["7"],["9"],["10"],["11"],["12"]],

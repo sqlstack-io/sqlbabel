@@ -1,6 +1,6 @@
 //! `hold`: a recipe in which Databricks works each operand out once.
 
-use sqlbabel_tree::writing::main::with_names::with_names;
+use sqlbabel_tree::operations::main::sql::with_names::with_names;
 use sqlbabel_tree::writing::models::Piece;
 
 /// Names the operands with a lambda over an array of one.
