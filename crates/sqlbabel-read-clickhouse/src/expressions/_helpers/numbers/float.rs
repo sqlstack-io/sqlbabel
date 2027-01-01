@@ -5,8 +5,10 @@ use sqlbabel_tree::operations::models::{
     FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator, PastFloat,
     Replaces, Rounding, ToFloatRule, WorkedOut, ZeroSign,
 };
-use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
-use sqlbabel_tree::tree::models::{DoubleConstant, Node, Unread, Value};
+use sqlbabel_tree::tree::main::shapes::{
+    float_remainder as remainder_node, float_round_digits as rounded_node,
+};
+use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::models::Kind;
 
@@ -154,20 +156,16 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
     (node, Kind::Float(width))
 }
 
-/// Rounding to a whole number. Zero keeps its sign. `round` sends halves to even, though it does not for decimals. The answer has the width of the number.
+/// Rounding to a whole number. Zero keeps its sign. The answer has the width of the number.
 pub(crate) fn float_round(
     value: Node,
     width: FloatWidth,
     rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
-    let rounding = match rounding {
-        Rounding::HalfAwayFromZero => Rounding::HalfToEven,
-        other => other,
-    };
     let node = Node::Operation {
         operation: Operation::FloatRound {
             width,
-            rounding,
+            rounding: halves_to_even(rounding),
             zero: ZeroSign::Kept,
         },
         operands: vec![value],
@@ -175,53 +173,24 @@ pub(crate) fn float_round(
     Ok((node, Kind::Float(width)))
 }
 
-/// Rounding with digits. ClickHouse multiplies by a power of ten, rounds to a whole number and divides, or divides first for tens. It gives back the number itself where a step is too large. Only a 64-bit number is read.
+/// `round` of a floating-point number sends halves to even, though it does not for decimals.
+fn halves_to_even(rounding: Rounding) -> Rounding {
+    match rounding {
+        Rounding::HalfAwayFromZero => Rounding::HalfToEven,
+        other => other,
+    }
+}
+
+/// Rounding with digits, as far as was measured. Only a 64-bit number is read.
 pub(crate) fn float_round_digits(
     (value, width): (Node, FloatWidth),
     digits: i8,
     rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
-    let size = digits.unsigned_abs();
-    if width != FloatWidth::Double || !(1..=MOST_FLOAT_DECIMALS).contains(&size) {
+    if width != FloatWidth::Double || !(1..=MOST_FLOAT_DECIMALS).contains(&digits.unsigned_abs()) {
         return Err(Unread::UnsupportedTypes);
     }
-    let past = PastFloat::InfinityOrZero;
-    let multiply = |left: Node, right: Node| Node::Operation {
-        operation: Operation::FloatArithmetic {
-            operator: Operator::Multiply,
-            width,
-            past,
-        },
-        operands: vec![left, right],
-    };
-    let divide = |left: Node, right: Node| Node::Operation {
-        operation: Operation::FloatDivide {
-            width,
-            on_zero: FloatOnZero::InfinityOrNan,
-            past,
-        },
-        operands: vec![left, right],
-    };
-    let power = || {
-        Node::Value(Value::Double(DoubleConstant {
-            bits: 10_f64.powi(size.into()).to_bits(),
-        }))
-    };
-    let node = if digits > 0 {
-        let (whole, _) = float_round(multiply(value.clone(), power()), width, rounding)?;
-        divide(whole, power())
-    } else {
-        let (whole, _) = float_round(divide(value.clone(), power()), width, rounding)?;
-        multiply(whole, power())
-    };
-    let node = Node::Operation {
-        operation: Operation::FloatReplace {
-            width,
-            replaces: Replaces::NotFiniteOrNull,
-            worked_out: WorkedOut::Always,
-        },
-        operands: vec![node, value],
-    };
+    let node = rounded_node::float_round_digits(value, digits, halves_to_even(rounding));
     Ok((node, Kind::Float(width)))
 }
 

@@ -3,10 +3,12 @@
 use sqlbabel_tree::operations::main::sql::float_on_zero::float_on_zero;
 use sqlbabel_tree::operations::models::{
     DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator,
-    PastFloat, Replaces, Rounding, ToFloatRule, WorkedOut, ZeroSign,
+    PastFloat, Rounding, ToFloatRule, ZeroSign,
 };
-use sqlbabel_tree::tree::main::shapes::float_remainder as remainder_node;
-use sqlbabel_tree::tree::models::{DoubleConstant, Node, Unread, Value};
+use sqlbabel_tree::tree::main::shapes::{
+    float_remainder as remainder_node, float_round_digits as rounded_node,
+};
+use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::numbers::whole::written_type;
 use crate::expressions::_helpers::operators::hidden::between;
@@ -117,53 +119,16 @@ pub(crate) fn float_round_decimals(
     Ok((node, Kind::Float(width)))
 }
 
-/// Rounding to tens, and cutting off after decimals. DuckDB divides by a power of ten, rounds to a whole number and multiplies, or multiplies first for decimals. It gives back the number itself where a step is too large. Only a 64-bit number is read.
+/// Rounding to tens, and cutting off after decimals, as far as was measured. Only a 64-bit number is read.
 pub(crate) fn float_round_digits(
     (value, width): (Node, FloatWidth),
     digits: i8,
     rounding: Rounding,
 ) -> Result<(Node, Kind), Unread> {
-    let size = digits.unsigned_abs();
-    if width != FloatWidth::Double || !(1..=MOST_FLOAT_DECIMALS).contains(&size) {
+    if width != FloatWidth::Double || !(1..=MOST_FLOAT_DECIMALS).contains(&digits.unsigned_abs()) {
         return Err(Unread::UnsupportedTypes);
     }
-    let past = PastFloat::InfinityOrZero;
-    let multiply = |left: Node, right: Node| Node::Operation {
-        operation: Operation::FloatArithmetic {
-            operator: Operator::Multiply,
-            width,
-            past,
-        },
-        operands: vec![left, right],
-    };
-    let divide = |left: Node, right: Node| Node::Operation {
-        operation: Operation::FloatDivide {
-            width,
-            on_zero: FloatOnZero::InfinityOrNan,
-            past,
-        },
-        operands: vec![left, right],
-    };
-    let power = || {
-        Node::Value(Value::Double(DoubleConstant {
-            bits: 10_f64.powi(size.into()).to_bits(),
-        }))
-    };
-    let node = if digits > 0 {
-        let (whole, _) = float_round(multiply(value.clone(), power()), width, rounding)?;
-        divide(whole, power())
-    } else {
-        let (whole, _) = float_round(divide(value.clone(), power()), width, rounding)?;
-        multiply(whole, power())
-    };
-    let node = Node::Operation {
-        operation: Operation::FloatReplace {
-            width,
-            replaces: Replaces::NotFiniteOrNull,
-            worked_out: WorkedOut::Always,
-        },
-        operands: vec![node, value],
-    };
+    let node = rounded_node::float_round_digits(value, digits, rounding);
     Ok((node, Kind::Float(width)))
 }
 
