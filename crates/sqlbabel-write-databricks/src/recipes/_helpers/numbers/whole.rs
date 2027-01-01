@@ -155,7 +155,6 @@ pub(crate) fn whole_round(
     cast(answer, wanted)
 }
 
-/// A whole number as an exact decimal.
 /// An exact number as a decimal that holds it. No decimal here has more than 38 digits, so a longer type is refused.
 pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<Piece>> {
     if result.precision > MAX_PRECISION {
@@ -168,6 +167,7 @@ pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<P
     }
 }
 
+/// A whole number as an exact decimal.
 pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Option<Vec<Piece>> {
     column_type(value)?;
     cast(vec![Piece::Operand(0)], NumberType::Decimal(result))

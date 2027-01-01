@@ -15,7 +15,9 @@ pub fn to_decimal(
     null: CastNull,
 ) -> Option<Node> {
     let own = exact_decimal(value)?;
-    let digits = i8::try_from(result.scale.min(own.scale)).ok()?;
+    let Ok(digits) = i8::try_from(result.scale.min(own.scale)) else {
+        return None;
+    };
     let kept = exact_rounded(own, digits, rounding)?;
     let whole = |kind: DecimalType| kind.precision.saturating_sub(kind.scale);
     if whole(kept) > whole(result) {

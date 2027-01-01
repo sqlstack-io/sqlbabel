@@ -54,7 +54,7 @@ pub(crate) fn asked(expression: &Expression) -> Option<Asked<'_>> {
     };
     match second.as_ref() {
         Literal::Number(scale) if is_plain(call, "toDecimal256") => Some(Asked {
-            result: long(LONG, scale.parse().ok()?)?,
+            result: long(LONG, number(scale)?)?,
             null: CastNull::Null,
             most_bits: u16::MAX,
             value,
@@ -133,7 +133,7 @@ fn digits_of(argument: &ClickHouseTypeArgument) -> Option<u8> {
         return None;
     };
     match literal.as_ref() {
-        Literal::Number(text) => text.parse().ok(),
+        Literal::Number(text) => number(text),
         _ => None,
     }
 }
@@ -154,8 +154,15 @@ fn named_type(text: &str) -> Option<(DecimalType, CastNull)> {
     if !is_decimal(name) {
         return None;
     }
-    let result = long(precision.trim().parse().ok()?, scale.trim().parse().ok()?)?;
+    let result = long(number(precision.trim())?, number(scale.trim())?)?;
     Some((result, null))
+}
+
+fn number(text: &str) -> Option<u8> {
+    let Ok(number) = text.parse() else {
+        return None;
+    };
+    Some(number)
 }
 
 /// ClickHouse takes this name in any case.

@@ -107,7 +107,6 @@ pub(crate) fn whole_round(
     cast(operand, wanted)
 }
 
-/// A whole number as an exact decimal.
 /// An exact number as a decimal that holds it.
 pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<Piece>> {
     if let NumberType::Whole(whole) = value {
@@ -116,6 +115,7 @@ pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<P
     cast(vec![Piece::Operand(0)], NumberType::Decimal(result))
 }
 
+/// A whole number as an exact decimal.
 pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Option<Vec<Piece>> {
     column_type(value)?;
     cast(vec![Piece::Operand(0)], NumberType::Decimal(result))

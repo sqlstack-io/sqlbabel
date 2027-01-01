@@ -23,10 +23,11 @@ pub(crate) fn asked(expression: &Expression) -> Option<(&Expression, DecimalType
     else {
         return None;
     };
-    let result = DecimalType {
-        precision: u8::try_from(precision).ok()?,
-        scale: u8::try_from(scale.unwrap_or(0)).ok()?,
+    let (Ok(precision), Ok(scale)) = (u8::try_from(precision), u8::try_from(scale.unwrap_or(0)))
+    else {
+        return None;
     };
+    let result = DecimalType { precision, scale };
     (cast.format.is_none()
         && cast.default.is_none()
         && result.precision > SHORT

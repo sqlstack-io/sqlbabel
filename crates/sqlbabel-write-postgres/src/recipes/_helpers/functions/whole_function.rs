@@ -12,7 +12,7 @@ use crate::recipes::_helpers::functions::gcd_lcm::gcd_lcm;
 use crate::recipes::_helpers::functions::to_whole::to_whole;
 use crate::recipes::_helpers::functions::whole_digits::whole_digits;
 use crate::recipes::_helpers::numbers::safe::{safe_arithmetic, safe_negate};
-use crate::recipes::_helpers::numbers::whole::{cast, whole_absolute};
+use crate::recipes::_helpers::numbers::whole::{cast, to_decimal, whole_absolute};
 use crate::recipes::main::column_type::column_type;
 
 /// A number too large for every type once it is cast to one. PostgreSQL has no function that fails, and works out ahead a failure without an operand in it.
@@ -61,6 +61,11 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
             past,
             null: CastNull::Null,
         } => to_whole(value, result, past),
+        Operation::ToDecimal {
+            value,
+            result,
+            null: CastNull::Null,
+        } => to_decimal(value, result),
         _ => None,
     }
 }

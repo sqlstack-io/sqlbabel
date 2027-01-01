@@ -131,7 +131,6 @@ pub(crate) fn whole_round(
     cast(rounded(operand, exact, digits, rounding)?, wanted)
 }
 
-/// A whole number as an exact decimal.
 /// An exact number as a decimal that holds it. A BIGNUMERIC holds every number of up to 38 digits before the point and 38 after it, and every one of 128 bits.
 pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<Piece>> {
     let stored = match value {
@@ -145,6 +144,7 @@ pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<P
     cast(vec![Piece::Operand(0)], NumberType::Decimal(result))
 }
 
+/// A whole number as an exact decimal.
 pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Option<Vec<Piece>> {
     column_type(value)?;
     cast(vec![Piece::Operand(0)], NumberType::Decimal(result))

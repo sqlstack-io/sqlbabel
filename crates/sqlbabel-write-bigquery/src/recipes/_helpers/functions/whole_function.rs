@@ -11,7 +11,7 @@ use crate::recipes::_helpers::functions::count_bits::count_bits;
 use crate::recipes::_helpers::functions::to_whole::to_whole;
 use crate::recipes::_helpers::functions::whole_digits::whole_digits;
 use crate::recipes::_helpers::numbers::safe::{safe_arithmetic, safe_negate};
-use crate::recipes::_helpers::numbers::whole::whole_absolute;
+use crate::recipes::_helpers::numbers::whole::{to_decimal, whole_absolute};
 
 /// The size without a sign, a count of the 1 bits, a bucket number, or an answer that is NULL when it is too large. `None` for any other operation.
 pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
@@ -47,6 +47,11 @@ pub(crate) fn whole_function(operation: Operation) -> Option<Vec<Piece>> {
             past,
             null: CastNull::Null,
         } => to_whole(value, result, past),
+        Operation::ToDecimal {
+            value,
+            result,
+            null: CastNull::Null,
+        } => to_decimal(value, result),
         _ => None,
     }
 }

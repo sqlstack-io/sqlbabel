@@ -162,7 +162,6 @@ fn called(function: &'static str, value: Vec<Piece>, digits: i8) -> Vec<Piece> {
     pieces
 }
 
-/// A whole number as an exact decimal.
 /// An exact number as a decimal that holds it. No decimal here has more than 38 digits, so a longer type is refused.
 pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<Piece>> {
     if result.precision > MAX_PRECISION {
@@ -175,6 +174,7 @@ pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<P
     })
 }
 
+/// A whole number as an exact decimal.
 pub(crate) fn whole_to_decimal(result: DecimalType) -> Vec<Piece> {
     vec![
         Piece::Sql("CAST("),

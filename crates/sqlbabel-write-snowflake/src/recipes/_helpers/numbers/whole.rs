@@ -53,7 +53,6 @@ pub(crate) fn whole_round(
     round(own, digits, rounding, stored(result).unwrap_or(own))
 }
 
-/// A whole number as an exact decimal. One that already has that type is left alone.
 /// An exact number as a decimal that holds it. No decimal here has more than 38 digits, so a longer type is refused.
 pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<Piece>> {
     if result.precision > MAX_PRECISION {
@@ -66,6 +65,7 @@ pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<P
     }
 }
 
+/// A whole number as an exact decimal. One that already has that type is left alone.
 pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Option<Vec<Piece>> {
     if stored(value)? == result {
         return Some(vec![Piece::Operand(0)]);
