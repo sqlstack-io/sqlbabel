@@ -120,6 +120,16 @@ as:
   is too large below zero fails on BigQuery and PostgreSQL, but is minus infinity elsewhere, so the root there is NULL. That
   is the known difference "NULL for the square root of a divide too large below zero". It is allowed only where the operand
   is one divide of two columns or numbers, both finite; any other calculation that can be too large is refused.
+- A side of a divide that floating point does not hold can disappear where the divide turns a zero into NULL. BigQuery and
+  PostgreSQL fail on `(a + a) / NULLIF(b, 0)` when the sum is too large, and PostgreSQL also on `(a * a) / NULLIF(b, 0)`
+  when the product is too close to zero. Elsewhere the side becomes infinity or zero and the divide is NULL: over a zero or
+  a NULL, beside a dividend that is NULL, or over a product that became zero. That is the known difference "NULL for a
+  divide whose side does not fit in floating point". Strict refuses it, and only the source's failure beside the other one's
+  NULL is excused by it: never a number, an infinity or NaN that was in the input, or a whole number too large. A sum or
+  difference of the divisor itself and one more column or number, as in `(a - b) / NULLIF(b, 0)`, has no such row, because
+  it is NULL with the divisor and is the other number where the divisor is 0. BigQuery itself was seen to miss such a number
+  in a query of one row, in the places given above for `/`. PostgreSQL never does, so from BigQuery to PostgreSQL the
+  difference is "number too large that went unnoticed".
 - `past = "wraps"`: on ClickHouse, a whole-number answer outside its type wraps round to a wrong one
   without an error. `past = "multiple below"` is what it does when it rounds an unsigned number: 255 to tens is
   250, not 260. Other warehouses must then give the right number, which is the known difference "ClickHouse

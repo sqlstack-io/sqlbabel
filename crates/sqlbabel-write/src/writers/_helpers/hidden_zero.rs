@@ -1,12 +1,16 @@
-//! Where a divide by zero that went unnoticed would end as something other than NULL or zero.
+//! Where a failure that one warehouse does not notice would end as something else: a divide by zero, or a number past the limits of floating point.
 
 use sqlbabel_tree::operations::main::exact::passed_ends::passed_ends;
 use sqlbabel_tree::operations::models::{
     AtPole, AtZero, BelowZero, CheckedNull, CommonOf, FloatOnZero, Hides, MathsFunction,
-    MathsRules, Nulls, OnZero, Operation, Operator, PastType, Replaces,
+    MathsRules, Nulls, OnZero, Operation, Operator, PastFloat, PastType, Replaces,
 };
+use sqlbabel_tree::tree::main::is_nonzero_number::is_nonzero_number;
 use sqlbabel_tree::tree::main::is_written_number::is_written_number;
-use sqlbabel_tree::tree::models::Node;
+use sqlbabel_tree::tree::main::nulls_divisor::nulls_divisor;
+use sqlbabel_tree::tree::models::{Node, Value};
+
+use crate::writers::_helpers::float_limits::is_far_inside;
 
 /// Whether `operation` can turn a zero on one side into anything but zero, NULL or an error. In floating point even a multiply or a divide can: beside NaN the answer is NaN, and zero times infinity is NaN too. Every operation is listed, so a new one has to be decided.
 pub(crate) fn changes_zero(operation: Operation) -> bool {
@@ -177,4 +181,81 @@ pub(crate) fn can_hide_as_zero(node: &Node) -> bool {
         Operation::MayHideFailure(Hides::BesideZeroOrNull)
     ) && operands.iter().any(multiplies))
         || operands.iter().any(can_hide_as_zero)
+}
+
+/// Whether `node`, as it was read, divides by something it turns into NULL, and a side of it can fail on the source where a warehouse with other limits goes on to NULL. Too large or too small a dividend does so over zero or NULL. Too large a divisor does so beside a dividend that is NULL, and one too small beside any, because it becomes the zero that is turned into NULL.
+pub(crate) fn hides_a_limit(node: &Node) -> bool {
+    let Node::Operation {
+        operation,
+        operands,
+    } = node
+    else {
+        return false;
+    };
+    let [dividend, divisor] = operands.as_slice() else {
+        return false;
+    };
+    nulls_divisor(*operation)
+        && ((fails_past(dividend, false)
+            && !is_nonzero_number(divisor)
+            && !shares_a_column(dividend, divisor))
+            || (fails_past(divisor, false)
+                && !is_written_number(dividend)
+                && !shares_a_column(divisor, dividend))
+            || fails_past(divisor, true))
+}
+
+/// Whether `node`, or anything inside it, fails for a number too large, or with `too_small` for one too close to zero. Adding and subtracting never give one too close to zero.
+fn fails_past(node: &Node, too_small: bool) -> bool {
+    let Node::Operation {
+        operation,
+        operands,
+    } = node
+    else {
+        return false;
+    };
+    let past = match *operation {
+        Operation::FloatArithmetic {
+            operator: Operator::Add | Operator::Subtract,
+            ..
+        } if too_small => None,
+        Operation::FloatArithmetic { past, .. }
+        | Operation::FloatDivide { past, .. }
+        | Operation::ListLength { past, .. }
+        | Operation::ListProduct { past, .. } => Some(past),
+        Operation::Power(rules) => Some(rules.past),
+        Operation::Maths(rules) => Some(rules.past),
+        _ => None,
+    };
+    let itself = match past {
+        Some(PastFloat::Error) => true,
+        Some(PastFloat::ErrorOrZero) => !too_small,
+        Some(PastFloat::InfinityOrZero | PastFloat::NullOrZero) | None => false,
+    };
+    (itself && !operands.iter().all(is_far_inside))
+        || operands.iter().any(|side| fails_past(side, too_small))
+}
+
+/// Whether `sum` only adds or subtracts the column `other` and one more column or number. It is then NULL where the column is, and the other number itself where the column is zero, so it does not fail there.
+fn shares_a_column(sum: &Node, other: &Node) -> bool {
+    let Node::Operation {
+        operation:
+            Operation::FloatArithmetic {
+                operator: Operator::Add | Operator::Subtract,
+                ..
+            },
+        operands,
+    } = sum
+    else {
+        return false;
+    };
+    matches!(other, Node::Column(_))
+        && operands.contains(other)
+        && operands.iter().all(|side| {
+            matches!(
+                side,
+                Node::Column(_)
+                    | Node::Value(Value::Integer(_) | Value::Decimal(_) | Value::Double(_))
+            )
+        })
 }
