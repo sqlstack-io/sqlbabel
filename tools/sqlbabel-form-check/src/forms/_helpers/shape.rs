@@ -113,6 +113,7 @@ fn operation_shape(operation: Operation) -> Json {
             "fails": match fails {
                 RemainderFails::Never => "never",
                 RemainderFails::SmallestOverMinusOne => "on the smallest number over -1",
+                RemainderFails::NullOnSmallestOverMinusOne => "NULL on the smallest number over -1",
             },
         }),
         Operation::Negate { value, past } => {
@@ -515,6 +516,7 @@ fn zero_setting(on_zero: OnZero) -> &'static str {
         OnZero::NullOrTooLarge => "NULL, also when too large",
         OnZero::Zero => "zero",
         OnZero::ZeroEvenIfDivisorNull => "zero even for NULL",
+        OnZero::ZeroOrTooLarge => "zero, also when too large",
     }
 }
 

@@ -4,9 +4,6 @@
 form = "Remainder"
 
 [not_covered.features]
-"ch.functions.arithmetic.modornull" = "another name for moduloOrNull"
-"ch.functions.arithmetic.moduloornull" = "what it gives where % fails was not measured"
-"ch.functions.arithmetic.moduloorzero" = "what it gives where % fails was not measured"
 "dd.functions.numeric.fmod" = "gives 0 where % gives -0, which was measured only on rows written in a query"
 
 [not_covered.columns]
@@ -24,30 +21,6 @@ refused = [
   { sql = "SAFE.MOD(a, b - 1)", a = "int64", b = "int64" },
 ]
 read = { sql = "SAFE.MOD(a, b)", a = "int64", b = "int64" }
-
-[[left_out]]
-claim = "ch.functions.arithmetic.modornull"
-warehouse = "clickhouse"
-refused = [
-  { sql = "modOrNull(a, b)", a = "uint64", b = "uint64" },
-]
-read = { sql = "a % nullIf(b, 0)", a = "uint64", b = "uint64" }
-
-[[left_out]]
-claim = "ch.functions.arithmetic.moduloornull"
-warehouse = "clickhouse"
-refused = [
-  { sql = "moduloOrNull(a, b)", a = "uint64", b = "uint64" },
-]
-read = { sql = "a % nullIf(b, 0)", a = "uint64", b = "uint64" }
-
-[[left_out]]
-claim = "ch.functions.arithmetic.moduloorzero"
-warehouse = "clickhouse"
-refused = [
-  { sql = "moduloOrZero(a, b)", a = "uint64", b = "uint64" },
-]
-read = { sql = "a % b", a = "uint64", b = "uint64" }
 
 [[left_out]]
 claim = "dd.functions.numeric.fmod"
@@ -1155,4 +1128,120 @@ past = "never"
 constant_type = "float64"
 types = [
   { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.moduloornull"]
+sql = "moduloOrNull(a, b)"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+fails = "NULL on the smallest number over -1"
+types = [
+  { a = "int8", b = "int8", result = "int16" },
+  { a = "int16", b = "int16", result = "int32" },
+  { a = "int32", b = "int32", result = "int64" },
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int64", b = "int8", result = "int16" },
+  { a = "int32", b = "int64", result = "int64" },
+  { a = "int128", b = "int64", result = "int64" },
+  { a = "int64", b = "int128", result = "int128" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.moduloornull"]
+sql = "moduloOrNull(a, b)"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+types = [
+  { a = "uint64", b = "uint64", result = "uint64" },
+  { a = "int64", b = "uint32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.moduloornull"]
+sql = "moduloOrNull(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided"
+on_zero = "NULL"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.moduloornull"]
+sql = "moduloOrNull(a, b) + b"
+operation = "add whole numbers"
+operands = [{ operation = "remainder", operands = ["a", "b"], sign = "the dividend's", on_zero = "NULL", fails = "NULL on the smallest number over -1" }, "b"]
+types = [
+  { a = "int16", b = "int16", inner = "int32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.modornull"]
+sql = "modOrNull(a, b)"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+fails = "NULL on the smallest number over -1"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.modornull"]
+sql = "MODORNULL(a, b)"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+fails = "NULL on the smallest number over -1"
+types = [
+  { a = "int64", b = "int32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.moduloorzero"]
+sql = "moduloOrZero(a, b)"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "the dividend's"
+on_zero = "zero"
+types = [
+  { a = "int8", b = "int8", result = "int16" },
+  { a = "int16", b = "int16", result = "int32" },
+  { a = "int32", b = "int32", result = "int64" },
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int64", b = "int8", result = "int16" },
+  { a = "int32", b = "int64", result = "int64" },
+  { a = "int128", b = "int64", result = "int64" },
+  { a = "int64", b = "int128", result = "int128" },
+  { a = "uint64", b = "uint64", result = "uint64" },
+  { a = "int64", b = "uint32", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.moduloorzero"]
+sql = "moduloOrZero(a, b)"
+operation = "remainder of floating-point numbers"
+operands = ["a", "b"]
+rule = "divided"
+on_zero = "NaN"
+past = "infinity or zero"
+types = [
+  { a = "float64", b = "float64", result = "float64" },
 ]

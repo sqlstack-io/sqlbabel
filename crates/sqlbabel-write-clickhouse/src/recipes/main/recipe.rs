@@ -16,7 +16,7 @@ use crate::recipes::_helpers::functions::whole_function::whole_function;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::numbers::whole::whole;
 use crate::recipes::_helpers::operators::arithmetic::{arithmetic, wrapping_arithmetic};
-use crate::recipes::_helpers::operators::exact_divide::{exact_divide, own_divide, zero};
+use crate::recipes::_helpers::operators::exact_divide::{LONG, exact_divide, own_divide, zero};
 use crate::recipes::_helpers::operators::whole_divide::cut;
 
 /// ClickHouse's SQL for `operation`, or `None` when it is not written yet.
@@ -103,7 +103,7 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::FloatRemainder {
             on_zero: FloatOnZero::Null,
             ..
-        } => safe_divide(operation, recipe, zero),
+        } => safe_divide(operation, recipe, zero, LONG),
         Operation::FloatDivide {
             width,
             on_zero,
@@ -142,13 +142,13 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         }
         | Operation::WholeDivide {
-            on_zero: OnZero::Null,
+            on_zero: OnZero::Null | OnZero::Zero | OnZero::NullOrTooLarge | OnZero::ZeroOrTooLarge,
             ..
         }
         | Operation::Remainder {
-            on_zero: OnZero::Null,
+            on_zero: OnZero::Null | OnZero::Zero,
             ..
-        } => safe_divide(operation, recipe, zero),
+        } => safe_divide(operation, recipe, zero, LONG),
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }
         | Operation::Remainder { .. }

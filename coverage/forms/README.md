@@ -69,10 +69,14 @@ as:
 - `fails` of a `remainder`: `"on the smallest number over -1"` is ClickHouse's between two signed columns. The smallest number of the
   first column's own type over -1 fails with "out of range", although 0 is left. Other warehouses must give 0 there, which is the known
   difference "ClickHouse remainder that fails". Any other failure is wrong, and calculating with such a remainder is refused.
+  `"NULL on the smallest number over -1"` is `moduloOrNull`, which gives NULL on that one row. `moduloOrZero` gives 0 there, which is right.
+  The SQL for the other warehouses looks for that row first, so they give the same.
 - `rounding` and `on_zero`: how a divide ends. `"NULL, also when too large"` is Databricks's `try_divide`
   and BigQuery's `SAFE_DIVIDE`: an answer that does not fit its type once rounded is NULL there as well. Elsewhere such a
   divide fails, or gives the right number where a larger type holds it, which is the known difference "NULL for an answer too
-  large". A greatest or a least that skips NULL would hide it, so that is refused. A `whole-number divide` is cut to a whole number from the exact quotient. An add, a subtract and a multiply round halves away from zero.
+  large". A quotient of two whole numbers is too large only for the smallest number over -1, so there the written SQL looks for that
+  row first and nothing differs: `SAFE.DIV`, `TRY(a // b)` and ClickHouse's `intDivOrNull`. `"zero, also when too large"` is
+  `intDivOrZero`, which gives 0 on that row and on zero. A greatest or a least that skips NULL would hide it, so that is refused. A `whole-number divide` is cut to a whole number from the exact quotient. An add, a subtract and a multiply round halves away from zero.
 - `digits` and `rounding` of a `round` or a `round a whole number`: the decimals it keeps, or below zero how many digits before the point
   become zeros, and which way: `half away from zero`, `half to even`, `toward zero`, `down` or `up`. Floor is
   `down`, ceiling is `up` and truncate is `toward zero`.

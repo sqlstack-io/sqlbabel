@@ -3,9 +3,6 @@
 # needs a reviewer's approval.
 form = "Divide, NULL on zero"
 
-[not_covered.features]
-"ch.functions.arithmetic.intdivornull" = "answers in whole numbers; next, with the whole-number divide"
-
 [not_covered.columns]
 "two 32-bit floating-point columns on PostgreSQL or DuckDB" = "answers in 32 bits; next, with 32-bit rows"
 "a Databricks divisor with 38 decimals" = "Databricks takes its smallest numbers for zero"
@@ -66,14 +63,6 @@ types = [
   { a = "int64", b = "float64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
   { a = "int64", b = "int64", inner = "int64", as_float = { b = "nearest", inner = "nearest" }, result = "float64" },
 ]
-
-[[left_out]]
-claim = "ch.functions.arithmetic.intdivornull"
-warehouse = "clickhouse"
-refused = [
-  { sql = "intDivOrNull(a, b)", a = [10, 2], b = [5, 2] },
-]
-read = { sql = "a / nullIf(b, 0)", a = [10, 2], b = [5, 2] }
 
 [[left_out]]
 claim = "a Databricks divisor with 38 decimals"
@@ -882,4 +871,27 @@ types = [
   { a = "uint8", b = "int8", as_float = { a = "nearest", b = "nearest" }, result = "float64" },
   { a = "int128", b = "int128", as_float = { a = "digits to 64 bits, then divide", b = "digits to 64 bits, then divide" }, result = "float64" },
   { a = "uint256", b = "int64", as_float = { a = "digits to 64 bits, then divide", b = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivornull"]
+sql = "intDivOrNull(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL, also when too large"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int32", b = "int32", result = "int32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivornull"]
+sql = "intDivOrNull(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL"
+types = [
+  { a = "uint32", b = "uint32", result = "uint32" },
 ]

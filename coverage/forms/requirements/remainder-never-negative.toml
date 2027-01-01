@@ -3,39 +3,10 @@
 # every answer. A change here needs a reviewer's approval.
 form = "Remainder that is never negative"
 
-[not_covered.features]
-"ch.functions.arithmetic.pmodornull" = "what it gives where positiveModulo fails was not measured"
-"ch.functions.arithmetic.positive-modulo-or-null" = "what it gives where positiveModulo fails was not measured"
-"ch.functions.arithmetic.positivemoduloornull" = "what it gives where positiveModulo fails was not measured"
-
 [not_covered.columns]
 "a floating-point column" = "next, with floating-point rows"
 "two signed ClickHouse columns" = "fails on some rows whose answer fits; waits for a named difference"
 "a Databricks divisor with more digits before the point than the dividend" = "pmod adds the divisor in a type that may not hold it"
-
-[[left_out]]
-claim = "ch.functions.arithmetic.pmodornull"
-warehouse = "clickhouse"
-refused = [
-  { sql = "pmodOrNull(a, b)", a = "int64", b = "uint32" },
-]
-read = { sql = "positiveModulo(a, b)", a = "int64", b = "uint32" }
-
-[[left_out]]
-claim = "ch.functions.arithmetic.positive-modulo-or-null"
-warehouse = "clickhouse"
-refused = [
-  { sql = "positive_modulo_or_null(a, b)", a = "int64", b = "uint32" },
-]
-read = { sql = "positiveModulo(a, b)", a = "int64", b = "uint32" }
-
-[[left_out]]
-claim = "ch.functions.arithmetic.positivemoduloornull"
-warehouse = "clickhouse"
-refused = [
-  { sql = "positiveModuloOrNull(a, b)", a = "int64", b = "uint32" },
-]
-read = { sql = "positiveModulo(a, b)", a = "int64", b = "uint32" }
 
 [[left_out]]
 claim = "a floating-point column"
@@ -170,6 +141,44 @@ types = [
 warehouse = "clickhouse"
 features = ["ch.functions.arithmetic.positivemodulo", "ch.functions.arithmetic.positive-modulo"]
 sql = "positiveModulo(a, nullIf(b, 0))"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "never negative"
+on_zero = "NULL"
+types = [
+  { a = "int64", b = "uint32", result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.positivemoduloornull"]
+sql = "positiveModuloOrNull(a, b)"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "never negative"
+on_zero = "NULL"
+types = [
+  { a = "int64", b = "uint32", result = "uint32" },
+  { a = "uint64", b = "uint64", result = "uint64" },
+  { a = "uint32", b = "int64", result = "uint64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.positive-modulo-or-null"]
+sql = "positive_modulo_or_null(a, b)"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "never negative"
+on_zero = "NULL"
+types = [
+  { a = "int64", b = "uint32", result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.pmodornull"]
+sql = "pmodOrNull(a, b)"
 operation = "remainder"
 operands = ["a", "b"]
 sign = "never negative"

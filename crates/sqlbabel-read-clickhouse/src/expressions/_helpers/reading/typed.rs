@@ -27,12 +27,12 @@ use crate::expressions::_helpers::numbers::float::{float_divide, if_not_finite};
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::{divide, divide_decimal};
 use crate::expressions::_helpers::operators::safe::divisor;
-use crate::expressions::_helpers::operators::whole_divide::{asked, whole_divide};
+use crate::expressions::_helpers::operators::whole_divide::{Instead, asked, whole_divide};
 use crate::expressions::_helpers::reading::names::column;
 use crate::expressions::models::Kind;
 
 /// The functions read here whose names ClickHouse takes in any letter case. It tells capitals from small letters in the others.
-const IN_ANY_CASE: [&str; 26] = [
+const IN_ANY_CASE: [&str; 30] = [
     "abs",
     "bin",
     "ceil",
@@ -44,13 +44,17 @@ const IN_ANY_CASE: [&str; 26] = [
     "least",
     "lower",
     "mod",
+    "modOrNull",
     "normL1",
     "normL2",
     "normLinf",
     "nullIf",
     "pmod",
+    "pmodOrNull",
     "positiveModulo",
+    "positiveModuloOrNull",
     "positive_modulo",
+    "positive_modulo_or_null",
     "pow",
     "power",
     "round",
@@ -65,10 +69,14 @@ pub(crate) fn typed(
     expression: &Expression,
     columns: &[TypedColumn],
 ) -> Result<(Node, Kind), Unread> {
-    if let Some((asked, left, right)) = asked(expression) {
-        let (right, on_zero) = divisor(right, OnZero::ErrorEvenIfDividendNull);
+    if let Some((asked, instead, [left, right])) = asked(expression) {
+        let (right, on_zero) = match instead {
+            Instead::Fails => divisor(right, OnZero::ErrorEvenIfDividendNull),
+            Instead::Null => (right, OnZero::Null),
+            Instead::Zero => (right, OnZero::Zero),
+        };
         return whole_divide(
-            asked,
+            (asked, instead),
             typed(left, columns)?,
             typed(right, columns)?,
             on_zero,

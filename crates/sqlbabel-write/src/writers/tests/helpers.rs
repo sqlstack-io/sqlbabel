@@ -282,6 +282,15 @@ pub(crate) fn clickhouse_common(of: CommonOf, past: PastType) -> Node {
 
 /// ClickHouse's `%` of two 64-bit columns.
 pub(crate) fn clickhouse_remainder() -> Node {
+    remainder_that(RemainderFails::SmallestOverMinusOne)
+}
+
+/// ClickHouse's `moduloOrNull` of two 64-bit columns.
+pub(crate) fn null_remainder() -> Node {
+    remainder_that(RemainderFails::NullOnSmallestOverMinusOne)
+}
+
+fn remainder_that(fails: RemainderFails) -> Node {
     let int = NumberType::Whole(WholeType {
         bits: 64,
         signed: true,
@@ -293,7 +302,7 @@ pub(crate) fn clickhouse_remainder() -> Node {
             result: int,
             sign: RemainderSign::Dividend,
             on_zero: OnZero::Null,
-            fails: RemainderFails::SmallestOverMinusOne,
+            fails,
         },
         operands: ["a", "b"].map(plain_column).to_vec(),
     }

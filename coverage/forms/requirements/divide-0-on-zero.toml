@@ -3,19 +3,8 @@
 # needs a reviewer's approval.
 form = "Divide, 0 on zero"
 
-[not_covered.features]
-"ch.functions.arithmetic.intdivorzero" = "answers in whole numbers; next, with the whole-number divide"
-
 [not_covered.columns]
 "a calculation inside the call, such as DIV0(a / b, b)" = "what it does with an error inside was not measured everywhere"
-
-[[left_out]]
-claim = "ch.functions.arithmetic.intdivorzero"
-warehouse = "clickhouse"
-refused = [
-  { sql = "intDivOrZero(a, b)", a = [10, 2], b = [5, 2] },
-]
-read = { sql = "a / b", a = [10, 2], b = [5, 2] }
 
 [[left_out]]
 claim = "a calculation inside the call, such as DIV0(a / b, b)"
@@ -73,4 +62,28 @@ on_zero = "zero"
 past = "infinity or zero"
 types = [
   { a = "float64", b = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivorzero"]
+sql = "intDivOrZero(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "zero"
+types = [
+  { a = [10, 2], b = [5, 2], result = "int64" },
+  { a = "uint32", b = "uint32", result = "uint32" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.arithmetic.intdivorzero"]
+sql = "intDivOrZero(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "zero, also when too large"
+types = [
+  { a = "int64", b = "int64", result = "int64" },
+  { a = "int32", b = "int32", result = "int32" },
 ]

@@ -20,11 +20,11 @@ use crate::writers::tests::helpers::{
     bigquery_multiply, bigquery_square_plus, bigquery_sum_over_nullif, bits_of, clickhouse_common,
     clickhouse_divide, clickhouse_remainder, column_times_divide, decimal_cast, digit_divide,
     divide_to_one_decimal, float_divide, float_power, float_secant, greatest_beside_digit, is_nan,
-    largest_size, long_side, missed_large, missed_root, nan_replaced, plain_column, plus_column,
-    postgres_arithmetic, postgres_divide, safe_cosecant, safe_decimal_add, safe_divide,
-    safe_float_multiply, safe_power, safe_root, safe_round, safe_whole_divide, seeded, short_cast,
-    short_divide, short_hex, short_sum, try_common, unsigned_round, whole_add, whole_sum,
-    wide_cast, wide_negate, wrapping_negate, wrapping_pmod, wrapping_round,
+    largest_size, long_side, missed_large, missed_root, nan_replaced, null_remainder, plain_column,
+    plus_column, postgres_arithmetic, postgres_divide, safe_cosecant, safe_decimal_add,
+    safe_divide, safe_float_multiply, safe_power, safe_root, safe_round, safe_whole_divide, seeded,
+    short_cast, short_divide, short_hex, short_sum, try_common, unsigned_round, whole_add,
+    whole_sum, wide_cast, wide_negate, wrapping_negate, wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -417,21 +417,11 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             expected_differences: Ok(vec![]),
         },
         DifferenceTestCase {
-            description: "elsewhere a safe whole divide fails or is right, which is named",
-            node: safe_whole_divide(),
-            warehouse: Warehouse::Postgres,
-            allowed: Differences::Allowed,
-            expected_differences: Ok(vec![NULL_WHEN_LARGE]),
-        },
-        DifferenceTestCase {
-            description: "strict refuses a safe whole divide",
+            description: "elsewhere the one quotient too large is looked for first",
             node: safe_whole_divide(),
             warehouse: Warehouse::Postgres,
             allowed: Differences::Refused,
-            expected_differences: Err(Refusal::OnlyWithDifference {
-                operation: "whole-number divide",
-                difference: NULL_WHEN_LARGE.name,
-            }),
+            expected_differences: Ok(vec![]),
         },
         DifferenceTestCase {
             description: "BigQuery's own safe rounding is NULL for an answer too large",
@@ -1859,6 +1849,13 @@ fn given_a_clickhouse_remainder_that_fails_when_writing_then_only_an_allowed_dif
                 operation: "remainder",
                 difference: REMAINDER_FAILS.name,
             }),
+        },
+        DifferenceTestCase {
+            description: "one that is NULL there does not fail",
+            node: null_remainder(),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
         },
         DifferenceTestCase {
             description: "nothing is calculated with it",

@@ -630,7 +630,7 @@ fn has_longer_side(operation: Operation) -> bool {
     whole(left).max(whole(right)) > whole(result)
 }
 
-/// Whether `operation` gives NULL for an answer too large, so that it never fails for one.
+/// Whether `operation` gives NULL or zero for an answer too large, so that it never fails for one.
 fn is_null_when_large(operation: Operation) -> bool {
     matches!(
         operation,
@@ -638,7 +638,7 @@ fn is_null_when_large(operation: Operation) -> bool {
             on_zero: OnZero::NullOrTooLarge,
             ..
         } | Operation::WholeDivide {
-            on_zero: OnZero::NullOrTooLarge,
+            on_zero: OnZero::NullOrTooLarge | OnZero::ZeroOrTooLarge,
             ..
         } | Operation::Arithmetic {
             steps: Steps::ExactOrNull,
@@ -744,8 +744,9 @@ fn answers_every_number(
         Operation::Common { fails, .. } => {
             std::mem::replace(fails, CommonFails::Never) != CommonFails::Never
         }
-        Operation::Remainder { fails, .. } => {
-            std::mem::replace(fails, RemainderFails::Never) != RemainderFails::Never
+        Operation::Remainder { fails, .. } if *fails == RemainderFails::SmallestOverMinusOne => {
+            *fails = RemainderFails::Never;
+            true
         }
         _ => return None,
     };

@@ -49,7 +49,7 @@ pub fn can_fail_unnoticed(node: &Node) -> bool {
                 | MathsFunction::Gamma(AtPole::Error)
                 | MathsFunction::LogGamma(AtPole::Error)
         ),
-        Operation::Remainder { fails, .. } => *fails != RemainderFails::Never,
+        Operation::Remainder { fails, .. } => *fails == RemainderFails::SmallestOverMinusOne,
         _ => false,
     };
     fails_inside

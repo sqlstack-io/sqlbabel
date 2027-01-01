@@ -4,6 +4,9 @@ use sqlbabel_tree::operations::main::exact::settled_decimals::settled_decimals;
 use sqlbabel_tree::operations::models::{DecimalType, Rounding};
 use sqlbabel_tree::writing::models::Piece;
 
+/// What stands before and after the digits of a negative number of 128 bits.
+pub(crate) const LONG: (&str, &str) = ("-", "");
+
 /// The divide keeps enough decimals that rounding a second time is safe. PostgreSQL keeps at least the dividend's decimals, so the dividend is widened to ask for them.
 pub(crate) fn exact_divide(
     dividend: DecimalType,

@@ -73,6 +73,45 @@ sign = "the dividend's"
 on_zero = "error even for NULL"
 fails = "on the smallest number over -1"
 types = [{ a = "int32", b = "int8", result = "int16" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["moduloOrNull"]
+sql = "moduloOrNull(a, b)"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "the dividend's"
+on_zero = "NULL"
+fails = "NULL on the smallest number over -1"
+types = [{ a = "int32", b = "int8", result = "int16" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["moduloOrZero"]
+sql = "moduloOrZero(a, b)"
+operation = "remainder"
+operands = ["a", "b"]
+sign = "the dividend's"
+on_zero = "zero"
+types = [{ a = "int32", b = "int8", result = "int16" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["intDivOrNull"]
+sql = "intDivOrNull(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "NULL, also when too large"
+types = [{ a = "int32", b = "int8", result = "int32" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["intDivOrZero"]
+sql = "intDivOrZero(a, b)"
+operation = "whole-number divide"
+operands = ["a", "b"]
+on_zero = "zero, also when too large"
+types = [{ a = "int32", b = "int8", result = "int32" }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
 _REMAINDER: Requirement = _REQUIREMENTS["a % b"]
@@ -122,6 +161,43 @@ _PAST_SIGNED: str = "9223372036854775808"
         FloatCheckTestCase("nor the divisor's smallest", "a % b", ("-128", "-1"), _RANGE, False),
         FloatCheckTestCase("nor turned round", "a % b", ("-1", "-128"), "-1", True),
         FloatCheckTestCase("zero fails otherwise", "a % b", (_INT, "0"), _ZERO, True),
+        FloatCheckTestCase("NULL where % fails", "moduloOrNull(a, b)", (_INT, "-1"), None, True),
+        FloatCheckTestCase("0 is not that answer", "moduloOrNull(a, b)", (_INT, "-1"), "0", False),
+        FloatCheckTestCase("one more leaves 0", "moduloOrNull(a, b)", (_NEXT, "-1"), "0", True),
+        FloatCheckTestCase(
+            "one more is not NULL", "moduloOrNull(a, b)", (_NEXT, "-1"), None, False
+        ),
+        FloatCheckTestCase("nor is it over -2", "moduloOrNull(a, b)", (_INT, "-2"), None, False),
+        FloatCheckTestCase(
+            "nor the divisor's own smallest", "moduloOrNull(a, b)", ("-128", "-1"), None, False
+        ),
+        FloatCheckTestCase("NULL on zero", "moduloOrNull(a, b)", ("7", "0"), None, True),
+        FloatCheckTestCase(
+            "0 where nothing is left", "moduloOrZero(a, b)", (_INT, "-1"), "0", True
+        ),
+        FloatCheckTestCase("0 on zero", "moduloOrZero(a, b)", ("7", "0"), "0", True),
+        FloatCheckTestCase("not the dividend", "moduloOrZero(a, b)", ("7", "0"), "7", False),
+        FloatCheckTestCase("NULL over zero", "moduloOrZero(a, b)", (None, "0"), None, True),
+        FloatCheckTestCase("0 is not for NULL", "moduloOrZero(a, b)", (None, "0"), "0", False),
+        FloatCheckTestCase(
+            "NULL for a quotient too large", "intDivOrNull(a, b)", (_INT, "-1"), None, True
+        ),
+        FloatCheckTestCase(
+            "which has no number", "intDivOrNull(a, b)", (_INT, "-1"), "2147483648", False
+        ),
+        FloatCheckTestCase("one more fits", "intDivOrNull(a, b)", (_NEXT, "-1"), None, False),
+        FloatCheckTestCase(
+            "0 for a quotient too large", "intDivOrZero(a, b)", (_INT, "-1"), "0", True
+        ),
+        FloatCheckTestCase("not NULL", "intDivOrZero(a, b)", (_INT, "-1"), None, False),
+        FloatCheckTestCase(
+            "the largest fits", "intDivOrZero(a, b)", (_NEXT, "-1"), "2147483647", True
+        ),
+        FloatCheckTestCase("and is not 0", "intDivOrZero(a, b)", (_NEXT, "-1"), "0", False),
+        FloatCheckTestCase("0 over zero", "intDivOrZero(a, b)", ("7", "0"), "0", True),
+        FloatCheckTestCase(
+            "a NULL divisor is not zero", "intDivOrZero(a, b)", ("7", None), "0", False
+        ),
     ),
     ids=lambda case: case.description,
 )

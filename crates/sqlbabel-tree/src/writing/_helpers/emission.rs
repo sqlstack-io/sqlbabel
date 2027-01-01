@@ -8,6 +8,7 @@ use crate::tree::main::needs_parentheses::needs_parentheses;
 use crate::tree::main::nulls_divisor::nulls_divisor;
 use crate::tree::main::power_of_two::power_of_two;
 use crate::tree::models::Node;
+use crate::writing::_helpers::needless_nullif::without_needless_nullif;
 use crate::writing::_helpers::operand_count::operand_count;
 use crate::writing::_helpers::spelling::{column, value};
 use crate::writing::constants::{MAX_ADDED_CHARACTERS, MAX_HELD_OPERANDS};
@@ -51,6 +52,7 @@ fn operation_sql(
         }),
         None => recipe,
     }
+    .map(|pieces| without_needless_nullif(&pieces, operands))
     .ok_or(Refusal::NoRecipe { operation: name })?;
     let written = operands
         .iter()

@@ -432,6 +432,8 @@ pub enum RemainderFails {
     Never,
     /// ClickHouse's between two signed columns: the smallest number of the dividend's own type over -1, which leaves 0. Neither side is NULL there.
     SmallestOverMinusOne,
+    /// None, but the answer is NULL there instead of 0: ClickHouse's `moduloOrNull`.
+    NullOnSmallestOverMinusOne,
 }
 
 /// Which of two values `Extreme` gives.
@@ -1007,6 +1009,8 @@ pub enum OnZero {
     Zero,
     /// The same, and a NULL divisor counts as zero.
     ZeroEvenIfDivisorNull,
+    /// The answer is zero as for `Zero`, and so is a whole number the result does not hold.
+    ZeroOrTooLarge,
 }
 
 /// The functions of `SeededRandom`, each by its own name.

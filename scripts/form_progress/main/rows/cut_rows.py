@@ -8,10 +8,12 @@ from itertools import product
 from scripts.form_progress._helpers.operation_rows import cut_pairs
 from scripts.form_progress._helpers.steps import column_of
 from scripts.form_progress.constants import (
+    ANSWERS_TOO_LARGE,
     FAILS,
     FLOAT_REMAINDER,
     MAX_PRECISION,
-    SMALLEST_OVER_MINUS_ONE,
+    ON_SMALLEST,
+    ON_ZERO,
     WHOLE_BITS,
     WHOLE_DIVIDE,
 )
@@ -38,8 +40,8 @@ def cut_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         else DecimalType(MAX_PRECISION, max(0, -int(Decimal(str(right)).as_tuple().exponent)))
     )
     rows: list[Row] = (
-        _smallest_rows(requirement.columns[dividend])
-        if step.settings.get(FAILS) == SMALLEST_OVER_MINUS_ONE
+        _smallest_rows(dividend=requirement.columns[dividend], divisor=kind)
+        if step.settings.get(FAILS) in ON_SMALLEST or step.settings[ON_ZERO] in ANSWERS_TOO_LARGE
         else []
     )
     for left, other in cut_pairs(
@@ -53,11 +55,14 @@ def cut_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     return [row for row in dict.fromkeys(rows) if len(row) == len(requirement.columns)]
 
 
-def _smallest_rows(kind: NumberType) -> list[Row]:
-    """The smallest number of every size that fits, the next one and NULL, over -1 and -2."""
+def _smallest_rows(*, dividend: NumberType, divisor: NumberType) -> list[Row]:
+    """The smallest number of every size that fits, the next one and NULL, over what is near -1."""
+    if not isinstance(dividend, WholeType) or not isinstance(divisor, WholeType):
+        return []
     starts: list[str | None] = [None]
     for bits in WHOLE_BITS:
         smallest: int = whole_limits(WholeType(bits, True))[0]
-        if isinstance(kind, WholeType) and holds(kind=kind, number=smallest):
+        if holds(kind=dividend, number=smallest):
             starts += [str(smallest), str(smallest + 1)]
-    return list(product(starts, ("-1", "-2")))
+    ends: list[str | None] = ["-1", "-2", "1", "0", None, str(whole_limits(divisor)[0])]
+    return list(product(starts, ends))

@@ -8,7 +8,7 @@ pub fn float_on_zero(asked: OnZero, own: FloatOnZero) -> FloatOnZero {
     match asked {
         OnZero::Error | OnZero::ErrorEvenIfDividendNull => own,
         OnZero::Null | OnZero::NullOrTooLarge => FloatOnZero::Null,
-        OnZero::Zero => FloatOnZero::Zero,
+        OnZero::Zero | OnZero::ZeroOrTooLarge => FloatOnZero::Zero,
         OnZero::ZeroEvenIfDivisorNull => FloatOnZero::ZeroEvenIfDivisorNull,
     }
 }

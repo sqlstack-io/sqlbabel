@@ -6,6 +6,8 @@ use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::operators::long_divide::long_divide;
 
+/// Negative numbers of 128 bits, which no Databricks type holds all of.
+pub(crate) const LONG: (&str, &str) = ("-", "");
 /// The most digits a Databricks decimal holds.
 const MAX_PRECISION: u8 = 38;
 
