@@ -77,6 +77,9 @@ as:
   one without an error. `steps = "exact, NULL when too large"` is what `try_add` and `SAFE_ADD` do between decimals.
   Most other warehouses fail there, or give the right number where a larger type holds it, which is the known difference "NULL for an
   answer too large". A BIGNUMERIC holds some numbers of one more digit, which are not NULL.
+  `steps = "exact, held in 128 bits"` is Snowflake's, on a sum or product of 38 digits under a divide whose zero divisor becomes NULL.
+  Snowflake keeps a number of 39 digits there when signed 128 bits hold its last decimals, and fails past them. So the requirement
+  says which numbers fail, and a target that fails for one Snowflake keeps is wrong.
 
 - `hides`: the warehouse may answer without noticing a divide by zero inside one operand. `"beside zero or
   NULL"` is Snowflake's: it does so beside a value it knows to be NULL in every row or, in a multiply, zero in
