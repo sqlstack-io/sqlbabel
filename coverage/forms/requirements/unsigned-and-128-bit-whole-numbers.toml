@@ -774,6 +774,20 @@ types = [
 ]
 
 [[requirement]]
+warehouse = "clickhouse"
+features = ["ch.expressions.type.int-uint"]
+sql = "accurateCastOrNull(a + b, 'UInt8')"
+operation = "cast to a whole number"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"], past = "wraps" }]
+past = "NULL"
+null = "NULL"
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "uint8" },
+  { a = "uint64", b = "uint64", inner = "uint64", result = "uint8" },
+  { a = "int128", b = "int128", inner = "int128", result = "uint8" },
+]
+
+[[requirement]]
 warehouse = "duckdb"
 features = ["dd.expressions.data-types.utinyint"]
 sql = "CAST(a AS UTINYINT)"

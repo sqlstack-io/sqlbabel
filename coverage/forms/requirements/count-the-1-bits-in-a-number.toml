@@ -202,6 +202,18 @@ types = [
 [[requirement]]
 warehouse = "clickhouse"
 features = ["ch.functions.bit.bitcount"]
+sql = "bitCount(a + b)"
+operation = "count of the 1 bits"
+operands = [{ operation = "add whole numbers", operands = ["a", "b"], past = "wraps" }]
+counted = 64
+types = [
+  { a = "int64", b = "int64", inner = "int64", result = "uint8" },
+  { a = "uint64", b = "uint64", inner = "uint64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.bit.bitcount"]
 sql = "bitCount(a) + b"
 operation = "add whole numbers"
 operands = [{ operation = "count of the 1 bits", operands = ["a"], counted = 32 }, "b"]

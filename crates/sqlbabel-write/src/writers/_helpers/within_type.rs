@@ -8,7 +8,7 @@ use sqlbabel_tree::writing::models::Warehouse;
 use crate::writers::_helpers::differences::can_be_too_large;
 use crate::writers::main::column_type::column_type;
 
-/// The operands of `operation`, with a step around each calculation that fails where the source's own would. Not every warehouse has a type as small as the source's, and the digits or bits of a number the source cannot have look like those of another one. A NULL divisor, or a cast that gives NULL, would hide it.
+/// The operands of `operation`, with a step around each calculation that fails where the source's own would, or would wrap round. Not every warehouse has a type as small as the source's, and the digits or bits of a number the source cannot have look like those of another one. A NULL divisor, or a cast that gives NULL, would hide it.
 pub(crate) fn within_type(
     operation: Operation,
     operands: &[Node],
@@ -69,27 +69,27 @@ fn is_wider(warehouse: Warehouse, kind: WholeType) -> bool {
         && column_type(kind, warehouse).is_some_and(|held| held != NumberType::Whole(kind))
 }
 
-/// The whole-number type past which `operation` fails, if it has one.
+/// The whole-number type past which `operation` fails or wraps round, if it has one.
 fn failing_type(operation: Operation) -> Option<WholeType> {
     match operation {
         Operation::WholeArithmetic {
             result,
-            past: PastType::Error,
+            past: PastType::Error | PastType::Wraps,
             ..
         }
         | Operation::WholeNegate {
             result,
-            past: PastType::Error,
+            past: PastType::Error | PastType::Wraps,
             ..
         }
         | Operation::Common {
             result,
-            past: PastType::Error,
+            past: PastType::Error | PastType::Wraps,
             ..
         }
         | Operation::WholeRound {
             result,
-            past: PastRounding::Error,
+            past: PastRounding::Error | PastRounding::Wraps | PastRounding::MultipleBelow,
             ..
         }
         | Operation::WholeAbsolute { result, .. }

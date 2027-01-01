@@ -189,10 +189,17 @@ def _text_outcome(
         )
         if is_right:
             continue
-        if is_right is False or not (
-            own == theirs == text_answer(requirement=requirement, step=step, row=row)
+        right: Answer = text_answer(requirement=requirement, step=step, row=row)
+        if is_right is not False and (
+            own == theirs == right
+            or (
+                WRAPPED in differences
+                and theirs == right == {"error": OUT_OF_RANGE}
+                and own == text_answer(requirement=requirement, step=step, row=row, wraps=True)
+            )
         ):
-            return WRONG
+            continue
+        return WRONG
     return KNOWN_DIFFERENCE if others else EXACT
 
 
