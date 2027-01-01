@@ -158,6 +158,25 @@ pub(crate) fn safe_decimal_add(left: u8, right: u8, result: DecimalType) -> Node
     }
 }
 
+/// DuckDB's `gcd` of two 64-bit columns, inside a `TRY`.
+pub(crate) fn try_common() -> Node {
+    let kind = WholeType {
+        bits: 64,
+        signed: true,
+    };
+    Node::Operation {
+        operation: Operation::Common {
+            of: CommonOf::Divisor,
+            left: kind,
+            right: kind,
+            result: kind,
+            past: PastType::Null,
+            fails: CommonFails::Never,
+        },
+        operands: vec![plain_column("a"), plain_column("b")],
+    }
+}
+
 /// ClickHouse's `gcd` or `lcm` of two 64-bit columns.
 pub(crate) fn clickhouse_common(of: CommonOf, past: PastType) -> Node {
     let kind = WholeType {

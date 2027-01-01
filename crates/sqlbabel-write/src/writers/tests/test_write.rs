@@ -20,8 +20,8 @@ use crate::writers::tests::helpers::{
     greatest_beside_digit, is_nan, long_side, missed_large, missed_root, nan_replaced,
     plain_column, plus_column, postgres_arithmetic, postgres_divide, safe_cosecant,
     safe_decimal_add, safe_divide, safe_float_multiply, safe_power, safe_root, safe_round,
-    safe_whole_divide, short_hex, short_sum, unsigned_round, whole_add, whole_sum, wrapping_negate,
-    wrapping_pmod, wrapping_round,
+    safe_whole_divide, short_hex, short_sum, try_common, unsigned_round, whole_add, whole_sum,
+    wrapping_negate, wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -1503,10 +1503,17 @@ fn given_a_safe_step_when_the_target_has_none_then_the_null_is_named_and_strict_
         },
         DifferenceTestCase {
             description: "no target has a safe common divisor, so its NULL is named",
-            node: clickhouse_common(CommonOf::Divisor, PastType::Null),
+            node: try_common(),
             warehouse: Warehouse::DuckDb,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![NULL_WHEN_LARGE]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses a safe common divisor",
+            node: try_common(),
+            warehouse: Warehouse::ClickHouse,
+            allowed: Differences::Refused,
+            expected_differences: refused("greatest common divisor"),
         },
         DifferenceTestCase {
             description: "a side too long for the answer's type can fail where the answer fits",

@@ -89,19 +89,19 @@ def child_fails(
 
 def _is_caught(*, operand: Operand, values: Values, requirement: Requirement) -> bool:
     """Whether a safe step in it made the NULL, which hides no failure of the side beside it."""
-    return any(
-        (
+    for step in steps_of(operand):
+        is_safe: bool = (
             step.settings.get(PAST) == NULL_PAST
             or step.settings.get(STEPS) == NULL_STEPS
             or step.settings.get(ON_ZERO) == NULL_OR_TOO_LARGE
         )
-        and worked_out(operand=step, values=values, requirement=requirement).number is None
-        and all(
-            worked_out(operand=one, values=values, requirement=requirement).number is not None
-            for one in step.operands
-        )
-        for step in steps_of(operand)
-    )
+        answer, *numbers = [
+            worked_out(operand=one, values=values, requirement=requirement).number
+            for one in (step, *step.operands)
+        ]
+        if is_safe and answer is None and None not in numbers:
+            return True
+    return False
 
 
 def _is_held(*, step: Step, number: Fraction, target: str | None) -> bool:

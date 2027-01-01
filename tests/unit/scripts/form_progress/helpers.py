@@ -10,6 +10,7 @@ from scripts.form_progress._helpers.compare import direction_outcome
 from scripts.form_progress._helpers.read import parse_requirements
 from scripts.form_progress._helpers.shown import stored_columns
 from scripts.form_progress.constants import WAREHOUSES
+from scripts.form_progress.main.judging.null_when_large import is_null_when_large
 from scripts.form_progress.main.progress.work_out import work_out
 from scripts.form_progress.main.rows.required_rows import required_rows
 from scripts.form_progress.models import (
@@ -23,7 +24,7 @@ from scripts.form_progress.models import (
 from scripts.form_progress.types import Answer, Row
 from scripts.form_requirements.models import DecimalType, WholeType
 from scripts.form_requirements.types import NumberType
-from tests.unit.scripts.form_progress._test_types import FloatRowTestCase
+from tests.unit.scripts.form_progress._test_types import FloatRowTestCase, TooLargeTestCase
 
 WRITTEN: str = "written"
 RESULT: DecimalType = DecimalType(16, 8)
@@ -318,4 +319,11 @@ def direction_of(*, test_case: FloatRowTestCase, column: dict[str, Any]) -> str:
                 {("written", stored): SavedAnswers({test_case.row: test_case.theirs}, None)}
             ),
         },
+    )
+
+
+def is_excused(*, requirement: Requirement, test_case: TooLargeTestCase) -> bool:
+    """Whether NULL may stand for the answer of `test_case` because that is too large."""
+    return is_null_when_large(
+        requirement=requirement, row=test_case.row, pair=(test_case.own, test_case.theirs)
     )

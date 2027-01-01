@@ -5,11 +5,9 @@ from __future__ import annotations
 import pytest
 
 from scripts.form_progress._helpers.read import parse_requirements
-from scripts.form_progress.main.judging.null_when_large import is_null_when_large
-from scripts.form_progress.models import Requirement
 from scripts.form_progress.types import Answer
 from tests.unit.scripts.form_progress._test_types import FloatRowTestCase, TooLargeTestCase
-from tests.unit.scripts.form_progress.helpers import direction_of
+from tests.unit.scripts.form_progress.helpers import direction_of, is_excused
 
 _ENTRY: str = '\n[[requirement]]\nwarehouse = "duckdb"\nfeatures = ["f"]\n'
 _ROUNDED: str = 'digits = -1\nrounding = "half away from zero"\npast = "NULL"\n'
@@ -48,12 +46,6 @@ _TOO_LARGE: Answer = {"error": "out of range"}
 _TYPE: str = "answer too large for its type"
 
 
-def _is_excused(*, requirement: Requirement, test_case: TooLargeTestCase) -> bool:
-    return is_null_when_large(
-        requirement=requirement, row=test_case.row, pair=(test_case.own, test_case.theirs)
-    )
-
-
 @pytest.mark.parametrize(
     "test_case",
     (
@@ -70,7 +62,7 @@ def _is_excused(*, requirement: Requirement, test_case: TooLargeTestCase) -> boo
 def test_given_a_null_whole_rounding_when_compared_then_only_one_too_large_excuses_it(
     test_case: TooLargeTestCase,
 ) -> None:
-    found: bool = _is_excused(requirement=_ROUND, test_case=test_case)
+    found: bool = is_excused(requirement=_ROUND, test_case=test_case)
     assert found is test_case.expected_match
 
 
@@ -86,7 +78,7 @@ def test_given_a_null_whole_rounding_when_compared_then_only_one_too_large_excus
 def test_given_a_sum_inside_a_safe_rounding_when_too_large_then_the_rounding_does_not_excuse_it(
     test_case: TooLargeTestCase,
 ) -> None:
-    found: bool = _is_excused(requirement=_ROUND_SUM, test_case=test_case)
+    found: bool = is_excused(requirement=_ROUND_SUM, test_case=test_case)
     assert found is test_case.expected_match
 
 
@@ -103,7 +95,7 @@ def test_given_a_sum_inside_a_safe_rounding_when_too_large_then_the_rounding_doe
 def test_given_a_null_common_divisor_when_compared_then_only_one_too_large_excuses_it(
     test_case: TooLargeTestCase,
 ) -> None:
-    found: bool = _is_excused(requirement=_DIVISOR, test_case=test_case)
+    found: bool = is_excused(requirement=_DIVISOR, test_case=test_case)
     assert found is test_case.expected_match
 
 
@@ -121,7 +113,7 @@ def test_given_a_null_common_divisor_when_compared_then_only_one_too_large_excus
 def test_given_a_null_common_multiple_when_compared_then_only_one_too_large_excuses_it(
     test_case: TooLargeTestCase,
 ) -> None:
-    found: bool = _is_excused(requirement=_MULTIPLE, test_case=test_case)
+    found: bool = is_excused(requirement=_MULTIPLE, test_case=test_case)
     assert found is test_case.expected_match
 
 
