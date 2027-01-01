@@ -65,12 +65,41 @@ sql = "beside a sum"
 operation = "add whole numbers"
 operands = [{ operation = "count of the 1 bits", operands = ["a"], counted = 32 }, "b"]
 types = [{ a = "int32", b = "int32", inner = "int8", result = "int32" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["bitCount"]
+sql = "half a sum's"
+operation = "count of the 1 bits"
+operands = [
+  { operation = "whole-number divide", on_zero = "error even for NULL", operands = [
+    { operation = "add whole numbers", operands = ["a", "b"], past = "wraps" },
+    "2",
+  ] },
+]
+constant_type = "uint8"
+counted = 64
+types = [{ a = "uint64", b = "uint64", innermost = "uint64", inner = "uint64", result = "uint8" }]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["bitCount"]
+sql = "beside a sum that wraps"
+operation = "add whole numbers"
+past = "wraps"
+operands = [{ operation = "count of the 1 bits", operands = ["a"], counted = 64 }, "b"]
+types = [{ a = "uint64", b = "uint64", inner = "uint8", result = "uint64" }]
 """
 _REQUIREMENTS: dict[str, Requirement] = {one.sql: one for one in parse_requirements(_FILE)}
 _PAST: dict[str, str] = {"error": "out of range"}
 _NAMED: list[str] = ["answer too large for its type"]
 _SUM: Requirement = _REQUIREMENTS["a sum's"]
 _BESIDE: Requirement = _REQUIREMENTS["beside a sum"]
+_HALF: Requirement = _REQUIREMENTS["half a sum's"]
+_BESIDE_WRAP: Requirement = _REQUIREMENTS["beside a sum that wraps"]
+_WRAPPED: list[str] = ["ClickHouse answer that wrapped round"]
+_LARGEST_64: str = "18446744073709551615"
+_NEXT_64: str = "18446744073709551616"
 _LARGEST: str = "2147483647"
 _NEXT: str = "2147483648"
 
@@ -135,4 +164,53 @@ def test_given_a_sum_too_large_when_a_target_counts_its_bits_then_it_is_wrong(
     test_case: FloatRowTestCase,
 ) -> None:
     outcome: str = direction_of(test_case=test_case, column={"whole": [32, True]})
+    assert outcome == test_case.expected_outcome
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FloatRowTestCase(
+            "a target fails",
+            _HALF,
+            ("1", _LARGEST_64),
+            "0",
+            _PAST,
+            _WRAPPED,
+            "known_difference",
+        ),
+        FloatRowTestCase(
+            "a count of the sum that did not wrap",
+            _HALF,
+            ("1", _LARGEST_64),
+            "0",
+            "1",
+            _WRAPPED,
+            "wrong",
+        ),
+        FloatRowTestCase(
+            "the largest sum is counted",
+            _HALF,
+            ("0", _LARGEST_64),
+            "63",
+            "63",
+            _WRAPPED,
+            "known_difference",
+        ),
+        FloatRowTestCase(
+            "a sum of the count may still be the right number",
+            _BESIDE_WRAP,
+            ("1", _LARGEST_64),
+            "0",
+            _NEXT_64,
+            _WRAPPED,
+            "known_difference",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_sum_that_wraps_when_a_target_counts_its_bits_then_only_a_failure_is_right(
+    test_case: FloatRowTestCase,
+) -> None:
+    outcome: str = direction_of(test_case=test_case, column={"whole": [64, False]})
     assert outcome == test_case.expected_outcome

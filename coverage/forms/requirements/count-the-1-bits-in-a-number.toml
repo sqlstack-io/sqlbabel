@@ -214,6 +214,26 @@ types = [
 [[requirement]]
 warehouse = "clickhouse"
 features = ["ch.functions.bit.bitcount"]
+sql = "bitCount(intDiv(a + b, 2))"
+operation = "count of the 1 bits"
+operands = [
+  { operation = "whole-number divide", on_zero = "error even for NULL", operands = [
+    { operation = "add whole numbers", operands = [
+      "a",
+      "b",
+    ], past = "wraps" },
+    "2",
+  ] },
+]
+constant_type = "uint8"
+counted = 64
+types = [
+  { a = "uint64", b = "uint64", innermost = "uint64", inner = "uint64", result = "uint8" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.bit.bitcount"]
 sql = "bitCount(a) + b"
 operation = "add whole numbers"
 operands = [{ operation = "count of the 1 bits", operands = ["a"], counted = 32 }, "b"]

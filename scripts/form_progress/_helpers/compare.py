@@ -265,7 +265,15 @@ def _is_allowed(
             return False
         right: Worked = right_answer(requirement=requirement, row=row)
         if theirs != {"error": OUT_OF_RANGE}:
-            return isinstance(theirs, str) and Fraction(theirs) == right.number
+            return (
+                isinstance(theirs, str)
+                and Fraction(theirs) == right.number
+                and not counts_too_large(
+                    requirement=requirement,
+                    values=values_of(requirement=requirement, row=row),
+                    wraps=False,
+                )
+            )
         return right.too_large and (
             WRAPPED_ROUNDING not in wrong_past
             or is_too_large_elsewhere(
@@ -322,7 +330,7 @@ def _is_overflow(
         and is_only_held(requirement=requirement, values=values)
     ):
         return False
-    if others != [None] and counts_too_large(requirement=requirement, values=values):
+    if others != [None] and counts_too_large(requirement=requirement, values=values, wraps=True):
         return False
     if others == [right.number]:
         return others != [None] or not child_fails(

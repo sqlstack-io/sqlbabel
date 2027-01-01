@@ -202,6 +202,8 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   letter. `below_zero` is `"minus sign"`, `"error"`, or `{ bits = 64 }`, where a number below zero is written as 2 to that power more
   than it is. `letters` is `capital` unless it says `small`, and always `capital` up to base 10, which has no letters. Zeros go in
   front until the number of digits is a multiple of `whole_groups_of`, which is 1 unless it says otherwise.
+  Where a ClickHouse number went round before its digits were asked for, every other warehouse must fail, which is the known
+  difference "ClickHouse answer that wrapped round". Digits of the number that did not fit are never right.
 - `past` and `null` of a `cast to a whole number`, which only checks the range. A decimal is cut or rounded by a `round` inside it first.
   `past` is `wraps`, `error` or `NULL`. Past the type, other warehouses fail where ClickHouse's answer wraps, or give the same number as
   ClickHouse where it does not matter, as in `toUInt8(-1) * 0`. That is the known difference "ClickHouse answer that wrapped round", and

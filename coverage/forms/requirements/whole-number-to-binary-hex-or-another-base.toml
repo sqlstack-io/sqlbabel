@@ -407,6 +407,28 @@ types = [
 
 [[requirement]]
 warehouse = "clickhouse"
+features = ["ch.functions.encoding.hex"]
+sql = "hex(intDiv(a + b, 2))"
+operation = "digits of a whole number"
+operands = [
+  { operation = "whole-number divide", on_zero = "error even for NULL", operands = [
+    { operation = "add whole numbers", operands = [
+      "a",
+      "b",
+    ], past = "wraps" },
+    "2",
+  ] },
+]
+constant_type = "uint8"
+base = 16
+below_zero = { bits = 64 }
+whole_groups_of = 2
+types = [
+  { a = "uint64", b = "uint64", innermost = "uint64", inner = "uint64", result = "text" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
 features = ["ch.functions.encoding.bin"]
 sql = "bin(a - b)"
 operation = "digits of a whole number"
