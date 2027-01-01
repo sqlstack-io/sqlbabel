@@ -2,6 +2,13 @@
 
 use crate::format::tests::test_types::Departure;
 
+/// Type fragments that must stay byte-exact at each statement's question mark.
+pub(crate) struct TypeNameTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) expected_names: &'static [&'static str],
+    pub(crate) statements: &'static [&'static str],
+}
+
 /// A generated, deeply nested query, and the refusal it gets, if any.
 pub(crate) struct DeepSqlTestCase {
     pub(crate) description: &'static str,
