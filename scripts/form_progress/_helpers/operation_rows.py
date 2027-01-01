@@ -129,7 +129,7 @@ def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
 
 
 def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
-    """The rows of a rounded column, of one multiplied by a number, or of a sum or quotient."""
+    """The rows of a rounded column, of one scaled by a number, or of a sum or quotient."""
     names: list[str] = list(requirement.columns)
     kinds: list[NumberType] = list(requirement.columns.values())
     (operand,) = step.operands
@@ -152,10 +152,13 @@ def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
         column_of(operand=one, requirement=requirement) for one in operand.operands
     ]
     operator: str = FLOAT_OPERATIONS.get(operand.operation, "")
-    if operator == MULTIPLY and sides == [*names, None] and isinstance(kinds[0], FloatType):
+    scales: bool = operator in (MULTIPLY, QUOTIENT) and sides == [*names, None]
+    if scales and isinstance(kinds[0], FloatType):
         written: str | None = constant_of(operand.operands[1])
         products: tuple[str, ...] = (
-            rounded_products(constant=Fraction(written), kind=kinds[0]) if written else ()
+            rounded_products(operator=operator, constant=Fraction(written), kind=kinds[0])
+            if written
+            else ()
         )
         return [(value,) for value in products]
     if sides != names:

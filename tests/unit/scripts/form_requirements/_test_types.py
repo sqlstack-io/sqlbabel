@@ -167,3 +167,11 @@ class ListStepsTestCase:
     of: str
     count: int
     expected_steps: int
+
+
+@dataclass(frozen=True)
+class RoundedProductsTestCase:
+    description: str
+    operator: str
+    constant: str
+    expected_numbers: set[str]

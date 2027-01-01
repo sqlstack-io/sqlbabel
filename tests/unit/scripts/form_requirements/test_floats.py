@@ -12,6 +12,7 @@ from scripts.form_requirements.main.floats.float_rounding import float_rounding
 from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
 from scripts.form_requirements.main.roundings.rounded_decimals import rounded_decimals
 from scripts.form_requirements.main.roundings.rounded_pairs import rounded_pairs
+from scripts.form_requirements.main.roundings.rounded_products import rounded_products
 from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
 from tests.unit.scripts.form_requirements._test_types import (
     FloatResultTestCase,
@@ -19,6 +20,7 @@ from tests.unit.scripts.form_requirements._test_types import (
     FloatRoundingTestCase,
     HalfwayTestCase,
     RoundedDecimalsTestCase,
+    RoundedProductsTestCase,
 )
 
 _DOUBLE: FloatType = FloatType(64)
@@ -189,3 +191,32 @@ def test_given_a_warehouse_rule_when_rounding_to_decimals_then_its_own_answer_is
         value=test_case.value, decimals=test_case.decimals, rule=test_case.rule
     )
     assert repr(found) == test_case.expected_number
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RoundedProductsTestCase(
+            "multiplied by 100: decimals just short of their product, and both sides of the end",
+            "multiply",
+            "1e2",
+            {"0.29", "-4.71", "-2.5e-323", "1.7976931348623153e+306", "1.797693134862316e+306"},
+        ),
+        RoundedProductsTestCase(
+            "divided by 1000: below 65000, which 0.001 takes to 65 and 1000 does not",
+            "divide",
+            "1e3",
+            {"64999.99999999999", "-64999.99999999999", "65000.0", "3e-323"},
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_scaled_number_when_rounding_is_tested_then_the_telling_numbers_are_there(
+    test_case: RoundedProductsTestCase,
+) -> None:
+    numbers: tuple[str, ...] = rounded_products(
+        operator=test_case.operator,
+        constant=Fraction(test_case.constant),
+        kind=_DOUBLE,
+    )
+    assert test_case.expected_numbers <= set(numbers)
