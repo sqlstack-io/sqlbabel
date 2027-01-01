@@ -4,7 +4,7 @@
 form = "Round, halves to even"
 
 [not_covered.columns]
-"a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
+"a floating-point column rounded to decimals or to tens" = "BigQuery rounds the exact number, Databricks its text and DuckDB looks at the exact product; next"
 "a 32-bit floating-point column rounded to decimals" = "next, with its own rows"
 
 [[left_out]]
@@ -18,27 +18,9 @@ read = { sql = "bround(a)", a = "float64" }
 
 [[left_out]]
 claim = "a floating-point column rounded to decimals or to tens"
-warehouse = "clickhouse"
-refused = [
-  { sql = "round(a, -1)", a = "float64" },
-]
-read = { sql = "round(a)", a = "float64" }
-
-[[left_out]]
-claim = "a floating-point column rounded to decimals or to tens"
-warehouse = "clickhouse"
-refused = [
-  { sql = "roundBankers(a, 2)", a = "float64" },
-  { sql = "roundBankers(a, -1)", a = "float64" },
-]
-read = { sql = "roundBankers(a)", a = "float64" }
-
-[[left_out]]
-claim = "a floating-point column rounded to decimals or to tens"
 warehouse = "duckdb"
 refused = [
   { sql = "round_even(a, 2)", a = "float64" },
-  { sql = "round_even(a, -1)", a = "float64" },
 ]
 read = { sql = "round_even(a, 0)", a = "float64" }
 
@@ -1617,4 +1599,186 @@ zero = "keeps its sign"
 types = [
   { a = "int64", b = "int64", inner = "int64", as_float = { inner = "nearest" }, result = "float64" },
   { a = "int32", b = "int32", inner = "int32", as_float = { inner = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e1"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, -1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e1"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -2)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e2"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e2"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, -2)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e2"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e2"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -3)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e3"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e3"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, -3)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e3"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e3"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -6)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e6"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e6"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, -6)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e6"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e6"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.round"]
+sql = "round(a, -9)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e9"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e9"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "duckdb"
+features = ["dd.functions.numeric.round-even"]
+sql = "round_even(a, -9)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e9"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e9"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.roundbankers"]
+sql = "roundBankers(a, -1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e1"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.roundbankers"]
+sql = "roundBankers(a, -3)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e3"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e3"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.roundbankers"]
+sql = "roundBankers(a, 1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e1"], past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.roundbankers"]
+sql = "roundBankers(a, 2)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e2"], past = "infinity or zero" }], rounding = "half to even", zero = "keeps its sign" }, "1e2"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
 ]

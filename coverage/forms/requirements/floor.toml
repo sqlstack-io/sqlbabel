@@ -7,7 +7,6 @@ form = "Floor"
 "dd.functions.numeric.fdiv" = "divides in floating point and rounds down; waits for floating-point columns"
 
 [not_covered.columns]
-"a floating-point column rounded to decimals or to tens" = "each warehouse calculates it differently; next"
 "a Databricks floating-point column given digits, such as floor(a, 2)" = "a cast to a decimal comes first; next"
 
 [[left_out]]
@@ -17,24 +16,6 @@ refused = [
   { sql = "fdiv(a, b)", a = "float64", b = "float64" },
 ]
 read = { sql = "floor(a / b)", a = "float64", b = "float64" }
-
-[[left_out]]
-claim = "a floating-point column rounded to decimals or to tens"
-warehouse = "snowflake"
-refused = [
-  { sql = "FLOOR(a, 2)", a = "float64" },
-  { sql = "FLOOR(a, -1)", a = "float64" },
-]
-read = { sql = "FLOOR(a)", a = "float64" }
-
-[[left_out]]
-claim = "a floating-point column rounded to decimals or to tens"
-warehouse = "clickhouse"
-refused = [
-  { sql = "floor(a, 2)", a = "float64" },
-  { sql = "floor(a, -1)", a = "float64" },
-]
-read = { sql = "floor(a)", a = "float64" }
 
 [[left_out]]
 claim = "a Databricks floating-point column given digits, such as floor(a, 2)"
@@ -1387,4 +1368,160 @@ constant_type = "int32"
 types = [
   { a = "int64", inner = "float64", inner_as_float = { a = "nearest", "10" = "nearest" }, result = "int64" },
   { a = "int32", inner = "float64", inner_as_float = { a = "nearest", "10" = "nearest" }, result = "int64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a, -1)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e-1"], past = "infinity or zero" }], rounding = "down", zero = "has no sign" }, "1e-1"]
+on_zero = "error"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a, -1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "down", zero = "keeps its sign" }, "1e1"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a, -3)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e-3"], past = "infinity or zero" }], rounding = "down", zero = "has no sign" }, "1e-3"]
+on_zero = "error"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a, -3)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e3"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "down", zero = "keeps its sign" }, "1e3"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a, -6)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e-6"], past = "infinity or zero" }], rounding = "down", zero = "has no sign" }, "1e-6"]
+on_zero = "error"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a, -6)"
+operation = "replace a floating-point number"
+operands = [{ operation = "multiply floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "divide floating-point numbers", operands = ["a", "1e6"], on_zero = "infinity or NaN", past = "infinity or zero" }], rounding = "down", zero = "keeps its sign" }, "1e6"], past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a, 1)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e1"], past = "infinity or zero" }], rounding = "down", zero = "has no sign" }, "1e1"]
+on_zero = "error"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a, 1)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e1"], past = "infinity or zero" }], rounding = "down", zero = "keeps its sign" }, "1e1"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a, 2)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e2"], past = "infinity or zero" }], rounding = "down", zero = "has no sign" }, "1e2"]
+on_zero = "error"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a, 2)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e2"], past = "infinity or zero" }], rounding = "down", zero = "keeps its sign" }, "1e2"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "snowflake"
+features = ["sf.functions.floor"]
+sql = "FLOOR(a, 5)"
+operation = "divide floating-point numbers"
+operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e5"], past = "infinity or zero" }], rounding = "down", zero = "has no sign" }, "1e5"]
+on_zero = "error"
+past = "infinity or zero"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "clickhouse"
+features = ["ch.functions.rounding.floor"]
+sql = "floor(a, 5)"
+operation = "replace a floating-point number"
+operands = [{ operation = "divide floating-point numbers", operands = [{ operation = "round a floating-point number", operands = [{ operation = "multiply floating-point numbers", operands = ["a", "1e5"], past = "infinity or zero" }], rounding = "down", zero = "keeps its sign" }, "1e5"], on_zero = "infinity or NaN", past = "infinity or zero" }, "a"]
+replaces = "NaN, infinity and NULL"
+worked_out = "always"
+constant_type = "float64"
+types = [
+  { a = "float64", inner = "float64", innermost = "float64", result = "float64" },
 ]

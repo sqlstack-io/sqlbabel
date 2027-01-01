@@ -8,7 +8,7 @@ use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Ro
 use sqlbabel_tree::tree::main::failures::may_pass_digits::may_pass_digits;
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_round, float_round_decimals};
+use crate::expressions::_helpers::numbers::float::{float_round, float_round_digits};
 use crate::expressions::_helpers::numbers::whole::whole_round;
 use crate::expressions::_helpers::operators::divide::stored_digits;
 use crate::expressions::_helpers::reading::typed::{is_plain, typed};
@@ -45,9 +45,7 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         Kind::Decimal(decimal) => decimal,
         Kind::Whole(whole) => return whole_round(node, whole, digits, rounding),
         Kind::Float(width) if digits == 0 => return float_round(node, width, rounding),
-        Kind::Float(width) if rounding == Rounding::HalfAwayFromZero => {
-            return float_round_decimals(node, width, digits);
-        }
+        Kind::Float(width) => return float_round_digits((node, width), digits, rounding),
         _ => return Err(Unread::UnsupportedTypes),
     };
     exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
