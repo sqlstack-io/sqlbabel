@@ -10,7 +10,7 @@ from scripts.form_progress._helpers.steps import is_float_answer, steps_of
 from scripts.form_progress.constants import (
     BESIDE_ZERO,
     CAST_OF_NULL,
-    CAST_WHOLE,
+    CASTS,
     FAILS,
     NULL_PAST,
     NULL_STEPS,
@@ -102,7 +102,7 @@ def _is_explained(*, requirement: Requirement, row: Row, error: str) -> bool:
         step.settings.get(PAST) == NULL_PAST or step.settings.get(STEPS) == NULL_STEPS
         for step in steps
     )
-    is_cast: bool = any(step.operation == CAST_WHOLE for step in steps)
+    is_cast: bool = any(step.operation in CASTS for step in steps)
     if (
         not is_safe
         and not is_cast

@@ -21,6 +21,7 @@ from scripts.form_progress.constants import (
     BIGNUMERIC_DIGITS,
     BIGNUMERIC_LIMIT,
     BUCKET,
+    CAST_DECIMAL,
     CAST_WHOLE,
     CHECKED_NULL,
     COMMON,
@@ -246,7 +247,7 @@ def worked_out(
             too_large=too_large,
         )
     limit: int = 10 ** (operand.result.precision - operand.result.scale)
-    if operand.operation == AS_DECIMAL:
+    if operand.operation in (AS_DECIMAL, CAST_DECIMAL):
         return Worked(number=numbers[0], too_large=too_large or abs(numbers[0]) >= limit)
     is_round: bool = operand.operation == ROUND
     answer: Fraction = signed_rounded(

@@ -100,6 +100,15 @@ pub(crate) fn typed(
     if let Some((is, value)) = float_check::asked(expression) {
         return float_check::float_check(is, typed(value, columns)?);
     }
+    if let Some((text, sign)) = to_decimal::written(expression) {
+        let (Node::Value(Value::Decimal(number)), Kind::DecimalNumber(kind)) =
+            decimal_number(&text, sign)?
+        else {
+            return Err(Unread::Unsupported);
+        };
+        let number = Node::Value(Value::Decimal(number));
+        return to_decimal::to_decimal((number, Kind::Decimal(kind)));
+    }
     if let Some(value) = to_decimal::asked(expression) {
         return to_decimal::to_decimal(typed(value, columns)?);
     }

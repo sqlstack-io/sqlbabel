@@ -324,7 +324,7 @@
 "pg.expressions.datatype.macaddr" = ["Network card (MAC) addresses"]
 "pg.expressions.datatype.macaddr8" = ["Network card (MAC) addresses"]
 "pg.expressions.datatype.money" = ["Money type"]
-"pg.expressions.datatype.numeric" = ["Column types and constants, used by every form"]
+"pg.expressions.datatype.numeric" = ["Column types and constants, used by every form", "Decimals with more than 38 digits"]
 "pg.expressions.datatype.path" = ["Flat shapes in Postgres' own types"]
 "pg.expressions.datatype.point" = ["Flat shapes in Postgres' own types"]
 "pg.expressions.datatype.polygon" = ["Flat shapes in Postgres' own types"]

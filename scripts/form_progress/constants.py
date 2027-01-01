@@ -573,6 +573,8 @@ NEVER: str = "never"
 ZERO_AND_LIMITS: str = "on zero and the type's limits"
 FEWEST_LIMITED_BITS: int = 64
 CAST_WHOLE: str = "cast to a whole number"
+CAST_DECIMAL: str = "cast to a decimal"
+CASTS: tuple[str, ...] = (CAST_WHOLE, CAST_DECIMAL)
 NEGATE_WHOLE: str = "negate a whole number"
 ROUND_WHOLE: str = "round a whole number"
 AS_DECIMAL: str = "whole number as a decimal"
@@ -682,6 +684,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     REPLACE_WHOLE: (REPLACED, WITH),
     **dict.fromkeys(COMMON, (PAST, FAILS)),
     CAST_WHOLE: (PAST, CHECKED_NULL),
+    CAST_DECIMAL: (CHECKED_NULL,),
     NEGATE_WHOLE: (PAST,),
     ROUND_WHOLE: (DIGITS, ROUNDING, PAST),
     AS_DECIMAL: (),

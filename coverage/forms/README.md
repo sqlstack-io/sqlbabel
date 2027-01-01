@@ -205,6 +205,10 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
   that may be past the type, except `accurateCast`. ClickHouse keeps a number under each NULL, and such a cast fails when that number is
   past the type. Which number depends on how the value was stored: usually 0, but `nullIf(x, 9999)` keeps 9999, so `toUInt8` of it fails.
   The failure is right only on a row where the kept number, worked out from `under_null`, is past the type. Elsewhere it is NULL, under the same known difference.
+- `null` of a `cast to a decimal`, which changes no number: the same as for a cast to a whole number. It is read only where the type holds every value
+  of its operand's type, and a `round` inside it takes away the decimals it has no room for first. Snowflake, Databricks and DuckDB have no decimal of more
+  than 38 digits. They give the number in the shortest type that holds every value cast, but only where the cast is the whole expression. Inside
+  another operation the long type decides the answer, so that is refused there.
 - `replaced` and `with` of a `replace a whole number`: the number that is replaced, and the one that takes its place.
 - `fails` of a `greatest common divisor` or a `lowest common multiple`: `"on zero and the type's limits"` is ClickHouse's. It fails with
   "division by zero" when a side is 0, and with "out of range" on a type's smallest number beside -1, and on the smallest and largest

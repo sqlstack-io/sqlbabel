@@ -7,7 +7,7 @@ from scripts.form_progress._helpers.steps import steps_of
 from scripts.form_progress.constants import (
     CAST_NULL,
     CAST_OF_NULL,
-    CAST_WHOLE,
+    CASTS,
     OUT_OF_RANGE,
     WRAPPED,
 )
@@ -25,7 +25,7 @@ def judge_cast_row(
     """`None` where the casts settle nothing. Past the type, a number must be the same one."""
     own, theirs = pair
     of_null: Answer = {"error": CAST_OF_NULL}
-    if not any(step.operation == CAST_WHOLE for step in steps_of(requirement.asks)):
+    if not any(step.operation in CASTS for step in steps_of(requirement.asks)):
         return False if of_null in pair else None
     values: Values = values_of(requirement=requirement, row=row)
     is_past: bool = is_cast_past(requirement=requirement, values=values, on_source=False)

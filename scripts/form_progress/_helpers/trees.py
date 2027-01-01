@@ -16,7 +16,7 @@ from scripts.form_progress.constants import (
     BUCKET,
     BUCKET_FLOAT,
     BY_VALUE,
-    CAST_WHOLE,
+    CASTS,
     COUNT_BITS,
     DIVIDES,
     DOUBLE,
@@ -114,7 +114,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
     if step.operation in (NEGATE, NEGATE_FLOAT, ABSOLUTE_FLOAT, WHOLE_DIGITS, *FLOAT_CHECKS):
         return {"value": kinds[0]}
     if step.operation in (
-        CAST_WHOLE,
+        *CASTS,
         NEGATE_WHOLE,
         AS_DECIMAL,
         AS_FLOAT,

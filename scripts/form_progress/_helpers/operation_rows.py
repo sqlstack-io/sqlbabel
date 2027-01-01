@@ -14,6 +14,7 @@ from scripts.form_progress.constants import (
     AS_FLOAT,
     BESIDE_ROUNDED,
     BIGINT_LIMIT,
+    CAST_DECIMAL,
     COUNTED,
     DIVIDE,
     FLOAT_EXTREMES,
@@ -163,13 +164,23 @@ def _halfway_rows(*, requirement: Requirement, step: Step, place: int | None) ->
 
 def rows_between_columns(*, requirement: Requirement, step: Step) -> list[Row]:
     """The rows of an add, a subtract or a multiply of the two columns."""
-    left, right = (kind_of(operand=one, requirement=requirement) for one in step.operands)
+    left, right = (_given(operand=one, requirement=requirement) for one in step.operands)
     texts: list[tuple[str, str]] = _texts(step=step, left=left, right=right)
     first_is_left: bool = next(iter(requirement.columns)) == column_of(
         operand=step.operands[0], requirement=requirement
     )
     rows: list[Row] = [(one, other) if first_is_left else (other, one) for one, other in texts]
     return [row for row in rows if are_held(requirement=requirement, row=row)]
+
+
+def _given(*, operand: Operand, requirement: Requirement) -> AnswerType | None:
+    """An operand's type, or its column's where that is cast to a longer decimal."""
+    if not isinstance(operand, Step) or operand.operation != CAST_DECIMAL:
+        return kind_of(operand=operand, requirement=requirement)
+    kind: AnswerType | None = _given(operand=operand.operands[0], requirement=requirement)
+    if not isinstance(kind, WholeType):
+        return kind
+    return DecimalType(len(str(whole_limits(kind)[1])), 0)
 
 
 def rows_behind_a_sign(*, requirement: Requirement, step: Step) -> list[Row]:
@@ -205,7 +216,7 @@ def rows_beside_a_constant(*, requirement: Requirement, step: Step) -> list[Row]
     others: list[str] = [one for one in step.operands if isinstance(one, str) and one != name]
     if name not in sides or not others:
         return []
-    left, right = (kind_of(operand=one, requirement=requirement) for one in step.operands)
+    left, right = (_given(operand=one, requirement=requirement) for one in step.operands)
     place: int = sides.index(name)
     constant: Decimal = Decimal(others[0])
     texts: list[tuple[str, str]] = _texts(

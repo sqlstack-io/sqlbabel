@@ -11,6 +11,7 @@ from scripts.form_progress.constants import (
     AS_DECIMAL,
     AS_FLOAT,
     BUCKET_FLOAT,
+    CAST_DECIMAL,
     MULTIPLE_BELOW,
     MULTIPLY,
     NEGATE,
@@ -108,7 +109,7 @@ def nulls_divisor(*, step: Step, requirement: Requirement) -> bool:
 def column_of(*, operand: Operand, requirement: Requirement) -> str | None:
     """The column an operand is, on its own or turned into another type."""
     if isinstance(operand, Step):
-        if operand.operation not in (AS_DECIMAL, AS_FLOAT):
+        if operand.operation not in (AS_DECIMAL, CAST_DECIMAL, AS_FLOAT):
             return None
         return column_of(operand=operand.operands[0], requirement=requirement)
     return operand if operand in requirement.columns else None

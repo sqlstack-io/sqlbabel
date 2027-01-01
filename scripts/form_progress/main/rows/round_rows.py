@@ -9,6 +9,7 @@ from scripts.form_progress._helpers.steps import decimal_of, kind_of
 from scripts.form_progress.constants import (
     ADD,
     AS_DECIMAL,
+    CAST_DECIMAL,
     DIGITS,
     DIVIDE,
     MAX_PRECISION,
@@ -32,7 +33,12 @@ from scripts.form_requirements.types import AnswerType
 def round_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     """The rows whose rounded number is beside a point where the answer changes."""
     (operand,) = step.operands
-    while isinstance(operand, Step) and operand.operation in (AS_DECIMAL, NEGATE, ROUND):
+    while isinstance(operand, Step) and operand.operation in (
+        AS_DECIMAL,
+        CAST_DECIMAL,
+        NEGATE,
+        ROUND,
+    ):
         (operand,) = operand.operands
     digits: int = step.settings[DIGITS]
     column: AnswerType | None = kind_of(operand=operand, requirement=requirement)
