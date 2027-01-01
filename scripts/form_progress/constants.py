@@ -708,6 +708,7 @@ MISSED_ZERO: str = "divide by zero that went unnoticed"
 MISSED_ROOT: str = "square root of a negative number that went unnoticed"
 ROOT_PAST_LIMITS: str = "NULL for the square root of a divide too large below zero"
 MISSED_LARGE: str = "number too large that went unnoticed"
+OWN_WIDTH: str = "the source's own width"
 MISSED_FAILURES: tuple[str, ...] = (MISSED_ZERO, MISSED_ROOT, MISSED_LARGE)
 WRAPPED: str = "ClickHouse answer that wrapped round"
 COMMON_FAILS: str = "ClickHouse gcd or lcm that fails"

@@ -18,9 +18,10 @@ use crate::writers::tests::helpers::{
     bigquery_square_plus, bits_of, clickhouse_common, clickhouse_divide, column_times_divide,
     digit_divide, divide_to_one_decimal, float_divide, float_power, float_secant,
     greatest_beside_digit, is_nan, long_side, missed_large, missed_root, nan_replaced,
-    plain_column, plus_column, postgres_arithmetic, postgres_divide, safe_decimal_add, safe_divide,
-    safe_float_multiply, safe_root, safe_round, safe_whole_divide, short_hex, short_sum,
-    unsigned_round, whole_add, whole_sum, wrapping_negate, wrapping_pmod, wrapping_round,
+    plain_column, plus_column, postgres_arithmetic, postgres_divide, safe_cosecant,
+    safe_decimal_add, safe_divide, safe_float_multiply, safe_power, safe_root, safe_round,
+    safe_whole_divide, short_hex, short_sum, unsigned_round, whole_add, whole_sum, wrapping_negate,
+    wrapping_pmod, wrapping_round,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -693,6 +694,27 @@ fn given_a_power_or_a_maths_function_when_writing_then_its_last_digits_are_named
                 operation: "secant",
                 difference: MATHS_DIGITS.name,
             }),
+        },
+        DifferenceTestCase {
+            description: "a safe power is NULL past the limits where the target gives infinity",
+            node: safe_power(),
+            warehouse: Warehouse::DuckDb,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![POWER_DIGITS]),
+        },
+        DifferenceTestCase {
+            description: "PostgreSQL fails where a safe power is NULL, which is named",
+            node: safe_power(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![NULL_WHEN_LARGE, POWER_DIGITS, FLOAT_LIMITS]),
+        },
+        DifferenceTestCase {
+            description: "a safe cosecant is NULL on PostgreSQL too",
+            node: safe_cosecant(),
+            warehouse: Warehouse::Postgres,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![MATHS_DIGITS]),
         },
         DifferenceTestCase {
             description: "a long side just past the largest number can be that number, so the limits are named",

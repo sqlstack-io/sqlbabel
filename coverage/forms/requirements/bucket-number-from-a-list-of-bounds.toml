@@ -59,6 +59,16 @@ types = [
 [[requirement]]
 warehouse = "bigquery"
 features = ["bq.functions.mathematical.range-bucket"]
+sql = "SAFE.RANGE_BUCKET(a, [-1, 5])"
+operation = "bucket from a list of bounds"
+operands = ["a", "-1", "5"]
+types = [
+  { a = "int64", result = "int64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.range-bucket"]
 sql = "RANGE_BUCKET(a, [5])"
 operation = "bucket from a list of bounds"
 operands = ["a", "5"]

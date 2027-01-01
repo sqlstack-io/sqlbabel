@@ -1,10 +1,10 @@
 use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
-    BelowZero, CheckedNull, CommonFails, CommonOf, DecimalType, DigitsBelowZero, DivideResult,
-    ExtremeOf, FloatIs, FloatOnZero, FloatSource, FloatWidth, Hides, Letters, MathsFunction,
-    MathsRules, Nulls, NumberType, OnZero, OnePower, Operation, Operator, PastFloat, PastRounding,
-    PastType, Pick, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, Steps, ToFloatRule,
-    WholeType, WorkedOut,
+    AtZero, BelowZero, CheckedNull, CommonFails, CommonOf, DecimalType, DigitsBelowZero,
+    DivideResult, ExtremeOf, FloatIs, FloatOnZero, FloatSource, FloatWidth, Hides, Letters,
+    MathsFunction, MathsRules, Nulls, NumberType, OnZero, OnePower, Operation, Operator, PastFloat,
+    PastRounding, PastType, Pick, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, Steps,
+    ToFloatRule, WholeType, WorkedOut,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -608,6 +608,36 @@ pub(crate) fn float_power() -> Node {
             measured_max_ulps_near_one: 1,
         }),
         operands: ["a", "b"].map(plain_column).to_vec(),
+    }
+}
+
+/// BigQuery's `SAFE.POWER` of two floating-point columns.
+pub(crate) fn safe_power() -> Node {
+    Node::Operation {
+        operation: Operation::Power(PowerRules {
+            zero_to_negative: PowerLimit::Null,
+            zero_to_minus_infinity: PowerLimit::Float,
+            negative_to_fraction: BelowZero::Null,
+            minus_infinity_to_fraction: PowerLimit::Float,
+            negative_to_nan: BelowZero::Nan,
+            one: OnePower::One,
+            past: PastFloat::NullOrZero,
+            measured_max_ulps: 1,
+            measured_max_ulps_near_one: 1,
+        }),
+        operands: ["a", "b"].map(plain_column).to_vec(),
+    }
+}
+
+/// BigQuery's `SAFE.CSC`.
+pub(crate) fn safe_cosecant() -> Node {
+    Node::Operation {
+        operation: Operation::Maths(MathsRules {
+            function: MathsFunction::Cosecant(AtZero::Null),
+            past: PastFloat::NullOrZero,
+            measured_max_ulps: 2,
+        }),
+        operands: vec![plain_column("a")],
     }
 }
 
