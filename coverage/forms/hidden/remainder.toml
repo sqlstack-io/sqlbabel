@@ -63,3 +63,21 @@ answers = "ff4bb2d8154ea4d6f972d5a78118d2285c14ff50c46c68f27df5a349e124ed88"
 source = "cbe6b8cf67d01b089310f42af0e3b8b841b6e6be42c6454e37369a9f29d470be"
 readers = { "bigquery" = { read = 1 } }
 directions = { "bigquery to snowflake" = { exact = 1 }, "bigquery to databricks" = { exact = 1 }, "bigquery to bigquery" = { exact = 1 }, "bigquery to postgres" = { exact = 1 }, "bigquery to clickhouse" = { exact = 1 }, "bigquery to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "attempt"
+sealed = "2856f2cdae9ddbb1be27565aa3f59c0b99eb6f08c774bb7bffa1c9a998ac7ae1"
+head = "5d32abc5720029781d12a96bc44d4e345181b9fe"
+source = "833b71b6177455cfec846f4841b46fa02963c60019cfc52f7498ba168245527c"
+
+[[entry]]
+kind = "result"
+sealed = "2856f2cdae9ddbb1be27565aa3f59c0b99eb6f08c774bb7bffa1c9a998ac7ae1"
+head = "cff47e01752483f55eb2137120b539c076dab021"
+outcome = "passed"
+problems = 0
+made = "436cfd396ef816ae8ee6ea6468c28e68e0940fd9841738b8290b3343969656c0"
+answers = "de7156848e86b5a47c194f32ce8c59406679b21e82ed9a2eef5583100095fae1"
+source = "833b71b6177455cfec846f4841b46fa02963c60019cfc52f7498ba168245527c"
+readers = { "bigquery" = { read = 1 } }
+directions = { "bigquery to snowflake" = { exact = 1 }, "bigquery to databricks" = { exact = 1 }, "bigquery to bigquery" = { exact = 1 }, "bigquery to postgres" = { exact = 1 }, "bigquery to clickhouse" = { exact = 1 }, "bigquery to duckdb" = { exact = 1 } }
