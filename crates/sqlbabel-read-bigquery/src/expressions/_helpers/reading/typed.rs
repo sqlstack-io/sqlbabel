@@ -50,6 +50,13 @@ pub(crate) fn typed(
                 square_root(typed(only(&call)?, columns)?, BelowZero::Null)
             }
             (Prefixed::NullForLowest, _) => safe_absolute(typed(only(&call)?, columns)?),
+            (Prefixed::NullCosecant, _) => {
+                let value = typed(only(&call)?, columns)?;
+                if is_operation(&value.0) {
+                    return Err(Unread::Unsupported);
+                }
+                maths(MathsFunction::Cosecant(AtZero::Null), vec![value])
+            }
             (Prefixed::NullPower, _) => match &call {
                 Expression::Function(call) => match call.args.as_slice() {
                     [base, exponent] => {

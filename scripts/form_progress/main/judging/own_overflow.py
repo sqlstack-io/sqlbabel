@@ -19,6 +19,7 @@ from scripts.form_progress.constants import (
     OWN_LIMITS,
     PAST,
     POWER,
+    SAFE_EVERYWHERE,
     SAFE_STEPS_ON,
 )
 from scripts.form_progress.models import Requirement, Step
@@ -69,10 +70,11 @@ def _limited(*, operand: Operand, warehouse: str | None) -> Operand:
 
 
 def _own_limits(*, step: Step, warehouse: str | None) -> str:
-    """What was measured. PostgreSQL writes a safe step as a plain one, which fails."""
+    """What was measured. PostgreSQL writes most safe steps as plain ones, which fail."""
     if warehouse is None or step.operation in NEVER_FAILS_PAST.get(warehouse, ()):
         return INFINITY_OR_ZERO
-    if step.settings[PAST] == NULL_OR_ZERO and warehouse in SAFE_STEPS_ON:
+    is_safe: bool = warehouse in SAFE_STEPS_ON or step.operation in SAFE_EVERYWHERE
+    if step.settings[PAST] == NULL_OR_ZERO and is_safe:
         return NULL_OR_ZERO
     is_free: bool = step.operation == FLOAT_DIVIDE and step.settings[ON_ZERO] == INFINITY_OR_NAN
     if is_free and warehouse in OWN_FREE_DIVIDE:

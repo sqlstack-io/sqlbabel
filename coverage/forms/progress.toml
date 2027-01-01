@@ -1851,10 +1851,13 @@ duckdb = { read = 60 }
 "duckdb to clickhouse" = { exact = 56, overflow_differs = 4 }
 "duckdb to duckdb" = { exact = 60 }
 
+[secant-and-cosecant.not_covered]
+"a calculation inside SAFE.CSC on BigQuery" = "a failure of the calculation must not become NULL, and that was not tested"
+
 [secant-and-cosecant.readers]
 snowflake = {}
 databricks = { read = 28 }
-bigquery = { read = 20 }
+bigquery = { read = 23 }
 postgres = {}
 clickhouse = {}
 duckdb = {}
@@ -1872,12 +1875,12 @@ duckdb = {}
 "databricks to postgres" = { known_difference = 28 }
 "databricks to clickhouse" = { known_difference = 28 }
 "databricks to duckdb" = { known_difference = 28 }
-"bigquery to snowflake" = { known_difference = 20 }
-"bigquery to databricks" = { known_difference = 20 }
-"bigquery to bigquery" = { known_difference = 20 }
-"bigquery to postgres" = { known_difference = 20 }
-"bigquery to clickhouse" = { known_difference = 20 }
-"bigquery to duckdb" = { known_difference = 20 }
+"bigquery to snowflake" = { known_difference = 23 }
+"bigquery to databricks" = { known_difference = 23 }
+"bigquery to bigquery" = { known_difference = 23 }
+"bigquery to postgres" = { known_difference = 23 }
+"bigquery to clickhouse" = { known_difference = 23 }
+"bigquery to duckdb" = { known_difference = 23 }
 "postgres to snowflake" = {}
 "postgres to databricks" = {}
 "postgres to bigquery" = {}

@@ -692,6 +692,8 @@ pub enum AtZero {
     Error,
     /// Infinity with the sign of the zero.
     Infinity,
+    /// NULL.
+    Null,
 }
 
 /// What a power gives in the cases warehouses do not agree on.

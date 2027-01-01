@@ -1,14 +1,14 @@
 //! `SEC` and `CSC`.
 
 use sqlbabel_tree::operations::models::{
-    FloatWidth, MathsFunction, MathsRules, Operation, PastFloat,
+    AtZero, FloatWidth, MathsFunction, MathsRules, Operation, PastFloat,
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::numbers::float::to_float;
 use crate::expressions::models::Kind;
 
-/// They answer in 64-bit floating point, and fail past its limits.
+/// They answer in 64-bit floating point, and fail past its limits. `SAFE.CSC` is NULL there.
 pub(crate) fn maths(
     function: MathsFunction,
     sides: Vec<(Node, Kind)>,
@@ -16,7 +16,11 @@ pub(crate) fn maths(
     let width = FloatWidth::Double;
     let rules = MathsRules {
         function,
-        past: PastFloat::Error,
+        past: if function == MathsFunction::Cosecant(AtZero::Null) {
+            PastFloat::NullOrZero
+        } else {
+            PastFloat::Error
+        },
         measured_max_ulps: 2,
     };
     let operands = sides

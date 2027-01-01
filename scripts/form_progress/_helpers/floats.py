@@ -259,12 +259,16 @@ def _maths(*, step: Step, numbers: list[float], kind: FloatType) -> WorkedFloat:
         return WorkedFloat(
             number=None, errors=frozenset({DIVIDE_BY_ZERO}), past=False, too_large=False
         )
+    if step.operation == COSECANT and not numbers[0] and step.settings[AT_ZERO] == NULL_PAST:
+        return WorkedFloat(number=None, errors=frozenset(), past=False, too_large=False)
     if step.operation in (GAMMA, LOG_GAMMA) and _is_pole(numbers[0]):
         return _at_pole(step=step, number=numbers[0])
     is_below: bool = step.operation == LOG_OF_ONE_PLUS and numbers[0] <= -1
     if is_below and step.settings[MINUS_ONE_AND_BELOW] == NULL_PAST:
         return WorkedFloat(number=None, errors=frozenset(), past=False, too_large=False)
     found: FloatResult = maths_result(function=step.operation, numbers=numbers, kind=kind)
+    if found.past and _is_null_past(step=step, number=found.number):
+        return WorkedFloat(number=None, errors=frozenset(), past=False, too_large=False)
     fails: bool = found.past and _fails_past(setting=step.settings[PAST], number=found.number)
     is_one: bool = step.operation == GAMMA and numbers[0] in GAMMA_IS_ONE
     is_certain: bool = is_one or not all(numbers) or not math.isfinite(found.number)

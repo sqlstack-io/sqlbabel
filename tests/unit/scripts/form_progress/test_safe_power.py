@@ -1,4 +1,4 @@
-"""When NULL may stand for a power that fails."""
+"""When NULL may stand for a power or a cosecant that fails."""
 
 from __future__ import annotations
 
@@ -30,9 +30,25 @@ measured_max_ulps = 1
 measured_max_ulps_near_one = 1
 types = [{ a = "float64", b = "float64", result = "float64" }]
 """)[0]
+_COSECANT: Requirement = parse_requirements("""
+form = "Secant and cosecant"
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["csc"]
+sql = "SAFE.CSC(a)"
+operation = "cosecant"
+operands = ["a"]
+at_zero = "NULL"
+past = "NULL or zero"
+measured_max_ulps = 2
+types = [{ a = "float64", result = "float64" }]
+""")[0]
 _TOO_LARGE: Answer = {"error": "out of range"}
 _BY_ZERO: Answer = {"error": "zero to a negative power"}
 _BELOW_ZERO: Answer = {"error": "invalid power of a negative base"}
+_DIVIDED: Answer = {"error": "division by zero"}
+_SINE: list[str] = ["last digits of a maths function"]
 _LIMITS: list[str] = ["outside what floating point holds", "last digits of a power"]
 _NAMED: list[str] = ["NULL for an answer too large", *_LIMITS]
 
@@ -60,6 +76,37 @@ _NAMED: list[str] = ["NULL for an answer too large", *_LIMITS]
     ids=lambda case: case.description,
 )
 def test_given_a_null_power_when_compared_then_only_its_own_failure_excuses_it(
+    test_case: FloatRowTestCase,
+) -> None:
+    found: str = direction_of(test_case=test_case, column={"float": 64})
+    assert found == test_case.expected_outcome
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FloatRowTestCase(
+            "too large",
+            _COSECANT,
+            ("5.562684646268003e-309",),
+            None,
+            None,
+            _SINE,
+            "known_difference",
+        ),
+        FloatRowTestCase(
+            "it fails", _COSECANT, ("5.562684646268003e-309",), None, _TOO_LARGE, _SINE, "wrong"
+        ),
+        FloatRowTestCase(
+            "the first that fits", _COSECANT, ("5.56268464626801e-309",), None, None, _SINE, "wrong"
+        ),
+        FloatRowTestCase("zero", _COSECANT, ("-0.0",), None, None, _SINE, "known_difference"),
+        FloatRowTestCase("zero fails", _COSECANT, ("0",), None, _DIVIDED, _SINE, "wrong"),
+        FloatRowTestCase("infinity for zero", _COSECANT, ("0",), None, "inf", _SINE, "wrong"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_null_cosecant_when_compared_then_every_warehouse_gives_it(
     test_case: FloatRowTestCase,
 ) -> None:
     found: str = direction_of(test_case=test_case, column={"float": 64})

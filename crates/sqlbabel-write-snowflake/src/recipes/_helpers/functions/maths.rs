@@ -6,8 +6,15 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::writing::models::Piece;
 
+/// A cosecant that is NULL for zero and for an answer too large, which is for a size of at most 2 to the power of -1024. Times 2 to the power of 1023 that is 0.5.
+const COSECANT_OR_NULL: &str =
+    "CASE WHEN ABS(#) * 8.98846567431158e307::FLOAT <= 0.5 THEN NULL ELSE 1 / SIN(#) END";
+
 /// The larger side is taken out of `hypot` so that no square is too large. Dividing by what `1 + #` really came to makes up for the digits it lost. `None` for other limits than Snowflake's, and for gamma and the error function, which it does not have.
 pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
+    if rules.function == MathsFunction::Cosecant(AtZero::Null) {
+        return (rules.past == PastFloat::NullOrZero).then(|| filled(COSECANT_OR_NULL));
+    }
     if rules.past != PastFloat::InfinityOrZero {
         return None;
     }
@@ -26,7 +33,8 @@ pub(crate) fn maths(rules: MathsRules) -> Option<Vec<Piece>> {
         MathsFunction::Cosecant(AtZero::Infinity) => {
             "CASE WHEN # = 0 AND CAST(# AS VARCHAR) LIKE '-%' THEN -'inf'::FLOAT WHEN # = 0 THEN 'inf'::FLOAT ELSE 1 / SIN(#) END"
         }
-        MathsFunction::ErrorFunction
+        MathsFunction::Cosecant(AtZero::Null)
+        | MathsFunction::ErrorFunction
         | MathsFunction::ErrorFunctionRest
         | MathsFunction::Gamma(_)
         | MathsFunction::LogGamma(_) => return None,

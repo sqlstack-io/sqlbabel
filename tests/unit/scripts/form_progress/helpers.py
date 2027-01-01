@@ -290,12 +290,12 @@ def _shown(kind: NumberType) -> dict[str, Any]:
 
 
 def direction_of(*, test_case: FloatRowTestCase, column: dict[str, Any]) -> str:
-    """What `test_case` is, with both columns stored in `column` on its target."""
+    """What `test_case` is, with every column stored in `column` on its target."""
     target: str = test_case.target
     requirement: Requirement = test_case.requirement
     written: dict[str, Any] = {
         "sql": "written",
-        "columns": [column] * 2,
+        "columns": [column] * len(test_case.row),
         "differences": test_case.differences,
     }
     stored: tuple[tuple[str, NumberType], ...] = stored_columns(

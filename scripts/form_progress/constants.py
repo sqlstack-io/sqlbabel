@@ -619,6 +619,7 @@ NEVER_FAILS_PAST: dict[str, tuple[str, ...]] = {
     "postgres": (LONG_SIDE, ERROR_FUNCTION, ERROR_REST),
 }
 SAFE_STEPS_ON: tuple[str, ...] = ("snowflake", "databricks", "bigquery", "clickhouse", "duckdb")
+SAFE_EVERYWHERE: tuple[str, ...] = (COSECANT,)
 OWN_FREE_DIVIDE: tuple[str, ...] = ("bigquery",)
 WRAPS: str = "wraps"
 NULL_PAST: str = "NULL"

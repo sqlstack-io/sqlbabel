@@ -2,6 +2,17 @@
 # are the ones the real warehouse gave its own answer. A change here needs a reviewer's approval.
 form = "Secant and cosecant"
 
+[not_covered.columns]
+"a calculation inside SAFE.CSC on BigQuery" = "a failure of the calculation must not become NULL, and that was not tested"
+
+[[left_out]]
+claim = "a calculation inside SAFE.CSC on BigQuery"
+warehouse = "bigquery"
+refused = [
+  { sql = "SAFE.CSC(a + 1)", a = "float64" },
+]
+read = { sql = "SAFE.CSC(a)", a = "float64" }
+
 [[requirement]]
 warehouse = "databricks"
 features = ["db.functions.sec"]
@@ -173,6 +184,44 @@ types = [
   { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
   { a = [38, 37], as_float = { a = "nearest" }, result = "float64" },
   { a = "int64", as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.csc"]
+sql = "SAFE.CSC(a)"
+operation = "cosecant"
+operands = ["a"]
+at_zero = "NULL"
+past = "NULL or zero"
+measured_max_ulps = 2
+types = [
+  { a = "float64", result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.csc"]
+sql = "SAFE.CSC(a)"
+operation = "cosecant"
+operands = ["a"]
+at_zero = "NULL"
+past = "NULL or zero"
+measured_max_ulps = 2
+types = [
+  { a = [38, 10], as_float = { a = "nearest" }, result = "float64" },
+]
+
+[[requirement]]
+warehouse = "bigquery"
+features = ["bq.functions.mathematical.sec"]
+sql = "SAFE.SEC(a)"
+operation = "secant"
+operands = ["a"]
+past = "error"
+measured_max_ulps = 2
+types = [
+  { a = "float64", result = "float64" },
 ]
 
 [[requirement]]

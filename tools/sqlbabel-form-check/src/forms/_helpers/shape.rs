@@ -490,6 +490,7 @@ fn maths_shape(rules: MathsRules) -> Json {
         }
         MathsFunction::Cosecant(AtZero::Error) => Some(("at_zero", "error")),
         MathsFunction::Cosecant(AtZero::Infinity) => Some(("at_zero", "infinity")),
+        MathsFunction::Cosecant(AtZero::Null) => Some(("at_zero", "NULL")),
     };
     if let (Some((name, rule)), Some(fields)) = (special, shown.as_object_mut()) {
         fields.insert(name.to_owned(), rule.into());

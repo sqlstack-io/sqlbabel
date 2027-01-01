@@ -102,7 +102,7 @@ as:
   answer too large, and are the plain function where they do not. Elsewhere such an answer fails or is the right number, which is the known
   difference "NULL for an answer too large". `SAFE.ABS` of a whole number is the size of its other sign, which `past = "NULL"` makes NULL
   for the lowest one. `SAFE.POWER` has `"NULL"` for zero to a power below zero and for a number below zero to a fraction, and
-  `past = "NULL or zero"`.
+  `past = "NULL or zero"`. `SAFE.CSC` has `at_zero = "NULL"` and the same `past`, and is NULL on every warehouse.
 - `below_zero = "NULL"` on a `square root` is BigQuery's `SAFE.SQRT`. A failure inside its operand still fails. A divide that
   is too large below zero fails on BigQuery and PostgreSQL, but is minus infinity elsewhere, so the root there is NULL. That
   is the known difference "NULL for the square root of a divide too large below zero". It is allowed only where the operand
