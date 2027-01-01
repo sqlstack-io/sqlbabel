@@ -2108,7 +2108,7 @@ snowflake = {}
 databricks = { read = 37 }
 bigquery = { read = 6 }
 postgres = { read = 9 }
-clickhouse = { read = 26 }
+clickhouse = { read = 30 }
 duckdb = { read = 39 }
 
 [whole-number-to-binary-hex-or-another-base.directions]
@@ -2136,12 +2136,12 @@ duckdb = { read = 39 }
 "postgres to postgres" = { exact = 9 }
 "postgres to clickhouse" = { exact = 7, refused = 2 }
 "postgres to duckdb" = { exact = 9 }
-"clickhouse to snowflake" = { exact = 18, refused = 8 }
-"clickhouse to databricks" = { exact = 18, refused = 8 }
-"clickhouse to bigquery" = { exact = 16, refused = 10 }
-"clickhouse to postgres" = { exact = 18, refused = 8 }
-"clickhouse to clickhouse" = { exact = 26 }
-"clickhouse to duckdb" = { exact = 22, refused = 4 }
+"clickhouse to snowflake" = { exact = 18, known_difference = 4, refused = 8 }
+"clickhouse to databricks" = { exact = 18, known_difference = 4, refused = 8 }
+"clickhouse to bigquery" = { exact = 16, known_difference = 2, refused = 12 }
+"clickhouse to postgres" = { exact = 18, known_difference = 4, refused = 8 }
+"clickhouse to clickhouse" = { exact = 30 }
+"clickhouse to duckdb" = { exact = 22, known_difference = 4, refused = 4 }
 "duckdb to snowflake" = { exact = 32, refused = 7 }
 "duckdb to databricks" = { exact = 35, refused = 4 }
 "duckdb to bigquery" = { exact = 30, refused = 9 }

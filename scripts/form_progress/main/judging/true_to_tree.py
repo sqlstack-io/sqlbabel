@@ -29,7 +29,9 @@ from scripts.form_progress.types import Answer, Row, Values
 def is_true_to_tree(*, requirement: Requirement, row: Row, own: Answer) -> bool:
     """Whether the warehouse's own answer is the required one, to the last bit but for a power."""
     if isinstance(requirement.asks, Step) and requirement.asks.operation == WHOLE_DIGITS:
-        return own == text_answer(requirement=requirement, step=requirement.asks, row=row)
+        return own == text_answer(
+            requirement=requirement, step=requirement.asks, row=row, wraps=True
+        )
     if not is_float_answer(operand=requirement.asks, requirement=requirement):
         return _is_exact_answer(requirement=requirement, row=row, own=own)
     worked: WorkedFloat = float_answer(requirement=requirement, row=row)

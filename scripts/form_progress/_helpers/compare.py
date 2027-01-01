@@ -42,6 +42,7 @@ from scripts.form_progress.constants import (
     TOO_LARGE_ELSEWHERE,
     UNITS_IN_38_DIGITS,
     WHOLE_DIGITS,
+    WRAPPED,
     WRAPPED_ROUNDING,
     WRONG,
 )
@@ -93,6 +94,7 @@ def direction_outcome(
             step=requirement.asks,
             pairs={row: (own.answers[row], theirs.answers[row]) for row in rows},
             differences=differences,
+            target=target,
         )
     is_float: bool = is_float_answer(operand=requirement.asks, requirement=requirement)
     for row in rows:
@@ -151,15 +153,24 @@ def _text_outcome(
     step: Step,
     pairs: dict[Row, tuple[Answer, Answer]],
     differences: list[str],
+    target: str,
 ) -> str:
-    """Both sides must be the text the tree gives, whatever difference is named."""
-    if any(name not in OVERFLOWS for name in differences):
+    """Both sides must be the text the tree gives, unless the source's number went round first."""
+    others: set[str] = set(differences) - OVERFLOWS
+    if others - {WRAPPED}:
         return WRONG
-    is_right: bool = all(
-        own == theirs == text_answer(requirement=requirement, step=step, row=row)
-        for row, (own, theirs) in pairs.items()
-    )
-    return EXACT if is_right else WRONG
+    for row, (own, theirs) in pairs.items():
+        right: Answer = text_answer(requirement=requirement, step=step, row=row)
+        if own == theirs and (own == right or requirement.warehouse == target):
+            continue
+        if (
+            WRAPPED in differences
+            and theirs == right == {"error": OUT_OF_RANGE}
+            and own == text_answer(requirement=requirement, step=step, row=row, wraps=True)
+        ):
+            continue
+        return WRONG
+    return KNOWN_DIFFERENCE if others else EXACT
 
 
 def _is_wrong_number(*, requirement: Requirement, row: Row, theirs: Answer) -> bool:
