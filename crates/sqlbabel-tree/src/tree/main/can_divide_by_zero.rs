@@ -18,6 +18,12 @@ pub fn can_divide_by_zero(node: &Node) -> bool {
         Operation::ExactDivide {
             on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
             ..
+        } | Operation::WholeDivide {
+            on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
+            ..
+        } | Operation::Remainder {
+            on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
+            ..
         } | Operation::FloatDivide {
             on_zero: FloatOnZero::Error | FloatOnZero::ErrorUnlessNan,
             ..

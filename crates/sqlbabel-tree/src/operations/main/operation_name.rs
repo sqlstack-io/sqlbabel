@@ -23,6 +23,8 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::WholeNegate { .. } => "negate a whole number",
         Operation::WholeAbsolute { .. } => "absolute value of a whole number",
         Operation::WholeRound { .. } => "round a whole number",
+        Operation::WholeDivide { .. } => "whole-number divide",
+        Operation::Remainder { .. } => "remainder",
         Operation::WholeToDecimal { .. } => "whole number as a decimal",
         Operation::FloatArithmetic { operator, .. } => match operator {
             Operator::Add => "add floating-point numbers",

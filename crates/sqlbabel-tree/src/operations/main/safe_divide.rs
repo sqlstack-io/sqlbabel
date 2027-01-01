@@ -1,36 +1,26 @@
-//! `safe_divide`: a divide that does not fail on zero, made from one that does.
+//! `safe_divide`: a divide or a remainder that does not fail on zero, made from one that does.
 
-use crate::operations::models::{DecimalType, DivideResult, OnZero, Operation};
+use crate::operations::models::{DecimalType, DivideResult, NumberType, OnZero, Operation};
 use crate::writing::models::Piece;
 
-/// `recipe`'s divide that fails on zero, with a divisor of zero turned into NULL first, and for the settings that answer zero, that answer written before it. `zero` is a zero of a decimal type. `None` when `operation` is not such a divide or `recipe` does not write it.
+/// `recipe`'s operation that fails on zero, with a divisor of zero turned into NULL first, and for the settings that answer zero, that answer written before it. `zero` is a zero of a decimal type. `None` when `operation` is not such an operation or `recipe` does not write it.
 pub fn safe_divide(
     operation: Operation,
     recipe: fn(Operation) -> Option<Vec<Piece>>,
     zero: fn(DecimalType) -> Vec<Piece>,
 ) -> Option<Vec<Piece>> {
-    let Operation::ExactDivide {
-        dividend,
-        divisor,
-        result,
-        rounding,
-        on_zero,
-    } = operation
-    else {
-        return None;
-    };
+    let (failing, on_zero) = failing(operation)?;
+    let (divisor, result) = types(operation)?;
     let answers_zero = match on_zero {
         OnZero::Null => false,
         OnZero::Zero | OnZero::ZeroEvenIfDivisorNull => true,
         OnZero::Error | OnZero::ErrorEvenIfDividendNull | OnZero::NullOrTooLarge => return None,
     };
-    let failing = recipe(Operation::ExactDivide {
-        dividend,
-        divisor,
-        result,
-        rounding,
-        on_zero: OnZero::Error,
-    })?;
+    let zero_divisor = || match divisor {
+        NumberType::Decimal(kind) => zero(kind),
+        NumberType::Whole(_) => vec![Piece::Number(0)],
+    };
+    let failing = recipe(failing)?;
     let mut pieces: Vec<Piece> = Vec::new();
     if answers_zero {
         pieces.extend([
@@ -38,7 +28,7 @@ pub fn safe_divide(
             Piece::Operand(1),
             Piece::Sql(" = "),
         ]);
-        pieces.extend(zero(divisor));
+        pieces.extend(zero_divisor());
         if on_zero == OnZero::ZeroEvenIfDivisorNull {
             pieces.extend([
                 Piece::Sql(" OR "),
@@ -51,16 +41,13 @@ pub fn safe_divide(
             Piece::Operand(0),
             Piece::Sql(" IS NOT NULL THEN "),
         ]);
-        let DivideResult::Fixed(kind) = result else {
-            return None;
-        };
-        pieces.extend(zero(kind));
+        pieces.extend(zero(result?));
         pieces.push(Piece::Sql(" ELSE "));
     }
     for piece in failing {
         if piece == Piece::Operand(1) {
             pieces.extend([Piece::Sql("NULLIF("), piece, Piece::Sql(", ")]);
-            pieces.extend(zero(divisor));
+            pieces.extend(zero_divisor());
             pieces.push(Piece::Sql(")"));
         } else {
             pieces.push(piece);
@@ -70,4 +57,33 @@ pub fn safe_divide(
         pieces.push(Piece::Sql(" END"));
     }
     Some(pieces)
+}
+
+/// The same operation that fails on zero, and what it did there.
+fn failing(operation: Operation) -> Option<(Operation, OnZero)> {
+    let mut changed = operation;
+    let (Operation::ExactDivide { on_zero, .. }
+    | Operation::WholeDivide { on_zero, .. }
+    | Operation::Remainder { on_zero, .. }) = &mut changed
+    else {
+        return None;
+    };
+    let on_zero = std::mem::replace(on_zero, OnZero::Error);
+    Some((changed, on_zero))
+}
+
+/// The divisor's type, and the decimal the operation answers in when it has one.
+fn types(operation: Operation) -> Option<(NumberType, Option<DecimalType>)> {
+    match operation {
+        Operation::ExactDivide {
+            divisor,
+            result: DivideResult::Fixed(result),
+            ..
+        } => Some((NumberType::Decimal(divisor), Some(result))),
+        Operation::ExactDivide { divisor, .. } => Some((NumberType::Decimal(divisor), None)),
+        Operation::WholeDivide { divisor, .. } | Operation::Remainder { divisor, .. } => {
+            Some((divisor, None))
+        }
+        _ => None,
+    }
 }

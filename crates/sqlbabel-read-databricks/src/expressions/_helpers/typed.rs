@@ -13,15 +13,25 @@ use sqlbabel_tree::tree::models::{
 use crate::expressions::_helpers::absolute::{absolute, sign};
 use crate::expressions::_helpers::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::divide::divide;
+use crate::expressions::_helpers::divide::{divisor, safe_function};
 use crate::expressions::_helpers::names::column;
 use crate::expressions::_helpers::round::round;
-use crate::expressions::_helpers::safe::{divisor, safe_function};
+use crate::expressions::_helpers::whole_divide::{asked, on_zero as own_on_zero, whole_divide};
 use crate::expressions::models::Kind;
 
 pub(crate) fn typed(
     expression: &Expression,
     columns: &[TypedColumn],
 ) -> Result<(Node, Kind), Unread> {
+    if let Some((asked, left, right)) = asked(expression) {
+        let (right, on_zero) = divisor(right, own_on_zero(expression, OnZero::Error));
+        return whole_divide(
+            asked,
+            typed(left, columns)?,
+            typed(right, columns)?,
+            on_zero,
+        );
+    }
     match expression {
         Expression::Paren(inner) => typed(&inner.this, columns),
         Expression::Column(name) if !name.join_mark => column(name, columns),

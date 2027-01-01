@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::main::filled::filled;
 use sqlbabel_tree::operations::main::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
-    DivideResult, OnZero, Operation, PastRounding, PastType, Rounding, Steps,
+    DivideResult, OnZero, Operation, PastType, Rounding, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -11,11 +11,10 @@ use crate::recipes::_helpers::arithmetic::{arithmetic, wrapping_arithmetic};
 use crate::recipes::_helpers::exact_divide::{exact_divide, own_divide, zero};
 use crate::recipes::_helpers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::float_round::float_round;
-use crate::recipes::_helpers::round::{round, rounded};
+use crate::recipes::_helpers::round::round;
 use crate::recipes::_helpers::sign::sign;
-use crate::recipes::_helpers::whole::{
-    own_operator, whole_absolute, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
-};
+use crate::recipes::_helpers::whole::whole;
+use crate::recipes::_helpers::whole_divide::cut;
 
 /// ClickHouse's SQL for `operation`, or `None` when it is not written yet.
 pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
@@ -57,12 +56,12 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         Operation::Negate {
             past: PastType::Error,
             ..
-        } => Some(vec![Piece::Sql("0 - "), Piece::Operand(0)]),
+        } => Some(filled("0 - #")),
         Operation::Negate {
             past: PastType::Wraps,
             ..
         }
-        | Operation::FloatNegate(_) => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
+        | Operation::FloatNegate(_) => Some(filled("-#")),
         Operation::Absolute {
             past: PastType::Error,
             ..
@@ -72,7 +71,6 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             ..
         }
         | Operation::FloatAbsolute(_) => Some(filled("abs(#)")),
-        Operation::WholeAbsolute { value, result } => whole_absolute(value, result),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic {
             operator,
@@ -90,45 +88,34 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             zero,
         } => float_round(width, rounding, zero),
         Operation::ToFloat { value, width, rule } => to_float(value, width, rule),
-        Operation::WholeArithmetic {
-            operator,
-            left,
-            right,
-            result,
-            past: PastType::Error,
-        } => whole_arithmetic(operator, left, right, result),
-        Operation::WholeNegate {
-            value,
-            result,
-            past: PastType::Error,
-        } => whole_negate(value, result),
-        Operation::WholeArithmetic {
-            operator,
-            past: PastType::Wraps,
+        Operation::WholeArithmetic { .. }
+        | Operation::WholeNegate { .. }
+        | Operation::WholeAbsolute { .. }
+        | Operation::WholeRound { .. }
+        | Operation::WholeToDecimal { .. } => whole(operation),
+        Operation::WholeDivide {
+            on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
             ..
-        } => Some(own_operator(operator)),
-        Operation::WholeNegate {
-            past: PastType::Wraps,
+        }
+        | Operation::Remainder {
+            on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
             ..
-        } => Some(vec![Piece::Sql("-"), Piece::Operand(0)]),
-        Operation::WholeRound {
-            value,
-            digits,
-            rounding,
-            result,
-            past: PastRounding::Error,
-        } => whole_round(value, digits, rounding, result),
-        Operation::WholeRound {
-            digits,
-            rounding,
-            past: PastRounding::Wraps | PastRounding::MultipleBelow,
-            ..
-        } => Some(rounded(vec![Piece::Operand(0)], digits, rounding)),
-        Operation::WholeToDecimal { value, result } => Some(whole_to_decimal(value, result)),
+        } => cut(operation),
         Operation::ExactDivide {
             on_zero: OnZero::Null | OnZero::Zero | OnZero::ZeroEvenIfDivisorNull,
             ..
+        }
+        | Operation::WholeDivide {
+            on_zero: OnZero::Null,
+            ..
+        }
+        | Operation::Remainder {
+            on_zero: OnZero::Null,
+            ..
         } => safe_divide(operation, recipe, zero),
-        Operation::ExactDivide { .. } | Operation::MayHideDivideByZero(_) => None,
+        Operation::ExactDivide { .. }
+        | Operation::WholeDivide { .. }
+        | Operation::Remainder { .. }
+        | Operation::MayHideDivideByZero(_) => None,
     }
 }

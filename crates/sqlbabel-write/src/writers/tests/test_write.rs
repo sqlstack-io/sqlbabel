@@ -8,7 +8,7 @@ use sqlbabel_tree::writing::models::Warehouse;
 
 use crate::writers::constants::{
     FLOAT_LIMITS, LONG_DIGITS, MISSED_ZERO, NULL_OVER_ZERO, QUOTIENT_DECIMALS, ROUNDED_DOWN,
-    TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED,
+    TOO_LARGE, TOO_LARGE_ELSEWHERE, WRAPPED, WRAPPED_PMOD,
 };
 use crate::writers::main::write::write;
 use crate::writers::models::Differences;
@@ -16,6 +16,7 @@ use crate::writers::tests::helpers::{
     DIGIT, as_float, bigquery_multiply, bigquery_square_plus, clickhouse_divide,
     column_times_divide, digit_divide, divide_to_one_decimal, float_divide, plain_column,
     postgres_arithmetic, postgres_divide, unsigned_round, whole_add, whole_sum, wrapping_negate,
+    wrapping_pmod,
 };
 use crate::writers::tests::test_types::{
     DifferenceTestCase, HiddenErrorTestCase, MissingRecipeTestCase,
@@ -97,7 +98,8 @@ fn given_an_operation_without_a_recipe_when_writing_then_refuses() {
 #[test]
 fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_allowed() {
     let one = || Node::Value(Value::Integer(1));
-    let own = || clickhouse_divide(OnZero::ErrorEvenIfDividendNull, one());
+    let by = || plain_column("b");
+    let own = || clickhouse_divide(OnZero::ErrorEvenIfDividendNull, one(), by());
     let test_cases = [
         DifferenceTestCase {
             description: "exact SQL is used where there is some",
@@ -121,22 +123,29 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             expected_differences: Ok(vec![NULL_OVER_ZERO]),
         },
         DifferenceTestCase {
+            description: "a written divisor is never zero, so nothing differs",
+            node: clickhouse_divide(OnZero::ErrorEvenIfDividendNull, one(), one()),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
             description: "a difference used twice is named once",
-            node: clickhouse_divide(OnZero::ErrorEvenIfDividendNull, own()),
+            node: clickhouse_divide(OnZero::ErrorEvenIfDividendNull, own(), by()),
             warehouse: Warehouse::Databricks,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![NULL_OVER_ZERO]),
         },
         DifferenceTestCase {
             description: "one inside an exact divide is still named",
-            node: clickhouse_divide(OnZero::Error, own()),
+            node: clickhouse_divide(OnZero::Error, own(), by()),
             warehouse: Warehouse::Databricks,
             allowed: Differences::Allowed,
             expected_differences: Ok(vec![NULL_OVER_ZERO]),
         },
         DifferenceTestCase {
             description: "strict refuses and names it",
-            node: clickhouse_divide(OnZero::Error, own()),
+            node: clickhouse_divide(OnZero::Error, own(), by()),
             warehouse: Warehouse::Databricks,
             allowed: Differences::Refused,
             expected_differences: Err(Refusal::OnlyWithDifference {
@@ -183,7 +192,7 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
         },
         DifferenceTestCase {
             description: "PostgreSQL's divide inside another is refused",
-            node: clickhouse_divide(OnZero::Error, postgres_divide(one())),
+            node: clickhouse_divide(OnZero::Error, postgres_divide(one()), by()),
             warehouse: Warehouse::Databricks,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
@@ -192,7 +201,7 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
         },
         DifferenceTestCase {
             description: "PostgreSQL's divide around another is refused",
-            node: postgres_divide(clickhouse_divide(OnZero::Error, one())),
+            node: postgres_divide(clickhouse_divide(OnZero::Error, one(), by())),
             warehouse: Warehouse::Databricks,
             allowed: Differences::Allowed,
             expected_differences: Err(Refusal::NoRecipe {
@@ -283,6 +292,30 @@ fn given_a_known_difference_when_writing_then_it_is_used_only_where_needed_and_a
             expected_differences: Err(Refusal::OnlyWithDifference {
                 operation: "round a whole number",
                 difference: ROUNDED_DOWN.name,
+            }),
+        },
+        DifferenceTestCase {
+            description: "Databricks's pmod wraps round on Databricks as well",
+            node: wrapping_pmod(),
+            warehouse: Warehouse::Databricks,
+            allowed: Differences::Refused,
+            expected_differences: Ok(vec![]),
+        },
+        DifferenceTestCase {
+            description: "elsewhere that pmod is right, which is named",
+            node: wrapping_pmod(),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Allowed,
+            expected_differences: Ok(vec![WRAPPED_PMOD]),
+        },
+        DifferenceTestCase {
+            description: "strict refuses that pmod",
+            node: wrapping_pmod(),
+            warehouse: Warehouse::Snowflake,
+            allowed: Differences::Refused,
+            expected_differences: Err(Refusal::OnlyWithDifference {
+                operation: "remainder",
+                difference: WRAPPED_PMOD.name,
             }),
         },
         DifferenceTestCase {

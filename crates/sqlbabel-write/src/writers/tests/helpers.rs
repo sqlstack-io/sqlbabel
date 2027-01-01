@@ -1,7 +1,8 @@
 use sqlbabel_tree::operations::main::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{
     DecimalType, DivideResult, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation,
-    Operator, PastFloat, PastRounding, PastType, Rounding, Steps, ToFloatRule, WholeType,
+    Operator, PastFloat, PastRounding, PastType, RemainderSign, Rounding, Steps, ToFloatRule,
+    WholeType,
 };
 use sqlbabel_tree::tree::models::{Column, DecimalConstant, Node, Value};
 
@@ -197,7 +198,7 @@ pub(crate) fn divide_to_one_decimal(whole: u8) -> Node {
 }
 
 /// ClickHouse's own divide, two decimals cut off.
-pub(crate) fn clickhouse_divide(on_zero: OnZero, dividend: Node) -> Node {
+pub(crate) fn clickhouse_divide(on_zero: OnZero, dividend: Node, divisor: Node) -> Node {
     let kind = DecimalType {
         precision: 9,
         scale: 2,
@@ -210,7 +211,7 @@ pub(crate) fn clickhouse_divide(on_zero: OnZero, dividend: Node) -> Node {
             rounding: Rounding::TowardZero,
             on_zero,
         },
-        operands: vec![dividend, Node::Value(Value::Integer(3))],
+        operands: vec![dividend, divisor],
     }
 }
 
@@ -285,5 +286,23 @@ pub(crate) fn wrapping_negate(value: Node) -> Node {
             past: PastType::Wraps,
         },
         operands: vec![value],
+    }
+}
+
+/// Databricks's `pmod` of two INT columns.
+pub(crate) fn wrapping_pmod() -> Node {
+    let int = NumberType::Whole(WholeType {
+        bits: 32,
+        signed: true,
+    });
+    Node::Operation {
+        operation: Operation::Remainder {
+            dividend: int,
+            divisor: int,
+            result: int,
+            sign: RemainderSign::NegativeWhenBothAreOrWraps,
+            on_zero: OnZero::Error,
+        },
+        operands: ["a", "b"].map(plain_column).to_vec(),
     }
 }

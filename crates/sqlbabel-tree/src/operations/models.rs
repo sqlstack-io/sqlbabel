@@ -98,6 +98,30 @@ pub enum Operation {
         /// What an answer outside that type does.
         past: PastRounding,
     },
+    /// The first exact number divided by the second, and the quotient cut toward zero to a whole number. It is never rounded on the way. An answer outside the result's type fails.
+    WholeDivide {
+        /// The dividend's type.
+        dividend: NumberType,
+        /// The divisor's type.
+        divisor: NumberType,
+        /// The answer's type. A decimal one has no decimals.
+        result: NumberType,
+        /// What dividing by zero does.
+        on_zero: OnZero,
+    },
+    /// What is left of the first exact number once the second is taken away from it a whole number of times. It is exact, and does not fail when that number of times is too large for a type. The result holds every answer.
+    Remainder {
+        /// The dividend's type.
+        dividend: NumberType,
+        /// The divisor's type.
+        divisor: NumberType,
+        /// The answer's type.
+        result: NumberType,
+        /// The sign of an answer other than zero.
+        sign: RemainderSign,
+        /// What dividing by zero does.
+        on_zero: OnZero,
+    },
     /// A whole number as an exact decimal, which is how it is used beside one. The type may have fewer digits than the largest values, which may then fail or be exact.
     WholeToDecimal {
         /// Its type.
@@ -355,6 +379,19 @@ pub enum Rounding {
     Down,
     /// To the nearest number that is not smaller.
     Up,
+}
+
+/// The sign of a remainder other than zero. Its size is always less than the divisor's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RemainderSign {
+    /// The dividend's: -7 and 3 leave -1, and 7 and -3 leave 1.
+    Dividend,
+    /// Never negative: -7 and 3 leave 2, and so do -7 and -3.
+    NeverNegative,
+    /// Negative only when both numbers are, as Databricks' `pmod` answers: -7 and 3 leave 2, but -7 and -3 leave -1.
+    NegativeWhenBothAre,
+    /// The same, but worked out as Databricks does between INT or BIGINT: it adds the divisor to a negative remainder even when the divisor is negative too, and a sum past the wider type wraps round to a wrong number without an error.
+    NegativeWhenBothAreOrWraps,
 }
 
 /// What dividing by zero does.

@@ -14,6 +14,8 @@ WAREHOUSES: tuple[str, ...] = (
     "clickhouse",
     "duckdb",
 )
+SNOWFLAKE: str = "snowflake"
+DATABRICKS: str = "databricks"
 BIGQUERY: str = "bigquery"
 UPPER_CASE_NAMES: frozenset[str] = frozenset({"snowflake"})
 FORM_DIRECTORY: str = "coverage/forms"
@@ -29,6 +31,13 @@ WHOLE: str = "whole"
 DECIMAL: str = "decimal"
 FLOAT: str = "float"
 DIVIDE: str = "exact divide"
+WHOLE_DIVIDE: str = "whole-number divide"
+REMAINDER: str = "remainder"
+DIVIDES: tuple[str, ...] = (DIVIDE, WHOLE_DIVIDE, REMAINDER)
+REST_SIGN: str = "sign"
+DIVIDEND_SIGN: str = "the dividend's"
+NEVER_NEGATIVE: str = "never negative"
+SUM_WRAPS: str = "negative when both are, or wraps"
 NEGATE: str = "negate"
 ABSOLUTE: str = "absolute value"
 ABSOLUTE_WHOLE: str = "absolute value of a whole number"
@@ -82,6 +91,8 @@ DEFAULTS: dict[str, str] = {STEPS: EXACT_STEPS, PAST: ERROR, NAN: NO_NAN}
 SIGNED_128: str = "signed 128-bit"
 SETTINGS: dict[str, tuple[str, ...]] = {
     DIVIDE: (ROUNDING, ON_ZERO),
+    WHOLE_DIVIDE: (ON_ZERO,),
+    REMAINDER: (REST_SIGN, ON_ZERO),
     ADD: (STEPS,),
     SUBTRACT: (STEPS,),
     MULTIPLY: (STEPS,),
@@ -110,6 +121,7 @@ NULL_OVER_ZERO: str = "NULL divided by zero"
 QUOTIENT_DECIMALS: str = "decimals of a PostgreSQL divide"
 MISSED_ZERO: str = "divide by zero that went unnoticed"
 WRAPPED: str = "ClickHouse answer that wrapped round"
+WRAPPED_PMOD: str = "Databricks pmod that wrapped round"
 ROUNDED_DOWN: str = "ClickHouse rounded down on unsigned overflow"
 TOO_LARGE: str = "answer too large for its type"
 TOO_LARGE_ELSEWHERE: str = "answer too large for the other warehouse"
@@ -120,6 +132,7 @@ FEWEST_DECIMALS: int = 16
 MOST_DECIMALS: int = 20
 MAX_PRECISION: int = 38
 DIGITS_HELD: dict[str, int] = {"snowflake": 38, "databricks": 38, "duckdb": 38}
+BIGINT_LIMIT: Fraction = Fraction(2**63)
 BIGNUMERIC_LIMIT: Fraction = Fraction(2**255, 10**38)
 LARGEST_GAP: Fraction = Fraction(5, 10**17)
 OUT_OF_RANGE: str = "out of range"

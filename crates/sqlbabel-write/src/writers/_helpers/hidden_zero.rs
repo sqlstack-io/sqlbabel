@@ -11,6 +11,8 @@ pub(crate) fn changes_zero(operation: Operation) -> bool {
         }
         Operation::FloatArithmetic { .. } | Operation::FloatDivide { .. } => true,
         Operation::ExactDivide { .. }
+        | Operation::WholeDivide { .. }
+        | Operation::Remainder { .. }
         | Operation::Round { .. }
         | Operation::Negate { .. }
         | Operation::Absolute { .. }

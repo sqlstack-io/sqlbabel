@@ -22,11 +22,14 @@ from scripts.form_progress.constants import (
     FLOAT_OPERATIONS,
     MULTIPLY,
     NEGATE,
+    REMAINDER,
     ROUND,
     ROUND_WHOLE,
     SUBTRACT,
+    WHOLE_DIVIDE,
     WHOLE_OPERATIONS,
 )
+from scripts.form_progress.main.cut_rows import cut_rows
 from scripts.form_progress.main.round_rows import round_rows
 from scripts.form_progress.models import Requirement, Step
 from scripts.form_progress.types import Row
@@ -48,6 +51,8 @@ def required_rows(requirement: Requirement) -> tuple[Row, ...]:
             rows += rows_behind_a_sign(requirement=requirement, step=step)
         if step.operation in (ROUND, ROUND_WHOLE):
             rows += round_rows(requirement=requirement, step=step)
+        if step.operation in (WHOLE_DIVIDE, REMAINDER):
+            rows += cut_rows(requirement=requirement, step=step)
     return tuple(dict.fromkeys(rows))
 
 
@@ -78,7 +83,7 @@ def _two_columns(*, requirement: Requirement, steps: tuple[Step, ...]) -> list[R
         ]
         if None in sides or len(set(sides)) < len(sides):
             continue
-        if step.operation in (*FLOAT_OPERATIONS, AS_FLOAT):
+        if step.operation in (*FLOAT_OPERATIONS, AS_FLOAT, WHOLE_DIVIDE, REMAINDER):
             continue
         if step.operation == DIVIDE:
             rows += divide_rows(requirement=requirement, step=step)
