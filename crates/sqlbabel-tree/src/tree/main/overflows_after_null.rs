@@ -1,4 +1,4 @@
-//! `overflows_after_null`: whether the divisor of two decimals can be too large for its type after a dividend that is NULL.
+//! `overflows_after_null`: whether a divisor can be too large for its type after a dividend that is NULL.
 
 use crate::operations::models::{NumberType, Operation};
 use crate::tree::main::can_overflow::can_overflow;

@@ -1,7 +1,7 @@
 //! The warehouses, and the parts a writer's recipe is made of.
 
 use crate::operations::models::{Operation, PowerRules};
-use crate::writing::types::BothSides;
+use crate::writing::types::{BothSides, Hold};
 
 /// The warehouses SQL is written for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,13 +20,15 @@ pub enum Warehouse {
     DuckDb,
 }
 
-/// A warehouse's SQL for each operation. Both are function pointers, which cannot carry a value from run time into the SQL.
+/// A warehouse's SQL for each operation. All are function pointers, which cannot carry a value from run time into the SQL.
 #[derive(Clone, Copy, Debug)]
 pub struct Recipes {
     /// The SQL for an operation, or `None` when it is not written yet.
     pub operation: fn(Operation) -> Option<Vec<Piece>>,
     /// Used when one operand can fail and the other could hide it. `None` for a warehouse that never hides one.
     pub both_sides: Option<BothSides>,
+    /// Works each operand out once, for a recipe that uses a calculation more than once. `None` for a warehouse that cannot.
+    pub hold: Option<Hold>,
 }
 
 /// A warehouse's own words for a power. In each, `#` is the base and `@` the exponent.

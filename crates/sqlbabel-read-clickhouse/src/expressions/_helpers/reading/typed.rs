@@ -23,13 +23,43 @@ use crate::expressions::_helpers::functions::square_root::square_root;
 use crate::expressions::_helpers::functions::to_decimal;
 use crate::expressions::_helpers::functions::to_whole;
 use crate::expressions::_helpers::functions::whole_digits;
-use crate::expressions::_helpers::numbers::float::if_not_finite;
+use crate::expressions::_helpers::numbers::float::{float_divide, if_not_finite};
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::{divide, divide_decimal};
 use crate::expressions::_helpers::operators::safe::divisor;
 use crate::expressions::_helpers::operators::whole_divide::{asked, whole_divide};
 use crate::expressions::_helpers::reading::names::column;
 use crate::expressions::models::Kind;
+
+/// The functions read here whose names ClickHouse takes in any letter case. It tells capitals from small letters in the others.
+const IN_ANY_CASE: [&str; 26] = [
+    "abs",
+    "bin",
+    "ceil",
+    "ceiling",
+    "floor",
+    "greatest",
+    "hex",
+    "hypot",
+    "least",
+    "lower",
+    "mod",
+    "normL1",
+    "normL2",
+    "normLinf",
+    "nullIf",
+    "pmod",
+    "positiveModulo",
+    "positive_modulo",
+    "pow",
+    "power",
+    "round",
+    "sign",
+    "sqrt",
+    "trunc",
+    "truncate",
+    "upper",
+];
 
 pub(crate) fn typed(
     expression: &Expression,
@@ -100,24 +130,18 @@ pub(crate) fn typed(
             [value] => negate(typed(value, columns)?),
             _ => Err(Unread::Unsupported),
         },
-        Expression::Function(call) if is_plain(call, "abs") || is_plain(call, "ABS") => {
-            match call.args.as_slice() {
-                [value] => absolute(typed(value, columns)?),
-                _ => Err(Unread::Unsupported),
-            }
-        }
-        Expression::Function(call) if is_plain(call, "sign") || is_plain(call, "SIGN") => {
-            match call.args.as_slice() {
-                [value] => sign(typed(value, columns)?),
-                _ => Err(Unread::Unsupported),
-            }
-        }
-        Expression::Function(call) if is_plain(call, "sqrt") || is_plain(call, "SQRT") => {
-            match call.args.as_slice() {
-                [value] => square_root(typed(value, columns)?),
-                _ => Err(Unread::Unsupported),
-            }
-        }
+        Expression::Function(call) if is_plain(call, "abs") => match call.args.as_slice() {
+            [value] => absolute(typed(value, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "sign") => match call.args.as_slice() {
+            [value] => sign(typed(value, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
+        Expression::Function(call) if is_plain(call, "sqrt") => match call.args.as_slice() {
+            [value] => square_root(typed(value, columns)?),
+            _ => Err(Unread::Unsupported),
+        },
         Expression::Function(call) if is_plain(call, "hypot") => match call.args.as_slice() {
             [left, right] => maths(
                 MathsFunction::LongSide,
@@ -165,12 +189,7 @@ pub(crate) fn typed(
             [value, other] => if_not_finite(typed(value, columns)?, typed(other, columns)?),
             _ => Err(Unread::Unsupported),
         },
-        Expression::Function(call)
-            if is_plain(call, "pow")
-                || is_plain(call, "power")
-                || is_plain(call, "POW")
-                || is_plain(call, "POWER") =>
-        {
+        Expression::Function(call) if is_plain(call, "pow") || is_plain(call, "power") => {
             match call.args.as_slice() {
                 [base, exponent] => power(typed(base, columns)?, typed(exponent, columns)?),
                 _ => Err(Unread::Unsupported),
@@ -195,6 +214,18 @@ pub(crate) fn typed(
             }
             _ => Err(Unread::Unsupported),
         },
+        Expression::Function(call) if is_plain(call, "divideOrNull") => {
+            match call.args.as_slice() {
+                [left, right] => {
+                    let (left, right) = (typed(left, columns)?, typed(right, columns)?);
+                    if matches!(left.1, Kind::Decimal(_)) || matches!(right.1, Kind::Decimal(_)) {
+                        return Err(Unread::UnsupportedTypes);
+                    }
+                    float_divide(left, right, OnZero::Null)
+                }
+                _ => Err(Unread::Unsupported),
+            }
+        }
         Expression::Function(call) if is_plain(call, "divideDecimal") => {
             match call.args.as_slice() {
                 [left, right] => {
@@ -242,7 +273,7 @@ fn two(
 
 /// Whether `call` is `name(...)` with nothing but arguments in it. ClickHouse tells upper case from lower.
 pub(crate) fn is_plain(call: &Function, name: &str) -> bool {
-    call.name == name
+    (call.name == name || IN_ANY_CASE.contains(&name) && call.name.eq_ignore_ascii_case(name))
         && call.qualified_name.is_empty()
         && call.name_clause.is_none()
         && call.on_error.is_none()

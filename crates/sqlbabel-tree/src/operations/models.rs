@@ -299,6 +299,15 @@ pub enum Operation {
         /// The sign of an answer that is zero.
         zero: ZeroSign,
     },
+    /// A 64-bit floating-point number rounded to a written number of decimals, halves away from zero, as one warehouse's own function does it. Infinity and NaN stay as they are, and no answer is too large.
+    FloatRoundDecimals {
+        /// How many decimals are kept, from 1 to 9.
+        decimals: u8,
+        /// Which number is rounded.
+        rule: DecimalsRule,
+        /// The sign of an answer that is zero.
+        zero: ZeroSign,
+    },
     /// A number as a floating-point one.
     ToFloat {
         /// Its type.
@@ -551,6 +560,12 @@ pub enum FloatOnZero {
     Error,
     /// The query fails, but NaN divided by zero is NaN.
     ErrorUnlessNan,
+    /// NULL, whatever is divided.
+    Null,
+    /// Zero, whatever is divided but NULL.
+    Zero,
+    /// Zero, whatever is divided but NULL. A NULL divisor gives zero too.
+    ZeroEvenIfDivisorNull,
 }
 
 /// The number `Sign` is asked about.
@@ -583,6 +598,19 @@ pub enum SignType {
     Exact(NumberType),
     /// A 64-bit floating-point number, whose zero has no sign.
     Double,
+}
+
+/// Which number is rounded when a floating-point one is rounded to decimals. 2.675 is stored as a little less, so two of these give 2.67 and one gives 2.68.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DecimalsRule {
+    /// The exact number that is stored, as BigQuery does.
+    Exact,
+    /// The shortest decimal text that reads back as the number, as Databricks does.
+    ShortestText,
+    /// The number times a power of ten, rounded once to 64 bits, as DuckDB does. Where that is a half that the exact product is below, it goes toward zero. The whole number is divided again. A product too large leaves the number as it is.
+    Product,
+    /// The same without looking at the exact product, as Snowflake does, for a number below 2 to the 52nd. A larger one stays as it is. No reader gives it: it is what Snowflake has in place of the others.
+    NearestProduct,
 }
 
 /// The sign of a zero answer.

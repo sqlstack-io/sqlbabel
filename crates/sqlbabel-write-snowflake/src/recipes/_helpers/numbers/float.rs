@@ -10,6 +10,11 @@ use sqlbabel_tree::writing::models::Piece;
 /// The most bits of a whole number that is the same in 32-bit and 64-bit floating point, whichever numbers of that size there are.
 const SAME_IN_SINGLE: u16 = 16;
 
+/// What is written around a number to ask whether it is infinite.
+const INFINITE: [&str; 2] = ["ABS(", ") = 'inf'::FLOAT"];
+/// What is written around a number to ask whether it is not infinite or NaN.
+const FINITE: [&str; 2] = ["ABS(", ") < 'inf'::FLOAT"];
+
 /// `+`, `-` or `*`. Snowflake has only 64-bit numbers.
 pub(crate) fn float_arithmetic(
     operator: Operator,
@@ -18,9 +23,13 @@ pub(crate) fn float_arithmetic(
 ) -> Option<Vec<Piece>> {
     if width == FloatWidth::Double && past == PastFloat::NullOrZero {
         return Some(null_past_float(
-            operator,
-            ["ABS(", ") = 'inf'::FLOAT"],
-            ["ABS(", ") < 'inf'::FLOAT"],
+            &[
+                Piece::Operand(0),
+                Piece::Sql(operator_sql(operator)),
+                Piece::Operand(1),
+            ],
+            INFINITE,
+            FINITE,
         ));
     }
     if width != FloatWidth::Double || past != PastFloat::InfinityOrZero {
@@ -39,6 +48,18 @@ pub(crate) fn float_divide(
     on_zero: FloatOnZero,
     past: PastFloat,
 ) -> Option<Vec<Piece>> {
+    if past == PastFloat::NullOrZero && on_zero == FloatOnZero::Null {
+        return Some(null_past_float(
+            &[
+                Piece::Operand(0),
+                Piece::Sql(" / NULLIF("),
+                Piece::Operand(1),
+                Piece::Sql(", 0)"),
+            ],
+            INFINITE,
+            FINITE,
+        ));
+    }
     if width != FloatWidth::Double || past != PastFloat::InfinityOrZero {
         return None;
     }
@@ -71,6 +92,7 @@ pub(crate) fn float_divide(
             Piece::Operand(1),
             Piece::Sql(" END"),
         ],
+        FloatOnZero::Null | FloatOnZero::Zero | FloatOnZero::ZeroEvenIfDivisorNull => return None,
     })
 }
 

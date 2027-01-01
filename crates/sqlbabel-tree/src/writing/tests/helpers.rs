@@ -7,6 +7,7 @@ pub(crate) fn only(operation: fn(Operation) -> Option<Vec<Piece>>) -> Recipes {
     Recipes {
         operation,
         both_sides: None,
+        hold: None,
     }
 }
 

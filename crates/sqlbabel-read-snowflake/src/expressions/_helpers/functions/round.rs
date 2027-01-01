@@ -8,7 +8,7 @@ use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Ro
 use sqlbabel_tree::tree::main::may_pass_digits::may_pass_digits;
 use sqlbabel_tree::tree::models::{ColumnType, Node, TypedColumn, Unread};
 
-use crate::expressions::_helpers::numbers::float::float_round;
+use crate::expressions::_helpers::numbers::float::{float_round, float_round_decimals};
 use crate::expressions::_helpers::reading::typed::typed;
 
 /// The most digits a number holds.
@@ -47,6 +47,11 @@ pub(crate) fn round(
         ColumnType::Decimal(decimal) => decimal,
         ColumnType::Float(width) if digits == 0 && matches!(call.args.as_slice(), [_] | [_, _]) => {
             return float_round(node, width, rounding);
+        }
+        ColumnType::Float(width)
+            if rounding == Rounding::HalfAwayFromZero && matches!(call.args.as_slice(), [_, _]) =>
+        {
+            return float_round_decimals(node, width, digits);
         }
         _ => return Err(Unread::UnsupportedTypes),
     };

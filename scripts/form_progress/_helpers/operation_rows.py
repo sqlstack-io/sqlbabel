@@ -17,12 +17,14 @@ from scripts.form_progress.constants import (
     CAST_DECIMAL,
     CLICKHOUSE,
     COUNTED,
+    DIGITS,
     DIVIDE,
     FLOAT_EXTREMES,
     FLOAT_OPERATIONS,
     GREATEST_FLOAT,
     LIST_PRODUCT,
     MULTIPLY,
+    ROUND_DECIMALS,
     ROUND_FLOAT,
     ROUNDING,
     SUBTRACT,
@@ -46,9 +48,11 @@ from scripts.form_requirements.main.floats.float_extremes import float_extremes
 from scripts.form_requirements.main.floats.float_pairs import float_pairs
 from scripts.form_requirements.main.floats.float_rounding import float_rounding
 from scripts.form_requirements.main.floats.list_extremes import list_extremes
+from scripts.form_requirements.main.roundings.decimal_halves import decimal_halves
 from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
 from scripts.form_requirements.main.roundings.inner_rounding_cases import inner_rounding_cases
 from scripts.form_requirements.main.roundings.rounded_pairs import rounded_pairs
+from scripts.form_requirements.main.roundings.rounded_products import rounded_products
 from scripts.form_requirements.main.wholes.whole_extremes import whole_extremes
 from scripts.form_requirements.main.wholes.whole_pairs import whole_pairs
 from scripts.form_requirements.models import (
@@ -97,6 +101,8 @@ def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     ]
     if step.operation == AS_FLOAT:
         return _halfway_rows(requirement=requirement, step=step, place=places[0])
+    if step.operation == ROUND_DECIMALS:
+        return _decimals_rows(requirement=requirement, step=step)
     if step.operation == ROUND_FLOAT:
         return _float_rounding_rows(requirement=requirement, step=step)
     operator: str = FLOAT_OPERATIONS.get(step.operation, "")
@@ -122,7 +128,7 @@ def float_rows(*, requirement: Requirement, step: Step) -> list[Row]:
 
 
 def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
-    """The rows of a rounded column, or of a rounded sum or quotient of two columns of one type."""
+    """The rows of a rounded column, of one multiplied by a number, or of a sum or quotient."""
     names: list[str] = list(requirement.columns)
     kinds: list[NumberType] = list(requirement.columns.values())
     (operand,) = step.operands
@@ -139,10 +145,26 @@ def _float_rounding_rows(*, requirement: Requirement, step: Step) -> list[Row]:
     sides: list[str | None] = [
         column_of(operand=one, requirement=requirement) for one in operand.operands
     ]
+    operator: str = FLOAT_OPERATIONS.get(operand.operation, "")
+    if operator == MULTIPLY and sides == [*names, None] and isinstance(kinds[0], FloatType):
+        written: str | None = constant_of(operand.operands[1])
+        products: tuple[str, ...] = (
+            rounded_products(constant=Fraction(written), kind=kinds[0]) if written else ()
+        )
+        return [(value,) for value in products]
     if sides != names:
         return []
-    operator: str = FLOAT_OPERATIONS.get(operand.operation, "")
     return list(rounded_pairs(operator=operator, kind=kinds[0]))
+
+
+def _decimals_rows(*, requirement: Requirement, step: Step) -> list[Row]:
+    """The halves in the first column, each beside 1, which a multiply by leaves as they are."""
+    kinds: list[NumberType] = list(requirement.columns.values())
+    if not isinstance(kinds[0], FloatType) or kinds[0] != kinds[-1]:
+        return []
+    beside: tuple[str, ...] = (repr(float(1)),) * (len(kinds) - 1)
+    values: tuple[str, ...] = decimal_halves(decimals=step.settings[DIGITS], kind=kinds[0])
+    return [(value, *beside) for value in values]
 
 
 def _halfway_rows(*, requirement: Requirement, step: Step, place: int | None) -> list[Row]:

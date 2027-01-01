@@ -36,6 +36,7 @@ from scripts.form_progress.constants import (
     REPLACE_FLOAT,
     REPLACE_WHOLE,
     ROUND,
+    ROUND_DECIMALS,
     ROUND_FLOAT,
     ROUND_WHOLE,
     SEEDED,
@@ -107,6 +108,7 @@ def _types(*, step: Step, requirement: Requirement) -> dict[str, Any]:
     if step.operation in (
         *FLOAT_OPERATIONS,
         *FLOAT_EXTREMES,
+        ROUND_DECIMALS,
         ROUND_FLOAT,
         SQUARE_ROOT,
         POWER,

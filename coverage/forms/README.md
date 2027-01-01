@@ -21,7 +21,7 @@ a translation exists or is right.
   read as, and the types it is tested on. Written from what the real warehouses did, never from a
   reader.
 - `answers/<form>/<warehouse>.json`: what that warehouse really answered.
-- `progress.toml`: how far each form is, worked out from the files above and the code. Nobody writes it.
+- `progress.toml`: how far each form is, worked out from the files above and the code, and the length of its longest SQL. Nobody writes it.
 - `spellings.toml`: a first spelling of a form on each warehouse. **None is proof.**
 
 ## Form fields
@@ -97,11 +97,13 @@ as:
   in the same places, but only as NULL, and only where another side of the same marked step is NULL. That is the known difference
   "square root of a negative number that went unnoticed". A third failure can too: a side too large for its type, in a
   marked divide or remainder with `on_zero = "NULL"`. The dividend can be missed beside a divisor that is NULL or 0: on
-  BigQuery for `MOD` in a table of one row, never for `DIV`; on Databricks for `/`, `%` and `DIV`; on Snowflake for
-  decimals in a table of one row. On Databricks it was seen on values written in the query and not on a stored table. The saved
-  answers do not say which they came from, so the check allows it on both. The divisor of a decimal divide
-  can be missed only beside a dividend that is NULL, in a table of one row: on BigQuery for `/`, `DIV` and `MOD`, and on Snowflake.
-  Databricks always failed there. That is the known difference "number too large that went unnoticed", and only the source's NULL beside the
+  BigQuery for `/` and `MOD`, never for `DIV`; on Databricks for `/`, `%` and `DIV`; on Snowflake for decimals. The divisor can be
+  missed only beside a dividend that is NULL: on BigQuery for `/`, and for `DIV` and `MOD` of decimals; on Snowflake; and on
+  Databricks for `/`. `DIV`, `MOD` and `%` of two whole numbers have no mark for a divisor.
+  For `/`, Databricks missed either side only on a row written in the query, and never on a stored table. BigQuery missed the
+  dividend only on a written row, and the divisor also on a stored table of one row; with two rows it failed. The others were
+  seen in a table of one row. The saved answers do not say which they came from, so the check allows it on all of them.
+  That is the known difference "number too large that went unnoticed", and only the source's NULL beside the
   other one's failure is excused by it. A NULL from both is wrong there, because the SQL written for the other one must fail.
 - `SAFE.` before a BigQuery function makes the function's own failure NULL, and no failure inside an argument. `SAFE.DIV` has
   `on_zero = "NULL, also when too large"`. `SAFE.ROUND`, `SAFE.CEIL` and `SAFE.FLOOR` have `past = "NULL"` where the types allow an
@@ -156,6 +158,13 @@ rounded once, to the width `result` says, and of two numbers as near, to the one
 - `rounding` and `zero` of a `round a floating-point number`, which gives a whole number: which way it rounds, as
   above, and the sign of an answer that is zero. -0.4 becomes -0 where `zero` is `keeps its sign`, and 0 where it
   is `has no sign`. The two are different answers, because 1 divided by them can be two different infinities.
+- `digits`, `rule` and `zero` of a `round a floating-point number to decimals`, whose halves go away from zero. `rule` says
+  which number is rounded: `the exact number` that is stored, `the shortest text` that reads back as it, or `the product` with a
+  power of ten, rounded to 64 bits, where a half that the exact product is below goes toward zero. 2.675 to two decimals is 2.67,
+  2.68 and 2.67. No answer is too large, and infinity and NaN stay as they are.
+  Where the target has no short SQL for the source's rule, it rounds by its own, which is the known difference "halves of a
+  floating-point number rounded to decimals", and only where the rounding is the last step. Each side then has to be what its own
+  rule gives, on every row. Snowflake's own is `the nearest product`, which does not look at the exact one.
 - `below_zero` of a `square root`: `error` or `NaN`. The root of -0 is -0. An `error` is a failure of its own, "square root
   of a negative number", so failing for another reason is wrong.
 - `zero_to_negative`, `zero_to_minus_infinity`, `negative_to_fraction`, `minus_infinity_to_fraction`, `negative_to_nan`
@@ -280,7 +289,8 @@ A greatest and a least are tested on equal numbers and the closest ones either s
 around the number written beside a column. Floating-point columns are tested on both zeros, both infinities, NaN, both ends of the
 type, answers halfway between two numbers and just past it, and answers just past both ends. Rounding one is tested
 on both signs of whole numbers, of halves and of the numbers next to them, near zero and where the numbers stop
-having halves. A square root is tested on whole roots, both ends, numbers just below zero and those whose exact
+having halves. Rounding to decimals, which is a multiply, a rounding and a divide, is tested on numbers whose product is at and beside
+whole numbers and halves, such as `1.005` and `2.675`. A square root is tested on whole roots, both ends, numbers just below zero and those whose exact
 roots come closest to the middle of two floating-point ones. A power is tested on every pair of special numbers, on numbers near 1 to huge
 powers, on both sides of the edge of `measured_max_ulps_near_one`, and on answers closest to the middle of two floating-point ones. The other maths functions are tested on special numbers, both ends of
 what they take, and the numbers whose answers were measured furthest off, such as angles closest to a pole. Rounding a sum or a quotient is tested on answers at, beside and only just reaching each half, and a

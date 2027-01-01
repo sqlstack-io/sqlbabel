@@ -58,6 +58,7 @@ pub(crate) fn float_divide(
             Piece::Operand(1),
         ],
         FloatOnZero::ErrorUnlessNan => own,
+        FloatOnZero::Null | FloatOnZero::Zero | FloatOnZero::ZeroEvenIfDivisorNull => return None,
     })
 }
 

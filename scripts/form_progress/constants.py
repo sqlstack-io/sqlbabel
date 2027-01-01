@@ -5,7 +5,15 @@ from __future__ import annotations
 from fractions import Fraction
 from typing import Any
 
-from scripts.form_requirements.constants import ADD, MULTIPLY, QUOTIENT, SUBTRACT
+from scripts.form_requirements.constants import (
+    ADD,
+    EXACT_NUMBER,
+    MULTIPLY,
+    NEAREST_PRODUCT,
+    QUOTIENT,
+    SHORTEST_TEXT,
+    SUBTRACT,
+)
 
 WAREHOUSES: tuple[str, ...] = (
     "snowflake",
@@ -615,6 +623,7 @@ FLOAT_OPERATIONS: dict[str, str] = {
 }
 NEGATE_FLOAT: str = "negate a floating-point number"
 ROUND_FLOAT: str = "round a floating-point number"
+ROUND_DECIMALS: str = "round a floating-point number to decimals"
 ZERO: str = "zero"
 KEEPS_SIGN: str = "keeps its sign"
 AS_FLOAT: str = "number as floating point"
@@ -625,6 +634,7 @@ NULL_ON_ZERO: str = "NULL"
 ERROR_EVEN_FOR_NULL: str = "error even for NULL"
 ZERO_EVEN_FOR_NULL: str = "zero even for NULL"
 NULL_OR_TOO_LARGE: str = "NULL, also when too large"
+SAFE_ON_ZERO: tuple[str, ...] = (NULL_ON_ZERO, ZERO, ZERO_EVEN_FOR_NULL)
 ERROR_UNLESS_NAN: str = "error unless NaN"
 INFINITY_OR_NAN: str = "infinity or NaN"
 INFINITY_OR_ZERO: str = "infinity or zero"
@@ -660,13 +670,14 @@ SIGNED_128: str = "signed 128-bit"
 HELD_128: str = "exact, held in 128 bits"
 HELD_128_LIMIT: int = 2**127
 MISSED_DIVIDEND: dict[str, tuple[str, ...]] = {
-    "snowflake": (DIVIDE, REMAINDER),
-    "databricks": (DIVIDE, WHOLE_DIVIDE, REMAINDER),
-    BIGQUERY: (REMAINDER,),
+    "snowflake": (DIVIDE, REMAINDER, FLOAT_DIVIDE),
+    "databricks": (DIVIDE, WHOLE_DIVIDE, REMAINDER, FLOAT_DIVIDE),
+    BIGQUERY: (DIVIDE, REMAINDER, FLOAT_DIVIDE),
 }
 MISSED_DIVISOR: dict[str, tuple[str, ...]] = {
-    "snowflake": (DIVIDE, REMAINDER),
-    BIGQUERY: (DIVIDE, WHOLE_DIVIDE, REMAINDER),
+    "snowflake": (DIVIDE, REMAINDER, FLOAT_DIVIDE),
+    "databricks": (DIVIDE, FLOAT_DIVIDE),
+    BIGQUERY: (DIVIDE, WHOLE_DIVIDE, REMAINDER, FLOAT_DIVIDE),
 }
 BIGNUMERIC_DIGITS: int = 76
 BIGNUMERIC: tuple[int, int] = (BIGNUMERIC_DIGITS, 38)
@@ -728,6 +739,7 @@ SETTINGS: dict[str, tuple[str, ...]] = {
     FLOAT_DIVIDE: (ON_ZERO, PAST),
     NEGATE_FLOAT: (),
     ROUND_FLOAT: (ROUNDING, ZERO),
+    ROUND_DECIMALS: (DIGITS, RULE, ZERO),
     AS_FLOAT: (RULE,),
 }
 INTEGER: str = "integer"
@@ -767,6 +779,15 @@ ROUNDED_DOWN: str = "ClickHouse rounded down on unsigned overflow"
 TOO_LARGE: str = "answer too large for its type"
 TOO_LARGE_ELSEWHERE: str = "answer too large for the other warehouse"
 FLOAT_LIMITS: str = "outside what floating point holds"
+ROUNDED_HALVES: str = "halves of a floating-point number rounded to decimals"
+DROPS_SIGN: str = "has no sign"
+ROUNDS_BY: dict[str, tuple[str, str]] = {
+    "bigquery": (EXACT_NUMBER, KEEPS_SIGN),
+    "clickhouse": (EXACT_NUMBER, KEEPS_SIGN),
+    "databricks": (EXACT_NUMBER, KEEPS_SIGN),
+    "postgres": (SHORTEST_TEXT, DROPS_SIGN),
+    "snowflake": (NEAREST_PRODUCT, DROPS_SIGN),
+}
 LONG_DIGITS: str = "last bit of a long ClickHouse number"
 OVERFLOWS: frozenset[str] = frozenset({TOO_LARGE, TOO_LARGE_ELSEWHERE})
 FEWEST_DECIMALS: int = 16

@@ -113,9 +113,9 @@ fn fraction(operand: usize, kind: DecimalType) -> Vec<Piece> {
     vec![Piece::Sql("("), Piece::Operand(operand), Piece::Sql(one)]
 }
 
-/// One in the last of `scale` decimals.
+/// One in the last of `scale` decimals. No zero before the point: with one, DuckDB takes 38 decimals for floating point.
 fn last_decimal(scale: u8) -> Vec<Piece> {
-    let mut pieces = vec![Piece::Sql("0.")];
+    let mut pieces = vec![Piece::Sql(".")];
     pieces.extend((1..scale).map(|_| Piece::Sql("0")));
     pieces.push(Piece::Sql("1"));
     pieces

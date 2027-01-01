@@ -8,7 +8,7 @@ const MAX_PRECISION: u8 = 38;
 /// Every zero a last decimal can start with.
 const ZEROS: &str = "00000000000000000000000000000000000000";
 
-/// Divides into a whole number of last decimals and rounds by the remainder. DuckDB answers NULL for a whole number over zero, so zero raises its own error. `None` when a step could need more digits than a `HUGEINT` holds.
+/// Divides into a whole number of last decimals and rounds by the remainder: over half the divisor, counted up, it is one or zero with the sign of the answer. DuckDB answers NULL for a whole number over zero, so zero raises its own error. `None` when a step could need more digits than a `HUGEINT` holds.
 pub(crate) fn long_divide(
     dividend: DecimalType,
     divisor: DecimalType,
@@ -24,32 +24,30 @@ pub(crate) fn long_divide(
         .checked_sub(dividend.scale)?;
     let (mut pieces, end) = if dividend.precision.checked_add(added)? <= MAX_PRECISION {
         let mut pieces = vec![Piece::Sql("list_transform([{n: ")];
-        pieces.extend(whole(0, dividend));
-        pieces.extend([
-            Piece::Sql(" * "),
-            power(added),
-            Piece::Sql("::HUGEINT, d: "),
-        ]);
-        pieces.extend(whole(1, divisor));
+        pieces.extend(whole(0, dividend, added)?);
+        pieces.push(Piece::Sql(", d: "));
+        pieces.extend(whole(1, divisor, 0)?);
         pieces.push(Piece::Sql("}], lambda v: CASE WHEN v.d = 0 AND v.n IS NOT NULL THEN error('Division by zero') ELSE CAST(CAST(v.n // v.d"));
         (pieces, ")) END)[1]")
     } else if divisor.precision.checked_add(added)? <= MAX_PRECISION {
         let mut pieces = vec![Piece::Sql("list_transform(list_transform([{n: ")];
-        pieces.extend(whole(0, dividend));
+        pieces.extend(whole(0, dividend, 0)?);
         pieces.push(Piece::Sql(", d: "));
-        pieces.extend(whole(1, divisor));
+        pieces.extend(whole(1, divisor, 0)?);
         pieces.extend([
             Piece::Sql("}], lambda v: {d: v.d, q: CASE WHEN v.d = 0 AND v.n IS NOT NULL THEN error('Division by zero') ELSE v.n // v.d END, n: v.n % v.d * "),
             power(added),
-            Piece::Sql("::HUGEINT}), lambda v: CAST(CAST(v.q * "),
+            Piece::Sql("}), lambda v: CAST(CAST(v.q * "),
             power(added),
-            Piece::Sql("::HUGEINT + v.n // v.d"),
+            Piece::Sql(" + v.n // v.d"),
         ]);
         (pieces, ")))[1]")
     } else {
         return None;
     };
-    pieces.push(Piece::Sql(" + CASE WHEN abs(v.n % v.d) >= abs(v.d) - abs(v.n % v.d) THEN sign(v.n) * sign(v.d) ELSE 0 END AS DECIMAL(38,0)) * "));
+    pieces.push(Piece::Sql(
+        " + v.n % v.d // (v.d - v.d // 2) AS DECIMAL(38,0)) * ",
+    ));
     pieces.extend(last_decimal(result.scale)?);
     pieces.extend([
         Piece::Sql(" AS DECIMAL("),
@@ -61,17 +59,27 @@ pub(crate) fn long_divide(
     Some(pieces)
 }
 
-/// An operand without its point.
-fn whole(operand: usize, kind: DecimalType) -> [Piece; 7] {
-    [
-        Piece::Sql("CAST(replace(CAST(CAST("),
+/// An operand without its point, then with `zeros` more zeros. Moving the point by text is exact.
+fn whole(operand: usize, kind: DecimalType, zeros: u8) -> Option<Vec<Piece>> {
+    let mut pieces = vec![
+        Piece::Sql("CAST(CAST("),
         Piece::Operand(operand),
         Piece::Sql(" AS DECIMAL("),
         Piece::Number(kind.precision.into()),
         Piece::Sql(","),
         Piece::Number(kind.scale.into()),
-        Piece::Sql(")) AS VARCHAR), '.', '') AS HUGEINT)"),
-    ]
+        Piece::Sql("))"),
+    ];
+    let places = kind.scale.checked_add(zeros)?;
+    if places > 0 {
+        pieces.extend([
+            Piece::Sql(" || 'e"),
+            Piece::Number(places.into()),
+            Piece::Sql("'"),
+        ]);
+    }
+    pieces.push(Piece::Sql(" AS HUGEINT)"));
+    Some(pieces)
 }
 
 /// Ten to the power of `zeros`.
@@ -79,10 +87,10 @@ fn power(zeros: u8) -> Piece {
     Piece::Number(10_u128.saturating_pow(zeros.into()))
 }
 
-/// One in the last of `scale` decimals.
+/// One in the last of `scale` decimals. No zero before the point: with one, DuckDB takes 38 decimals for floating point.
 fn last_decimal(scale: u8) -> Option<[Piece; 3]> {
     let (start, zeros) = match scale.checked_sub(1) {
-        Some(zeros) => ("0.", zeros),
+        Some(zeros) => (".", zeros),
         None => ("", 0),
     };
     Some([

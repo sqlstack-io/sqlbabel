@@ -6,7 +6,7 @@ from fractions import Fraction
 
 from scripts.form_progress._helpers.floats import worked_float
 from scripts.form_progress._helpers.meaning import values_of, worked_out
-from scripts.form_progress._helpers.steps import kind_of, steps_of
+from scripts.form_progress._helpers.steps import is_float_answer, kind_of, steps_of
 from scripts.form_progress.constants import (
     BESIDE_ZERO,
     DIVIDE_BY_ZERO,
@@ -45,9 +45,13 @@ def missed_failure(
         return MISSED_ROOT if is_missed else None
     if theirs == {"error": OUT_OF_RANGE}:
         for step in marked:
-            sides: list[tuple[Fraction | None, bool]] = [
+            sides: list[tuple[Fraction | float | None, bool]] = [
                 (
-                    worked_out(operand=side, values=values, requirement=requirement).number,
+                    (
+                        worked_float
+                        if is_float_answer(operand=side, requirement=requirement)
+                        else worked_out
+                    )(operand=side, values=values, requirement=requirement).number,
                     child_fails(operand=side, values=values, requirement=requirement),
                 )
                 for side in step.operands

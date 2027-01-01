@@ -5,7 +5,7 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_negate, float_operation, is_float};
+use crate::expressions::_helpers::numbers::float::{float_arithmetic, float_negate, is_float};
 use crate::expressions::_helpers::numbers::whole::{
     beside_decimal, whole_arithmetic, whole_negate, whole_sides,
 };
@@ -32,7 +32,7 @@ pub(crate) fn arithmetic(
         } else {
             PastFloat::ErrorOrZero
         };
-        return float_operation(Some(operator), (left, left_kind), (right, right_kind), past);
+        return float_arithmetic(operator, (left, left_kind), (right, right_kind), past);
     }
     if let Some((left_type, right_type)) = whole_sides(left_kind, right_kind) {
         return Ok(whole_arithmetic(

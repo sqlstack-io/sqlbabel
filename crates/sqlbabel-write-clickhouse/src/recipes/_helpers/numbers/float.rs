@@ -14,6 +14,11 @@ const ONCE_ROUNDED_PRECISION: u8 = 19;
 /// The most bits of a whole number that ClickHouse rounds only once.
 const ONCE_ROUNDED_BITS: u16 = 64;
 
+/// What is written around a number to ask whether it is infinite.
+const INFINITE: [&str; 2] = ["isInfinite(", ")"];
+/// What is written around a number to ask whether it is not infinite or NaN.
+const FINITE: [&str; 2] = ["isFinite(", ")"];
+
 /// `+`, `-` or `*`, which always answers in 64 bits. Rounding that to 32 bits gives what working in 32 bits does.
 pub(crate) fn float_arithmetic(
     operator: Operator,
@@ -22,9 +27,13 @@ pub(crate) fn float_arithmetic(
 ) -> Option<Vec<Piece>> {
     if width == FloatWidth::Double && past == PastFloat::NullOrZero {
         return Some(null_past_float(
-            operator,
-            ["isInfinite(", ")"],
-            ["isFinite(", ")"],
+            &[
+                Piece::Operand(0),
+                Piece::Sql(operator_sql(operator)),
+                Piece::Operand(1),
+            ],
+            INFINITE,
+            FINITE,
         ));
     }
     if past != PastFloat::InfinityOrZero {
@@ -52,6 +61,19 @@ pub(crate) fn float_divide(
     on_zero: FloatOnZero,
     past: PastFloat,
 ) -> Option<Vec<Piece>> {
+    if width == FloatWidth::Double && past == PastFloat::NullOrZero && on_zero == FloatOnZero::Null
+    {
+        return Some(null_past_float(
+            &[
+                Piece::Operand(0),
+                Piece::Sql(" / NULLIF("),
+                Piece::Operand(1),
+                Piece::Sql(", 0)"),
+            ],
+            INFINITE,
+            FINITE,
+        ));
+    }
     if past != PastFloat::InfinityOrZero {
         return None;
     }
@@ -81,6 +103,7 @@ pub(crate) fn float_divide(
             Piece::Operand(1),
             Piece::Sql(")"),
         ],
+        FloatOnZero::Null | FloatOnZero::Zero | FloatOnZero::ZeroEvenIfDivisorNull => return None,
     };
     if width == FloatWidth::Single {
         divide.insert(0, Piece::Sql("toFloat32("));

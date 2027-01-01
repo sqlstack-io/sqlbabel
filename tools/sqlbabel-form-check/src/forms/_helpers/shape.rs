@@ -3,11 +3,11 @@
 use serde_json::{Value as Json, json};
 use sqlbabel_tree::operations::models::{
     AtPole, AtZero, BelowZero, BucketNan, BucketOf, CastNull, CheckedNull, CommonFails,
-    DecimalType, DigitsBelowZero, DivideResult, EmptyProduct, ExtremeOf, FloatOnZero, FloatSource,
-    FloatWidth, Hides, LengthOf, Letters, ListNulls, MathsFunction, MathsRules, MinusOneAndBelow,
-    NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation, PastFloat, PastRounding,
-    PastType, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding, SeededFunction, SignOf,
-    SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
+    DecimalType, DecimalsRule, DigitsBelowZero, DivideResult, EmptyProduct, ExtremeOf, FloatOnZero,
+    FloatSource, FloatWidth, Hides, LengthOf, Letters, ListNulls, MathsFunction, MathsRules,
+    MinusOneAndBelow, NanBeside, NanSign, Nulls, NumberType, OnZero, OnePower, Operation,
+    PastFloat, PastRounding, PastType, PowerLimit, PowerRules, RemainderSign, Replaces, Rounding,
+    SeededFunction, SignOf, SignType, Steps, ToFloatRule, WholeType, WorkedOut, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Value};
 use sqlbabel_tree::writing::main::operation_name::operation_name;
@@ -239,6 +239,9 @@ fn operation_shape(operation: Operation) -> Json {
                 FloatOnZero::InfinityOrNan => "infinity or NaN",
                 FloatOnZero::Error => "error",
                 FloatOnZero::ErrorUnlessNan => "error unless NaN",
+                FloatOnZero::Null => "NULL",
+                FloatOnZero::Zero => "zero",
+                FloatOnZero::ZeroEvenIfDivisorNull => "zero even for NULL",
             },
             "past": past_float(past),
         }),
@@ -366,6 +369,21 @@ fn operation_shape(operation: Operation) -> Json {
         } => json!({
             "result": float(width),
             "rounding": rounding_name(rounding),
+            "zero": zero_name(zero),
+        }),
+        Operation::FloatRoundDecimals {
+            decimals,
+            rule,
+            zero,
+        } => json!({
+            "digits": decimals,
+            "result": float(FloatWidth::Double),
+            "rule": match rule {
+                DecimalsRule::Exact => "the exact number",
+                DecimalsRule::ShortestText => "the shortest text",
+                DecimalsRule::Product => "the product",
+                DecimalsRule::NearestProduct => "the nearest product",
+            },
             "zero": zero_name(zero),
         }),
         Operation::ToFloat { value, width, rule } => json!({

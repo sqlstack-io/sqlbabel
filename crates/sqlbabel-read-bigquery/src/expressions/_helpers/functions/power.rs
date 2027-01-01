@@ -6,7 +6,7 @@ use sqlbabel_tree::operations::models::{
 use sqlbabel_tree::tree::main::is_two::is_two;
 use sqlbabel_tree::tree::models::{Node, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_operation, is_float, to_float};
+use crate::expressions::_helpers::numbers::float::{float_arithmetic, is_float, to_float};
 use crate::expressions::_helpers::operators::hidden::between;
 use crate::expressions::models::Kind;
 
@@ -32,7 +32,7 @@ pub(crate) fn power(
     };
     if is_column && is_two(&exponent) {
         let side = (base, Kind::Float(width));
-        return float_operation(Some(Operator::Multiply), side.clone(), side, past);
+        return float_arithmetic(Operator::Multiply, side.clone(), side, past);
     }
     let rules = PowerRules {
         zero_to_negative: if is_safe {

@@ -135,6 +135,7 @@ fn given_a_divide_that_can_fail_when_the_other_side_could_hide_it_then_both_are_
             pieces.push(Sql(")"));
             Some(pieces)
         }),
+        hold: None,
     };
 
     for test_case in test_cases {

@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
 use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_operation, is_float};
+use crate::expressions::_helpers::numbers::float::{float_divide, is_float};
 use crate::expressions::_helpers::operators::hidden::between;
 
 /// The most digits a Snowflake number holds.
@@ -18,8 +18,8 @@ pub(crate) fn divide(
     (right, right_kind): (Node, ColumnType),
     on_zero: OnZero,
 ) -> Result<(Node, ColumnType), Unread> {
-    if is_float(left_kind, right_kind) && on_zero == OnZero::Error {
-        return float_operation(None, (left, left_kind), (right, right_kind));
+    if is_float(left_kind, right_kind) {
+        return float_divide((left, left_kind), (right, right_kind), on_zero);
     }
     let (ColumnType::Decimal(dividend), ColumnType::Decimal(divisor)) = (left_kind, right_kind)
     else {

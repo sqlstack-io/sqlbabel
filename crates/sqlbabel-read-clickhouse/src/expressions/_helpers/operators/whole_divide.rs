@@ -45,10 +45,6 @@ pub(crate) fn asked(expression: &Expression) -> Option<(Asked, &Expression, &Exp
             Asked::Remainder(RemainderSign::Dividend),
             call.args.as_slice(),
         ),
-        Expression::Function(call) if is_plain(call, "MOD") => (
-            Asked::Remainder(RemainderSign::Dividend),
-            call.args.as_slice(),
-        ),
         Expression::Function(call) if is_plain(call, "positiveModulo") => (
             Asked::Remainder(RemainderSign::NeverNegative),
             call.args.as_slice(),

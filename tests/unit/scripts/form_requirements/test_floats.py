@@ -10,6 +10,7 @@ from scripts.form_requirements.main.floats.as_float import as_float
 from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.main.floats.float_rounding import float_rounding
 from scripts.form_requirements.main.roundings.halfway_steps import halfway_steps
+from scripts.form_requirements.main.roundings.rounded_decimals import rounded_decimals
 from scripts.form_requirements.main.roundings.rounded_pairs import rounded_pairs
 from scripts.form_requirements.models import DecimalType, FloatResult, FloatType
 from tests.unit.scripts.form_requirements._test_types import (
@@ -17,6 +18,7 @@ from tests.unit.scripts.form_requirements._test_types import (
     FloatRoundedPairTestCase,
     FloatRoundingTestCase,
     HalfwayTestCase,
+    RoundedDecimalsTestCase,
 )
 
 _DOUBLE: FloatType = FloatType(64)
@@ -161,3 +163,29 @@ def test_given_a_rounded_calculation_when_pairs_are_made_then_both_sides_of_a_ha
         operator=test_case.operator, kind=test_case.kind
     )
     assert test_case.expected_pairs <= set(pairs)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RoundedDecimalsTestCase("stored below its text", 2.675, 2, "the exact number", "2.67"),
+        RoundedDecimalsTestCase("text on a half", 2.675, 2, "the shortest text", "2.68"),
+        RoundedDecimalsTestCase("product above the exact one", 2.675, 2, "the product", "2.67"),
+        RoundedDecimalsTestCase("exact half", -0.125, 2, "the exact number", "-0.13"),
+        RoundedDecimalsTestCase(
+            "divided again", 10000000000000042.0, 3, "the product", "1.0000000000000044e+16"
+        ),
+        RoundedDecimalsTestCase("half of the last one", 0.0005, 3, "the exact number", "0.001"),
+        RoundedDecimalsTestCase("zero keeps its sign", -0.0001, 2, "the product", "-0.0"),
+        RoundedDecimalsTestCase("product too large", 1.7e308, 2, "the product", "1.7e+308"),
+        RoundedDecimalsTestCase("infinity", float("-inf"), 2, "the shortest text", "-inf"),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_warehouse_rule_when_rounding_to_decimals_then_its_own_answer_is_found(
+    test_case: RoundedDecimalsTestCase,
+) -> None:
+    found: float = rounded_decimals(
+        value=test_case.value, decimals=test_case.decimals, rule=test_case.rule
+    )
+    assert repr(found) == test_case.expected_number

@@ -4,7 +4,7 @@ use sqlbabel_tree::operations::main::exact::exact_result::exact_result;
 use sqlbabel_tree::operations::models::{DecimalType, Operation, Operator, PastType, Steps};
 use sqlbabel_tree::tree::models::{ColumnType, Node, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_negate, float_operation, is_float};
+use crate::expressions::_helpers::numbers::float::{float_arithmetic, float_negate, is_float};
 use crate::expressions::_helpers::operators::hidden::between;
 
 /// The most digits a Snowflake number holds.
@@ -20,7 +20,7 @@ pub(crate) fn arithmetic(
     (right, right_kind): (Node, ColumnType),
 ) -> Result<(Node, ColumnType), Unread> {
     if is_float(left_kind, right_kind) {
-        return float_operation(Some(operator), (left, left_kind), (right, right_kind));
+        return float_arithmetic(operator, (left, left_kind), (right, right_kind));
     }
     let (ColumnType::Decimal(left_type), ColumnType::Decimal(right_type)) = (left_kind, right_kind)
     else {

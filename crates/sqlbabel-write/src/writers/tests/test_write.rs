@@ -1451,7 +1451,7 @@ fn given_digits_of_a_calculated_number_when_writing_for_a_warehouse_with_wider_o
             description: "BigQuery, for the sum inside another one too",
             node: short_hex(short_sum(short_sum(plain_column("a")))),
             warehouse: Warehouse::BigQuery,
-            expected_sql: "FORMAT('%X', (CASE WHEN ((CASE WHEN (`a` + `b`) NOT BETWEEN -2147483648 AND 2147483647 THEN ERROR('number out of range') ELSE (`a` + `b`) END) + `b`) NOT BETWEEN -2147483648 AND 2147483647 THEN ERROR('number out of range') ELSE ((CASE WHEN (`a` + `b`) NOT BETWEEN -2147483648 AND 2147483647 THEN ERROR('number out of range') ELSE (`a` + `b`) END) + `b`) END) & 4294967295)",
+            expected_sql: "FORMAT('%X', ((SELECT CASE WHEN l NOT BETWEEN -2147483648 AND 2147483647 THEN ERROR('number out of range') ELSE l END FROM (SELECT ((CASE WHEN (`a` + `b`) NOT BETWEEN -2147483648 AND 2147483647 THEN ERROR('number out of range') ELSE (`a` + `b`) END) + `b`) AS l) z)) & 4294967295)",
         },
         HiddenErrorTestCase {
             description: "DuckDB adds in the same type",

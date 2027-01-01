@@ -7,13 +7,22 @@ use sqlbabel_tree::operations::models::{
 };
 use sqlbabel_tree::writing::models::Piece;
 
+/// What is written around a number to ask whether it is infinite.
+const INFINITE: [&str; 2] = ["ABS(", ") = DOUBLE('Infinity')"];
+/// What is written around a number to ask whether it is not infinite or NaN.
+const FINITE: [&str; 2] = ["ABS(", ") < DOUBLE('Infinity')"];
+
 /// `+`, `-` or `*`, in the width of its operands.
 pub(crate) fn float_arithmetic(operator: Operator, past: PastFloat) -> Option<Vec<Piece>> {
     if past == PastFloat::NullOrZero {
         return Some(null_past_float(
-            operator,
-            ["ABS(", ") = DOUBLE('Infinity')"],
-            ["ABS(", ") < DOUBLE('Infinity')"],
+            &[
+                Piece::Operand(0),
+                Piece::Sql(operator_sql(operator)),
+                Piece::Operand(1),
+            ],
+            INFINITE,
+            FINITE,
         ));
     }
     if past != PastFloat::InfinityOrZero {
@@ -32,6 +41,19 @@ pub(crate) fn float_divide(
     on_zero: FloatOnZero,
     past: PastFloat,
 ) -> Option<Vec<Piece>> {
+    if width == FloatWidth::Double && past == PastFloat::NullOrZero && on_zero == FloatOnZero::Null
+    {
+        return Some(null_past_float(
+            &[
+                Piece::Operand(0),
+                Piece::Sql(" / NULLIF("),
+                Piece::Operand(1),
+                Piece::Sql(", 0)"),
+            ],
+            INFINITE,
+            FINITE,
+        ));
+    }
     if past != PastFloat::InfinityOrZero {
         return None;
     }
@@ -63,6 +85,7 @@ pub(crate) fn float_divide(
             Piece::Operand(1),
             Piece::Sql(" END"),
         ],
+        FloatOnZero::Null | FloatOnZero::Zero | FloatOnZero::ZeroEvenIfDivisorNull => return None,
     };
     if width == FloatWidth::Single {
         divide.insert(0, Piece::Sql("CAST("));

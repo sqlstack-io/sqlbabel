@@ -15,3 +15,39 @@ answers = "1abd8ec4a0ecdf210fe52c04df5b56e25ea4bf266f139bfa7c10329825e15e52"
 source = "3405cc043e487486c8670cbc3f695d6c1dc1a45c307848ea14995843bc4586e1"
 readers = { "bigquery" = { read = 1 } }
 directions = { "bigquery to snowflake" = { known_difference = 1 }, "bigquery to databricks" = { known_difference = 1 }, "bigquery to bigquery" = { known_difference = 1 }, "bigquery to postgres" = { known_difference = 1 }, "bigquery to clickhouse" = { refused = 1 }, "bigquery to duckdb" = { known_difference = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "0c3df6a82e2ee0a97d22162849a6a56f78575db7befb46baf5c756a1f461a7b8"
+head = "3800b22ec5bd49df21951d5d4f32646804880fe4"
+outcome = "passed"
+problems = 0
+made = "6640efab7a6b7b346523dfe8b78052e2b58955ebb34f7dd814f74a1ba28bb2d9"
+answers = "1abd8ec4a0ecdf210fe52c04df5b56e25ea4bf266f139bfa7c10329825e15e52"
+source = "3f75fea0ea93223d347c0f50d849813be6e6442682371c7bc3ea0b09cd5b19a3"
+readers = { "bigquery" = { read = 1 } }
+directions = { "bigquery to snowflake" = { known_difference = 1 }, "bigquery to databricks" = { known_difference = 1 }, "bigquery to bigquery" = { known_difference = 1 }, "bigquery to postgres" = { known_difference = 1 }, "bigquery to clickhouse" = { refused = 1 }, "bigquery to duckdb" = { known_difference = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "0c3df6a82e2ee0a97d22162849a6a56f78575db7befb46baf5c756a1f461a7b8"
+head = "89ca0267f6b1fbbd81980e7fa90af4db3813b40e"
+outcome = "passed"
+problems = 0
+made = "6640efab7a6b7b346523dfe8b78052e2b58955ebb34f7dd814f74a1ba28bb2d9"
+answers = "1abd8ec4a0ecdf210fe52c04df5b56e25ea4bf266f139bfa7c10329825e15e52"
+source = "a6427bb39de00bc939ad026ad37ecb80b68ece2056320d531cd6a3c88e08294e"
+readers = { "bigquery" = { read = 1 } }
+directions = { "bigquery to snowflake" = { known_difference = 1 }, "bigquery to databricks" = { known_difference = 1 }, "bigquery to bigquery" = { known_difference = 1 }, "bigquery to postgres" = { known_difference = 1 }, "bigquery to clickhouse" = { refused = 1 }, "bigquery to duckdb" = { known_difference = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "0c3df6a82e2ee0a97d22162849a6a56f78575db7befb46baf5c756a1f461a7b8"
+head = "63c42c3147c621fb411ddf2ec736e436fd5c2141"
+outcome = "passed"
+problems = 0
+made = "6640efab7a6b7b346523dfe8b78052e2b58955ebb34f7dd814f74a1ba28bb2d9"
+answers = "1abd8ec4a0ecdf210fe52c04df5b56e25ea4bf266f139bfa7c10329825e15e52"
+source = "6a4fbf4bcd700e5dac65a155f6101a009dd2c5633851220cba102d070b456841"
+readers = { "bigquery" = { read = 1 } }
+directions = { "bigquery to snowflake" = { known_difference = 1 }, "bigquery to databricks" = { known_difference = 1 }, "bigquery to bigquery" = { known_difference = 1 }, "bigquery to postgres" = { known_difference = 1 }, "bigquery to clickhouse" = { refused = 1 }, "bigquery to duckdb" = { known_difference = 1 } }

@@ -23,7 +23,7 @@ use crate::expressions::_helpers::functions::round::round;
 use crate::expressions::_helpers::functions::square_root::square_root;
 use crate::expressions::_helpers::functions::to_whole;
 use crate::expressions::_helpers::functions::whole_digits;
-use crate::expressions::_helpers::numbers::float::float_operation;
+use crate::expressions::_helpers::numbers::float::float_divide;
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::divide;
 use crate::expressions::_helpers::operators::divide::divisor;
@@ -125,8 +125,12 @@ pub(crate) fn typed(
             _ => Err(Unread::Unsupported),
         },
         Expression::Div(sides) => {
-            let (left, right) = (typed(&sides.left, columns)?, typed(&sides.right, columns)?);
-            float_operation(None, left, right)
+            let (right, on_zero) = divisor(&sides.right, OnZero::Error);
+            float_divide(
+                typed(&sides.left, columns)?,
+                typed(right, columns)?,
+                on_zero,
+            )
         }
         Expression::Function(call) if is_plain(call, "add") => {
             two(Operator::Add, &call.args, columns)

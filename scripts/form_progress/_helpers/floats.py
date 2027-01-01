@@ -23,6 +23,7 @@ from scripts.form_progress.constants import (
     BELOW_ZERO,
     BUCKET_FLOAT,
     COSECANT,
+    DIGITS,
     DIGITS_THEN_DIVIDE,
     DIVIDE_BY_ZERO,
     ERROR,
@@ -48,6 +49,7 @@ from scripts.form_progress.constants import (
     NEGATE_FLOAT,
     NEGATIVE_ROOT,
     NULL_BELOW_ZERO,
+    NULL_ON_ZERO,
     NULL_OR_ZERO,
     NULL_PAST,
     NULLS,
@@ -57,9 +59,11 @@ from scripts.form_progress.constants import (
     POWER,
     REPLACE_FLOAT,
     REPLACES,
+    ROUND_DECIMALS,
     ROUND_FLOAT,
     ROUNDING,
     RULE,
+    SAFE_ON_ZERO,
     SIGN,
     SIGN_FLOAT,
     SKIPPED,
@@ -70,6 +74,7 @@ from scripts.form_progress.constants import (
     WORKED_OUT,
     WRAPPED,
     ZERO,
+    ZERO_EVEN_FOR_NULL,
 )
 from scripts.form_progress.exceptions import UnsupportedColumnsError
 from scripts.form_progress.main.judging.is_within import is_within
@@ -83,6 +88,7 @@ from scripts.form_requirements.constants import GAMMA_IS_ONE, NEAREST
 from scripts.form_requirements.main.floats.as_float import as_float
 from scripts.form_requirements.main.floats.float_result import float_result
 from scripts.form_requirements.main.floats.maths_result import maths_result
+from scripts.form_requirements.main.roundings.rounded_decimals import rounded_decimals
 from scripts.form_requirements.models import (
     DecimalType,
     FloatResult,
@@ -182,6 +188,13 @@ def worked_float(
         kept: list[float] = numbers if _answers_beside_null(step=operand, sides=sides) else []
         found_first: float | None = _first_extreme(step=operand, numbers=kept)
         return WorkedFloat(number=found_first, errors=errors, past=past, too_large=too_large)
+    if operand.operation == FLOAT_DIVIDE and _is_safe_on_zero(step=operand, sides=sides):
+        return WorkedFloat(
+            number=None if operand.settings[ON_ZERO] == NULL_ON_ZERO else 0.0,
+            errors=errors,
+            past=past,
+            too_large=too_large,
+        )
     if len(numbers) != len(sides):
         return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
     if operand.operation in (AS_FLOAT, NEGATE_FLOAT):
@@ -199,12 +212,8 @@ def worked_float(
             too_large=too_large,
         )
     if operand.operation == SQUARE_ROOT:
-        if numbers[0] < 0 and operand.settings[BELOW_ZERO] == ERROR:
-            errors |= {NEGATIVE_ROOT}
-            return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
-        if numbers[0] < 0 and operand.settings[BELOW_ZERO] == NULL_BELOW_ZERO:
-            return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
-        root: float = math.nan if numbers[0] < 0 else math.sqrt(numbers[0])
+        root, root_errors = _root(step=operand, number=numbers[0])
+        errors |= root_errors
         return WorkedFloat(number=root, errors=errors, past=past, too_large=too_large)
     if operand.operation == POWER:
         power, failure = power_answer(step=operand, base=numbers[0], exponent=numbers[1], kind=kind)
@@ -229,13 +238,9 @@ def worked_float(
             past=past or found_maths.past,
             too_large=too_large,
         )
-    if operand.operation == ROUND_FLOAT:
-        rounded: float = rounded_float(
-            value=numbers[0],
-            rounding=operand.settings[ROUNDING],
-            keeps_sign=operand.settings[ZERO] == KEEPS_SIGN,
-        )
-        return WorkedFloat(number=rounded, errors=errors, past=past, too_large=too_large)
+    if operand.operation in (ROUND_FLOAT, ROUND_DECIMALS):
+        cut: float = _rounded(step=operand, number=numbers[0])
+        return WorkedFloat(number=cut, errors=errors, past=past, too_large=too_large)
     if operand.operation == FLOAT_DIVIDE and _fails_on_zero(step=operand, numbers=numbers):
         errors |= {DIVIDE_BY_ZERO}
         return WorkedFloat(number=None, errors=errors, past=past, too_large=too_large)
@@ -249,6 +254,26 @@ def worked_float(
     return WorkedFloat(
         number=found.number, errors=errors, past=past or found.past, too_large=too_large
     )
+
+
+def _root(*, step: Step, number: float) -> tuple[float | None, frozenset[str]]:
+    """A square root. Below zero it fails, is NULL or is NaN, as the step says."""
+    if number >= 0 or math.isnan(number):
+        return math.sqrt(number), frozenset()
+    if step.settings[BELOW_ZERO] == ERROR:
+        return None, frozenset({NEGATIVE_ROOT})
+    return None if step.settings[BELOW_ZERO] == NULL_BELOW_ZERO else math.nan, frozenset()
+
+
+def _rounded(*, step: Step, number: float) -> float:
+    """To a whole number, or to decimals as the warehouse's own function does it."""
+    keeps_sign: bool = step.settings[ZERO] == KEEPS_SIGN
+    if step.operation == ROUND_FLOAT:
+        return rounded_float(value=number, rounding=step.settings[ROUNDING], keeps_sign=keeps_sign)
+    cut: float = rounded_decimals(
+        value=number, decimals=step.settings[DIGITS], rule=step.settings[RULE]
+    )
+    return cut if cut or keeps_sign else 0.0
 
 
 def _bounds_reached(*, step: Step, number: float | None) -> float | None:
@@ -420,6 +445,15 @@ def _fails_on_zero(*, step: Step, numbers: list[float]) -> bool:
     return divisor == 0 and (
         setting == ERROR or (setting == ERROR_UNLESS_NAN and not math.isnan(dividend))
     )
+
+
+def _is_safe_on_zero(*, step: Step, sides: list[WorkedFloat]) -> bool:
+    """Whether a divide gives NULL or 0 here for its divisor. NULL over anything is NULL."""
+    dividend, divisor = (side.number for side in sides)
+    setting: str = step.settings[ON_ZERO]
+    if dividend is None or setting not in SAFE_ON_ZERO:
+        return False
+    return divisor == 0 or (divisor is None and setting == ZERO_EVEN_FOR_NULL)
 
 
 def _is_null_past(*, step: Step, number: float) -> bool:

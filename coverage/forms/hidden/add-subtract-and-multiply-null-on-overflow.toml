@@ -15,3 +15,39 @@ answers = "3f573efd7c6bfb4ce1ee54199f030932c6205ff47998654b85760e2c501980b1"
 source = "4634d9ecb9a0b5407011dacdcfae285bfafb2bf885284c9d4b17d7e8cfe7e471"
 readers = { "databricks" = { read = 1 } }
 directions = { "databricks to snowflake" = { exact = 1 }, "databricks to databricks" = { exact = 1 }, "databricks to bigquery" = { exact = 1 }, "databricks to postgres" = { exact = 1 }, "databricks to clickhouse" = { exact = 1 }, "databricks to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "240d73fcd51775b088d609e177889bf3d6e11adf70dfb9cd898b2c2d619cbd25"
+head = "3800b22ec5bd49df21951d5d4f32646804880fe4"
+outcome = "passed"
+problems = 0
+made = "754b21e0a0231f00184143cca41a256b9db9ac5e1d1391e1040df4d669a99fde"
+answers = "3f573efd7c6bfb4ce1ee54199f030932c6205ff47998654b85760e2c501980b1"
+source = "445b4fe44a12dbddedcf8e5c1bc224172f9761c24fa4abd7652f96e1baed9d38"
+readers = { "databricks" = { read = 1 } }
+directions = { "databricks to snowflake" = { exact = 1 }, "databricks to databricks" = { exact = 1 }, "databricks to bigquery" = { exact = 1 }, "databricks to postgres" = { exact = 1 }, "databricks to clickhouse" = { exact = 1 }, "databricks to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "240d73fcd51775b088d609e177889bf3d6e11adf70dfb9cd898b2c2d619cbd25"
+head = "89ca0267f6b1fbbd81980e7fa90af4db3813b40e"
+outcome = "passed"
+problems = 0
+made = "754b21e0a0231f00184143cca41a256b9db9ac5e1d1391e1040df4d669a99fde"
+answers = "3f573efd7c6bfb4ce1ee54199f030932c6205ff47998654b85760e2c501980b1"
+source = "91605d1bb6bc5fb239926f1239fe8b0738f287fcc2c76cbc43eb75afa91109fe"
+readers = { "databricks" = { read = 1 } }
+directions = { "databricks to snowflake" = { exact = 1 }, "databricks to databricks" = { exact = 1 }, "databricks to bigquery" = { exact = 1 }, "databricks to postgres" = { exact = 1 }, "databricks to clickhouse" = { exact = 1 }, "databricks to duckdb" = { exact = 1 } }
+
+[[entry]]
+kind = "result"
+sealed = "240d73fcd51775b088d609e177889bf3d6e11adf70dfb9cd898b2c2d619cbd25"
+head = "63c42c3147c621fb411ddf2ec736e436fd5c2141"
+outcome = "passed"
+problems = 0
+made = "754b21e0a0231f00184143cca41a256b9db9ac5e1d1391e1040df4d669a99fde"
+answers = "3f573efd7c6bfb4ce1ee54199f030932c6205ff47998654b85760e2c501980b1"
+source = "c976b4466de31633825e6387cb3353b5d56a831bbefa52072cae44b9a5e240b7"
+readers = { "databricks" = { read = 1 } }
+directions = { "databricks to snowflake" = { exact = 1 }, "databricks to databricks" = { exact = 1 }, "databricks to bigquery" = { exact = 1 }, "databricks to postgres" = { exact = 1 }, "databricks to clickhouse" = { exact = 1 }, "databricks to duckdb" = { exact = 1 } }

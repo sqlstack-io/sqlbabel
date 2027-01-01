@@ -6,7 +6,7 @@ use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Operation, Rounding};
 use sqlbabel_tree::tree::models::{Node, Unread};
 
-use crate::expressions::_helpers::numbers::float::{float_operation, is_float};
+use crate::expressions::_helpers::numbers::float::{float_divide, is_float};
 use crate::expressions::_helpers::operators::hidden::between;
 use crate::expressions::_helpers::reading::typed::is_plain;
 use crate::expressions::models::Kind;
@@ -24,8 +24,13 @@ pub(crate) fn divide(
     (right, right_kind): (Node, Kind),
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
-    if is_float(None, left_kind, right_kind) && on_zero == OnZero::Error {
-        return float_operation(None, (left, left_kind), (right, right_kind));
+    if on_zero != OnZero::Error
+        && matches!(right_kind, Kind::Decimal(divisor) if divisor.scale == MAX_PRECISION)
+    {
+        return Err(Unread::UnsupportedTypes);
+    }
+    if is_float(None, left_kind, right_kind) {
+        return float_divide((left, left_kind), (right, right_kind), on_zero);
     }
     let (Some(dividend), Some(divisor)) = (
         decimal(left_kind, right_kind),
@@ -33,9 +38,6 @@ pub(crate) fn divide(
     ) else {
         return Err(Unread::UnsupportedTypes);
     };
-    if on_zero != OnZero::Error && divisor.scale == MAX_PRECISION {
-        return Err(Unread::UnsupportedTypes);
-    }
     let result = quotient(dividend, divisor);
     let node = between(
         Operation::ExactDivide {

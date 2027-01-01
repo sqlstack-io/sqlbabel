@@ -6,7 +6,7 @@ use sqlbabel_tree::operations::models::{DecimalType, DivideResult, OnZero, Opera
 use sqlbabel_tree::tree::models::{Node, Unread};
 
 use crate::expressions::_helpers::functions::round::is_plain;
-use crate::expressions::_helpers::numbers::float::{float_operation, is_float};
+use crate::expressions::_helpers::numbers::float::{float_divide, is_float};
 use crate::expressions::_helpers::numbers::whole::whole_sides;
 use crate::expressions::_helpers::operators::hidden::between;
 use crate::expressions::_helpers::operators::whole_divide::{Asked, whole_divide};
@@ -17,8 +17,8 @@ pub(crate) fn divide(
     (right, right_kind): (Node, Kind),
     on_zero: OnZero,
 ) -> Result<(Node, Kind), Unread> {
-    if is_float(left_kind, right_kind) && on_zero == OnZero::Error {
-        return float_operation(None, (left, left_kind), (right, right_kind));
+    if is_float(left_kind, right_kind) {
+        return float_divide((left, left_kind), (right, right_kind), on_zero);
     }
     if whole_sides(left_kind, right_kind).is_some() {
         return whole_divide(

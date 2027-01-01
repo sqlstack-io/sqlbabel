@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
-    DivideResult, OnZero, Operation, PastRounding, PastType, Steps,
+    DivideResult, FloatOnZero, OnZero, Operation, PastFloat, PastRounding, PastType, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -75,11 +75,17 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         } => whole_function(operation),
         Operation::Sign { .. } | Operation::FloatSign { .. } => sign(operation),
         Operation::FloatArithmetic { operator, past, .. } => float_arithmetic(operator, past),
+        Operation::FloatDivide {
+            on_zero: FloatOnZero::Null | FloatOnZero::Zero | FloatOnZero::ZeroEvenIfDivisorNull,
+            past: PastFloat::InfinityOrZero | PastFloat::ErrorOrZero | PastFloat::Error,
+            ..
+        } => safe_divide(operation, recipe, zero),
         Operation::FloatDivide { on_zero, past, .. } => float_divide(on_zero, past),
         Operation::FloatCheck { .. }
         | Operation::TruthAsNumber(_)
         | Operation::FloatReplace { .. }
         | Operation::FloatRound { .. }
+        | Operation::FloatRoundDecimals { .. }
         | Operation::Power(_)
         | Operation::Maths(_)
         | Operation::ListLength { .. }

@@ -41,13 +41,14 @@ fn can_fail(node: &Node) -> bool {
         Operation::FloatArithmetic { past, .. } => *past == PastFloat::InfinityOrZero,
         Operation::FloatDivide { on_zero, past, .. } => {
             *past == PastFloat::InfinityOrZero
-                && (*on_zero == FloatOnZero::InfinityOrNan
+                && (!matches!(on_zero, FloatOnZero::Error | FloatOnZero::ErrorUnlessNan)
                     || operands.get(1).is_some_and(is_nonzero_number))
         }
         Operation::FloatNegate(_)
         | Operation::FloatAbsolute(_)
         | Operation::FloatSign { .. }
         | Operation::FloatRound { .. }
+        | Operation::FloatRoundDecimals { .. }
         | Operation::FloatReplace { .. }
         | Operation::SquareRoot(BelowZero::Nan | BelowZero::Null)
         | Operation::ToFloat { .. }

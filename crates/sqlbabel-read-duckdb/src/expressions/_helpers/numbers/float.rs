@@ -1,8 +1,9 @@
 //! Floating point: `+`, `-`, `*`, `/` and a minus sign.
 
+use sqlbabel_tree::operations::main::sql::float_on_zero::float_on_zero;
 use sqlbabel_tree::operations::models::{
-    FloatOnZero, FloatSource, FloatWidth, NumberType, Operation, Operator, PastFloat, Rounding,
-    ToFloatRule, ZeroSign,
+    DecimalsRule, FloatOnZero, FloatSource, FloatWidth, NumberType, OnZero, Operation, Operator,
+    PastFloat, Rounding, ToFloatRule, ZeroSign,
 };
 use sqlbabel_tree::tree::models::{Node, Unread};
 
@@ -10,33 +11,52 @@ use crate::expressions::_helpers::numbers::whole::written_type;
 use crate::expressions::_helpers::operators::hidden::between;
 use crate::expressions::models::Kind;
 
+/// The most decimals a floating-point number is rounded to here.
+const MOST_FLOAT_DECIMALS: u8 = 9;
+
 /// Whether an operation works in floating point: when either side is, and in every `/`. `operator` is `None` for a divide.
 pub(crate) fn is_float(operator: Option<Operator>, left: Kind, right: Kind) -> bool {
     operator.is_none() || matches!(left, Kind::Float(_)) || matches!(right, Kind::Float(_))
 }
 
-/// The operation in floating point, or a divide when there is no `operator`. The other side becomes floating point first.
-pub(crate) fn float_operation(
-    operator: Option<Operator>,
+/// `+`, `-` or `*` in floating point. The other side becomes floating point first.
+pub(crate) fn float_arithmetic(
+    operator: Operator,
     (left, left_kind): (Node, Kind),
     (right, right_kind): (Node, Kind),
 ) -> Result<(Node, Kind), Unread> {
     let width = width(left_kind, right_kind);
     let past = PastFloat::InfinityOrZero;
-    let operation = match operator {
-        Some(operator) => Operation::FloatArithmetic {
+    let node = between(
+        Operation::FloatArithmetic {
             operator,
             width,
             past,
         },
-        None => Operation::FloatDivide {
+        to_float(left, left_kind, width)?,
+        to_float(right, right_kind, width)?,
+    );
+    Ok((node, Kind::Float(width)))
+}
+
+/// A divide in floating point, with what the SQL around it asks for on zero. In 32 bits one that gives NULL on zero is not read yet.
+pub(crate) fn float_divide(
+    (left, left_kind): (Node, Kind),
+    (right, right_kind): (Node, Kind),
+    on_zero: OnZero,
+) -> Result<(Node, Kind), Unread> {
+    let width = width(left_kind, right_kind);
+    let past = PastFloat::InfinityOrZero;
+    let on_zero = float_on_zero(on_zero, FloatOnZero::InfinityOrNan);
+    if width != FloatWidth::Double && on_zero != FloatOnZero::InfinityOrNan {
+        return Err(Unread::UnsupportedTypes);
+    }
+    let node = between(
+        Operation::FloatDivide {
             width,
-            on_zero: FloatOnZero::InfinityOrNan,
+            on_zero,
             past,
         },
-    };
-    let node = between(
-        operation,
         to_float(left, left_kind, width)?,
         to_float(right, right_kind, width)?,
     );
@@ -50,6 +70,29 @@ pub(crate) fn float_negate(value: Node, width: FloatWidth) -> (Node, Kind) {
         operands: vec![value],
     };
     (node, Kind::Float(width))
+}
+
+/// Rounding to decimals, halves away from zero. Up to 9 decimals of a 64-bit number were measured.
+pub(crate) fn float_round_decimals(
+    value: Node,
+    width: FloatWidth,
+    digits: i8,
+) -> Result<(Node, Kind), Unread> {
+    let decimals = match (width, u8::try_from(digits)) {
+        (FloatWidth::Double, Ok(decimals)) if (1..=MOST_FLOAT_DECIMALS).contains(&decimals) => {
+            decimals
+        }
+        _ => return Err(Unread::UnsupportedTypes),
+    };
+    let node = Node::Operation {
+        operation: Operation::FloatRoundDecimals {
+            decimals,
+            rule: DecimalsRule::Product,
+            zero: ZeroSign::Kept,
+        },
+        operands: vec![value],
+    };
+    Ok((node, Kind::Float(width)))
 }
 
 /// Rounding to a whole number. Zero keeps its sign. 32-bit numbers are not read yet.

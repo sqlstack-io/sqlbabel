@@ -97,6 +97,7 @@ TOWARD_ZERO: str = "toward zero"
 DOWN: str = "down"
 UP: str = "up"
 HALVES_TESTED: int = 8
+PRODUCTS_TESTED: tuple[int, ...] = (0, 1, 2, 3, 28, 100, 111, 267, 1999, 10_007, 123_456_789)
 LONG_SIDE: str = "long side of a right triangle"
 LOG_OF_ONE_PLUS: str = "logarithm of 1 plus a number"
 SECANT: str = "secant"
@@ -219,3 +220,10 @@ LONG_LISTS: tuple[tuple[str, str, int], ...] = (
     ("1", "1.1102230246251565e-16", 200),
     ("1", "1.0536712127723509e-08", 200),
 )
+EXACT_NUMBER: str = "the exact number"
+SHORTEST_TEXT: str = "the shortest text"
+PRODUCT_RULE: str = "the product"
+NEAREST_PRODUCT: str = "the nearest product"
+DIGITS_BESIDE_HALVES: tuple[int, ...] = (3, 8, 15, 16, 17)
+HALVES_EACH: int = 12
+SPREAD: int = 7_368_787

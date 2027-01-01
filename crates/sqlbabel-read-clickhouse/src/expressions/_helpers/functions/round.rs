@@ -8,7 +8,7 @@ use sqlbabel_tree::operations::models::{DecimalType, Operation, PastRounding, Ro
 use sqlbabel_tree::tree::main::may_pass_digits::may_pass_digits;
 use sqlbabel_tree::tree::models::{Node, TypedColumn, Unread};
 
-use crate::expressions::_helpers::numbers::float::float_round;
+use crate::expressions::_helpers::numbers::float::{float_round, float_round_decimals};
 use crate::expressions::_helpers::numbers::whole::whole_round;
 use crate::expressions::_helpers::operators::divide::stored_digits;
 use crate::expressions::_helpers::reading::typed::{is_plain, typed};
@@ -29,7 +29,7 @@ const FUNCTIONS: [(&str, Rounding); 7] = [
     ("truncate", Rounding::TowardZero),
 ];
 
-/// ClickHouse tells upper case from lower only in some names, and its own spellings are read here. In 128 bits a calculated number past 38 digits can round to one of the other sign without an error, which the tree says. `trunc` does not do that, and nor do 32 and 64 bits.
+/// In 128 bits a calculated number past 38 digits can round to one of the other sign without an error, which the tree says. `trunc` does not do that, and nor do 32 and 64 bits.
 pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, Kind), Unread> {
     let (_, rounding) = FUNCTIONS
         .into_iter()
@@ -45,6 +45,9 @@ pub(crate) fn round(call: &Function, columns: &[TypedColumn]) -> Result<(Node, K
         Kind::Decimal(decimal) => decimal,
         Kind::Whole(whole) => return whole_round(node, whole, digits, rounding),
         Kind::Float(width) if digits == 0 => return float_round(node, width, rounding),
+        Kind::Float(width) if rounding == Rounding::HalfAwayFromZero => {
+            return float_round_decimals(node, width, digits);
+        }
         _ => return Err(Unread::UnsupportedTypes),
     };
     exact_rounded(decimal, digits, rounding).ok_or(Unread::Unsupported)?;
