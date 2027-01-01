@@ -12,7 +12,7 @@ pub const NULL_OVER_ZERO: KnownDifference = KnownDifference {
 /// Databricks's `try_` functions and BigQuery's `SAFE_` ones do not fail when an answer is too large.
 pub const NULL_WHEN_LARGE: KnownDifference = KnownDifference {
     name: "NULL for an answer too large",
-    reason: "Databricks's `try_` functions and BigQuery's `SAFE_` ones, such as `try_divide` and `SAFE_ADD`, give NULL when an answer is too large for its type. The SQL here fails on such an answer, or returns the right number where its own type holds it.",
+    reason: "Databricks's `try_` functions, BigQuery's `SAFE_` ones and DuckDB's `TRY`, such as `try_divide` and `SAFE_ADD`, give NULL when an answer is too large for its type. The SQL here fails on such an answer, or returns the right number where its own type holds it.",
     largest_gap: "none: no number changes, but NULL can become an error or the right number",
 };
 

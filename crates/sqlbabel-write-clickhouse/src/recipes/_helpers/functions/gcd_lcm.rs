@@ -31,7 +31,7 @@ pub(crate) fn gcd_lcm(operation: Operation) -> Option<Vec<Piece>> {
                 CommonOf::Multiple => "lcm(#, @)",
             })
         }),
-        CommonFails::Never if past == PastType::Wraps || left.bits.max(right.bits) > MOST_BITS => {
+        CommonFails::Never if past != PastType::Error || left.bits.max(right.bits) > MOST_BITS => {
             None
         }
         CommonFails::Never => accurate_cast(

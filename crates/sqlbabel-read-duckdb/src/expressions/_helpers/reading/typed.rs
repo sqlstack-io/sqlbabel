@@ -11,6 +11,7 @@ use sqlbabel_tree::tree::models::{
 };
 
 use crate::expressions::_helpers::functions::absolute::{absolute, sign};
+use crate::expressions::_helpers::functions::any_failure;
 use crate::expressions::_helpers::functions::count_bits::count_bits;
 use crate::expressions::_helpers::functions::extreme;
 use crate::expressions::_helpers::functions::float_check;
@@ -35,6 +36,9 @@ pub(crate) fn typed(
     expression: &Expression,
     columns: &[TypedColumn],
 ) -> Result<(Node, Kind), Unread> {
+    if let Some(value) = any_failure::asked(expression) {
+        return any_failure::any_failure(typed(value, columns)?);
+    }
     if let Some((asked, left, right)) = asked(expression) {
         let (right, on_zero) = divisor(right, OnZero::Error);
         return whole_divide(

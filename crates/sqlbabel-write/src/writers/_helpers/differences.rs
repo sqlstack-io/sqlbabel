@@ -472,6 +472,12 @@ fn is_null_when_large(operation: Operation) -> bool {
         } | Operation::Round {
             past: PastRounding::Null,
             ..
+        } | Operation::WholeRound {
+            past: PastRounding::Null,
+            ..
+        } | Operation::Common {
+            past: PastType::Null,
+            ..
         } | Operation::FloatArithmetic {
             past: PastFloat::NullOrZero,
             ..
@@ -500,8 +506,13 @@ fn fails_when_large(operation: Operation, operands: &[Node], target: Target) -> 
         Operation::Arithmetic { steps, .. } if *steps == Steps::ExactOrNull => {
             *steps = Steps::Exact;
         }
-        Operation::Round { past, .. } if *past == PastRounding::Null => {
+        Operation::Round { past, .. } | Operation::WholeRound { past, .. }
+            if *past == PastRounding::Null =>
+        {
             *past = PastRounding::Error;
+        }
+        Operation::Common { past, .. } if *past == PastType::Null => {
+            *past = PastType::Error;
         }
         Operation::FloatArithmetic { past, .. } | Operation::Power(PowerRules { past, .. })
             if *past == PastFloat::NullOrZero =>
