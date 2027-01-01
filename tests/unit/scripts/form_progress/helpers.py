@@ -337,30 +337,3 @@ def is_excused(*, requirement: Requirement, test_case: TooLargeTestCase) -> bool
     return is_null_when_large(
         requirement=requirement, row=test_case.row, pair=(test_case.own, test_case.theirs)
     )
-
-
-def decimal_divide_entry(
-    *, warehouse: str, operation: str, on_left: bool, mark: str, steps: str = ""
-) -> str:
-    """A divide or remainder of 38 digits with a doubled column on one side."""
-    column: str = "a" if on_left else "b"
-    doubled: str = f'{{ operation = "add", operands = ["{column}", "{column}"]{steps} }}'
-    sides: str = f'{doubled}, "b"' if on_left else f'"a", {doubled}'
-    setting: str = (
-        'sign = "the dividend\'s"'
-        if operation == "remainder"
-        else 'rounding = "half away from zero"'
-    )
-    decimals: int = 0 if operation == "remainder" else 6
-    return f"""
-[[requirement]]
-warehouse = "{warehouse}"
-features = ["divide"]
-sql = "{operation} {column}"
-operation = "{operation}"
-operands = [{sides}]
-{setting}
-on_zero = "NULL"
-hides = "{mark}"
-types = [{{ a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, {decimals}] }}]
-"""

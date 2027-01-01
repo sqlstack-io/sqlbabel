@@ -9,32 +9,40 @@ from scripts.form_progress.main.judging.missed_failure import missed_failure
 from scripts.form_progress.main.judging.true_to_tree import is_true_to_tree
 from scripts.form_progress.types import Answer
 from tests.unit.scripts.form_progress._test_types import FloatRowTestCase, MissedFailureTestCase
-from tests.unit.scripts.form_progress.helpers import decimal_divide_entry, direction_of
+from tests.unit.scripts.form_progress.helpers import direction_of
 
-_HELD: str = ', steps = "exact, held in 128 bits"'
-_SNOWFLAKE_MARK: str = "beside zero or NULL"
-
-
+_ENTRY: str = """
+[[requirement]]
+warehouse = "{warehouse}"
+features = ["divide"]
+sql = "{sql}"
+operation = "{operation}"
+operands = [{operands}]
+on_zero = "NULL"
+types = [{{ a = [38, 0], b = [38, 0], inner = [38, 0], result = [38, 0] }}]
+"""
+_REMAINDER: str = _ENTRY + 'sign = "the dividend\'s"\nhides = "beside NULL"\n'
+_DIVIDE: str = _ENTRY + 'rounding = "half away from zero"\nhides = "beside NULL"\n'
+_SNOWFLAKE: str = _ENTRY + 'rounding = "half away from zero"\nhides = "beside zero or NULL"\n'
+_LEFT: str = '{ operation = "add", operands = ["a", "a"] }, "b"'
+_RIGHT: str = '"a", { operation = "add", operands = ["b", "b"] }'
+_HELD: str = '{ operation = "add", operands = ["a", "a"], steps = "exact, held in 128 bits" }, "b"'
 _REST_LEFT, _REST_RIGHT, _DIVIDE_LEFT, _DIVIDE_RIGHT, _HELD_LEFT = parse_requirements(
     'form = "Remainder"\n'
-    + decimal_divide_entry(
-        warehouse="databricks", operation="remainder", on_left=True, mark="beside NULL"
+    + _REMAINDER.format(
+        warehouse="databricks", sql="(a + a) % b", operation="remainder", operands=_LEFT
     )
-    + decimal_divide_entry(
-        warehouse="databricks", operation="remainder", on_left=False, mark="beside NULL"
+    + _REMAINDER.format(
+        warehouse="databricks", sql="a % (b + b)", operation="remainder", operands=_RIGHT
     )
-    + decimal_divide_entry(
-        warehouse="databricks", operation="exact divide", on_left=True, mark="beside NULL"
+    + _DIVIDE.format(
+        warehouse="databricks", sql="(a + a) / b", operation="exact divide", operands=_LEFT
     )
-    + decimal_divide_entry(
-        warehouse="databricks", operation="exact divide", on_left=False, mark="beside NULL"
+    + _DIVIDE.format(
+        warehouse="databricks", sql="a / (b + b)", operation="exact divide", operands=_RIGHT
     )
-    + decimal_divide_entry(
-        warehouse="snowflake",
-        operation="exact divide",
-        on_left=True,
-        mark=_SNOWFLAKE_MARK,
-        steps=_HELD,
+    + _SNOWFLAKE.format(
+        warehouse="snowflake", sql="(a + a) / b", operation="exact divide", operands=_HELD
     )
 )
 _JUST_FITS: str = "4" + "9" * 37
