@@ -41,6 +41,7 @@ pub fn operation_name(operation: Operation) -> &'static str {
         Operation::WholeDivide { .. } => "whole-number divide",
         Operation::Remainder { .. } => "remainder",
         Operation::WholeToDecimal { .. } => "whole number as a decimal",
+        Operation::ToDecimal { .. } => "cast to a decimal",
         Operation::FloatArithmetic { operator, .. } => match operator {
             Operator::Add => "add floating-point numbers",
             Operator::Subtract => "subtract floating-point numbers",

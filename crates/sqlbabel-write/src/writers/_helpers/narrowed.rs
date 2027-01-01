@@ -537,6 +537,15 @@ pub(crate) fn on_written_types(operation: Operation, operands: &[Node]) -> Opera
             value: whole_written(0, value),
             result,
         },
+        Operation::ToDecimal {
+            value,
+            result,
+            null,
+        } => Operation::ToDecimal {
+            value: number_written(0, value),
+            result,
+            null,
+        },
         Operation::ToWhole {
             value,
             result,
@@ -646,7 +655,8 @@ pub(crate) fn written_type(node: &Node) -> Option<DecimalType> {
             result: NumberType::Decimal(result),
             ..
         }
-        | Operation::WholeToDecimal { result, .. } => Some(result),
+        | Operation::WholeToDecimal { result, .. }
+        | Operation::ToDecimal { result, .. } => Some(result),
         Operation::Negate { value, .. } => Some(value),
         Operation::ExactDivide { .. }
         | Operation::WholeDivide { .. }

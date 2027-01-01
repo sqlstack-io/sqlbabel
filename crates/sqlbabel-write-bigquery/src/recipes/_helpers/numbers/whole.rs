@@ -9,9 +9,11 @@ use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, Round
 use sqlbabel_tree::writing::models::Piece;
 
 use crate::recipes::_helpers::functions::round::rounded;
-use crate::recipes::_helpers::operators::exact_divide::fits_numeric;
+use crate::recipes::_helpers::operators::exact_divide::{fits_bignumeric, fits_numeric};
 use crate::recipes::main::column_type::column_type;
 
+/// The decimals a BIGNUMERIC holds.
+const BIGNUMERIC_SCALE: u8 = 38;
 /// The largest whole number type.
 const LARGEST: WholeType = WholeType {
     bits: 64,
@@ -130,6 +132,19 @@ pub(crate) fn whole_round(
 }
 
 /// A whole number as an exact decimal.
+/// An exact number as a decimal that holds it. A BIGNUMERIC holds every number of up to 38 digits before the point and 38 after it, and every one of 128 bits.
+pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<Piece>> {
+    let stored = match value {
+        NumberType::Whole(whole) => column_type(whole)?,
+        NumberType::Decimal(_) => value,
+    };
+    let is_stored = stored == NumberType::Decimal(result) && matches!(value, NumberType::Whole(_));
+    if !is_stored && (!fits_bignumeric(result) || result.scale > BIGNUMERIC_SCALE) {
+        return None;
+    }
+    cast(vec![Piece::Operand(0)], NumberType::Decimal(result))
+}
+
 pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Option<Vec<Piece>> {
     column_type(value)?;
     cast(vec![Piece::Operand(0)], NumberType::Decimal(result))

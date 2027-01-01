@@ -15,6 +15,7 @@ use crate::expressions::_helpers::functions::maths::maths;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::{is_plain, round};
 use crate::expressions::_helpers::functions::square_root::{root_sign, square_root};
+use crate::expressions::_helpers::functions::to_decimal;
 use crate::expressions::_helpers::functions::whole_digits;
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
 use crate::expressions::_helpers::operators::divide::divide;
@@ -48,6 +49,9 @@ pub(crate) fn typed(
     }
     if let Some((of, left, right)) = gcd_lcm::asked(expression) {
         return gcd_lcm::gcd_lcm(of, typed(left, columns)?, typed(right, columns)?);
+    }
+    if let Some((value, result)) = to_decimal::asked(expression) {
+        return to_decimal::to_decimal(typed(value, columns)?, result);
     }
     if let Some(asked) = whole_digits::asked(expression) {
         let value = typed(asked.value, columns)?;

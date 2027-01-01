@@ -9,6 +9,9 @@ use crate::recipes::_helpers::functions::round::round;
 use crate::recipes::_helpers::operators::arithmetic::arithmetic;
 use crate::recipes::main::column_type::column_type;
 
+/// The most digits a Snowflake decimal holds.
+const MAX_PRECISION: u8 = 38;
+
 /// The same calculation on numbers without decimals. An answer whose own type has no equal here takes a number that holds every answer. `None` when that needs more than 38 digits.
 pub(crate) fn whole_arithmetic(
     operator: Operator,
@@ -51,6 +54,18 @@ pub(crate) fn whole_round(
 }
 
 /// A whole number as an exact decimal. One that already has that type is left alone.
+/// An exact number as a decimal that holds it. No decimal here has more than 38 digits, so a longer type is refused.
+pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<Piece>> {
+    if result.precision > MAX_PRECISION {
+        return None;
+    }
+    match value {
+        NumberType::Whole(whole) => whole_to_decimal(whole, result),
+        NumberType::Decimal(own) if own == result => Some(vec![Piece::Operand(0)]),
+        NumberType::Decimal(_) => Some(as_number(vec![Piece::Operand(0)], result)),
+    }
+}
+
 pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Option<Vec<Piece>> {
     if stored(value)? == result {
         return Some(vec![Piece::Operand(0)]);

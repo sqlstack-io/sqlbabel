@@ -6,9 +6,11 @@ use sqlbabel_tree::operations::main::sql::digits_sql::digits_sql;
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::operator_sql::operator_sql;
 use sqlbabel_tree::operations::main::sql::step_sql::step_sql;
-use sqlbabel_tree::operations::models::{DecimalType, Operator, Rounding, WholeType};
+use sqlbabel_tree::operations::models::{DecimalType, NumberType, Operator, Rounding, WholeType};
 use sqlbabel_tree::writing::models::Piece;
 
+/// The most digits a DuckDB decimal holds.
+const MAX_PRECISION: u8 = 38;
 /// The most bits a DuckDB whole number has.
 const MAX_BITS: u16 = 128;
 /// The bits of a BIGINT.
@@ -161,6 +163,18 @@ fn called(function: &'static str, value: Vec<Piece>, digits: i8) -> Vec<Piece> {
 }
 
 /// A whole number as an exact decimal.
+/// An exact number as a decimal that holds it. No decimal here has more than 38 digits, so a longer type is refused.
+pub(crate) fn to_decimal(value: NumberType, result: DecimalType) -> Option<Vec<Piece>> {
+    if result.precision > MAX_PRECISION {
+        return None;
+    }
+    Some(if value == NumberType::Decimal(result) {
+        vec![Piece::Operand(0)]
+    } else {
+        whole_to_decimal(result)
+    })
+}
+
 pub(crate) fn whole_to_decimal(result: DecimalType) -> Vec<Piece> {
     vec![
         Piece::Sql("CAST("),

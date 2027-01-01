@@ -192,6 +192,15 @@ pub enum Operation {
         /// The decimal it becomes.
         result: DecimalType,
     },
+    /// An exact number in a decimal type that holds every value of its own, as a cast gives it. It changes no number. A reader rounds one with more decimals first.
+    ToDecimal {
+        /// Its type.
+        value: NumberType,
+        /// The answer's type.
+        result: DecimalType,
+        /// What NULL does.
+        null: CastNull,
+    },
     /// Two floating-point numbers of one width added, subtracted or multiplied, and rounded once to that width, as IEEE 754 says.
     FloatArithmetic {
         /// Which of the three.
@@ -294,7 +303,7 @@ pub enum Operation {
     MayHideFailure(Hides),
 }
 
-/// What `ToWhole` does with NULL.
+/// What `ToWhole` and `ToDecimal` do with NULL.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CastNull {
     /// It stays NULL.

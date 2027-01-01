@@ -3,7 +3,7 @@
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::safe_divide::safe_divide;
 use sqlbabel_tree::operations::models::{
-    DivideResult, OnZero, Operation, PastRounding, PastType, Steps,
+    CastNull, DivideResult, OnZero, Operation, PastRounding, PastType, Steps,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -14,7 +14,7 @@ use crate::recipes::_helpers::functions::sign::{float_sign, sign};
 use crate::recipes::_helpers::functions::whole_function::whole_function;
 use crate::recipes::_helpers::numbers::float::{float_arithmetic, float_divide, to_float};
 use crate::recipes::_helpers::numbers::whole::{
-    whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
+    to_decimal, whole_arithmetic, whole_negate, whole_round, whole_to_decimal,
 };
 use crate::recipes::_helpers::operators::arithmetic::arithmetic;
 use crate::recipes::_helpers::operators::exact_divide::{exact_divide, zero};
@@ -105,6 +105,12 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
             past: PastRounding::Error,
         } => whole_round(value, digits, rounding, result),
         Operation::WholeToDecimal { value, result } => whole_to_decimal(value, result),
+        Operation::ToDecimal {
+            value,
+            result,
+            null: CastNull::Null,
+        } => to_decimal(value, result),
+        Operation::ToDecimal { .. } => None,
         Operation::WholeDivide {
             dividend,
             divisor,

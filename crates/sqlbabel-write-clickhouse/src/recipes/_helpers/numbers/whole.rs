@@ -6,7 +6,8 @@ use sqlbabel_tree::operations::main::exact::rounds_past::rounds_past;
 use sqlbabel_tree::operations::main::sql::filled::filled;
 use sqlbabel_tree::operations::main::sql::operator_sql::operator_sql;
 use sqlbabel_tree::operations::models::{
-    DecimalType, Operation, Operator, PastRounding, PastType, Rounding, WholeType,
+    CastNull, DecimalType, NumberType, Operation, Operator, PastRounding, PastType, Rounding,
+    WholeType,
 };
 use sqlbabel_tree::writing::models::Piece;
 
@@ -15,6 +16,8 @@ use crate::recipes::_helpers::numbers::safe::{safe_arithmetic, safe_negate};
 
 /// ClickHouse's own answers grow no further than this many bits.
 const LARGEST_GROWN: u16 = 64;
+/// The most digits a decimal holds.
+const MAX_PRECISION: u8 = 76;
 /// The most bits of a whole number that ClickHouse casts to a decimal.
 const LARGEST_CAST: u16 = 64;
 
@@ -69,7 +72,36 @@ pub(crate) fn whole(operation: Operation) -> Option<Vec<Piece>> {
             ..
         } => Some(rounded(vec![Piece::Operand(0)], digits, rounding)),
         Operation::WholeToDecimal { value, result } => Some(whole_to_decimal(value, result)),
+        Operation::ToDecimal {
+            value,
+            result,
+            null,
+        } => to_decimal(value, result, null),
         _ => None,
+    }
+}
+
+/// An exact number as a decimal that holds it, of up to 76 digits. A cast to a type that is not `Nullable` fails on NULL, and there is none of a whole number of more than 64 bits.
+fn to_decimal(value: NumberType, result: DecimalType, null: CastNull) -> Option<Vec<Piece>> {
+    if result.precision > MAX_PRECISION {
+        return None;
+    }
+    let bits = match value {
+        NumberType::Whole(whole) => whole.bits,
+        NumberType::Decimal(_) => 0,
+    };
+    match null {
+        CastNull::Null => Some(number_to_decimal(bits, result)),
+        CastNull::Error if bits <= LARGEST_CAST => Some(vec![
+            Piece::Sql("CAST("),
+            Piece::Operand(0),
+            Piece::Sql(", 'Decimal("),
+            Piece::Number(result.precision.into()),
+            Piece::Sql(","),
+            Piece::Number(result.scale.into()),
+            Piece::Sql(")')"),
+        ]),
+        CastNull::Error | CastNull::NullOrError => None,
     }
 }
 
@@ -201,7 +233,12 @@ fn whole_round(
 
 /// A whole number as an exact decimal. ClickHouse has no cast for one of more than 64 bits, but converts it itself beside a decimal, here zero. Without decimals, as every whole number is read, that fails when it does not fit.
 pub(crate) fn whole_to_decimal(value: WholeType, result: DecimalType) -> Vec<Piece> {
-    let mut pieces = if value.bits > LARGEST_CAST {
+    number_to_decimal(value.bits, result)
+}
+
+/// A whole number of this many bits, or a decimal for 0, as a decimal where NULL stays NULL.
+fn number_to_decimal(bits: u16, result: DecimalType) -> Vec<Piece> {
+    let mut pieces = if bits > LARGEST_CAST {
         vec![
             Piece::Operand(0),
             Piece::Sql(" + CAST(0, 'Nullable(Decimal("),

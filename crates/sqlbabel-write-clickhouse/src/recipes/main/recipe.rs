@@ -111,7 +111,8 @@ pub fn recipe(operation: Operation) -> Option<Vec<Piece>> {
         | Operation::WholeNegate { .. }
         | Operation::WholeAbsolute { .. }
         | Operation::WholeRound { .. }
-        | Operation::WholeToDecimal { .. } => whole(operation),
+        | Operation::WholeToDecimal { .. }
+        | Operation::ToDecimal { .. } => whole(operation),
         Operation::WholeDivide {
             on_zero: OnZero::Error | OnZero::ErrorEvenIfDividendNull,
             ..

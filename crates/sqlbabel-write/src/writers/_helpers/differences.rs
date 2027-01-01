@@ -184,6 +184,7 @@ fn settle_inside(
     written = without_needless_null(written, &operands);
     if !inside {
         written = extreme_of_decimals(written);
+        written = in_fewest_digits(written, recipe);
     }
     if (recipe(written).is_none() || wastes_digits(written, target.warehouse))
         && let Some(other) = tightened(written)
@@ -569,7 +570,7 @@ fn answers_every_number(
 /// The same cast that keeps NULL, when `operation` fails on it and `target` has no such cast.
 fn keeps_null(operation: Operation, target: Target) -> Option<Operation> {
     let mut other = operation;
-    let Operation::ToWhole { null, .. } = &mut other else {
+    let (Operation::ToWhole { null, .. } | Operation::ToDecimal { null, .. }) = &mut other else {
         return None;
     };
     if *null == CastNull::Null || (target.recipe)(operation).is_some() {
@@ -590,6 +591,24 @@ fn with_kept_null(
         return Ok(used);
     }
     with_difference(used, CAST_NULL, source, target)
+}
+
+/// A cast to a decimal that `recipe` cannot write, in the shortest type that holds every number cast. The caller uses it only where no other operation takes the answer, because one may need the longer type.
+fn in_fewest_digits(
+    operation: Operation,
+    recipe: fn(Operation) -> Option<Vec<Piece>>,
+) -> Operation {
+    let Operation::ToDecimal { value, null, .. } = operation else {
+        return operation;
+    };
+    exact_decimal(value)
+        .map(|result| Operation::ToDecimal {
+            value,
+            result,
+            null,
+        })
+        .filter(|shorter| recipe(operation).is_none() && recipe(*shorter).is_some())
+        .unwrap_or(operation)
 }
 
 /// The same divide with an ordinary error on zero, when `recipe` writes that.
@@ -962,6 +981,7 @@ pub(crate) fn can_be_too_large(operation: Operation) -> bool {
         | Operation::WholeDigits { .. }
         | Operation::WholeReplace { .. }
         | Operation::ToWhole { .. }
+        | Operation::ToDecimal { .. }
         | Operation::WholeWithin(_)
         | Operation::Remainder { .. }
         | Operation::Negate { .. }

@@ -14,3 +14,4 @@ pub mod overflows_beside_zero;
 pub mod read_decimal;
 pub mod read_double;
 pub mod regroups;
+pub mod to_decimal;

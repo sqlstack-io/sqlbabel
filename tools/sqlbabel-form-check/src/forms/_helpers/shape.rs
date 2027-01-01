@@ -231,11 +231,16 @@ fn operation_shape(operation: Operation) -> Json {
             "value": exact(value),
             "result": whole(result),
             "past": past_name(past),
-            "null": match null {
-                CastNull::Null => "NULL",
-                CastNull::Error => "error",
-                CastNull::NullOrError => "NULL or error",
-            },
+            "null": cast_null(null),
+        }),
+        Operation::ToDecimal {
+            value,
+            result,
+            null,
+        } => json!({
+            "value": exact(value),
+            "result": decimal(result),
+            "null": cast_null(null),
         }),
         Operation::WholeWithin(kind) => json!({"value": whole(kind)}),
         Operation::WholeReplace {
@@ -540,4 +545,12 @@ fn power_shape(rules: PowerRules) -> Json {
         "measured_max_ulps": rules.measured_max_ulps,
         "measured_max_ulps_near_one": rules.measured_max_ulps_near_one,
     })
+}
+
+fn cast_null(null: CastNull) -> &'static str {
+    match null {
+        CastNull::Null => "NULL",
+        CastNull::Error => "error",
+        CastNull::NullOrError => "NULL or error",
+    }
 }

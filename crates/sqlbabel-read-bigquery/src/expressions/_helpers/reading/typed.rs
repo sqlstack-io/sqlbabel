@@ -21,6 +21,7 @@ use crate::expressions::_helpers::functions::maths::maths;
 use crate::expressions::_helpers::functions::power::power;
 use crate::expressions::_helpers::functions::round::{is_plain, round};
 use crate::expressions::_helpers::functions::square_root::square_root;
+use crate::expressions::_helpers::functions::to_decimal;
 use crate::expressions::_helpers::functions::whole_digits;
 use crate::expressions::_helpers::numbers::float::ieee_divide;
 use crate::expressions::_helpers::operators::arithmetic::{arithmetic, negate};
@@ -98,6 +99,9 @@ pub(crate) fn typed(
     }
     if let Some((is, value)) = float_check::asked(expression) {
         return float_check::float_check(is, typed(value, columns)?);
+    }
+    if let Some(value) = to_decimal::asked(expression) {
+        return to_decimal::to_decimal(typed(value, columns)?);
     }
     if let Some(asked) = whole_digits::asked(expression) {
         let value = typed(asked.value, columns)?;
